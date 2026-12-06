@@ -1,0 +1,97 @@
+package dev.octocraft.world;
+
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+
+/** A player nation: name, map colour, leader and members. Territory lives in {@link WorldSnapshot#claims}. */
+public final class Nation {
+    public final UUID id;
+    public String name;
+    public int colour;                                  // 0xRRGGBB
+    public UUID leader;
+    public final Set<UUID> members = new LinkedHashSet<>();
+    public final Set<UUID> allianceOffers = new LinkedHashSet<>();   // nations we have offered an alliance to
+    public String culture = Culture.WESTERN_EUROPEAN.id();
+    /** law category id -> level id (missing = the category's default) */
+    public final Map<String, String> laws = new LinkedHashMap<>();
+    /** law changes being enacted */
+    public final Map<String, Pending> pending = new LinkedHashMap<>();
+    public double politicalPower = 50;
+
+    /** a law level that takes effect at game time `readyAt` */
+    public record Pending(String level, long readyAt) {}
+
+    public Nation(UUID id, String name, int colour, UUID leader) {
+        this.id = id;
+        this.name = name;
+        this.colour = colour & 0xFFFFFF;
+        this.leader = leader;
+        members.add(leader);
+    }
+
+    public boolean isLeader(UUID player) {
+        return leader.equals(player);
+    }
+
+    CompoundTag toTag() {
+        CompoundTag t = new CompoundTag();
+        t.putUUID("id", id);
+        t.putString("name", name);
+        t.putInt("colour", colour);
+        t.putUUID("leader", leader);
+        ListTag m = new ListTag();
+        members.forEach(u -> m.add(NbtUtils.createUUID(u)));
+        t.put("members", m);
+        ListTag o = new ListTag();
+        allianceOffers.forEach(u -> o.add(NbtUtils.createUUID(u)));
+        t.put("allianceOffers", o);
+        t.putString("culture", culture);
+        t.putDouble("pp", politicalPower);
+        t.put("laws", lawsTag(laws, pending));
+        return t;
+    }
+
+    static Nation fromTag(CompoundTag t) {
+        Nation n = new Nation(t.getUUID("id"), t.getString("name"), t.getInt("colour"), t.getUUID("leader"));
+        n.members.clear();
+        for (Tag u : t.getList("members", Tag.TAG_INT_ARRAY)) n.members.add(NbtUtils.loadUUID(u));
+        for (Tag u : t.getList("allianceOffers", Tag.TAG_INT_ARRAY)) n.allianceOffers.add(NbtUtils.loadUUID(u));
+        if (t.contains("culture")) n.culture = t.getString("culture");
+        if (t.contains("pp")) n.politicalPower = t.getDouble("pp");
+        readLaws(t.getCompound("laws"), n.laws, n.pending);
+        return n;
+    }
+
+    static CompoundTag lawsTag(Map<String, String> laws, Map<String, Pending> pending) {
+        CompoundTag t = new CompoundTag();
+        CompoundTag cur = new CompoundTag();
+        laws.forEach(cur::putString);
+        t.put("current", cur);
+        CompoundTag pen = new CompoundTag();
+        pending.forEach((k, v) -> {
+            CompoundTag p = new CompoundTag();
+            p.putString("level", v.level());
+            p.putLong("readyAt", v.readyAt());
+            pen.put(k, p);
+        });
+        t.put("pending", pen);
+        return t;
+    }
+
+    static void readLaws(CompoundTag t, Map<String, String> laws, Map<String, Pending> pending) {
+        CompoundTag cur = t.getCompound("current");
+        for (String k : cur.getAllKeys()) laws.put(k, cur.getString(k));
+        CompoundTag pen = t.getCompound("pending");
+        for (String k : pen.getAllKeys()) {
+            CompoundTag p = pen.getCompound(k);
+            pending.put(k, new Pending(p.getString("level"), p.getLong("readyAt")));
+        }
+    }
+}

@@ -1,0 +1,166 @@
+package dev.octocraft.world;
+
+import dev.octocraft.world.diplo.Agreement;
+import dev.octocraft.world.diplo.AgreementType;
+import dev.octocraft.world.diplo.Offer;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.nbt.Tag;
+
+/**
+ * The shared political state: nations, chunk claims and relations. The server keeps it in {@link OctoWorldData}
+ * (saved with the world); clients get a copy over the network for the map. Shared contract with the
+ * city-builder side: towns will reference nations by {@link Nation#id}.
+ */
+public final class WorldSnapshot {
+    public final Map<UUID, Nation> nations = new LinkedHashMap<>();
+    /** overworld chunk (ChunkPos.toLong) -> owning nation */
+    public final Long2ObjectOpenHashMap<UUID> claims = new Long2ObjectOpenHashMap<>();
+    /** pairKey(a, b) -> relation; absent = neutral */
+    public final Map<String, Relation> relations = new HashMap<>();
+    public final Map<UUID, Faction> factions = new LinkedHashMap<>();
+    public final List<Agreement> agreements = new ArrayList<>();
+    public final List<Offer> offers = new ArrayList<>();
+
+    /** the agreement of this type between x and y (directed types: x is the giver `a`), or null */
+    @Nullable
+    public Agreement agreement(AgreementType type, UUID x, UUID y) {
+        for (Agreement g : agreements) {
+            if (g.type() != type) continue;
+            if (type.mutual ? g.between(x, y) : (g.a().equals(x) && g.b().equals(y))) return g;
+        }
+        return null;
+    }
+
+    public boolean hasEmbassy(UUID x, UUID y) {
+        return agreement(AgreementType.EMBASSY, x, y) != null;
+    }
+
+    @Nullable
+    public UUID overlordOf(UUID nation) {
+        for (Agreement g : agreements) if (g.type() == AgreementType.SUBJECT && g.b().equals(nation)) return g.a();
+        return null;
+    }
+
+    public boolean hasSubjects(UUID nation) {
+        for (Agreement g : agreements) if (g.type() == AgreementType.SUBJECT && g.a().equals(nation)) return true;
+        return false;
+    }
+
+    @Nullable
+    public Offer offer(UUID id) {
+        for (Offer o : offers) if (o.id().equals(id)) return o;
+        return null;
+    }
+    /** overworld game time when this was sent (clients use it for law countdowns) */
+    public long gameTime;
+
+    @Nullable
+    public Faction factionOf(UUID nation) {
+        for (Faction f : factions.values()) if (f.members.contains(nation)) return f;
+        return null;
+    }
+
+    public boolean atWar(UUID nation) {
+        for (Nation o : nations.values()) if (!o.id.equals(nation) && relation(nation, o.id) == Relation.WAR) return true;
+        return false;
+    }
+
+    @Nullable
+    public Nation nationOf(UUID player) {
+        for (Nation n : nations.values()) if (n.members.contains(player)) return n;
+        return null;
+    }
+
+    @Nullable
+    public Nation owner(long chunk) {
+        UUID id = claims.get(chunk);
+        return id == null ? null : nations.get(id);
+    }
+
+    public int claimCount(UUID nation) {
+        int c = 0;
+        for (UUID u : claims.values()) if (u.equals(nation)) c++;
+        return c;
+    }
+
+    public Relation relation(UUID a, UUID b) {
+        if (a.equals(b)) return Relation.ALLIANCE;
+        return relations.getOrDefault(pairKey(a, b), Relation.NEUTRAL);
+    }
+
+    public void setRelation(UUID a, UUID b, Relation r) {
+        if (r == Relation.NEUTRAL) relations.remove(pairKey(a, b)); else relations.put(pairKey(a, b), r);
+    }
+
+    public static String pairKey(UUID a, UUID b) {
+        return a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a;
+    }
+
+    public CompoundTag toTag() {
+        CompoundTag t = new CompoundTag();
+        ListTag ns = new ListTag();
+        Map<UUID, LongArrayList> byNation = new HashMap<>();
+        claims.long2ObjectEntrySet().forEach(e -> byNation.computeIfAbsent(e.getValue(), k -> new LongArrayList()).add(e.getLongKey()));
+        for (Nation n : nations.values()) {
+            CompoundTag nt = n.toTag();
+            LongArrayList c = byNation.get(n.id);
+            nt.put("claims", new LongArrayTag(c == null ? new long[0] : c.toLongArray()));
+            ns.add(nt);
+        }
+        t.put("nations", ns);
+        CompoundTag rel = new CompoundTag();
+        relations.forEach((k, v) -> rel.putString(k, v.name()));
+        t.put("relations", rel);
+        ListTag fs = new ListTag();
+        factions.values().forEach(f -> fs.add(f.toTag()));
+        t.put("factions", fs);
+        t.putLong("gameTime", gameTime);
+        ListTag ag = new ListTag();
+        agreements.forEach(g -> ag.add(g.toTag()));
+        t.put("agreements", ag);
+        ListTag of = new ListTag();
+        offers.forEach(o -> of.add(o.toTag()));
+        t.put("offers", of);
+        return t;
+    }
+
+    public static WorldSnapshot fromTag(CompoundTag t) {
+        WorldSnapshot s = new WorldSnapshot();
+        for (Tag x : t.getList("nations", Tag.TAG_COMPOUND)) {
+            CompoundTag nt = (CompoundTag) x;
+            Nation n = Nation.fromTag(nt);
+            s.nations.put(n.id, n);
+            for (long c : nt.getLongArray("claims")) s.claims.put(c, n.id);
+        }
+        CompoundTag rel = t.getCompound("relations");
+        for (String k : rel.getAllKeys()) {
+            try {
+                s.relations.put(k, Relation.valueOf(rel.getString(k)));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        for (Tag x : t.getList("factions", Tag.TAG_COMPOUND)) {
+            Faction f = Faction.fromTag((CompoundTag) x);
+            s.factions.put(f.id, f);
+        }
+        s.gameTime = t.getLong("gameTime");
+        for (Tag x : t.getList("agreements", Tag.TAG_COMPOUND)) {
+            try { s.agreements.add(Agreement.fromTag((CompoundTag) x)); } catch (IllegalArgumentException ignored) { }
+        }
+        for (Tag x : t.getList("offers", Tag.TAG_COMPOUND)) {
+            try { s.offers.add(Offer.fromTag((CompoundTag) x)); } catch (IllegalArgumentException ignored) { }
+        }
+        return s;
+    }
+}

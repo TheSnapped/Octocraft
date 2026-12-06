@@ -58,6 +58,10 @@ multiplayer work the same way.
 - AI nations that found towns, expand and fight.
 - WW2 aesthetic pass: weapons, vehicles, uniforms, buildings, UI theme.
 
+## Backlog (later, not scheduled)
+- **Custom religions** with their own map mode: player-defined faiths spreading between towns, shown on the
+  strategic map like the other modes.
+
 ## Technical notes
 - Minecraft 1.21.1, NeoForge 21.1, Java 21. Package `dev.octocraft`.
 - Strategic camera is client-only rendering; all orders go to the server as packets and are validated.

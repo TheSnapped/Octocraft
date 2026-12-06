@@ -1,0 +1,188 @@
+package dev.octocraft.network;
+
+import dev.octocraft.Octocraft;
+import dev.octocraft.world.OctoWorldData;
+import dev.octocraft.world.FactionService;
+import dev.octocraft.world.TerritoryService;
+import dev.octocraft.world.WorldSnapshot;
+import dev.octocraft.world.law.LawService;
+import dev.octocraft.world.diplo.DiplomacyService;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/** Octocraft's packets. Client-bound handlers are installed by the client (see OctocraftClient) so this class
+ *  never references client code and stays safe on a dedicated server. */
+public final class OctoNetwork {
+    private OctoNetwork() {}
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(Octocraft.MOD_ID, path);
+    }
+
+    // ---- server -> client -----------------------------------------------------------------------------
+    public record SyncState(CompoundTag state) implements CustomPacketPayload {
+        public static final Type<SyncState> TYPE = new Type<>(id("sync_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SyncState> CODEC =
+                StreamCodec.composite(ByteBufCodecs.TRUSTED_COMPOUND_TAG, SyncState::state, SyncState::new);
+        @Override public Type<SyncState> type() { return TYPE; }
+    }
+
+    public record Feedback(Component message) implements CustomPacketPayload {
+        public static final Type<Feedback> TYPE = new Type<>(id("feedback"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Feedback> CODEC =
+                StreamCodec.composite(ComponentSerialization.STREAM_CODEC, Feedback::message, Feedback::new);
+        @Override public Type<Feedback> type() { return TYPE; }
+    }
+
+    // ---- client -> server -----------------------------------------------------------------------------
+    public record CreateNation(String name, int colour, String culture) implements CustomPacketPayload {
+        public static final Type<CreateNation> TYPE = new Type<>(id("create_nation"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CreateNation> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(64), CreateNation::name, ByteBufCodecs.INT, CreateNation::colour,
+                ByteBufCodecs.stringUtf8(32), CreateNation::culture, CreateNation::new);
+        @Override public Type<CreateNation> type() { return TYPE; }
+    }
+
+    public record Claim(boolean claim, List<Long> chunks) implements CustomPacketPayload {
+        public static final Type<Claim> TYPE = new Type<>(id("claim"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Claim> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, Claim::claim,
+                ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list(TerritoryService.MAX_BATCH)), Claim::chunks, Claim::new);
+        @Override public Type<Claim> type() { return TYPE; }
+    }
+
+    public record Diplomacy(String target, int action) implements CustomPacketPayload {
+        public static final Type<Diplomacy> TYPE = new Type<>(id("diplomacy"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Diplomacy> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(40), Diplomacy::target, ByteBufCodecs.VAR_INT, Diplomacy::action, Diplomacy::new);
+        @Override public Type<Diplomacy> type() { return TYPE; }
+    }
+
+    public record SetLaw(String category, String level) implements CustomPacketPayload {
+        public static final Type<SetLaw> TYPE = new Type<>(id("set_law"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetLaw> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(48), SetLaw::category, ByteBufCodecs.stringUtf8(48), SetLaw::level, SetLaw::new);
+        @Override public Type<SetLaw> type() { return TYPE; }
+    }
+
+    public record FactionAction(int action, String arg) implements CustomPacketPayload {
+        public static final Type<FactionAction> TYPE = new Type<>(id("faction_action"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, FactionAction> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, FactionAction::action, ByteBufCodecs.stringUtf8(64), FactionAction::arg, FactionAction::new);
+        @Override public Type<FactionAction> type() { return TYPE; }
+    }
+
+    /** every diplomacy request; see DiplomacyService.Op. target = nation, offer or agreement id */
+    public record DiploRequest(int op, String target, String kind, String subject, List<Long> give, List<Long> take,
+                               String message, int duration, int replyHours) implements CustomPacketPayload {
+        public static final Type<DiploRequest> TYPE = new Type<>(id("diplo_request"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DiploRequest> CODEC = StreamCodec.of((buf, r) -> {
+            buf.writeVarInt(r.op);
+            buf.writeUtf(r.target, 40);
+            buf.writeUtf(r.kind, 32);
+            buf.writeUtf(r.subject, 40);
+            writeLongs(buf, r.give);
+            writeLongs(buf, r.take);
+            buf.writeUtf(r.message, DiplomacyService.MESSAGE_MAX * 4);
+            buf.writeVarInt(r.duration);
+            buf.writeVarInt(r.replyHours);
+        }, buf -> new DiploRequest(buf.readVarInt(), buf.readUtf(40), buf.readUtf(32), buf.readUtf(40), readLongs(buf),
+                readLongs(buf), buf.readUtf(DiplomacyService.MESSAGE_MAX * 4), buf.readVarInt(), buf.readVarInt()));
+
+        public DiploRequest(DiplomacyService.Op op, String target) {
+            this(op.ordinal(), target, "", "", List.of(), List.of(), "", 0, 0);
+        }
+
+        private static void writeLongs(RegistryFriendlyByteBuf buf, List<Long> l) {
+            int n = Math.min(l.size(), TerritoryService.MAX_BATCH);
+            buf.writeVarInt(n);
+            for (int i = 0; i < n; i++) buf.writeVarLong(l.get(i));
+        }
+
+        private static List<Long> readLongs(RegistryFriendlyByteBuf buf) {
+            int n = buf.readVarInt();
+            if (n < 0 || n > TerritoryService.MAX_BATCH) throw new IllegalArgumentException("too many chunks");
+            List<Long> l = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) l.add(buf.readVarLong());
+            return l;
+        }
+
+        @Override public Type<DiploRequest> type() { return TYPE; }
+    }
+
+    // set by the client at startup
+    public static Consumer<SyncState> clientSync = p -> {};
+    public static Consumer<Feedback> clientFeedback = p -> {};
+
+    public static void init(IEventBus modBus) {
+        modBus.addListener(RegisterPayloadHandlersEvent.class, OctoNetwork::register);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp) sync(sp);
+        });
+    }
+
+    private static void register(RegisterPayloadHandlersEvent e) {
+        PayloadRegistrar r = e.registrar("1");
+        r.playToClient(SyncState.TYPE, SyncState.CODEC, (p, ctx) -> clientSync.accept(p));
+        r.playToClient(Feedback.TYPE, Feedback.CODEC, (p, ctx) -> clientFeedback.accept(p));
+        r.playToServer(CreateNation.TYPE, CreateNation.CODEC, (p, ctx) ->
+                TerritoryService.createNation((ServerPlayer) ctx.player(), p.name(), p.colour(), p.culture()));
+        r.playToServer(DiploRequest.TYPE, DiploRequest.CODEC, (p, ctx) -> {
+            DiplomacyService.Op[] ops = DiplomacyService.Op.values();
+            if (p.op() >= 0 && p.op() < ops.length) DiplomacyService.handle((ServerPlayer) ctx.player(), ops[p.op()],
+                    p.target(), p.kind(), p.subject(), p.give(), p.take(), p.message(), p.duration(), p.replyHours());
+        });
+        r.playToServer(SetLaw.TYPE, SetLaw.CODEC, (p, ctx) ->
+                LawService.enact((ServerPlayer) ctx.player(), p.category(), p.level()));
+        r.playToServer(FactionAction.TYPE, FactionAction.CODEC, (p, ctx) -> {
+            FactionService.Action[] acts = FactionService.Action.values();
+            if (p.action() >= 0 && p.action() < acts.length) FactionService.handle((ServerPlayer) ctx.player(), acts[p.action()], p.arg());
+        });
+        r.playToServer(Claim.TYPE, Claim.CODEC, (p, ctx) ->
+                TerritoryService.claim((ServerPlayer) ctx.player(), p.chunks(), p.claim()));
+        r.playToServer(Diplomacy.TYPE, Diplomacy.CODEC, (p, ctx) -> {
+            TerritoryService.DiploAction[] acts = TerritoryService.DiploAction.values();
+            if (p.action() < 0 || p.action() >= acts.length) return;
+            try {
+                TerritoryService.diplomacy((ServerPlayer) ctx.player(), UUID.fromString(p.target()), acts[p.action()]);
+            } catch (IllegalArgumentException ignored) {
+            }
+        });
+    }
+
+    public static void sync(ServerPlayer p) {
+        PacketDistributor.sendToPlayer(p, new SyncState(snapshot(p.server)));
+    }
+
+    public static void syncAll(MinecraftServer server) {
+        PacketDistributor.sendToAllPlayers(new SyncState(snapshot(server)));
+    }
+
+    private static CompoundTag snapshot(MinecraftServer server) {
+        WorldSnapshot s = OctoWorldData.get(server).state;
+        s.gameTime = server.overworld().getGameTime();
+        return s.toTag();
+    }
+
+    public static void feedback(ServerPlayer p, Component msg) {
+        PacketDistributor.sendToPlayer(p, new Feedback(msg));
+    }
+}

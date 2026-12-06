@@ -1,0 +1,129 @@
+package dev.octocraft.world.law;
+
+import static dev.octocraft.world.law.Mod.*;
+
+import dev.octocraft.world.law.LawCategory.Scope;
+import java.util.List;
+import javax.annotation.Nullable;
+
+/**
+ * Every law and level. Numbers are first-pass balance values (see docs/NATIONS.md); most modifiers take effect once
+ * the systems that read them exist (economy, factories, divisions). Political power, war support and stability are
+ * live now.
+ */
+public final class Laws {
+    private Laws() {}
+
+    private static LawLevel l(String id) {
+        return new LawLevel(id);
+    }
+
+    // ---- national laws --------------------------------------------------------------------------------
+    public static final LawCategory GOVERNMENT = new LawCategory("government", Scope.NATION, false, "constitutional_monarchy", 3,
+            l("democracy").cost(150).mod(STABILITY, 0.15).mod(HAPPINESS, 0.10).mod(TRADE_PROFIT, 0.10)
+                    .mod(PP_GAIN, -0.25).mod(WAR_SUPPORT, -0.10),
+            l("constitutional_monarchy").cost(150).mod(STABILITY, 0.10),
+            l("communist_state").cost(150).mod(CONSTRUCTION, 0.15).mod(RESOURCE_OUTPUT, 0.10).mod(PP_GAIN, 0.25)
+                    .mod(TRADE_PROFIT, -0.10).mod(HAPPINESS, -0.05),
+            l("single_party_state").cost(150).mod(PP_GAIN, 0.50).mod(WAR_SUPPORT, 0.10).mod(STABILITY, -0.05),
+            l("military_junta").cost(150).mod(ORGANISATION, 0.10).mod(UNIT_EXPERIENCE, 0.10).mod(WAR_SUPPORT, 0.15)
+                    .mod(CIV_OUTPUT, -0.10).mod(STABILITY, -0.10));
+
+    public static final LawCategory CONSCRIPTION = new LawCategory("conscription", Scope.NATION, false, "limited", 1,
+            l("disarmed").cost(25).peace().mod(RECRUITABLE, 0.005).mod(WORKFORCE, 0.10).mod(STABILITY, 0.05),
+            l("volunteer").cost(25).mod(RECRUITABLE, 0.015).mod(WORKFORCE, 0.05).mod(UNIT_EXPERIENCE, 0.10),
+            l("limited").cost(25).mod(RECRUITABLE, 0.03),
+            l("naval_levy").culture("western_european").cost(50).mod(RECRUITABLE, 0.045).mod(WORKFORCE, -0.02)
+                    .mod(ORGANISATION, 0.05),
+            l("reserve_army").culture("central_european").cost(50).mod(RECRUITABLE, 0.08).mod(WORKFORCE, -0.05)
+                    .mod(TRAINING_SPEED, 0.10),
+            l("mass_levy").culture("eastern_european").cost(75).mod(RECRUITABLE, 0.15).mod(WORKFORCE, -0.10)
+                    .mod(UNIT_QUALITY, -0.10),
+            l("extensive").cost(50).warSupport(0.4).mod(RECRUITABLE, 0.06).mod(WORKFORCE, -0.05),
+            l("service_by_requirement").cost(75).warSupport(0.6).mod(RECRUITABLE, 0.12).mod(WORKFORCE, -0.15)
+                    .mod(STABILITY, -0.05),
+            l("total_mobilisation").cost(100).war().warSupport(0.8).mod(RECRUITABLE, 0.25).mod(WORKFORCE, -0.35)
+                    .mod(UNIT_QUALITY, -0.20).mod(STABILITY, -0.10));
+
+    public static final LawCategory MILITARY_SPENDING = new LawCategory("military_spending", Scope.NATION, true, "standard", 1,
+            l("minimal").cost(25).mod(DAILY_COST, 0.01).mod(TRAINING_SPEED, -0.10).mod(ORGANISATION, -0.05),
+            l("low").cost(25).mod(DAILY_COST, 0.03).mod(TRAINING_SPEED, -0.05),
+            l("standard").cost(25).mod(DAILY_COST, 0.06),
+            l("high").cost(50).mod(DAILY_COST, 0.10).mod(TRAINING_SPEED, 0.10).mod(EQUIPMENT_UPKEEP, -0.10)
+                    .mod(ORGANISATION, 0.05).mod(STABILITY, -0.03),
+            l("wartime").cost(75).warSupport(0.5).mod(DAILY_COST, 0.15).mod(TRAINING_SPEED, 0.20)
+                    .mod(EQUIPMENT_UPKEEP, -0.20).mod(ORGANISATION, 0.10).mod(SUPPLY, 0.05).mod(STABILITY, -0.08));
+
+    public static final LawCategory INDUSTRY = new LawCategory("industrial_policy", Scope.NATION, false, "early_mobilisation", 1,
+            l("civilian").cost(25).mod(MIL_OUTPUT, -0.30).mod(CIV_OUTPUT, 0.20).mod(HAPPINESS, 0.05),
+            l("early_mobilisation").cost(25),
+            l("partial_mobilisation").cost(50).warSupport(0.3).mod(MIL_OUTPUT, 0.15).mod(CIV_OUTPUT, -0.10)
+                    .mod(CONVERSION, 0.10),
+            l("five_year_plan").government("communist_state").cost(75).mod(MIL_OUTPUT, 0.10).mod(CIV_OUTPUT, 0.10)
+                    .mod(CONSTRUCTION, 0.20).mod(HAPPINESS, -0.10),
+            l("war_economy").cost(75).warSupport(0.5).mod(MIL_OUTPUT, 0.30).mod(CIV_OUTPUT, -0.25).mod(CONVERSION, 0.25),
+            l("total_war").cost(100).war().mod(MIL_OUTPUT, 0.50).mod(CIV_OUTPUT, -0.40).mod(CONVERSION, 0.50)
+                    .mod(STABILITY, -0.10).mod(HAPPINESS, -0.10));
+
+    /** Trade laws are soft: they change profits and tariffs, never who you may trade with. */
+    public static final LawCategory TRADE = new LawCategory("trade", Scope.NATION, false, "export_focus", 1,
+            l("free_trade").cost(50).mod(TRADE_PROFIT, 0.20).mod(CONSTRUCTION, 0.10).mod(RESOURCE_OUTPUT, -0.05),
+            l("export_focus").cost(25).mod(TRADE_PROFIT, 0.10).mod(CONSTRUCTION, 0.05),
+            l("merchant_fleet").culture("mediterranean").cost(50).mod(TRADE_PROFIT, 0.25).mod(TARIFF_INCOME, 0.05)
+                    .mod(SUPPLY, 0.05),
+            l("protectionism").cost(25).mod(TARIFF_INCOME, 0.10).mod(TRADE_PROFIT, -0.10).mod(RESOURCE_OUTPUT, 0.05),
+            l("autarky").cost(50).mod(RESOURCE_OUTPUT, 0.15).mod(TRADE_PROFIT, -0.25).mod(CONSTRUCTION, -0.10));
+
+    public static final LawCategory TAXATION = new LawCategory("taxation", Scope.NATION, false, "medium_taxes", 1,
+            l("low_taxes").cost(25).mod(INCOME, -0.20).mod(HAPPINESS, 0.10).mod(GROWTH, 0.10),
+            l("medium_taxes").cost(25),
+            l("high_taxes").cost(25).mod(INCOME, 0.20).mod(HAPPINESS, -0.10).mod(GROWTH, -0.05),
+            l("very_high_taxes").cost(50).mod(INCOME, 0.35).mod(HAPPINESS, -0.20).mod(GROWTH, -0.10).mod(STABILITY, -0.05));
+
+    public static final LawCategory TRAINING = new LawCategory("military_training", Scope.NATION, false, "basic_training", 1,
+            l("minimal_training").cost(25).mod(TRAINING_SPEED, 0.30).mod(UNIT_EXPERIENCE, -0.10),
+            l("basic_training").cost(25),
+            l("winter_warfare").culture("nordic").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
+                    .mod(TRAINING_SPEED, -0.05),
+            l("desert_corps").culture("north_african").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
+                    .mod(TRAINING_SPEED, -0.05),
+            l("advanced_training").cost(50).mod(TRAINING_SPEED, -0.15).mod(UNIT_EXPERIENCE, 0.10).mod(DAILY_COST, 0.01),
+            l("elite_training").cost(75).mod(TRAINING_SPEED, -0.30).mod(UNIT_EXPERIENCE, 0.25).mod(UNIT_QUALITY, 0.05)
+                    .mod(DAILY_COST, 0.03));
+
+    public static final LawCategory PUBLIC_SERVICES = new LawCategory("public_services", Scope.NATION, true, "standard_services", 1,
+            l("minimal_services").cost(25).mod(DAILY_COST, 0.01).mod(GROWTH, -0.10).mod(HAPPINESS, -0.10),
+            l("standard_services").cost(25).mod(DAILY_COST, 0.04),
+            l("expanded_services").cost(50).mod(DAILY_COST, 0.08).mod(GROWTH, 0.10).mod(HAPPINESS, 0.10)
+                    .mod(WORKER_SKILL, 0.10),
+            l("universal_services").cost(75).mod(DAILY_COST, 0.12).mod(GROWTH, 0.20).mod(HAPPINESS, 0.15)
+                    .mod(WORKER_SKILL, 0.20).mod(STABILITY, 0.05));
+
+    // ---- faction (alliance) laws, set by the faction leader ---------------------------------------------
+    public static final LawCategory COMMAND = new LawCategory("faction_command", Scope.FACTION, false, "independent_command", 1,
+            l("independent_command").cost(25),
+            l("joint_staff").cost(50).members(2).mod(ORGANISATION, 0.05),
+            l("unified_command").cost(100).members(3).mod(ORGANISATION, 0.10).mod(SUPPLY, 0.05).mod(STABILITY, -0.03));
+
+    public static final LawCategory LOGISTICS = new LawCategory("faction_logistics", Scope.FACTION, false, "separate_supply", 1,
+            l("separate_supply").cost(25),
+            l("shared_depots").cost(50).members(2).mod(SUPPLY, 0.10),
+            l("pooled_logistics").cost(100).members(3).mod(SUPPLY, 0.20).mod(DAILY_COST, 0.02));
+
+    public static final LawCategory MARKET = new LawCategory("faction_market", Scope.FACTION, false, "separate_markets", 1,
+            l("separate_markets").cost(25),
+            l("preferential_trade").cost(50).members(2).mod(TRADE_PROFIT, 0.10),
+            l("common_market").cost(100).members(3).mod(TRADE_PROFIT, 0.20).mod(CONSTRUCTION, 0.05)
+                    .mod(RESOURCE_OUTPUT, -0.05));
+
+    public static final List<LawCategory> NATIONAL = List.of(GOVERNMENT, CONSCRIPTION, MILITARY_SPENDING, INDUSTRY,
+            TRADE, TAXATION, TRAINING, PUBLIC_SERVICES);
+    public static final List<LawCategory> FACTION = List.of(COMMAND, LOGISTICS, MARKET);
+
+    @Nullable
+    public static LawCategory category(String id) {
+        for (LawCategory c : NATIONAL) if (c.id.equals(id)) return c;
+        for (LawCategory c : FACTION) if (c.id.equals(id)) return c;
+        return null;
+    }
+}

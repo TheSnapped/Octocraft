@@ -1,0 +1,174 @@
+# Nations, laws and territory (proposal)
+
+Status: **proposal for discussion.** The founding/claiming/diplomacy basics are in the code with simple placeholder
+rules (marked below as *now*); everything else is a recommendation to agree on before building.
+
+## 1. Nations
+
+- *Now:* any player without a nation can found one: name (3–32 characters, unique) and a map colour from a
+  24-colour period-atlas palette. The founder is the leader. One nation per player.
+- Recommended next:
+  - **Joining:** the leader invites; a player accepts. Leaving drops you to stateless.
+  - **Ranks:** Leader → Ministers (can claim, build, run diplomacy if delegated) → Citizens. Later: a government
+    type decides who can do what (see Laws).
+  - **Flag:** a simple flag editor (tricolour / cross / emblem on field) shown on borders, units and buildings.
+  - **Capital:** set by the Town Charter. The first charter founds the capital town; losing the capital in war
+    is a major blow (stability, lost production).
+
+## 2. Territory
+
+### How claiming works
+- *Now:* the leader draws a **loop** on the strategic map with the Claim tool; every chunk inside it (and under the
+  stroke) is claimed. Release works the same way on your own land. Only unclaimed overworld chunks.
+- *Now:* **open sea can't be claimed** (a chunk that is ocean everywhere). Coasts, islands, lakes and rivers can.
+- *Now:* territory **doesn't have to be connected**: overseas colonies and exclaves are allowed.
+- *Now:* cap of 100 chunks, +50 per extra member (placeholder). A loop that would go over the cap is refused
+  whole rather than half-claimed.
+- Recommended:
+  - **Claims come from towns, not just the brush.** Each town projects a *core* radius by tier (camp 2 chunks,
+    village 4, town 7, city 12). Cores are free; land outside cores costs **Administration** (a national point
+    pool from towns and laws) to claim and to keep.
+  - **Core vs claimed land:** core land (near your towns) is fully yours; claimed land is "controlled" and gives
+    less production and recruits until a town grows into it.
+  - **Claim cost scales with distance** from the nearest town and with terrain (mountains and marsh cost more).
+  - **No claiming during war** next to an enemy's border (stops border gore mid-fight).
+  - **Colonies:** land not connected to your home territory could cost more Administration and give less until
+    it has its own town (a colonial charter).
+  - **Abandonment:** unconnected or unadministered land decays to unclaimed after N days, so dead nations don't
+    lock the map.
+
+### What owning land does in game (recommended)
+| Area | Rule |
+|---|---|
+| Building | Only members can break/place blocks in your land. Allies: configurable. Neutrals: no. |
+| Entry | Anyone may walk in during peace; enemy soldiers/players can enter only at war. |
+| Containers | Protected from non-members, always. |
+| Resources | Chunks feed the economy (farms, forests, mines, oil later) only if inside your territory. |
+| Recruitment | Manpower comes from citizens in your towns, more from core land. |
+| Supply | Your divisions get full supply on your rail/road network inside your land; less elsewhere. |
+| War | Enemy land you hold militarily becomes *occupied* (theirs on paper, yours in practice); peace deals transfer it. |
+| PvP | Off between neutrals inside borders; on at war. |
+
+## 3. Laws (*now*, first-pass balance)
+
+Laws are national policies the leader sets on the **Laws** screen (strategic map → Laws). Each law has levels;
+every level is a trade-off. Definitions: `src/main/java/dev/octocraft/world/law/Laws.java`.
+
+**Rules**
+- **Political Power (PP):** starts at 50, +10/day (an in-game day is 20 real minutes), changed by Government;
+  capped at 500. Enacting a level costs its PP price.
+- **Delay:** a new level takes effect after 1 in-game day (Government: 3 days). One pending change per law.
+- **Requirements:** some levels need war support, war, peace, a government type or a culture. Locked levels
+  show why on hover.
+- **Policy vs budget laws:** Military Spending and Public Services are budget laws; their cost is a share of
+  daily income, which the economy will charge once it exists.
+- **Live now:** PP, stability, war support and recruitable population. The other modifiers (factory output,
+  construction, trade profit, supply, training...) are exposed by `LawService.modifier()` for the economy,
+  town and military systems to read when they're built.
+- **Placeholders:** war support = 25% (+30% at war) + laws; stability = 60% + laws.
+
+| Law | Levels |
+|---|---|
+| Government | Democracy · Constitutional Monarchy · **Communist State** · Single-Party State · Military Junta |
+| Conscription | Disarmed · Volunteer · Limited · Extensive · Service by Requirement · Total Mobilisation |
+| Military Spending (budget) | Minimal 1% · Low 3% · Standard 6% · High 10% · Wartime 15% |
+| Industrial Policy | Civilian · Early Mobilisation · Partial Mobilisation · War Economy · Total War |
+| Trade | Free Trade · Export Focus · Protectionism · Autarky |
+| Taxation | Low · Moderate · High · Crushing |
+| Military Training | Minimal · Basic · Advanced · Elite |
+| Public Services (budget) | Minimal · Standard · Expanded · Universal |
+
+**Communist State:** +15% construction, +10% resource extraction, +25% PP, −10% trade profit, −5% happiness, and
+it unlocks the **Five-Year Plan** industrial policy (+10% military and civilian output, +20% construction,
+−10% happiness).
+
+**Trade never restricts players.** Trade laws only change profit, tariff income and domestic output; every
+level, including Autarky, still trades freely with anyone.
+
+### Culture-unique levels
+Chosen culture (when founding a nation) unlocks one extra level, marked ★. Culture also picks building
+blueprints (shared contract with the city builder).
+
+| Culture | Unique level |
+|---|---|
+| Western European | Naval Levy (conscription, 4.5%, +organisation) |
+| Central European | Reserve Army (conscription, 8%, +training speed) |
+| Eastern European | Mass Levy (conscription, 15% with no war-support requirement, −quality) |
+| Mediterranean | Merchant Fleet (trade, +25% profit, +tariffs, +supply) |
+| Nordic | Winter Warfare School (training, +experience, +supply) |
+| North African | Desert Corps (training, +experience, +supply) |
+
+### Factions and faction laws
+A nation leader can found a **faction**, invite allied nations (select them on the map) and they accept from
+the map. Members become allied with each other and can't declare war on or break alliance with a fellow member.
+The faction leader sets three faction laws (paid from their PP) that apply to every member:
+
+| Law | Levels |
+|---|---|
+| Command Structure | Independent Command · Joint Staff (2+ members) · Unified Command (3+) |
+| Logistics | Separate Supply · Shared Depots (2+) · Pooled Logistics (3+) |
+| Market | Separate Markets · Preferential Trade (2+) · Common Market (3+) |
+
+### Later laws
+Press & Speech, Labour, Citizenship/Immigration, Women in the Workforce. Guard-rail kept: no laws for persecution,
+deportation or forced removal of population groups. Democracy's voting needs multi-member nations (joining
+isn't built yet); for now the leader acts.
+
+## 4. Diplomacy (*now*)
+
+Multiplayer only: no AI nations, no opinion scores, no war score. Everything that moves goods is physical (see
+"Physical deliveries" below).
+
+Opened from the strategic map (**Diplomacy**). Offers go to the other nation's leader, who accepts or declines
+from the Diplomacy inbox or by clicking [Accept]/[Decline] in chat; a toast pops up when one arrives. An
+optional message can be sent with any offer.
+
+**Players set the terms** with sliders on the Diplomacy screen:
+- **Lasts:** 1–120 in-game days or until ended, for alliances, faction memberships, non-aggression pacts,
+  defensive pacts, trade agreements, military access, guarantees and embargoes.
+- **Reply within:** 1 hour to 5 days of in-game time for the other side to answer.
+- **Ultimatum deadline:** its own slider, 1 hour to 5 days, before war is declared.
+- **Notice:** 0–30 days. Any agreement can be ended at will, with no cost; with notice it keeps binding both
+  sides until the notice runs out (e.g. no war under a non-aggression pact). Every nation is told.
+
+| Action | How it works |
+|---|---|
+| Open Embassies | Needed before every other agreement (except messages and ultimatums). Shows each other's government, PP, stability and war support. |
+| Alliance | Offer; becomes allied. |
+| Military Access | Request it (offer) or grant it (one-sided, revocable). Takes effect for divisions once they exist. |
+| Non-Aggression Pact | No war either way for as long as the proposer sets; either side can break it at will (everyone is told). |
+| Guarantee Independence | One-sided: you join any war declared on them. |
+| Defensive Pact | Either is attacked → the other joins. |
+| Call to Arms | Ask an ally / pact partner to join your war; accepting declares war on that enemy. |
+| Trade Agreement | Each side's convoys may use the other's depots and markets, tariff-free. |
+| Embargo | One-sided: your depots and borders refuse their convoys. Never stops anyone else trading with them. |
+| Land Exchange | Mark land on the map (Mark tool); your marked chunks go to them, theirs to you. Gift = only yours, request = only theirs. |
+| Ultimatum | Demand marked land; declining or ignoring it means war. |
+| Subjects | Demand submission / offer submission. Overlord and subject are allied and fight each other's wars; subjects can't declare war. Declare Independence = war with the overlord. |
+| Messages | A note on its own. |
+
+**Who joins a war:** when a nation is attacked, its guarantors, defensive-pact partners, faction mates, overlord
+and subjects join against the attacker; the attacker's subjects join it. Anyone bound to both sides stays out.
+War ends every agreement between the two except embassies and embargoes.
+
+### Physical deliveries (with the logistics system)
+**Rule: every exchange of resources between nations is a real event on the map.** Nothing appears in a stockpile.
+AI-driven trucks (later trains and ships) are loaded at the sender's supply depot, drive the route to the
+receiving nation's depot, and can be ambushed, captured or destroyed on the way. These wait for depots and
+vehicles:
+- **Resource deal:** a standing order (e.g. 50 coal/day for 20 money/day). Each delivery is a real convoy from one
+  supply depot to the other and can be intercepted.
+- **Lend-lease:** equipment or resources sent as convoys, free or on credit.
+- **Loans:** repayments delivered by convoy.
+- **Tribute from subjects:** delivered by convoy.
+- **Lend divisions:** hand command of divisions to an ally (with the military system).
+- Trade agreements and embargoes decide which convoys depots and borders accept.
+
+## 5. Open questions for the team
+
+1. Claims: brush only, towns only, or both (recommended: both, with towns giving free cores and the brush spending
+   Administration)?
+2. Should the server have a **PvE/peace-only** option where territory is permanent and war is off?
+3. How big should a "minor" vs "major" nation be on the Earth map (1 block ≈ 0.93 km)? A 100-chunk start is
+   about 1,400 km² — roughly Luxembourg.
+4. Who owns laws code: nations side (Mayo19x) with hooks the economy reads (joint)?

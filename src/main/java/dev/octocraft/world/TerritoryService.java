@@ -1,0 +1,169 @@
+package dev.octocraft.world;
+
+import dev.octocraft.network.OctoNetwork;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+
+/**
+ * Server-side rules for nations and territory. Every request from a client goes through here and is validated;
+ * clients only ever see the result through a state sync.
+ *
+ * Current rules (placeholders until laws/towns exist, see docs/NATIONS.md):
+ *  - one nation per player; only the leader claims, unclaims and does diplomacy;
+ *  - claims are overworld chunks that nobody owns and that are not open sea (see {@link Seas}); territory need not
+ *    be connected, so overseas colonies are allowed; the client sends whole lassoed regions;
+ *  - claim cap = BASE_CLAIMS + PER_MEMBER_CLAIMS per extra member.
+ */
+public final class TerritoryService {
+    public static final int BASE_CLAIMS = 100;
+    public static final int PER_MEMBER_CLAIMS = 50;
+    public static final int MAX_BATCH = 4096;
+    public static final int NAME_MIN = 3, NAME_MAX = 32;
+
+    public enum DiploAction { DECLARE_WAR, MAKE_PEACE, OFFER_ALLIANCE, BREAK_ALLIANCE }
+
+    private TerritoryService() {}
+
+    public static int claimCap(Nation n) {
+        return BASE_CLAIMS + PER_MEMBER_CLAIMS * Math.max(0, n.members.size() - 1);
+    }
+
+    public static void createNation(ServerPlayer p, String rawName, int colour, String culture) {
+        OctoWorldData data = OctoWorldData.get(p.server);
+        WorldSnapshot s = data.state;
+        String name = rawName.strip().replaceAll("\\s+", " ");
+        if (s.nationOf(p.getUUID()) != null) {
+            reply(p, Component.translatable("msg.octocraft.already_in_nation"));
+            return;
+        }
+        if (name.length() < NAME_MIN || name.length() > NAME_MAX || !name.matches("[\\p{L}\\p{N} '\\-.]+")) {
+            reply(p, Component.translatable("msg.octocraft.bad_name", NAME_MIN, NAME_MAX));
+            return;
+        }
+        for (Nation n : s.nations.values()) {
+            if (n.name.equalsIgnoreCase(name)) {
+                reply(p, Component.translatable("msg.octocraft.name_taken", name));
+                return;
+            }
+        }
+        Nation n = new Nation(UUID.randomUUID(), name, colour, p.getUUID());
+        n.culture = Culture.byId(culture).id();
+        s.nations.put(n.id, n);
+        changed(data, p);
+        reply(p, Component.translatable("msg.octocraft.nation_founded", name));
+    }
+
+    public static void claim(ServerPlayer p, List<Long> requested, boolean claim) {
+        OctoWorldData data = OctoWorldData.get(p.server);
+        WorldSnapshot s = data.state;
+        Nation n = s.nationOf(p.getUUID());
+        if (n == null) {
+            reply(p, Component.translatable("msg.octocraft.no_nation"));
+            return;
+        }
+        if (!n.isLeader(p.getUUID())) {
+            reply(p, Component.translatable("msg.octocraft.leader_only"));
+            return;
+        }
+        if (p.level().dimension() != Level.OVERWORLD) {
+            reply(p, Component.translatable("msg.octocraft.overworld_only"));
+            return;
+        }
+        List<Long> req = requested.size() > MAX_BATCH ? requested.subList(0, MAX_BATCH) : requested;
+
+        if (!claim) {
+            int removed = 0;
+            for (long c : req) {
+                if (n.id.equals(s.claims.get(c))) {
+                    s.claims.remove(c);
+                    removed++;
+                }
+            }
+            if (removed > 0) changed(data, p);
+            reply(p, Component.translatable("msg.octocraft.unclaimed", removed));
+            return;
+        }
+
+        // free land only, never open sea; claims need not touch existing territory (colonies are allowed)
+        Level level = p.level();
+        LongArrayList accepted = new LongArrayList();
+        LongOpenHashSet seen = new LongOpenHashSet();
+        int taken = 0, sea = 0;
+        for (long c : req) {
+            if (!seen.add(c)) continue;
+            if (s.claims.containsKey(c)) { taken++; continue; }
+            ChunkPos cp = new ChunkPos(c);
+            if (Seas.isOpenSea(level, cp.x, cp.z)) { sea++; continue; }
+            accepted.add(c);
+        }
+        // all or nothing against the cap, so a lassoed region never ends up half claimed
+        int room = claimCap(n) - s.claimCount(n.id);
+        if (accepted.size() > room) {
+            reply(p, Component.translatable("msg.octocraft.claimed_cap", accepted.size(), Math.max(room, 0), claimCap(n)));
+            return;
+        }
+        for (long c : accepted) s.claims.put(c, n.id);
+        if (!accepted.isEmpty()) changed(data, p);
+        reply(p, Component.translatable("msg.octocraft.claimed", accepted.size(), taken, sea));
+    }
+
+    public static void diplomacy(ServerPlayer p, UUID targetId, DiploAction action) {
+        OctoWorldData data = OctoWorldData.get(p.server);
+        WorldSnapshot s = data.state;
+        Nation n = s.nationOf(p.getUUID());
+        Nation t = s.nations.get(targetId);
+        if (n == null || t == null || n == t) return;
+        if (!n.isLeader(p.getUUID())) {
+            reply(p, Component.translatable("msg.octocraft.leader_only"));
+            return;
+        }
+        Relation r = s.relation(n.id, t.id);
+        Faction f = s.factionOf(n.id);
+        if (f != null && f.members.contains(t.id) && (action == DiploAction.DECLARE_WAR || action == DiploAction.BREAK_ALLIANCE)) {
+            reply(p, Component.translatable("msg.octocraft.faction_mate", f.name));
+            return;
+        }
+        switch (action) {
+            case DECLARE_WAR -> {
+                Component why = dev.octocraft.world.diplo.DiplomacyService.declareWar(p.server, s, n, t, false);
+                if (why != null) { reply(p, why); return; }
+            }
+            case MAKE_PEACE -> {                    // unilateral for now; peace deals come with the war system
+                if (r != Relation.WAR) return;
+                s.setRelation(n.id, t.id, Relation.NEUTRAL);
+                broadcast(p, Component.translatable("msg.octocraft.peace_made", n.name, t.name));
+            }
+            case OFFER_ALLIANCE -> {                 // now an offer like the rest of diplomacy
+                dev.octocraft.world.diplo.DiplomacyService.handle(p, dev.octocraft.world.diplo.DiplomacyService.Op.PROPOSE,
+                        t.id.toString(), "ALLIANCE", "", List.of(), List.of(), "", 0, 48);
+                return;
+            }
+            case BREAK_ALLIANCE -> {
+                if (r != Relation.ALLIANCE) return;
+                s.setRelation(n.id, t.id, Relation.NEUTRAL);
+                s.agreements.removeIf(g -> g.type() == dev.octocraft.world.diplo.AgreementType.ALLIANCE && g.between(n.id, t.id));
+                broadcast(p, Component.translatable("msg.octocraft.alliance_broken", n.name, t.name));
+            }
+        }
+        changed(data, p);
+    }
+
+    private static void changed(OctoWorldData data, ServerPlayer p) {
+        data.setDirty();
+        OctoNetwork.syncAll(p.server);
+    }
+
+    private static void reply(ServerPlayer p, Component msg) {
+        OctoNetwork.feedback(p, msg);
+    }
+
+    private static void broadcast(ServerPlayer p, Component msg) {
+        for (ServerPlayer o : p.server.getPlayerList().getPlayers()) OctoNetwork.feedback(o, msg);
+    }
+}

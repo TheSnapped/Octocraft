@@ -1,0 +1,164 @@
+package dev.octocraft.world.law;
+
+import dev.octocraft.network.OctoNetwork;
+import dev.octocraft.world.Faction;
+import dev.octocraft.world.Nation;
+import dev.octocraft.world.OctoWorldData;
+import dev.octocraft.world.WorldSnapshot;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * Laws: what is in force, what a nation may enact, the national totals other systems read, and the daily tick
+ * (political power, laws finishing). Shared by server and client (the client uses the read-only parts for the UI).
+ */
+public final class LawService {
+    public static final long DAY = 24000;              // game ticks per in-game day (20 real minutes)
+    public static final double BASE_PP_PER_DAY = 10;
+    public static final double MAX_PP = 500;
+    private static final int TICK_EVERY = 1200;        // update PP once a real minute (1/20 of a day)
+
+    private LawService() {}
+
+    public static void init() {
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> tick(e.getServer()));
+    }
+
+    // ---- reading ------------------------------------------------------------------------------------
+    public static LawLevel current(Map<String, String> laws, LawCategory c) {
+        LawLevel l = c.level(laws.getOrDefault(c.id, c.defaultLevel));
+        return l != null ? l : c.level(c.defaultLevel);
+    }
+
+    /** Total of a modifier from the nation's laws and its faction's laws. */
+    public static double modifier(WorldSnapshot s, Nation n, Mod m) {
+        double v = 0;
+        for (LawCategory c : Laws.NATIONAL) v += current(n.laws, c).mods.getOrDefault(m, 0.0);
+        Faction f = s.factionOf(n.id);
+        if (f != null) for (LawCategory c : Laws.FACTION) v += current(f.laws, c).mods.getOrDefault(m, 0.0);
+        return v;
+    }
+
+    /** PLACEHOLDER base until events/war score exist: 25%, +30% while at war, plus law modifiers. */
+    public static double warSupport(WorldSnapshot s, Nation n) {
+        return Mth.clamp(0.25 + (s.atWar(n.id) ? 0.30 : 0) + modifier(s, n, Mod.WAR_SUPPORT), 0, 1);
+    }
+
+    /** PLACEHOLDER base 60% plus law modifiers; towns' happiness will feed in later. */
+    public static double stability(WorldSnapshot s, Nation n) {
+        return Mth.clamp(0.60 + modifier(s, n, Mod.STABILITY), 0, 1);
+    }
+
+    public static double ppPerDay(WorldSnapshot s, Nation n) {
+        return Math.max(0, BASE_PP_PER_DAY * (1 + modifier(s, n, Mod.PP_GAIN)));
+    }
+
+    public static String governmentId(Nation n) {
+        return current(n.laws, Laws.GOVERNMENT).id;
+    }
+
+    /** Culture-specific levels are only shown to nations of that culture. */
+    public static boolean visibleTo(Nation n, LawLevel l) {
+        return l.culture == null || l.culture.equals(n.culture);
+    }
+
+    /**
+     * Why `nation` (or its faction, for faction laws) cannot enact `l` right now, or null if it can.
+     * Checks requirements and political power; leadership is checked by the caller.
+     */
+    @Nullable
+    public static Component blocker(WorldSnapshot s, Nation n, LawLevel l) {
+        LawCategory c = l.category();
+        Faction f = c.scope == LawCategory.Scope.FACTION ? s.factionOf(n.id) : null;
+        if (c.scope == LawCategory.Scope.FACTION && f == null) return Component.translatable("law.octocraft.req.no_faction");
+        Map<String, String> laws = f != null ? f.laws : n.laws;
+        Map<String, Nation.Pending> pending = f != null ? f.pending : n.pending;
+        if (current(laws, c) == l) return Component.translatable("law.octocraft.req.in_force");
+        if (pending.containsKey(c.id)) return Component.translatable("law.octocraft.req.pending");
+        if (!visibleTo(n, l)) return Component.translatable("law.octocraft.req.culture");
+        if (l.government != null && !l.government.equals(governmentId(n))) {
+            return Component.translatable("law.octocraft.req.government", Component.translatable("law.octocraft." + l.government));
+        }
+        boolean war = f != null ? f.members.stream().anyMatch(s::atWar) : s.atWar(n.id);
+        if (l.needsWar && !war) return Component.translatable("law.octocraft.req.war");
+        if (l.needsPeace && war) return Component.translatable("law.octocraft.req.peace");
+        if (warSupport(s, n) + 1e-9 < l.minWarSupport) {
+            return Component.translatable("law.octocraft.req.war_support", Math.round(l.minWarSupport * 100));
+        }
+        if (f != null && f.members.size() < l.minFactionMembers) {
+            return Component.translatable("law.octocraft.req.members", l.minFactionMembers);
+        }
+        Nation payer = f != null ? s.nations.get(f.leader) : n;
+        if (payer == null || payer.politicalPower + 1e-9 < l.cost) return Component.translatable("law.octocraft.req.pp", l.cost);
+        return null;
+    }
+
+    // ---- changing -----------------------------------------------------------------------------------
+    public static void enact(ServerPlayer p, String categoryId, String levelId) {
+        OctoWorldData data = OctoWorldData.get(p.server);
+        WorldSnapshot s = data.state;
+        Nation n = s.nationOf(p.getUUID());
+        LawCategory c = Laws.category(categoryId);
+        LawLevel l = c == null ? null : c.level(levelId);
+        if (n == null || l == null) return;
+        Faction f = c.scope == LawCategory.Scope.FACTION ? s.factionOf(n.id) : null;
+        // national laws: the nation's leader; faction laws: the leader of the faction's leading nation
+        boolean allowed = n.isLeader(p.getUUID()) && (c.scope == LawCategory.Scope.NATION || (f != null && f.leader.equals(n.id)));
+        if (!allowed) {
+            OctoNetwork.feedback(p, Component.translatable("msg.octocraft.leader_only"));
+            return;
+        }
+        Component why = blocker(s, n, l);
+        if (why != null) {
+            OctoNetwork.feedback(p, Component.translatable("msg.octocraft.law_blocked", l.title(), why));
+            return;
+        }
+        n.politicalPower -= l.cost;
+        long ready = p.server.overworld().getGameTime() + c.delayDays * DAY;
+        (f != null ? f.pending : n.pending).put(c.id, new Nation.Pending(l.id, ready));
+        data.setDirty();
+        OctoNetwork.syncAll(p.server);
+        OctoNetwork.feedback(p, Component.translatable("msg.octocraft.law_started", l.title(), c.delayDays));
+    }
+
+    // ---- daily tick ---------------------------------------------------------------------------------
+    private static void tick(MinecraftServer server) {
+        long now = server.overworld().getGameTime();
+        if (now % TICK_EVERY != 0) return;
+        OctoWorldData data = OctoWorldData.get(server);
+        WorldSnapshot s = data.state;
+        if (s.nations.isEmpty() && s.offers.isEmpty()) return;
+        for (Nation n : s.nations.values()) {
+            n.politicalPower = Math.min(MAX_PP, n.politicalPower + ppPerDay(s, n) * TICK_EVERY / DAY);
+            finish(server, s, n.pending, n.laws, n);
+        }
+        for (Faction f : s.factions.values()) finish(server, s, f.pending, f.laws, null);
+        dev.octocraft.world.diplo.DiplomacyService.tick(server, s);
+        data.setDirty();
+        OctoNetwork.syncAll(server);
+    }
+
+    private static void finish(MinecraftServer server, WorldSnapshot s, Map<String, Nation.Pending> pending,
+                               Map<String, String> laws, @Nullable Nation nation) {
+        long now = server.overworld().getGameTime();
+        pending.entrySet().removeIf(e -> {
+            if (e.getValue().readyAt() > now) return false;
+            laws.put(e.getKey(), e.getValue().level());
+            LawCategory c = Laws.category(e.getKey());
+            LawLevel l = c == null ? null : c.level(e.getValue().level());
+            if (l != null && nation != null) {
+                Component msg = Component.translatable("msg.octocraft.law_enacted", l.title());
+                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                    if (nation.members.contains(p.getUUID())) OctoNetwork.feedback(p, msg);
+                }
+            }
+            return true;
+        });
+    }
+}

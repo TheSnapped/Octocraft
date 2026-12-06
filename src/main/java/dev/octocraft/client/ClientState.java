@@ -1,0 +1,62 @@
+package dev.octocraft.client;
+
+import dev.octocraft.world.Nation;
+import dev.octocraft.world.WorldSnapshot;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+/** The client's copy of the political state (from the server) plus recent feedback messages for the map HUD. */
+public final class ClientState {
+    public static WorldSnapshot snapshot = new WorldSnapshot();
+    /** bumped on every sync so screens know to rebuild */
+    public static int version;
+
+    public record Message(Component text, long until) {}
+    public static final Deque<Message> messages = new ArrayDeque<>();
+
+    private ClientState() {}
+
+    private static final java.util.Set<java.util.UUID> seenOffers = new java.util.HashSet<>();
+
+    public static void apply(WorldSnapshot s) {
+        snapshot = s;
+        version++;
+        Nation mine = myNation();
+        if (mine == null) return;
+        for (dev.octocraft.world.diplo.Offer o : s.offers) {
+            if (!o.to().equals(mine.id) || !seenOffers.add(o.id())) continue;
+            Nation from = s.nations.get(o.from());
+            Minecraft.getInstance().getToasts().addToast(net.minecraft.client.gui.components.toasts.SystemToast.multiline(
+                    Minecraft.getInstance(), net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
+                    Component.translatable("toast.octocraft.offer", from == null ? "?" : from.name),
+                    Component.translatable("toast.octocraft.offer_body", o.kind().title())));
+        }
+    }
+
+    public static void message(Component c) {
+        messages.addFirst(new Message(c, System.currentTimeMillis() + 6000));
+        while (messages.size() > 5) messages.removeLast();
+    }
+
+    public static void reset() {
+        snapshot = new WorldSnapshot();
+        messages.clear();
+        seenOffers.clear();
+        version++;
+    }
+
+    @Nullable
+    public static Nation myNation() {
+        var p = Minecraft.getInstance().player;
+        return p == null ? null : snapshot.nationOf(p.getUUID());
+    }
+
+    public static boolean amLeader() {
+        var p = Minecraft.getInstance().player;
+        Nation n = myNation();
+        return n != null && p != null && n.isLeader(p.getUUID());
+    }
+}
