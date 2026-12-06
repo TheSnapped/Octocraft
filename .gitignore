@@ -1,0 +1,20 @@
+# Gradle / build output
+.gradle/
+build/
+run/
+run-data/
+repo/
+src/generated/resources/.cache/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+out/
+bin/
+
+# OS / logs / secrets
+.DS_Store
+Thumbs.db
+*.log
+.env

@@ -1,0 +1,32 @@
+# Octocraft
+
+A Minecraft mod that turns Minecraft into an RTS and town builder. Early skeleton: right now it adds one placeholder item (Town Charter) in its own creative tab.
+
+- Minecraft 1.21.1, NeoForge 21.1
+- License: GPL-3.0-or-later (see `LICENSE`)
+- Built with AI help (Claude Code).
+
+## Getting started
+
+You need [Git](https://git-scm.com/) and any Java 17+ install to start Gradle. Gradle downloads Java 21 and Minecraft by itself on first run (takes a few minutes).
+
+```
+git clone https://github.com/TheSnapped/Octocraft.git
+cd Octocraft
+./gradlew runClient      # start Minecraft with the mod (Windows: gradlew.bat runClient)
+./gradlew build          # build the mod jar into build/libs/
+```
+
+IntelliJ IDEA: File > Open > pick the folder, it imports the Gradle project. Run configurations appear after the import.
+
+## Project layout
+
+- `src/main/java/dev/octocraft/` – Java code (`Octocraft.java` is the entry point, `ModItems.java` registers items)
+- `src/main/resources/assets/octocraft/` – textures, models, translations
+- `src/main/templates/META-INF/neoforge.mods.toml` – mod metadata (values come from `gradle.properties`)
+
+## Working together
+
+1. `git pull` before you start.
+2. Make a branch for bigger changes: `git switch -c my-feature`.
+3. Commit, `git push`, open a pull request on GitHub, the other one reviews.
