@@ -1,0 +1,24 @@
+{
+  "name": "Market Hall",
+  "category": "services",
+  "structures": {
+    "low_countries": "octocraft:low_countries/market",
+    "french": "octocraft:french/market",
+    "central_european": "octocraft:central_european/market",
+    "mediterranean": "octocraft:mediterranean/market",
+    "anglo_american": "octocraft:anglo_american/market",
+    "east_asian": "octocraft:east_asian/market"
+  },
+  "description": "Covered stalls for food and goods. Serves many citizens.",
+  "cost": {
+    "wood": 120,
+    "stone": 60,
+    "brick": 30
+  },
+  "effects": {
+    "quality_of_life": 50,
+    "happiness": 2,
+    "jobs": 4,
+    "storage": 500
+  }
+}

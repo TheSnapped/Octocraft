@@ -1,5 +1,5 @@
 {
-  "description": "A proper town: more land, cobbled streets, small arms production.",
+  "description": "A proper town: more land, cobbled streets, schools, clinics and small arms production.",
   "population": 20,
   "buildings": {
     "octocraft:workers_canteen": 1,

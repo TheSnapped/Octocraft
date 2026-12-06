@@ -2,7 +2,10 @@
   "name": "Workers' Canteen",
   "category": "services",
   "structures": {
-    "western_european": "octocraft:western_european/canteen",
+    "low_countries": "octocraft:low_countries/canteen",
+    "french": "octocraft:french/canteen",
+    "central_european": "octocraft:central_european/canteen",
+    "mediterranean": "octocraft:mediterranean/canteen",
     "anglo_american": "octocraft:anglo_american/canteen",
     "east_asian": "octocraft:east_asian/canteen"
   },

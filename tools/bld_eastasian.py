@@ -1,6 +1,6 @@
 """East Asian (Japanese, 1930s-40s) style: machiya shop-houses after the reference photo, a timber town office
 with a tiled hip roof, and a small canteen with a red noren."""
-from structlib import B, pane, door, stairs, slab, fence_x, gable_roof, gable_roof_z, hip_roof  # noqa: F401
+from structlib import hang_lantern, B, pane, door, stairs, slab, fence_x, gable_roof, gable_roof_z, hip_roof  # noqa: F401
 
 TIMBER = "stripped_dark_oak_log"
 PLASTER = "calcite"
@@ -57,7 +57,7 @@ def housing():
     for x0 in (1, 7):
         b.set(x0 + 1, 1, 3, "barrel", facing="up", open=False)
         b.set(x0 + 3, 5, 4, "spruce_trapdoor", facing="north", half="bottom", open=False, powered=False, waterlogged=False)
-        b.set(x0 + 2, 7, 5, "lantern", hanging=True, waterlogged=False)
+        hang_lantern(b, x0 + 2, 7, 5)
         for y in range(1, 5):
             b.set(x0 + 4, y, 6, "ladder", facing="west", waterlogged=False)
     return b
@@ -110,8 +110,8 @@ def town_hall():
     b.set(13, 1, 2, "barrel", facing="up", open=False)
     b.fill(3, 1, 2, 5, 1, 2, "bookshelf")
     for x in (5, 11):
-        b.set(x, 3, 6, "lantern", hanging=True, waterlogged=False)
-        b.set(x, 7, 6, "lantern", hanging=True, waterlogged=False)
+        hang_lantern(b, x, 3, 6)
+        hang_lantern(b, x, 7, 6)
     return b
 
 
@@ -133,7 +133,7 @@ def canteen():
     for x in (4, 5, 6):                                              # noren
         b.set(x, 3, 8, "red_wall_banner", facing="south")
     for x in (1, 9):
-        b.set(x, 3, 8, "lantern", hanging=True, waterlogged=False)
+        hang_lantern(b, x, 3, 8)
     gable_roof(b, 0, 10, 0, 8, 4, mat=TILE, gable=PLASTER)
     # counter, tables, kitchen
     b.fill(2, 1, 3, 8, 1, 3, "spruce_planks")
@@ -142,5 +142,77 @@ def canteen():
     for x in (3, 7):
         b.set(x, 1, 5, "dark_oak_fence", east=False, west=False, north=False, south=False, waterlogged=False)
         b.set(x, 2, 5, "spruce_pressure_plate", powered=False)
-    b.set(5, 3, 4, "lantern", hanging=True, waterlogged=False)
+    hang_lantern(b, 5, 3, 4)
     return b
+
+
+# ---------------------------------------------------------------- variants and civic buildings (kit engine)
+from kits import EAST_ASIAN as KIT, row, ground_fill  # noqa: E402
+from structlib import hip_roof, stand_lantern, lamp_post, chair, table  # noqa: E402
+
+
+def housing_nagaya():
+    """Nagaya: a row of three narrow two-storey dwellings under one long tiled roof line."""
+    return row(KIT, [(6, 2, "plaster", "eaves", "shop"), (6, 2, "plaster", "eaves"), (6, 2, "earth", "eaves")], seed=4)
+
+
+def housing_shophouse():
+    """A two-storey shop-house next to a three-storey merchant house."""
+    return row(KIT, [(7, 2, "plaster", "eaves", "shop"), (7, 3, "white", "eaves")], seed=5)
+
+
+def temple():
+    """A Buddhist temple hall on a stone base under a big hip roof, red pillars, a torii gate and lanterns."""
+    W, D = 17, 21
+    b = B(W, 16, D)
+    b.fill(0, 0, 0, W - 1, 0, D - 1, "smooth_stone")
+    x0, x1, z0, z1 = 3, 13, 2, 10
+    b.fill(x0 - 1, 1, z0 - 1, x1 + 1, 1, z1 + 1, "stone_bricks")                 # raised base
+    for x in range(7, 10):
+        b.set(x, 1, z1 + 2, "stone_brick_stairs", facing="north", half="bottom", shape="straight", waterlogged=False)
+    b.fill(x0, 2, z0, x1, 2, z1, "dark_oak_planks")
+    b.walls(x0, 3, z0, x1, 6, z1, "dark_oak_planks")
+    for x in range(x0, x1 + 1, 2):
+        b.fill(x, 3, z1, x, 6, z1, "stripped_mangrove_log", axis="y")
+        b.fill(x, 3, z0, x, 6, z0, "stripped_mangrove_log", axis="y")
+    for z in range(z0, z1 + 1, 2):
+        b.fill(x0, 3, z, x0, 6, z, "stripped_mangrove_log", axis="y")
+        b.fill(x1, 3, z, x1, 6, z, "stripped_mangrove_log", axis="y")
+    b.air(x0 + 1, 3, z0 + 1, x1 - 1, 6, z1 - 1)
+    b.room(x0 + 1, 3, z0 + 1, x1 - 1, 6, z1 - 1)
+    for x in range(x0 + 1, x1):
+        if x % 2 == 0:
+            b.set(x, 4, z1, "white_stained_glass_pane"), b.set(x, 5, z1, "white_stained_glass_pane")
+    door(b, 8, 3, z1, facing="south", wood="spruce")
+    b.fill(x0, 7, z0, x1, 7, z1, "dark_oak_planks")
+    hip_roof(b, x0 - 2, x1 + 2, z0 - 2, z1 + 2, 7, mat="deepslate_tile")
+    b.attic(x0 + 1, x1 - 1, z0 + 1, z1 - 1, 8)
+    b.fill(x0 - 1, 7, z0 - 1, x1 + 1, 7, z0 - 1, "dark_oak_planks")
+    b.fill(x0 - 1, 7, z1 + 1, x1 + 1, 7, z1 + 1, "dark_oak_planks")
+    b.fill(x0 - 1, 7, z0, x0 - 1, 7, z1, "dark_oak_planks")
+    b.fill(x1 + 1, 7, z0, x1 + 1, 7, z1, "dark_oak_planks")
+    # altar and incense
+    b.set(8, 3, z0 + 1, "gold_block")
+    b.set(7, 3, z0 + 1, "candle", candles=2, lit=True, waterlogged=False)
+    b.set(7, 3, z0 + 2, "red_carpet"), b.set(9, 3, z0 + 2, "red_carpet")
+    hang_lantern(b, 6, 6, 6), hang_lantern(b, 10, 6, 6)
+    # torii gate on the path
+    tz = D - 3
+    for x in (6, 10):
+        b.fill(x, 1, tz, x, 5, tz, "red_concrete")
+    b.fill(6, 4, tz, 10, 4, tz, "red_concrete")
+    b.fill(5, 6, tz, 11, 6, tz, "polished_blackstone_slab", type="bottom", waterlogged=False)
+    b.fill(6, 6, tz, 10, 6, tz, "polished_blackstone")
+    b.set(8, 5, tz, "red_concrete")
+    b.fill(7, 0, 11, 9, 0, D - 1, "gravel")
+    for x in (4, 12):
+        b.set(x, 1, 15, "stone_brick_wall"), b.set(x, 2, 15, "stone_bricks")
+        stand_lantern(b, x, 3, 15)
+    return b
+
+
+def school():
+    return civic.school(KIT)
+
+
+import civic  # noqa: E402,F811

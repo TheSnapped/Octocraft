@@ -35,17 +35,34 @@ import java.util.Optional;
 public final class BuildingTypes {
     public static final ResourceLocation TOWN_HALL = Octocraft.id("town_hall");
 
-    /** A building definition with its loaded templates: one per style ("" = the default structure). */
-    public record Entry(ResourceLocation id, BuildingType type, Map<String, BuildingTemplate> templates) {
-        /** The template for a town style, falling back to the default, then to any. */
-        public BuildingTemplate template(String style) {
-            BuildingTemplate t = templates.get(style);
-            if (t == null) t = templates.get("");
-            if (t == null) t = templates.values().iterator().next();
+    /** A building definition with its loaded templates: per style ("" = the default structure) a list of
+     *  design variants. */
+    public record Entry(ResourceLocation id, BuildingType type, Map<String, List<BuildingTemplate>> variants) {
+        /** The first design per style. */
+        public Map<String, BuildingTemplate> templates() {
+            Map<String, BuildingTemplate> out = new LinkedHashMap<>();
+            variants.forEach((k, v) -> out.put(k, v.getFirst()));
+            return out;
+        }
+
+        /** The designs for a town style, falling back to the default, then to any. */
+        public List<BuildingTemplate> designs(String style) {
+            List<BuildingTemplate> t = variants.get(style);
+            if (t == null) t = variants.get("");
+            if (t == null) t = variants.values().iterator().next();
             return t;
         }
 
-        public boolean hasStyle(String style) { return templates.containsKey(style); }
+        public BuildingTemplate template(String style) { return template(style, 0); }
+
+        public BuildingTemplate template(String style, int variant) {
+            List<BuildingTemplate> l = designs(style);
+            return l.get(Math.floorMod(variant, l.size()));
+        }
+
+        public int variantCount(String style) { return designs(style).size(); }
+
+        public boolean hasStyle(String style) { return variants.containsKey(style); }
     }
 
     private static final Gson GSON = new GsonBuilder().create();
@@ -73,9 +90,9 @@ public final class BuildingTypes {
                     continue;
                 }
                 BuildingType type = parsed.getOrThrow();
-                Map<String, BuildingTemplate> tpls = new LinkedHashMap<>();
+                Map<String, List<BuildingTemplate>> tpls = new LinkedHashMap<>();
                 type.structure().ifPresent(s -> put(tpls, "", rm, id, s));
-                type.structures().forEach((style, s) -> put(tpls, style, rm, id, s));
+                type.structures().forEach((style, list) -> list.forEach(s -> put(tpls, style, rm, id, s)));
                 if (tpls.isEmpty()) {
                     Octocraft.LOGGER.error("Building {}: no structure could be loaded", id);
                     continue;
@@ -87,10 +104,10 @@ public final class BuildingTypes {
         }
     }
 
-    private static void put(Map<String, BuildingTemplate> tpls, String style, ResourceManager rm, ResourceLocation id, ResourceLocation structure) {
+    private static void put(Map<String, List<BuildingTemplate>> tpls, String style, ResourceManager rm, ResourceLocation id, ResourceLocation structure) {
         BuildingTemplate t = loadTemplate(rm, structure);
         if (t == null) Octocraft.LOGGER.error("Building {}: structure {} not found", id, structure);
-        else tpls.put(style, t);
+        else tpls.computeIfAbsent(style, k -> new ArrayList<>()).add(t);
     }
 
     private static BuildingTemplate loadTemplate(ResourceManager rm, ResourceLocation structure) {
@@ -108,7 +125,7 @@ public final class BuildingTypes {
 
     // ---- client sync ----
 
-    /** Wire form of one template. */
+    /** Wire form of one template; style is "style#variant". */
     public record SyncedTemplate(String style, int sx, int sy, int sz, int[] states) {
         public static final StreamCodec<ByteBuf, SyncedTemplate> STREAM_CODEC = StreamCodec.of(
                 (buf, s) -> {
@@ -139,10 +156,13 @@ public final class BuildingTypes {
         for (Entry e : server.values()) {
             String json = BuildingType.CODEC.encodeStart(JsonOps.INSTANCE, e.type()).getOrThrow().toString();
             List<SyncedTemplate> tpls = new ArrayList<>();
-            e.templates().forEach((style, t) -> {
-                int[] st = new int[t.states.length];
-                for (int i = 0; i < st.length; i++) st[i] = Block.getId(t.states[i]);
-                tpls.add(new SyncedTemplate(style, t.sizeX, t.sizeY, t.sizeZ, st));
+            e.variants().forEach((style, list) -> {
+                for (int v = 0; v < list.size(); v++) {
+                    BuildingTemplate t = list.get(v);
+                    int[] st = new int[t.states.length];
+                    for (int i = 0; i < st.length; i++) st[i] = Block.getId(t.states[i]);
+                    tpls.add(new SyncedTemplate(style + "#" + v, t.sizeX, t.sizeY, t.sizeZ, st));
+                }
             });
             out.add(new Synced(e.id(), json, tpls));
         }
@@ -157,11 +177,12 @@ public final class BuildingTypes {
                 Octocraft.LOGGER.error("Synced building {}: {}", s.id(), parsed.error().get().message());
                 continue;
             }
-            Map<String, BuildingTemplate> tpls = new LinkedHashMap<>();
+            Map<String, List<BuildingTemplate>> tpls = new LinkedHashMap<>();
             for (SyncedTemplate t : s.templates()) {
                 BlockState[] states = new BlockState[t.states().length];
                 for (int i = 0; i < states.length; i++) states[i] = Block.stateById(t.states()[i]);
-                tpls.put(t.style(), new BuildingTemplate(t.sx(), t.sy(), t.sz(), states));
+                String style = t.style().contains("#") ? t.style().substring(0, t.style().lastIndexOf('#')) : t.style();
+                tpls.computeIfAbsent(style, k -> new ArrayList<>()).add(new BuildingTemplate(t.sx(), t.sy(), t.sz(), states));
             }
             if (!tpls.isEmpty()) out.put(s.id(), new Entry(s.id(), parsed.getOrThrow(), tpls));
         }

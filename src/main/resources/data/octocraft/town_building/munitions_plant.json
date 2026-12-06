@@ -1,0 +1,19 @@
+{
+  "name": "Munitions Plant",
+  "category": "military",
+  "structure": "octocraft:industry/munitions_plant",
+  "description": "Fills artillery shells and cartridges. Earth banks around it in case of accidents.",
+  "min_tier": "town",
+  "cost": {
+    "stone": 200,
+    "brick": 100,
+    "metal": 80,
+    "glass": 20
+  },
+  "effects": {
+    "happiness": -3
+  },
+  "production": {
+    "workers": 16
+  }
+}

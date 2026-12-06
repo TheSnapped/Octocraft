@@ -1,0 +1,19 @@
+{
+  "name": "Vehicle Plant",
+  "category": "military",
+  "structure": "octocraft:industry/vehicle_plant",
+  "description": "Assembles trucks and light vehicles for the front.",
+  "min_tier": "city",
+  "cost": {
+    "brick": 400,
+    "stone": 200,
+    "glass": 80,
+    "metal": 160
+  },
+  "effects": {
+    "happiness": -3
+  },
+  "production": {
+    "workers": 24
+  }
+}

@@ -1,5 +1,5 @@
 """Anglo-American style: clapboard Victorians (after the San Francisco reference), Greek Revival civic hall, diner."""
-from structlib import B, pane, door, stairs, slab, fence_x, gable_roof, gable_roof_z, flat_roof  # noqa: F401
+from structlib import hang_lantern, B, pane, door, stairs, slab, fence_x, gable_roof, gable_roof_z, flat_roof  # noqa: F401
 
 SIDING = "birch_planks"        # clapboard
 TRIM = "quartz_block"          # white trim and corner boards
@@ -49,6 +49,7 @@ def housing():
     door(b, 5, 2, 9, wood="dark_oak")
     pane(b, 5, 4, 9)
     b.set(5, 1, 10, BASE)
+    b.set(6, 1, 10, BASE)
     stairs(b, 5, 1, 11, "stone_brick", "north")
     for y in (7, 11):
         pane(b, 5, y, 9), pane(b, 5, y + 1, 9)
@@ -102,8 +103,8 @@ def housing():
     iron_fence(b, 0, 14, 1, 12, skip=(5, 11))
     b.set(8, 2, 12, "stone_brick_wall", up=True, east="none", west="none", north="none", south="none", waterlogged=False)
     b.set(8, 3, 12, "lantern", hanging=False, waterlogged=False)
-    b.set(3, 4, 5, "lantern", hanging=True, waterlogged=False)
-    b.set(11, 4, 5, "lantern", hanging=True, waterlogged=False)
+    hang_lantern(b, 3, 4, 5)
+    hang_lantern(b, 11, 4, 5)
     return b
 
 
@@ -160,7 +161,7 @@ def town_hall():
     b.fill(3, 1, 2, 5, 1, 2, "bookshelf")
     b.fill(7, 1, 4, 7, 1, 8, "blue_carpet")
     for x in (4, 10):
-        b.set(x, 3, 5, "lantern", hanging=True, waterlogged=False)
+        hang_lantern(b, x, 3, 5)
     return b
 
 
@@ -203,3 +204,22 @@ def diner():
     b.set(8, 1, 2, "barrel", facing="up", open=False)
     b.set(5, 4, 4, "glowstone")
     return b
+
+
+# ---------------------------------------------------------------- variants and civic buildings (kit engine)
+from kits import ANGLO_AMERICAN as KIT, row  # noqa: E402
+import civic  # noqa: E402
+
+
+def housing_brownstone():
+    """Brownstone row houses: brown stone fronts, bracketed cornices, raised doors."""
+    return row(KIT, [(7, 4, "brown", "flat"), (7, 4, "brick", "flat", "shop")], seed=1)
+
+
+def housing_painted():
+    """Painted Victorian cottages with front gables in three colours."""
+    return row(KIT, [(5, 3, "teal", "plain"), (5, 3, "red", "plain"), (5, 3, "cream", "plain")], seed=2)
+
+
+def church():
+    return civic.church(KIT, spire="spire", colour="cream")

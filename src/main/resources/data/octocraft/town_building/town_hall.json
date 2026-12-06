@@ -2,7 +2,10 @@
   "name": "Town Hall",
   "category": "civic",
   "structures": {
-    "western_european": "octocraft:western_european/town_hall",
+    "low_countries": "octocraft:low_countries/town_hall",
+    "french": "octocraft:french/town_hall",
+    "central_european": "octocraft:central_european/town_hall",
+    "mediterranean": "octocraft:mediterranean/town_hall",
     "anglo_american": "octocraft:anglo_american/town_hall",
     "east_asian": "octocraft:east_asian/town_hall"
   },

@@ -3,6 +3,7 @@ package dev.octocraft.citizen;
 import dev.octocraft.town.BuildingTemplate;
 import dev.octocraft.town.BuildingTypes;
 import dev.octocraft.town.PlacedBuilding;
+import dev.octocraft.town.Defs;
 import dev.octocraft.town.TownData;
 import dev.octocraft.town.TownState;
 import net.minecraft.core.BlockPos;
@@ -66,7 +67,7 @@ public class CitizenEntity extends PathfinderMob {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(STYLE, "western_european");
+        b.define(STYLE, Defs.DEFAULT_STYLE);
         b.define(SKIN, 0);
     }
 

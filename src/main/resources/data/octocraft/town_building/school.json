@@ -1,0 +1,25 @@
+{
+  "name": "School",
+  "category": "services",
+  "structures": {
+    "low_countries": "octocraft:low_countries/school",
+    "french": "octocraft:french/school",
+    "central_european": "octocraft:central_european/school",
+    "mediterranean": "octocraft:mediterranean/school",
+    "anglo_american": "octocraft:anglo_american/school",
+    "east_asian": "octocraft:east_asian/school"
+  },
+  "description": "Classrooms for the workers' children. Teachers count as jobs; families are happier.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 160,
+    "stone": 80,
+    "wood": 120,
+    "glass": 40
+  },
+  "effects": {
+    "quality_of_life": 40,
+    "happiness": 4,
+    "jobs": 4
+  }
+}

@@ -16,14 +16,14 @@ import java.util.Map;
  */
 public final class Placement {
     public static String check(TownRecord town, TownState state, Map<ResourceLocation, BuildingTypes.Entry> types,
-                               BuildingTypes.Entry entry, BlockPos origin, Rotation rot) {
+                               BuildingTypes.Entry entry, int variant, BlockPos origin, Rotation rot) {
         BuildingType type = entry.type();
         if (!type.placeable()) return type.name() + " can't be built by hand";
         if (town.tier().ordinal() < type.minTier().ordinal())
             return "Needs the town to be a " + type.minTier().displayName().toLowerCase();
         if (type.unique() && state.buildings.stream().anyMatch(b -> b.type.equals(entry.id())))
             return "Only one " + type.name() + " per town";
-        BoundingBox box = entry.template(state.style).box(origin, rot);
+        BoundingBox box = entry.template(state.style, variant).box(origin, rot);
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++)
                 if (!town.claims(new ChunkPos(cx, cz))) return "Outside the town's land";

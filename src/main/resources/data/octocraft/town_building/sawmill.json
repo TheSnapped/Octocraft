@@ -1,0 +1,16 @@
+{
+  "name": "Sawmill",
+  "category": "industry",
+  "structure": "octocraft:industry/sawmill",
+  "description": "Turns logs into planks and beams: wood supplies.",
+  "cost": {
+    "wood": 80,
+    "stone": 30
+  },
+  "effects": {
+    "happiness": -1
+  },
+  "production": {
+    "workers": 5
+  }
+}

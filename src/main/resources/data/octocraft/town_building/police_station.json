@@ -1,0 +1,26 @@
+{
+  "name": "Police Station",
+  "category": "services",
+  "structures": {
+    "low_countries": "octocraft:low_countries/police_station",
+    "french": "octocraft:french/police_station",
+    "central_european": "octocraft:central_european/police_station",
+    "mediterranean": "octocraft:mediterranean/police_station",
+    "anglo_american": "octocraft:anglo_american/police_station",
+    "east_asian": "octocraft:east_asian/police_station"
+  },
+  "description": "Keeps order in a growing town.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 140,
+    "stone": 80,
+    "wood": 60,
+    "glass": 30,
+    "metal": 20
+  },
+  "effects": {
+    "happiness": 3,
+    "quality_of_life": 10,
+    "jobs": 4
+  }
+}

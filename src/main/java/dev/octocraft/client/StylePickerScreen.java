@@ -40,54 +40,62 @@ public class StylePickerScreen extends Screen {
         if (!styles.isEmpty() && styles.stream().noneMatch(e -> e.getKey().equals(selected))) selected = styles.getFirst().getKey();
     }
 
+    // Layout: styles in two columns so six or more fit at small GUI sizes; the panel is sized to its content.
+    private static final int PW = 290, BW = 132, ROWH = 24, DESC_LINES = 4;
+
+    private int rows() { return (styles.size() + 1) / 2; }
+
+    private int panelH() { return 58 + rows() * ROWH + 6 + DESC_LINES * 10 + 8 + 20 + 10; }
+
+    private int top() { return Math.max(2, (height - panelH()) / 2); }
+
+    private int bx(int i) { return width / 2 - BW - 2 + (i % 2) * (BW + 4); }
+
+    private int by(int i) { return top() + 58 + (i / 2) * ROWH; }
+
     @Override
     protected void init() {
-        int cx = width / 2, top = height / 2 - 90;
-        name = new EditBox(font, cx - 100, top + 26, 200, 18, Component.literal("Town name"));
+        int cx = width / 2, top = top();
+        name = new EditBox(font, cx - 120, top + 26, 240, 18, Component.literal("Town name"));
         name.setMaxLength(32);
         name.setValue(presetName);
         name.setHint(Component.literal("Town name (empty = random)"));
         addRenderableWidget(name);
-        int y = top + 58;
-        for (var e : styles) {
-            String id = e.getKey();
-            addRenderableWidget(Button.builder(Component.literal(e.getValue().name()), b -> selected = id)
-                    .bounds(cx - 100, y, 200, 20).build());
-            y += 24;
+        for (int i = 0; i < styles.size(); i++) {
+            String id = styles.get(i).getKey();
+            addRenderableWidget(Button.builder(Component.literal(styles.get(i).getValue().name()), b -> selected = id)
+                    .bounds(bx(i), by(i), BW, 20).build());
         }
+        int y = top + panelH() - 30;
         addRenderableWidget(Button.builder(Component.literal("Found town"), b -> {
             PacketDistributor.sendToServer(new FoundTownPayload(ground, facing.get2DDataValue(), selected, name.getValue()));
             onClose();
-        }).bounds(cx - 100, y + 30, 98, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose()).bounds(cx + 2, y + 30, 98, 20).build());
+        }).bounds(cx - 100, y, 98, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose()).bounds(cx + 2, y, 98, 20).build());
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
-        int cx = width / 2, top = height / 2 - 90;
+        int cx = width / 2, top = top();
         g.drawCenteredString(font, "FOUND A TOWN", cx, top + 8, PAPER);
-        int y = top + 58;
-        for (var e : styles) {
-            if (e.getKey().equals(selected)) g.renderOutline(cx - 102, y - 2, 204, 24, 0xFFE0A040);
-            y += 24;
-        }
+        for (int i = 0; i < styles.size(); i++)
+            if (styles.get(i).getKey().equals(selected)) g.renderOutline(bx(i) - 2, by(i) - 2, BW + 4, 24, 0xFFE0A040);
         Defs.Style s = Defs.STYLES.client().get(selected);
         if (s != null) {
-            int ty = y + 2;
-            for (var line : font.split(Component.literal(s.description()), 260)) {
-                g.drawCenteredString(font, line, cx, ty, KHAKI);
-                ty += 10;
-            }
+            int ty = top + 58 + rows() * ROWH + 6;
+            var lines = font.split(Component.literal(s.description()), PW - 24);
+            for (int i = 0; i < Math.min(DESC_LINES, lines.size()); i++, ty += 10)
+                g.drawCenteredString(font, lines.get(i), cx, ty, KHAKI);
         }
     }
 
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
         super.renderBackground(g, mx, my, pt);
-        int cx = width / 2, top = height / 2 - 90;
-        g.fill(cx - 140, top, cx + 140, top + 260, PANEL);
-        g.renderOutline(cx - 140, top, 280, 260, EDGE);
+        int cx = width / 2, top = top();
+        g.fill(cx - PW / 2, top, cx + PW / 2, top + panelH(), PANEL);
+        g.renderOutline(cx - PW / 2, top, PW, panelH(), EDGE);
     }
 
     @Override

@@ -121,12 +121,15 @@ final class DevDriver {
     private static List<Scenario> all() {
         List<Scenario> all = new ArrayList<>();
         all.add(new Scenario("town", List.of(
-                step(0, (mc, s) -> s.execute(() -> foundTestTown(s, BlockPos.ZERO, "western_european", "Neuheim"))),
+                step(0, (mc, s) -> s.execute(() -> foundTestTown(s, BlockPos.ZERO, "central_european", "Neuheim"))),
                 step(60, (mc, s) -> shot(mc, "oc_hall")),
                 step(70, (mc, s) -> log("open eagle view: " + OctocraftClient.openTownView(mc))),
                 step(110, (mc, s) -> shot(mc, "oc_eagle")),
                 // housing east of the hall: aim the camera there and "click" in the middle of the screen
-                step(120, (mc, s) -> aim(mc, ground.offset(22, 0, 0), Octocraft.id("workers_housing"))),
+                step(120, (mc, s) -> {
+                    aim(mc, ground.offset(24, 0, 0), Octocraft.id("workers_housing"));
+                    mode().setVariant(0);
+                }),
                 step(150, (mc, s) -> shot(mc, "oc_ghost")),
                 step(155, (mc, s) -> clickCentre(mc)),
                 step(160, (mc, s) -> aim(mc, ground.offset(-20, 0, 2), Octocraft.id("workers_canteen"))),
@@ -195,6 +198,24 @@ final class DevDriver {
                 }),
                 step(790, (mc, s) -> shot(mc, "oc_inspect")),
                 step(800, (mc, s) -> s.execute(() -> logTown(s, "built"))),
+                // debug commands: place a site, then finish it instantly; add supplies; print info
+                step(805, (mc, s) -> aim(mc, ground.offset(-26, 0, -6), Octocraft.id("school"))),
+                step(830, (mc, s) -> clickCentre(mc)),
+                step(850, (mc, s) -> s.execute(() -> {
+                    command(s, "octocraft town supplies 1000");
+                    command(s, "octocraft town supplies 50 glass");
+                    command(s, "octocraft town finish");
+                    command(s, "octocraft town population 30");
+                    command(s, "octocraft town info");
+                    logTown(s, "after commands");
+                })),
+                step(880, (mc, s) -> {
+                    mode().select(null);
+                    mode().debugCursor = null;
+                    TopDownCamera.INSTANCE.focusOn(ground.getX(), ground.getZ());
+                    TopDownCamera.INSTANCE.setZoom(85);
+                }),
+                step(930, (mc, s) -> shot(mc, "oc_after_commands")),
                 step(1500, (mc, s) -> s.execute(() -> logTown(s, "after 35 s"))),
                 step(1505, (mc, s) -> {
                     TopDownCamera.INSTANCE.exit();
@@ -205,8 +226,8 @@ final class DevDriver {
         )));
         // one finished town per style with citizens: first-person street view and eagle view
         List<Step> styles = new ArrayList<>();
-        String[] ids = {"western_european", "anglo_american", "east_asian"};
-        String[] names = {"Lindenau", "Hartwell", "Takamura"};
+        String[] ids = {"low_countries", "french", "central_european", "mediterranean", "anglo_american", "east_asian"};
+        String[] names = {"Lindenau", "Beaumont", "Oberstein", "Valdorf", "Hartwell", "Takamura"};
         for (int i = 0; i < ids.length; i++) {
             int k = i, t0 = i * 400;
             BlockPos at = new BlockPos(i * 320, 0, 0);
@@ -216,14 +237,14 @@ final class DevDriver {
             })));
             styles.add(step(t0 + 200, (mc, s) -> s.execute(() -> {
                 ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
-                p.teleportTo(s.overworld(), ground.getX() + 4.5, ground.getY() + 3, ground.getZ() + 34.5, 180f, 6f);
+                p.teleportTo(s.overworld(), ground.getX() + 4.5, ground.getY() + 4, ground.getZ() + 40.5, 180f, 8f);
             })));
             styles.add(step(t0 + 280, (mc, s) -> shot(mc, "oc_style_" + ids[k])));
             styles.add(step(t0 + 290, (mc, s) -> {
                 OctocraftClient.openTownView(mc);
-                TopDownCamera.INSTANCE.focusOn(ground.getX() + 4, ground.getZ() + 8);
+                TopDownCamera.INSTANCE.focusOn(ground.getX() + 4, ground.getZ() + 10);
             }));
-            styles.add(step(t0 + 330, (mc, s) -> TopDownCamera.INSTANCE.setZoom(42)));
+            styles.add(step(t0 + 330, (mc, s) -> TopDownCamera.INSTANCE.setZoom(55)));
             styles.add(step(t0 + 380, (mc, s) -> shot(mc, "oc_style_" + ids[k] + "_eagle")));
             styles.add(step(t0 + 390, (mc, s) -> {
                 TopDownCamera.INSTANCE.exit();
@@ -237,6 +258,8 @@ final class DevDriver {
                 step(30, (mc, s) -> shot(mc, "oc_picker")),
                 step(35, (mc, s) -> mc.setScreen(null))
         )));
+        all.add(new Scenario("gallery", gallery()));
+        all.add(new Scenario("ui", uiSteps()));
         all.add(new Scenario("worldgen", List.of(
                 step(0, (mc, s) -> s.execute(() -> locateCentre(s))),
                 step(200, (mc, s) -> s.execute(() -> takeOverCentre(s))),
@@ -257,17 +280,21 @@ final class DevDriver {
         var canteen = BuildingTypes.get(Octocraft.id("workers_canteen")).orElseThrow();
         TownState st = TownData.get(s).state(town.id());
         // raise the tier so each style can show a better street (cobbled needs town, paved needs city)
-        if (k == 0) OctoWorld.get(s).setTier(s, town, dev.octocraft.world.SettlementTier.TOWN);
-        if (k == 1) OctoWorld.get(s).setTier(s, town, dev.octocraft.world.SettlementTier.CITY);
+        OctoWorld.get(s).setTier(s, town, k == 1 || k == 4 ? dev.octocraft.world.SettlementTier.CITY : dev.octocraft.world.SettlementTier.TOWN);
         town = OctoWorld.get(s).towns().stream().filter(t -> t.centre().distSqr(ground) < 40 * 40).findFirst().orElseThrow();
-        var ht = housing.template(st.style);
+        // housing designs 0 and 1 east of the hall, the canteen west, a street in front
+        int hx = ground.getX() + 12;
+        for (int v = 0; v < Math.min(2, housing.variantCount(st.style)); v++) {
+            var ht = housing.template(st.style, v);
+            log("style " + st.style + ": housing " + v + " " + TownService.placeBuilding(p, town.id(), housing.id(), v,
+                    new BlockPos(hx, y, ground.getZ() + 16 - ht.sizeZ), net.minecraft.world.level.block.Rotation.NONE));
+            hx += ht.sizeX + 2;
+        }
         var ct = canteen.template(st.style);
-        log("style " + st.style + ": housing " + TownService.placeBuilding(p, town.id(), housing.id(),
-                new BlockPos(ground.getX() + 11, y, ground.getZ() + 2 + 13 - ht.sizeZ), net.minecraft.world.level.block.Rotation.NONE));
-        log("style " + st.style + ": canteen " + TownService.placeBuilding(p, town.id(), canteen.id(),
-                new BlockPos(ground.getX() - 9 - ct.sizeX, y, ground.getZ() + 2 + 13 - ct.sizeZ), net.minecraft.world.level.block.Rotation.NONE));
-        log("style " + st.style + ": road " + TownService.placeRoad(p, town.id(), k == 1 ? "paved_road" : k == 2 ? "gravel_road" : "cobbled_street",
-                ground.getX() - 26, ground.getZ() + 17, ground.getX() + 30, ground.getZ() + 17, 5));
+        log("style " + st.style + ": canteen " + TownService.placeBuilding(p, town.id(), canteen.id(), 0,
+                new BlockPos(ground.getX() - 10 - ct.sizeX, y, ground.getZ() + 16 - ct.sizeZ), net.minecraft.world.level.block.Rotation.NONE));
+        log("style " + st.style + ": road " + TownService.placeRoad(p, town.id(), k == 1 || k == 4 ? "paved_road" : k == 5 ? "gravel_road" : "cobbled_street",
+                ground.getX() - 30, ground.getZ() + 18, ground.getX() + 31, ground.getZ() + 18, 5));
         for (int cx = (ground.getX() - 48) >> 4; cx <= (ground.getX() + 48) >> 4; cx++)   // load the area so roads can finish
             for (int cz = (ground.getZ() - 48) >> 4; cz <= (ground.getZ() + 48) >> 4; cz++) level.getChunk(cx, cz);
         fastForward(s, 8000);
@@ -360,6 +387,149 @@ final class DevDriver {
         }
     }
 
+    private static void command(MinecraftServer s, String cmd) {
+        ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+        s.getCommands().performPrefixedCommand(p.createCommandSourceStack().withSuppressedOutput().withPermission(4), cmd);
+        log("command /" + cmd);
+    }
+
+    // ---------------------------------------------------------------- gallery
+
+    /** One placed design for the gallery: where it stands and its size. */
+    private record View(String name, BuildingTypes.Entry entry, String style, int variant, int x, int z, int sx, int sy, int sz) {}
+
+    private static final List<View> VIEWS = new ArrayList<>();
+    private static int galleryY;
+
+    /** Every design of every style in rows (one row per style, one for style-neutral buildings), a shot each. */
+    private static List<Step> gallery() {
+        VIEWS.clear();
+        List<String> styles = new ArrayList<>(dev.octocraft.town.Defs.STYLES.server().keySet());
+        styles.sort(Comparator.comparingInt(k -> dev.octocraft.town.Defs.STYLES.server().get(k).order()));
+        styles.add("");
+        List<BuildingTypes.Entry> entries = new ArrayList<>(BuildingTypes.server().values());
+        entries.sort(Comparator.comparing((BuildingTypes.Entry e) -> e.type().category()).thenComparing(e -> e.id().getPath()));
+        int z = 0;
+        for (String style : styles) {
+            int x = 0;
+            for (var e : entries) {
+                boolean neutral = !e.variants().keySet().stream().anyMatch(k -> !k.isEmpty());
+                if (style.isEmpty() != neutral || (!style.isEmpty() && !e.hasStyle(style))) continue;
+                for (int v = 0; v < e.variantCount(style); v++) {
+                    var t = e.template(style, v);
+                    String name = (style.isEmpty() ? "industry" : style) + "_" + e.id().getPath() + (e.variantCount(style) > 1 ? "_" + v : "");
+                    VIEWS.add(new View(name, e, style, v, x, z, t.sizeX, t.sizeY, t.sizeZ));
+                    x += t.sizeX + 10;
+                }
+            }
+            z += 110;
+        }
+        List<Step> steps = new ArrayList<>();
+        steps.add(step(0, (mc, s) -> s.execute(() -> placeGallery(s))));
+        int t = 60;
+        for (View v : VIEWS) {
+            steps.add(step(t, (mc, s) -> s.execute(() -> viewGallery(s, v))));
+            steps.add(step(t + 22, (mc, s) -> shot(mc, "oc_gal_" + v.name())));
+            t += 28;
+        }
+        return steps;
+    }
+
+    private static void placeGallery(MinecraftServer s) {
+        ServerLevel level = s.overworld();
+        level.setDayTime(5000);
+        s.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, s);
+        ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+        p.setGameMode(GameType.SPECTATOR);
+        Minecraft.getInstance().execute(() -> {                     // a normal lens for the pictures
+            Minecraft.getInstance().options.fov().set(60);
+            Minecraft.getInstance().options.fovEffectScale().set(0.0);
+        });
+        level.getChunkAt(BlockPos.ZERO);
+        galleryY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0) - 1;
+        for (View v : VIEWS) {
+            for (int cx = v.x() >> 4; cx <= (v.x() + v.sx()) >> 4; cx++)
+                for (int cz = v.z() >> 4; cz <= (v.z() + v.sz()) >> 4; cz++) level.getChunk(cx, cz);
+            var t = v.entry().template(v.style(), v.variant());
+            BlockPos origin = new BlockPos(v.x(), galleryY, v.z());
+            for (int i = 0; i < t.steps(); i++)
+                level.setBlock(t.worldPos(i, origin, net.minecraft.world.level.block.Rotation.NONE),
+                        t.worldState(i, net.minecraft.world.level.block.Rotation.NONE), 2 | 16);
+        }
+        log("gallery: placed " + VIEWS.size() + " designs");
+    }
+
+    private static void viewGallery(MinecraftServer s, View v) {
+        ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+        double cx = v.x() + v.sx() / 2.0, cz = v.z() + v.sz() / 2.0;
+        double size = Math.max(v.sx() * 0.8, v.sy() * 0.95) + 5;
+        double ex = cx + size * 0.4, ey = galleryY + v.sy() * 0.4 + size * 0.3, ez = v.z() + v.sz() + size * 0.75;
+        double tx = cx, ty = galleryY + v.sy() * 0.4, tz = cz;
+        double dx = tx - ex, dy = ty - ey, dz = tz - ez;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        p.teleportTo(s.overworld(), ex, ey, ez, yaw, pitch);
+    }
+
+    // ---------------------------------------------------------------- UI at several window sizes
+
+    private static List<Step> uiSteps() {
+        List<Step> steps = new ArrayList<>();
+        steps.add(step(0, (mc, s) -> s.execute(() -> {
+            foundTestTown(s, BlockPos.ZERO, "french", "Beaumont");
+            TownRecord town = OctoWorld.get(s).towns().iterator().next();
+            OctoWorld.get(s).setTier(s, town, dev.octocraft.world.SettlementTier.CITY);
+            TownState st = TownData.get(s).state(town.id());
+            st.population = 60;
+            TownService.recompute(st);
+        })));
+        steps.add(step(40, (mc, s) -> OctocraftClient.openTownView(mc)));
+        int[][] sizes = {{1600, 900}, {1280, 720}, {1024, 768}, {1920, 1080}};
+        int t = 80;
+        for (int[] sz : sizes) {
+            String tag = sz[0] + "x" + sz[1];
+            steps.add(step(t, (mc, s) -> {
+                org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), sz[0], sz[1]);
+            }));
+            steps.add(step(t + 20, (mc, s) -> {
+                aim(mc, ground.offset(22, 0, 4), Octocraft.id("workers_housing"));
+                mode().setVariant(1);
+            }));
+            steps.add(step(t + 45, (mc, s) -> shot(mc, "oc_ui_" + tag + "_housing")));
+            steps.add(step(t + 50, (mc, s) -> aim(mc, ground.offset(-24, 0, 4), Octocraft.id("vehicle_plant"))));
+            steps.add(step(t + 75, (mc, s) -> shot(mc, "oc_ui_" + tag + "_military")));
+            steps.add(step(t + 80, (mc, s) -> {
+                mode().select(null);
+                mode().showLevelPanel();
+            }));
+            steps.add(step(t + 100, (mc, s) -> shot(mc, "oc_ui_" + tag + "_level")));
+            steps.add(step(t + 105, (mc, s) -> {
+                mode().select(Octocraft.id("church"));
+                mode().select(null);
+                // hover the town hall from near the right edge of the map view: the tooltip must stay inside
+                TopDownCamera.INSTANCE.focusOn(ground.getX() - 18, ground.getZ());
+                TopDownCamera.INSTANCE.setZoom(50);
+            }));
+            steps.add(step(t + 120, (mc, s) -> {
+                // find the right-most cursor spot over the hall, so the tooltip is pushed against the edge
+                int gw = mc.getWindow().getGuiScaledWidth(), gh = mc.getWindow().getGuiScaledHeight();
+                double[] best = null;
+                for (int y = gh / 4; y < gh * 3 / 4 && best == null; y += 6)
+                    for (int x = gw - 4; x > gw / 3; x -= 4) {
+                        mode().debugCursor = new double[]{x, y};
+                        mode().tick(TopDownCamera.INSTANCE);
+                        if (mode().hovered() >= 0) { best = new double[]{x, y}; break; }
+                    }
+                mode().debugCursor = best != null ? best : new double[]{gw * 0.62, gh * 0.5};
+                Octocraft.LOGGER.info("DEVTEST tooltip cursor {} hit={}", java.util.Arrays.toString(mode().debugCursor), best != null);
+            }));
+            steps.add(step(t + 130, (mc, s) -> shot(mc, "oc_ui_" + tag + "_tooltip")));
+            t += 140;
+        }
+        steps.add(step(t, (mc, s) -> org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), 1600, 900)));
+        return steps;
+    }
+
     private static BlockPos centrePos;
 
     private static void locateCentre(MinecraftServer s) {
@@ -402,7 +572,8 @@ final class DevDriver {
         var err = TownService.takeOver(p, level, desk, "Ravensholm");
         log("worldgen: takeover at " + desk + " -> " + (err == null ? "ok" : err.getString()));
         OctoWorld.get(s).towns().forEach(t -> log("worldgen: town " + t.name() + " owner=" + t.nation() + " claims=" + t.claims().size()));
-        TownRecord town = OctoWorld.get(s).towns().iterator().next();
+        TownRecord town = OctoWorld.get(s).towns().stream().filter(t -> t.name().equals("Ravensholm")).findFirst()
+                .orElse(OctoWorld.get(s).towns().iterator().next());
         TownState st = TownData.get(s).state(town.id());
         st.buildings.forEach(b -> log("worldgen: building " + b.type + " style " + b.style + " origin " + b.origin + " rot " + b.rotation));
     }

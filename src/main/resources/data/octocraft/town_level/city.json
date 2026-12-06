@@ -1,8 +1,10 @@
 {
-  "description": "An industrial city: much more land, paved roads, heavy industry such as tank works.",
+  "description": "An industrial city: much more land, paved roads, vehicle plants and tank works.",
   "population": 80,
   "buildings": {
     "octocraft:workers_canteen": 2,
+    "octocraft:school": 1,
+    "octocraft:clinic": 1,
     "octocraft:iron_foundry": 1,
     "octocraft:small_arms_works": 1
   },

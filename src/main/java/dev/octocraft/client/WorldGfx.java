@@ -35,6 +35,23 @@ public final class WorldGfx {
         pose.popPose();
     }
 
+    /**
+     * A thin plate of the block's texture lying on top of the block at {@code pos}: used for road ghosts,
+     * which would otherwise sit inside the terrain they replace and flicker or vanish.
+     */
+    public static void plate(PoseStack pose, BlockState state, BlockPos pos, float r, float g, float b, float alpha) {
+        if (state.getRenderShape() != RenderShape.MODEL) return;
+        Minecraft mc = Minecraft.getInstance();
+        BlockRenderDispatcher brd = mc.getBlockRenderer();
+        VertexConsumer vc = new Alpha(buffers().getBuffer(Sheets.translucentCullBlockSheet()), alpha);
+        pose.pushPose();
+        pose.translate(pos.getX(), pos.getY() + 1.015, pos.getZ());
+        pose.scale(1f, 0.0625f, 1f);
+        brd.getModelRenderer().renderModel(pose.last(), vc, state, brd.getBlockModel(state), r, g, b,
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, Sheets.translucentCullBlockSheet());
+        pose.popPose();
+    }
+
     public static void box(PoseStack pose, AABB box, float r, float g, float b, float a) {
         LevelRenderer.renderLineBox(pose, buffers().getBuffer(RenderType.lines()), box, r, g, b, a);
     }

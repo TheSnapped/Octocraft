@@ -1,0 +1,26 @@
+{
+  "name": "Clinic",
+  "category": "services",
+  "structures": {
+    "low_countries": "octocraft:low_countries/clinic",
+    "french": "octocraft:french/clinic",
+    "central_european": "octocraft:central_european/clinic",
+    "mediterranean": "octocraft:mediterranean/clinic",
+    "anglo_american": "octocraft:anglo_american/clinic",
+    "east_asian": "octocraft:east_asian/clinic"
+  },
+  "description": "Doctors and nurses keep the workforce on its feet.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 120,
+    "stone": 80,
+    "wood": 60,
+    "glass": 40,
+    "metal": 20
+  },
+  "effects": {
+    "quality_of_life": 40,
+    "happiness": 3,
+    "jobs": 5
+  }
+}

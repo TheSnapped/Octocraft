@@ -43,7 +43,7 @@ public final class Network {
 
         r.playToServer(PlaceBuildingPayload.TYPE, PlaceBuildingPayload.STREAM_CODEC, (p, ctx) -> {
             ServerPlayer pl = (ServerPlayer) ctx.player();
-            reply(pl, TownService.placeBuilding(pl, p.town(), p.building(), p.origin(), Rotation.values()[Math.floorMod(p.rotation(), 4)]));
+            reply(pl, TownService.placeBuilding(pl, p.town(), p.building(), p.variant(), p.origin(), Rotation.values()[Math.floorMod(p.rotation(), 4)]));
         });
         r.playToServer(RemoveBuildingPayload.TYPE, RemoveBuildingPayload.STREAM_CODEC, (p, ctx) -> {
             ServerPlayer pl = (ServerPlayer) ctx.player();

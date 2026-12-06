@@ -94,7 +94,7 @@ public final class Defs {
 
     public static final List<JsonDefs<?>> ALL = List.of(SUPPLIES, LEVELS, ROADS, STYLES);
 
-    public static final String DEFAULT_STYLE = "western_european";
+    public static final String DEFAULT_STYLE = "central_european";
 
     private Defs() {}
 }

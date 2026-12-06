@@ -128,7 +128,7 @@ public final class TownService {
     private static void registerHall(MinecraftServer server, TownRecord town, BlockPos origin, Rotation rot, String style) {
         TownState st = TownData.get(server).state(town.id());
         st.style = style;
-        PlacedBuilding hall = new PlacedBuilding(st.nextBuildingId++, BuildingTypes.TOWN_HALL, origin, rot, style);
+        PlacedBuilding hall = new PlacedBuilding(st.nextBuildingId++, BuildingTypes.TOWN_HALL, origin, rot, style, 0);
         hall.complete = true;
         hall.status = "Complete";
         var e = BuildingTypes.get(BuildingTypes.TOWN_HALL).orElseThrow();
@@ -182,15 +182,16 @@ public final class TownService {
         return new Managed(town.get(), TownData.get(player.server).state(townId), player.server.getLevel(town.get().dimension()));
     }
 
-    public static Component placeBuilding(ServerPlayer player, UUID townId, ResourceLocation typeId, BlockPos origin, Rotation rot) {
+    public static Component placeBuilding(ServerPlayer player, UUID townId, ResourceLocation typeId, int variant, BlockPos origin, Rotation rot) {
         Managed m = managed(player, townId);
         if (m == null || m.level == null) return Component.literal("That isn't your town.");
         var entry = BuildingTypes.get(typeId);
         if (entry.isEmpty()) return Component.literal("Unknown building " + typeId);
-        String err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), origin, rot);
+        variant = Math.floorMod(variant, entry.get().variantCount(m.state.style));
+        String err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), variant, origin, rot);
         if (err != null) return Component.literal(err);
-        groundwork(m.level, entry.get().template(m.state.style), origin, rot, null);
-        PlacedBuilding b = new PlacedBuilding(m.state.nextBuildingId++, typeId, origin, rot, m.state.style);
+        groundwork(m.level, entry.get().template(m.state.style, variant), origin, rot, null);
+        PlacedBuilding b = new PlacedBuilding(m.state.nextBuildingId++, typeId, origin, rot, m.state.style, variant);
         b.status = "Queued";
         m.state.buildings.add(b);
         recompute(m.state);
@@ -405,6 +406,34 @@ public final class TownService {
         }
     }
 
+    /** Debug: places every remaining block of a site at once, without using supplies. */
+    public static void finishSite(ServerLevel level, PlacedBuilding b, BuildingTypes.Entry entry) {
+        BuildingTemplate tpl = b.template(entry);
+        for (; b.step < tpl.steps(); b.step++) {
+            BlockPos p = tpl.worldPos(b.step, b.origin, b.rotation);
+            BlockState want = tpl.worldState(b.step, b.rotation);
+            if (want.isAir() && level.getBlockState(p).isAir()) continue;
+            level.setBlock(p, want, BUILD_FLAGS);
+            if (!want.isAir()) b.placed++;
+        }
+        b.complete = true;
+        b.status = "Complete";
+    }
+
+    /** Debug: lays a whole road at once, without using supplies. */
+    public static void finishRoad(ServerLevel level, PlacedRoad r) {
+        Defs.Road road = Defs.ROADS.server().get(r.type);
+        if (road == null) return;
+        List<PlacedRoad.Column> cols = r.columns();
+        for (; r.step < cols.size(); r.step++) {
+            PlacedRoad.Column c = cols.get(r.step);
+            level.getChunk(c.x() >> 4, c.z() >> 4);
+            layRoadColumn(level, road, r, c);
+        }
+        r.complete = true;
+        r.status = "Complete";
+    }
+
     /** Lays the next road column at ground level and clears plants above it. */
     public static void roadStep(ServerLevel level, TownState st, PlacedRoad r) {
         Defs.Road road = Defs.ROADS.server().get(r.type);
@@ -432,6 +461,16 @@ public final class TownService {
                 return;
             }
         }
+        layRoadColumn(level, road, r, c);
+        r.step++;
+        r.status = "Building";
+        if (r.step >= cols.size()) {
+            r.complete = true;
+            r.status = "Complete";
+        }
+    }
+
+    private static void layRoadColumn(ServerLevel level, Defs.Road road, PlacedRoad r, PlacedRoad.Column c) {
         int y = Ground.groundY(level, c.x(), c.z());
         level.setBlock(new BlockPos(c.x(), y, c.z()), road.blockFor(c.edge(), r.width).defaultBlockState(), Block.UPDATE_ALL);
         for (int dy = 1; dy <= 3; dy++) {                       // clear grass, flowers, snow, saplings, leaves
@@ -439,12 +478,6 @@ public final class TownService {
             BlockState s = level.getBlockState(above);
             if (!s.isAir() && (s.canBeReplaced() || s.is(BlockTags.LEAVES) || s.is(BlockTags.SAPLINGS) || s.is(BlockTags.FLOWERS)))
                 level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        }
-        r.step++;
-        r.status = "Building";
-        if (r.step >= cols.size()) {
-            r.complete = true;
-            r.status = "Complete";
         }
     }
 

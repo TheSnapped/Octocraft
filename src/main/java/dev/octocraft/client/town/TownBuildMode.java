@@ -70,12 +70,20 @@ public class TownBuildMode implements CameraMode {
     private int[] roadStart;
     private int roadWidth = 3;
     private Rotation rotation = Rotation.NONE;
+    /** Design variant of the selected building (random per placement, V cycles). */
+    private int variant;
+    /** Build menu: the expanded category ("" = all collapsed, null = the first) and the scroll offset. */
+    private String openCategory;
+    private int leftScroll;
     private BlockHitResult hit;
     private int hoveredBuilding = -1, inspected = -1, confirmRemove = -1;
     private long confirmUntil;
     private double mouseX, mouseY;
     /** Test driver hook: when set, used instead of the real mouse position for world picking. */
     public double[] debugCursor;
+
+    /** Id of the building or road under the cursor, or -1 (test driver). */
+    public int hovered() { return hoveredBuilding; }
 
     public TownBuildMode(UUID townId) {
         this.townId = townId;
@@ -87,14 +95,33 @@ public class TownBuildMode implements CameraMode {
         selected = type;
         selectedRoad = null;
         roadStart = null;
-        if (type != null) inspected = -1;
+        if (type != null) {
+            inspected = -1;
+            pickVariant();
+            var e = types().get(type);
+            if (e != null) openCategory = e.type().category();
+        }
     }
+
+    /** A random design for the next placement. */
+    private void pickVariant() {
+        var e = selected == null ? null : types().get(selected);
+        int n = e == null ? 1 : e.variantCount(style());
+        variant = n <= 1 ? 0 : (int) (Math.random() * n);
+    }
+
+    public void setVariant(int v) { variant = v; }
+
+    private BuildingTemplate selectedTemplate(BuildingTypes.Entry e) { return e.template(style(), variant); }
 
     public void selectRoad(String road) {
         selectedRoad = road;
         selected = null;
         roadStart = null;
-        if (road != null) inspected = -1;
+        if (road != null) {
+            inspected = -1;
+            openCategory = ROADS;
+        }
     }
 
     public void setRoadWidth(int w) { roadWidth = Math.max(PlacedRoad.MIN_WIDTH, Math.min(PlacedRoad.MAX_WIDTH, w)); }
@@ -113,7 +140,7 @@ public class TownBuildMode implements CameraMode {
     public String help() {
         if (selectedRoad != null)
             return (roadStart == null ? "LMB start" : "LMB end") + "  2-5 width  Shift 45 deg  RMB/Esc cancel  WASD pan";
-        return selected != null ? "LMB place  R rotate  Shift keep placing  RMB/Esc cancel  WASD pan"
+        return selected != null ? "LMB place  R rotate  V design  Shift keep placing  RMB/Esc cancel"
                 : "LMB inspect  RMB remove  WASD pan  Q/E turn  scroll zoom  Esc/B leave";
     }
 
@@ -169,7 +196,7 @@ public class TownBuildMode implements CameraMode {
         TownState st = state();
         if (t == null || st == null) return "Town data not loaded yet";
         if (origin == null) return "Point at the ground";
-        return Placement.check(t, st, types(), e, origin, rotation);
+        return Placement.check(t, st, types(), e, variant, origin, rotation);
     }
 
     /** Current road end under the cursor (snapped to 45 degrees with Shift). */
@@ -231,12 +258,13 @@ public class TownBuildMode implements CameraMode {
             }
             var e = types().get(selected);
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && e != null) {
-                BlockPos origin = ghostOrigin(e.template(style()));
+                BlockPos origin = ghostOrigin(selectedTemplate(e));
                 String problem = ghostProblem(e, origin);
                 if (problem != null) notice(problem);
                 else {
-                    PacketDistributor.sendToServer(new PlaceBuildingPayload(townId, selected, origin, rotation.ordinal()));
+                    PacketDistributor.sendToServer(new PlaceBuildingPayload(townId, selected, variant, origin, rotation.ordinal()));
                     if (!Screen.hasShiftDown()) selected = null;
+                    else pickVariant();
                 }
                 return true;
             }
@@ -275,6 +303,12 @@ public class TownBuildMode implements CameraMode {
 
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers, TopDownCamera cam) {
+        if (key == GLFW.GLFW_KEY_V && selected != null) {
+            var e = types().get(selected);
+            int n = e == null ? 1 : e.variantCount(style());
+            variant = Math.floorMod(variant + (Screen.hasShiftDown() ? -1 : 1), n);
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_R && selected != null) {
             rotation = rotation.getRotated(Screen.hasShiftDown() ? Rotation.COUNTERCLOCKWISE_90 : Rotation.CLOCKWISE_90);
             return true;
@@ -296,6 +330,10 @@ public class TownBuildMode implements CameraMode {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta, TopDownCamera cam) {
+        if (mx / ui() < LEFT_W && my / ui() > TOP) {          // scroll the build menu when it overflows
+            leftScroll = Math.max(0, Math.min(maxLeftScroll(), leftScroll - (int) Math.signum(delta) * ROW * 2));
+            return true;
+        }
         return isOverUi(mx, my);   // no zooming while scrolling over panels
     }
 
@@ -334,9 +372,12 @@ public class TownBuildMode implements CameraMode {
         return new int[]{w - bw - 4, 3, bw, TOP - 6};
     }
 
+    private int lastLevelButtonY = -1;
+
     /** The Develop confirm button inside the level panel. */
     private int[] levelPanelButton(int w, int h) {
-        return new int[]{w - RIGHT_W + 6, h - BOTTOM - 26, RIGHT_W - 12, 16};
+        int y = lastLevelButtonY >= 0 ? lastLevelButtonY : h - BOTTOM - 26;
+        return new int[]{w - RIGHT_W + 6, y, RIGHT_W - 12, 16};
     }
 
     private static boolean inside(int[] r, double x, double y) {
@@ -365,9 +406,13 @@ public class TownBuildMode implements CameraMode {
             }
             return true;
         }
-        if (mx < LEFT_W && my >= TOP) {
+        if (mx < LEFT_W && my >= TOP + 16) {
             for (Row r : rows()) {
                 if (my < r.y || my >= r.y + ROW) continue;
+                if (r.header != null) {
+                    openCategory = r.cat.equals(openCategoryOrFirst()) ? "" : r.cat;
+                    leftScroll = 0;
+                }
                 if (r.type != null) select(r.type.equals(selected) ? null : r.type);
                 if (r.road != null) selectRoad(r.road.equals(selectedRoad) ? null : r.road);
                 return true;
@@ -434,7 +479,7 @@ public class TownBuildMode implements CameraMode {
                 for (int i = r.complete ? cols.size() : r.step; i < cols.size(); i++) {
                     var col = cols.get(i);
                     BlockPos p = new BlockPos(col.x(), Ground.groundY(level, col.x(), col.z()), col.z());
-                    WorldGfx.ghost(pose, road.blockFor(col.edge(), r.width).defaultBlockState(), p, 1f, 0.8f, 0.55f, 0.45f);
+                    WorldGfx.plate(pose, road.blockFor(col.edge(), r.width).defaultBlockState(), p, 1f, 0.8f, 0.55f, 0.7f);
                 }
                 if (hl) for (var col : cols) {
                     int y = Ground.groundY(level, col.x(), col.z());
@@ -445,7 +490,7 @@ public class TownBuildMode implements CameraMode {
         if (selected != null) {
             var e = types().get(selected);
             if (e != null) {
-                BuildingTemplate tpl = e.template(style());
+                BuildingTemplate tpl = selectedTemplate(e);
                 BlockPos origin = ghostOrigin(tpl);
                 if (origin != null) {
                     boolean ok = ghostProblem(e, origin) == null;
@@ -467,7 +512,7 @@ public class TownBuildMode implements CameraMode {
                 float r = ok ? 0.55f : 1f, g = ok ? 1f : 0.45f, b = ok ? 0.55f : 0.4f;
                 for (var col : PlacedRoad.columns(start[0], start[1], end[0], end[1], roadWidth)) {
                     BlockPos p = new BlockPos(col.x(), Ground.groundY(level, col.x(), col.z()), col.z());
-                    WorldGfx.ghost(pose, road.blockFor(col.edge(), roadWidth).defaultBlockState(), p, r, g, b, 0.65f);
+                    WorldGfx.plate(pose, road.blockFor(col.edge(), roadWidth).defaultBlockState(), p, r, g, b, 0.85f);
                 }
             }
         }
@@ -499,46 +544,75 @@ public class TownBuildMode implements CameraMode {
 
     // ================= HUD =================
 
-    private record Row(int y, String header, ResourceLocation type, String road) {}
+    private record Row(int y, String header, String cat, ResourceLocation type, String road, int count) {}
 
-    private List<Row> rows() {
-        Map<String, List<BuildingTypes.Entry>> byCat = new LinkedHashMap<>();
+    static final String ROADS = "roads";
+
+    private List<String> categories(Map<String, List<BuildingTypes.Entry>> byCat) {
         List<String> cats = new ArrayList<>(CATEGORY_ORDER);
         for (var e : types().values()) {
             if (!e.type().placeable()) continue;
             if (!cats.contains(e.type().category())) cats.add(e.type().category());
             byCat.computeIfAbsent(e.type().category(), k -> new ArrayList<>()).add(e);
         }
+        cats.removeIf(c -> !byCat.containsKey(c));
+        for (var list : byCat.values()) list.sort((a, b) -> {
+            int t = a.type().minTier().ordinal() - b.type().minTier().ordinal();
+            return t != 0 ? t : a.type().name().compareTo(b.type().name());
+        });
+        if (!Defs.ROADS.client().isEmpty()) cats.add(ROADS);
+        return cats;
+    }
+
+    private String openCategoryOrFirst() {
+        if (openCategory != null) return openCategory;
+        List<String> cats = categories(new LinkedHashMap<>());
+        return cats.isEmpty() ? "" : cats.getFirst();
+    }
+
+    /** The build menu: one header per category, only the open category lists its entries. */
+    private List<Row> rows() {
+        Map<String, List<BuildingTypes.Entry>> byCat = new LinkedHashMap<>();
+        List<String> cats = categories(byCat);
+        String open = openCategory != null ? openCategory : (cats.isEmpty() ? "" : cats.getFirst());
         List<Row> out = new ArrayList<>();
-        int y = TOP + 18;
+        int y = TOP + 18 - leftScroll;
+        List<Map.Entry<String, Defs.Road>> roads = new ArrayList<>(Defs.ROADS.client().entrySet());
+        roads.sort((a, b) -> a.getValue().order() - b.getValue().order());
         for (String cat : cats) {
-            List<BuildingTypes.Entry> list = byCat.get(cat);
-            if (list == null) continue;
-            out.add(new Row(y, cat.toUpperCase(), null, null));
+            boolean isRoads = cat.equals(ROADS);
+            int n = isRoads ? roads.size() : byCat.get(cat).size();
+            out.add(new Row(y, cat.replace('_', ' ').toUpperCase(), cat, null, null, n));
             y += ROW;
-            for (var e : list) {
-                out.add(new Row(y, null, e.id(), null));
+            if (!cat.equals(open)) continue;
+            if (isRoads) for (var r : roads) {
+                out.add(new Row(y, null, cat, null, r.getKey(), 0));
+                y += ROW;
+            }
+            else for (var e : byCat.get(cat)) {
+                out.add(new Row(y, null, cat, e.id(), null, 0));
                 y += ROW;
             }
             y += 3;
         }
-        List<Map.Entry<String, Defs.Road>> roads = new ArrayList<>(Defs.ROADS.client().entrySet());
-        roads.sort((a, b) -> a.getValue().order() - b.getValue().order());
-        if (!roads.isEmpty()) {
-            out.add(new Row(y, "ROADS", null, null));
-            y += ROW;
-            for (var r : roads) {
-                out.add(new Row(y, null, null, r.getKey()));
-                y += ROW;
-            }
-        }
         return out;
+    }
+
+    private int maxLeftScroll() {
+        List<Row> rows = rows();
+        if (rows.isEmpty()) return 0;
+        int bottom = rows.getLast().y + ROW + leftScroll;
+        return Math.max(0, bottom - (vh() - BOTTOM - 4));
     }
 
     @Override
     public void renderHud(GuiGraphics g, int guiX, int guiY, float pt, TopDownCamera cam) {
         mouseX = guiX;
         mouseY = guiY;
+        if (debugCursor != null) {                      // test driver: the HUD reacts to the virtual cursor too
+            guiX = (int) debugCursor[0];
+            guiY = (int) debugCursor[1];
+        }
         Minecraft mc = Minecraft.getInstance();
         float s = ui();
         int w = vw(), h = vh();
@@ -562,12 +636,25 @@ public class TownBuildMode implements CameraMode {
         if (st != null) {
             TownStats s = st.stats;
             int x = Math.max(6 + f.width(name) + 16, LEFT_W + 6);
-            x = stat(g, f, x, "Pop", s.population + "/" + s.housing, s.population >= s.housing && s.housing > 0 ? AMBER : KHAKI);
-            x = stat(g, f, x, "Jobs", s.employed + "/" + s.jobs, s.employed < s.jobs ? AMBER : KHAKI);
-            x = stat(g, f, x, "Happiness", s.happiness + "%", s.happiness >= 50 ? GREEN : s.happiness >= 30 ? AMBER : RED);
-            x = stat(g, f, x, "Quality of life", s.qualityOfLife + "%", s.qualityOfLife >= 50 ? GREEN : AMBER);
-            x = stat(g, f, x, "Stock", s.stored + "/" + s.storage, s.stored >= s.storage ? RED : KHAKI);
-            stat(g, f, x, "Sites", String.valueOf(s.sites), KHAKI);
+            int limit = (dev != null ? dev[0] : w) - 6;
+            String[][] stats = {
+                    {"Pop", "Pop", s.population + "/" + s.housing},
+                    {"Jobs", "Jobs", s.employed + "/" + s.jobs},
+                    {"Happiness", "Happy", s.happiness + "%"},
+                    {"Quality of life", "QoL", s.qualityOfLife + "%"},
+                    {"Stock", "Stock", s.stored + "/" + s.storage},
+                    {"Sites", "Sites", String.valueOf(s.sites)}};
+            int[] colors = {s.population >= s.housing && s.housing > 0 ? AMBER : KHAKI, s.employed < s.jobs ? AMBER : KHAKI,
+                    s.happiness >= 50 ? GREEN : s.happiness >= 30 ? AMBER : RED, s.qualityOfLife >= 50 ? GREEN : AMBER,
+                    s.stored >= s.storage ? RED : KHAKI, KHAKI};
+            int full = x;
+            for (String[] st2 : stats) full += f.width(st2[0]) + 4 + f.width(st2[2]) + 12;
+            int labelIdx = full <= limit ? 0 : 1;
+            for (int i = 0; i < stats.length; i++) {
+                int need = f.width(stats[i][labelIdx]) + 4 + f.width(stats[i][2]);
+                if (x + need > limit) break;
+                x = stat(g, f, x, stats[i][labelIdx], stats[i][2], colors[i]);
+            }
         } else {
             g.drawString(f, "Waiting for town data...", LEFT_W + 6, 6, DIM, false);
         }
@@ -583,9 +670,19 @@ public class TownBuildMode implements CameraMode {
         g.fill(0, TOP, LEFT_W, h - BOTTOM, PANEL);
         g.fill(LEFT_W - 1, TOP, LEFT_W, h - BOTTOM, EDGE);
         g.drawString(f, "CONSTRUCTION", 6, TOP + 5, PAPER, false);
+        leftScroll = Math.min(leftScroll, maxLeftScroll());
+        float sc = ui();
+        g.enableScissor(0, (int) ((TOP + 16) * sc), (int) (LEFT_W * sc), (int) ((h - BOTTOM) * sc));
+        String open = openCategoryOrFirst();
         for (Row r : rows()) {
+            if (r.y + ROW < TOP + 16 || r.y > h - BOTTOM) continue;
+            boolean hover = mx < LEFT_W && my >= r.y && my < r.y + ROW && my >= TOP + 16;
             if (r.header != null) {
-                g.drawString(f, r.header, 6, r.y + 3, DIM, false);
+                boolean isOpen = r.cat.equals(open);
+                if (hover) g.fill(2, r.y, LEFT_W - 3, r.y + ROW, PANEL_LIGHT);
+                g.drawString(f, (isOpen ? "- " : "+ ") + r.header, 6, r.y + 3, isOpen ? PAPER : DIM, false);
+                String n = String.valueOf(r.count);
+                g.drawString(f, n, LEFT_W - 8 - f.width(n), r.y + 3, DIM, false);
                 continue;
             }
             String label;
@@ -603,10 +700,17 @@ public class TownBuildMode implements CameraMode {
                 sel = r.road.equals(selectedRoad);
             }
             boolean locked = t != null && t.tier().ordinal() < min.ordinal();
-            boolean hover = mx < LEFT_W && my >= r.y && my < r.y + ROW;
             if (sel) g.fill(2, r.y, LEFT_W - 3, r.y + ROW, OLIVE);
             else if (hover) g.fill(2, r.y, LEFT_W - 3, r.y + ROW, PANEL_LIGHT);
-            g.drawString(f, label, 10, r.y + 3, locked ? DIM : KHAKI, false);
+            g.drawString(f, f.plainSubstrByWidth(label, LEFT_W - 22), 12, r.y + 3, locked ? DIM : KHAKI, false);
+            if (locked) g.drawString(f, "*", LEFT_W - 10, r.y + 3, DIM, false);
+        }
+        g.disableScissor();
+        if (maxLeftScroll() > 0) {                                    // scroll hint
+            int track = h - BOTTOM - TOP - 20, max = maxLeftScroll();
+            int barH = Math.max(12, track * track / (track + max));
+            int barY = TOP + 18 + (track - barH) * leftScroll / max;
+            g.fill(LEFT_W - 3, barY, LEFT_W - 1, barY + barH, EDGE);
         }
 
         // ---- right panel ----
@@ -614,6 +718,7 @@ public class TownBuildMode implements CameraMode {
             int x0 = w - RIGHT_W;
             g.fill(x0, TOP, w, h - BOTTOM, PANEL);
             g.fill(x0, TOP, x0 + 1, h - BOTTOM, EDGE);
+            g.enableScissor((int) (x0 * sc), (int) (TOP * sc), (int) (w * sc), (int) ((h - BOTTOM) * sc));
             if (inspected == LEVEL_PANEL && t != null) drawLevelPanel(g, f, x0 + 6, TOP + 6, w, h, mx, my, t, st);
             else if (selectedRoad != null) drawRoadPanel(g, f, x0 + 6, TOP + 6, st, mx, my);
             else if (selected != null && types().get(selected) != null) drawTypeInfo(g, f, x0 + 6, TOP + 6, types().get(selected), st, null);
@@ -622,6 +727,7 @@ public class TownBuildMode implements CameraMode {
                 var e = types().get(b.type);
                 if (e != null) drawTypeInfo(g, f, x0 + 6, TOP + 6, e, st, b);
             } else st.road(inspected).ifPresent(r -> drawPlacedRoad(g, f, x0 + 6, TOP + 6, r));
+            g.disableScissor();
         }
 
         // ---- supplies + stockpile strip ----
@@ -651,7 +757,7 @@ public class TownBuildMode implements CameraMode {
                 x += STOCK_STEP;
             }
             if (st.stockpile.isEmpty()) g.drawString(f, "Empty. Deliver materials to a Supply Crate.", x, h - BOTTOM + 9, DIM, false);
-            if (tip != null) g.renderTooltip(f, tip, mx, my - 10);
+            if (tip != null) drawTip(g, f, tip, mx, my - 10, 0, w, h);
         }
 
         // ---- hovered building tooltip ----
@@ -662,8 +768,8 @@ public class TownBuildMode implements CameraMode {
                 if (e == null) return;
                 lines.add(Component.literal(e.type().name()).getVisualOrderText());
                 if (!b.complete) {
-                    int sc = b.template(e).solidCount;
-                    lines.add(Component.literal("Construction " + (sc == 0 ? 100 : b.placed * 100 / sc) + "%").getVisualOrderText());
+                    int solid = b.template(e).solidCount;
+                    lines.add(Component.literal("Construction " + (solid == 0 ? 100 : b.placed * 100 / solid) + "%").getVisualOrderText());
                 }
                 if (!b.status.isEmpty()) lines.add(Component.literal(b.status).getVisualOrderText());
             });
@@ -672,20 +778,40 @@ public class TownBuildMode implements CameraMode {
                 if (!r.complete) lines.add(Component.literal("Construction " + r.step * 100 / Math.max(1, r.columns().size()) + "%").getVisualOrderText());
                 if (!r.status.isEmpty()) lines.add(Component.literal(r.status).getVisualOrderText());
             });
-            if (!lines.isEmpty()) g.renderTooltip(f, lines, mx, my);
+            if (!lines.isEmpty()) drawTip(g, f, lines, mx, my, LEFT_W, rightPanelVisible() ? w - RIGHT_W : w, h - BOTTOM);
         }
 
         // ---- notice + help ----
         if (mc.level != null && mc.level.getGameTime() - ClientTowns.noticeTime < 80 && !ClientTowns.notice.isEmpty()) {
-            int nw = f.width(ClientTowns.notice);
+            int area = (rightPanelVisible() ? w - RIGHT_W : w) - LEFT_W - 24;
+            var lines = f.split(Component.literal(ClientTowns.notice), Math.max(60, area));
+            int nw = 0;
+            for (var l : lines) nw = Math.max(nw, f.width(l));
             int nx = (LEFT_W + (rightPanelVisible() ? w - RIGHT_W : w)) / 2 - nw / 2;
-            g.fill(nx - 6, TOP + 8, nx + nw + 6, TOP + 22, 0xE0401812);
-            g.drawString(f, ClientTowns.notice, nx, TOP + 11, PAPER, false);
+            g.fill(nx - 6, TOP + 8, nx + nw + 6, TOP + 14 + lines.size() * 10, 0xE0401812);
+            for (int i = 0; i < lines.size(); i++) g.drawString(f, lines.get(i), nx, TOP + 11 + i * 10, PAPER, false);
         }
         int left = LEFT_W, right = rightPanelVisible() ? w - RIGHT_W : w;
         String help = help();
         if (f.width(help) + 12 <= right - left)
             g.drawString(f, help, (left + right) / 2 - f.width(help) / 2, h - BOTTOM - 11, 0xC0D9CBA0, true);
+    }
+
+    /** A tooltip in the HUD palette, kept between minX and maxX and above maxY. */
+    private static void drawTip(GuiGraphics g, Font f, List<FormattedCharSequence> lines, int mx, int my, int minX, int maxX, int maxY) {
+        int tw = 0;
+        for (var l : lines) tw = Math.max(tw, f.width(l));
+        int th = lines.size() * 10 + 4;
+        int x = mx + 10, y = my - th - 4;
+        if (x + tw + 8 > maxX) x = mx - 10 - tw - 8;
+        x = Math.max(minX + 2, Math.min(x, maxX - tw - 8));
+        y = Math.max(TOP + 2, Math.min(y, maxY - th - 2));
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        g.fill(x, y, x + tw + 8, y + th, 0xF01A1D12);
+        g.renderOutline(x, y, tw + 8, th, EDGE);
+        for (int i = 0; i < lines.size(); i++) g.drawString(f, lines.get(i), x + 4, y + 3 + i * 10, i == 0 ? PAPER : KHAKI, false);
+        g.pose().popPose();
     }
 
     private static List<Map.Entry<String, Defs.Supply>> supplies() {
@@ -705,11 +831,11 @@ public class TownBuildMode implements CameraMode {
     }
 
     private static void drawStockCell(GuiGraphics g, Font f, int x, int h, ItemStack stack, String n, int color) {
-        g.renderItem(stack, x, h - BOTTOM + 3);
+        g.renderItem(stack, x, h - BOTTOM + 1);
         g.pose().pushPose();
         g.pose().translate(0, 0, 200);
         g.pose().scale(0.75f, 0.75f, 1f);
-        g.drawString(f, n, (int) ((x + 8) / 0.75f) - f.width(n) / 2, (int) ((h - 6) / 0.75f), color, true);
+        g.drawString(f, n, (int) ((x + 8) / 0.75f) - f.width(n) / 2, (int) ((h - 8) / 0.75f), color, true);
         g.pose().popPose();
     }
 
@@ -759,7 +885,9 @@ public class TownBuildMode implements CameraMode {
             y = check(g, f, x, y, s == null ? c.getKey() : s.name(), s == null ? 0 : st.supply(s), c.getValue());
         }
         String missing = levelMissing(st, t);
-        int[] b = levelPanelButton(w, h);
+        int[] b = {w - RIGHT_W + 6, h - BOTTOM - 26, RIGHT_W - 12, 16};
+        if (y + 6 > b[1]) b[1] = y + 6;                     // never draw the button over the list
+        lastLevelButtonY = b[1];
         boolean hover = inside(b, mx, my);
         g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], missing == null ? (hover ? 0xFF6B7A2E : OLIVE) : 0xFF1E2214);
         g.renderOutline(b[0], b[1], b[2], b[3], missing == null ? AMBER : EDGE);
@@ -847,6 +975,9 @@ public class TownBuildMode implements CameraMode {
         String sub = t.category() + (t.minTier().ordinal() > 0 ? " - needs " + t.minTier().displayName() : "");
         Defs.Style style = Defs.STYLES.client().get(placed != null ? placed.style : st.style);
         if (style != null && e.hasStyle(placed != null ? placed.style : st.style)) sub += " - " + style.name();
+        int designs = e.variantCount(placed != null ? placed.style : st.style);
+        if (designs > 1) sub += " - design " + ((placed != null ? placed.variant : Math.floorMod(variant, designs)) + 1) + "/" + designs
+                + (placed == null ? " (V)" : "");
         for (var line : f.split(Component.literal(sub), w)) {
             g.drawString(f, line, x, y, DIM, false);
             y += 10;
@@ -915,7 +1046,7 @@ public class TownBuildMode implements CameraMode {
             y += 4;
         }
         if (placed == null && hit != null) {
-            String problem = ghostProblem(e, ghostOrigin(e.template(style())));
+            String problem = ghostProblem(e, ghostOrigin(selectedTemplate(e)));
             if (problem != null)
                 for (var line : f.split(Component.literal(problem), w)) {
                     g.drawString(f, line, x, y, RED, false);

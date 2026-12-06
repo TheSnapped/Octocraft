@@ -1,0 +1,18 @@
+{
+  "name": "Explosives Works",
+  "category": "military",
+  "structure": "octocraft:industry/explosives_works",
+  "description": "Chemical works for propellant and explosives, in separated bunkers.",
+  "min_tier": "town",
+  "cost": {
+    "stone": 220,
+    "metal": 100,
+    "glass": 30
+  },
+  "effects": {
+    "happiness": -4
+  },
+  "production": {
+    "workers": 10
+  }
+}

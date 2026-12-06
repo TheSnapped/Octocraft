@@ -6,16 +6,20 @@ data (JSON + structure files), not Java.
 ## How it plays
 
 1. **Get a town.** Use a **Town Charter** on the ground: a window asks for the name and the **style**
-   (Western European, Anglo-American, East Asian), then a town hall in that style is built facing you.
+   (Low Countries, French, Central European, Mediterranean, Anglo-American, East Asian), then a town hall
+   in that style is built facing you.
    Or find an **abandoned town centre** in the world and use the charter on its **Registry Desk** to take
    it over (its style is detected from the building).
 2. **Press `B`** for the eagle view: a top-down camera over your town (WASD / screen edges pan, Q/E or
    middle-drag rotate, scroll zoom, Esc or `B` leaves). First person stays for looking around.
-3. **Build.** Pick a building on the left, place the ghost on town land (`R` rotates, Shift+click keeps
-   placing). The site is built block by block in the town's style, paid from the **town stockpile**.
+3. **Build.** Pick a building on the left (categories fold open; scroll the list with the mouse wheel),
+   place the ghost on town land (`R` rotates, Shift+click keeps placing). Buildings with several designs
+   (housing has three per style) pick one at random; `V` cycles, Shift+`V` goes back. The site is built
+   block by block in the town's style, paid from the **town stockpile**.
 4. **Roads.** Pick a road type under ROADS, set the width with keys `2`-`5` (or the panel buttons), click
    start and end. Segments chain from the last end; Shift snaps to 45°. Right-click cancels. Roads follow
-   the terrain and wider roads get a curb/edge block. Max 64 blocks per segment.
+   the terrain and wider roads get a curb/edge block. Max 64 blocks per segment. The road ghost is a
+   flat plate on the ground.
 5. **Stockpile and building supplies.** Deliver items to a **Supply Crate** (right-click or hoppers).
    Costs are in **building supplies** (wood, stone, brick, glass, metal); each counts several items, e.g.
    brick = bricks block 4, brick 1, mud bricks 4, terracotta 4. Supply totals show first in the stock bar.
@@ -24,6 +28,31 @@ data (JSON + structure files), not Java.
    Levels also unlock buildings and road types.
 7. **Citizens.** Residents walk around town (one entity per resident, capped by config) in clothing that
    matches the town's style. They only exist while a player is nearby and are not saved.
+
+## Debug commands (operators, permission level 2)
+
+They act on the town you stand in, else the nearest town.
+
+| Command | What |
+|---|---|
+| `/octocraft town supplies <amount> [supply]` | add building supplies (all, or one: wood, stone, brick, glass, metal) |
+| `/octocraft town finish` | finish every construction site and road at once |
+| `/octocraft town population <count>` | set the population |
+| `/octocraft town tier <tier>` | set the level (settlement, town, city, metropolis) and expand the land |
+| `/octocraft town info` | print stats, supplies and sites |
+
+## Buildings
+
+| Category | Buildings |
+|---|---|
+| Housing | Workers' Housing (3 designs per style) |
+| Services | Workers' Canteen, Market Hall, Park, Pub, Church, School, Clinic, Police Station |
+| Industry | Charcoal Kiln, Iron Foundry, Quarry, Sawmill, Brickworks, Glassworks |
+| Military | Small Arms Works, Munitions Plant, Explosives Works, Tank Works, Vehicle Plant, Aircraft Factory |
+| Logistics | Supply Depot |
+
+Services and housing have their own design per style; industry and military share one design. Recipes are
+not decided: the new industry and military buildings hire workers and show "awaiting production orders".
 
 ## Config (`config/octocraft-common.toml`)
 
@@ -55,9 +84,8 @@ Building example (format documented at the top of `town/BuildingType.java`):
   "name": "Workers' Housing",
   "category": "housing",
   "structures": {
-    "western_european": "octocraft:western_european/housing",
-    "anglo_american": "octocraft:anglo_american/housing",
-    "east_asian": "octocraft:east_asian/housing"
+    "low_countries": ["octocraft:low_countries/housing_0", "octocraft:low_countries/housing_1"],
+    "east_asian": "octocraft:east_asian/housing_0"
   },
   "description": "Homes for factory workers, built in the town's style.",
   "min_tier": "settlement",
@@ -67,6 +95,7 @@ Building example (format documented at the top of `town/BuildingType.java`):
 ```
 
 - Use `"structure"` instead of `"structures"` for one template shared by all styles (the factories do this).
+- A style maps to one template or a list of designs (the player cycles them with `V`).
 - A style without its own template falls back to another one.
 - `production` without `inputs`/`outputs` gives a building that hires workers and shows "awaiting
   production orders" (small arms works, tank works: recipes still to be decided).
@@ -77,9 +106,25 @@ in each building, and skins `assets/octocraft/textures/entity/citizen/<id>_<n>.p
 `citizen_skins`-1, standard 64x64 player skin layout).
 
 **Generators:** the bundled buildings and skins are made by Python scripts in `tools/`:
-`python tools/gen_structures.py` (buildings, one file per style: `bld_western.py`, `bld_anglo.py`,
-`bld_eastasian.py`, `bld_industry.py`, helpers in `structlib.py`) and `python tools/gen_skins.py`. You can
-also build in game and save with a vanilla Structure Block.
+`python tools/gen_structures.py [filter]` builds every building, and `python tools/gen_skins.py` the
+citizen skins. You can also build in game and save with a vanilla Structure Block.
+
+| File | What |
+|---|---|
+| `kits.py` | style kits (materials, windows, shutters, roofs) and the `townhouse()` engine: rows of narrow houses with mansard, eaves, flat or stepped/bell gable tops |
+| `civic.py` | town hall, canteen, church, school, clinic, pub, police station, market, park from a kit |
+| `bld_europe.py` | the three housing designs of each European style |
+| `bld_anglo.py`, `bld_eastasian.py` | hand-made Anglo-American and East Asian buildings |
+| `bld_industry.py` | industry and military halls |
+| `structlib.py` | block helpers (lanterns, ladders, furniture, roofs, towers) |
+| `structcheck.py` | **visual check**, run on every saved building; the run fails if anything is wrong |
+
+The check finds: unknown blocks or block states (against `blockstates.json` from the game jar), floating
+blocks (not connected to the ground), lanterns/banners/ladders/doors with nothing to hang on, empty cells
+in the foundation, and holes in walls and roofs. For the hole check a building declares its rooms with
+`b.room(...)` and roof spaces with `b.attic(...)`; every column of a room must be closed up to the roof.
+Intentional openings (doorways, gates, chimneys) are declared with `b.opening(...)`, open-air buildings
+(market, park) set `b.open_air = True`.
 
 ## Code map
 
@@ -91,6 +136,7 @@ also build in game and save with a vanilla Structure Block.
 | `client.camera` | **Shared top-down camera.** `TopDownCamera`, `CameraMode` (interface), `TopDownScreen` (input). |
 | `client.town` | `TownBuildMode`: the town-planning mode (HUD, ghosts, roads, develop panel). |
 | `client` | `StylePickerScreen` (founding), `CitizenRenderer`. |
+| `command` | `TownCommands`: the debug commands. |
 | `worldgen` | Abandoned town centre structure (random style; biomes and spacing in `data/octocraft/worldgen`). |
 
 ### For the strategic map: adding a camera mode
@@ -111,9 +157,11 @@ and `Ground.groundY` is the shared "surface height" helper.
 
 | Scenario | What |
 |---|---|
-| `town` | flat world: found, place 5 buildings, two roads, build, develop to Town, small arms works |
+| `town` | flat world: found, place 5 buildings, two roads, build, develop to Town, small arms works, debug commands |
 | `styles` | one finished town per style with citizens, street and eagle screenshots |
 | `picker` | the style picker window |
+| `gallery` | every design of every building, one screenshot each (`oc_gal_*`) |
+| `ui` | the HUD at 1600x900, 1280x720, 1024x768 and 1920x1080 (menus, level panel, tooltip) |
 | `worldgen` | normal world: locate and take over a generated centre |
 
 Screenshots go to `run-devtest/screenshots/oc_*.png`, results to the log (`DEVTEST` lines).
@@ -121,7 +169,8 @@ Screenshots go to `run-devtest/screenshots/oc_*.png`, results to the log (`DEVTE
 ## Not done yet / open questions
 
 - Charter and town ownership: to be settled when merging with the map/RTS branch.
-- War-material recipes for the small arms and tank works.
+- Recipes for the materials chain and war industry (quarry, sawmill, brickworks, glassworks, munitions,
+  explosives, small arms, vehicles, tanks, aircraft).
 - Road access is not required for buildings yet.
 - Citizens don't have jobs or homes as individuals; they are visual, the numbers live in `TownState`.
 - Roads are segments within a town; connecting to map roads is up to the map side.

@@ -1,0 +1,24 @@
+{
+  "name": "Pub",
+  "category": "services",
+  "structures": {
+    "low_countries": "octocraft:low_countries/pub",
+    "french": "octocraft:french/pub",
+    "central_european": "octocraft:central_european/pub",
+    "mediterranean": "octocraft:mediterranean/pub",
+    "anglo_american": "octocraft:anglo_american/pub",
+    "east_asian": "octocraft:east_asian/pub"
+  },
+  "description": "A place to drink after the shift. A small boost to happiness.",
+  "cost": {
+    "brick": 60,
+    "stone": 30,
+    "wood": 80,
+    "glass": 20
+  },
+  "effects": {
+    "happiness": 6,
+    "quality_of_life": 10,
+    "jobs": 2
+  }
+}

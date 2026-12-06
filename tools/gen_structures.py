@@ -1,32 +1,75 @@
 """Generates all Octocraft building structures (vanilla .nbt structure files) from code.
 
-    python tools/gen_structures.py
+    python tools/gen_structures.py            # everything
+    python tools/gen_structures.py french     # only paths containing "french"
 
-Writes src/main/resources/data/octocraft/structure/<path>.nbt. Designs live in bld_*.py, helpers in
-structlib.py. You can also build in game, save with a vanilla Structure Block and drop the .nbt in place.
+Writes src/main/resources/data/octocraft/structure/<style>/<building>.nbt and checks every building for
+floating blocks, unsupported attachments, holes in roofs/walls and unknown blocks (structcheck.py). The
+run fails if any building has a problem. Designs: kits.py (style kits + townhouse engine), civic.py (civic
+buildings from a kit), bld_europe.py, bld_anglo.py, bld_eastasian.py, bld_industry.py.
 """
+import os
+import shutil
+import sys
+
 import bld_anglo
 import bld_eastasian
+import bld_europe
 import bld_industry
-import bld_western
+import civic
+import kits
+import structlib
 
-BUILDINGS = {
-    "western_european/town_hall": bld_western.we_town_hall,
-    "western_european/housing": bld_western.we_housing,
-    "western_european/canteen": bld_western.we_canteen,
+EUROPE = ["low_countries", "french", "central_european", "mediterranean"]
+CIVIC = ["school", "clinic", "pub", "police_station", "market", "park"]
+INDUSTRY = ["supply_depot", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
+            "small_arms_works", "tank_works", "munitions_plant", "explosives_works", "vehicle_plant", "aircraft_factory"]
+
+
+def _civic(name, style):
+    return lambda: getattr(civic, name)(kits.KITS[style])
+
+
+BUILDINGS = {}
+for st in EUROPE:
+    for v in range(3):
+        BUILDINGS[f"{st}/housing_{v}"] = bld_europe.housing(st, v)
+    for n in ["town_hall", "canteen", "church"] + CIVIC:
+        BUILDINGS[f"{st}/{n}"] = _civic(n, st)
+BUILDINGS.update({
+    "anglo_american/housing_0": bld_anglo.housing,
+    "anglo_american/housing_1": bld_anglo.housing_brownstone,
+    "anglo_american/housing_2": bld_anglo.housing_painted,
     "anglo_american/town_hall": bld_anglo.town_hall,
-    "anglo_american/housing": bld_anglo.housing,
     "anglo_american/canteen": bld_anglo.diner,
+    "anglo_american/church": bld_anglo.church,
+    "east_asian/housing_0": bld_eastasian.housing,
+    "east_asian/housing_1": bld_eastasian.housing_nagaya,
+    "east_asian/housing_2": bld_eastasian.housing_shophouse,
     "east_asian/town_hall": bld_eastasian.town_hall,
-    "east_asian/housing": bld_eastasian.housing,
     "east_asian/canteen": bld_eastasian.canteen,
-    "industry/supply_depot": bld_western.supply_depot,
-    "industry/charcoal_kiln": bld_western.charcoal_kiln,
-    "industry/iron_foundry": bld_western.iron_foundry,
-    "industry/small_arms_works": bld_industry.small_arms_works,
-    "industry/tank_works": bld_industry.tank_works,
-}
+    "east_asian/church": bld_eastasian.temple,
+})
+for st in ["anglo_american", "east_asian"]:
+    for n in CIVIC:
+        BUILDINGS[f"{st}/{n}"] = _civic(n, st)
+for n in INDUSTRY:
+    BUILDINGS[f"industry/{n}"] = getattr(bld_industry, n)
 
 if __name__ == "__main__":
+    only = sys.argv[1:]
+    if not only and os.path.isdir(structlib.OUT):
+        shutil.rmtree(structlib.OUT)          # full run: drop files of buildings that no longer exist
     for path, fn in BUILDINGS.items():
-        fn().save(path)
+        if not only or any(o in path for o in only):
+            fn().save(path)
+    if structlib.PROBLEMS:
+        print()
+        print("STRUCTURE CHECK FAILED")
+        for path, probs in structlib.PROBLEMS.items():
+            print(f"  {path}:")
+            for p in probs:
+                print(f"    - {p}")
+        sys.exit(1)
+    print()
+    print(f"structure check: all {len(BUILDINGS) if not only else 'selected'} buildings clean")

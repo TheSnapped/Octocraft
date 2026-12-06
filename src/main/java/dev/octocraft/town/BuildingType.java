@@ -1,10 +1,12 @@
 package dev.octocraft.town;
 
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.octocraft.world.SettlementTier;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -17,9 +19,9 @@ import java.util.Optional;
  *   "name": "Workers' Housing",          shown in the build menu
  *   "category": "housing",               menu group: civic, housing, services, industry, military, logistics...
  *   "structure": "octocraft:x",          structure used for any style without its own entry
- *   "structures": {                      optional: one structure per town style
- *     "western_european": "octocraft:western_european/housing",
- *     "east_asian": "octocraft:east_asian/housing"
+ *   "structures": {                      optional: structures per town style; a list = several designs
+ *     "french": ["octocraft:french/housing_0", "octocraft:french/housing_1"],   (one is picked per placement)
+ *     "east_asian": "octocraft:east_asian/housing_0"
  *   },
  *   "description": "...",                optional one-liner
  *   "placeable": true,                   false = only placed by the game (e.g. the town hall)
@@ -39,7 +41,7 @@ public record BuildingType(
         String name,
         String category,
         Optional<ResourceLocation> structure,
-        Map<String, ResourceLocation> structures,
+        Map<String, List<ResourceLocation>> structures,
         String description,
         boolean placeable,
         boolean unique,
@@ -60,11 +62,15 @@ public record BuildingType(
         public boolean noRecipe() { return inputs.isEmpty() && outputs.isEmpty(); }
     }
 
+    /** One structure id, or a list of design variants. */
+    public static final Codec<List<ResourceLocation>> ONE_OR_MANY = Codec.either(ResourceLocation.CODEC, ResourceLocation.CODEC.listOf())
+            .xmap(e -> e.map(List::of, l -> l), l -> l.size() == 1 ? Either.left(l.getFirst()) : Either.right(l));
+
     public static final Codec<BuildingType> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("name").forGetter(BuildingType::name),
             Codec.STRING.optionalFieldOf("category", "misc").forGetter(BuildingType::category),
             ResourceLocation.CODEC.optionalFieldOf("structure").forGetter(BuildingType::structure),
-            Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC).optionalFieldOf("structures", Map.of()).forGetter(BuildingType::structures),
+            Codec.unboundedMap(Codec.STRING, ONE_OR_MANY).optionalFieldOf("structures", Map.of()).forGetter(BuildingType::structures),
             Codec.STRING.optionalFieldOf("description", "").forGetter(BuildingType::description),
             Codec.BOOL.optionalFieldOf("placeable", true).forGetter(BuildingType::placeable),
             Codec.BOOL.optionalFieldOf("unique", false).forGetter(BuildingType::unique),

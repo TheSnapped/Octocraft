@@ -67,6 +67,8 @@ public class Octocraft {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> TownService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(Octocraft::datapackSync);
         NeoForge.EVENT_BUS.addListener(Octocraft::login);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
+                dev.octocraft.command.TownCommands.register(e.getDispatcher()));
     }
 
     private static void capabilities(RegisterCapabilitiesEvent e) {
