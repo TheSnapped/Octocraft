@@ -58,7 +58,7 @@ public final class OctoWorld extends SavedData {
     }
 
     public TownRecord createTown(MinecraftServer server, String name, UUID nation, BlockPos centre, ResourceKey<Level> dim) {
-        TownRecord t = new TownRecord(UUID.randomUUID(), name, nation, centre, dim, SettlementTier.CAMP);
+        TownRecord t = new TownRecord(UUID.randomUUID(), name, nation, centre, dim, SettlementTier.SETTLEMENT);
         t.claimForTier();
         towns.put(t.id(), t);
         changed(server);

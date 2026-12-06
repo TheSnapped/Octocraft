@@ -12,6 +12,7 @@ public final class OctoConfig {
     public static final ModConfigSpec.IntValue TICKS_PER_BLOCK;
     public static final ModConfigSpec.BooleanValue REQUIRE_MATERIALS;
     public static final ModConfigSpec.IntValue GROWTH_SECONDS;
+    public static final ModConfigSpec.IntValue CITIZENS_PER_TOWN;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -25,6 +26,8 @@ public final class OctoConfig {
                 .defineInRange("minChunksBetweenTowns", 12, 1, 256);
         GROWTH_SECONDS = b.comment("Seconds between population changes.")
                 .defineInRange("growthSeconds", 20, 1, 3600);
+        CITIZENS_PER_TOWN = b.comment("Most walking citizens shown per town (one per inhabitant up to this). 0 = none.")
+                .defineInRange("citizensPerTown", 24, 0, 200);
         b.pop();
         b.push("construction");
         TICKS_PER_BLOCK = b.comment("Game ticks per block placed at a construction site (20 ticks = 1 second).")

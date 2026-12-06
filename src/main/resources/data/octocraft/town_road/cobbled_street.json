@@ -1,0 +1,11 @@
+{
+  "name": "Cobbled Street",
+  "surface": "minecraft:cobblestone",
+  "edge": "minecraft:smooth_stone",
+  "edge_min_width": 4,
+  "min_tier": "town",
+  "order": 2,
+  "cost_per_10_blocks": {
+    "stone": 10
+  }
+}

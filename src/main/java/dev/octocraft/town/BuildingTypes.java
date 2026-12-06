@@ -35,8 +35,18 @@ import java.util.Optional;
 public final class BuildingTypes {
     public static final ResourceLocation TOWN_HALL = Octocraft.id("town_hall");
 
-    /** A building definition together with its loaded template. */
-    public record Entry(ResourceLocation id, BuildingType type, BuildingTemplate template) {}
+    /** A building definition with its loaded templates: one per style ("" = the default structure). */
+    public record Entry(ResourceLocation id, BuildingType type, Map<String, BuildingTemplate> templates) {
+        /** The template for a town style, falling back to the default, then to any. */
+        public BuildingTemplate template(String style) {
+            BuildingTemplate t = templates.get(style);
+            if (t == null) t = templates.get("");
+            if (t == null) t = templates.values().iterator().next();
+            return t;
+        }
+
+        public boolean hasStyle(String style) { return templates.containsKey(style); }
+    }
 
     private static final Gson GSON = new GsonBuilder().create();
     private static Map<ResourceLocation, Entry> server = Map.of();
@@ -63,16 +73,24 @@ public final class BuildingTypes {
                     continue;
                 }
                 BuildingType type = parsed.getOrThrow();
-                BuildingTemplate tpl = loadTemplate(rm, type.structure());
-                if (tpl == null) {
-                    Octocraft.LOGGER.error("Building {}: structure {} not found", id, type.structure());
+                Map<String, BuildingTemplate> tpls = new LinkedHashMap<>();
+                type.structure().ifPresent(s -> put(tpls, "", rm, id, s));
+                type.structures().forEach((style, s) -> put(tpls, style, rm, id, s));
+                if (tpls.isEmpty()) {
+                    Octocraft.LOGGER.error("Building {}: no structure could be loaded", id);
                     continue;
                 }
-                out.put(id, new Entry(id, type, tpl));
+                out.put(id, new Entry(id, type, tpls));
             }
             server = Collections.unmodifiableMap(out);
             Octocraft.LOGGER.info("Loaded {} town buildings: {}", out.size(), out.keySet());
         }
+    }
+
+    private static void put(Map<String, BuildingTemplate> tpls, String style, ResourceManager rm, ResourceLocation id, ResourceLocation structure) {
+        BuildingTemplate t = loadTemplate(rm, structure);
+        if (t == null) Octocraft.LOGGER.error("Building {}: structure {} not found", id, structure);
+        else tpls.put(style, t);
     }
 
     private static BuildingTemplate loadTemplate(ResourceManager rm, ResourceLocation structure) {
@@ -90,32 +108,43 @@ public final class BuildingTypes {
 
     // ---- client sync ----
 
-    /** Wire form of one building: its JSON and its blocks as state ids in build order. */
-    public record Synced(ResourceLocation id, String json, int sx, int sy, int sz, int[] states) {
-        public static final StreamCodec<ByteBuf, Synced> STREAM_CODEC = StreamCodec.of(
+    /** Wire form of one template. */
+    public record SyncedTemplate(String style, int sx, int sy, int sz, int[] states) {
+        public static final StreamCodec<ByteBuf, SyncedTemplate> STREAM_CODEC = StreamCodec.of(
                 (buf, s) -> {
-                    ResourceLocation.STREAM_CODEC.encode(buf, s.id);
-                    ByteBufCodecs.STRING_UTF8.encode(buf, s.json);
+                    ByteBufCodecs.STRING_UTF8.encode(buf, s.style);
                     buf.writeShort(s.sx).writeShort(s.sy).writeShort(s.sz);
                     for (int v : s.states) ByteBufCodecs.VAR_INT.encode(buf, v);
                 },
                 buf -> {
-                    ResourceLocation id = ResourceLocation.STREAM_CODEC.decode(buf);
-                    String json = ByteBufCodecs.STRING_UTF8.decode(buf);
+                    String style = ByteBufCodecs.STRING_UTF8.decode(buf);
                     int sx = buf.readShort(), sy = buf.readShort(), sz = buf.readShort();
                     int[] st = new int[sx * sy * sz];
                     for (int i = 0; i < st.length; i++) st[i] = ByteBufCodecs.VAR_INT.decode(buf);
-                    return new Synced(id, json, sx, sy, sz, st);
+                    return new SyncedTemplate(style, sx, sy, sz, st);
                 });
+    }
+
+    /** Wire form of one building: its JSON and its templates as block state ids in build order. */
+    public record Synced(ResourceLocation id, String json, List<SyncedTemplate> templates) {
+        public static final StreamCodec<ByteBuf, Synced> STREAM_CODEC = StreamCodec.composite(
+                ResourceLocation.STREAM_CODEC, Synced::id,
+                ByteBufCodecs.STRING_UTF8, Synced::json,
+                SyncedTemplate.STREAM_CODEC.apply(ByteBufCodecs.list()), Synced::templates,
+                Synced::new);
     }
 
     public static List<Synced> toSync() {
         List<Synced> out = new ArrayList<>();
         for (Entry e : server.values()) {
             String json = BuildingType.CODEC.encodeStart(JsonOps.INSTANCE, e.type()).getOrThrow().toString();
-            int[] st = new int[e.template().states.length];
-            for (int i = 0; i < st.length; i++) st[i] = Block.getId(e.template().states[i]);
-            out.add(new Synced(e.id(), json, e.template().sizeX, e.template().sizeY, e.template().sizeZ, st));
+            List<SyncedTemplate> tpls = new ArrayList<>();
+            e.templates().forEach((style, t) -> {
+                int[] st = new int[t.states.length];
+                for (int i = 0; i < st.length; i++) st[i] = Block.getId(t.states[i]);
+                tpls.add(new SyncedTemplate(style, t.sizeX, t.sizeY, t.sizeZ, st));
+            });
+            out.add(new Synced(e.id(), json, tpls));
         }
         return out;
     }
@@ -128,12 +157,18 @@ public final class BuildingTypes {
                 Octocraft.LOGGER.error("Synced building {}: {}", s.id(), parsed.error().get().message());
                 continue;
             }
-            BlockState[] states = new BlockState[s.states().length];
-            for (int i = 0; i < states.length; i++) states[i] = Block.stateById(s.states()[i]);
-            out.put(s.id(), new Entry(s.id(), parsed.getOrThrow(), new BuildingTemplate(s.sx(), s.sy(), s.sz(), states)));
+            Map<String, BuildingTemplate> tpls = new LinkedHashMap<>();
+            for (SyncedTemplate t : s.templates()) {
+                BlockState[] states = new BlockState[t.states().length];
+                for (int i = 0; i < states.length; i++) states[i] = Block.stateById(t.states()[i]);
+                tpls.put(t.style(), new BuildingTemplate(t.sx(), t.sy(), t.sz(), states));
+            }
+            if (!tpls.isEmpty()) out.put(s.id(), new Entry(s.id(), parsed.getOrThrow(), tpls));
         }
         client = Collections.unmodifiableMap(out);
     }
+
+    public static Map<ResourceLocation, Entry> side(boolean clientSide) { return clientSide ? client : server; }
 
     private BuildingTypes() {}
 }

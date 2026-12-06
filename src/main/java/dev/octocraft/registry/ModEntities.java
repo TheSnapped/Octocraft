@@ -1,0 +1,24 @@
+package dev.octocraft.registry;
+
+import dev.octocraft.Octocraft;
+import dev.octocraft.citizen.CitizenEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, Octocraft.MOD_ID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CitizenEntity>> CITIZEN = ENTITIES.register("citizen",
+            () -> EntityType.Builder.<CitizenEntity>of(CitizenEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).build("citizen"));
+
+    public static void attributes(EntityAttributeCreationEvent e) {
+        e.put(CITIZEN.get(), CitizenEntity.attributes().build());
+    }
+
+    private ModEntities() {}
+}

@@ -30,7 +30,10 @@ public class TownCentreStructure extends Structure {
         if (!OctoConfig.GENERATE_TOWN_CENTRES.get()) return Optional.empty();
         var hall = BuildingTypes.get(BuildingTypes.TOWN_HALL);
         if (hall.isEmpty()) return Optional.empty();
-        BuildingTemplate tpl = hall.get().template();
+        // A random style among those the town hall has a structure for.
+        var styles = new java.util.ArrayList<>(hall.get().templates().keySet());
+        String style = styles.get(ctx.random().nextInt(styles.size()));
+        BuildingTemplate tpl = hall.get().template(style);
         Rotation rot = Rotation.getRandom(ctx.random());
         ChunkPos cp = ctx.chunkPos();
         BlockPos centre = new BlockPos(cp.getMiddleBlockX(), 0, cp.getMiddleBlockZ());
@@ -50,7 +53,7 @@ public class TownCentreStructure extends Structure {
             }
         if (max - min > 4) return Optional.empty();              // too steep
         BlockPos origin = origin0.atY(min);
-        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new TownCentrePiece(origin, rot, tpl.box(origin, rot)))));
+        return Optional.of(new GenerationStub(origin, b -> b.addPiece(new TownCentrePiece(origin, rot, style, tpl.box(origin, rot)))));
     }
 
     @Override

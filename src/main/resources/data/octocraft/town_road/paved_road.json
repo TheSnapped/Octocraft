@@ -1,0 +1,11 @@
+{
+  "name": "Paved Road",
+  "surface": "minecraft:gray_concrete",
+  "edge": "minecraft:smooth_stone",
+  "edge_min_width": 4,
+  "min_tier": "city",
+  "order": 3,
+  "cost_per_10_blocks": {
+    "stone": 14
+  }
+}

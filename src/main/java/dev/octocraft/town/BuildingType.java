@@ -15,16 +15,20 @@ import java.util.Optional;
  * <pre>
  * {
  *   "name": "Workers' Housing",          shown in the build menu
- *   "category": "housing",               menu group (any string; see BuildingCategories for the order)
- *   "structure": "octocraft:housing_block", data/octocraft/structure/housing_block.nbt
+ *   "category": "housing",               menu group: civic, housing, services, industry, military, logistics...
+ *   "structure": "octocraft:x",          structure used for any style without its own entry
+ *   "structures": {                      optional: one structure per town style
+ *     "western_european": "octocraft:western_european/housing",
+ *     "east_asian": "octocraft:east_asian/housing"
+ *   },
  *   "description": "...",                optional one-liner
  *   "placeable": true,                   false = only placed by the game (e.g. the town hall)
  *   "unique": false,                     true = at most one per town
- *   "min_tier": "camp",                  camp | village | town | city
- *   "cost": { "minecraft:bricks": 120, "#minecraft:planks": 40 },
+ *   "min_tier": "settlement",            settlement | town | city | metropolis
+ *   "cost": { "brick": 220, "wood": 90 }, building supplies (see data/.../building_supply/)
  *   "effects": { "housing": 24 },        see TownStats for the known keys
  *   "production": {                      optional: a production line run by workers
- *     "workers": 4, "cycle_seconds": 20,
+ *     "workers": 4, "cycle_seconds": 20, (no inputs/outputs = recipe not decided yet)
  *     "inputs":  { "#minecraft:logs_that_burn": 4 },
  *     "outputs": { "minecraft:charcoal": 4 }
  *   }
@@ -34,12 +38,13 @@ import java.util.Optional;
 public record BuildingType(
         String name,
         String category,
-        ResourceLocation structure,
+        Optional<ResourceLocation> structure,
+        Map<String, ResourceLocation> structures,
         String description,
         boolean placeable,
         boolean unique,
         SettlementTier minTier,
-        Map<ItemReq, Integer> cost,
+        Map<String, Integer> cost,
         Map<String, Double> effects,
         Optional<Production> production) {
 
@@ -50,17 +55,21 @@ public record BuildingType(
                 Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("inputs", Map.of()).forGetter(Production::inputs),
                 Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("outputs", Map.of()).forGetter(Production::outputs)
         ).apply(i, Production::new));
+
+        /** True while the production chain for this building is still undecided. */
+        public boolean noRecipe() { return inputs.isEmpty() && outputs.isEmpty(); }
     }
 
     public static final Codec<BuildingType> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("name").forGetter(BuildingType::name),
             Codec.STRING.optionalFieldOf("category", "misc").forGetter(BuildingType::category),
-            ResourceLocation.CODEC.fieldOf("structure").forGetter(BuildingType::structure),
+            ResourceLocation.CODEC.optionalFieldOf("structure").forGetter(BuildingType::structure),
+            Codec.unboundedMap(Codec.STRING, ResourceLocation.CODEC).optionalFieldOf("structures", Map.of()).forGetter(BuildingType::structures),
             Codec.STRING.optionalFieldOf("description", "").forGetter(BuildingType::description),
             Codec.BOOL.optionalFieldOf("placeable", true).forGetter(BuildingType::placeable),
             Codec.BOOL.optionalFieldOf("unique", false).forGetter(BuildingType::unique),
-            SettlementTier.CODEC.optionalFieldOf("min_tier", SettlementTier.CAMP).forGetter(BuildingType::minTier),
-            Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("cost", Map.of()).forGetter(BuildingType::cost),
+            SettlementTier.CODEC.optionalFieldOf("min_tier", SettlementTier.SETTLEMENT).forGetter(BuildingType::minTier),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("cost", Map.of()).forGetter(BuildingType::cost),
             Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("effects", Map.of()).forGetter(BuildingType::effects),
             Production.CODEC.optionalFieldOf("production").forGetter(BuildingType::production)
     ).apply(i, BuildingType::new));

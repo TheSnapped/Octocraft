@@ -14,6 +14,8 @@ public final class PlacedBuilding {
     public final ResourceLocation type;
     public final BlockPos origin;
     public final Rotation rotation;
+    /** Town style this building was placed in (picks its template). */
+    public final String style;
     /** Next build step (index into the template's build order). */
     public int step;
     /** Solid blocks placed so far (progress = placed / template.solidCount). */
@@ -28,12 +30,15 @@ public final class PlacedBuilding {
     /** Short status line for the UI ("Building", "Waiting for Bricks", "Missing inputs"...). */
     public String status = "";
 
-    public PlacedBuilding(int id, ResourceLocation type, BlockPos origin, Rotation rotation) {
+    public PlacedBuilding(int id, ResourceLocation type, BlockPos origin, Rotation rotation, String style) {
         this.id = id;
         this.type = type;
         this.origin = origin;
         this.rotation = rotation;
+        this.style = style;
     }
+
+    public BuildingTemplate template(BuildingTypes.Entry e) { return e.template(style); }
 
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
@@ -41,6 +46,7 @@ public final class PlacedBuilding {
         t.putString("type", type.toString());
         t.putLong("origin", origin.asLong());
         t.putInt("rot", rotation.ordinal());
+        t.putString("style", style);
         t.putInt("step", step);
         t.putInt("placed", placed);
         t.putBoolean("complete", complete);
@@ -55,7 +61,7 @@ public final class PlacedBuilding {
 
     public static PlacedBuilding load(CompoundTag t) {
         PlacedBuilding b = new PlacedBuilding(t.getInt("id"), ResourceLocation.parse(t.getString("type")),
-                BlockPos.of(t.getLong("origin")), Rotation.values()[t.getInt("rot")]);
+                BlockPos.of(t.getLong("origin")), Rotation.values()[t.getInt("rot")], t.getString("style"));
         b.step = t.getInt("step");
         b.placed = t.getInt("placed");
         b.complete = t.getBoolean("complete");

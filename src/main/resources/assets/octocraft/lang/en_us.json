@@ -4,5 +4,6 @@
   "block.octocraft.supply_crate": "Supply Crate",
   "block.octocraft.town_registry": "Town Registry Desk",
   "key.categories.octocraft": "Octocraft",
-  "key.octocraft.eagle_view": "Eagle view (town planning)"
+  "key.octocraft.eagle_view": "Eagle view (town planning)",
+  "entity.octocraft.citizen": "Citizen"
 }

@@ -83,8 +83,7 @@ public final class TownRecord {
     }
 
     static TownRecord load(CompoundTag t) {
-        SettlementTier tier = SettlementTier.CAMP;
-        for (SettlementTier s : SettlementTier.values()) if (s.getSerializedName().equals(t.getString("tier"))) tier = s;
+        SettlementTier tier = SettlementTier.byName(t.getString("tier"));
         TownRecord r = new TownRecord(t.getUUID("id"), t.getString("name"), t.hasUUID("nation") ? t.getUUID("nation") : null,
                 BlockPos.of(t.getLong("centre")),
                 ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("dim"))), tier);

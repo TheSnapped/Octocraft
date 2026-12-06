@@ -22,6 +22,24 @@ public final class Network {
                 (p, ctx) -> dev.octocraft.client.ClientTowns.onTownState(p));
         r.playToClient(TownNoticePayload.TYPE, TownNoticePayload.STREAM_CODEC,
                 (p, ctx) -> dev.octocraft.client.ClientTowns.onNotice(p));
+        r.playToClient(DefsPayload.TYPE, DefsPayload.STREAM_CODEC, (p, ctx) -> {
+            for (var d : dev.octocraft.town.Defs.ALL) d.acceptOnClient(p.defs().getOrDefault(d.dir, java.util.Map.of()));
+        });
+
+        r.playToServer(FoundTownPayload.TYPE, FoundTownPayload.STREAM_CODEC, (p, ctx) -> {
+            ServerPlayer pl = (ServerPlayer) ctx.player();
+            reply(pl, dev.octocraft.town.TownCharterItem.found(pl, p));
+        });
+        r.playToServer(PlaceRoadPayload.TYPE, PlaceRoadPayload.STREAM_CODEC, (p, ctx) -> {
+            ServerPlayer pl = (ServerPlayer) ctx.player();
+            int[] e = p.ends();
+            if (e.length != 5) return;
+            reply(pl, TownService.placeRoad(pl, p.town(), p.road(), e[0], e[1], e[2], e[3], e[4]));
+        });
+        r.playToServer(DevelopPayload.TYPE, DevelopPayload.STREAM_CODEC, (p, ctx) -> {
+            ServerPlayer pl = (ServerPlayer) ctx.player();
+            reply(pl, TownService.develop(pl, p.town()));
+        });
 
         r.playToServer(PlaceBuildingPayload.TYPE, PlaceBuildingPayload.STREAM_CODEC, (p, ctx) -> {
             ServerPlayer pl = (ServerPlayer) ctx.player();

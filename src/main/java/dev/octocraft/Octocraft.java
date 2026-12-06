@@ -36,6 +36,7 @@ import java.util.List;
  *   <li>{@code world}: shared town record / claims API (read by the strategic map)</li>
  *   <li>{@code town}: city builder (buildings, construction, stockpile, population, production)</li>
  *   <li>{@code client.camera}: shared top-down camera with pluggable modes (town building is one)</li>
+ *   <li>{@code citizen}: walking citizens (look follows the town style)</li>
  *   <li>{@code worldgen}: abandoned town centres</li>
  * </ul>
  */
@@ -54,10 +55,15 @@ public class Octocraft {
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModWorldgen.register(modBus);
+        dev.octocraft.registry.ModEntities.ENTITIES.register(modBus);
+        modBus.addListener(dev.octocraft.registry.ModEntities::attributes);
         modBus.addListener(Network::register);
         modBus.addListener(Octocraft::capabilities);
 
-        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new BuildingTypes.Loader()));
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> {
+            for (var d : dev.octocraft.town.Defs.ALL) e.addListener(d);
+            e.addListener(new BuildingTypes.Loader());
+        });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> TownService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(Octocraft::datapackSync);
         NeoForge.EVENT_BUS.addListener(Octocraft::login);
@@ -71,8 +77,12 @@ public class Octocraft {
     /** On login and after /reload: send building definitions and towns. */
     private static void datapackSync(OnDatapackSyncEvent e) {
         var payload = new BuildingTypesPayload(BuildingTypes.toSync());
+        java.util.Map<String, java.util.Map<String, String>> defs = new java.util.HashMap<>();
+        for (var d : dev.octocraft.town.Defs.ALL) defs.put(d.dir, d.toSync());
+        var defsPayload = new dev.octocraft.network.DefsPayload(defs);
         List<ServerPlayer> players = e.getPlayer() != null ? List.of(e.getPlayer()) : e.getPlayerList().getPlayers();
         for (ServerPlayer p : players) {
+            PacketDistributor.sendToPlayer(p, defsPayload);
             PacketDistributor.sendToPlayer(p, payload);
             OctoWorld.get(p.server).syncTo(p);
         }

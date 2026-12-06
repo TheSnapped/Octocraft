@@ -4,33 +4,34 @@ import com.mojang.serialization.Codec;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * Size class of a settlement. Shared contract: the map reads it, the city builder raises it.
- * Thresholds and claim radius are tuning values: change them here.
+ * Development level of a town. Shared contract: the map reads it, the city builder raises it (the
+ * "Develop" action, requirements in data/octocraft/town_level/). The level sets the town's size.
  */
 public enum SettlementTier implements StringRepresentable {
-    CAMP("camp", 0, 2),
-    VILLAGE("village", 20, 3),
-    TOWN("town", 60, 4),
-    CITY("city", 150, 5);
+    SETTLEMENT("settlement", 2),
+    TOWN("town", 3),
+    CITY("city", 5),
+    METROPOLIS("metropolis", 7);
 
     public static final Codec<SettlementTier> CODEC = StringRepresentable.fromEnum(SettlementTier::values);
 
     private final String name;
-    /** Population needed to reach this tier. */
-    public final int minPopulation;
-    /** Claim radius in chunks around the town centre (radius 2 = 5x5 chunks). */
+    /** Claim radius in chunks around the town centre (radius 2 = 5x5 chunks = 80x80 blocks). */
     public final int claimRadius;
 
-    SettlementTier(String name, int minPopulation, int claimRadius) {
+    SettlementTier(String name, int claimRadius) {
         this.name = name;
-        this.minPopulation = minPopulation;
         this.claimRadius = claimRadius;
     }
 
-    public static SettlementTier forPopulation(int population) {
-        SettlementTier best = CAMP;
-        for (SettlementTier t : values()) if (population >= t.minPopulation) best = t;
-        return best;
+    /** The next level, or null at the top. */
+    public SettlementTier next() {
+        return ordinal() + 1 < values().length ? values()[ordinal() + 1] : null;
+    }
+
+    public static SettlementTier byName(String s) {
+        for (SettlementTier t : values()) if (t.name.equals(s)) return t;
+        return SETTLEMENT;
     }
 
     @Override

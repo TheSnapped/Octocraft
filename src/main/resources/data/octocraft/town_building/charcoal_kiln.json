@@ -1,11 +1,11 @@
 {
   "name": "Charcoal Kiln",
   "category": "industry",
-  "structure": "octocraft:charcoal_kiln",
+  "structure": "octocraft:industry/charcoal_kiln",
   "description": "Burns logs down to charcoal: fuel for the foundries.",
   "cost": {
-    "minecraft:bricks": 70,
-    "minecraft:cobblestone": 50
+    "brick": 70,
+    "stone": 40
   },
   "effects": {
     "happiness": -1

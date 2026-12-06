@@ -20,6 +20,9 @@ public final class TownState {
     /** Item id string -> count. Sorted so the UI order is stable. */
     public final Map<String, Integer> stockpile = new TreeMap<>();
     public final List<PlacedBuilding> buildings = new ArrayList<>();
+    public final List<PlacedRoad> roads = new ArrayList<>();
+    /** Architectural style (a town_style id): buildings and citizens follow it. */
+    public String style = Defs.DEFAULT_STYLE;
     public int population;
     public double growthTimer;
     public int nextBuildingId = 1;
@@ -83,6 +86,53 @@ public final class TownState {
         return t;
     }
 
+    // ---- building supplies ----
+
+    /** Supply units of one category in the stockpile. */
+    public int supply(Defs.Supply s) {
+        int n = 0;
+        for (var e : stockpile.entrySet()) n += s.value(item(e.getKey())) * e.getValue();
+        return n;
+    }
+
+    /**
+     * Takes items worth at least {@code amount} supply units if possible (bigger items first, so a log can
+     * pay for 4 wood). Returns the units actually taken, which can overshoot by less than one item.
+     */
+    public int takeSupply(Defs.Supply s, int amount) {
+        int got = 0;
+        List<Map.Entry<String, Integer>> matching = new ArrayList<>();
+        for (var e : stockpile.entrySet()) if (s.value(item(e.getKey())) > 0) matching.add(e);
+        matching.sort((a, b) -> s.value(item(b.getKey())) - s.value(item(a.getKey())));
+        List<String> empty = new ArrayList<>();
+        for (var e : matching) {
+            int v = s.value(item(e.getKey()));
+            int need = amount - got;
+            if (need <= 0) break;
+            // big items: only as many as fit without overshooting, unless it's the last resort
+            int n = Math.min(e.getValue(), Math.max(need / v, 0));
+            if (n == 0) continue;
+            got += n * v;
+            e.setValue(e.getValue() - n);
+            if (e.getValue() <= 0) empty.add(e.getKey());
+        }
+        for (var e : matching) {                                  // remainder: smallest item that covers it
+            if (got >= amount) break;
+            if (e.getValue() <= 0) continue;
+            int v = s.value(item(e.getKey()));
+            int n = Math.min(e.getValue(), (amount - got + v - 1) / v);
+            got += n * v;
+            e.setValue(e.getValue() - n);
+            if (e.getValue() <= 0) empty.add(e.getKey());
+        }
+        empty.forEach(stockpile::remove);
+        return got;
+    }
+
+    public Optional<PlacedRoad> road(int id) {
+        return roads.stream().filter(r -> r.id == id).findFirst();
+    }
+
     public Optional<PlacedBuilding> building(int id) {
         return buildings.stream().filter(b -> b.id == id).findFirst();
     }
@@ -98,6 +148,10 @@ public final class TownState {
         ListTag bl = new ListTag();
         for (PlacedBuilding b : buildings) bl.add(b.save());
         t.put("buildings", bl);
+        ListTag rl = new ListTag();
+        for (PlacedRoad r : roads) rl.add(r.save());
+        t.put("roads", rl);
+        t.putString("style", style);
         t.putInt("population", population);
         t.putDouble("growth", growthTimer);
         t.putInt("nextId", nextBuildingId);
@@ -109,6 +163,8 @@ public final class TownState {
         CompoundTag sp = t.getCompound("stockpile");
         for (String k : sp.getAllKeys()) s.stockpile.put(k, sp.getInt(k));
         for (Tag b : t.getList("buildings", Tag.TAG_COMPOUND)) s.buildings.add(PlacedBuilding.load((CompoundTag) b));
+        for (Tag r : t.getList("roads", Tag.TAG_COMPOUND)) s.roads.add(PlacedRoad.load((CompoundTag) r));
+        if (t.contains("style")) s.style = t.getString("style");
         s.population = t.getInt("population");
         s.growthTimer = t.getDouble("growth");
         s.nextBuildingId = Math.max(1, t.getInt("nextId"));

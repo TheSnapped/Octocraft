@@ -1,0 +1,9 @@
+{
+  "name": "Glass",
+  "icon": "minecraft:glass",
+  "order": 3,
+  "items": {
+    "minecraft:glass": 4,
+    "minecraft:glass_pane": 1
+  }
+}

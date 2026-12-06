@@ -1,12 +1,11 @@
 {
   "name": "Supply Depot",
   "category": "logistics",
-  "structure": "octocraft:supply_depot",
+  "structure": "octocraft:industry/supply_depot",
   "description": "Timber warehouse. Expands the town stockpile; its crates accept deliveries.",
   "cost": {
-    "#minecraft:planks": 160,
-    "#minecraft:logs": 40,
-    "minecraft:cobblestone": 100
+    "wood": 160,
+    "stone": 80
   },
   "effects": {
     "storage": 6000,

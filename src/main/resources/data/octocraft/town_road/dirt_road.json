@@ -1,0 +1,8 @@
+{
+  "name": "Dirt Road",
+  "surface": "minecraft:dirt_path",
+  "order": 0,
+  "cost_per_10_blocks": {
+    "stone": 1
+  }
+}

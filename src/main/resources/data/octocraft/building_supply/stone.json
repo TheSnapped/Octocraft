@@ -1,0 +1,19 @@
+{
+  "name": "Stone",
+  "icon": "minecraft:cobblestone",
+  "order": 1,
+  "items": {
+    "minecraft:cobblestone": 1,
+    "minecraft:stone": 1,
+    "minecraft:stone_bricks": 1,
+    "minecraft:andesite": 1,
+    "minecraft:diorite": 1,
+    "minecraft:granite": 1,
+    "minecraft:cobbled_deepslate": 1,
+    "minecraft:deepslate": 1,
+    "minecraft:smooth_stone": 1,
+    "minecraft:gravel": 1,
+    "minecraft:calcite": 1,
+    "minecraft:tuff": 1
+  }
+}

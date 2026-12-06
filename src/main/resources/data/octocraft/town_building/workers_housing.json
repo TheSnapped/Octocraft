@@ -1,0 +1,19 @@
+{
+  "name": "Workers' Housing",
+  "category": "housing",
+  "structures": {
+    "western_european": "octocraft:western_european/housing",
+    "anglo_american": "octocraft:anglo_american/housing",
+    "east_asian": "octocraft:east_asian/housing"
+  },
+  "description": "Homes for factory workers, built in the town's style.",
+  "cost": {
+    "brick": 120,
+    "stone": 60,
+    "wood": 90,
+    "glass": 20
+  },
+  "effects": {
+    "housing": 24
+  }
+}

@@ -23,23 +23,27 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 public class TownCentrePiece extends StructurePiece {
     private final BlockPos origin;
     private final Rotation rotation;
+    private final String style;
 
-    public TownCentrePiece(BlockPos origin, Rotation rotation, BoundingBox box) {
+    public TownCentrePiece(BlockPos origin, Rotation rotation, String style, BoundingBox box) {
         super(ModWorldgen.TOWN_CENTRE_PIECE.get(), 0, box);
         this.origin = origin;
         this.rotation = rotation;
+        this.style = style;
     }
 
     public TownCentrePiece(StructurePieceSerializationContext ctx, CompoundTag tag) {
         super(ModWorldgen.TOWN_CENTRE_PIECE.get(), tag);
         this.origin = BlockPos.of(tag.getLong("origin"));
         this.rotation = Rotation.values()[tag.getInt("rot")];
+        this.style = tag.getString("style");
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext ctx, CompoundTag tag) {
         tag.putLong("origin", origin.asLong());
         tag.putInt("rot", rotation.ordinal());
+        tag.putString("style", style);
     }
 
     @Override
@@ -47,7 +51,7 @@ public class TownCentrePiece extends StructurePiece {
                             BoundingBox chunkBox, ChunkPos chunkPos, BlockPos pivot) {
         var hall = BuildingTypes.get(BuildingTypes.TOWN_HALL);
         if (hall.isEmpty()) return;
-        BuildingTemplate tpl = hall.get().template();
+        BuildingTemplate tpl = hall.get().template(style);
         TownService.groundwork(level, tpl, origin, rotation, chunkBox);
         for (int i = 0; i < tpl.steps(); i++) {
             BlockPos p = tpl.worldPos(i, origin, rotation);
@@ -64,7 +68,9 @@ public class TownCentrePiece extends StructurePiece {
             if (f < 0.15F) return Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
             if (f < 0.30F) return Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
         }
-        if (s.is(Blocks.GLASS_PANE) && r.nextFloat() < 0.35F) return Blocks.AIR.defaultBlockState();
+        if (s.is(Blocks.GLASS_PANE) && r.nextFloat() < 0.3F)
+            return Blocks.AIR.defaultBlockState();
+        if (s.is(Blocks.WHITE_WOOL) || s.is(Blocks.BLUE_WOOL)) return Blocks.AIR.defaultBlockState();   // flags gone
         if (s.is(Blocks.RED_CARPET) && r.nextFloat() < 0.5F) return Blocks.AIR.defaultBlockState();
         if (s.is(Blocks.RED_WOOL)) return Blocks.AIR.defaultBlockState();      // the old flag is gone
         if (s.is(Blocks.LANTERN) && r.nextFloat() < 0.5F) return Blocks.AIR.defaultBlockState();

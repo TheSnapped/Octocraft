@@ -181,17 +181,7 @@ public final class TopDownCamera {
 
     /** Top of the actual ground (skips leaves, logs and plants) at a column. */
     public static int groundY(Level level, int bx, int bz) {
-        int yy = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz) - 1;
-        int min = level.getMinBuildHeight();
-        while (yy > min) {
-            BlockState s = level.getBlockState(new BlockPos(bx, yy, bz));
-            if (s.isAir() || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.canBeReplaced()) {
-                yy--;
-                continue;
-            }
-            break;
-        }
-        return yy;
+        return dev.octocraft.town.Ground.groundY(level, bx, bz);
     }
 
     private TopDownCamera() {}

@@ -1,0 +1,16 @@
+{
+  "description": "An industrial city: much more land, paved roads, heavy industry such as tank works.",
+  "population": 80,
+  "buildings": {
+    "octocraft:workers_canteen": 2,
+    "octocraft:iron_foundry": 1,
+    "octocraft:small_arms_works": 1
+  },
+  "cost": {
+    "wood": 300,
+    "stone": 500,
+    "brick": 500,
+    "glass": 100,
+    "metal": 100
+  }
+}

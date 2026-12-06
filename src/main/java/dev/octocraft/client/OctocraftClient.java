@@ -33,6 +33,11 @@ public final class OctocraftClient {
             e.register(EAGLE_VIEW);
             DevDriver.init();
         }
+
+        @SubscribeEvent
+        static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
+            e.registerEntityRenderer(dev.octocraft.registry.ModEntities.CITIZEN.get(), CitizenRenderer::new);
+        }
     }
 
     @SubscribeEvent

@@ -1,7 +1,11 @@
 {
   "name": "Town Hall",
   "category": "civic",
-  "structure": "octocraft:town_hall",
+  "structures": {
+    "western_european": "octocraft:western_european/town_hall",
+    "anglo_american": "octocraft:anglo_american/town_hall",
+    "east_asian": "octocraft:east_asian/town_hall"
+  },
   "placeable": false,
   "unique": true,
   "description": "Seat of the town council. Holds the registry desk and a first supply crate.",

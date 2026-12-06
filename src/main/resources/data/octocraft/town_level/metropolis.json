@@ -1,0 +1,15 @@
+{
+  "description": "A metropolis: the largest land claim and the full industrial base.",
+  "population": 250,
+  "buildings": {
+    "octocraft:workers_canteen": 5,
+    "octocraft:tank_works": 1
+  },
+  "cost": {
+    "wood": 800,
+    "stone": 1500,
+    "brick": 1500,
+    "glass": 400,
+    "metal": 500
+  }
+}
