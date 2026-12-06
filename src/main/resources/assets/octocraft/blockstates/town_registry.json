@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "octocraft:block/town_registry"
+    },
+    "facing=west": {
+      "model": "octocraft:block/town_registry",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "octocraft:block/town_registry",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "octocraft:block/town_registry",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,39 @@
+package dev.octocraft;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** Common config: config/octocraft-common.toml. */
+public final class OctoConfig {
+    public static final ModConfigSpec SPEC;
+
+    public static final ModConfigSpec.BooleanValue CHARTER_FOUNDS_TOWNS;
+    public static final ModConfigSpec.BooleanValue GENERATE_TOWN_CENTRES;
+    public static final ModConfigSpec.IntValue MIN_CHUNKS_BETWEEN_TOWNS;
+    public static final ModConfigSpec.IntValue TICKS_PER_BLOCK;
+    public static final ModConfigSpec.BooleanValue REQUIRE_MATERIALS;
+    public static final ModConfigSpec.IntValue GROWTH_SECONDS;
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        b.push("towns");
+        CHARTER_FOUNDS_TOWNS = b.comment("Using a Town Charter on the ground places a new prebuilt town centre.",
+                        "If false, charters only take over world-generated town centres.")
+                .define("charterFoundsTowns", true);
+        GENERATE_TOWN_CENTRES = b.comment("Abandoned town centres generate in the world (new chunks only); take one over with a Town Charter.")
+                .define("generateTownCentres", true);
+        MIN_CHUNKS_BETWEEN_TOWNS = b.comment("Minimum distance between town centres, in chunks.")
+                .defineInRange("minChunksBetweenTowns", 12, 1, 256);
+        GROWTH_SECONDS = b.comment("Seconds between population changes.")
+                .defineInRange("growthSeconds", 20, 1, 3600);
+        b.pop();
+        b.push("construction");
+        TICKS_PER_BLOCK = b.comment("Game ticks per block placed at a construction site (20 ticks = 1 second).")
+                .defineInRange("ticksPerBlock", 4, 1, 200);
+        REQUIRE_MATERIALS = b.comment("Construction consumes the building's cost from the town stockpile.")
+                .define("requireMaterials", true);
+        b.pop();
+        SPEC = b.build();
+    }
+
+    private OctoConfig() {}
+}

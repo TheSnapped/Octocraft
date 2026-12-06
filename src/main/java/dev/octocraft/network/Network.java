@@ -1,0 +1,46 @@
+package dev.octocraft.network;
+
+import dev.octocraft.town.TownService;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Rotation;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/** Registers all packets. Client handlers live in dev.octocraft.client.ClientTowns (called through lambdas
+ * so the dedicated server never loads client classes). */
+public final class Network {
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar r = event.registrar("1");
+        r.playToClient(TownsSyncPayload.TYPE, TownsSyncPayload.STREAM_CODEC,
+                (p, ctx) -> dev.octocraft.client.ClientTowns.onTowns(p));
+        r.playToClient(BuildingTypesPayload.TYPE, BuildingTypesPayload.STREAM_CODEC,
+                (p, ctx) -> dev.octocraft.client.ClientTowns.onBuildingTypes(p));
+        r.playToClient(TownStatePayload.TYPE, TownStatePayload.STREAM_CODEC,
+                (p, ctx) -> dev.octocraft.client.ClientTowns.onTownState(p));
+        r.playToClient(TownNoticePayload.TYPE, TownNoticePayload.STREAM_CODEC,
+                (p, ctx) -> dev.octocraft.client.ClientTowns.onNotice(p));
+
+        r.playToServer(PlaceBuildingPayload.TYPE, PlaceBuildingPayload.STREAM_CODEC, (p, ctx) -> {
+            ServerPlayer pl = (ServerPlayer) ctx.player();
+            reply(pl, TownService.placeBuilding(pl, p.town(), p.building(), p.origin(), Rotation.values()[Math.floorMod(p.rotation(), 4)]));
+        });
+        r.playToServer(RemoveBuildingPayload.TYPE, RemoveBuildingPayload.STREAM_CODEC, (p, ctx) -> {
+            ServerPlayer pl = (ServerPlayer) ctx.player();
+            reply(pl, TownService.removeBuilding(pl, p.town(), p.building()));
+        });
+        r.playToServer(WithdrawPayload.TYPE, WithdrawPayload.STREAM_CODEC, (p, ctx) -> {
+            ServerPlayer pl = (ServerPlayer) ctx.player();
+            if (!BuiltInRegistries.ITEM.containsKey(p.item())) return;
+            reply(pl, TownService.withdraw(pl, p.town(), BuiltInRegistries.ITEM.get(p.item()), p.count()));
+        });
+    }
+
+    private static void reply(ServerPlayer player, Component error) {
+        if (error != null) TownService.notice(player, error);
+    }
+
+    private Network() {}
+}

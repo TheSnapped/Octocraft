@@ -1,0 +1,71 @@
+package dev.octocraft.client;
+
+import dev.octocraft.network.BuildingTypesPayload;
+import dev.octocraft.network.TownNoticePayload;
+import dev.octocraft.network.TownStatePayload;
+import dev.octocraft.network.TownsSyncPayload;
+import dev.octocraft.town.BuildingTypes;
+import dev.octocraft.town.TownState;
+import dev.octocraft.world.TownRecord;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Client copy of the synced town data. */
+public final class ClientTowns {
+    private static List<TownRecord> towns = List.of();
+    private static final Map<UUID, TownState> states = new HashMap<>();
+    public static String notice = "";
+    public static long noticeTime;
+
+    public static List<TownRecord> towns() { return towns; }
+
+    public static Optional<TownRecord> town(UUID id) {
+        return towns.stream().filter(t -> t.id().equals(id)).findFirst();
+    }
+
+    /** City-builder state of a town the player manages (null until the first sync). */
+    public static TownState state(UUID town) { return states.get(town); }
+
+    /** The player's own town nearest to {@code pos}. */
+    public static Optional<TownRecord> myNearestTown(UUID player, BlockPos pos) {
+        TownRecord best = null;
+        double bd = Double.MAX_VALUE;
+        for (TownRecord t : towns) {
+            if (!player.equals(t.nation())) continue;
+            double d = t.centre().distSqr(pos);
+            if (d < bd) {
+                bd = d;
+                best = t;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    public static void onTowns(TownsSyncPayload p) { towns = new ArrayList<>(p.towns()); }
+
+    public static void onBuildingTypes(BuildingTypesPayload p) { BuildingTypes.acceptOnClient(p.types()); }
+
+    public static void onTownState(TownStatePayload p) {
+        TownState s = TownState.fromClient(p.data());
+        states.put(s.town, s);
+    }
+
+    public static void onNotice(TownNoticePayload p) {
+        notice = p.text();
+        noticeTime = Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0;
+    }
+
+    public static void clear() {
+        towns = List.of();
+        states.clear();
+    }
+
+    private ClientTowns() {}
+}

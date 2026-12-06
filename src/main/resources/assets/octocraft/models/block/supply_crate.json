@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "octocraft:block/supply_crate_side",
+    "top": "octocraft:block/supply_crate_top",
+    "bottom": "octocraft:block/supply_crate_top"
+  }
+}

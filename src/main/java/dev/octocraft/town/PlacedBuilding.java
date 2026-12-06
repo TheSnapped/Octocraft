@@ -1,0 +1,69 @@
+package dev.octocraft.town;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Rotation;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** One building of a town: a construction site until {@link #complete}, then a working building. */
+public final class PlacedBuilding {
+    public final int id;
+    public final ResourceLocation type;
+    public final BlockPos origin;
+    public final Rotation rotation;
+    /** Next build step (index into the template's build order). */
+    public int step;
+    /** Solid blocks placed so far (progress = placed / template.solidCount). */
+    public int placed;
+    public boolean complete;
+    /** Materials already delivered to the site, by item id string ("minecraft:bricks"). */
+    public final Map<String, Integer> paid = new LinkedHashMap<>();
+    /** Production: progress of the current cycle, 0..1. */
+    public double cycle;
+    /** Workers assigned this second (computed, also synced). */
+    public int staffed;
+    /** Short status line for the UI ("Building", "Waiting for Bricks", "Missing inputs"...). */
+    public String status = "";
+
+    public PlacedBuilding(int id, ResourceLocation type, BlockPos origin, Rotation rotation) {
+        this.id = id;
+        this.type = type;
+        this.origin = origin;
+        this.rotation = rotation;
+    }
+
+    public CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        t.putInt("id", id);
+        t.putString("type", type.toString());
+        t.putLong("origin", origin.asLong());
+        t.putInt("rot", rotation.ordinal());
+        t.putInt("step", step);
+        t.putInt("placed", placed);
+        t.putBoolean("complete", complete);
+        CompoundTag p = new CompoundTag();
+        paid.forEach(p::putInt);
+        t.put("paid", p);
+        t.putDouble("cycle", cycle);
+        t.putInt("staffed", staffed);
+        t.putString("status", status);
+        return t;
+    }
+
+    public static PlacedBuilding load(CompoundTag t) {
+        PlacedBuilding b = new PlacedBuilding(t.getInt("id"), ResourceLocation.parse(t.getString("type")),
+                BlockPos.of(t.getLong("origin")), Rotation.values()[t.getInt("rot")]);
+        b.step = t.getInt("step");
+        b.placed = t.getInt("placed");
+        b.complete = t.getBoolean("complete");
+        CompoundTag p = t.getCompound("paid");
+        for (String k : p.getAllKeys()) b.paid.put(k, p.getInt(k));
+        b.cycle = t.getDouble("cycle");
+        b.staffed = t.getInt("staffed");
+        b.status = t.getString("status");
+        return b;
+    }
+}

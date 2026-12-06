@@ -18,3 +18,4 @@ bin/
 Thumbs.db
 *.log
 .env
+run-devtest/

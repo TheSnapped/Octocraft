@@ -1,6 +1,6 @@
 # Octocraft
 
-A Minecraft mod that turns Minecraft into an RTS and town builder. Early skeleton: right now it adds one placeholder item (Town Charter) in its own creative tab.
+A Minecraft mod that turns Minecraft into a WW2-era RTS and town builder. Work in progress: town building with an eagle view (see `docs/TOWN_BUILDING.md`).
 
 - Minecraft 1.21.1, NeoForge 21.1
 - License: GPL-3.0-or-later (see `LICENSE`)
@@ -21,9 +21,10 @@ IntelliJ IDEA: File > Open > pick the folder, it imports the Gradle project. Run
 
 ## Project layout
 
-- `src/main/java/dev/octocraft/` â€“ Java code (`Octocraft.java` is the entry point, `ModItems.java` registers items)
-- `src/main/resources/assets/octocraft/` â€“ textures, models, translations
-- `src/main/templates/META-INF/neoforge.mods.toml` â€“ mod metadata (values come from `gradle.properties`)
+- `src/main/java/dev/octocraft/` – Java code (`Octocraft.java` is the entry point; package overview in `docs/TOWN_BUILDING.md`)
+- `src/main/resources/data/octocraft/` – buildings (`town_building/*.json`), structures, world generation
+- `src/main/resources/assets/octocraft/` – textures, models, translations
+- `tools/` – Python generators for structures and textures
 
 ## Working together
 

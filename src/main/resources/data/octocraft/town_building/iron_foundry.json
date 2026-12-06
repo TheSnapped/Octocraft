@@ -1,0 +1,25 @@
+{
+  "name": "Iron Foundry",
+  "category": "industry",
+  "structure": "octocraft:iron_foundry",
+  "description": "Blast furnaces smelting raw iron with coal or charcoal. The backbone of war production.",
+  "cost": {
+    "minecraft:bricks": 260,
+    "minecraft:stone_bricks": 120,
+    "minecraft:iron_ingot": 12
+  },
+  "effects": {
+    "happiness": -3
+  },
+  "production": {
+    "workers": 6,
+    "cycle_seconds": 15,
+    "inputs": {
+      "minecraft:raw_iron": 3,
+      "#minecraft:coals": 1
+    },
+    "outputs": {
+      "minecraft:iron_ingot": 3
+    }
+  }
+}
