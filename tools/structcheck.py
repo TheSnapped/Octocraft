@@ -169,6 +169,8 @@ def check(b):
 
     # ---- foundation layer must be complete (air at y=0 would dig a hole into the ground) ----
     holes = [(x, z) for x in range(sx) for z in range(sz) if (x, 0, z) not in blocks]
+    if getattr(b, "open_foundation", False):     # sites over water (ports): empty y=0 cells are left as they are
+        holes = []
     if holes:
         problems.append(f"{len(holes)} empty foundation cells at y=0, e.g. {holes[:4]}")
 

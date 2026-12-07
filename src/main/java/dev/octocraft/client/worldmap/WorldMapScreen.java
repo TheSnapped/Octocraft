@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.octocraft.client.ClientState;
 import dev.octocraft.client.ClientTowns;
 import dev.octocraft.client.DiplomacyScreen;
+import dev.octocraft.client.Lasso;
 import dev.octocraft.client.LawScreen;
 import dev.octocraft.client.MapMode;
 import dev.octocraft.client.MapOverlayRenderer;
@@ -81,6 +82,54 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         }).bounds(bx + 8, 6, 70, 18).build());
 
         Nation mine = ClientState.myNation();
+        WorldSnapshot snap = ClientState.snapshot;
+        // left: my nation, territory tools (leaders), faction
+        int lx = LP_X + 4, lw = LP_W - 8, half = (lw - 2) / 2;
+        if (mine == null) {
+            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.found_nation"),
+                    b -> minecraft.setScreen(new dev.octocraft.client.NationCreateScreen(this))).bounds(lx, LP_Y + 30, lw, 18).build());
+        } else if (ClientState.amLeader()) {
+            for (StrategicMapScreen.Tool t : StrategicMapScreen.Tool.values()) {
+                Component label = Component.translatable("ui.octocraft.tool." + t.name().toLowerCase());
+                if (t == StrategicMapScreen.tool) label = Component.literal("» ").append(label);
+                addRenderableWidget(Button.builder(label, b -> { StrategicMapScreen.tool = t; Lasso.cancel(); rebuildWidgets(); })
+                        .bounds(lx + (t.ordinal() % 2) * (half + 2), LP_Y + 48 + (t.ordinal() / 2) * 20, half, 18).build());
+            }
+            var myF = snap.factionOf(mine.id);
+            if (myF == null) {
+                addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.found_faction"), b -> minecraft.setScreen(
+                        new dev.octocraft.client.NamePromptScreen(this, Component.translatable("ui.octocraft.found_faction"),
+                                Component.translatable("ui.octocraft.faction_name_hint"),
+                                name -> faction(dev.octocraft.world.FactionService.Action.CREATE, name)))).bounds(lx, LP_Y + 102, lw, 18).build());
+            } else {
+                addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.leave_faction"),
+                        b -> faction(dev.octocraft.world.FactionService.Action.LEAVE, "")).bounds(lx, LP_Y + 102, lw, 18).build());
+            }
+        }
+
+        // right: quick diplomacy with the selected nation (leaders)
+        Nation sel = selected == null ? null : snap.nations.get(selected);
+        if (sel != null && mine != null && ClientState.amLeader() && !sel.id.equals(mine.id)) {
+            int dx = width - 156, dy = 30 + 68;
+            Relation r = snap.relation(mine.id, sel.id);
+            var myF = snap.factionOf(mine.id);
+            var selF = snap.factionOf(sel.id);
+            boolean mates = myF != null && myF == selF;
+            if (r == Relation.WAR) dy = diplo(dx, dy, "make_peace", dev.octocraft.world.TerritoryService.DiploAction.MAKE_PEACE, sel.id);
+            else if (!mates) dy = diplo(dx, dy, "declare_war", dev.octocraft.world.TerritoryService.DiploAction.DECLARE_WAR, sel.id);
+            if (r == Relation.ALLIANCE && !mates) dy = diplo(dx, dy, "break_alliance", dev.octocraft.world.TerritoryService.DiploAction.BREAK_ALLIANCE, sel.id);
+            else if (r == Relation.NEUTRAL)
+                dy = diplo(dx, dy, sel.allianceOffers.contains(mine.id) ? "accept_alliance" : "offer_alliance",
+                        dev.octocraft.world.TerritoryService.DiploAction.OFFER_ALLIANCE, sel.id);
+            if (myF != null && myF.leader.equals(mine.id) && selF == null && r == Relation.ALLIANCE && !myF.invites.contains(sel.id)) {
+                addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.invite_faction"),
+                        b -> faction(dev.octocraft.world.FactionService.Action.INVITE, sel.id + "|0")).bounds(dx, dy, 150, 18).build());
+            } else if (myF == null && selF != null && selF.invites.contains(mine.id)) {
+                addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.join_faction", selF.name),
+                        b -> faction(dev.octocraft.world.FactionService.Action.JOIN, selF.id.toString())).bounds(dx, dy, 150, 18).build());
+            }
+        }
+
         int rx = width - 156;
         if (mine != null) {
             addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.laws"), b -> minecraft.setScreen(new LawScreen(this)))
@@ -90,6 +139,29 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.diplomacy"),
                     b -> minecraft.setScreen(new DiplomacyScreen(this, selected))).bounds(rx + 100, 6, 50, 18).build());
         }
+    }
+
+    private static final int LP_X = 6, LP_Y = 30, LP_W = 150, LP_H = 124;
+
+    private int diplo(int x, int y, String key, dev.octocraft.world.TerritoryService.DiploAction a, UUID target) {
+        addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.diplo." + key),
+                b -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new dev.octocraft.network.OctoNetwork.Diplomacy(target.toString(), a.ordinal()))).bounds(x, y, 150, 18).build());
+        return y + 20;
+    }
+
+    private static void faction(dev.octocraft.world.FactionService.Action a, String arg) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.FactionAction(a.ordinal(), arg));
+    }
+
+    private boolean overPanels(double mx, double my) {
+        if (my < 28 || my > height - 14) return true;
+        if (mx >= LP_X && mx < LP_X + LP_W && my >= LP_Y && my < LP_Y + LP_H) return true;
+        return selected != null && mx >= width - 156 && my < 30 + 68 + 60;
+    }
+
+    private static boolean lassoTool() {
+        return ClientState.amLeader() && StrategicMapScreen.tool != StrategicMapScreen.Tool.SELECT;
     }
 
     private static MapMode mode() {
@@ -116,11 +188,20 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         dragged = false;
-        return super.mouseClicked(mx, my, button);
+        if (super.mouseClicked(mx, my, button)) return true;
+        if (button == 0 && lassoTool() && !overPanels(mx, my)) {
+            Lasso.begin(toX(mx), toZ(my));
+            return true;
+        }
+        return false;
     }
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (Lasso.active() && button == 0) {
+            Lasso.extend(toX(mx), toZ(my), bpp * 2);
+            return true;
+        }
         if (super.mouseDragged(mx, my, button, dx, dy)) return true;
         centreX -= dx * bpp;
         centreZ -= dy * bpp;
@@ -130,8 +211,12 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        if (Lasso.active() && button == 0) {
+            Lasso.finish();
+            return true;
+        }
         boolean handled = super.mouseReleased(mx, my, button);
-        if (!handled && !dragged && button == 0 && my > 28) {
+        if (!handled && !dragged && button == 0 && !overPanels(mx, my)) {
             UUID owner = ClientState.snapshot.claims.get(ChunkPos.asLong(Mth.floor(toX(mx)) >> 4, Mth.floor(toZ(my)) >> 4));
             selected = owner;
             StrategicMapScreen.select(owner);
@@ -157,7 +242,22 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     }
 
     @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (dev.octocraft.client.StrategicClient.WORLD_MAP_KEY.matches(key, scan)) {
+            onClose();
+            return true;
+        }
+        if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_3) {
+            StrategicMapScreen.mode = new MapMode[] {MapMode.POLITICAL, MapMode.DIPLOMACY, MapMode.TERRAIN}[key - GLFW.GLFW_KEY_1];
+            rebuildWidgets();
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
+    }
+
+    @Override
     public void onClose() {
+        Lasso.cancel();
         minecraft.setScreen(parent);
     }
 
@@ -186,8 +286,10 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             float x1 = sx((ClaimLayer.cx0 + ClaimLayer.w) * 16.0), y1 = sy((ClaimLayer.cz0 + ClaimLayer.h) * 16.0);
             quad(g, ClaimLayer.TEXTURE, x0, y0, x1, y1, 0, 0, 1, 1, true);
         }
+        drawSelection(g);
         drawMarkers(g, mode);
         drawPanel(g, mouseX, mouseY);
+        drawNationPanel(g);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
     }
 
@@ -247,6 +349,55 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         bb.addVertex(m, x1, y0, 0).setUv(u1, v0);
         BufferUploader.drawWithShader(bb.buildOrThrow());
         if (blend) RenderSystem.disableBlend();
+    }
+
+    /** lasso region (claim yellow, release red, mark cyan), marked land, and the stroke itself */
+    private void drawSelection(GuiGraphics g) {
+        int bc = switch (StrategicMapScreen.tool) { case UNCLAIM -> 0x90E04030; case MARK -> 0x9030D0E0; default -> 0x90F0D040; };
+        chunks(g, StrategicMapScreen.brush, bc);
+        chunks(g, StrategicMapScreen.marked, 0x7030D0E0);
+        var st = Lasso.stroke();
+        for (int i = 1; i < st.size(); i++) {
+            double[] a = st.get(i - 1), b = st.get(i);
+            int n = (int) Math.max(Math.abs(sx(b[0]) - sx(a[0])), Math.abs(sy(b[1]) - sy(a[1]))) + 1;
+            for (int k = 0; k <= n; k++) {
+                float f = k / (float) n;
+                int px = (int) (sx(a[0]) + (sx(b[0]) - sx(a[0])) * f), py = (int) (sy(a[1]) + (sy(b[1]) - sy(a[1])) * f);
+                g.fill(px, py, px + 1, py + 1, 0xFFFFFFFF);
+            }
+        }
+    }
+
+    private void chunks(GuiGraphics g, it.unimi.dsi.fastutil.longs.LongSet set, int argb) {
+        for (long k : set) {
+            int cx = ChunkPos.getX(k), cz = ChunkPos.getZ(k);
+            int x0 = (int) Math.floor(sx(cx * 16.0)), y0 = (int) Math.floor(sy(cz * 16.0));
+            int x1 = Math.max(x0 + 1, (int) Math.floor(sx(cx * 16.0 + 16))), y1 = Math.max(y0 + 1, (int) Math.floor(sy(cz * 16.0 + 16)));
+            if (x1 < 0 || y1 < 0 || x0 > width || y0 > height) continue;
+            g.fill(x0, y0, x1, y1, argb);
+        }
+    }
+
+    /** left panel: my nation */
+    private void drawNationPanel(GuiGraphics g) {
+        Nation mine = ClientState.myNation();
+        WorldSnapshot s = ClientState.snapshot;
+        int h = mine == null ? 52 : ClientState.amLeader() ? LP_H : 50;
+        g.fill(LP_X, LP_Y, LP_X + LP_W, LP_Y + h, 0xD0101418);
+        g.renderOutline(LP_X, LP_Y, LP_W, h, 0xFF6B5A3A);
+        int x = LP_X + 5, y = LP_Y + 5;
+        if (mine == null) {
+            g.drawString(font, Component.translatable("ui.octocraft.no_nation"), x, y, TEXT);
+            return;
+        }
+        g.fill(x, y, x + 10, y + 10, 0xFF000000 | mine.colour);
+        g.drawString(font, mine.name, x + 14, y + 1, GOLD);
+        g.drawString(font, Component.translatable("ui.octocraft.territory", s.claimCount(mine.id),
+                dev.octocraft.world.TerritoryService.claimCap(mine)), x, y + 14, TEXT);
+        g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 26, GOLD);
+        if (ClientState.amLeader())
+            g.drawString(font, Component.translatable("ui.octocraft.tool_hint." + StrategicMapScreen.tool.name().toLowerCase()),
+                    x, LP_Y + 90, DIM);
     }
 
     private void drawMarkers(GuiGraphics g, MapMode mode) {

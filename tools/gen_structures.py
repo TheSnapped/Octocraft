@@ -16,6 +16,7 @@ import bld_anglo
 import bld_eastasian
 import bld_europe
 import bld_industry
+import bld_infra
 import civic
 import kits
 import structlib
@@ -55,6 +56,8 @@ for st in ["anglo_american", "east_asian"]:
         BUILDINGS[f"{st}/{n}"] = _civic(n, st)
 for n in INDUSTRY:
     BUILDINGS[f"industry/{n}"] = getattr(bld_industry, n)
+BUILDINGS["infra/airfield"] = bld_infra.airfield
+BUILDINGS["infra/port"] = bld_infra.port
 
 if __name__ == "__main__":
     only = sys.argv[1:]

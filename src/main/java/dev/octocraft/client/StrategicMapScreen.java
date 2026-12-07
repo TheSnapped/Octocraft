@@ -46,8 +46,6 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         selected = nation;
     }
     private boolean brushing;
-    /** lasso stroke in world x,z */
-    private final List<double[]> stroke = new ArrayList<>();
     private int seenVersion = -1;
 
     private static final int PANEL_W = 160, PAD = 6;
@@ -166,7 +164,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         MapPicker.update(mouseX, mouseY, width, height);
-        if (brushing && MapPicker.hit != null) extendStroke(MapPicker.hit.x, MapPicker.hit.z);
+        if (brushing && MapPicker.hit != null) Lasso.extend(MapPicker.hit.x, MapPicker.hit.z, 2);
 
         WorldSnapshot s = ClientState.snapshot;
         Nation mine = ClientState.myNation();
@@ -260,71 +258,16 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             }
         } else {
             brushing = true;
-            stroke.clear();
-            brush.clear();
-            extendStroke(MapPicker.hit.x, MapPicker.hit.z);
+            Lasso.begin(MapPicker.hit.x, MapPicker.hit.z);
         }
         return true;
-    }
-
-    /** Adds a point to the lasso and recomputes the region: every chunk the stroke passes through plus every chunk
-     *  whose centre lies inside the loop (the stroke is closed back to its start). */
-    private void extendStroke(double x, double z) {
-        if (!stroke.isEmpty()) {
-            double[] last = stroke.get(stroke.size() - 1);
-            if ((last[0] - x) * (last[0] - x) + (last[1] - z) * (last[1] - z) < 4) return;
-        }
-        stroke.add(new double[] {x, z});
-        brush.clear();
-        int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-        for (double[] p : stroke) {
-            int cx = (int) Math.floor(p[0]) >> 4, cz = (int) Math.floor(p[1]) >> 4;
-            brush.add(ChunkPos.asLong(cx, cz));
-            minX = Math.min(minX, cx); maxX = Math.max(maxX, cx); minZ = Math.min(minZ, cz); maxZ = Math.max(maxZ, cz);
-        }
-        if (stroke.size() >= 3) {
-            for (int cx = minX; cx <= maxX; cx++) {
-                for (int cz = minZ; cz <= maxZ; cz++) {
-                    if (inside(cx * 16 + 8, cz * 16 + 8)) brush.add(ChunkPos.asLong(cx, cz));
-                }
-            }
-        }
-        // show exactly what the server will accept
-        WorldSnapshot s = ClientState.snapshot;
-        Nation mine = ClientState.myNation();
-        brush.removeIf((long k) -> {
-            UUID owner = s.claims.get(k);
-            if (tool == Tool.UNCLAIM) return mine == null || !mine.id.equals(owner);
-            if (tool == Tool.MARK) return owner == null;          // any claimed land: yours to give, theirs to ask for
-            ChunkPos c = new ChunkPos(k);
-            return owner != null || minecraft.level == null || Seas.isOpenSea(minecraft.level, c.x, c.z);
-        });
-    }
-
-    private boolean inside(double x, double z) {
-        boolean in = false;
-        for (int i = 0, j = stroke.size() - 1; i < stroke.size(); j = i++) {
-            double[] a = stroke.get(i), b = stroke.get(j);
-            if ((a[1] > z) != (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) in = !in;
-        }
-        return in;
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (brushing && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             brushing = false;
-            if (tool == Tool.MARK) {
-                marked.clear();
-                marked.addAll(brush);
-                ClientState.message(Component.translatable("msg.octocraft.marked", marked.size()));
-            } else if (brush.size() > TerritoryService.MAX_BATCH) {
-                ClientState.message(Component.translatable("msg.octocraft.lasso_too_big", TerritoryService.MAX_BATCH));
-            } else if (!brush.isEmpty()) {
-                PacketDistributor.sendToServer(new OctoNetwork.Claim(tool == Tool.CLAIM, new LongArrayList(brush)));
-            }
-            brush.clear();
-            stroke.clear();
+            Lasso.finish();
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
@@ -362,7 +305,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
 
     @Override
     public void onClose() {
-        brush.clear();
+        Lasso.cancel();
         brushing = false;
         StrategicCamera.deactivate();
     }

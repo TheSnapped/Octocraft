@@ -58,10 +58,14 @@ public final class Defs {
 
     /**
      * A road type. {@code edge}: block for the outer lane on roads at least {@code edge_min_width} wide
-     * (kerb / pavement). {@code cost_per_10_blocks}: supplies per 10 road columns.
+     * (kerb / pavement). {@code cost_per_10_blocks}: supplies per 10 road columns. {@code national}: may be laid
+     * anywhere in the town's nation's territory, not only on town land. {@code track}: block laid on the centre
+     * line on top of the surface (a railway: "minecraft:rail" on a gravel bed). {@code width}: fixed width.
+     * {@code max_length}: longest segment (default 64).
      */
     public record Road(String name, Block surface, Optional<Block> edge, int edgeMinWidth, Map<String, Integer> costPer10,
-                       SettlementTier minTier, int order) {
+                       SettlementTier minTier, int order, boolean national, Optional<Block> track, Optional<Integer> width,
+                       int maxLength) {
         public static final Codec<Road> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(Road::name),
                 BuiltInRegistries.BLOCK.byNameCodec().fieldOf("surface").forGetter(Road::surface),
@@ -69,8 +73,17 @@ public final class Defs {
                 Codec.INT.optionalFieldOf("edge_min_width", 4).forGetter(Road::edgeMinWidth),
                 Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("cost_per_10_blocks", Map.of()).forGetter(Road::costPer10),
                 SettlementTier.CODEC.optionalFieldOf("min_tier", SettlementTier.SETTLEMENT).forGetter(Road::minTier),
-                Codec.INT.optionalFieldOf("order", 0).forGetter(Road::order)
+                Codec.INT.optionalFieldOf("order", 0).forGetter(Road::order),
+                Codec.BOOL.optionalFieldOf("national", false).forGetter(Road::national),
+                BuiltInRegistries.BLOCK.byNameCodec().optionalFieldOf("track").forGetter(Road::track),
+                Codec.INT.optionalFieldOf("width").forGetter(Road::width),
+                Codec.INT.optionalFieldOf("max_length", PlacedRoad.MAX_LENGTH).forGetter(Road::maxLength)
         ).apply(i, Road::new));
+
+        /** the width actually built: fixed for roads that set "width" (railways), else the player's choice */
+        public int widthFor(int requested) {
+            return width.orElse(requested);
+        }
 
         public Block blockFor(boolean edgeColumn, int width) {
             return edgeColumn && width >= edgeMinWidth && edge.isPresent() ? edge.get() : surface;

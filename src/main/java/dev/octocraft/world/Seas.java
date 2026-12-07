@@ -12,10 +12,15 @@ public final class Seas {
 
     /**
      * Open sea = every sample point across the chunk (4x4 grid) is an ocean biome with water on top. Coasts, islands,
-     * lakes and rivers stay claimable. If the chunk isn't loaded, only the biome is checked.
+     * lakes and rivers stay claimable. If the chunk isn't loaded, the {@link SeaMask} decides (or, without one, the biome).
      */
     public static boolean isOpenSea(Level level, int cx, int cz) {
         boolean loaded = level.hasChunk(cx, cz);
+        if (!loaded) {
+            // an unloaded chunk's biome would come from the world generator, not the map: use the sea mask
+            Boolean mask = SeaMask.isSea(cx, cz);
+            if (mask != null) return mask;
+        }
         for (int i = 2; i < 16; i += 4) {
             for (int j = 2; j < 16; j += 4) {
                 int x = cx * 16 + i, z = cz * 16 + j;

@@ -29,6 +29,8 @@ import java.util.Optional;
  *   "min_tier": "settlement",            settlement | town | city | metropolis
  *   "cost": { "brick": 220, "wood": 90 }, building supplies (see data/.../building_supply/)
  *   "effects": { "housing": 24 },        see TownStats for the known keys
+ *   "national": false,                   true = may be built anywhere in the nation's territory (airfields, ports)
+ *   "needs_water": 0.0,                  share of the footprint that must be open water (ports: piers)
  *   "production": {                      optional: a production line run by workers
  *     "workers": 4, "cycle_seconds": 20, (no inputs/outputs = recipe not decided yet)
  *     "inputs":  { "#minecraft:logs_that_burn": 4 },
@@ -48,7 +50,9 @@ public record BuildingType(
         SettlementTier minTier,
         Map<String, Integer> cost,
         Map<String, Double> effects,
-        Optional<Production> production) {
+        Optional<Production> production,
+        boolean national,
+        double needsWater) {
 
     public record Production(int workers, double cycleSeconds, Map<ItemReq, Integer> inputs, Map<ItemReq, Integer> outputs) {
         public static final Codec<Production> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -77,7 +81,9 @@ public record BuildingType(
             SettlementTier.CODEC.optionalFieldOf("min_tier", SettlementTier.SETTLEMENT).forGetter(BuildingType::minTier),
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("cost", Map.of()).forGetter(BuildingType::cost),
             Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("effects", Map.of()).forGetter(BuildingType::effects),
-            Production.CODEC.optionalFieldOf("production").forGetter(BuildingType::production)
+            Production.CODEC.optionalFieldOf("production").forGetter(BuildingType::production),
+            Codec.BOOL.optionalFieldOf("national", false).forGetter(BuildingType::national),
+            Codec.DOUBLE.optionalFieldOf("needs_water", 0.0).forGetter(BuildingType::needsWater)
     ).apply(i, BuildingType::new));
 
     public double effect(String key) {

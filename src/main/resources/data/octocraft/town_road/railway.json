@@ -1,0 +1,14 @@
+{
+  "name": "Railway",
+  "surface": "minecraft:gravel",
+  "track": "minecraft:rail",
+  "width": 3,
+  "national": true,
+  "max_length": 256,
+  "order": 4,
+  "cost_per_10_blocks": {
+    "stone": 6,
+    "wood": 3,
+    "metal": 3
+  }
+}

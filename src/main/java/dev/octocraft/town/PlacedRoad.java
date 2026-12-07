@@ -23,6 +23,7 @@ public final class PlacedRoad {
     public final Map<String, Integer> paid = new LinkedHashMap<>();
     public String status = "";
     private List<Column> columns;
+    private java.util.Set<Long> track;
 
     /** One road column. {@code edge}: in the outer lane (kerb / pavement on wide roads). */
     public record Column(int x, int z, boolean edge) {}
@@ -40,6 +41,27 @@ public final class PlacedRoad {
     public List<Column> columns() {
         if (columns == null) columns = columns(ax, az, bx, bz, width);
         return columns;
+    }
+
+    /** true for the columns of the centre track (a 4-connected line, so rails join up) */
+    public boolean onTrack(int x, int z) {
+        if (track == null) track = track(ax, az, bx, bz);
+        return track.contains(((long) x << 32) | (z & 0xFFFFFFFFL));
+    }
+
+    /** a 4-connected line of block columns from a to b: every step moves along x or z, never both */
+    public static java.util.Set<Long> track(int ax, int az, int bx, int bz) {
+        java.util.Set<Long> out = new java.util.HashSet<>();
+        int x = ax, z = az, dx = Math.abs(bx - ax), dz = Math.abs(bz - az), sx = Integer.signum(bx - ax), sz = Integer.signum(bz - az);
+        int ix = 0, iz = 0;
+        out.add(((long) x << 32) | (z & 0xFFFFFFFFL));
+        while (ix < dx || iz < dz) {
+            // step along whichever axis keeps the path closest to the true line
+            if ((0.5 + ix) / Math.max(1, dx) < (0.5 + iz) / Math.max(1, dz) && ix < dx || iz >= dz) { x += sx; ix++; }
+            else { z += sz; iz++; }
+            out.add(((long) x << 32) | (z & 0xFFFFFFFFL));
+        }
+        return out;
     }
 
     public double length() { return Math.sqrt((double) (bx - ax) * (bx - ax) + (double) (bz - az) * (bz - az)); }

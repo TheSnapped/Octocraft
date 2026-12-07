@@ -216,7 +216,24 @@ Towns are TheSnapped's city builder (`docs/TOWN_BUILDING.md`); this is the natio
 - **Next:** live tiles. Areas players have seen are re-rendered from the real blocks (cities, rail lines,
   factories, battle damage) and kept per world, so the map shows the world as it really is now.
 
-## 7. Open questions for the team
+## 7. Infrastructure: railways, airfields, ports (*now*)
+
+The world ships as bare Earth terrain: no pre-placed railways, roads, ports or airfields (today's roads and
+borders are stripped by the map pipeline). Nations build their own infrastructure where they need it.
+
+- Built through the town build mode, by that town's crews from its stockpile, like every other site.
+- **National** sites (`"national": true` in the town_building / town_road JSON) may go anywhere in the town's
+  nation's territory, not only on town land. Crews load the work site, so a line can run far from the town.
+- **Railway** (`town_road/railway.json`): gravel bed 3 wide with a rail on a 4-connected centre line (rails
+  join up on diagonals), segments up to 256 blocks. Own territory only.
+- **Airfield** (`town_building/airfield.json`, structure `infra/airfield`): 60x5 gravel runway, apron,
+  hangar, watch office. Town tier or higher.
+- **Port** (`town_building/port.json`, structure `infra/port`): quay, warehouse, three piers. Needs open water
+  under 35% of the site (`needs_water`): place it on the shore with the front facing the sea. Its foundation is
+  open (`open_foundation` in the generator), so only the piers are filled down to the sea bed; construction
+  never drains water.
+
+## 8. Open questions for the team
 
 1. Claims: brush only, towns only, or both (recommended: both, with towns giving free cores and the brush spending
    Administration)?

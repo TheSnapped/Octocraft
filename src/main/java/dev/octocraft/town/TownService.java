@@ -165,15 +165,18 @@ public final class TownService {
     /** Fills air below the footprint with dirt/stone (up to 8 deep) so buildings don't float on slopes. */
     public static void groundwork(LevelAccessor level, BuildingTemplate tpl, BlockPos origin, Rotation rot, BoundingBox limit) {
         BoundingBox box = tpl.box(origin, rot);
-        for (int x = box.minX(); x <= box.maxX(); x++)
-            for (int z = box.minZ(); z <= box.maxZ(); z++)
-                for (int y = box.minY() - 1; y >= box.minY() - 8; y--) {
-                    BlockPos p = new BlockPos(x, y, z);
-                    if (limit != null && !limit.isInside(p)) break;
-                    BlockState s = level.getBlockState(p);
-                    if (!s.isAir() && !s.canBeReplaced()) break;
-                    level.setBlock(p, y == box.minY() - 1 ? Blocks.DIRT.defaultBlockState() : Blocks.STONE.defaultBlockState(), BUILD_FLAGS);
-                }
+        for (int i = 0; i < tpl.sizeX * tpl.sizeZ; i++) {            // foundation layer (y = 0) steps
+            if (tpl.states[i].isAir()) continue;                     // open foundation (water between piers): leave
+            BlockPos top = tpl.worldPos(i, origin, rot);
+            int x = top.getX(), z = top.getZ();
+            for (int y = box.minY() - 1; y >= box.minY() - 8; y--) {
+                BlockPos p = new BlockPos(x, y, z);
+                if (limit != null && !limit.isInside(p)) break;
+                BlockState s = level.getBlockState(p);
+                if (!s.isAir() && !s.canBeReplaced()) break;
+                level.setBlock(p, y == box.minY() - 1 ? Blocks.DIRT.defaultBlockState() : Blocks.STONE.defaultBlockState(), BUILD_FLAGS);
+            }
+        }
     }
 
     private static final String[] NAMES = {"Neuheim", "Brackwater", "Kovalsk", "Saint-Aubin", "Eastmoor", "Valdorf",
@@ -192,6 +195,13 @@ public final class TownService {
 
     private record Managed(TownRecord town, TownState state, ServerLevel level) {}
 
+    /** the placement rules' view of the world for a town: its nation's territory and the real terrain */
+    private static Placement.Land land(Managed m, MinecraftServer server) {
+        var claims = dev.octocraft.world.OctoWorldData.get(server).state.claims;
+        UUID nation = m.town.nation();
+        return Placement.land(m.level, c -> nation != null && nation.equals(claims.get(c.toLong())));
+    }
+
     private static Managed managed(ServerPlayer player, UUID townId) {
         Optional<TownRecord> town = OctoWorld.get(player.server).town(townId);
         if (town.isEmpty() || !canManage(player, town.get())) return null;
@@ -204,7 +214,7 @@ public final class TownService {
         var entry = BuildingTypes.get(typeId);
         if (entry.isEmpty()) return Component.literal("Unknown building " + typeId);
         variant = Math.floorMod(variant, entry.get().variantCount(m.state.style));
-        String err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), variant, origin, rot);
+        String err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), variant, origin, rot, land(m, player.server));
         if (err != null) return Component.literal(err);
         groundwork(m.level, entry.get().template(m.state.style, variant), origin, rot, null);
         PlacedBuilding b = new PlacedBuilding(m.state.nextBuildingId++, typeId, origin, rot, m.state.style, variant);
@@ -220,9 +230,9 @@ public final class TownService {
         if (m == null || m.level == null) return Component.literal("That isn't your town.");
         Defs.Road road = Defs.ROADS.server().get(roadType);
         if (road == null) return Component.literal("Unknown road type " + roadType);
-        String err = Placement.checkRoad(m.town, m.state, BuildingTypes.server(), road, ax, az, bx, bz, width);
+        String err = Placement.checkRoad(m.town, m.state, BuildingTypes.server(), road, ax, az, bx, bz, width, land(m, player.server));
         if (err != null) return Component.literal(err);
-        PlacedRoad r = new PlacedRoad(m.state.nextBuildingId++, roadType, ax, az, bx, bz, width);
+        PlacedRoad r = new PlacedRoad(m.state.nextBuildingId++, roadType, ax, az, bx, bz, road.widthFor(width));
         r.status = "Queued";
         m.state.roads.add(r);
         recompute(m.state);
@@ -376,6 +386,7 @@ public final class TownService {
             }
             var entry = BuildingTypes.get(b.type);
             if (entry.isEmpty()) continue;
+            if (entry.get().type().national()) level.getChunk(b.origin);   // the crew is out there: load the site
             if (!level.isLoaded(b.origin)) {
                 b.status = "Paused (area not loaded)";
                 continue;
@@ -399,7 +410,8 @@ public final class TownService {
             BlockPos p = tpl.worldPos(b.step, b.origin, b.rotation);
             BlockState want = tpl.worldState(b.step, b.rotation);
             if (want.isAir()) {
-                if (!level.getBlockState(p).isAir()) level.setBlock(p, want, BUILD_FLAGS);
+                BlockState have = level.getBlockState(p);
+                if (!have.isAir() && have.getFluidState().isEmpty()) level.setBlock(p, want, BUILD_FLAGS);
                 b.step++;
                 continue;
             }
@@ -428,7 +440,7 @@ public final class TownService {
         for (; b.step < tpl.steps(); b.step++) {
             BlockPos p = tpl.worldPos(b.step, b.origin, b.rotation);
             BlockState want = tpl.worldState(b.step, b.rotation);
-            if (want.isAir() && level.getBlockState(p).isAir()) continue;
+            if (want.isAir() && (level.getBlockState(p).isAir() || !level.getFluidState(p).isEmpty())) continue;
             level.setBlock(p, want, BUILD_FLAGS);
             if (!want.isAir()) b.placed++;
         }
@@ -464,6 +476,7 @@ public final class TownService {
             return;
         }
         PlacedRoad.Column c = cols.get(r.step);
+        if (road.national()) level.getChunk(c.x() >> 4, c.z() >> 4);    // lines run far from town: load the work face
         if (!level.isLoaded(new BlockPos(c.x(), 0, c.z()))) {
             r.status = "Paused (area not loaded)";
             return;
@@ -495,6 +508,8 @@ public final class TownService {
             if (!s.isAir() && (s.canBeReplaced() || s.is(BlockTags.LEAVES) || s.is(BlockTags.SAPLINGS) || s.is(BlockTags.FLOWERS)))
                 level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
+        if (road.track().isPresent() && r.onTrack(c.x(), c.z()))     // railway: the rail on the centre line
+            level.setBlock(new BlockPos(c.x(), y + 1, c.z()), road.track().get().defaultBlockState(), Block.UPDATE_ALL);
     }
 
     /**

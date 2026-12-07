@@ -15,8 +15,38 @@ import java.util.Map;
  * real check). Each check returns null when allowed, else the reason.
  */
 public final class Placement {
+    /**
+     * What the rules need to know about the world. {@code nationLand}: the chunk belongs to the town's nation
+     * (national infrastructure may go anywhere there). {@code water}: the column's surface is water.
+     */
+    public interface Land {
+        boolean nationLand(ChunkPos chunk);
+        boolean water(int x, int z);
+    }
+
+    /** town land only (no nation data) */
+    public static final Land TOWN_ONLY = new Land() {
+        public boolean nationLand(ChunkPos c) { return false; }
+        public boolean water(int x, int z) { return false; }
+    };
+
+    /** the rules' view of a real level; {@code nationLand} says which chunks are the town's nation's */
+    public static Land land(net.minecraft.world.level.Level level, java.util.function.Predicate<ChunkPos> nationLand) {
+        return new Land() {
+            public boolean nationLand(ChunkPos c) { return nationLand.test(c); }
+            public boolean water(int x, int z) {
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                return level.getFluidState(new BlockPos(x, y, z)).is(net.minecraft.tags.FluidTags.WATER);
+            }
+        };
+    }
+
+    private static boolean allowed(TownRecord town, Land land, boolean national, ChunkPos c) {
+        return town.claims(c) || national && land.nationLand(c);
+    }
+
     public static String check(TownRecord town, TownState state, Map<ResourceLocation, BuildingTypes.Entry> types,
-                               BuildingTypes.Entry entry, int variant, BlockPos origin, Rotation rot) {
+                               BuildingTypes.Entry entry, int variant, BlockPos origin, Rotation rot, Land land) {
         BuildingType type = entry.type();
         if (!type.placeable()) return type.name() + " can't be built by hand";
         if (town.tier().ordinal() < type.minTier().ordinal())
@@ -26,7 +56,18 @@ public final class Placement {
         BoundingBox box = entry.template(state.style, variant).box(origin, rot);
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++)
-                if (!town.claims(new ChunkPos(cx, cz))) return "Outside the town's land";
+                if (!allowed(town, land, type.national(), new ChunkPos(cx, cz)))
+                    return type.national() ? "Outside your nation's territory" : "Outside the town's land";
+        if (type.needsWater() > 0) {
+            int wet = 0, all = 0;
+            for (int x = box.minX(); x <= box.maxX(); x += 2)
+                for (int z = box.minZ(); z <= box.maxZ(); z += 2) {
+                    all++;
+                    if (land.water(x, z)) wet++;
+                }
+            if (wet < type.needsWater() * all)
+                return "Needs open water under " + Math.round(type.needsWater() * 100) + "% of the site (turn it so the front faces the sea)";
+        }
         for (PlacedBuilding b : state.buildings) {
             BuildingTypes.Entry other = types.get(b.type);
             if (other == null) continue;
@@ -43,16 +84,18 @@ public final class Placement {
     }
 
     public static String checkRoad(TownRecord town, TownState state, Map<ResourceLocation, BuildingTypes.Entry> types,
-                                   Defs.Road road, int ax, int az, int bx, int bz, int width) {
-        if (width < PlacedRoad.MIN_WIDTH || width > PlacedRoad.MAX_WIDTH) return "Width must be 2 to 5";
+                                   Defs.Road road, int ax, int az, int bx, int bz, int width, Land land) {
+        width = road.widthFor(width);
+        if (road.width().isEmpty() && (width < PlacedRoad.MIN_WIDTH || width > PlacedRoad.MAX_WIDTH)) return "Width must be 2 to 5";
         if (town.tier().ordinal() < road.minTier().ordinal())
             return road.name() + " needs the town to be a " + road.minTier().displayName().toLowerCase();
         double len = Math.sqrt((double) (bx - ax) * (bx - ax) + (double) (bz - az) * (bz - az));
         if (len < 1) return "Drag to set the road's end";
-        if (len > PlacedRoad.MAX_LENGTH) return "Too long (max " + PlacedRoad.MAX_LENGTH + " blocks per segment)";
+        if (len > road.maxLength()) return "Too long (max " + road.maxLength() + " blocks per segment)";
         List<PlacedRoad.Column> cols = PlacedRoad.columns(ax, az, bx, bz, width);
         for (PlacedRoad.Column c : cols)
-            if (!town.claims(new ChunkPos(c.x() >> 4, c.z() >> 4))) return "Outside the town's land";
+            if (!allowed(town, land, road.national(), new ChunkPos(c.x() >> 4, c.z() >> 4)))
+                return road.national() ? "Outside your nation's territory" : "Outside the town's land";
         for (PlacedBuilding b : state.buildings) {
             BuildingTypes.Entry e = types.get(b.type);
             if (e == null) continue;

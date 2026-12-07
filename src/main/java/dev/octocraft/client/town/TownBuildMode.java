@@ -61,7 +61,7 @@ public class TownBuildMode implements CameraMode {
             PAPER = 0xFFEDE3C4, RED = 0xFFD0503C, GREEN = 0xFF8FC07A, DIM = 0xFF8A8670, AMBER = 0xFFE0A040, OLIVE = 0xFF4B5320;
     static final int TOP = 20, LEFT_W = 124, RIGHT_W = 160, BOTTOM = 26, ROW = 13, STOCK_X = 46, STOCK_STEP = 26;
     /** Category order in the build menu; unknown categories follow. Roads always come last. */
-    static final List<String> CATEGORY_ORDER = List.of("civic", "housing", "services", "industry", "military", "logistics");
+    static final List<String> CATEGORY_ORDER = List.of("civic", "housing", "services", "industry", "military", "logistics", "infrastructure");
     static final int LEVEL_PANEL = -2;
 
     private final UUID townId;
@@ -188,6 +188,9 @@ public class TownBuildMode implements CameraMode {
         if (hit == null) return null;
         BlockPos c = hit.getBlockPos();
         int y = Ground.groundY(level(), c.getX(), c.getZ());
+        // over water (a port aimed at the harbour): stand on the water surface, not the sea bed
+        int surface = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, c.getX(), c.getZ()) - 1;
+        if (!level().getFluidState(new BlockPos(c.getX(), surface, c.getZ())).isEmpty()) y = Math.max(y, surface);
         return tpl.originCentredOn(new BlockPos(c.getX(), y, c.getZ()), rotation);
     }
 
@@ -196,7 +199,7 @@ public class TownBuildMode implements CameraMode {
         TownState st = state();
         if (t == null || st == null) return "Town data not loaded yet";
         if (origin == null) return "Point at the ground";
-        return Placement.check(t, st, types(), e, variant, origin, rotation);
+        return Placement.check(t, st, types(), e, variant, origin, rotation, land(t));
     }
 
     /** Current road end under the cursor (snapped to 45 degrees with Shift). */
@@ -219,7 +222,14 @@ public class TownBuildMode implements CameraMode {
         Defs.Road road = Defs.ROADS.client().get(selectedRoad);
         if (t == null || st == null || road == null) return "Town data not loaded yet";
         if (b == null) return "Point at the ground";
-        return Placement.checkRoad(t, st, types(), road, a[0], a[1], b[0], b[1], roadWidth);
+        return Placement.checkRoad(t, st, types(), road, a[0], a[1], b[0], b[1], roadWidth, land(t));
+    }
+
+    /** the placement rules' view: the town's nation's territory (from the strategic snapshot) and the loaded terrain */
+    private static Placement.Land land(TownRecord t) {
+        var claims = dev.octocraft.client.ClientState.snapshot.claims;
+        UUID nation = t.nation();
+        return Placement.land(level(), c -> nation != null && nation.equals(claims.get(c.toLong())));
     }
 
     // ================= input =================
@@ -510,9 +520,9 @@ public class TownBuildMode implements CameraMode {
                 int[] start = roadStart != null ? roadStart : end;
                 boolean ok = roadStart == null || roadProblem(roadStart, end) == null;
                 float r = ok ? 0.55f : 1f, g = ok ? 1f : 0.45f, b = ok ? 0.55f : 0.4f;
-                for (var col : PlacedRoad.columns(start[0], start[1], end[0], end[1], roadWidth)) {
+                for (var col : PlacedRoad.columns(start[0], start[1], end[0], end[1], road.widthFor(roadWidth))) {
                     BlockPos p = new BlockPos(col.x(), Ground.groundY(level, col.x(), col.z()), col.z());
-                    WorldGfx.plate(pose, road.blockFor(col.edge(), roadWidth).defaultBlockState(), p, r, g, b, 0.85f);
+                    WorldGfx.plate(pose, road.blockFor(col.edge(), road.widthFor(roadWidth)).defaultBlockState(), p, r, g, b, 0.85f);
                 }
             }
         }
@@ -909,15 +919,20 @@ public class TownBuildMode implements CameraMode {
         if (road == null) return;
         g.drawString(f, road.name().toUpperCase(), x, y, PAPER, false);
         y += 12;
-        g.drawString(f, "Width (keys 2-5)", x, y, DIM, false);
-        y += 10;
-        for (int wd = PlacedRoad.MIN_WIDTH; wd <= PlacedRoad.MAX_WIDTH; wd++) {
-            int bx = x + (wd - PlacedRoad.MIN_WIDTH) * 22;
-            g.fill(bx, y, bx + 20, y + 14, wd == roadWidth ? OLIVE : 0xFF1E2214);
-            g.renderOutline(bx, y, 20, 14, wd == roadWidth ? AMBER : EDGE);
-            g.drawString(f, String.valueOf(wd), bx + 8, y + 3, PAPER, false);
+        if (road.width().isPresent()) {
+            g.drawString(f, "Width " + road.width().get() + (road.national() ? " - anywhere in your territory" : ""), x, y, DIM, false);
+            y += 14;
+        } else {
+            g.drawString(f, "Width (keys 2-5)", x, y, DIM, false);
+            y += 10;
+            for (int wd = PlacedRoad.MIN_WIDTH; wd <= PlacedRoad.MAX_WIDTH; wd++) {
+                int bx = x + (wd - PlacedRoad.MIN_WIDTH) * 22;
+                g.fill(bx, y, bx + 20, y + 14, wd == roadWidth ? OLIVE : 0xFF1E2214);
+                g.renderOutline(bx, y, 20, 14, wd == roadWidth ? AMBER : EDGE);
+                g.drawString(f, String.valueOf(wd), bx + 8, y + 3, PAPER, false);
+            }
+            y += 22;
         }
-        y += 22;
         g.drawString(f, "COST PER 10 BLOCKS", x, y, PAPER, false);
         y += 11;
         for (var c : road.costPer10().entrySet()) {
@@ -927,7 +942,7 @@ public class TownBuildMode implements CameraMode {
         y += 4;
         int[] end = roadEnd();
         if (roadStart != null && end != null) {
-            List<PlacedRoad.Column> cols = PlacedRoad.columns(roadStart[0], roadStart[1], end[0], end[1], roadWidth);
+            List<PlacedRoad.Column> cols = PlacedRoad.columns(roadStart[0], roadStart[1], end[0], end[1], road.widthFor(roadWidth));
             double len = Math.sqrt(Math.pow(end[0] - roadStart[0], 2) + Math.pow(end[1] - roadStart[1], 2));
             g.drawString(f, String.format("Length %.0f, %d blocks", len, cols.size()), x, y, KHAKI, false);
             y += 11;

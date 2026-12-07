@@ -1,0 +1,17 @@
+{
+  "name": "Airfield",
+  "category": "infrastructure",
+  "structure": "octocraft:infra/airfield",
+  "description": "Gravel runway, hangar and watch office. Can be built anywhere in your nation's territory.",
+  "national": true,
+  "min_tier": "town",
+  "cost": {
+    "stone": 400,
+    "wood": 120,
+    "metal": 160,
+    "brick": 60
+  },
+  "effects": {
+    "jobs": 6
+  }
+}
