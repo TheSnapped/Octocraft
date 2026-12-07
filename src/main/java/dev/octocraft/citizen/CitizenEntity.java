@@ -42,6 +42,9 @@ public class CitizenEntity extends PathfinderMob {
     private static final EntityDataAccessor<String> STYLE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private UUID town;
+    /** server side: where this villager's job is (null = no job: wander and visit) */
+    private BlockPos post;
+    private String job;
 
     public CitizenEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -60,6 +63,14 @@ public class CitizenEntity extends PathfinderMob {
 
     public UUID town() { return town; }
 
+    /** gives the villager a job post ({@code post} null = none) */
+    public void assign(String job, BlockPos post) {
+        this.job = job;
+        this.post = post;
+    }
+
+    public String job() { return job; }
+
     public String style() { return entityData.get(STYLE); }
 
     public int skin() { return entityData.get(SKIN); }
@@ -75,10 +86,11 @@ public class CitizenEntity extends PathfinderMob {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        goalSelector.addGoal(2, new VisitBuildingGoal(this));
-        goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.5));
-        goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 6f));
-        goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(2, new WorkGoal(this));
+        goalSelector.addGoal(3, new VisitBuildingGoal(this));
+        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.5));
+        goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 6f));
+        goalSelector.addGoal(6, new RandomLookAroundGoal(this));
     }
 
     /** Only the town keeps them alive; the world never saves them. */
@@ -92,6 +104,51 @@ public class CitizenEntity extends PathfinderMob {
 
     @Override
     public boolean removeWhenFarAway(double dist) { return false; }
+
+    /** Goes to the job post and works there: moves about within a few blocks of it, swinging its arm. */
+    static final class WorkGoal extends Goal {
+        private final CitizenEntity mob;
+        private int pause;
+
+        WorkGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() { return mob.post != null; }
+
+        @Override
+        public boolean canContinueToUse() { return mob.post != null; }
+
+        @Override
+        public void tick() {
+            BlockPos p = mob.post;
+            if (p == null) return;
+            double d2 = mob.distanceToSqr(p.getX() + 0.5, mob.getY(), p.getZ() + 0.5);
+            if (d2 > 36) {                                           // on the way to work
+                if (mob.getNavigation().isDone() || mob.tickCount % 40 == 0)
+                    mob.getNavigation().moveTo(p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, 0.6);
+                return;
+            }
+            if (--pause > 0) return;                                 // at work: short moves and swings
+            pause = 30 + mob.getRandom().nextInt(50);
+            if (mob.getRandom().nextInt(3) == 0) {
+                mob.getNavigation().moveTo(p.getX() + 0.5 + mob.getRandom().nextInt(5) - 2, p.getY() + 1,
+                        p.getZ() + 0.5 + mob.getRandom().nextInt(5) - 2, 0.5);
+            } else {
+                mob.getNavigation().stop();
+                mob.getLookControl().setLookAt(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
+                mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void stop() { mob.getNavigation().stop(); }
+    }
 
     /** Walks to the front door of a random finished building of the town, lingers, repeats. */
     static final class VisitBuildingGoal extends Goal {

@@ -225,6 +225,18 @@ public final class TownService {
         return null;
     }
 
+    /** Fixes the number of villagers on a job ({@code count} &lt; 0: back to automatic). */
+    public static Component setJob(ServerPlayer player, UUID townId, String job, int count) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        if (m.state.jobs.stream().noneMatch(j -> j.key().equals(job))) return Component.literal("No such job.");
+        if (count < 0) m.state.assigned.remove(job);
+        else m.state.assigned.put(job, Math.min(count, 999));
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
     public static Component placeRoad(ServerPlayer player, UUID townId, String roadType, int ax, int az, int bx, int bz, int width) {
         Managed m = managed(player, townId);
         if (m == null || m.level == null) return Component.literal("That isn't your town.");
@@ -364,26 +376,38 @@ public final class TownService {
             if (second) {
                 recompute(st);
                 produce(st);
+                Labour.gather(st);
                 grow(st);
                 sync(server, town, st);
             }
             if (ticks % 100 == 0) Citizens.manage(level, town, st);
+            // survey the land now and then (sooner for towns never surveyed)
+            if (ticks % 6000 == 0 || st.richness.isEmpty() && ticks % 200 == 0) Labour.survey(level, town, st);
         }
     }
 
-    /** Construction crews: how many sites progress at once. One per 25 citizens, at least one. */
-    public static int crews(TownState st) {
-        return 1 + st.population / 25;
+    /**
+     * Construction: each site advances by its builders (Labour.BUILDERS_PER_SITE builders = one block per build
+     * tick). Sites with nobody assigned wait. Returns the steps due now, or -1 with no builders.
+     */
+    private static int builderSteps(TownState st, int siteId, int fullCrew) {
+        int n = st.workers(Labour.build(siteId));
+        if (n <= 0) return -1;
+        double acc = st.buildAcc.getOrDefault(siteId, 0.0) + n / (double) fullCrew;
+        int steps = (int) acc;
+        st.buildAcc.put(siteId, acc - steps);
+        return steps;
     }
 
     private static void construct(ServerLevel level, TownState st) {
-        int crews = crews(st);
         for (PlacedBuilding b : st.buildings) {
             if (b.complete) continue;
-            if (crews-- <= 0) {
-                b.status = "Waiting for a construction crew";
+            int steps = builderSteps(st, b.id, Labour.BUILDERS_PER_SITE);
+            if (steps < 0) {
+                b.status = "No builders assigned";
                 continue;
             }
+            if (steps == 0) continue;
             var entry = BuildingTypes.get(b.type);
             if (entry.isEmpty()) continue;
             if (entry.get().type().national()) level.getChunk(b.origin);   // the crew is out there: load the site
@@ -391,15 +415,16 @@ public final class TownService {
                 b.status = "Paused (area not loaded)";
                 continue;
             }
-            buildStep(level, st, b, entry.get());
+            for (int i = 0; i < steps && !b.complete; i++) buildStep(level, st, b, entry.get());
         }
         for (PlacedRoad r : st.roads) {
             if (r.complete) continue;
-            if (crews-- <= 0) {
-                r.status = "Waiting for a construction crew";
+            int steps = builderSteps(st, r.id, Labour.BUILDERS_PER_ROAD);
+            if (steps < 0) {
+                r.status = "No builders assigned";
                 continue;
             }
-            roadStep(level, st, r);
+            for (int i = 0; i < steps && !r.complete; i++) roadStep(level, st, r);
         }
     }
 
@@ -554,19 +579,14 @@ public final class TownService {
             if (t.production().isPresent()) productionJobs += t.production().get().workers();
         }
         for (PlacedRoad r : st.roads) if (!r.complete) s.sites++;
-        // Workers fill production lines first (in build order), then other jobs.
-        int free = st.population;
-        for (PlacedBuilding b : st.buildings) {
-            var e = b.complete ? BuildingTypes.get(b.type) : Optional.<BuildingTypes.Entry>empty();
-            if (e.isEmpty() || e.get().type().production().isEmpty()) {
-                b.staffed = 0;
-                continue;
-            }
-            b.staffed = Math.min(free, e.get().type().production().get().workers());
-            free -= b.staffed;
-        }
-        s.jobs = productionJobs + otherJobs;
-        s.employed = Math.min(st.population, s.jobs);
+        // Who works where: the player's fixed jobs first, everyone else spread over the rest (see Labour).
+        st.jobs = Labour.jobs(st);
+        Labour.allocate(st, st.jobs);
+        for (PlacedBuilding b : st.buildings) b.staffed = b.complete ? st.workers(Labour.work(b.id)) : 0;
+        s.jobs = 0;
+        for (Labour.Job j : st.jobs) s.jobs += j.capacity();
+        s.employed = 0;
+        for (int n : st.workers.values()) s.employed += n;
         s.stored = st.total();
         s.qualityOfLife = TownStats.qualityOfLife(st.population, served);
         s.happiness = TownStats.happiness(st.population, s.housing, s.employed, s.jobs, s.qualityOfLife, bonus);

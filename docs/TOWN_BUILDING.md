@@ -28,6 +28,33 @@ data (JSON + structure files), not Java.
    Levels also unlock buildings and road types.
 7. **Citizens.** Residents walk around town (one entity per resident, capped by config) in clothing that
    matches the town's style. They only exist while a player is nearby and are not saved.
+8. **Jobs.** The **JOBS** button (top bar, left of Develop) lists the town's work: every construction site
+   and road, every production line, gathering wood and stone, and services (the buildings' `jobs`). Each row
+   shows villagers on it / places. Jobs fill **automatically** (fixed jobs first, then everyone else spread
+   one at a time over the rest); `-`/`+` **fixes** a number, the AUTO/FIXED tag switches back. So a new
+   settlement of 4 can put 2 on gathering and 2 on its first houses.
+   - Construction speed = builders on the site (4 on a building / 3 on a road = one block per build tick).
+     A site nobody is assigned to waits ("No builders assigned").
+   - Gatherers bring raw materials into the stockpile, up to 6 per resource. Per worker per minute on
+     average land: timber 2 logs, stone 6 cobblestone, clay 4 clay balls, sand 6, iron ore 1.5 raw iron.
+   - **Land richness** scales that from 0.5x (poor) to 2x (rich), from a survey of the town's land every few
+     minutes: trees for timber, bare rock for stone, water/swamp/river/clay for clay, sand/beach/desert for
+     sand, hills/mountains/rugged ground for iron. Every town can gather everything, so a first settlement
+     works anywhere; the job list marks "(rich land)" / "(poor land)".
+   - Production lines run at staffed/needed speed as before.
+9. **The supply chain.** Brick, glass and metal are made, not gathered:
+   | Gather | Factory | Recipe (per cycle) | Supply |
+   |---|---|---|---|
+   | timber | Charcoal Kiln | 4 logs -> 4 charcoal | fuel |
+   | clay + fuel | Brickworks | 4 clay + 1 coal/charcoal -> 4 brick | brick |
+   | sand + fuel | Glassworks | 2 sand + 1 coal/charcoal -> 2 glass | glass |
+   | iron ore + fuel | Iron Foundry | 3 raw iron + 1 coal/charcoal -> 3 iron ingots | metal |
+
+   Bootstrapping: **Timber Cottages** (housing 8), the Charcoal Kiln and the Brickworks cost only wood and
+   stone, so a new settlement goes gather -> cottages + kiln + brickworks -> bricks -> proper housing,
+   glassworks, foundry. Clay balls no longer count as brick: clay has to be fired.
+   - Walking citizens go to their job's post (the site, the factory door, trees or bare stone on the town's
+     land) and work there; the rest wander. Tuning: `town/Labour.java`.
 
 ## Debug commands (operators, permission level 2)
 
@@ -172,5 +199,6 @@ Screenshots go to `run-devtest/screenshots/oc_*.png`, results to the log (`DEVTE
 - Recipes for the materials chain and war industry (quarry, sawmill, brickworks, glassworks, munitions,
   explosives, small arms, vehicles, tanks, aircraft).
 - Road access is not required for buildings yet.
-- Citizens don't have jobs or homes as individuals; they are visual, the numbers live in `TownState`.
+- Citizens don't have homes as individuals, and the work is by rate (a walker at a site doesn't place the
+  blocks itself); the numbers live in `TownState` (`assigned`, `workers`) and `Labour`.
 - Roads are segments within a town; connecting to map roads is up to the map side.

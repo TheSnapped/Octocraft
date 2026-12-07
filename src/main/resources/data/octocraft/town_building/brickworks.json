@@ -2,16 +2,23 @@
   "name": "Brickworks",
   "category": "industry",
   "structure": "octocraft:industry/brickworks",
-  "description": "Fires clay into bricks in a ring kiln: brick supplies.",
+  "description": "Fires clay into bricks over charcoal or coal. Costs no brick itself, so a young settlement can start one.",
   "cost": {
-    "brick": 120,
-    "stone": 60,
-    "wood": 40
+    "wood": 80,
+    "stone": 60
   },
   "effects": {
     "happiness": -2
   },
   "production": {
-    "workers": 8
+    "workers": 4,
+    "cycle_seconds": 20,
+    "inputs": {
+      "minecraft:clay_ball": 4,
+      "#minecraft:coals": 1
+    },
+    "outputs": {
+      "minecraft:brick": 4
+    }
   }
 }

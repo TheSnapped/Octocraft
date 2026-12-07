@@ -28,6 +28,7 @@ public final class Citizens {
         boolean playerNear = level.getNearestPlayer(c.getX(), c.getY(), c.getZ(), radius + 64, false) != null;
         int target = playerNear && level.isLoaded(c) ? Math.min(st.population, OctoConfig.CITIZENS_PER_TOWN.get()) : 0;
         for (int i = present.size() - 1; i >= target; i--) present.get(i).discard();
+        assignPosts(level, town, st, present);                 // new arrivals get theirs next time
         if (present.size() >= target) return;
         List<PlacedBuilding> homes = st.buildings.stream().filter(b -> b.complete).toList();
         if (homes.isEmpty()) return;
@@ -48,6 +49,90 @@ public final class Citizens {
             ce.moveTo(door.getX() + 0.5, y, door.getZ() + 0.5, level.random.nextFloat() * 360f, 0);
             level.addFreshEntity(ce);
         }
+    }
+
+    /**
+     * Sends the walking citizens to work: each job's share of them goes to its post (the site, the factory door,
+     * a stand of trees or a stone outcrop on the town's land). With fewer walkers than workers each walker stands
+     * for several. Jobs far outside the town (national sites) are worked by crews you don't see here.
+     */
+    private static void assignPosts(ServerLevel level, TownRecord town, TownState st, List<CitizenEntity> present) {
+        List<String> slots = new java.util.ArrayList<>();
+        java.util.Map<String, BlockPos> posts = new java.util.HashMap<>();
+        for (var e : st.workers.entrySet()) {
+            if (e.getValue() <= 0 || dev.octocraft.town.Labour.SERVICES.equals(e.getKey())) continue;
+            BlockPos p = post(level, town, st, e.getKey());
+            if (p == null) continue;
+            posts.put(e.getKey(), p);
+            for (int i = 0; i < e.getValue(); i++) slots.add(e.getKey());
+        }
+        List<CitizenEntity> walkers = new java.util.ArrayList<>(present);
+        walkers.removeIf(c -> c.isRemoved());
+        walkers.sort(java.util.Comparator.comparing(c -> c.getUUID()));     // stable: the same walker keeps its job
+        int employed = Math.min(st.stats.employed, st.population);
+        for (int i = 0; i < walkers.size(); i++) {
+            CitizenEntity c = walkers.get(i);
+            // walker i stands for the villagers around i * population / walkers; past the employed ones: no job
+            int who = st.population <= 0 ? 0 : (int) ((long) i * st.population / walkers.size());
+            if (slots.isEmpty() || who >= employed) {
+                c.assign(null, null);
+                continue;
+            }
+            String job = slots.get(Math.min(slots.size() - 1, (int) ((long) who * slots.size() / Math.max(1, employed))));
+            c.assign(job, posts.get(job));                       // the post moves with the work (road step, new stand)
+        }
+    }
+
+    private static final java.util.Map<String, BlockPos> gatherSpots = new java.util.HashMap<>();
+
+    private static BlockPos post(ServerLevel level, TownRecord town, TownState st, String job) {
+        BlockPos c = town.centre();
+        int reach = (town.tier().claimRadius + 1) * 16;
+        BlockPos p = null;
+        try {
+            if (job.startsWith("build:") || job.startsWith("work:")) {
+                int id = Integer.parseInt(job.substring(job.indexOf(':') + 1));
+                var b = st.building(id);
+                if (b.isPresent()) {
+                    var e = BuildingTypes.get(b.get().type);
+                    if (e.isEmpty()) return null;
+                    var tpl = b.get().template(e.get());
+                    p = b.get().complete ? CitizenEntity.frontDoor(b.get(), tpl)
+                            : tpl.box(b.get().origin, b.get().rotation).getCenter();
+                } else {
+                    var r = st.road(id);
+                    if (r.isEmpty() || r.get().columns().isEmpty()) return null;
+                    var col = r.get().columns().get(Math.min(r.get().step, r.get().columns().size() - 1));
+                    p = new BlockPos(col.x(), 0, col.z());
+                }
+            } else if (job.startsWith("gather:")) {
+                String key = town.id() + job;
+                p = gatherSpots.get(key);
+                if (p == null || level.random.nextInt(30) == 0) {           // look for a new stand now and then
+                    p = findSpot(level, c, reach, job.endsWith("wood"));
+                    gatherSpots.put(key, p);
+                }
+            }
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        if (p == null || Math.abs(p.getX() - c.getX()) > reach + 32 || Math.abs(p.getZ() - c.getZ()) > reach + 32) return null;
+        if (!level.isLoaded(p)) return null;
+        return new BlockPos(p.getX(), Ground.groundY(level, p.getX(), p.getZ()), p.getZ());
+    }
+
+    /** a column on the town's land with trees (wood) or bare stone (stone); else any spot at the town's edge */
+    private static BlockPos findSpot(ServerLevel level, BlockPos c, int reach, boolean wood) {
+        for (int i = 0; i < 40; i++) {
+            int x = c.getX() + level.random.nextInt(reach * 2) - reach, z = c.getZ() + level.random.nextInt(reach * 2) - reach;
+            if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+            var s = level.getBlockState(new BlockPos(x, top, z));
+            if (wood && (s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES))) return new BlockPos(x, top, z);
+            if (!wood && s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) return new BlockPos(x, top, z);
+        }
+        double a = level.random.nextDouble() * Math.PI * 2;
+        return new BlockPos(c.getX() + (int) (Math.cos(a) * reach * 0.8), 0, c.getZ() + (int) (Math.sin(a) * reach * 0.8));
     }
 
     private Citizens() {}

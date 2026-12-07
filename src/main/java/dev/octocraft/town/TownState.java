@@ -28,6 +28,21 @@ public final class TownState {
     public int nextBuildingId = 1;
     /** Derived numbers; recomputed every second, synced, not saved. */
     public TownStats stats = new TownStats();
+    /** Jobs the player fixed: job key -> villagers (see {@link Labour}). Jobs not in here are filled automatically. Saved. */
+    public final Map<String, Integer> assigned = new java.util.LinkedHashMap<>();
+    /** Derived: villagers on each job right now. Synced, not saved. */
+    public Map<String, Integer> workers = new java.util.LinkedHashMap<>();
+    /** Derived: the job rows (server computes; the client receives them). Synced, not saved. */
+    public List<Labour.Job> jobs = new ArrayList<>();
+    /** Gathering: fractional items owed per resource, and why it stopped. Not saved. */
+    public final Map<String, Double> gatherAcc = new java.util.HashMap<>();
+    public String gatherStatus = "";
+    /** Land richness per gather job (0.5 poor .. 2 rich, 1 = average); from {@link Labour#survey}. Saved. */
+    public final Map<String, Double> richness = new java.util.HashMap<>();
+    /** Construction: fractional block steps owed per site id. Not saved. */
+    public final Map<Integer, Double> buildAcc = new java.util.HashMap<>();
+
+    public int workers(String job) { return workers.getOrDefault(job, 0); }
 
     public TownState(UUID town) {
         this.town = town;
@@ -155,6 +170,12 @@ public final class TownState {
         t.putInt("population", population);
         t.putDouble("growth", growthTimer);
         t.putInt("nextId", nextBuildingId);
+        CompoundTag as = new CompoundTag();
+        assigned.forEach(as::putInt);
+        t.put("assigned", as);
+        CompoundTag ri = new CompoundTag();
+        richness.forEach(ri::putDouble);
+        t.put("richness", ri);
         return t;
     }
 
@@ -168,6 +189,10 @@ public final class TownState {
         s.population = t.getInt("population");
         s.growthTimer = t.getDouble("growth");
         s.nextBuildingId = Math.max(1, t.getInt("nextId"));
+        CompoundTag as = t.getCompound("assigned");
+        for (String k : as.getAllKeys()) s.assigned.put(k, as.getInt(k));
+        CompoundTag ri = t.getCompound("richness");
+        for (String k : ri.getAllKeys()) s.richness.put(k, ri.getDouble(k));
         return s;
     }
 
@@ -175,12 +200,31 @@ public final class TownState {
     public CompoundTag toClient() {
         CompoundTag t = save();
         t.put("stats", stats.save());
+        ListTag jl = new ListTag();
+        for (Labour.Job j : jobs) {
+            CompoundTag jt = new CompoundTag();
+            jt.putString("key", j.key());
+            jt.putString("label", j.label());
+            jt.putInt("cap", j.capacity());
+            jt.putInt("kind", j.kind().ordinal());
+            jt.putInt("on", workers(j.key()));
+            jl.add(jt);
+        }
+        t.put("jobs", jl);
+        t.putString("gatherStatus", gatherStatus);
         return t;
     }
 
     public static TownState fromClient(CompoundTag t) {
         TownState s = load(t);
         s.stats = TownStats.load(t.getCompound("stats"));
+        for (Tag x : t.getList("jobs", Tag.TAG_COMPOUND)) {
+            CompoundTag jt = (CompoundTag) x;
+            s.jobs.add(new Labour.Job(jt.getString("key"), jt.getString("label"), jt.getInt("cap"),
+                    Labour.Kind.values()[Math.min(jt.getInt("kind"), Labour.Kind.values().length - 1)]));
+            s.workers.put(jt.getString("key"), jt.getInt("on"));
+        }
+        s.gatherStatus = t.getString("gatherStatus");
         return s;
     }
 }

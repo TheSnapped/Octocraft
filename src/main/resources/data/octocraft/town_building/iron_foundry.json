@@ -5,8 +5,7 @@
   "description": "Blast furnaces smelting raw iron with coal or charcoal.",
   "cost": {
     "brick": 220,
-    "stone": 120,
-    "metal": 12
+    "stone": 120
   },
   "effects": {
     "happiness": -3

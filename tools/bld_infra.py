@@ -71,3 +71,29 @@ def port():
     for x in (2, 17, 32, 39):
         lamp_post(b, x, 1, 11)
     return b
+
+
+def timber_cottages():
+    """Starter housing a new settlement can build from gathered wood and stone alone: two log cabins on a
+    stone footing, shuttered (no glass), sharing a yard. Front = south."""
+    from structlib import door, gable_roof
+    b = B(17, 8, 10)
+    b.fill(0, 0, 0, 16, 0, 9, "coarse_dirt")
+    for x0 in (0, 9):
+        x1 = x0 + 7
+        b.fill(x0, 0, 1, x1, 0, 7, "cobblestone")
+        b.walls(x0, 1, 1, x1, 3, 7, "spruce_planks")
+        for x, z in ((x0, 1), (x1, 1), (x0, 7), (x1, 7)):
+            b.fill(x, 1, z, x, 3, z, "spruce_log")
+        b.air(x0 + 1, 1, 2, x1 - 1, 3, 6)
+        b.room(x0 + 1, 1, 2, x1 - 1, 3, 6)
+        gable_roof(b, x0, x1, 1, 7, 4, mat="spruce", gable="spruce_planks")
+        b.attic(x0 + 1, x1 - 1, 2, 6, 4)
+        door(b, x0 + 3, 1, 7, facing="south", wood="spruce")
+        for z in (3, 5):                                   # shutters: trapdoors as closed windows
+            b.set(x0, 2, z, "spruce_trapdoor", facing="west", half="top", open=False, powered=False, waterlogged=False)
+            b.set(x1, 2, z, "spruce_trapdoor", facing="east", half="top", open=False, powered=False, waterlogged=False)
+        b.set(x0 + 1, 1, 2, "crafting_table")
+        b.set(x0 + 6, 1, 2, "barrel", facing="up")
+    b.fill(8, 1, 3, 8, 1, 8, "spruce_fence")
+    return b

@@ -13,6 +13,7 @@ import dev.octocraft.network.WithdrawPayload;
 import dev.octocraft.town.BuildingTemplate;
 import dev.octocraft.town.BuildingType;
 import dev.octocraft.town.BuildingTypes;
+import dev.octocraft.town.Labour;
 import dev.octocraft.town.Defs;
 import dev.octocraft.town.Ground;
 import dev.octocraft.town.ItemReq;
@@ -62,7 +63,7 @@ public class TownBuildMode implements CameraMode {
     static final int TOP = 20, LEFT_W = 124, RIGHT_W = 160, BOTTOM = 26, ROW = 13, STOCK_X = 46, STOCK_STEP = 26;
     /** Category order in the build menu; unknown categories follow. Roads always come last. */
     static final List<String> CATEGORY_ORDER = List.of("civic", "housing", "services", "industry", "military", "logistics", "infrastructure");
-    static final int LEVEL_PANEL = -2;
+    static final int LEVEL_PANEL = -2, JOBS_PANEL = -3;
 
     private final UUID townId;
     private ResourceLocation selected;
@@ -382,6 +383,17 @@ public class TownBuildMode implements CameraMode {
         return new int[]{w - bw - 4, 3, bw, TOP - 6};
     }
 
+    /** The "Jobs" button in the top bar, left of Develop (virtual coordinates). */
+    private int[] jobsButton(Font f, int w) {
+        int[] dev = developButton(f, w);
+        int bw = f.width("JOBS") + 12;
+        return new int[]{(dev != null ? dev[0] : w) - bw - 4, 3, bw, TOP - 6};
+    }
+
+    /** clickable parts of the jobs panel, filled while drawing: rect, job key, action (-1 less, +1 more, 0 auto/fix) */
+    private record JobButton(int[] rect, String job, int action) {}
+    private final List<JobButton> jobButtons = new ArrayList<>();
+
     private int lastLevelButtonY = -1;
 
     /** The Develop confirm button inside the level panel. */
@@ -399,6 +411,22 @@ public class TownBuildMode implements CameraMode {
         double mx = guiX / ui(), my = guiY / ui();
         int w = vw(), h = vh();
         Font f = Minecraft.getInstance().font;
+        if (inside(jobsButton(f, w), mx, my)) {
+            inspected = inspected == JOBS_PANEL ? -1 : JOBS_PANEL;
+            if (inspected == JOBS_PANEL) { selected = null; selectedRoad = null; roadStart = null; }
+            return true;
+        }
+        if (inspected == JOBS_PANEL && mx > w - RIGHT_W) {
+            TownState st = state();
+            for (JobButton jb : jobButtons) {
+                if (!inside(jb.rect(), mx, my) || st == null) continue;
+                int on = st.workers(jb.job());
+                int count = jb.action() == 0 ? (st.assigned.containsKey(jb.job()) ? -1 : on) : Math.max(0, on + jb.action());
+                PacketDistributor.sendToServer(new dev.octocraft.network.SetJobPayload(townId, jb.job(), count));
+                return true;
+            }
+            return true;
+        }
         if (inside(developButton(f, w), mx, my)) {
             if (inspected == LEVEL_PANEL) inspected = -1;
             else showLevelPanel();
@@ -646,7 +674,7 @@ public class TownBuildMode implements CameraMode {
         if (st != null) {
             TownStats s = st.stats;
             int x = Math.max(6 + f.width(name) + 16, LEFT_W + 6);
-            int limit = (dev != null ? dev[0] : w) - 6;
+            int limit = jobsButton(f, w)[0] - 6;
             String[][] stats = {
                     {"Pop", "Pop", s.population + "/" + s.housing},
                     {"Jobs", "Jobs", s.employed + "/" + s.jobs},
@@ -667,6 +695,14 @@ public class TownBuildMode implements CameraMode {
             }
         } else {
             g.drawString(f, "Waiting for town data...", LEFT_W + 6, 6, DIM, false);
+        }
+        {
+            int[] jb = jobsButton(f, w);
+            boolean hover = inside(jb, mx, my);
+            boolean idle = st != null && st.stats.employed < st.population;
+            g.fill(jb[0], jb[1], jb[0] + jb[2], jb[1] + jb[3], inspected == JOBS_PANEL ? OLIVE : hover ? PANEL_LIGHT : 0xFF1E2214);
+            g.renderOutline(jb[0], jb[1], jb[2], jb[3], idle ? AMBER : EDGE);
+            g.drawString(f, "JOBS", jb[0] + 6, jb[1] + 4, idle ? AMBER : KHAKI, false);
         }
         if (dev != null) {
             boolean ready = st != null && levelMissing(st, t) == null;
@@ -730,6 +766,7 @@ public class TownBuildMode implements CameraMode {
             g.fill(x0, TOP, x0 + 1, h - BOTTOM, EDGE);
             g.enableScissor((int) (x0 * sc), (int) (TOP * sc), (int) (w * sc), (int) ((h - BOTTOM) * sc));
             if (inspected == LEVEL_PANEL && t != null) drawLevelPanel(g, f, x0 + 6, TOP + 6, w, h, mx, my, t, st);
+            else if (inspected == JOBS_PANEL) drawJobsPanel(g, f, x0 + 6, TOP + 6, mx, my, st);
             else if (selectedRoad != null) drawRoadPanel(g, f, x0 + 6, TOP + 6, st, mx, my);
             else if (selected != null && types().get(selected) != null) drawTypeInfo(g, f, x0 + 6, TOP + 6, types().get(selected), st, null);
             else if (st.building(inspected).isPresent()) {
@@ -912,6 +949,67 @@ public class TownBuildMode implements CameraMode {
         String n = have + "/" + need;
         g.drawString(f, n, x + RIGHT_W - 14 - f.width(n), y, have >= need ? GREEN : RED, false);
         return y + 10;
+    }
+
+    /**
+     * The settlement's jobs, grouped: construction sites, gathering, production, services. Each row shows the
+     * villagers on it and the places; [-] [+] fix a number, the AUTO/FIXED tag toggles back to automatic.
+     */
+    private void drawJobsPanel(GuiGraphics g, Font f, int x, int y, int mx, int my, TownState st) {
+        jobButtons.clear();
+        int idle = Math.max(0, st.population - st.stats.employed);
+        g.drawString(f, "JOBS", x, y, PAPER, false);
+        String sum = st.stats.employed + "/" + st.population + " working";
+        g.drawString(f, sum, x + RIGHT_W - 14 - f.width(sum), y, idle > 0 ? AMBER : GREEN, false);
+        y += 11;
+        g.drawString(f, idle > 0 ? idle + " idle - add places or free a job" : "Set a number to fix it; others fill", x, y, DIM, false);
+        y += 13;
+        String[] heads = {"CONSTRUCTION", "PRODUCTION", "GATHERING", "SERVICES"};
+        Labour.Kind last = null;
+        for (Labour.Job j : st.jobs) {
+            if (j.kind() != last) {
+                last = j.kind();
+                g.drawString(f, heads[last.ordinal()], x, y + 2, KHAKI, false);
+                y += 13;
+            }
+            int on = st.workers(j.key());
+            boolean fixed = st.assigned.containsKey(j.key());
+            g.drawString(f, f.plainSubstrByWidth(j.label(), RIGHT_W - 50), x + 2, y, PAPER, false);
+            String n = on + "/" + j.capacity();
+            g.drawString(f, n, x + RIGHT_W - 14 - f.width(n), y, on == 0 ? RED : on < j.capacity() ? AMBER : GREEN, false);
+            y += 10;
+            int[] minus = {x + 2, y, 12, 11}, plus = {x + 16, y, 12, 11}, tag = {x + 32, y, 34, 11};
+            for (int[] r : new int[][]{minus, plus, tag}) {
+                g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], inside(r, mx, my) ? PANEL_LIGHT : 0xFF1E2214);
+                g.renderOutline(r[0], r[1], r[2], r[3], r == tag && fixed ? AMBER : EDGE);
+            }
+            g.drawString(f, "-", minus[0] + 4, minus[1] + 2, PAPER, false);
+            g.drawString(f, "+", plus[0] + 3, plus[1] + 2, PAPER, false);
+            String tg = fixed ? "FIXED" : "AUTO";
+            g.drawString(f, tg, tag[0] + tag[2] / 2 - f.width(tg) / 2, tag[1] + 2, fixed ? AMBER : DIM, false);
+            jobButtons.add(new JobButton(minus, j.key(), -1));
+            jobButtons.add(new JobButton(plus, j.key(), 1));
+            jobButtons.add(new JobButton(tag, j.key(), 0));
+            String status = jobStatus(st, j);
+            if (!status.isEmpty())
+                g.drawString(f, f.plainSubstrByWidth(status, RIGHT_W - 84), x + 70, y + 2, DIM, false);
+            y += 14;
+        }
+    }
+
+    private static String jobStatus(TownState st, Labour.Job j) {
+        String k = j.key();
+        try {
+            if (k.startsWith("build:") || k.startsWith("work:")) {
+                int id = Integer.parseInt(k.substring(k.indexOf(':') + 1));
+                var b = st.building(id);
+                if (b.isPresent()) return b.get().status;
+                var r = st.road(id);
+                if (r.isPresent()) return r.get().status;
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        return j.kind() == Labour.Kind.GATHER ? st.gatherStatus : "";
     }
 
     private void drawRoadPanel(GuiGraphics g, Font f, int x, int y, TownState st, int mx, int my) {

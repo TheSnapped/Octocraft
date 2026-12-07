@@ -1,0 +1,181 @@
+package dev.octocraft.town;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+
+/**
+ * Who works where. Every town job is a row with a number of places: each construction site, each production
+ * line, gathering wood and stone, and the town's services (shops, schools: the buildings' "jobs" effect).
+ * <p>
+ * The player may fix the number of villagers on any job ({@link TownState#assigned}); fixed jobs are filled
+ * first, in list order. Everyone left over is spread over the remaining ("auto") jobs one at a time, so a new
+ * settlement of 4 puts one each on its site, wood, stone and services until the player says otherwise.
+ * Villagers nobody employs are unemployed (unhappy).
+ * <p>
+ * The effect of the numbers: construction progress per site scales with its builders (a full crew lays one
+ * block per build tick), gatherers bring logs and cobblestone into the stockpile, production lines run at
+ * staffed/needed speed. The walking citizens go to their job's post ({@code Citizens}).
+ */
+public final class Labour {
+    /** builders a site can use; a full crew lays one block per build tick */
+    public static final int BUILDERS_PER_SITE = 4, BUILDERS_PER_ROAD = 3;
+    /** gatherers the town's surroundings support, per resource */
+    public static final int GATHERERS = 6;
+    /** land richness bounds: every town can gather everything (poor land = half speed), rich land = double */
+    public static final double POOR = 0.5, RICH = 2.0;
+
+    public static final String WOOD = "gather:wood", STONE = "gather:stone", SERVICES = "services";
+
+    /** A raw material villagers gather. {@code perMinute}: items per gatherer per minute on average land. */
+    public record Resource(String key, String label, Item item, double perMinute) {}
+
+    public static final List<Resource> RESOURCES = List.of(
+            new Resource(WOOD, "Fell timber", Items.OAK_LOG, 2),
+            new Resource(STONE, "Quarry stone", Items.COBBLESTONE, 6),
+            new Resource("gather:clay", "Dig clay", Items.CLAY_BALL, 4),
+            new Resource("gather:sand", "Dig sand", Items.SAND, 6),
+            new Resource("gather:iron", "Mine iron ore", Items.RAW_IRON, 1.5));
+
+    public enum Kind { BUILD, WORK, GATHER, SERVICES }
+
+    /** One job row. {@code key}: "build:&lt;site id&gt;", "work:&lt;building id&gt;", "gather:wood|stone", "services". */
+    public record Job(String key, String label, int capacity, Kind kind) {}
+
+    public static String build(int siteId) { return "build:" + siteId; }
+
+    public static String work(int buildingId) { return "work:" + buildingId; }
+
+    /** the town's jobs, in display (and fill) order (server side; the client gets them in the town sync) */
+    public static List<Job> jobs(TownState st) {
+        List<Job> out = new ArrayList<>();
+        int services = 0;
+        for (PlacedBuilding b : st.buildings) {
+            BuildingTypes.Entry e = BuildingTypes.get(b.type).orElse(null);
+            String name = e == null ? b.type.getPath() : e.type().name();
+            if (!b.complete) {
+                out.add(new Job(build(b.id), "Build " + name, BUILDERS_PER_SITE, Kind.BUILD));
+                continue;
+            }
+            if (e == null) continue;
+            services += (int) e.type().effect(TownStats.JOBS);
+            e.type().production().ifPresent(p -> out.add(new Job(work(b.id), name, p.workers(), Kind.WORK)));
+        }
+        for (PlacedRoad r : st.roads) {
+            if (r.complete) continue;
+            Defs.Road road = Defs.ROADS.server().get(r.type);
+            out.add(new Job(build(r.id), "Lay " + (road == null ? r.type : road.name()), BUILDERS_PER_ROAD, Kind.BUILD));
+        }
+        for (Resource r : RESOURCES) {
+            double rich = st.richness.getOrDefault(r.key(), 1.0);
+            String land = rich >= 1.4 ? " (rich land)" : rich <= 0.7 ? " (poor land)" : "";
+            out.add(new Job(r.key(), r.label() + land, GATHERERS, Kind.GATHER));
+        }
+        if (services > 0) out.add(new Job(SERVICES, "Services (shops, schools...)", services, Kind.SERVICES));
+        return out;
+    }
+
+    /** fills {@link TownState#workers} from the population: fixed jobs first, then the rest spread round-robin */
+    public static void allocate(TownState st, List<Job> jobs) {
+        Map<String, Integer> w = new LinkedHashMap<>();
+        st.assigned.keySet().removeIf(k -> jobs.stream().noneMatch(j -> j.key.equals(k)));   // finished sites
+        int free = st.population;
+        for (Job j : jobs) {
+            Integer fixed = st.assigned.get(j.key);
+            if (fixed == null) continue;
+            int n = Math.min(Math.min(fixed, j.capacity), free);
+            w.put(j.key, n);
+            free -= n;
+        }
+        List<Job> auto = new ArrayList<>(jobs.stream().filter(j -> !st.assigned.containsKey(j.key)).toList());
+        while (free > 0 && !auto.isEmpty()) {
+            for (var it = auto.iterator(); it.hasNext() && free > 0; ) {
+                Job j = it.next();
+                int n = w.getOrDefault(j.key, 0);
+                if (n >= j.capacity) {
+                    it.remove();
+                    continue;
+                }
+                w.put(j.key, n + 1);
+                free--;
+            }
+        }
+        st.workers = w;
+    }
+
+    /** gatherers' output for one second */
+    public static void gather(TownState st) {
+        st.gatherStatus = "";
+        for (Resource r : RESOURCES) {
+            double perSecond = st.workers(r.key()) * r.perMinute() * st.richness.getOrDefault(r.key(), 1.0) / 60;
+            st.gatherAcc.put(r.key(), gatherOne(st, st.gatherAcc.getOrDefault(r.key(), 0.0), perSecond, r.item()));
+        }
+    }
+
+    /**
+     * Surveys the town's land (a sample of loaded columns) and sets how rich it is in each resource: trees for
+     * timber, bare rock for stone, water and wet ground for clay, sand and deserts for sand, hills and mountains
+     * for iron. Unloaded land keeps the last survey. Never below {@link #POOR}, so any site can start.
+     */
+    public static void survey(net.minecraft.server.level.ServerLevel level, dev.octocraft.world.TownRecord town, TownState st) {
+        int n = 0, trees = 0, rock = 0, wet = 0, sand = 0;
+        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE, hills = 0;
+        var rnd = level.random;
+        java.util.List<net.minecraft.world.level.ChunkPos> land = new java.util.ArrayList<>(town.claims());
+        if (land.isEmpty()) return;
+        for (int i = 0; i < 96; i++) {
+            var c = land.get(rnd.nextInt(land.size()));
+            if (!level.hasChunk(c.x, c.z)) continue;
+            int x = c.getMinBlockX() + rnd.nextInt(16), z = c.getMinBlockZ() + rnd.nextInt(16);
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+            int ground = Ground.groundY(level, x, z);
+            var pos = new net.minecraft.core.BlockPos(x, top, z);
+            var s = level.getBlockState(pos);
+            var g = level.getBlockState(new net.minecraft.core.BlockPos(x, ground, z));
+            var biome = level.getBiome(pos);
+            n++;
+            if (s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES)) trees++;
+            if (g.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || g.is(net.minecraft.world.level.block.Blocks.GRAVEL)) rock++;
+            if (!level.getFluidState(pos).isEmpty() || g.is(net.minecraft.world.level.block.Blocks.CLAY)
+                    || g.is(net.minecraft.world.level.block.Blocks.MUD) || biome.is(net.minecraft.tags.BiomeTags.IS_RIVER)
+                    || biome.is(net.minecraft.world.level.biome.Biomes.SWAMP) || biome.is(net.minecraft.world.level.biome.Biomes.MANGROVE_SWAMP)) wet++;
+            if (g.is(net.minecraft.tags.BlockTags.SAND) || g.is(net.minecraft.world.level.block.Blocks.SANDSTONE)
+                    || biome.is(net.minecraft.tags.BiomeTags.IS_BEACH) || biome.is(net.minecraft.world.level.biome.Biomes.DESERT)) sand++;
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_MOUNTAIN) || biome.is(net.minecraft.tags.BiomeTags.IS_HILL)) hills++;
+            minY = Math.min(minY, ground);
+            maxY = Math.max(maxY, ground);
+        }
+        if (n < 16) return;                                         // too little loaded to judge
+        double relief = Math.min(1, (maxY - minY) / 40.0);          // rugged land: ore near the surface
+        st.richness.put(WOOD, scale(trees / (double) n, 0.35));
+        st.richness.put(STONE, scale(rock / (double) n, 0.25));
+        st.richness.put("gather:clay", scale(wet / (double) n, 0.15));
+        st.richness.put("gather:sand", scale(sand / (double) n, 0.15));
+        st.richness.put("gather:iron", scale(Math.max(hills / (double) n, relief), 0.4));
+    }
+
+    /** share of land with the resource -> richness: 0 = poor, {@code typical} = average (1.0), twice that = rich */
+    private static double scale(double share, double typical) {
+        return Math.max(POOR, Math.min(RICH, POOR + (1 - POOR) * share / typical));
+    }
+
+    private static double gatherOne(TownState st, double acc, double perSecond, Item item) {
+        if (perSecond <= 0) return 0;
+        acc += perSecond;
+        int whole = (int) acc;
+        if (whole > 0) {
+            int added = st.add(item, whole);
+            if (added < whole) {
+                st.gatherStatus = "Stockpile full";
+                return 0;
+            }
+            acc -= whole;
+        }
+        return acc;
+    }
+
+    private Labour() {}
+}

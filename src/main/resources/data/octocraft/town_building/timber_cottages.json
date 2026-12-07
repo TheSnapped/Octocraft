@@ -1,0 +1,13 @@
+{
+  "name": "Timber Cottages",
+  "category": "housing",
+  "structure": "octocraft:infra/timber_cottages",
+  "description": "Two log cabins built from gathered wood and stone alone: the first homes of a new settlement.",
+  "cost": {
+    "wood": 120,
+    "stone": 40
+  },
+  "effects": {
+    "housing": 8
+  }
+}

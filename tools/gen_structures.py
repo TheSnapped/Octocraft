@@ -58,6 +58,7 @@ for n in INDUSTRY:
     BUILDINGS[f"industry/{n}"] = getattr(bld_industry, n)
 BUILDINGS["infra/airfield"] = bld_infra.airfield
 BUILDINGS["infra/port"] = bld_infra.port
+BUILDINGS["infra/timber_cottages"] = bld_infra.timber_cottages
 
 if __name__ == "__main__":
     only = sys.argv[1:]

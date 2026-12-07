@@ -13,6 +13,14 @@
     "happiness": -2
   },
   "production": {
-    "workers": 8
+    "workers": 4,
+    "cycle_seconds": 20,
+    "inputs": {
+      "minecraft:sand": 2,
+      "#minecraft:coals": 1
+    },
+    "outputs": {
+      "minecraft:glass": 2
+    }
   }
 }
