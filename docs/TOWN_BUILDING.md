@@ -53,6 +53,7 @@ data (JSON + structure files), not Java.
    Bootstrapping: **Timber Cottages** (housing 8), the Charcoal Kiln and the Brickworks cost only wood and
    stone, so a new settlement goes gather -> cottages + kiln + brickworks -> bricks -> proper housing,
    glassworks, foundry. Clay balls no longer count as brick: clay has to be fired.
+   The glassworks is available to settlements: the canteen needed to become a town costs glass.
    - Walking citizens go to their job's post (the site, the factory door, trees or bare stone on the town's
      land) and work there; the rest wander. Tuning: `town/Labour.java`.
 
