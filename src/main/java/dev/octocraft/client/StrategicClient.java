@@ -19,17 +19,32 @@ public final class StrategicClient {
     public static final String KEY_CATEGORY = "key.categories.octocraft";
     public static final KeyMapping STRATEGIC_MAP_KEY =
             new KeyMapping("key.octocraft.strategic_map", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, KEY_CATEGORY);
+    public static final KeyMapping WORLD_MAP_KEY =
+            new KeyMapping("key.octocraft.world_map", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, KEY_CATEGORY);
 
     private StrategicClient() {}
 
     public static void init(IEventBus modBus) {
-        modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(STRATEGIC_MAP_KEY));
+        modBus.addListener(RegisterKeyMappingsEvent.class, e -> {
+            e.register(STRATEGIC_MAP_KEY);
+            e.register(WORLD_MAP_KEY);
+        });
 
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
             while (STRATEGIC_MAP_KEY.consumeClick()) {
                 StrategicCamera.toggle();
             }
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            while (WORLD_MAP_KEY.consumeClick()) {
+                if (mc.player != null && (mc.screen == null || mc.screen instanceof StrategicUi))
+                    mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(mc.screen));
+            }
             BorderNotifier.tick();
+            dev.octocraft.client.worldmap.LiveTiles.tick();
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkEvent.Load.class, e -> {
+            if (e.getLevel().isClientSide() && e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk c)
+                dev.octocraft.client.worldmap.LiveTiles.chunkLoaded(c);
         });
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> StrategicCamera.frame());
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, e -> {
@@ -44,6 +59,9 @@ public final class StrategicClient {
             StrategicCamera.deactivate();
             ClientState.reset();
             BorderNotifier.reset();
+            dev.octocraft.client.worldmap.MapTiles.clear();
+            dev.octocraft.client.worldmap.LiveTiles.clear();
+            dev.octocraft.client.worldmap.ClaimLayer.clear();
         });
 
         // packets from the server (handled on the client main thread)

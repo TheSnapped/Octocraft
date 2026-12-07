@@ -47,7 +47,6 @@ public class TownCharterItem extends Item {
             player.displayClientMessage(err.copy().withStyle(ChatFormatting.RED), true);
             return InteractionResult.FAIL;
         }
-        player.displayClientMessage(Component.literal("You took over the town centre: welcome to " + name + "."), false);
         if (!player.getAbilities().instabuild) stack.shrink(1);
         return InteractionResult.CONSUME;
     }
@@ -61,8 +60,7 @@ public class TownCharterItem extends Item {
         String name = p.name().isBlank() ? TownService.randomName(player.getRandom()) : p.name().strip();
         if (name.length() > 32) name = name.substring(0, 32);
         Component err = TownService.foundTown(player, player.serverLevel(), p.ground(), Direction.from2DDataValue(p.facing()), name, p.style());
-        if (err != null) return err;
-        player.displayClientMessage(Component.literal("You founded " + name + ". Press the eagle view key (B) to plan the town."), false);
+        if (err != null) return err;          // success messages come from SettlementService (capital or convoy)
         if (!player.getAbilities().instabuild) player.getItemInHand(hand).shrink(1);
         return null;
     }

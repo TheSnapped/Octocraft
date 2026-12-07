@@ -54,27 +54,36 @@ public final class TownService {
         };
     }
 
-    /** Places a prebuilt town hall in {@code style} centred on {@code ground} and founds a town. */
+    /** The Town Charter's "found a town here": the nation rules (capital, settler convoys) decide what happens. */
     public static Component foundTown(ServerPlayer player, ServerLevel level, BlockPos ground, Direction front, String name, String style) {
         if (!OctoConfig.CHARTER_FOUNDS_TOWNS.get())
             return Component.literal("New towns are disabled here: take over an abandoned town centre instead.");
+        return dev.octocraft.world.SettlementService.found(player, level, ground, front, name, style);
+    }
+
+    /** a town that was placed, or why not */
+    public record Placed(TownRecord town, Component error) {}
+
+    /** Places a prebuilt town hall in {@code style} centred on {@code ground} and founds a town owned by {@code owner}
+     *  (a nation id; a player id for towns without nations). */
+    public static Placed placeTown(ServerLevel level, BlockPos ground, Direction front, String name, String style, UUID owner) {
         if (!Defs.STYLES.server().containsKey(style)) style = Defs.DEFAULT_STYLE;
         var hall = BuildingTypes.get(BuildingTypes.TOWN_HALL);
-        if (hall.isEmpty()) return Component.literal("Town hall building is missing (data pack error).");
+        if (hall.isEmpty()) return new Placed(null, Component.literal("Town hall building is missing (data pack error)."));
         OctoWorld world = OctoWorld.get(level.getServer());
         int dist = world.chunksToNearestTown(level.dimension(), ground);
         if (dist < OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get())
-            return Component.literal("Too close to another town (" + dist + " chunks, need " + OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get() + ").");
+            return new Placed(null, Component.literal("Too close to another town (" + dist + " chunks, need " + OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get() + ")."));
         Rotation rot = rotationFacing(front);
         BuildingTemplate tpl = hall.get().template(style);
         BlockPos origin = tpl.originCentredOn(ground, rot);
         placeInstantly(level, tpl, origin, rot);
         int registry = tpl.find(ModBlocks.TOWN_REGISTRY.get());
         BlockPos centre = registry >= 0 ? tpl.worldPos(registry, origin, rot) : ground;
-        TownRecord town = world.createTown(level.getServer(), name, player.getUUID(), centre, level.dimension());
+        TownRecord town = world.createTown(level.getServer(), name, owner, centre, level.dimension());
         registerHall(level.getServer(), town, origin, rot, style);
-        Octocraft.LOGGER.info("{} founded town {} ({}) at {}", player.getGameProfile().getName(), name, style, centre);
-        return null;
+        Octocraft.LOGGER.info("Town {} ({}) founded at {} for {}", name, style, centre, owner);
+        return new Placed(town, null);
     }
 
     /** Takes over the (unowned) town centre whose registry desk is at {@code registryPos}. */
@@ -84,9 +93,14 @@ public final class TownService {
         if (existing.isPresent()) {
             TownRecord t = existing.get();
             if (t.nation() != null) return Component.literal(t.name() + " already has an owner.");
-            world.setNation(level.getServer(), t, player.getUUID());
+            Component bad = dev.octocraft.world.SettlementService.canTakeOver(player, t.centre());
+            if (bad != null) return bad;
+            world.setNation(level.getServer(), t, dev.octocraft.world.SettlementService.ownerId(player.server, player.getUUID()));
+            dev.octocraft.world.SettlementService.tookOver(player, t);
             return null;
         }
+        Component bad = dev.octocraft.world.SettlementService.canTakeOver(player, registryPos);
+        if (bad != null) return bad;
         int dist = world.chunksToNearestTown(level.dimension(), registryPos);
         if (dist < OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get())
             return Component.literal("Too close to another town (" + dist + " chunks).");
@@ -120,8 +134,10 @@ public final class TownService {
                 }
             }
         }
-        TownRecord town = world.createTown(level.getServer(), name, player.getUUID(), registryPos, level.dimension());
+        TownRecord town = world.createTown(level.getServer(), name,
+                dev.octocraft.world.SettlementService.ownerId(player.server, player.getUUID()), registryPos, level.dimension());
         registerHall(level.getServer(), town, bestOrigin, bestRot, bestStyle);
+        dev.octocraft.world.SettlementService.tookOver(player, town);
         return null;
     }
 
@@ -171,7 +187,7 @@ public final class TownService {
     // ======== player actions ========
 
     public static boolean canManage(ServerPlayer player, TownRecord town) {
-        return player.getUUID().equals(town.nation()) || player.hasPermissions(2);
+        return dev.octocraft.world.SettlementService.manages(player.server, player.getUUID(), town) || player.hasPermissions(2);
     }
 
     private record Managed(TownRecord town, TownState state, ServerLevel level) {}
@@ -603,7 +619,7 @@ public final class TownService {
     public static void sync(MinecraftServer server, TownRecord town, TownState st) {
         TownStatePayload payload = new TownStatePayload(st.toClient());
         for (ServerPlayer p : server.getPlayerList().getPlayers())
-            if (p.getUUID().equals(town.nation())) PacketDistributor.sendToPlayer(p, payload);
+            if (dev.octocraft.world.SettlementService.manages(server, p.getUUID(), town)) PacketDistributor.sendToPlayer(p, payload);
     }
 
     public static void notice(ServerPlayer player, Component msg) {
@@ -613,7 +629,8 @@ public final class TownService {
     /** Towns a player manages (their nation's towns). */
     public static List<TownRecord> townsOf(MinecraftServer server, UUID player) {
         List<TownRecord> out = new ArrayList<>();
-        for (TownRecord t : OctoWorld.get(server).towns()) if (player.equals(t.nation())) out.add(t);
+        for (TownRecord t : OctoWorld.get(server).towns())
+            if (dev.octocraft.world.SettlementService.manages(server, player, t)) out.add(t);
         return out;
     }
 

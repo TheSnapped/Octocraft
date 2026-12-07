@@ -58,9 +58,10 @@ Live now: political power, war support, stability and recruitable population. Ev
 waiting for its system.
 
 **Culture** is chosen when a nation is founded. Each culture unlocks one unique law, and the idea is that
-culture also picks the **building blueprints** a nation's villagers build with. Current cultures: Western
-European, Central European, Eastern European, Mediterranean, Nordic, North African. Happy to change the list
-to match the blueprint sets you want to make.
+culture is the **town style** the nation's towns are built in (same ids). Cultures: Low Countries, French,
+Central European, Eastern European, Nordic, Mediterranean, North African, Anglo-American, South American,
+East Asian. **@TheSnapped:** Eastern European, Nordic, North African and South American don't have town styles yet; their towns use the
+default style until they do. A new town style should get a matching culture and unique law.
 
 ## National laws
 
@@ -89,7 +90,7 @@ Default: **Limited Conscription** · takes effect 1 in-game day after enacting
 | **Disarmed Nation** | 25 | Recruitable population 0.5%; Workforce +10%; Stability +5% | at peace |
 | **Volunteer Only** | 25 | Recruitable population 1.5%; Workforce +5%; New division experience +10% | – |
 | **Limited Conscription** | 25 | Recruitable population 3% | – |
-| **Naval Levy** | 50 | Recruitable population 4.5%; Workforce -2%; Division organisation +5% | ★ Western European culture |
+| **Naval Levy** | 50 | Recruitable population 4.5%; Workforce -2%; Division organisation +5% | ★ Low Countries culture |
 | **Reserve Army** | 50 | Recruitable population 8%; Workforce -5%; Division training speed +10% | ★ Central European culture |
 | **Mass Levy** | 75 | Recruitable population 15%; Workforce -10%; Division quality -10% | ★ Eastern European culture |
 | **Extensive Conscription** | 50 | Recruitable population 6%; Workforce -5% | 40% war support |
@@ -119,6 +120,7 @@ Default: **Early Mobilisation** · takes effect 1 in-game day after enacting
 | **Civilian Economy** | 25 | Military factory output -30%; Civilian factory output +20%; Citizen happiness +5% | – |
 | **Early Mobilisation** | 25 | – | – |
 | **Partial Mobilisation** | 50 | Military factory output +15%; Civilian factory output -10%; Factory conversion speed +10% | 30% war support |
+| **Import Substitution** | 50 | Civilian factory output +15%; Construction speed +10%; Trade profit -10% | ★ South American culture |
 | **Five-Year Plan** | 75 | Military factory output +10%; Civilian factory output +10%; Construction speed +20%; Citizen happiness -10% | Communist State |
 | **War Economy** | 75 | Military factory output +30%; Civilian factory output -25%; Factory conversion speed +25% | 50% war support |
 | **Total War** | 100 | Military factory output +50%; Civilian factory output -40%; Factory conversion speed +50%; Stability -10%; Citizen happiness -10% | at war |
@@ -157,8 +159,11 @@ Default: **Basic Training** · takes effect 1 in-game day after enacting
 |---|---|---|---|
 | **Minimal Training** | 25 | Division training speed +30%; New division experience -10% | – |
 | **Basic Training** | 25 | – | – |
+| **Methodical Battle School** | 50 | Organisation +10%; Division quality +5%; Division training speed -10% | ★ French culture |
 | **Winter Warfare School** | 50 | New division experience +10%; Supply +10%; Division training speed -5% | ★ Nordic culture |
 | **Desert Corps** | 50 | New division experience +10%; Supply +10%; Division training speed -5% | ★ North African culture |
+| **Expeditionary Training** | 50 | New division experience +10%; Supply +10%; Division training speed -5% | ★ Anglo-American culture |
+| **Light Infantry School** | 50 | New division experience +10%; Supply +10%; Division training speed -5% | ★ East Asian culture |
 | **Advanced Training** | 50 | Division training speed -15%; New division experience +10%; Budget (share of daily income) 1% | – |
 | **Elite Training** | 75 | Division training speed -30%; New division experience +25%; Division quality +5%; Budget (share of daily income) 3% | – |
 
@@ -178,12 +183,16 @@ Default: **Standard Services** · takes effect 1 in-game day after enacting
 
 | Culture | Unique level | Law |
 |---|---|---|
-| Western European | Naval Levy | Conscription |
+| Low Countries | Naval Levy | Conscription |
+| French | Methodical Battle School | Military Training |
 | Central European | Reserve Army | Conscription |
 | Eastern European | Mass Levy | Conscription |
-| Mediterranean | Merchant Fleet | Trade |
 | Nordic | Winter Warfare School | Military Training |
+| Mediterranean | Merchant Fleet | Trade |
 | North African | Desert Corps | Military Training |
+| Anglo-American | Expeditionary Training | Military Training |
+| South American | Import Substitution | Industrial Policy |
+| East Asian | Light Infantry School | Military Training |
 
 The **Communist State** government also has a unique law: the **Five-Year Plan** industrial policy.
 

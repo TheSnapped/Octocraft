@@ -22,7 +22,7 @@ rules (marked below as *now*); everything else is a recommendation to agree on b
   stroke) is claimed. Release works the same way on your own land. Only unclaimed overworld chunks.
 - *Now:* **open sea can't be claimed** (a chunk that is ocean everywhere). Coasts, islands, lakes and rivers can.
 - *Now:* territory **doesn't have to be connected**: overseas colonies and exclaves are allowed.
-- *Now:* cap of 100 chunks, +50 per extra member (placeholder). A loop that would go over the cap is refused
+- *Now:* cap of 400 chunks, +200 per extra member (placeholder; on the 1:500 map a chunk is 8 × 8 km, so 400 chunks ≈ 25,600 km²). A loop that would go over the cap is refused
   whole rather than half-claimed.
 - Recommended:
   - **Claims come from towns, not just the brush.** Each town projects a *core* radius by tier (camp 2 chunks,
@@ -86,17 +86,21 @@ it unlocks the **Five-Year Plan** industrial policy (+10% military and civilian 
 level, including Autarky, still trades freely with anyone.
 
 ### Culture-unique levels
-Chosen culture (when founding a nation) unlocks one extra level, marked ★. Culture also picks building
-blueprints (shared contract with the city builder).
+Chosen culture (when founding a nation) unlocks one extra level, marked ★. The cultures are the city
+builder's town styles (same ids; Eastern European, Nordic, North African and South American styles still to be made), so culture is also the style the nation's towns are built in.
 
 | Culture | Unique level |
 |---|---|
-| Western European | Naval Levy (conscription, 4.5%, +organisation) |
+| Low Countries | Naval Levy (conscription, 4.5%, +organisation) |
+| French | Methodical Battle School (training, +organisation, +quality, −training speed) |
 | Central European | Reserve Army (conscription, 8%, +training speed) |
 | Eastern European | Mass Levy (conscription, 15% with no war-support requirement, −quality) |
-| Mediterranean | Merchant Fleet (trade, +25% profit, +tariffs, +supply) |
 | Nordic | Winter Warfare School (training, +experience, +supply) |
+| Mediterranean | Merchant Fleet (trade, +25% profit, +tariffs, +supply) |
 | North African | Desert Corps (training, +experience, +supply) |
+| Anglo-American | Expeditionary Training (training, +experience, +supply) |
+| South American | Import Substitution (industry, +civilian output, +construction, −trade profit) |
+| East Asian | Light Infantry School (training, +experience, +supply) |
 
 ### Factions and faction laws
 A nation leader can found a **faction**, invite allied nations (select them on the map) and they accept from
@@ -164,7 +168,55 @@ vehicles:
 - **Lend divisions:** hand command of divisions to an ally (with the military system).
 - Trade agreements and embargoes decide which convoys depots and borders accept.
 
-## 5. Open questions for the team
+## 5. Capitals and settlements (*now*)
+
+Towns are TheSnapped's city builder (`docs/TOWN_BUILDING.md`); this is the nation layer on top of them
+(`world/SettlementService.java`).
+
+- **Towns belong to nations.** `TownRecord.nation` is the nation id. Every member of the nation can build in
+  its towns; only the leader founds settlements and moves the capital.
+- **Capital.** The nation's first town (Town Charter, or taking over an abandoned town centre) is its capital.
+  A founded capital starts one level up, as a *Town*. **No capital, no political power.** If the capital is lost,
+  everyone is told and the nation makes no political power until it has one again.
+- **Moving the capital:** *Towns* screen → *Make capital*: 50 political power and 3 days. It can be cancelled
+  (the political power is not refunded).
+- **New settlements = settler convoys.** Using a Town Charter where you want the settlement doesn't build it at
+  once. The nearest town that can spare them sends **8 settlers and 40 wood + 30 stone**; the town must keep at
+  least 4 people. The convoy travels to the site (shown on the map and in the *Towns* screen) and the town hall
+  goes up when it arrives. Half the load stays in the new town's stockpile. If the site has become foreign land
+  or another town is now too close, the settlers turn back and everything is returned.
+  *PLACEHOLDER:* the convoy moves in a straight line at 2 blocks/s. With the logistics system it becomes real
+  vehicles on the roads that can be attacked.
+- **Where:** own territory or unclaimed land (a colony), never the open sea or another nation's land, and at
+  least `towns.minChunksBetweenTowns` from other towns and settler sites.
+- **Town land is national territory.** It is added to the nation's claims when a town is founded or grows, and
+  it can't be released while the town stands.
+- **Style = culture.** A nation's towns are built in its culture's town style. Cultures without a style yet
+  (Eastern European, Nordic, North African, South American) pick any style.
+- **Config:** `towns.townsNeedNation` (default true). Set it to false to found towns without a nation (owned
+  by the player, as before). **@TheSnapped:** the DevDriver test scenarios found towns without a nation, so they
+  need this set to false.
+
+## 6. World map (*now*)
+
+**N**, or *World Map* on the strategic map: the whole Earth in one zoomable map, Dynmap style.
+
+- Base layer: a tile pyramid of the Earth map (level z: 1 px = 2^z blocks; a level-0 tile is one region) with
+  today's roads and borders painted out. It is read from `config/octocraft/worldmap/`, made by the map pipeline
+  (`export_worldmap.py`). It isn't bundled with the mod: it's derived from the Earth map, and we haven't checked
+  whether we may redistribute it.
+- On top:
+  - territory with borders (political or diplomacy colours);
+  - nation names sized to their land;
+  - towns: dots that grow with the level; names when zoomed in; capitals (★) always;
+  - your settler convoys;
+  - players: you, your nation and your allies only. Enemies never show.
+- Controls: drag or WASD to pan, scroll to zoom (planet → about 4 px per block), *Find me*. Click land to select
+  its nation (Laws, Towns, Diplomacy buttons).
+- **Next:** live tiles. Areas players have seen are re-rendered from the real blocks (cities, rail lines,
+  factories, battle damage) and kept per world, so the map shows the world as it really is now.
+
+## 7. Open questions for the team
 
 1. Claims: brush only, towns only, or both (recommended: both, with towns giving free cores and the brush spending
    Administration)?

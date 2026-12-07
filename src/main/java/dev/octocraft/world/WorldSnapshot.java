@@ -31,6 +31,8 @@ public final class WorldSnapshot {
     public final Map<UUID, Faction> factions = new LinkedHashMap<>();
     public final List<Agreement> agreements = new ArrayList<>();
     public final List<Offer> offers = new ArrayList<>();
+    /** settlers travelling to found new settlements */
+    public final List<SettlerConvoy> convoys = new ArrayList<>();
 
     /** the agreement of this type between x and y (directed types: x is the giver `a`), or null */
     @Nullable
@@ -132,6 +134,9 @@ public final class WorldSnapshot {
         ListTag of = new ListTag();
         offers.forEach(o -> of.add(o.toTag()));
         t.put("offers", of);
+        ListTag cv = new ListTag();
+        convoys.forEach(c -> cv.add(c.toTag()));
+        t.put("convoys", cv);
         return t;
     }
 
@@ -161,6 +166,7 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("offers", Tag.TAG_COMPOUND)) {
             try { s.offers.add(Offer.fromTag((CompoundTag) x)); } catch (IllegalArgumentException ignored) { }
         }
+        for (Tag x : t.getList("convoys", Tag.TAG_COMPOUND)) s.convoys.add(SettlerConvoy.fromTag((CompoundTag) x));
         return s;
     }
 }

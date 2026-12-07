@@ -29,6 +29,8 @@ import java.util.UUID;
 public final class OctoWorld extends SavedData {
     private static final String ID = "octocraft_world";
     private final Map<UUID, TownRecord> towns = new LinkedHashMap<>();
+    /** called when a town's land or owner changes (the nations system adds the land to the nation's territory) */
+    public static java.util.function.BiConsumer<MinecraftServer, TownRecord> landChanged = (s, t) -> {};
 
     public static OctoWorld get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(OctoWorld::new, OctoWorld::load), ID);
@@ -62,6 +64,7 @@ public final class OctoWorld extends SavedData {
         t.claimForTier();
         towns.put(t.id(), t);
         changed(server);
+        landChanged.accept(server, t);
         return t;
     }
 
@@ -70,6 +73,7 @@ public final class OctoWorld extends SavedData {
         t.setTier(tier);
         t.claimForTier();
         changed(server);
+        landChanged.accept(server, t);
     }
 
     public void rename(MinecraftServer server, TownRecord t, String name) {
@@ -80,6 +84,7 @@ public final class OctoWorld extends SavedData {
     public void setNation(MinecraftServer server, TownRecord t, UUID nation) {
         t.setNation(nation);
         changed(server);
+        landChanged.accept(server, t);
     }
 
     private void changed(MinecraftServer server) {

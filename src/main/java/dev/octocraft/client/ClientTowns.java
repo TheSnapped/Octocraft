@@ -38,7 +38,7 @@ public final class ClientTowns {
         TownRecord best = null;
         double bd = Double.MAX_VALUE;
         for (TownRecord t : towns) {
-            if (!player.equals(t.nation())) continue;
+            if (!ownsTown(player, t)) continue;
             double d = t.centre().distSqr(pos);
             if (d < bd) {
                 bd = d;
@@ -46,6 +46,14 @@ public final class ClientTowns {
             }
         }
         return Optional.ofNullable(best);
+    }
+
+    /** the player's nation (or the player, for towns from before nations) owns the town */
+    public static boolean ownsTown(UUID player, TownRecord t) {
+        if (t.nation() == null) return false;
+        if (t.nation().equals(player)) return true;
+        var n = ClientState.myNation();
+        return n != null && t.nation().equals(n.id);
     }
 
     public static void onTowns(TownsSyncPayload p) { towns = new ArrayList<>(p.towns()); }

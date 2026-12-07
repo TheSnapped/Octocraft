@@ -55,7 +55,9 @@ public final class LawService {
         return Mth.clamp(0.60 + modifier(s, n, Mod.STABILITY), 0, 1);
     }
 
+    /** political power is made in the capital: none without one */
     public static double ppPerDay(WorldSnapshot s, Nation n) {
+        if (n.capital == null) return 0;
         return Math.max(0, BASE_PP_PER_DAY * (1 + modifier(s, n, Mod.PP_GAIN)));
     }
 

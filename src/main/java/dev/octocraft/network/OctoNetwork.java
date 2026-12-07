@@ -90,6 +90,14 @@ public final class OctoNetwork {
         @Override public Type<FactionAction> type() { return TYPE; }
     }
 
+    /** capital moves; see SettlementService.Op. town = TownRecord id */
+    public record TownOp(int op, String town) implements CustomPacketPayload {
+        public static final Type<TownOp> TYPE = new Type<>(id("town_op"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, TownOp> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, TownOp::op, ByteBufCodecs.stringUtf8(40), TownOp::town, TownOp::new);
+        @Override public Type<TownOp> type() { return TYPE; }
+    }
+
     /** every diplomacy request; see DiplomacyService.Op. target = nation, offer or agreement id */
     public record DiploRequest(int op, String target, String kind, String subject, List<Long> give, List<Long> take,
                                String message, int duration, int replyHours) implements CustomPacketPayload {
@@ -149,6 +157,11 @@ public final class OctoNetwork {
             DiplomacyService.Op[] ops = DiplomacyService.Op.values();
             if (p.op() >= 0 && p.op() < ops.length) DiplomacyService.handle((ServerPlayer) ctx.player(), ops[p.op()],
                     p.target(), p.kind(), p.subject(), p.give(), p.take(), p.message(), p.duration(), p.replyHours());
+        });
+        r.playToServer(TownOp.TYPE, TownOp.CODEC, (p, ctx) -> {
+            var ops = dev.octocraft.world.SettlementService.Op.values();
+            if (p.op() >= 0 && p.op() < ops.length)
+                dev.octocraft.world.SettlementService.handle((ServerPlayer) ctx.player(), ops[p.op()], p.town());
         });
         r.playToServer(SetLaw.TYPE, SetLaw.CODEC, (p, ctx) ->
                 LawService.enact((ServerPlayer) ctx.player(), p.category(), p.level()));

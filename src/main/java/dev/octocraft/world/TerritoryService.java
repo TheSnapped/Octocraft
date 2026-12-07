@@ -21,8 +21,9 @@ import net.minecraft.world.level.Level;
  *  - claim cap = BASE_CLAIMS + PER_MEMBER_CLAIMS per extra member.
  */
 public final class TerritoryService {
-    public static final int BASE_CLAIMS = 100;
-    public static final int PER_MEMBER_CLAIMS = 50;
+    // sized for the 1:500 map (a chunk is 8 x 8 km): 400 chunks ~ 25,600 km2, the same land the old 100 covered at 1:1000
+    public static final int BASE_CLAIMS = 400;
+    public static final int PER_MEMBER_CLAIMS = 200;
     public static final int MAX_BATCH = 4096;
     public static final int NAME_MIN = 3, NAME_MAX = 32;
 
@@ -79,8 +80,9 @@ public final class TerritoryService {
 
         if (!claim) {
             int removed = 0;
+            var towns = SettlementService.townChunks(p.server, n.id);    // town land stays while the town stands
             for (long c : req) {
-                if (n.id.equals(s.claims.get(c))) {
+                if (n.id.equals(s.claims.get(c)) && !towns.contains(c)) {
                     s.claims.remove(c);
                     removed++;
                 }

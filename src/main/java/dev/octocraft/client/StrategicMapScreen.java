@@ -40,6 +40,11 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
     public static final LongSet marked = new LongOpenHashSet();
 
     @Nullable private static UUID selected;
+
+    /** select a nation (shared with the world map) */
+    public static void select(@Nullable UUID nation) {
+        selected = nation;
+    }
     private boolean brushing;
     /** lasso stroke in world x,z */
     private final List<double[]> stroke = new ArrayList<>();
@@ -74,6 +79,9 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
                     .bounds(x, PAD, bw, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(m.description())).build());
             x += bw + gap;
         }
+        addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.worldmap"),
+                b -> minecraft.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(this)))
+                .bounds(x + 8, PAD, 90, 18).build());
 
         Nation mine = ClientState.myNation();
         int px = PAD + 6, y = 104;
@@ -96,6 +104,8 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.diplomacy"),
                     b -> minecraft.setScreen(new DiplomacyScreen(this, selected))).bounds(px + half + gap, row, half, 18).build());
             row += 20;
+            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.towns"), b -> minecraft.setScreen(new TownsScreen(this)))
+                    .bounds(px, row, half, 18).build());
             Faction myF = ClientState.snapshot.factionOf(mine.id);
             if (ClientState.amLeader() && myF == null) {
                 addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.found_faction"), b -> minecraft.setScreen(
@@ -165,7 +175,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         g.drawCenteredString(font, mode.description(), width / 2, PAD + 22, DIM);
 
         // left: my nation
-        panel(g, PAD, 34, PANEL_W, mine == null ? 60 : (ClientState.amLeader() ? 182 : 116));
+        panel(g, PAD, 34, PANEL_W, mine == null ? 60 : (ClientState.amLeader() ? 182 : 136));
         int x = PAD + 6, y = 40;
         if (mine == null) {
             g.drawString(font, Component.translatable("ui.octocraft.no_nation"), x, y, TEXT);
@@ -183,7 +193,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 11, GOLD);
             Faction myF = s.factionOf(mine.id);
             g.drawString(font, myF == null ? Component.translatable("ui.octocraft.no_faction")
-                    : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.amLeader() ? 202 : 126, DIM);
+                    : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.amLeader() ? 202 : 146, DIM);
             if (ClientState.amLeader()) g.drawString(font, Component.translatable("ui.octocraft.tool_hint." + tool.name().toLowerCase()), x, 145, DIM);
         }
 

@@ -18,12 +18,19 @@ public final class Nation {
     public UUID leader;
     public final Set<UUID> members = new LinkedHashSet<>();
     public final Set<UUID> allianceOffers = new LinkedHashSet<>();   // nations we have offered an alliance to
-    public String culture = Culture.WESTERN_EUROPEAN.id();
+    public String culture = Culture.DEFAULT.id();
     /** law category id -> level id (missing = the category's default) */
     public final Map<String, String> laws = new LinkedHashMap<>();
     /** law changes being enacted */
     public final Map<String, Pending> pending = new LinkedHashMap<>();
     public double politicalPower = 50;
+    /** the capital town (TownRecord id), null until the first town is founded or after it is lost */
+    public UUID capital;
+    /** a capital move in progress, null if none */
+    public CapitalMove capitalMove;
+
+    /** the capital moves to `town` at game time `readyAt` */
+    public record CapitalMove(UUID town, long readyAt) {}
 
     /** a law level that takes effect at game time `readyAt` */
     public record Pending(String level, long readyAt) {}
@@ -55,6 +62,11 @@ public final class Nation {
         t.putString("culture", culture);
         t.putDouble("pp", politicalPower);
         t.put("laws", lawsTag(laws, pending));
+        if (capital != null) t.putUUID("capital", capital);
+        if (capitalMove != null) {
+            t.putUUID("moveTo", capitalMove.town());
+            t.putLong("moveAt", capitalMove.readyAt());
+        }
         return t;
     }
 
@@ -63,9 +75,11 @@ public final class Nation {
         n.members.clear();
         for (Tag u : t.getList("members", Tag.TAG_INT_ARRAY)) n.members.add(NbtUtils.loadUUID(u));
         for (Tag u : t.getList("allianceOffers", Tag.TAG_INT_ARRAY)) n.allianceOffers.add(NbtUtils.loadUUID(u));
-        if (t.contains("culture")) n.culture = t.getString("culture");
+        if (t.contains("culture")) n.culture = Culture.byId(t.getString("culture")).id();
         if (t.contains("pp")) n.politicalPower = t.getDouble("pp");
         readLaws(t.getCompound("laws"), n.laws, n.pending);
+        if (t.hasUUID("capital")) n.capital = t.getUUID("capital");
+        if (t.hasUUID("moveTo")) n.capitalMove = new CapitalMove(t.getUUID("moveTo"), t.getLong("moveAt"));
         return n;
     }
 

@@ -114,7 +114,62 @@ public final class MapOverlayRenderer {
             });
             buffers.endBatch();
         }
+        towns(mc, level, s, mine, ps, buffers, cp, cam, radius);
         ps.popPose();
+    }
+
+    /** town names (★ capital) and settler convoys on the road, in every map mode */
+    private static void towns(Minecraft mc, ClientLevel level, WorldSnapshot s, Nation mine, PoseStack ps,
+                              MultiBufferSource.BufferSource buffers, Vec3 cp, Camera cam, int radius) {
+        Font font = mc.font;
+        double range = (radius + 1) * 16.0;
+        boolean any = false;
+        for (dev.octocraft.world.TownRecord t : ClientTowns.towns()) {
+            double x = t.centre().getX() + 0.5, z = t.centre().getZ() + 0.5;
+            if (Math.abs(x - mc.player.getX()) > range || Math.abs(z - mc.player.getZ()) > range) continue;
+            Nation owner = t.nation() == null ? null : s.nations.get(t.nation());
+            boolean capital = owner != null && t.id().equals(owner.capital);
+            String txt = (capital ? "★ " : "") + t.name();
+            int colour = owner == null ? 0xFFBBBBBB : 0xFF000000 | brighter(owner.colour);
+            float size = switch (t.tier()) { case SETTLEMENT -> 0.8f; case TOWN -> 1.0f; case CITY -> 1.25f; case METROPOLIS -> 1.5f; };
+            label(font, ps, buffers, cp, cam, x, ground(level, x, z) + 6, z, txt, colour, size * (capital ? 1.2f : 1f));
+            any = true;
+        }
+        long now = level.getGameTime();
+        for (dev.octocraft.world.SettlerConvoy v : s.convoys) {
+            boolean own = mine != null && v.nation().equals(mine.id);
+            double[] p = v.position(now);
+            if (Math.abs(p[0] - mc.player.getX()) > range || Math.abs(p[1] - mc.player.getZ()) > range) continue;
+            label(font, ps, buffers, cp, cam, p[0], ground(level, p[0], p[1]) + 4, p[1],
+                    "⛟ " + v.name(), own ? 0xFF9FE09F : 0xFFDDDDDD, 0.8f);
+            double sx = v.site().getX() + 0.5, sz = v.site().getZ() + 0.5;
+            if (own) label(font, ps, buffers, cp, cam, sx, ground(level, sx, sz) + 4, sz, "◌ " + v.name(), 0xFF9FE09F, 0.7f);
+            any = true;
+        }
+        if (any) buffers.endBatch();
+    }
+
+    private static double ground(ClientLevel level, double x, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        return level.hasChunk(bx >> 4, bz >> 4) ? level.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz) : 64;
+    }
+
+    private static void label(Font font, PoseStack ps, MultiBufferSource buffers, Vec3 cp, Camera cam,
+                              double x, double y, double z, String txt, int colour, float size) {
+        double dist = cp.distanceTo(new Vec3(x, y, z));
+        float scale = (float) Math.max(0.025, dist * 0.0018) * size;
+        ps.pushPose();
+        ps.translate(x, y, z);
+        ps.mulPose(cam.rotation());
+        ps.scale(scale, -scale, scale);
+        font.drawInBatch(txt, -font.width(txt) / 2f, 0, colour, false, ps.last().pose(), buffers,
+                Font.DisplayMode.SEE_THROUGH, 0x70000000, LightTexture.FULL_BRIGHT);
+        ps.popPose();
+    }
+
+    private static int brighter(int rgb) {
+        int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+        return ((r + 255) / 2) << 16 | ((g + 255) / 2) << 8 | (b + 255) / 2;
     }
 
     // ---- colours -------------------------------------------------------------------------------------

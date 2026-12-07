@@ -37,6 +37,12 @@ public class StylePickerScreen extends Screen {
         this.presetName = name;
         styles.addAll(Defs.STYLES.client().entrySet());
         styles.sort((a, b) -> a.getValue().order() - b.getValue().order());
+        // a nation builds in its culture's style (the server enforces it); cultures without a style pick freely
+        var nation = ClientState.myNation();
+        if (nation != null && styles.stream().anyMatch(e -> e.getKey().equals(nation.culture))) {
+            styles.removeIf(e -> !e.getKey().equals(nation.culture));
+            selected = nation.culture;
+        }
         if (!styles.isEmpty() && styles.stream().noneMatch(e -> e.getKey().equals(selected))) selected = styles.getFirst().getKey();
     }
 

@@ -31,8 +31,9 @@ multiplayer work the same way.
 ## Phase 2: Citizens and construction (TheSnapped)
 - Custom citizen entity (not vanilla villagers) with needs, a home and a job.
 - Jobs: builder, woodcutter, miner, farmer, hauler; resources go to the town stockpile.
-- **Culture groups** (e.g. Western European, Germanic, Slavic, Anglo-American, East Asian) pick the
-  blueprint set and look of buildings.
+- **Culture groups** = the town styles (Low Countries, French, Central European, Eastern European, Nordic,
+  Mediterranean, North African, Anglo-American, South American, East Asian; the Eastern European, Nordic,
+  North African and South American styles are still to be made): a nation's culture picks the blueprint set and look of its buildings.
 - **Blueprints**: place a ghost building from the strategic view; builders fetch materials and build it
   block by block.
 - Settlement tiers: camp → village → town → city, unlocking buildings and claim radius.

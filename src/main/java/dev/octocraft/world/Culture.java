@@ -3,11 +3,16 @@ package dev.octocraft.world;
 import net.minecraft.network.chat.Component;
 
 /**
- * Culture groups. Chosen when founding a nation; each unlocks one unique law level (see Laws). Shared contract
- * with the city-builder side: building blueprints will be picked by {@link #id}.
+ * Culture groups. The ids match the town styles on the city-builder side (data/octocraft/town_style/*.json): the
+ * culture a nation picks is the style its towns are built in. Eastern European, Nordic, North African and South
+ * American have no town style yet (towns fall back to the default style until they do). Each culture unlocks one unique law level
+ * (see Laws).
  */
 public enum Culture {
-    WESTERN_EUROPEAN, CENTRAL_EUROPEAN, EASTERN_EUROPEAN, MEDITERRANEAN, NORDIC, NORTH_AFRICAN;
+    LOW_COUNTRIES, FRENCH, CENTRAL_EUROPEAN, EASTERN_EUROPEAN, NORDIC, MEDITERRANEAN, NORTH_AFRICAN, ANGLO_AMERICAN,
+    SOUTH_AMERICAN, EAST_ASIAN;
+
+    public static final Culture DEFAULT = CENTRAL_EUROPEAN;
 
     public String id() {
         return name().toLowerCase();
@@ -19,6 +24,7 @@ public enum Culture {
 
     public static Culture byId(String id) {
         for (Culture c : values()) if (c.id().equals(id)) return c;
-        return WESTERN_EUROPEAN;
+        // Western European was split into Low Countries and French (saves made before 2026-12-06)
+        return "western_european".equals(id) ? LOW_COUNTRIES : DEFAULT;
     }
 }

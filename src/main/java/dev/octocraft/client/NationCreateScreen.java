@@ -24,7 +24,7 @@ public class NationCreateScreen extends Screen implements StrategicUi {
     private final Screen parent;
     private EditBox name;
     private int colour = PALETTE[0];
-    private Culture culture = Culture.WESTERN_EUROPEAN;
+    private Culture culture = Culture.DEFAULT;
 
     public NationCreateScreen(Screen parent) {
         super(Component.translatable("ui.octocraft.found_nation"));
