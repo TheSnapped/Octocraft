@@ -1,0 +1,25 @@
+{
+  "name": "Food",
+  "icon": "minecraft:bread",
+  "order": 6,
+  "items": {
+    "minecraft:bread": 2,
+    "minecraft:beef": 3,
+    "minecraft:cooked_beef": 4,
+    "minecraft:porkchop": 3,
+    "minecraft:cooked_porkchop": 4,
+    "minecraft:mutton": 2,
+    "minecraft:cooked_mutton": 3,
+    "minecraft:chicken": 2,
+    "minecraft:cooked_chicken": 3,
+    "minecraft:cod": 2,
+    "minecraft:cooked_cod": 3,
+    "minecraft:salmon": 2,
+    "minecraft:cooked_salmon": 3,
+    "minecraft:potato": 1,
+    "minecraft:baked_potato": 2,
+    "minecraft:carrot": 1,
+    "minecraft:apple": 1,
+    "minecraft:sweet_berries": 1
+  }
+}

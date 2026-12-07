@@ -216,10 +216,17 @@ def housing_brownstone():
     return row(KIT, [(7, 4, "brown", "flat"), (7, 4, "brick", "flat", "shop")], seed=1)
 
 
+TERRACE = {"chimney": "bricks", "roof": "deepslate_tile", "window": "frame", "canopy": "dark_oak", "dormers": False}
+
+
 def housing_painted():
-    """Painted Victorian cottages with front gables in three colours."""
-    return row(KIT, [(5, 3, "teal", "plain"), (5, 3, "red", "plain"), (5, 3, "cream", "plain")], seed=2)
+    """British terraced street (two-up two-down): red brick, white sash frames, door canopies, a chimney stack on
+    every party wall, one slate roof along the row; one house painted cream."""
+    return row(KIT, [(5, 2, "brick", "eaves", None, TERRACE), (5, 2, "brick", "eaves", None, TERRACE),
+                     (5, 2, "cream", "eaves", None, dict(TERRACE, wall="white_terracotta")),
+                     (5, 2, "brick", "eaves", "shop", TERRACE)], seed=2)
 
 
 def church():
-    return civic.church(KIT, spire="spire", colour="cream")
+    """Parish church: pale clapboard nave and tower under slate, a tall slender spire."""
+    return civic.church(KIT, colour="cream")

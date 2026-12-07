@@ -7,7 +7,11 @@
     "central_european": "octocraft:central_european/canteen",
     "mediterranean": "octocraft:mediterranean/canteen",
     "anglo_american": "octocraft:anglo_american/canteen",
-    "east_asian": "octocraft:east_asian/canteen"
+    "east_asian": "octocraft:east_asian/canteen",
+    "eastern_european": "octocraft:eastern_european/canteen",
+    "nordic": "octocraft:nordic/canteen",
+    "north_african": "octocraft:north_african/canteen",
+    "south_american": "octocraft:south_american/canteen"
   },
   "description": "Hot meals between shifts. Raises quality of life for the citizens it serves.",
   "cost": {

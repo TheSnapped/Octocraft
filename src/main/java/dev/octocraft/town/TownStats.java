@@ -29,6 +29,10 @@ public final class TownStats {
     public int sites;
     /** Megawatts: available from power plants, and drawn by production lines. */
     public int power, powerUsed;
+    /** Food units in the stockpile, eaten per minute; hunger 0..100 %. */
+    public int food, foodPerMinute, hunger;
+    /** Haulers under way, and about how many the town's flows need. */
+    public int haulBusy, haulNeeded;
 
     /** Happiness from its parts. Tuning constants are inline on purpose: change them here. */
     public static int happiness(int population, int housing, int employed, int jobsWanted, int qol, double bonus) {
@@ -39,6 +43,7 @@ public final class TownStats {
         double unemployed = Math.max(0, population - employed) / (double) population;
         h -= unemployed * 30;                             // no work: up to -30
         if (population > housing) h -= 30;               // overcrowding
+        // hunger is applied by the caller (TownService.recompute): -30 at worst
         return (int) Math.max(0, Math.min(100, Math.round(h)));
     }
 
@@ -61,6 +66,11 @@ public final class TownStats {
         t.putInt("sites", sites);
         t.putInt("power", power);
         t.putInt("powerUsed", powerUsed);
+        t.putInt("food", food);
+        t.putInt("foodMin", foodPerMinute);
+        t.putInt("hunger", hunger);
+        t.putInt("haulBusy", haulBusy);
+        t.putInt("haulNeeded", haulNeeded);
         return t;
     }
 
@@ -77,6 +87,11 @@ public final class TownStats {
         s.sites = t.getInt("sites");
         s.power = t.getInt("power");
         s.powerUsed = t.getInt("powerUsed");
+        s.food = t.getInt("food");
+        s.foodPerMinute = t.getInt("foodMin");
+        s.hunger = t.getInt("hunger");
+        s.haulBusy = t.getInt("haulBusy");
+        s.haulNeeded = t.getInt("haulNeeded");
         return s;
     }
 }

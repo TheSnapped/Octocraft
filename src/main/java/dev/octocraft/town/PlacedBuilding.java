@@ -25,6 +25,12 @@ public final class PlacedBuilding {
     public boolean complete;
     /** Materials already delivered to the site, by item id string ("minecraft:bricks"). */
     public final Map<String, Integer> paid = new LinkedHashMap<>();
+    /** Supplies haulers have brought to the site and builders haven't used yet (supply id -> units). */
+    public final Map<String, Integer> onSite = new LinkedHashMap<>();
+    /** Production: inputs delivered and waiting, outputs made and waiting for haulers (item key -> count). */
+    public final Map<String, Integer> inBin = new LinkedHashMap<>(), outBin = new LinkedHashMap<>();
+    /** Housing: citizens living here (computed, also synced). */
+    public int residents;
     /** Production: progress of the current cycle, 0..1. */
     public double cycle;
     /** Workers assigned this second (computed, also synced). */
@@ -59,6 +65,10 @@ public final class PlacedBuilding {
         CompoundTag p = new CompoundTag();
         paid.forEach(p::putInt);
         t.put("paid", p);
+        t.put("onSite", tagOf(onSite));
+        t.put("inBin", tagOf(inBin));
+        t.put("outBin", tagOf(outBin));
+        t.putInt("residents", residents);
         t.putDouble("cycle", cycle);
         t.putInt("staffed", staffed);
         t.putString("status", status);
@@ -73,9 +83,23 @@ public final class PlacedBuilding {
         b.complete = t.getBoolean("complete");
         CompoundTag p = t.getCompound("paid");
         for (String k : p.getAllKeys()) b.paid.put(k, p.getInt(k));
+        readInto(b.onSite, t.getCompound("onSite"));
+        readInto(b.inBin, t.getCompound("inBin"));
+        readInto(b.outBin, t.getCompound("outBin"));
+        b.residents = t.getInt("residents");
         b.cycle = t.getDouble("cycle");
         b.staffed = t.getInt("staffed");
         b.status = t.getString("status");
         return b;
+    }
+
+    private static CompoundTag tagOf(Map<String, Integer> m) {
+        CompoundTag c = new CompoundTag();
+        m.forEach(c::putInt);
+        return c;
+    }
+
+    private static void readInto(Map<String, Integer> m, CompoundTag c) {
+        for (String k : c.getAllKeys()) m.put(k, c.getInt(k));
     }
 }

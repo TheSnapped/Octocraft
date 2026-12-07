@@ -15,6 +15,7 @@ import sys
 import bld_anglo
 import bld_eastasian
 import bld_europe
+import bld_food
 import bld_industry
 import bld_infra
 import bld_resources
@@ -22,7 +23,8 @@ import civic
 import kits
 import structlib
 
-EUROPE = ["low_countries", "french", "central_european", "mediterranean"]
+EUROPE = ["low_countries", "french", "central_european", "mediterranean",
+          "eastern_european", "nordic", "north_african", "south_american"]
 CIVIC = ["school", "clinic", "pub", "police_station", "market", "park"]
 INDUSTRY = ["supply_depot", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
             "small_arms_works", "tank_works", "munitions_plant", "explosives_works", "vehicle_plant", "aircraft_factory"]
@@ -62,6 +64,8 @@ BUILDINGS["infra/port"] = bld_infra.port
 BUILDINGS["infra/timber_cottages"] = bld_infra.timber_cottages
 for n in bld_resources.ALL:
     BUILDINGS[f"resources/{n}"] = getattr(bld_resources, n)
+for n in bld_food.ALL:
+    BUILDINGS[f"food/{n}"] = getattr(bld_food, n)
 
 if __name__ == "__main__":
     only = sys.argv[1:]

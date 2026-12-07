@@ -7,7 +7,11 @@
     "central_european": "octocraft:central_european/clinic",
     "mediterranean": "octocraft:mediterranean/clinic",
     "anglo_american": "octocraft:anglo_american/clinic",
-    "east_asian": "octocraft:east_asian/clinic"
+    "east_asian": "octocraft:east_asian/clinic",
+    "eastern_european": "octocraft:eastern_european/clinic",
+    "nordic": "octocraft:nordic/clinic",
+    "north_african": "octocraft:north_african/clinic",
+    "south_american": "octocraft:south_american/clinic"
   },
   "description": "Doctors and nurses keep the workforce on its feet.",
   "min_tier": "town",

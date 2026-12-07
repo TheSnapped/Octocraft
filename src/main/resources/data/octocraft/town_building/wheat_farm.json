@@ -1,0 +1,17 @@
+{
+  "name": "Wheat Farm",
+  "category": "food",
+  "structure": "octocraft:food/wheat_farm",
+  "description": "Fields of wheat with irrigation ditches and a barn. Bakeries turn the grain into bread.",
+  "cost": {
+    "wood": 100,
+    "stone": 30
+  },
+  "production": {
+    "workers": 6,
+    "cycle_seconds": 20,
+    "outputs": {
+      "minecraft:wheat": 8
+    }
+  }
+}

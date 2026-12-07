@@ -13,6 +13,7 @@ import dev.octocraft.network.WithdrawPayload;
 import dev.octocraft.town.BuildingTemplate;
 import dev.octocraft.town.BuildingType;
 import dev.octocraft.town.BuildingTypes;
+import dev.octocraft.town.Hauling;
 import dev.octocraft.town.Labour;
 import dev.octocraft.town.Defs;
 import dev.octocraft.town.Ground;
@@ -62,7 +63,7 @@ public class TownBuildMode implements CameraMode {
             PAPER = 0xFFEDE3C4, RED = 0xFFD0503C, GREEN = 0xFF8FC07A, DIM = 0xFF8A8670, AMBER = 0xFFE0A040, OLIVE = 0xFF4B5320;
     static final int TOP = 20, LEFT_W = 124, RIGHT_W = 160, BOTTOM = 26, ROW = 13, STOCK_X = 46, STOCK_STEP = 26;
     /** Category order in the build menu; unknown categories follow. Roads always come last. */
-    static final List<String> CATEGORY_ORDER = List.of("civic", "housing", "services", "industry", "resources", "heavy_industry", "power", "military", "logistics", "infrastructure");
+    static final List<String> CATEGORY_ORDER = List.of("civic", "housing", "services", "food", "industry", "resources", "heavy_industry", "power", "military", "logistics", "infrastructure");
     static final int LEVEL_PANEL = -2, JOBS_PANEL = -3;
 
     private final UUID townId;
@@ -682,10 +683,14 @@ public class TownBuildMode implements CameraMode {
                     {"Quality of life", "QoL", s.qualityOfLife + "%"},
                     {"Stock", "Stock", s.stored + "/" + s.storage},
                     {"Sites", "Sites", String.valueOf(s.sites)},
-                    {"Power", "MW", s.powerUsed + "/" + s.power + " MW"}};
+                    {"Power", "MW", s.powerUsed + "/" + s.power + " MW"},
+                    {"Food", "Food", s.food + " (-" + s.foodPerMinute + "/min)" + (s.hunger > 0 ? " HUNGRY " + s.hunger + "%" : "")},
+                    {"Haulers", "Haul", s.haulBusy + "/" + st.workers(Hauling.JOB)}};
             int[] colors = {s.population >= s.housing && s.housing > 0 ? AMBER : KHAKI, s.employed < s.jobs ? AMBER : KHAKI,
                     s.happiness >= 50 ? GREEN : s.happiness >= 30 ? AMBER : RED, s.qualityOfLife >= 50 ? GREEN : AMBER,
-                    s.stored >= s.storage ? RED : KHAKI, KHAKI, s.power > 0 && s.powerUsed >= s.power ? AMBER : KHAKI};
+                    s.stored >= s.storage ? RED : KHAKI, KHAKI, s.power > 0 && s.powerUsed >= s.power ? AMBER : KHAKI,
+                    s.hunger > 20 ? RED : s.hunger > 0 || s.food < s.foodPerMinute * 5 ? AMBER : GREEN,
+                    st.workers(Hauling.JOB) < s.haulNeeded ? AMBER : KHAKI};
             int full = x;
             for (String[] st2 : stats) full += f.width(st2[0]) + 4 + f.width(st2[2]) + 12;
             int labelIdx = full <= limit ? 0 : 1;
@@ -965,7 +970,7 @@ public class TownBuildMode implements CameraMode {
         y += 11;
         g.drawString(f, idle > 0 ? idle + " idle - add places or free a job" : "Set a number to fix it; others fill", x, y, DIM, false);
         y += 13;
-        String[] heads = {"CONSTRUCTION", "PRODUCTION", "GATHERING", "SERVICES"};
+        String[] heads = {"CONSTRUCTION", "PRODUCTION", "GATHERING", "SERVICES", "HAULING"};
         Labour.Kind last = null;
         for (Labour.Job j : st.jobs) {
             if (j.kind() != last) {
@@ -1009,6 +1014,11 @@ public class TownBuildMode implements CameraMode {
                 if (r.isPresent()) return r.get().status;
             }
         } catch (NumberFormatException ignored) {
+        }
+        if (j.kind() == Labour.Kind.HAUL) {
+            if (!st.haulStatus.isEmpty()) return st.haulStatus;
+            int busy = st.stats.haulBusy, on = st.workers(k);
+            return busy + " of " + on + " under way" + (on < st.stats.haulNeeded ? ", town needs about " + st.stats.haulNeeded : "");
         }
         return j.kind() == Labour.Kind.GATHER ? st.gatherStatus : "";
     }

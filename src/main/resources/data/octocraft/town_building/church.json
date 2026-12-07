@@ -7,7 +7,11 @@
     "central_european": "octocraft:central_european/church",
     "mediterranean": "octocraft:mediterranean/church",
     "anglo_american": "octocraft:anglo_american/church",
-    "east_asian": "octocraft:east_asian/church"
+    "east_asian": "octocraft:east_asian/church",
+    "eastern_european": "octocraft:eastern_european/church",
+    "nordic": "octocraft:nordic/church",
+    "north_african": "octocraft:north_african/church",
+    "south_american": "octocraft:south_american/church"
   },
   "description": "The town's church (a temple in East Asian towns). Comfort in hard times.",
   "min_tier": "town",

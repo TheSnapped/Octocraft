@@ -7,7 +7,11 @@
     "central_european": "octocraft:central_european/pub",
     "mediterranean": "octocraft:mediterranean/pub",
     "anglo_american": "octocraft:anglo_american/pub",
-    "east_asian": "octocraft:east_asian/pub"
+    "east_asian": "octocraft:east_asian/pub",
+    "eastern_european": "octocraft:eastern_european/pub",
+    "nordic": "octocraft:nordic/pub",
+    "north_african": "octocraft:north_african/pub",
+    "south_american": "octocraft:south_american/pub"
   },
   "description": "A place to drink after the shift. A small boost to happiness.",
   "cost": {

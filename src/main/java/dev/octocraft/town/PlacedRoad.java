@@ -21,6 +21,8 @@ public final class PlacedRoad {
     public int step;
     public boolean complete;
     public final Map<String, Integer> paid = new LinkedHashMap<>();
+    /** Supplies haulers have brought to the site and builders haven't used yet (supply id -> units). */
+    public final Map<String, Integer> onSite = new LinkedHashMap<>();
     public String status = "";
     private List<Column> columns;
     private java.util.Set<Long> track;
@@ -102,6 +104,7 @@ public final class PlacedRoad {
         CompoundTag p = new CompoundTag();
         paid.forEach(p::putInt);
         t.put("paid", p);
+        t.put("onSite", tagOf(onSite));
         t.putString("status", status);
         return t;
     }
@@ -113,7 +116,18 @@ public final class PlacedRoad {
         r.complete = t.getBoolean("complete");
         CompoundTag p = t.getCompound("paid");
         for (String k : p.getAllKeys()) r.paid.put(k, p.getInt(k));
+        readInto(r.onSite, t.getCompound("onSite"));
         r.status = t.getString("status");
         return r;
+    }
+
+    private static CompoundTag tagOf(Map<String, Integer> m) {
+        CompoundTag c = new CompoundTag();
+        m.forEach(c::putInt);
+        return c;
+    }
+
+    private static void readInto(Map<String, Integer> m, CompoundTag c) {
+        for (String k : c.getAllKeys()) m.put(k, c.getInt(k));
     }
 }

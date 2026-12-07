@@ -396,6 +396,78 @@ STYLES = {
              torso_kind="happi", t_main="#26355a", t_second="#e8e4d8", t_third="#a02a2a", sleeve="#26355a", short=False,
              cuff=None, leg_kind="trousers", l_main="#24262c", shoes="#3a2a1c"),
     ],
+    "eastern_european": [
+        # peasant worker: flat cap, embroidered white shirt (workshirt), dark trousers tucked into boots
+        dict(skin="#efc6a2", hair="#7a5a30", hair_style="short", hat_kind="flatcap", hat_c="#3a3a3a", hat_c2="#222",
+             torso_kind="workshirt", t_main="#ece6d6", t_second="#ece6d6", t_third="#a8322c", sleeve="#ece6d6", short=False,
+             cuff="#a8322c", leg_kind="trousers", l_main="#2e2e30", shoes="#1a1612"),
+        # woman: flowered red headscarf, dark green dress with white blouse
+        dict(skin="#f2cba8", hair="#c8a060", hair_style="long", hat_kind="headscarf", hat_c="#b8302a", hat_c2="#222",
+             torso_kind="dress", t_main="#2e5a3a", t_second="#f0ece0", t_third="#b8302a", sleeve="#f0ece0", short=False,
+             cuff=None, leg_kind="skirt", l_main="#2e5a3a", shoes="#2a1c14"),
+        # factory worker: grey-green quilted jacket and field cap
+        dict(skin="#e8bb94", hair="#4a3420", hair_style="short", hat_kind="fieldcap", hat_c="#5a6048", hat_c2="#222",
+             torso_kind="tunic", t_main="#5e6450", t_second="#5e6450", t_third="#5e6450", sleeve="#5e6450", short=False,
+             cuff=None, leg_kind="trousers", l_main="#3a3c34", shoes="#1c1814"),
+        # clerk: dark fedora, long grey overcoat
+        dict(skin="#ecc19c", hair="#2a2016", hair_style="short", hat_kind="fedora", hat_c="#2a2a2c", hat_c2="#151515",
+             torso_kind="coat", t_main="#55575c", t_second="#e8e4d8", t_third="#222", sleeve="#55575c", short=False,
+             cuff=None, leg_kind="trousers", l_main="#3a3c40", shoes="#151210"),
+    ],
+    "nordic": [
+        # fisherman: navy knitted sweater, flat cap
+        dict(skin="#f4d2b4", hair="#e0c890", hair_style="short", hat_kind="flatcap", hat_c="#26324a", hat_c2="#222",
+             torso_kind="workshirt", t_main="#26344e", t_second="#26344e", t_third="#26344e", sleeve="#26344e", short=False,
+             cuff="#e8e4d8", leg_kind="trousers", l_main="#3a3c40", shoes="#2a2018"),
+        # woman: blonde, blue dress with white apron
+        dict(skin="#f6d8bc", hair="#ead29a", hair_style="long", hat_kind=None, hat_c="#000", hat_c2="#000",
+             torso_kind="dress", t_main="#3a5a9a", t_second="#f4f0e6", t_third="#f4f0e6", sleeve="#3a5a9a", short=False,
+             cuff=None, leg_kind="skirt", l_main="#3a5a9a", shoes="#2a2018"),
+        # timber worker: red check shirt under overalls
+        dict(skin="#efc6a2", hair="#c89a5a", hair_style="short", hat_kind="flatcap", hat_c="#5a4a3a", hat_c2="#222",
+             torso_kind="overalls", t_main="#4a5a6a", t_second="#a8322c", t_third="#3a4a5a", sleeve="#a8322c", short=False,
+             cuff=None, leg_kind="trousers", l_main="#4a5a6a", shoes="#2a2018"),
+        # clerk: grey suit and fedora
+        dict(skin="#f2cba8", hair="#d8b880", hair_style="short", hat_kind="fedora", hat_c="#4a4a4e", hat_c2="#151515",
+             torso_kind="suit", t_main="#5a5c62", t_second="#f4f0e6", t_third="#26344e", sleeve="#5a5c62", short=False,
+             cuff=None, leg_kind="trousers", l_main="#5a5c62", shoes="#151210"),
+    ],
+    "north_african": [
+        # man in a long striped djellaba with a red fez
+        dict(skin="#b8835a", hair="#1a1410", hair_style="short", hat_kind="beret", hat_c="#a02828", hat_c2="#1a1a1a",
+             torso_kind="coat", t_main="#c8b89a", t_second="#e8e0cc", t_third="#6a5a40", sleeve="#c8b89a", short=False,
+             cuff=None, leg_kind="robe", l_main="#c8b89a", shoes="#e0d8c0"),
+        # woman: white headscarf, long blue-grey robe
+        dict(skin="#c8946a", hair="#1a1410", hair_style="long", hat_kind="headscarf", hat_c="#f0ece0", hat_c2="#222",
+             torso_kind="dress", t_main="#5a6a86", t_second="#f0ece0", t_third="#3a4a66", sleeve="#5a6a86", short=False,
+             cuff=None, leg_kind="robe", l_main="#5a6a86", shoes="#6a4a2a"),
+        # labourer: white head wrap, white shirt, wide brown trousers
+        dict(skin="#a8764e", hair="#141210", hair_style="short", hat_kind="hachimaki", hat_c="#f0ece0", hat_c2="#f0ece0",
+             torso_kind="workshirt", t_main="#e8e2d2", t_second="#e8e2d2", t_third="#e8e2d2", sleeve="#e8e2d2", short=True,
+             cuff=None, leg_kind="trousers", l_main="#7a5a3a", shoes="#5a3a1e"),
+        # merchant: fez and cream suit
+        dict(skin="#c08c62", hair="#1a1410", hair_style="short", hat_kind="beret", hat_c="#9a2626", hat_c2="#1a1a1a",
+             torso_kind="suit", t_main="#e0d6bc", t_second="#f4f0e6", t_third="#2a4a3a", sleeve="#e0d6bc", short=False,
+             cuff=None, leg_kind="trousers", l_main="#d0c6ac", shoes="#5a3a1e"),
+    ],
+    "south_american": [
+        # gaucho / farm hand: black hat, white shirt, red neckerchief (third), dark bombachas
+        dict(skin="#c8946a", hair="#1a1410", hair_style="short", hat_kind="fedora", hat_c="#1e1c1c", hat_c2="#a8322c",
+             torso_kind="workshirt", t_main="#ece6d6", t_second="#ece6d6", t_third="#a8322c", sleeve="#ece6d6", short=False,
+             cuff=None, leg_kind="trousers", l_main="#2e2a26", shoes="#3a2416"),
+        # woman: bright yellow dress, dark hair
+        dict(skin="#d4a078", hair="#1a1410", hair_style="long", hat_kind=None, hat_c="#000", hat_c2="#000",
+             torso_kind="dress", t_main="#d8b030", t_second="#f4f0e6", t_third="#a8322c", sleeve="#d8b030", short=True,
+             cuff=None, leg_kind="skirt", l_main="#d8b030", shoes="#5a3a1e"),
+        # port worker: blue overalls, cap
+        dict(skin="#a87a52", hair="#141210", hair_style="short", hat_kind="flatcap", hat_c="#3a4a6a", hat_c2="#222",
+             torso_kind="overalls", t_main="#3a5a8a", t_second="#e8e2d2", t_third="#2c4466", sleeve="#e8e2d2", short=True,
+             cuff=None, leg_kind="trousers", l_main="#3a5a8a", shoes="#2a2018"),
+        # gentleman: straw fedora, white linen suit
+        dict(skin="#d8a880", hair="#2a1c12", hair_style="short", hat_kind="fedora", hat_c="#d8c890", hat_c2="#2a2a2a",
+             torso_kind="suit", t_main="#ece6d6", t_second="#f4f0e6", t_third="#2a3a6a", sleeve="#ece6d6", short=False,
+             cuff=None, leg_kind="trousers", l_main="#e0dacb", shoes="#3a2416"),
+    ],
 }
 
 if __name__ == "__main__":

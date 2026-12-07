@@ -27,10 +27,24 @@ public final class Citizens {
         List<CitizenEntity> present = level.getEntitiesOfClass(CitizenEntity.class, area, e -> town.id().equals(e.town()));
         boolean playerNear = level.getNearestPlayer(c.getX(), c.getY(), c.getZ(), radius + 64, false) != null;
         int target = playerNear && level.isLoaded(c) ? Math.min(st.population, OctoConfig.CITIZENS_PER_TOWN.get()) : 0;
-        for (int i = present.size() - 1; i >= target; i--) present.get(i).discard();
+        // night: most people are at home; a night shift of haulers and workers stays out
+        if (target > 0 && level.isNight()) target = Math.max(1, target / 8);
+        present = new java.util.ArrayList<>(present);
+        present.removeIf(CitizenEntity::goingHome);              // on their way in: not counted any more
+        if (target == 0) {
+            for (CitizenEntity ce : present) ce.discard();
+            return;
+        }
+        for (int i = present.size() - 1; i >= target; i--) {
+            present.get(i).sendHome();
+            present.remove(i);
+        }
         assignPosts(level, town, st, present);                 // new arrivals get theirs next time
         if (present.size() >= target) return;
-        List<PlacedBuilding> homes = st.buildings.stream().filter(b -> b.complete).toList();
+        // people come out of the houses they live in (the town hall's founders before there are houses)
+        List<PlacedBuilding> homes = new java.util.ArrayList<>();
+        for (PlacedBuilding b : st.buildings) for (int k = 0; k < b.residents; k++) homes.add(b);
+        if (homes.isEmpty()) homes = st.buildings.stream().filter(b -> b.complete).toList();
         if (homes.isEmpty()) return;
         Defs.Style style = Defs.STYLES.server().get(st.style);
         int skins = style == null ? 1 : Math.max(1, style.citizenSkins());
@@ -46,6 +60,7 @@ public final class Citizens {
             CitizenEntity ce = ModEntities.CITIZEN.get().create(level);
             if (ce == null) return;
             ce.setup(town.id(), st.style, level.random.nextInt(skins));
+            ce.setHome(new BlockPos(door.getX(), y, door.getZ()));
             ce.moveTo(door.getX() + 0.5, y, door.getZ() + 0.5, level.random.nextFloat() * 360f, 0);
             level.addFreshEntity(ce);
         }
@@ -61,7 +76,7 @@ public final class Citizens {
         java.util.Map<String, BlockPos> posts = new java.util.HashMap<>();
         for (var e : st.workers.entrySet()) {
             if (e.getValue() <= 0 || dev.octocraft.town.Labour.SERVICES.equals(e.getKey())) continue;
-            BlockPos p = post(level, town, st, e.getKey());
+            BlockPos p = dev.octocraft.town.Hauling.JOB.equals(e.getKey()) ? town.centre() : post(level, town, st, e.getKey());
             if (p == null) continue;
             posts.put(e.getKey(), p);
             for (int i = 0; i < e.getValue(); i++) slots.add(e.getKey());
@@ -70,6 +85,7 @@ public final class Citizens {
         walkers.removeIf(c -> c.isRemoved());
         walkers.sort(java.util.Comparator.comparing(c -> c.getUUID()));     // stable: the same walker keeps its job
         int employed = Math.min(st.stats.employed, st.population);
+        int hauler = 0;
         for (int i = 0; i < walkers.size(); i++) {
             CitizenEntity c = walkers.get(i);
             // walker i stands for the villagers around i * population / walkers; past the employed ones: no job
@@ -79,8 +95,45 @@ public final class Citizens {
                 continue;
             }
             String job = slots.get(Math.min(slots.size() - 1, (int) ((long) who * slots.size() / Math.max(1, employed))));
+            if (dev.octocraft.town.Hauling.JOB.equals(job)) {
+                haul(level, town, st, c, hauler++);
+                continue;
+            }
             c.assign(job, posts.get(job));                       // the post moves with the work (road step, new stand)
         }
+    }
+
+    /** shows the n-th hauler walker one of the trips under way (or waiting at the depot when there are none) */
+    private static void haul(ServerLevel level, TownRecord town, TownState st, CitizenEntity c, int n) {
+        BlockPos centre = town.centre();
+        if (st.trips.isEmpty()) {
+            BlockPos d = dev.octocraft.town.Hauling.depot(st, centre, centre);
+            c.assign(dev.octocraft.town.Hauling.JOB, ground(level, d));
+            return;
+        }
+        var t = st.trips.get(n % st.trips.size());
+        BlockPos far = dev.octocraft.town.Hauling.farEnd(st, t);
+        if (far == null) {                                         // gathered goods: from where the gatherers work
+            String key = null;
+            for (var r : dev.octocraft.town.Labour.RESOURCES) if (TownState.key(r.item()).equals(t.what)) key = r.key();
+            far = key == null ? null : post(level, town, st, key);
+        }
+        BlockPos depot = dev.octocraft.town.Hauling.depot(st, far == null ? centre : far, centre);
+        if (far == null || !level.isLoaded(far) || !level.isLoaded(depot)) {
+            c.assign(dev.octocraft.town.Hauling.JOB, ground(level, depot));
+            return;
+        }
+        net.minecraft.world.item.Item item = TownState.item(t.what);
+        if (t.kind == dev.octocraft.town.Hauling.Kind.SITE) {
+            var sup = dev.octocraft.town.Defs.SUPPLIES.server().get(t.what);
+            item = sup == null ? net.minecraft.world.item.Items.CHEST : sup.icon();
+        }
+        boolean out = t.kind == dev.octocraft.town.Hauling.Kind.SITE || t.kind == dev.octocraft.town.Hauling.Kind.INPUT;
+        c.haul(ground(level, depot), ground(level, far), new net.minecraft.world.item.ItemStack(item), out);
+    }
+
+    private static BlockPos ground(ServerLevel level, BlockPos p) {
+        return new BlockPos(p.getX(), Ground.groundY(level, p.getX(), p.getZ()), p.getZ());
     }
 
     private static final java.util.Map<String, BlockPos> gatherSpots = new java.util.HashMap<>();

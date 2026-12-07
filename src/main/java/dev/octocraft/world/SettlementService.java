@@ -44,7 +44,7 @@ public final class SettlementService {
     public static final int SETTLERS = 8;
     public static final int MIN_LEFT_BEHIND = 4;
     /** building supplies a convoy carries (supply id -> units) */
-    public static final Map<String, Integer> CONVOY_SUPPLIES = new TreeMap<>(Map.of("wood", 40, "stone", 30));
+    public static final Map<String, Integer> CONVOY_SUPPLIES = new TreeMap<>(Map.of("wood", 40, "stone", 30, "food", 40));    // provisions for the settlers
     public static final double MOVE_CAPITAL_PP = 50;
     public static final int MOVE_CAPITAL_DAYS = 3;
 
@@ -108,6 +108,8 @@ public final class SettlementService {
             if (r.error() != null) return r.error();
             n.capital = r.town().id();
             OctoWorld.get(server).setTier(server, r.town(), SettlementTier.TOWN);
+            // the founders' own provisions: enough bread to see them through until they forage or farm
+            TownData.get(server).state(r.town().id()).stockpile.merge("minecraft:bread", 60, Integer::sum);
             changed(server);
             DiploBroadcast.all(server, Component.translatable("msg.octocraft.town.capital_founded", n.name, name));
             return null;
@@ -177,7 +179,7 @@ public final class SettlementService {
     /** the culture's own town style if there is one, else the style the player picked (else the default) */
     static String styleFor(Nation n, String requested) {
         var styles = Defs.STYLES.server();
-        if (styles.containsKey(n.culture)) return n.culture;
+        if (n != null) return styles.containsKey(n.culture) ? n.culture : Defs.DEFAULT_STYLE;    // never the player's pick
         return styles.containsKey(requested) ? requested : Defs.DEFAULT_STYLE;
     }
 

@@ -7,7 +7,11 @@
     "central_european": "octocraft:central_european/park",
     "mediterranean": "octocraft:mediterranean/park",
     "anglo_american": "octocraft:anglo_american/park",
-    "east_asian": "octocraft:east_asian/park"
+    "east_asian": "octocraft:east_asian/park",
+    "eastern_european": "octocraft:eastern_european/park",
+    "nordic": "octocraft:nordic/park",
+    "north_african": "octocraft:north_african/park",
+    "south_american": "octocraft:south_american/park"
   },
   "description": "Trees, benches and a fountain. Cheap and calming.",
   "cost": {

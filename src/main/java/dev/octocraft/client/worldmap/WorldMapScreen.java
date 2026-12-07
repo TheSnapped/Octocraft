@@ -71,22 +71,25 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             centreX = minecraft.player.getX();
             centreZ = minecraft.player.getZ();
         }
-        // map modes
+        // map modes, Me and Resources share the room left of the nation buttons (narrow at big GUI scales)
+        int rightStart = ClientState.myNation() != null ? width - 156 : width;
+        int bw = Math.max(40, Math.min(80, (rightStart - 6 - 6 - 4 * 4) / 5));
         int bx = 6;
         for (MapMode m : new MapMode[] {MapMode.POLITICAL, MapMode.DIPLOMACY, MapMode.TERRAIN}) {
             Component label = m == mode() ? Component.literal("» ").append(m.title()) : m.title();
-            addRenderableWidget(Button.builder(label, b -> { StrategicMapScreen.mode = m; rebuildWidgets(); }).bounds(bx, 6, 80, 18).build());
-            bx += 84;
+            addRenderableWidget(Button.builder(label, b -> { StrategicMapScreen.mode = m; rebuildWidgets(); }).bounds(bx, 6, bw, 18).build());
+            bx += bw + 4;
         }
+        bx -= 8;
         addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.worldmap.me"), b -> {
             centreX = minecraft.player.getX();
             centreZ = minecraft.player.getZ();
-        }).bounds(bx + 8, 6, 70, 18).build());
+        }).bounds(bx + 8, 6, bw, 18).build());
         Component res = Component.translatable("ui.octocraft.worldmap.resources");
         addRenderableWidget(Button.builder(showResources ? Component.literal("» ").append(res) : res, b -> {
             showResources = !showResources;
             rebuildWidgets();
-        }).bounds(bx + 82, 6, 74, 18).build());
+        }).bounds(bx + 12 + bw, 6, bw, 18).build());
 
         Nation mine = ClientState.myNation();
         WorldSnapshot snap = ClientState.snapshot;

@@ -1,0 +1,19 @@
+{
+  "name": "Fishery",
+  "category": "food",
+  "structure": "octocraft:food/fishery",
+  "description": "Net shed, smokehouse and a jetty on the coast or a river: fish (2 food each). Turn it so the jetty runs out over the water.",
+  "needs_water": 0.3,
+  "cost": {
+    "wood": 100,
+    "stone": 60,
+    "brick": 20
+  },
+  "production": {
+    "workers": 4,
+    "cycle_seconds": 30,
+    "outputs": {
+      "minecraft:cod": 3
+    }
+  }
+}

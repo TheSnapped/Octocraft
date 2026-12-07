@@ -1,0 +1,19 @@
+{
+  "name": "Livestock Farm",
+  "category": "food",
+  "structure": "octocraft:food/livestock_farm",
+  "description": "Cattle on pasture with a byre: beef (3 food each) and leather.",
+  "cost": {
+    "wood": 120,
+    "stone": 40,
+    "brick": 30
+  },
+  "production": {
+    "workers": 4,
+    "cycle_seconds": 30,
+    "outputs": {
+      "minecraft:beef": 2,
+      "minecraft:leather": 1
+    }
+  }
+}

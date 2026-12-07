@@ -37,11 +37,12 @@ public class StylePickerScreen extends Screen {
         this.presetName = name;
         styles.addAll(Defs.STYLES.client().entrySet());
         styles.sort((a, b) -> a.getValue().order() - b.getValue().order());
-        // a nation builds in its culture's style (the server enforces it); cultures without a style pick freely
+        // a nation's towns are always built in its culture's style (the server enforces it): no choice to make
         var nation = ClientState.myNation();
-        if (nation != null && styles.stream().anyMatch(e -> e.getKey().equals(nation.culture))) {
-            styles.removeIf(e -> !e.getKey().equals(nation.culture));
-            selected = nation.culture;
+        if (nation != null) {
+            String culture = styles.stream().anyMatch(e -> e.getKey().equals(nation.culture)) ? nation.culture : Defs.DEFAULT_STYLE;
+            styles.removeIf(e -> !e.getKey().equals(culture));
+            selected = culture;
         }
         if (!styles.isEmpty() && styles.stream().noneMatch(e -> e.getKey().equals(selected))) selected = styles.getFirst().getKey();
     }
@@ -49,7 +50,10 @@ public class StylePickerScreen extends Screen {
     // Layout: styles in two columns so six or more fit at small GUI sizes; the panel is sized to its content.
     private static final int PW = 290, BW = 132, ROWH = 24, DESC_LINES = 4;
 
-    private int rows() { return (styles.size() + 1) / 2; }
+    /** one style: shown as a line, not as buttons */
+    private boolean fixed() { return styles.size() <= 1; }
+
+    private int rows() { return fixed() ? 1 : (styles.size() + 1) / 2; }
 
     private int panelH() { return 58 + rows() * ROWH + 6 + DESC_LINES * 10 + 8 + 20 + 10; }
 
@@ -67,7 +71,7 @@ public class StylePickerScreen extends Screen {
         name.setValue(presetName);
         name.setHint(Component.literal("Town name (empty = random)"));
         addRenderableWidget(name);
-        for (int i = 0; i < styles.size(); i++) {
+        for (int i = 0; i < styles.size() && !fixed(); i++) {
             String id = styles.get(i).getKey();
             addRenderableWidget(Button.builder(Component.literal(styles.get(i).getValue().name()), b -> selected = id)
                     .bounds(bx(i), by(i), BW, 20).build());
@@ -85,9 +89,11 @@ public class StylePickerScreen extends Screen {
         super.render(g, mx, my, pt);
         int cx = width / 2, top = top();
         g.drawCenteredString(font, "FOUND A TOWN", cx, top + 8, PAPER);
-        for (int i = 0; i < styles.size(); i++)
+        for (int i = 0; i < styles.size() && !fixed(); i++)
             if (styles.get(i).getKey().equals(selected)) g.renderOutline(bx(i) - 2, by(i) - 2, BW + 4, 24, 0xFFE0A040);
         Defs.Style s = Defs.STYLES.client().get(selected);
+        if (fixed() && s != null)
+            g.drawCenteredString(font, "Built in the " + s.name() + " style (your nation's culture)", cx, by(0) + 6, PAPER);
         if (s != null) {
             int ty = top + 58 + rows() * ROWH + 6;
             var lines = font.split(Component.literal(s.description()), PW - 24);

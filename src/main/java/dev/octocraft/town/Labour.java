@@ -38,9 +38,10 @@ public final class Labour {
             new Resource(STONE, "Quarry stone", Items.COBBLESTONE, 6),
             new Resource("gather:clay", "Dig clay", Items.CLAY_BALL, 4),
             new Resource("gather:sand", "Dig sand", Items.SAND, 6),
-            new Resource("gather:iron", "Mine iron ore", Items.RAW_IRON, 1.5));
+            new Resource("gather:iron", "Mine iron ore", Items.RAW_IRON, 1.5),
+            new Resource("gather:food", "Forage, hunt and fish", Items.SWEET_BERRIES, 2));
 
-    public enum Kind { BUILD, WORK, GATHER, SERVICES }
+    public enum Kind { BUILD, WORK, GATHER, SERVICES, HAUL }
 
     /** One job row. {@code key}: "build:&lt;site id&gt;", "work:&lt;building id&gt;", "gather:wood|stone", "services". */
     public record Job(String key, String label, int capacity, Kind kind) {}
@@ -52,6 +53,8 @@ public final class Labour {
     /** the town's jobs, in display (and fill) order (server side; the client gets them in the town sync) */
     public static List<Job> jobs(TownState st) {
         List<Job> out = new ArrayList<>();
+        // first in the fill order: without haulers nothing reaches a site, a factory or the stockpile
+        out.add(new Job(Hauling.JOB, "Haul goods", Math.max(2, st.haulCapacity), Kind.HAUL));
         int services = 0;
         for (PlacedBuilding b : st.buildings) {
             BuildingTypes.Entry e = BuildingTypes.get(b.type).orElse(null);
@@ -106,11 +109,12 @@ public final class Labour {
         st.workers = w;
     }
 
-    /** gatherers' output for one second */
+    /** gatherers' output for one second: it piles up at the gathering grounds until haulers take it in */
     public static void gather(TownState st) {
         st.gatherStatus = "";
+        double pace = Food.workFactor(st);
         for (Resource r : RESOURCES) {
-            double perSecond = st.workers(r.key()) * r.perMinute() * st.richness.getOrDefault(r.key(), 1.0) / 60;
+            double perSecond = st.workers(r.key()) * r.perMinute() * st.richness.getOrDefault(r.key(), 1.0) * pace / 60;
             st.gatherAcc.put(r.key(), gatherOne(st, st.gatherAcc.getOrDefault(r.key(), 0.0), perSecond, r.item()));
         }
     }
@@ -155,6 +159,7 @@ public final class Labour {
         st.richness.put("gather:clay", scale(wet / (double) n, 0.15));
         st.richness.put("gather:sand", scale(sand / (double) n, 0.15));
         st.richness.put("gather:iron", scale(Math.max(hills / (double) n, relief), 0.4));
+        st.richness.put("gather:food", scale((trees + wet) / (double) n, 0.4));    // woods, rivers and marsh feed foragers
     }
 
     /** share of land with the resource -> richness: 0 = poor, {@code typical} = average (1.0), twice that = rich */
@@ -167,9 +172,12 @@ public final class Labour {
         acc += perSecond;
         int whole = (int) acc;
         if (whole > 0) {
-            int added = st.add(item, whole);
+            String k = TownState.key(item);
+            int room = Math.max(0, Hauling.PILE - st.piles.getOrDefault(k, 0));
+            int added = Math.min(whole, room);
+            if (added > 0) st.piles.merge(k, added, Integer::sum);
             if (added < whole) {
-                st.gatherStatus = "Stockpile full";
+                st.gatherStatus = "Gathering grounds full: needs haulers";
                 return 0;
             }
             acc -= whole;

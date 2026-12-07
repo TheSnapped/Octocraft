@@ -260,7 +260,10 @@ public final class TownService {
         Optional<PlacedRoad> road = st.road(id);
         if (road.isPresent()) {
             PlacedRoad r = road.get();
-            if (!r.complete) refund(st, r.paid);
+            if (!r.complete) {
+                refund(st, r.paid);
+                refund(st, r.onSite);
+            }
             st.roads.remove(r);   // the road blocks stay: it's just no longer a town road
             recompute(st);
             sync(player.server, m.town, st);
@@ -280,7 +283,12 @@ public final class TownService {
                 if (!want.isAir() && m.level.getBlockState(p).is(want.getBlock())) m.level.setBlock(p, Blocks.AIR.defaultBlockState(), BUILD_FLAGS);
             }
         }
-        if (!b.complete) refund(st, b.paid);
+        if (!b.complete) {
+            refund(st, b.paid);
+            refund(st, b.onSite);
+        }
+        b.inBin.forEach((k, n) -> st.stockpile.merge(k, n, Integer::sum));     // salvage the bins
+        b.outBin.forEach((k, n) -> st.stockpile.merge(k, n, Integer::sum));
         st.buildings.remove(b);
         recompute(st);
         sync(player.server, m.town, st);
@@ -374,9 +382,13 @@ public final class TownService {
             TownState st = data.state(town.id());
             if (buildTick) construct(level, st);
             if (second) {
+                int reach = (town.tier().claimRadius + 1) * 16;
+                st.haulCapacity = Hauling.needed(st, town.centre(), reach);
                 recompute(st);
                 produce(st);
                 Labour.gather(st);
+                Food.eat(st);
+                Hauling.tick(st, town.centre(), reach);
                 grow(st);
                 sync(server, town, st);
             }
@@ -393,7 +405,7 @@ public final class TownService {
     private static int builderSteps(TownState st, int siteId, int fullCrew) {
         int n = st.workers(Labour.build(siteId));
         if (n <= 0) return -1;
-        double acc = st.buildAcc.getOrDefault(siteId, 0.0) + n / (double) fullCrew;
+        double acc = st.buildAcc.getOrDefault(siteId, 0.0) + n / (double) fullCrew * Food.workFactor(st);
         int steps = (int) acc;
         st.buildAcc.put(siteId, acc - steps);
         return steps;
@@ -441,9 +453,9 @@ public final class TownService {
                 continue;
             }
             if (OctoConfig.REQUIRE_MATERIALS.get()) {
-                String missing = pay(st, b.paid, entry.type().cost(), b.placed + 1, tpl.solidCount);
+                String missing = pay(b.onSite, b.paid, entry.type().cost(), b.placed + 1, tpl.solidCount);
                 if (missing != null) {
-                    b.status = "Waiting for " + missing;
+                    b.status = "Waiting for " + missing + " to be hauled here";
                     return;
                 }
             }
@@ -509,9 +521,9 @@ public final class TownService {
         if (OctoConfig.REQUIRE_MATERIALS.get()) {
             Map<String, Integer> total = new java.util.HashMap<>();
             road.costPer10().forEach((k, v) -> total.put(k, (int) Math.ceil(v * cols.size() / 10.0)));
-            String missing = pay(st, r.paid, total, r.step + 1, cols.size());
+            String missing = pay(r.onSite, r.paid, total, r.step + 1, cols.size());
             if (missing != null) {
-                r.status = "Waiting for " + missing;
+                r.status = "Waiting for " + missing + " to be hauled here";
                 return;
             }
         }
@@ -538,10 +550,10 @@ public final class TownService {
     }
 
     /**
-     * Delivers the share of a site's supply cost due for its {@code k}-th of {@code total} steps.
-     * Returns the missing supply's name, or null when paid.
+     * Uses the share of a site's supply cost due for its {@code k}-th of {@code total} steps, from what haulers
+     * brought to the site ({@code onSite}). Returns the missing supply's name, or null when paid.
      */
-    private static String pay(TownState st, Map<String, Integer> paid, Map<String, Integer> cost, int k, int total) {
+    private static String pay(Map<String, Integer> onSite, Map<String, Integer> paid, Map<String, Integer> cost, int k, int total) {
         String missing = null;
         for (var c : cost.entrySet()) {
             Defs.Supply s = Defs.SUPPLIES.server().get(c.getKey());
@@ -549,9 +561,14 @@ public final class TownService {
             int required = (int) Math.ceil(c.getValue() * (double) k / Math.max(1, total));
             int have = paid.getOrDefault(c.getKey(), 0);
             if (have < required) {
-                int got = st.takeSupply(s, required - have);
-                if (got > 0) paid.merge(c.getKey(), got, Integer::sum);
-                if (have + got < required && missing == null) missing = s.name();
+                int there = onSite.getOrDefault(c.getKey(), 0);
+                int use = Math.min(required - have, there);
+                if (use > 0) {
+                    paid.merge(c.getKey(), use, Integer::sum);
+                    if (use == there) onSite.remove(c.getKey());
+                    else onSite.put(c.getKey(), there - use);
+                }
+                if (have + use < required && missing == null) missing = s.name();
             }
         }
         return missing;
@@ -583,6 +600,14 @@ public final class TownService {
         st.jobs = Labour.jobs(st);
         Labour.allocate(st, st.jobs);
         for (PlacedBuilding b : st.buildings) b.staffed = b.complete ? st.workers(Labour.work(b.id)) : 0;
+        // homes: everyone lives in a house with room, in building order (the founders in the town hall)
+        int toHouse = st.population;
+        for (PlacedBuilding b : st.buildings) {
+            int room = 0;
+            if (b.complete) room = BuildingTypes.get(b.type).map(e -> (int) e.type().effect(TownStats.HOUSING)).orElse(0);
+            b.residents = Math.min(room, toHouse);
+            toHouse -= b.residents;
+        }
         s.jobs = 0;
         for (Labour.Job j : st.jobs) s.jobs += j.capacity();
         s.employed = 0;
@@ -590,6 +615,13 @@ public final class TownService {
         s.stored = st.total();
         s.qualityOfLife = TownStats.qualityOfLife(st.population, served);
         s.happiness = TownStats.happiness(st.population, s.housing, s.employed, s.jobs, s.qualityOfLife, bonus);
+        s.happiness = Math.max(0, s.happiness - (int) Math.round(30 * st.hunger));     // hungry people are unhappy
+        Defs.Supply food = Defs.SUPPLIES.server().get(Food.SUPPLY);
+        s.food = food == null ? 0 : st.supply(food);
+        s.foodPerMinute = (int) Math.ceil(Food.perMinute(st.population));
+        s.hunger = (int) Math.round(st.hunger * 100);
+        s.haulBusy = st.trips.size();
+        s.haulNeeded = st.haulCapacity;
         st.stats = s;
     }
 
@@ -638,7 +670,7 @@ public final class TownService {
                 b.status = "Staffed " + b.staffed + "/" + p.workers() + ", awaiting production orders (no recipe yet)";
                 continue;
             }
-            b.cycle = Math.min(1.0, b.cycle + rich * (b.staffed / (double) p.workers()) / p.cycleSeconds());
+            b.cycle = Math.min(1.0, b.cycle + rich * Food.workFactor(st) * (b.staffed / (double) p.workers()) / p.cycleSeconds());
             if (b.cycle < 1.0) {
                 String how = b.staffed < p.workers() ? "Producing (" + b.staffed + "/" + p.workers() + " workers)" : "Producing";
                 if (rich != 1) how += String.format(" - deposit %.1fx", rich);
@@ -647,22 +679,23 @@ public final class TownService {
             }
             String missing = null;
             for (var in : p.inputs().entrySet())
-                if (st.count(in.getKey()) < in.getValue()) missing = in.getKey().label();
+                if (Hauling.binCount(b.inBin, in.getKey()) < in.getValue()) missing = in.getKey().label();
             if (missing != null) {
-                b.status = "Missing " + missing;
+                b.status = "Missing " + missing + (st.count(p.inputs().keySet().iterator().next()) > 0 || !st.trips.isEmpty()
+                        ? " (waiting for haulers)" : " (none in the stockpile)");
                 b.running = false;
                 continue;
             }
-            int inCount = p.inputs().values().stream().mapToInt(Integer::intValue).sum();
             int outCount = p.outputs().values().stream().mapToInt(Integer::intValue).sum();
-            if (outCount - inCount > st.freeSpace()) {
-                b.status = "Stockpile full";
+            int waiting = b.outBin.values().stream().mapToInt(Integer::intValue).sum();
+            if (outCount > 0 && waiting + outCount > Hauling.BIN) {
+                b.status = "Output full: needs haulers";
                 continue;
             }
-            for (var in : p.inputs().entrySet()) st.take(in.getKey(), in.getValue());
+            for (var in : p.inputs().entrySet()) Hauling.takeFromBin(b.inBin, in.getKey(), in.getValue());
             for (var out : p.outputs().entrySet()) {
                 ItemStack icon = out.getKey().icon();
-                if (!icon.isEmpty()) st.stockpile.merge(TownState.key(icon.getItem()), out.getValue(), Integer::sum);
+                if (!icon.isEmpty()) b.outBin.merge(TownState.key(icon.getItem()), out.getValue(), Integer::sum);
             }
             b.cycle = 0;
             b.running = true;
@@ -679,6 +712,7 @@ public final class TownService {
         st.growthTimer = 0;
         TownStats s = st.stats;
         if (st.population > s.housing) st.population = s.housing;                    // homeless leave
+        else if (st.hunger > 0.1) { /* hungry towns don't attract newcomers */ }
         else if (s.happiness >= 50 && st.population < s.housing)
             st.population += Math.max(1, (s.housing - st.population) / 5);           // newcomers
         else if (s.happiness < 30 && st.population > 0) st.population -= 1;          // people leave

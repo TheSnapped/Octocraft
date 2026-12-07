@@ -45,6 +45,14 @@ public class CitizenEntity extends PathfinderMob {
     /** server side: where this villager's job is (null = no job: wander and visit) */
     private BlockPos post;
     private String job;
+    /** haulers: the far end of the current trip (post = the depot), what they carry and on which leg */
+    private BlockPos far;
+    private net.minecraft.world.item.ItemStack load = net.minecraft.world.item.ItemStack.EMPTY;
+    private boolean loadedOut, toFar;
+    /** the door of the house this citizen lives in; walking home for the night */
+    private BlockPos home;
+    private boolean goingHome;
+    private int homeTicks;
 
     public CitizenEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -67,7 +75,38 @@ public class CitizenEntity extends PathfinderMob {
     public void assign(String job, BlockPos post) {
         this.job = job;
         this.post = post;
+        this.far = null;
+        if (!load.isEmpty()) setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        this.load = net.minecraft.world.item.ItemStack.EMPTY;
     }
+
+    /** a hauler's trip: between the depot ({@code depot}) and {@code far}, carrying {@code load} out or back */
+    public void haul(BlockPos depot, BlockPos far, net.minecraft.world.item.ItemStack load, boolean loadedOut) {
+        boolean same = far != null && far.equals(this.far) && depot.equals(this.post);
+        this.job = dev.octocraft.town.Hauling.JOB;
+        this.post = depot;
+        this.far = far;
+        this.load = load;
+        this.loadedOut = loadedOut;
+        if (!same) toFar = true;
+    }
+
+    public void setHome(BlockPos home) { this.home = home; }
+
+    public BlockPos home() { return home; }
+
+    /** walk home and go in (the walker leaves the world at the door) */
+    public void sendHome() {
+        if (home == null) {
+            discard();
+            return;
+        }
+        goingHome = true;
+        post = null;
+        far = null;
+    }
+
+    public boolean goingHome() { return goingHome; }
 
     public String job() { return job; }
 
@@ -86,6 +125,7 @@ public class CitizenEntity extends PathfinderMob {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(1, new HomeGoal(this));
         goalSelector.addGoal(2, new WorkGoal(this));
         goalSelector.addGoal(3, new VisitBuildingGoal(this));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.5));
@@ -123,6 +163,20 @@ public class CitizenEntity extends PathfinderMob {
 
         @Override
         public void tick() {
+            if (mob.far != null) {                                   // hauler: back and forth with the load
+                BlockPos t = mob.toFar ? mob.far : mob.post;
+                boolean carrying = mob.toFar == mob.loadedOut;
+                var hand = mob.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);
+                if (carrying && hand.isEmpty()) mob.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, mob.load.copy());
+                if (!carrying && !hand.isEmpty()) mob.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                if (mob.distanceToSqr(t.getX() + 0.5, mob.getY(), t.getZ() + 0.5) < 6.25) {
+                    mob.toFar = !mob.toFar;
+                    mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                } else if (mob.getNavigation().isDone() || mob.tickCount % 40 == 0) {
+                    mob.getNavigation().moveTo(t.getX() + 0.5, t.getY() + 1, t.getZ() + 0.5, 0.6);
+                }
+                return;
+            }
             BlockPos p = mob.post;
             if (p == null) return;
             double d2 = mob.distanceToSqr(p.getX() + 0.5, mob.getY(), p.getZ() + 0.5);
@@ -148,6 +202,33 @@ public class CitizenEntity extends PathfinderMob {
 
         @Override
         public void stop() { mob.getNavigation().stop(); }
+    }
+
+    /** Evening: walk home and go in. */
+    static final class HomeGoal extends Goal {
+        private final CitizenEntity mob;
+
+        HomeGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() { return mob.goingHome && mob.home != null; }
+
+        @Override
+        public void tick() {
+            BlockPos h = mob.home;
+            if (++mob.homeTicks > 1200 || mob.distanceToSqr(h.getX() + 0.5, mob.getY(), h.getZ() + 0.5) < 4) {
+                mob.discard();                                       // went in (or gave up the long walk)
+                return;
+            }
+            if (mob.getNavigation().isDone() || mob.tickCount % 40 == 0)
+                mob.getNavigation().moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5, 0.6);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
     }
 
     /** Walks to the front door of a random finished building of the town, lingers, repeats. */

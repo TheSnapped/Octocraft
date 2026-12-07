@@ -31,6 +31,26 @@
       "octocraft:east_asian/housing_0",
       "octocraft:east_asian/housing_1",
       "octocraft:east_asian/housing_2"
+    ],
+    "eastern_european": [
+      "octocraft:eastern_european/housing_0",
+      "octocraft:eastern_european/housing_1",
+      "octocraft:eastern_european/housing_2"
+    ],
+    "nordic": [
+      "octocraft:nordic/housing_0",
+      "octocraft:nordic/housing_1",
+      "octocraft:nordic/housing_2"
+    ],
+    "north_african": [
+      "octocraft:north_african/housing_0",
+      "octocraft:north_african/housing_1",
+      "octocraft:north_african/housing_2"
+    ],
+    "south_american": [
+      "octocraft:south_american/housing_0",
+      "octocraft:south_american/housing_1",
+      "octocraft:south_american/housing_2"
     ]
   },
   "description": "Homes for factory workers in the town's style. Each placement picks one of three designs (V cycles).",

@@ -5,9 +5,10 @@ data (JSON + structure files), not Java.
 
 ## How it plays
 
-1. **Get a town.** Use a **Town Charter** on the ground: a window asks for the name and the **style**
-   (Low Countries, French, Central European, Mediterranean, Anglo-American, East Asian), then a town hall
-   in that style is built facing you.
+1. **Get a town.** Use a **Town Charter** on the ground: a window asks for the name, then a town hall is
+   built facing you. A nation's towns are always built in its **culture's style** (Low Countries, French,
+   Central European, Eastern European, Nordic, Mediterranean, North African, Anglo-American, South American,
+   East Asian); there is no choice. Only a player without a nation picks a style in that window.
    Or find an **abandoned town centre** in the world and use the charter on its **Registry Desk** to take
    it over (its style is detected from the building).
 2. **Press `B`** for the eagle view: a top-down camera over your town (WASD / screen edges pan, Q/E or
@@ -33,6 +34,20 @@ data (JSON + structure files), not Java.
    shows villagers on it / places. Jobs fill **automatically** (fixed jobs first, then everyone else spread
    one at a time over the rest); `-`/`+` **fixes** a number, the AUTO/FIXED tag switches back. So a new
    settlement of 4 can put 2 on gathering and 2 on its first houses.
+9. **Hauling.** Goods move physically: gathered goods pile up at the gathering grounds, factories have input
+   and output bins, building sites only use materials that were carried there. **Haulers** (the first job
+   filled) walk loads of 16 items (32 supply units for sites) between the nearest storage building (town
+   hall, depots) and the other end, faster along finished roads. Trips are saved. The job's places are an
+   estimate of what the town's flows need. Status lines say what waits: "Waiting for brick to be hauled
+   here", "Output full: needs haulers", "Gathering grounds full: needs haulers".
+10. **Food.** Everyone eats 0.2 food units a minute from the stockpile (bread 2, beef 3, cod 2, berries 1...,
+   the `food` building supply). Sources: foraging (a gathering job), wheat farm → bakery (wheat + firewood →
+   bread), livestock farm (beef, leather), fishery (needs water). A capital starts with 60 bread and convoys
+   carry food. Without food the town goes **hungry**: hunger rises over two minutes, everyone works up to
+   half as fast, happiness falls (up to -30) and the town stops growing. Nobody dies; hunger fades over a
+   minute once food is back.
+11. **Homes and night.** Citizens have a home (a housing building). At night most walk home and go inside;
+   a few stay out.
    - Construction speed = builders on the site (4 on a building / 3 on a road = one block per build tick).
      A site nobody is assigned to waits ("No builders assigned").
    - Gatherers bring raw materials into the stockpile, up to 6 per resource. Per worker per minute on
@@ -141,7 +156,8 @@ citizen skins. You can also build in game and save with a vanilla Structure Bloc
 |---|---|
 | `kits.py` | style kits (materials, windows, shutters, roofs) and the `townhouse()` engine: rows of narrow houses with mansard, eaves, flat or stepped/bell gable tops |
 | `civic.py` | town hall, canteen, church, school, clinic, pub, police station, market, park from a kit |
-| `bld_europe.py` | the three housing designs of each European style |
+| `bld_europe.py` | the three housing designs of each row-house style (European, North African, South American) |
+| `bld_food.py` | wheat farm, livestock farm, bakery, fishery |
 | `bld_anglo.py`, `bld_eastasian.py` | hand-made Anglo-American and East Asian buildings |
 | `bld_industry.py` | industry and military halls |
 | `structlib.py` | block helpers (lanterns, ladders, furniture, roofs, towers) |
@@ -200,6 +216,8 @@ Screenshots go to `run-devtest/screenshots/oc_*.png`, results to the log (`DEVTE
 - Recipes for the materials chain and war industry (quarry, sawmill, brickworks, glassworks, munitions,
   explosives, small arms, vehicles, tanks, aircraft).
 - Road access is not required for buildings yet.
-- Citizens don't have homes as individuals, and the work is by rate (a walker at a site doesn't place the
-  blocks itself); the numbers live in `TownState` (`assigned`, `workers`) and `Labour`.
+- Work is by rate (a walker at a site doesn't place the blocks itself, haulers' trips are simulated in
+  `Hauling` and the walkers only show them); the numbers live in `TownState` (`assigned`, `workers`, `trips`)
+  and `Labour`.
+- Hauling between towns (convoys, rail) is Phase 3 logistics: remote national mines need many haulers until then.
 - Roads are segments within a town; connecting to map roads is up to the map side.

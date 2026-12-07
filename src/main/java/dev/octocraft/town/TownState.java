@@ -41,6 +41,31 @@ public final class TownState {
     public final Map<String, Double> richness = new java.util.HashMap<>();
     /** Construction: fractional block steps owed per site id. Not saved. */
     public final Map<Integer, Double> buildAcc = new java.util.HashMap<>();
+    /** Gathered goods waiting at the gathering grounds for haulers (item key -> count). Saved. */
+    public final Map<String, Integer> piles = new TreeMap<>();
+    /** Haulers under way with their loads ({@link Hauling}). Saved. */
+    public final List<Hauling.Trip> trips = new ArrayList<>();
+    /** 0 fed .. 1 starving ({@link Food}); food owed (fraction of a unit, negative = credit). Saved. */
+    public double hunger, foodAcc;
+    /** Why hauling is stuck, if it is. Synced, not saved. */
+    public String haulStatus = "";
+    /** places in the hauling job: about the haulers the town's flows need ({@link Hauling#needed}). Not saved. */
+    public int haulCapacity = 2;
+    private it.unimi.dsi.fastutil.longs.LongOpenHashSet roadCols;
+    private int roadColsFor = -1;
+
+    /** columns of completed town roads (x, z packed with y = 0), rebuilt when a road is finished or removed */
+    public it.unimi.dsi.fastutil.longs.LongOpenHashSet roadColumns() {
+        int done = 0;
+        for (PlacedRoad r : roads) if (r.complete) done += r.id;
+        if (roadCols == null || done != roadColsFor) {
+            roadCols = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+            for (PlacedRoad r : roads)
+                if (r.complete) for (PlacedRoad.Column c : r.columns()) roadCols.add(net.minecraft.core.BlockPos.asLong(c.x(), 0, c.z()));
+            roadColsFor = done;
+        }
+        return roadCols;
+    }
 
     public int workers(String job) { return workers.getOrDefault(job, 0); }
 
@@ -176,6 +201,14 @@ public final class TownState {
         CompoundTag ri = new CompoundTag();
         richness.forEach(ri::putDouble);
         t.put("richness", ri);
+        CompoundTag pi = new CompoundTag();
+        piles.forEach(pi::putInt);
+        t.put("piles", pi);
+        ListTag tl = new ListTag();
+        for (Hauling.Trip x : trips) tl.add(Hauling.saveTrip(x));
+        t.put("trips", tl);
+        t.putDouble("hunger", hunger);
+        t.putDouble("foodAcc", foodAcc);
         return t;
     }
 
@@ -193,6 +226,11 @@ public final class TownState {
         for (String k : as.getAllKeys()) s.assigned.put(k, as.getInt(k));
         CompoundTag ri = t.getCompound("richness");
         for (String k : ri.getAllKeys()) s.richness.put(k, ri.getDouble(k));
+        CompoundTag pi = t.getCompound("piles");
+        for (String k : pi.getAllKeys()) s.piles.put(k, pi.getInt(k));
+        for (Tag x : t.getList("trips", Tag.TAG_COMPOUND)) s.trips.add(Hauling.loadTrip((CompoundTag) x));
+        s.hunger = t.getDouble("hunger");
+        s.foodAcc = t.getDouble("foodAcc");
         return s;
     }
 
@@ -212,6 +250,7 @@ public final class TownState {
         }
         t.put("jobs", jl);
         t.putString("gatherStatus", gatherStatus);
+        t.putString("haulStatus", haulStatus);
         return t;
     }
 
@@ -225,6 +264,7 @@ public final class TownState {
             s.workers.put(jt.getString("key"), jt.getInt("on"));
         }
         s.gatherStatus = t.getString("gatherStatus");
+        s.haulStatus = t.getString("haulStatus");
         return s;
     }
 }

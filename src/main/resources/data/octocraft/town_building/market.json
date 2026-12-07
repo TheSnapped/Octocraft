@@ -7,7 +7,11 @@
     "central_european": "octocraft:central_european/market",
     "mediterranean": "octocraft:mediterranean/market",
     "anglo_american": "octocraft:anglo_american/market",
-    "east_asian": "octocraft:east_asian/market"
+    "east_asian": "octocraft:east_asian/market",
+    "eastern_european": "octocraft:eastern_european/market",
+    "nordic": "octocraft:nordic/market",
+    "north_african": "octocraft:north_african/market",
+    "south_american": "octocraft:south_american/market"
   },
   "description": "Covered stalls for food and goods. Serves many citizens.",
   "cost": {

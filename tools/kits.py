@@ -9,15 +9,18 @@ Geometry of a townhouse (all relative to the building's template):
   storey k occupies y 4k+1 .. 4k+3, its floor is y=4k; walls run y=1..H with H=4*floors
   pitched tops start at y=H+1 (attic floor at H); flat tops put a parapet at H+1
 """
+import copy
+
 from structlib import (B, pane, door, stairs, slab, full, hang_lantern, stand_lantern, ladder, table, chair,
-                       bed, wall_banner, stair_ring, pyramid, gable_roof, gable_roof_z, solid_at, lamp_post)
+                       bed, wall_banner, stair_ring, pyramid, gable_roof, gable_roof_z, solid_at, lamp_post, hip_roof)
 
 
 class Kit:
     def __init__(self, name, walls, base, trim, trim_mat, roof, floor="spruce", pave="stone_bricks",
                  door_wood="dark_oak", window="lintel", shutters=None, balcony=None, band=True, cornice=False,
-                 glass="glass_pane", awning=("white", "blue"), lamp="dark_oak_fence", sign="white"):
+                 glass="glass_pane", awning=("white", "blue"), lamp="dark_oak_fence", sign="white", feat=None):
         self.name = name
+        self.feat = feat or {}        # default facade features of the style (see townhouse)
         self.walls = walls            # colour -> wall block
         self.base = base              # plinth / ground-storey block
         self.trim = trim              # full trim block
@@ -40,35 +43,44 @@ class Kit:
         return self.walls.get(colour, next(iter(self.walls.values())))
 
 
+# Amsterdam / Bruges / Ghent: red and brown brick canal houses with white window frames and hoist beams under
+# stepped, bell and neck gables; Amsterdam School blocks under orange tiles; whitewashed Flemish cottages
 LOW_COUNTRIES = Kit(
     "low_countries",
-    walls={"brick": "bricks", "dark": "deepslate_bricks", "mud": "mud_bricks", "yellow": "yellow_terracotta",
+    walls={"brick": "bricks", "dark": "deepslate_bricks", "brown": "mud_bricks", "white": "white_terracotta",
            "grey": "stone_bricks", "red": "red_terracotta"},
     base="stone_bricks", trim="quartz_block", trim_mat="quartz", roof="deepslate_tile", floor="spruce",
     pave="stone_bricks", door_wood="dark_oak", window="frame", band=False, cornice=False,
-    awning=("white", "green"), lamp="dark_oak_fence", sign="orange")
+    awning=("white", "green"), lamp="dark_oak_fence", sign="orange", feat={"hoist": True})
 
+# Paris: Haussmann limestone blocks, iron balconies, zinc mansards; the provinces: rendered houses with louvred
+# shutters under hipped slate roofs; Normandy stone rows
 FRENCH = Kit(
     "french",
-    walls={"cream": "white_terracotta", "stone": "calcite", "sand": "smooth_sandstone", "grey": "polished_diorite"},
+    walls={"cream": "white_terracotta", "stone": "calcite", "sand": "smooth_sandstone", "grey": "polished_diorite",
+           "pink": "pink_terracotta", "rubble": "andesite"},
     base="stone_bricks", trim="smooth_quartz", trim_mat="smooth_quartz", roof="deepslate_tile", floor="oak",
-    pave="smooth_stone", door_wood="dark_oak", window="surround", balcony="iron_bars", band=True, cornice=True,
-    awning=("red", "white"), lamp="polished_blackstone_wall", sign="blue")
+    pave="smooth_stone", door_wood="dark_oak", window="surround", balcony="iron", band=True, cornice=True,
+    awning=("red", "white"), lamp="polished_blackstone_wall", sign="blue", feat={"chimney": "bricks"})
 
+# Germany, Austria, Bohemia: half-timbered houses (dark or red timber on white) with jettied floors, plastered
+# burgher houses with shutters, 1930s Siedlung terraces; steep red tile roofs
 CENTRAL_EUROPEAN = Kit(
     "central_european",
     walls={"white": "white_concrete", "red": "red_terracotta", "ochre": "yellow_terracotta", "grey": "light_gray_concrete",
-           "blue": "light_blue_terracotta", "green": "lime_terracotta", "pink": "pink_terracotta"},
+           "blue": "light_blue_terracotta", "green": "lime_terracotta", "pink": "pink_terracotta", "cream": "white_terracotta"},
     base="polished_andesite", trim="smooth_sandstone", trim_mat="smooth_sandstone", roof="brick", floor="spruce",
     pave="polished_andesite", door_wood="spruce", window="surround", band=True, cornice=False,
-    awning=("white", "blue"), lamp="spruce_fence", sign="red")
+    awning=("white", "blue"), lamp="spruce_fence", sign="red", feat={"chimney": "bricks"})
 
+# Italy and Greece: ochre, sienna and salmon plaster with green persiane under low terracotta roofs; long
+# rationalist workers' blocks; whitewashed island houses
 MEDITERRANEAN = Kit(
     "mediterranean",
-    walls={"orange": "orange_terracotta", "red": "red_terracotta", "green": "green_terracotta", "ochre": "yellow_terracotta",
-           "pink": "pink_terracotta", "blue": "light_blue_terracotta", "white": "white_concrete"},
+    walls={"ochre": "yellow_terracotta", "sienna": "orange_terracotta", "salmon": "pink_terracotta",
+           "white": "white_concrete", "cream": "smooth_sandstone", "stone": "stone_bricks", "red": "red_terracotta"},
     base="smooth_stone", trim="smooth_quartz", trim_mat="smooth_quartz", roof="granite", floor="oak",
-    pave="smooth_stone", door_wood="spruce", window="surround", shutters="warped_trapdoor", balcony="iron_bars",
+    pave="smooth_stone", door_wood="spruce", window="surround", shutters="warped_trapdoor", balcony=None,
     band=True, cornice=True, awning=("white", "lime"), lamp="iron_bars", sign="lime")
 
 ANGLO_AMERICAN = Kit(
@@ -86,7 +98,48 @@ EAST_ASIAN = Kit(
     pave="smooth_stone", door_wood="spruce", window="timber", band=True, cornice=False,
     awning=("red", "red"), lamp="stone_brick_wall", sign="red")
 
-KITS = {k.name: k for k in (LOW_COUNTRIES, FRENCH, CENTRAL_EUROPEAN, MEDITERRANEAN, ANGLO_AMERICAN, EAST_ASIAN)}
+# Soviet, 1930s-40s: Stalinist blocks (cream, salmon, pale grey stucco, white pilasters, red granite plinths,
+# hipped grey metal roofs), constructivist ribbon-window blocks, wooden izbas with carved window frames
+EASTERN_EUROPEAN = Kit(
+    "eastern_european",
+    walls={"cream": "smooth_sandstone", "salmon": "pink_terracotta", "grey": "light_gray_concrete",
+           "white": "white_terracotta", "concrete": "gray_concrete", "yellow": "yellow_terracotta"},
+    base="polished_granite", trim="smooth_quartz", trim_mat="smooth_quartz", roof="polished_andesite", floor="spruce",
+    pave="polished_andesite", door_wood="dark_oak", window="surround", balcony=None, band=True, cornice=True,
+    awning=("white", "red"), lamp="iron_bars", sign="red")
+
+# Sweden, Norway, Finland: painted clapboard houses (cream, yellow, white, falu red) with white corner boards,
+# gables to the street and orange tile roofs; brown-brick functionalist blocks in the cities
+NORDIC = Kit(
+    "nordic",
+    walls={"red": "mangrove_planks", "cream": "birch_planks", "yellow": "bamboo_planks", "ochre": "oak_planks",
+           "white": "white_concrete", "brick": "bricks", "plaster": "light_gray_concrete"},
+    base="polished_andesite", trim="quartz_block", trim_mat="quartz", roof="waxed_cut_copper", floor="spruce",
+    pave="polished_andesite", door_wood="spruce", window="frame", band=False, cornice=False,
+    awning=("white", "blue"), lamp="spruce_fence", sign="blue", feat={"corner": "quartz_block", "chimney": "bricks"})
+
+# Maghreb: whitewashed medina houses with blue doors, barred windows and wooden mashrabiya boxes, flat roofs;
+# white French-colonial blocks in Casablanca and Algiers; earthen kasbahs
+NORTH_AFRICAN = Kit(
+    "north_african",
+    walls={"white": "white_concrete", "sand": "smooth_sandstone", "ochre": "yellow_terracotta", "earth": "packed_mud",
+           "blue": "light_blue_terracotta", "lime": "white_terracotta"},
+    base="smooth_sandstone", trim="smooth_sandstone", trim_mat="smooth_sandstone", roof="smooth_sandstone", floor="acacia",
+    pave="smooth_sandstone", door_wood="warped", window="grille", shutters=None, band=False, cornice=False,
+    awning=("white", "green"), lamp="iron_bars", sign="green")
+
+# Spanish and Portuguese colonial: bright stucco, big dark-wood balconies, barred windows, arcaded portales,
+# low clay-tile roofs; Buenos Aires apartment blocks with iron balconies
+SOUTH_AMERICAN = Kit(
+    "south_american",
+    walls={"yellow": "yellow_terracotta", "blue": "light_blue_terracotta", "pink": "pink_terracotta", "white": "white_concrete",
+           "green": "lime_terracotta", "orange": "orange_terracotta", "cream": "smooth_sandstone"},
+    base="stone_bricks", trim="smooth_quartz", trim_mat="smooth_quartz", roof="granite", floor="oak",
+    pave="smooth_stone", door_wood="dark_oak", window="surround", balcony=None, band=True, cornice=False,
+    awning=("white", "yellow"), lamp="iron_bars", sign="yellow", feat={"grille_ground": True})
+
+KITS = {k.name: k for k in (LOW_COUNTRIES, FRENCH, CENTRAL_EUROPEAN, MEDITERRANEAN, ANGLO_AMERICAN, EAST_ASIAN,
+                            EASTERN_EUROPEAN, NORDIC, NORTH_AFRICAN, SOUTH_AMERICAN)}
 
 
 def bays(w):
@@ -101,21 +154,43 @@ def bays(w):
 
 # ---------------------------------------------------------------- facade pieces
 
-def window(b, kit, x, y, z, out=1, tall=2, side=None):
-    """A window at (x, y..y+tall-1, z) in a wall whose outside is at z+out (out=+1 front, -1 back)."""
+def window(b, kit, x, y, z, out=1, tall=2, side=None, kind=None, frame=None, frame_mat=None):
+    """A window at (x, y..y+tall-1, z) in a wall whose outside is at z+out (out=+1 front, -1 back).
+    kind: lintel / frame / surround (lintel + sill), arched (a little arch of trim stairs outside), carved (Russian
+    nalichnik: sill, side boards and a pointed cap, in `frame`), grille (iron bars in front), plain."""
+    kind = kind or kit.window
+    frame = frame or kit.trim
+    fmat = frame_mat or kit.trim_mat
     for k in range(tall):
         b.set(x, y + k, z, kit.glass)
     face = "south" if out > 0 else "north"
-    if kit.window in ("frame", "surround"):
-        b.set(x, y + tall, z, kit.trim)                                     # lintel
-    if kit.window == "surround":
-        slab(b, x, y - 1, z + out, kit.trim_mat, top=True)                  # sill
-    if kit.window == "frame":
-        slab(b, x, y - 1, z + out, kit.trim_mat, top=True)
-    if kit.shutters and side:
-        for sx in side:
+    if kind in ("frame", "surround", "grille"):
+        b.set(x, y + tall, z, frame)                                        # lintel
+    if kind in ("surround", "frame", "grille"):
+        slab(b, x, y - 1, z + out, fmat, top=True)                          # sill
+    if kind == "grille":
+        for k in range(tall):
+            b.set(x, y + k, z + out, "iron_bars")
+    if kind == "arched":
+        b.set(x, y + tall, z, frame)
+        stairs(b, x - 1, y + tall, z + out, fmat, "east", half="top")
+        stairs(b, x + 1, y + tall, z + out, fmat, "west", half="top")
+        slab(b, x, y + tall, z + out, fmat, top=True)
+        slab(b, x, y - 1, z + out, fmat, top=True)
+    if kind == "carved":
+        slab(b, x, y - 1, z + out, fmat, top=True)
+        if fmat in WOOD_SET:
             for k in range(tall):
-                b.set(sx, y + k, z + out, kit.shutters, facing=face, half="bottom", open=True, powered=False, waterlogged=False)
+                for sx, f in ((x - 1, "west"), (x + 1, "east")):
+                    b.set(sx, y + k, z + out, fmat + "_trapdoor", facing=f, half="bottom", open=True, powered=False,
+                          waterlogged=False)
+        stairs(b, x - 1, y + tall, z + out, fmat, "east")
+        stairs(b, x + 1, y + tall, z + out, fmat, "west")
+        b.set(x, y + tall, z + out, full(fmat))
+        slab(b, x, y + tall + 1, z + out, fmat)
+
+
+WOOD_SET = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "crimson", "warped")
 
 
 def side_window(b, kit, x, y, z, out=1, tall=2):
@@ -269,6 +344,30 @@ def top_gable_front(b, kit, x0, x1, zb, zf, H, colour, gable="step"):
             b.set(x, H + 2, zf, kit.glass)
 
 
+def top_hip(b, kit, x0, x1, zb, zf, H, mat=None):
+    """Hipped roof over the whole house, overhanging one block all round."""
+    sx = b.size[0]
+    hip_roof(b, x0 - 1 if x0 > 0 else x0, x1 + 1 if x1 + 1 < sx else x1, zb - 1, zf + 1, H + 1, mat=mat or kit.roof)
+
+
+def top_low(b, kit, x0, x1, zb, zf, H, mat=None):
+    """Low-pitched tile roof (Mediterranean, colonial): an overhanging ring of tiles and a nearly flat field."""
+    m = mat or kit.roof
+    sx = b.size[0]
+    stair_ring(b, x0 - 1 if x0 > 0 else x0, x1 + 1 if x1 + 1 < sx else x1, zb - 1, zf + 1, H + 1, m)
+    for x in range(x0, x1 + 1):
+        for z in range(zb, zf + 1):
+            slab(b, x, H + 1, z, m)
+    for x in range(x0 + 1, x1):
+        for z in range(zb + 1, zf):
+            slab(b, x, H + 1, z, m, top=False)
+    if x1 - x0 >= 4 and zf - zb >= 4:
+        for x in range(x0 + 2, x1 - 1):
+            for z in range(zb + 2, zf - 1):
+                slab(b, x, H + 2, z, m)
+        stair_ring(b, x0 + 1, x1 - 1, zb + 1, zf - 1, H + 1, m)
+
+
 TOPS = {"flat": top_flat, "mansard": top_mansard, "eaves": top_eaves}
 
 
@@ -280,53 +379,152 @@ def top_height(top, w, d):
         return 6
     if top == "eaves":
         return (d + 2) // 2 + 2
+    if top == "hip":
+        return (min(w, d) + 2) // 2 + 3
+    if top == "low":
+        return 4
     return (w + 1) // 2 + 4
 
 
 # ---------------------------------------------------------------- the engine
 
+KIT_ATTRS = ("base", "trim", "trim_mat", "roof", "floor", "pave", "door_wood", "window", "shutters", "balcony", "band",
+             "cornice", "glass", "awning", "lamp", "sign")
+
+
+def dress(kit, f):
+    """The kit with a building's feature overrides applied (roof, trim, window, shutters...)."""
+    if not any(k in f for k in KIT_ATTRS):
+        return kit
+    k2 = copy.copy(kit)
+    for a in KIT_ATTRS:
+        if a in f:
+            setattr(k2, a, f[a])
+    return k2
+
+
+def _replace(b, x, y, z, old, new, **props):
+    e = b.blocks.get((x, y, z))
+    if e is not None and e[0] == "minecraft:" + old:
+        b.set(x, y, z, new, **props)
+
+
 def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", door_at=None, interior="home",
-              seed=0, wall_override=None):
-    """One house of a row. Returns (H, door_x)."""
+              seed=0, wall_override=None, feat=None):
+    """One house of a row. Returns (H, door_x).
+
+    feat: facade features on top of the kit's own (kit.feat), from period photos of each culture:
+      wall: wall block            logs: log block (log walls, corner posts in log_corner)
+      rustic: ground-floor block  pilasters: block between the bays     corner: corner-post block
+      timber / timber_mat: half-timbering (posts, beams, jetty course; timber_upper: upper floors only)
+      win: window kind (lintel, frame, surround, arched, carved, grille, plain), win_frame / win_frame_mat,
+           win_tall, ribbon (continuous strip windows on the upper floors), grille_ground (bars downstairs)
+      balcony: iron / wood (covered wooden gallery) / mashrabiya, balcony_floors, balcony_mat
+      arcade: column block (an arcade in front of the ground floor with a deck above)
+      hoist (Dutch hoist beam), chimney (block), canopy (door canopy material)
+      and any kit attribute (roof, trim, shutters, base, window, door_wood, band, cornice, ...)
+    """
+    f = dict(kit.feat)
+    f.update(feat or {})
+    kit = dress(kit, f)
     x1, zf = x0 + w - 1, zb + d - 1
     H = 4 * floors
-    wallb = wall_override or kit.wall(colour)
+    wallb = wall_override or f.get("wall") or f.get("logs") or kit.wall(colour)
+    if wallb != kit.wall(colour):               # gables and tops use the same wall
+        kit = copy.copy(kit)
+        kit.walls = dict(kit.walls, **{colour: wallb})
+    cols = f.get("cols") or bays(w)
     # shell
-    b.walls(x0, 1, zb, x1, H, zf, wallb)
-    b.walls(x0, 1, zb, x1, 1 if ground != "shop" else 1, zf, kit.base)
+    if f.get("logs"):
+        lg = f["logs"]
+        for y in range(1, H + 1):
+            b.fill(x0, y, zb, x1, y, zb, lg, axis="x")
+            b.fill(x0, y, zf, x1, y, zf, lg, axis="x")
+            b.fill(x0, y, zb, x0, y, zf, lg, axis="z")
+            b.fill(x1, y, zb, x1, y, zf, lg, axis="z")
+        for (x, z) in ((x0, zb), (x1, zb), (x0, zf), (x1, zf)):
+            b.fill(x, 1, z, x, H, z, f.get("log_corner", lg), axis="y")
+        wallb = lg
+    else:
+        b.walls(x0, 1, zb, x1, H, zf, wallb)
+    b.walls(x0, 1, zb, x1, 1, zf, kit.base)
+    if f.get("rustic"):
+        b.walls(x0, 1, zb, x1, 3, zf, f["rustic"])
     if kit.name == "east_asian":
         b.walls(x0, 1, zb, x1, 3, zf, kit.walls["board"])
     b.air(x0 + 1, 1, zb + 1, x1 - 1, H - 1, zf - 1)
     b.fill(x0 + 1, 0, zb + 1, x1 - 1, 0, zf - 1, full(kit.floor))
     for k in range(1, floors + 1):
         b.fill(x0 + 1, 4 * k, zb + 1, x1 - 1, 4 * k, zf - 1, full(kit.floor))
-    # floor bands, corner posts
-    if kit.band:
+    # floor bands, corner posts, pilasters
+    if kit.band and not f.get("timber"):
         for k in range(1, floors):
             for x in range(x0, x1 + 1):
                 b.set(x, 4 * k, zf, kit.trim)
+    if f.get("rustic") and not kit.band:
+        for x in range(x0, x1 + 1):
+            b.set(x, 4, zf, kit.trim)
     if kit.name == "anglo_american" and wallb.endswith("_planks"):     # white corner boards on clapboard only
         for x in (x0, x1):
             b.fill(x, 2, zf, x, H, zf, kit.trim)
-    if kit.window == "timber":
-        for x in (x0, x1, x0 + w // 2):
-            b.fill(x, 1, zf, x, H, zf, kit.trim, axis="y")
-            b.fill(x, 1, zb, x, H, zb, kit.trim, axis="y")
+    if f.get("corner"):
+        for x in (x0, x1):
+            b.fill(x, 2, zf, x, H, zf, f["corner"])
+            b.fill(x, 2, zb, x, H, zb, f["corner"])
+    if f.get("pilasters"):
+        y0 = 5 if (ground == "shop" or f.get("rustic") or f.get("arcade")) else 2
+        mids = [x0 + (cols[i] + cols[i + 1]) // 2 for i in range(len(cols) - 1) if cols[i + 1] - cols[i] >= 2]
+        for x in [x0, x1] + mids[::2]:
+            b.fill(x, y0, zf, x, H - 1, zf, f["pilasters"])
+    tb = f.get("timber")
+    if tb:
+        start = 5 if f.get("timber_upper") else 1
+        mids = [x0 + (cols[i] + cols[i + 1]) // 2 for i in range(len(cols) - 1) if cols[i + 1] - cols[i] >= 2]
+        for zz in (zf, zb):
+            for x in [x0, x1] + mids:
+                b.fill(x, start, zz, x, H, zz, tb, axis="y")
+            for k in range(1, floors + 1):
+                if 4 * k >= start - 1:
+                    b.fill(x0, 4 * k, zz, x1, 4 * k, zz, tb, axis="x")
+        for xx in (x0, x1):
+            b.fill(xx, start, (zb + zf) // 2, xx, H, (zb + zf) // 2, tb, axis="y")
+            for k in range(1, floors + 1):
+                if 4 * k >= start - 1:
+                    b.fill(xx, 4 * k, zb, xx, 4 * k, zf, tb, axis="z")
+        for k in range(1 if start == 1 else 2, floors):           # the jetty: a beam course standing out
+            for x in range(x0, x1 + 1):
+                stairs(b, x, 4 * k, zf + 1, f.get("timber_mat", "dark_oak"), "north", half="top")
     # ladder in the back corner, with openings in the floors
     lx, lz = x1 - 1, zb + 1
     for k in range(1, floors):
         b.set(lx, 4 * k, lz, "air")
     ladder(b, lx, 1, H - 1, lz, "south")
-    if top not in ("flat",):
+    if top not in ("flat", "terrace", "low"):
         b.set(lx, H, lz, "air")
         ladder(b, lx, H, H, lz, "south")
     # windows
-    cols = bays(w)
     door_x = x0 + (door_at if door_at is not None else (1 if w <= 6 else cols[0] - 1 if cols[0] > 1 else 1))
     if door_x in [x0 + c for c in cols]:
         door_x = x0 + 1
+    if f.get("door_side"):                      # door in the east side wall (izba, farmhouse): none in front
+        door_x = -10
+    bal = f.get("balcony", "iron" if kit.balcony else None)
+    bal_floors = f.get("balcony_floors") or ([1, floors - 1] if floors >= 3 else [1] if bal in ("wood", "mashrabiya") and floors >= 2 else [])
+    tall = f.get("win_tall", 2)
+    frame = f.get("win_frame") or tb
+    fmat = f.get("win_frame_mat") or (f.get("timber_mat", "dark_oak") if tb else None)
     for k in range(floors):
         y = 4 * k + 2
+        if f.get("ribbon") and (k > 0 or ground != "shop"):
+            for x in range(x0 + 1, x1):
+                if k == 0 and abs(x - door_x) < 2:
+                    continue
+                for t in range(2):
+                    b.set(x, y + t, zf, kit.glass)
+                    b.set(x, y + t, zb, kit.glass)
+            for x in range(x0, x1 + 1):
+                slab(b, x, y - 1, zf + 1, kit.trim_mat, top=True)
+            continue
         for c in cols:
             x = x0 + c
             if k == 0 and ground == "shop":
@@ -336,22 +534,38 @@ def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", 
             sides = None
             if kit.shutters:
                 sides = [sx for sx in (x - 1, x + 1) if sx - x0 not in cols and x0 < sx < x1 and not (k == 0 and sx == door_x)]
-            balcony_here = kit.balcony and k in (1, floors - 1) and floors >= 3
-            if balcony_here and kit.name == "french":
+            kind = "grille" if (k == 0 and f.get("grille_ground")) else None
+            if bal in ("iron", "wood") and k in bal_floors and (kit.name == "french" or bal == "wood"):
                 for kk in range(3):
                     b.set(x, 4 * k + 1 + kk, zf, kit.glass)
-                b.set(x, 4 * k + 4, zf, kit.trim) if 4 * k + 4 < H else None
             else:
-                window(b, kit, x, y, zf, out=1, side=sides)
-            window(b, kit, x, y, zb, out=-1)
-        if kit.balcony and k in (1, floors - 1) and floors >= 3:
-            if kit.name == "french":
-                xs = range(x0, x1 + 1)
-            else:
-                xs = [x0 + c for c in cols]
+                window(b, kit, x, 4 * k + 1 if tall >= 3 else y, zf, out=1, tall=min(tall, 3), side=sides, kind=kind,
+                       frame=frame, frame_mat=fmat)
+            window(b, kit, x, y, zb, out=-1, frame=frame, frame_mat=fmat,
+                   kind="frame" if (kind or kit.window) in ("carved", "arched", "grille") else None)
+        if bal == "iron" and k in bal_floors:
+            xs = range(x0, x1 + 1) if kit.name in ("french", "eastern_european") else [x0 + c for c in cols]
             for x in xs:
                 slab(b, x, 4 * k, zf + 1, kit.trim_mat, top=True)
-                b.set(x, 4 * k + 1, zf + 1, kit.balcony)
+                b.set(x, 4 * k + 1, zf + 1, "iron_bars")
+        if bal == "wood" and k in bal_floors:
+            bm = f.get("balcony_mat", "dark_oak")
+            for x in range(x0, x1 + 1):
+                slab(b, x, 4 * k, zf + 1, bm, top=True)
+                b.set(x, 4 * k + 1, zf + 1, bm + "_fence")
+                if 4 * k + 4 <= H:
+                    stairs(b, x, 4 * k + 4, zf + 1, kit.roof, "north")
+            for x in (x0, x1):
+                b.fill(x, 4 * k + 2, zf + 1, x, 4 * k + 3, zf + 1, bm + "_fence")
+        if bal == "mashrabiya" and k in bal_floors:
+            bm = f.get("balcony_mat", "spruce")
+            for c in cols[len(cols) // 2: len(cols) // 2 + 1]:
+                x = x0 + c
+                for xx in (x - 1, x, x + 1):
+                    slab(b, xx, 4 * k + 1, zf + 1, bm, top=True)
+                    b.set(xx, 4 * k + 2, zf + 1, bm + "_fence")
+                    b.set(xx, 4 * k + 3, zf + 1, bm + "_fence")
+                    slab(b, xx, 4 * k + 4, zf + 1, bm)
     # East Asian: a tiled pent roof over the ground floor, lattice in front of the upper windows
     if kit.name == "east_asian" and floors >= 2:
         for x in range(x0, x1 + 1):
@@ -361,27 +575,72 @@ def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", 
                 b.set(x0 + c, 4 * k + 2, zf + 1, "spruce_fence")
     # ground floor
     if ground == "shop":
-        shop_front(b, kit, x0, x1, zf, door_x)
-    door(b, door_x, 1, zf, facing="south", wood=kit.door_wood)
-    if kit.window != "timber":
-        b.set(door_x, 3, zf, kit.glass)
+        shop_front(b, kit, x0, x1, zf, door_x, awning=not f.get("arcade"))
+    if f.get("door_side"):
+        door(b, x1, 1, zf - 2, facing="east", wood=kit.door_wood)
+        if f.get("canopy"):
+            for z in (zf - 3, zf - 2, zf - 1):
+                stairs(b, x1 + 1, 3, z, f["canopy"], "west")
+    else:
+        door(b, door_x, 1, zf, facing="south", wood=kit.door_wood)
+        if kit.window != "timber":
+            b.set(door_x, 3, zf, kit.glass)
+    if f.get("canopy") and not f.get("door_side"):
+        for x in (door_x - 1, door_x, door_x + 1):
+            stairs(b, x, 3, zf + 1, f["canopy"], "north")
+    if f.get("arcade"):
+        col = f["arcade"]
+        am = f.get("arcade_mat", kit.trim_mat)
+        zc = zf + 2
+        posts = sorted({x0, x1} | set(range(x0, x1 + 1, 3)))
+        for x in range(x0, x1 + 1):
+            if x in posts:
+                b.fill(x, 1, zc, x, 3, zc, col)
+            elif x - 1 in posts:
+                stairs(b, x, 3, zc, am, "west", half="top")
+            elif x + 1 in posts:
+                stairs(b, x, 3, zc, am, "east", half="top")
+            else:
+                slab(b, x, 3, zc, am, top=True)
+            b.set(x, 4, zf + 1, full(am))
+            b.set(x, 4, zc, full(am))
+            slab(b, x, 5, zc, am)
     # top
     if top == "flat" or top == "terrace":
         top_flat(b, kit, x0, x1, zb, zf, H, colour, terrace=(top == "terrace"))
     elif top == "mansard":
         top_mansard(b, kit, x0, x1, zb, zf, H, colour)
     elif top == "eaves":
-        top_eaves(b, kit, x0, x1, zb, zf, H, colour, dormers=(kit.name != "east_asian"))
+        top_eaves(b, kit, x0, x1, zb, zf, H, colour, dormers=(kit.name != "east_asian" and f.get("dormers", True)))
+    elif top == "hip":
+        top_hip(b, kit, x0, x1, zb, zf, H)
+    elif top == "low":
+        top_low(b, kit, x0, x1, zb, zf, H)
     elif top in ("step", "bell", "plain"):
         top_gable_front(b, kit, x0, x1, zb, zf, H, colour, gable=top)
-    if kit.cornice and top in ("eaves",):
-        pass
-    if kit.cornice and top in ("step", "bell", "plain", "mansard") and kit.name != "low_countries":
+    if kit.cornice and top in ("step", "bell", "plain", "mansard", "hip") and kit.name != "low_countries":
         for x in range(x0, x1 + 1):
             stairs(b, x, H, zf + 1, kit.trim_mat, "north", half="top")
+    # half-timbered gable: king post and collar beam
+    if tb and top == "plain":
+        cx = x0 + w // 2
+        for y in range(H + 1, H + 2 + (w + 1) // 2):
+            _replace(b, cx, y, zf, wallb, tb, axis="y")
+        for x in range(x0, x1 + 1):
+            _replace(b, x, H + 2, zf, wallb, tb, axis="x")
+    if f.get("hoist") and top in ("step", "bell", "plain"):
+        cx = x0 + w // 2
+        yh = H + (w + 1) // 2
+        b.set(cx, yh, zf + 1, "dark_oak_fence")
+        b.set(cx, yh - 1, zf + 1, "chain", axis="y", waterlogged=False)
+    if f.get("chimney") and top not in ("flat", "terrace"):
+        cx, cz = x1 - 1 if w > 4 else x1, zb + 1
+        ytop = max([y for y in range(H + 1, b.size[1]) if solid_at(b, cx, y, cz)] or [H])
+        for y in range(H + 1, min(ytop + 3, b.size[1])):
+            b.set(cx, y, cz, f["chimney"])
     # declare the rooms for the leak check
     b.room(x0 + 1, 1, zb + 1, x1 - 1, H - 1, zf - 1)
-    if top not in ("flat", "terrace"):
+    if top not in ("flat", "terrace", "low"):
         b.attic(x0 + 1, x1 - 1, zb + 1, zf - 1, H + 1)
     # interior
     if interior == "home":
@@ -426,17 +685,24 @@ def ground_fill(b, block="grass_block"):
 
 
 def row(kit, units, d=10, ground_kinds=None, front=2, seed=0):
-    """A row of townhouses. units: list of (width, floors, colour, top[, ground])."""
-    W = sum(u[0] for u in units)
-    hmax = max(4 * u[1] + top_height(u[3], u[0], d) for u in units)
+    """A row of townhouses. units: list of (width, floors, colour, top[, ground[, features]])."""
+    W = sum(u[1] if u[0] == "gap" else u[0] for u in units)
+    hmax = max(4 * u[1] + top_height(u[3], u[0], d) for u in units if u[0] != "gap")
     b = B(W, hmax + 1, 1 + d + front)
     zb = 1
     pavement(b, kit, 0, W - 1, 0, d + front)
     x = 0
     for i, u in enumerate(units):
+        if u[0] == "gap":                       # a yard between detached houses: picket fence and a tree
+            gw = u[1]
+            for xx in range(x, x + gw):
+                b.fill(xx, 0, zb, xx, 0, zb + d - 1, "grass_block")
+                b.set(xx, 1, zb + d - 1, u[2] if len(u) > 2 else "spruce_fence")
+            x += gw
+            continue
         w, floors, colour, top = u[:4]
-        ground = u[4] if len(u) > 4 else "door"
-        townhouse(b, kit, x, w, zb, d, floors, colour, top, ground=ground, seed=seed + i)
+        ground = u[4] if len(u) > 4 and u[4] else "door"
+        townhouse(b, kit, x, w, zb, d, floors, colour, top, ground=ground, seed=seed + i, feat=u[5] if len(u) > 5 else None)
         x += w
     # street furniture in front
     lamp_post(b, 0, 1, d + front, post=kit.lamp) if kit.lamp != "iron_bars" else None

@@ -32,8 +32,10 @@ multiplayer work the same way.
 - Custom citizen entity (not vanilla villagers) with needs, a home and a job.
 - Jobs: builder, woodcutter, miner, farmer, hauler; resources go to the town stockpile.
 - **Culture groups** = the town styles (Low Countries, French, Central European, Eastern European, Nordic,
-  Mediterranean, North African, Anglo-American, South American, East Asian; the Eastern European, Nordic,
-  North African and South American styles are still to be made): a nation's culture picks the blueprint set and look of its buildings.
+  Mediterranean, North African, Anglo-American, South American, East Asian; all ten built): a nation's
+  culture picks the blueprint set and look of its buildings. Towns always take the nation's culture.
+- Hauling (goods carried by citizens between stockpile, sites, bins and gathering grounds), food and hunger
+  (farms, bakery, livestock, fishery, foraging), homes and night routine.
 - **Blueprints**: place a ghost building from the strategic view; builders fetch materials and build it
   block by block.
 - Settlement tiers: camp → village → town → city, unlocking buildings and claim radius.

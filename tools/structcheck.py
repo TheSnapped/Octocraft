@@ -26,6 +26,8 @@ PASSABLE_WORDS = ("lantern", "carpet", "pressure_plate", "banner", "torch", "flo
                   "dandelion", "poppy", "allium", "orchid", "daisy", "cornflower", "vine", "end_rod", "lightning_rod",
                   "cobweb", "head", "skull")
 FULL_EXCEPTIONS = ("glass",)   # glass block is full (but "glass_pane" is caught above)
+# full cubes whose names contain one of the words above
+FULL_NAMES = ("bamboo_planks", "bamboo_block", "stripped_bamboo_block", "bamboo_mosaic", "grass_block")
 
 DIRS = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0)}
 OPP = {"north": "south", "south": "north", "east": "west", "west": "east"}
@@ -46,6 +48,8 @@ def is_full(entry):
     n, p = short(entry[0]), entry[1]
     if n.endswith("_slab"):
         return p.get("type") == "double"
+    if n in FULL_NAMES:
+        return True
     return not any(w in n for w in NON_SOLID_WORDS)
 
 

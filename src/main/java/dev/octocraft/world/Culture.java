@@ -4,8 +4,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Culture groups. The ids match the town styles on the city-builder side (data/octocraft/town_style/*.json): the
- * culture a nation picks is the style its towns are built in. Eastern European, Nordic, North African and South
- * American have no town style yet (towns fall back to the default style until they do). Each culture unlocks one unique law level
+ * culture a nation picks is the style its towns are built in (all ten have one). Each culture unlocks one unique law level
  * (see Laws).
  */
 public enum Culture {

@@ -22,7 +22,7 @@ import gen_structures  # noqa: E402
 
 S = 12                    # half the width of one block on screen
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-TINT = {"grass": (124, 189, 107), "leaves": (89, 145, 58), "jungle_leaves": (70, 160, 40), "short_grass": (110, 170, 90)}
+TINT = {"water_still": (63, 118, 228), "grass": (124, 189, 107), "leaves": (89, 145, 58), "jungle_leaves": (70, 160, 40), "short_grass": (110, 170, 90)}
 
 
 class Textures:
@@ -64,7 +64,21 @@ def base_material(n):
            "birch": "birch_planks", "bamboo": "bamboo_planks", "mud_brick": "mud_bricks", "nether_brick": "nether_bricks",
            "polished_blackstone": "polished_blackstone", "cobblestone": "cobblestone", "andesite": "andesite",
            "deepslate_tile": "deepslate_tiles", "red_sandstone": "red_sandstone", "sandstone": "sandstone",
-           "quartz": "quartz_block", "prismarine": "prismarine", "stone": "stone", "mossy_cobblestone": "mossy_cobblestone"}
+           "quartz": "quartz_block", "prismarine": "prismarine", "stone": "stone", "mossy_cobblestone": "mossy_cobblestone",
+           "smooth_sandstone": "sandstone_top", "smooth_quartz": "quartz_block_bottom", "acacia": "acacia_planks",
+           "mangrove": "mangrove_planks", "cherry": "cherry_planks", "crimson": "crimson_planks", "warped": "warped_planks"}
+    if n.startswith("waxed_"):
+        n = n[len("waxed_"):]
+    if n.endswith("_banner"):                    # awnings: the banner's colour as wool
+        return n.replace("_wall_banner", "").replace("_banner", "") + "_wool"
+    if n.endswith("_button"):
+        return n[: -len("_button")]
+    if n.endswith("_carpet"):
+        return n[: -len("_carpet")] + "_wool"
+    if n.endswith("_bed"):
+        return n[: -len("_bed")] + "_wool"
+    if n.startswith("potted_"):
+        return "flower_pot"
     return fix.get(n, n)
 
 
@@ -79,6 +93,8 @@ def faces(n):
         "lantern": ("lantern", "lantern"), "anvil": ("anvil_top", "anvil"), "lightning_rod": ("lightning_rod", "lightning_rod"),
         "bamboo_block": ("bamboo_block_top", "bamboo_block"), "stonecutter": ("stonecutter_top", "stonecutter_side"),
         "red_sand": ("red_sand", "red_sand"), "coarse_dirt": ("coarse_dirt", "coarse_dirt"),
+        "wheat": ("wheat_stage7", "wheat_stage7"), "water": ("water_still", "water_still"),
+        "farmland": ("farmland_moist", "dirt"), "hay_block": ("hay_block_top", "hay_block_side"),
     }
     if n in special:
         return special[n]
@@ -108,8 +124,18 @@ def shape(n, props):
         if props.get("open") == "true":
             return (0, 0, 0.8, 1, 1, 1)
         return (0, 0.8, 0, 1, 1, 1) if props.get("half") == "top" else (0, 0, 0, 1, 0.2, 1)
+    if n == "wheat":
+        return (0, 0, 0, 1, 0.85, 1)
+    if n == "water":
+        return (0, 0, 0, 1, 0.88, 1)
     if n in ("short_grass", "dead_bush", "fern", "tall_grass"):
         return (0.25, 0, 0.25, 0.75, 0.6, 0.75)
+    if n.endswith("_button"):
+        return (0.35, 0.35, 0.35, 0.65, 0.65, 0.65)
+    if n.startswith("potted_"):
+        return (0.3, 0, 0.3, 0.7, 0.4, 0.7)
+    if n.endswith("_bed"):
+        return (0, 0, 0, 1, 0.56, 1)
     if n in ("lantern", "campfire"):
         return (0.25, 0, 0.25, 0.75, 0.5, 0.75)
     if n.endswith("_door"):
