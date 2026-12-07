@@ -1,0 +1,7 @@
+# downloads and generated output stay local (OSM / OHM data, the Earth map, built worlds, previews)
+earth/
+world/
+previews/
+data/*
+!data/sites_1940s.json
+__pycache__/

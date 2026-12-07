@@ -1,0 +1,784 @@
+{
+  "_about": "Major ports and airfields of 1939-45 for the Octocraft map. Curated (OpenHistoricalMap coverage is too thin). Coordinates are approximate (~1-2 km); ports are snapped to the nearest coast on the map. 'bearing' = main runway heading in degrees (0 = north), mostly into the prevailing westerlies. Edit freely. Lists are in priority order within each country: where two sites are too close for gameplay-scale stamps, the earlier one is kept.",
+  "ports": [
+    {
+      "name": "Port of London",
+      "country": "United Kingdom",
+      "lon": 0.06,
+      "lat": 51.505,
+      "role": "trade"
+    },
+    {
+      "name": "Liverpool",
+      "country": "United Kingdom",
+      "lon": -3.01,
+      "lat": 53.42,
+      "role": "trade"
+    },
+    {
+      "name": "Southampton",
+      "country": "United Kingdom",
+      "lon": -1.41,
+      "lat": 50.895,
+      "role": "trade"
+    },
+    {
+      "name": "Portsmouth",
+      "country": "United Kingdom",
+      "lon": -1.11,
+      "lat": 50.8,
+      "role": "naval"
+    },
+    {
+      "name": "Plymouth (Devonport)",
+      "country": "United Kingdom",
+      "lon": -4.18,
+      "lat": 50.385,
+      "role": "naval"
+    },
+    {
+      "name": "Glasgow (Clyde)",
+      "country": "United Kingdom",
+      "lon": -4.33,
+      "lat": 55.86,
+      "role": "trade"
+    },
+    {
+      "name": "Le Havre",
+      "country": "France",
+      "lon": 0.12,
+      "lat": 49.48,
+      "role": "trade"
+    },
+    {
+      "name": "Cherbourg",
+      "country": "France",
+      "lon": -1.62,
+      "lat": 49.645,
+      "role": "naval"
+    },
+    {
+      "name": "Brest",
+      "country": "France",
+      "lon": -4.49,
+      "lat": 48.38,
+      "role": "naval"
+    },
+    {
+      "name": "Saint-Nazaire",
+      "country": "France",
+      "lon": -2.205,
+      "lat": 47.275,
+      "role": "naval"
+    },
+    {
+      "name": "Bordeaux",
+      "country": "France",
+      "lon": -0.55,
+      "lat": 44.865,
+      "role": "trade"
+    },
+    {
+      "name": "Marseille",
+      "country": "France",
+      "lon": 5.35,
+      "lat": 43.31,
+      "role": "trade"
+    },
+    {
+      "name": "Toulon",
+      "country": "France",
+      "lon": 5.92,
+      "lat": 43.115,
+      "role": "naval"
+    },
+    {
+      "name": "Antwerp",
+      "country": "Belgium",
+      "lon": 4.4,
+      "lat": 51.235,
+      "role": "trade"
+    },
+    {
+      "name": "Rotterdam",
+      "country": "Netherlands",
+      "lon": 4.42,
+      "lat": 51.9,
+      "role": "trade"
+    },
+    {
+      "name": "Hamburg",
+      "country": "Germany",
+      "lon": 9.95,
+      "lat": 53.54,
+      "role": "trade"
+    },
+    {
+      "name": "Wilhelmshaven",
+      "country": "Germany",
+      "lon": 8.12,
+      "lat": 53.515,
+      "role": "naval"
+    },
+    {
+      "name": "Kiel",
+      "country": "Germany",
+      "lon": 10.15,
+      "lat": 54.33,
+      "role": "naval"
+    },
+    {
+      "name": "Gdynia / Danzig",
+      "country": "Poland / Free City of Danzig",
+      "lon": 18.55,
+      "lat": 54.53,
+      "role": "trade"
+    },
+    {
+      "name": "Copenhagen",
+      "country": "Denmark",
+      "lon": 12.6,
+      "lat": 55.69,
+      "role": "trade"
+    },
+    {
+      "name": "Oslo",
+      "country": "Norway",
+      "lon": 10.72,
+      "lat": 59.905,
+      "role": "trade"
+    },
+    {
+      "name": "Narvik",
+      "country": "Norway",
+      "lon": 17.42,
+      "lat": 68.43,
+      "role": "trade"
+    },
+    {
+      "name": "Stockholm",
+      "country": "Sweden",
+      "lon": 18.08,
+      "lat": 59.32,
+      "role": "trade"
+    },
+    {
+      "name": "Helsinki",
+      "country": "Finland",
+      "lon": 24.95,
+      "lat": 60.16,
+      "role": "trade"
+    },
+    {
+      "name": "Leningrad / Kronstadt",
+      "country": "Soviet Union",
+      "lon": 30.2,
+      "lat": 59.93,
+      "role": "naval"
+    },
+    {
+      "name": "Murmansk",
+      "country": "Soviet Union",
+      "lon": 33.05,
+      "lat": 68.97,
+      "role": "trade"
+    },
+    {
+      "name": "Arkhangelsk",
+      "country": "Soviet Union",
+      "lon": 40.53,
+      "lat": 64.54,
+      "role": "trade"
+    },
+    {
+      "name": "Sevastopol",
+      "country": "Soviet Union",
+      "lon": 33.53,
+      "lat": 44.615,
+      "role": "naval"
+    },
+    {
+      "name": "Odessa",
+      "country": "Soviet Union",
+      "lon": 30.75,
+      "lat": 46.49,
+      "role": "trade"
+    },
+    {
+      "name": "Istanbul",
+      "country": "Turkey",
+      "lon": 28.98,
+      "lat": 41.02,
+      "role": "trade"
+    },
+    {
+      "name": "Piraeus",
+      "country": "Greece",
+      "lon": 23.63,
+      "lat": 37.94,
+      "role": "trade"
+    },
+    {
+      "name": "Taranto",
+      "country": "Italy",
+      "lon": 17.22,
+      "lat": 40.47,
+      "role": "naval"
+    },
+    {
+      "name": "Naples",
+      "country": "Italy",
+      "lon": 14.27,
+      "lat": 40.84,
+      "role": "trade"
+    },
+    {
+      "name": "Genoa",
+      "country": "Italy",
+      "lon": 8.92,
+      "lat": 44.405,
+      "role": "trade"
+    },
+    {
+      "name": "Valletta (Grand Harbour)",
+      "country": "Malta",
+      "lon": 14.52,
+      "lat": 35.89,
+      "role": "naval"
+    },
+    {
+      "name": "Barcelona",
+      "country": "Spain",
+      "lon": 2.17,
+      "lat": 41.37,
+      "role": "trade"
+    },
+    {
+      "name": "Gibraltar",
+      "country": "United Kingdom",
+      "lon": -5.36,
+      "lat": 36.14,
+      "role": "naval"
+    },
+    {
+      "name": "Lisbon",
+      "country": "Portugal",
+      "lon": -9.14,
+      "lat": 38.7,
+      "role": "trade"
+    },
+    {
+      "name": "Casablanca",
+      "country": "French Morocco",
+      "lon": -7.61,
+      "lat": 33.6,
+      "role": "trade"
+    },
+    {
+      "name": "Algiers",
+      "country": "French Algeria",
+      "lon": 3.07,
+      "lat": 36.78,
+      "role": "trade"
+    },
+    {
+      "name": "Bizerte",
+      "country": "French Tunisia",
+      "lon": 9.87,
+      "lat": 37.27,
+      "role": "naval"
+    },
+    {
+      "name": "Tripoli",
+      "country": "Italian Libya",
+      "lon": 13.19,
+      "lat": 32.9,
+      "role": "trade"
+    },
+    {
+      "name": "Tobruk",
+      "country": "Italian Libya",
+      "lon": 23.96,
+      "lat": 32.08,
+      "role": "trade"
+    },
+    {
+      "name": "Alexandria",
+      "country": "Egypt",
+      "lon": 29.87,
+      "lat": 31.2,
+      "role": "naval"
+    },
+    {
+      "name": "Port Said",
+      "country": "Egypt",
+      "lon": 32.3,
+      "lat": 31.26,
+      "role": "trade"
+    }
+  ],
+  "airfields": [
+    {
+      "name": "RAF Biggin Hill",
+      "country": "United Kingdom",
+      "lon": 0.032,
+      "lat": 51.331,
+      "bearing": 30
+    },
+    {
+      "name": "RAF Hornchurch",
+      "country": "United Kingdom",
+      "lon": 0.205,
+      "lat": 51.538,
+      "bearing": 70
+    },
+    {
+      "name": "RAF Duxford",
+      "country": "United Kingdom",
+      "lon": 0.132,
+      "lat": 52.091,
+      "bearing": 60
+    },
+    {
+      "name": "RAF Tangmere",
+      "country": "United Kingdom",
+      "lon": -0.711,
+      "lat": 50.846,
+      "bearing": 70
+    },
+    {
+      "name": "RAF Northolt",
+      "country": "United Kingdom",
+      "lon": -0.418,
+      "lat": 51.553,
+      "bearing": 70
+    },
+    {
+      "name": "Croydon Airport",
+      "country": "United Kingdom",
+      "lon": -0.117,
+      "lat": 51.356,
+      "bearing": 90
+    },
+    {
+      "name": "RAF Scampton",
+      "country": "United Kingdom",
+      "lon": -0.551,
+      "lat": 53.308,
+      "bearing": 50
+    },
+    {
+      "name": "RAF Marham",
+      "country": "United Kingdom",
+      "lon": 0.55,
+      "lat": 52.648,
+      "bearing": 60
+    },
+    {
+      "name": "RAF Lossiemouth",
+      "country": "United Kingdom",
+      "lon": -3.339,
+      "lat": 57.705,
+      "bearing": 50
+    },
+    {
+      "name": "RAF St Eval",
+      "country": "United Kingdom",
+      "lon": -4.99,
+      "lat": 50.48,
+      "bearing": 80
+    },
+    {
+      "name": "Le Bourget",
+      "country": "France",
+      "lon": 2.441,
+      "lat": 48.969,
+      "bearing": 70
+    },
+    {
+      "name": "Villacoublay",
+      "country": "France",
+      "lon": 2.192,
+      "lat": 48.774,
+      "bearing": 90
+    },
+    {
+      "name": "Lille-Lesquin",
+      "country": "France",
+      "lon": 3.09,
+      "lat": 50.563,
+      "bearing": 80
+    },
+    {
+      "name": "Reims-Champagne",
+      "country": "France",
+      "lon": 4.05,
+      "lat": 49.31,
+      "bearing": 70
+    },
+    {
+      "name": "Bordeaux-Merignac",
+      "country": "France",
+      "lon": -0.715,
+      "lat": 44.828,
+      "bearing": 50
+    },
+    {
+      "name": "Marseille-Marignane",
+      "country": "France",
+      "lon": 5.215,
+      "lat": 43.437,
+      "bearing": 130
+    },
+    {
+      "name": "Brussels-Evere",
+      "country": "Belgium",
+      "lon": 4.42,
+      "lat": 50.868,
+      "bearing": 70
+    },
+    {
+      "name": "Amsterdam-Schiphol",
+      "country": "Netherlands",
+      "lon": 4.764,
+      "lat": 52.31,
+      "bearing": 60
+    },
+    {
+      "name": "Soesterberg",
+      "country": "Netherlands",
+      "lon": 5.276,
+      "lat": 52.13,
+      "bearing": 90
+    },
+    {
+      "name": "Berlin-Tempelhof",
+      "country": "Germany",
+      "lon": 13.402,
+      "lat": 52.473,
+      "bearing": 90
+    },
+    {
+      "name": "Berlin-Gatow",
+      "country": "Germany",
+      "lon": 13.138,
+      "lat": 52.474,
+      "bearing": 80
+    },
+    {
+      "name": "Rechlin",
+      "country": "Germany",
+      "lon": 12.745,
+      "lat": 53.215,
+      "bearing": 70
+    },
+    {
+      "name": "Hamburg-Fuhlsbuttel",
+      "country": "Germany",
+      "lon": 9.99,
+      "lat": 53.63,
+      "bearing": 60
+    },
+    {
+      "name": "Koln-Butzweilerhof",
+      "country": "Germany",
+      "lon": 6.897,
+      "lat": 50.982,
+      "bearing": 70
+    },
+    {
+      "name": "Frankfurt Rhein-Main",
+      "country": "Germany",
+      "lon": 8.57,
+      "lat": 50.035,
+      "bearing": 70
+    },
+    {
+      "name": "Munich-Riem",
+      "country": "Germany",
+      "lon": 11.69,
+      "lat": 48.133,
+      "bearing": 80
+    },
+    {
+      "name": "Jever",
+      "country": "Germany",
+      "lon": 7.888,
+      "lat": 53.533,
+      "bearing": 80
+    },
+    {
+      "name": "Copenhagen-Kastrup",
+      "country": "Denmark",
+      "lon": 12.65,
+      "lat": 55.62,
+      "bearing": 40
+    },
+    {
+      "name": "Aalborg",
+      "country": "Denmark",
+      "lon": 9.85,
+      "lat": 57.093,
+      "bearing": 80
+    },
+    {
+      "name": "Oslo-Fornebu",
+      "country": "Norway",
+      "lon": 10.617,
+      "lat": 59.896,
+      "bearing": 0
+    },
+    {
+      "name": "Stavanger-Sola",
+      "country": "Norway",
+      "lon": 5.638,
+      "lat": 58.877,
+      "bearing": 0
+    },
+    {
+      "name": "Trondheim-Vaernes",
+      "country": "Norway",
+      "lon": 10.924,
+      "lat": 63.458,
+      "bearing": 90
+    },
+    {
+      "name": "Stockholm-Bromma",
+      "country": "Sweden",
+      "lon": 17.942,
+      "lat": 59.354,
+      "bearing": 120
+    },
+    {
+      "name": "Helsinki-Malmi",
+      "country": "Finland",
+      "lon": 25.043,
+      "lat": 60.254,
+      "bearing": 90
+    },
+    {
+      "name": "Warsaw-Okecie",
+      "country": "Poland",
+      "lon": 20.967,
+      "lat": 52.166,
+      "bearing": 110
+    },
+    {
+      "name": "Prague-Kbely",
+      "country": "Czechoslovakia",
+      "lon": 14.545,
+      "lat": 50.121,
+      "bearing": 90
+    },
+    {
+      "name": "Vienna-Aspern",
+      "country": "Germany (Austria)",
+      "lon": 16.5,
+      "lat": 48.222,
+      "bearing": 120
+    },
+    {
+      "name": "Budapest-Budaors",
+      "country": "Hungary",
+      "lon": 18.98,
+      "lat": 47.452,
+      "bearing": 120
+    },
+    {
+      "name": "Moscow Central (Khodynka)",
+      "country": "Soviet Union",
+      "lon": 37.53,
+      "lat": 55.79,
+      "bearing": 70
+    },
+    {
+      "name": "Moscow-Vnukovo",
+      "country": "Soviet Union",
+      "lon": 37.292,
+      "lat": 55.598,
+      "bearing": 60
+    },
+    {
+      "name": "Leningrad-Shosseynaya",
+      "country": "Soviet Union",
+      "lon": 30.262,
+      "lat": 59.8,
+      "bearing": 100
+    },
+    {
+      "name": "Kiev-Zhuliany",
+      "country": "Soviet Union",
+      "lon": 30.45,
+      "lat": 50.402,
+      "bearing": 80
+    },
+    {
+      "name": "Kharkov",
+      "country": "Soviet Union",
+      "lon": 36.282,
+      "lat": 49.924,
+      "bearing": 80
+    },
+    {
+      "name": "Stalingrad-Gumrak",
+      "country": "Soviet Union",
+      "lon": 44.35,
+      "lat": 48.78,
+      "bearing": 100
+    },
+    {
+      "name": "Sevastopol-Khersones",
+      "country": "Soviet Union",
+      "lon": 33.38,
+      "lat": 44.58,
+      "bearing": 90
+    },
+    {
+      "name": "Rome-Ciampino",
+      "country": "Italy",
+      "lon": 12.595,
+      "lat": 41.799,
+      "bearing": 150
+    },
+    {
+      "name": "Milan-Linate",
+      "country": "Italy",
+      "lon": 9.278,
+      "lat": 45.45,
+      "bearing": 0
+    },
+    {
+      "name": "Turin-Caselle",
+      "country": "Italy",
+      "lon": 7.65,
+      "lat": 45.2,
+      "bearing": 0
+    },
+    {
+      "name": "Foggia",
+      "country": "Italy",
+      "lon": 15.535,
+      "lat": 41.433,
+      "bearing": 90
+    },
+    {
+      "name": "Catania",
+      "country": "Italy",
+      "lon": 15.066,
+      "lat": 37.467,
+      "bearing": 80
+    },
+    {
+      "name": "Malta-Luqa",
+      "country": "Malta",
+      "lon": 14.477,
+      "lat": 35.857,
+      "bearing": 130
+    },
+    {
+      "name": "Madrid-Barajas",
+      "country": "Spain",
+      "lon": -3.57,
+      "lat": 40.47,
+      "bearing": 0
+    },
+    {
+      "name": "Seville-Tablada",
+      "country": "Spain",
+      "lon": -6.005,
+      "lat": 37.36,
+      "bearing": 90
+    },
+    {
+      "name": "Lisbon-Portela",
+      "country": "Portugal",
+      "lon": -9.134,
+      "lat": 38.775,
+      "bearing": 30
+    },
+    {
+      "name": "Athens-Tatoi",
+      "country": "Greece",
+      "lon": 23.78,
+      "lat": 38.11,
+      "bearing": 0
+    },
+    {
+      "name": "Crete-Maleme",
+      "country": "Greece",
+      "lon": 23.82,
+      "lat": 35.53,
+      "bearing": 90
+    },
+    {
+      "name": "Belgrade-Zemun",
+      "country": "Yugoslavia",
+      "lon": 20.4,
+      "lat": 44.83,
+      "bearing": 120
+    },
+    {
+      "name": "Bucharest-Baneasa",
+      "country": "Romania",
+      "lon": 26.08,
+      "lat": 44.5,
+      "bearing": 70
+    },
+    {
+      "name": "Sofia-Vrazhdebna",
+      "country": "Bulgaria",
+      "lon": 23.41,
+      "lat": 42.695,
+      "bearing": 90
+    },
+    {
+      "name": "Ankara-Etimesgut",
+      "country": "Turkey",
+      "lon": 32.69,
+      "lat": 39.95,
+      "bearing": 30
+    },
+    {
+      "name": "Cairo-Almaza (Heliopolis)",
+      "country": "Egypt",
+      "lon": 31.38,
+      "lat": 30.1,
+      "bearing": 0
+    },
+    {
+      "name": "Tobruk-El Adem",
+      "country": "Italian Libya",
+      "lon": 23.95,
+      "lat": 31.86,
+      "bearing": 90
+    },
+    {
+      "name": "Tripoli-Castel Benito",
+      "country": "Italian Libya",
+      "lon": 13.16,
+      "lat": 32.665,
+      "bearing": 0
+    },
+    {
+      "name": "Tunis-El Aouina",
+      "country": "French Tunisia",
+      "lon": 10.23,
+      "lat": 36.85,
+      "bearing": 0
+    },
+    {
+      "name": "Algiers-Maison Blanche",
+      "country": "French Algeria",
+      "lon": 3.22,
+      "lat": 36.69,
+      "bearing": 90
+    },
+    {
+      "name": "Gibraltar-North Front",
+      "country": "United Kingdom",
+      "lon": -5.347,
+      "lat": 36.152,
+      "bearing": 90
+    }
+  ]
+}
