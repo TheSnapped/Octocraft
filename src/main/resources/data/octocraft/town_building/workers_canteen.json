@@ -1,0 +1,24 @@
+{
+  "name": "Workers' Canteen",
+  "category": "services",
+  "structures": {
+    "low_countries": "octocraft:low_countries/canteen",
+    "french": "octocraft:french/canteen",
+    "central_european": "octocraft:central_european/canteen",
+    "mediterranean": "octocraft:mediterranean/canteen",
+    "anglo_american": "octocraft:anglo_american/canteen",
+    "east_asian": "octocraft:east_asian/canteen"
+  },
+  "description": "Hot meals between shifts. Raises quality of life for the citizens it serves.",
+  "cost": {
+    "stone": 50,
+    "wood": 60,
+    "brick": 30,
+    "glass": 10
+  },
+  "effects": {
+    "quality_of_life": 30,
+    "happiness": 5,
+    "jobs": 3
+  }
+}

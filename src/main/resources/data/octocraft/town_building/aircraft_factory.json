@@ -1,0 +1,19 @@
+{
+  "name": "Aircraft Factory",
+  "category": "military",
+  "structure": "octocraft:industry/aircraft_factory",
+  "description": "Builds fighters and bombers in a vaulted hangar.",
+  "min_tier": "metropolis",
+  "cost": {
+    "stone": 500,
+    "glass": 120,
+    "metal": 300,
+    "brick": 200
+  },
+  "effects": {
+    "happiness": -3
+  },
+  "production": {
+    "workers": 36
+  }
+}

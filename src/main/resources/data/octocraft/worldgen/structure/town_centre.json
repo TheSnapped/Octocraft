@@ -1,0 +1,7 @@
+{
+  "type": "octocraft:town_centre",
+  "biomes": "#octocraft:has_structure/town_centre",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

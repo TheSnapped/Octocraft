@@ -1,0 +1,10 @@
+{
+  "name": "Metal",
+  "icon": "minecraft:iron_ingot",
+  "order": 4,
+  "items": {
+    "minecraft:iron_ingot": 1,
+    "minecraft:iron_block": 9,
+    "minecraft:copper_ingot": 1
+  }
+}

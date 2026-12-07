@@ -1,0 +1,621 @@
+package dev.octocraft.town;
+
+import dev.octocraft.OctoConfig;
+import dev.octocraft.Octocraft;
+import dev.octocraft.citizen.Citizens;
+import dev.octocraft.network.TownNoticePayload;
+import dev.octocraft.network.TownStatePayload;
+import dev.octocraft.registry.ModBlocks;
+import dev.octocraft.world.OctoWorld;
+import dev.octocraft.world.SettlementTier;
+import dev.octocraft.world.TownRecord;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Server-side town logic: founding, taking over, construction, roads, levels, production, growth, sync. */
+public final class TownService {
+    /** setBlock flags for building: send to clients, but no neighbour shape updates (keeps template states exact). */
+    private static final int BUILD_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    private static long ticks;
+
+    // ======== founding and taking over ========
+
+    /** Rotation that turns a south-facing template so its front faces the given direction. */
+    public static Rotation rotationFacing(Direction front) {
+        return switch (front) {
+            case WEST -> Rotation.CLOCKWISE_90;
+            case NORTH -> Rotation.CLOCKWISE_180;
+            case EAST -> Rotation.COUNTERCLOCKWISE_90;
+            default -> Rotation.NONE;
+        };
+    }
+
+    /** Places a prebuilt town hall in {@code style} centred on {@code ground} and founds a town. */
+    public static Component foundTown(ServerPlayer player, ServerLevel level, BlockPos ground, Direction front, String name, String style) {
+        if (!OctoConfig.CHARTER_FOUNDS_TOWNS.get())
+            return Component.literal("New towns are disabled here: take over an abandoned town centre instead.");
+        if (!Defs.STYLES.server().containsKey(style)) style = Defs.DEFAULT_STYLE;
+        var hall = BuildingTypes.get(BuildingTypes.TOWN_HALL);
+        if (hall.isEmpty()) return Component.literal("Town hall building is missing (data pack error).");
+        OctoWorld world = OctoWorld.get(level.getServer());
+        int dist = world.chunksToNearestTown(level.dimension(), ground);
+        if (dist < OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get())
+            return Component.literal("Too close to another town (" + dist + " chunks, need " + OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get() + ").");
+        Rotation rot = rotationFacing(front);
+        BuildingTemplate tpl = hall.get().template(style);
+        BlockPos origin = tpl.originCentredOn(ground, rot);
+        placeInstantly(level, tpl, origin, rot);
+        int registry = tpl.find(ModBlocks.TOWN_REGISTRY.get());
+        BlockPos centre = registry >= 0 ? tpl.worldPos(registry, origin, rot) : ground;
+        TownRecord town = world.createTown(level.getServer(), name, player.getUUID(), centre, level.dimension());
+        registerHall(level.getServer(), town, origin, rot, style);
+        Octocraft.LOGGER.info("{} founded town {} ({}) at {}", player.getGameProfile().getName(), name, style, centre);
+        return null;
+    }
+
+    /** Takes over the (unowned) town centre whose registry desk is at {@code registryPos}. */
+    public static Component takeOver(ServerPlayer player, ServerLevel level, BlockPos registryPos, String name) {
+        OctoWorld world = OctoWorld.get(level.getServer());
+        Optional<TownRecord> existing = world.townAt(level.dimension(), registryPos);
+        if (existing.isPresent()) {
+            TownRecord t = existing.get();
+            if (t.nation() != null) return Component.literal(t.name() + " already has an owner.");
+            world.setNation(level.getServer(), t, player.getUUID());
+            return null;
+        }
+        int dist = world.chunksToNearestTown(level.dimension(), registryPos);
+        if (dist < OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get())
+            return Component.literal("Too close to another town (" + dist + " chunks).");
+        var hall = BuildingTypes.get(BuildingTypes.TOWN_HALL);
+        if (hall.isEmpty()) return Component.literal("Town hall building is missing (data pack error).");
+        // Find which style's hall this is and how it was rotated: the template that matches the world best.
+        BlockState here = level.getBlockState(registryPos);
+        String bestStyle = Defs.DEFAULT_STYLE;
+        Rotation bestRot = Rotation.NONE;
+        BlockPos bestOrigin = registryPos;
+        int bestScore = -1;
+        for (var e : hall.get().templates().entrySet()) {
+            BuildingTemplate tpl = e.getValue();
+            int idx = tpl.find(ModBlocks.TOWN_REGISTRY.get());
+            if (idx < 0) continue;
+            for (Rotation r : Rotation.values()) {
+                if (here.hasProperty(HorizontalDirectionalBlock.FACING)
+                        && r.rotate(tpl.states[idx].getValue(HorizontalDirectionalBlock.FACING)) != here.getValue(HorizontalDirectionalBlock.FACING))
+                    continue;
+                BlockPos origin = registryPos.subtract(tpl.rotate(tpl.stepPos(idx), r));
+                int score = 0;
+                for (int i = 0; i < tpl.steps(); i += 3) {
+                    BlockState want = tpl.worldState(i, r);
+                    if (!want.isAir() && level.getBlockState(tpl.worldPos(i, origin, r)).is(want.getBlock())) score++;
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestStyle = e.getKey().isEmpty() ? Defs.DEFAULT_STYLE : e.getKey();
+                    bestRot = r;
+                    bestOrigin = origin;
+                }
+            }
+        }
+        TownRecord town = world.createTown(level.getServer(), name, player.getUUID(), registryPos, level.dimension());
+        registerHall(level.getServer(), town, bestOrigin, bestRot, bestStyle);
+        return null;
+    }
+
+    private static void registerHall(MinecraftServer server, TownRecord town, BlockPos origin, Rotation rot, String style) {
+        TownState st = TownData.get(server).state(town.id());
+        st.style = style;
+        PlacedBuilding hall = new PlacedBuilding(st.nextBuildingId++, BuildingTypes.TOWN_HALL, origin, rot, style, 0);
+        hall.complete = true;
+        hall.status = "Complete";
+        var e = BuildingTypes.get(BuildingTypes.TOWN_HALL).orElseThrow();
+        hall.step = hall.template(e).steps();
+        hall.placed = hall.template(e).solidCount;
+        st.buildings.add(hall);
+        st.population = (int) e.type().effect(TownStats.HOUSING);   // the founding families
+        recompute(st);
+    }
+
+    /** Places a whole building at once (town centres), filling gaps under the foundation. */
+    public static void placeInstantly(LevelAccessor level, BuildingTemplate tpl, BlockPos origin, Rotation rot) {
+        groundwork(level, tpl, origin, rot, null);
+        for (int i = 0; i < tpl.steps(); i++)
+            level.setBlock(tpl.worldPos(i, origin, rot), tpl.worldState(i, rot), BUILD_FLAGS);
+    }
+
+    /** Fills air below the footprint with dirt/stone (up to 8 deep) so buildings don't float on slopes. */
+    public static void groundwork(LevelAccessor level, BuildingTemplate tpl, BlockPos origin, Rotation rot, BoundingBox limit) {
+        BoundingBox box = tpl.box(origin, rot);
+        for (int x = box.minX(); x <= box.maxX(); x++)
+            for (int z = box.minZ(); z <= box.maxZ(); z++)
+                for (int y = box.minY() - 1; y >= box.minY() - 8; y--) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (limit != null && !limit.isInside(p)) break;
+                    BlockState s = level.getBlockState(p);
+                    if (!s.isAir() && !s.canBeReplaced()) break;
+                    level.setBlock(p, y == box.minY() - 1 ? Blocks.DIRT.defaultBlockState() : Blocks.STONE.defaultBlockState(), BUILD_FLAGS);
+                }
+    }
+
+    private static final String[] NAMES = {"Neuheim", "Brackwater", "Kovalsk", "Saint-Aubin", "Eastmoor", "Valdorf",
+            "Grimsby Cross", "Novy Brod", "Hartwell", "Lindenau", "Port Ferris", "Zelenograd", "Ashford", "Marenburg",
+            "Crestfield", "Dolny Kamen", "Ravensholm", "Beaumont", "Elmstead", "Oberstein", "Takamura", "Kirishima"};
+
+    public static String randomName(RandomSource random) {
+        return NAMES[random.nextInt(NAMES.length)];
+    }
+
+    // ======== player actions ========
+
+    public static boolean canManage(ServerPlayer player, TownRecord town) {
+        return player.getUUID().equals(town.nation()) || player.hasPermissions(2);
+    }
+
+    private record Managed(TownRecord town, TownState state, ServerLevel level) {}
+
+    private static Managed managed(ServerPlayer player, UUID townId) {
+        Optional<TownRecord> town = OctoWorld.get(player.server).town(townId);
+        if (town.isEmpty() || !canManage(player, town.get())) return null;
+        return new Managed(town.get(), TownData.get(player.server).state(townId), player.server.getLevel(town.get().dimension()));
+    }
+
+    public static Component placeBuilding(ServerPlayer player, UUID townId, ResourceLocation typeId, int variant, BlockPos origin, Rotation rot) {
+        Managed m = managed(player, townId);
+        if (m == null || m.level == null) return Component.literal("That isn't your town.");
+        var entry = BuildingTypes.get(typeId);
+        if (entry.isEmpty()) return Component.literal("Unknown building " + typeId);
+        variant = Math.floorMod(variant, entry.get().variantCount(m.state.style));
+        String err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), variant, origin, rot);
+        if (err != null) return Component.literal(err);
+        groundwork(m.level, entry.get().template(m.state.style, variant), origin, rot, null);
+        PlacedBuilding b = new PlacedBuilding(m.state.nextBuildingId++, typeId, origin, rot, m.state.style, variant);
+        b.status = "Queued";
+        m.state.buildings.add(b);
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    public static Component placeRoad(ServerPlayer player, UUID townId, String roadType, int ax, int az, int bx, int bz, int width) {
+        Managed m = managed(player, townId);
+        if (m == null || m.level == null) return Component.literal("That isn't your town.");
+        Defs.Road road = Defs.ROADS.server().get(roadType);
+        if (road == null) return Component.literal("Unknown road type " + roadType);
+        String err = Placement.checkRoad(m.town, m.state, BuildingTypes.server(), road, ax, az, bx, bz, width);
+        if (err != null) return Component.literal(err);
+        PlacedRoad r = new PlacedRoad(m.state.nextBuildingId++, roadType, ax, az, bx, bz, width);
+        r.status = "Queued";
+        m.state.roads.add(r);
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    /** Cancels a construction site (refunds what was delivered) or demolishes a finished building/road. */
+    public static Component removeBuilding(ServerPlayer player, UUID townId, int id) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        TownState st = m.state;
+        Optional<PlacedRoad> road = st.road(id);
+        if (road.isPresent()) {
+            PlacedRoad r = road.get();
+            if (!r.complete) refund(st, r.paid);
+            st.roads.remove(r);   // the road blocks stay: it's just no longer a town road
+            recompute(st);
+            sync(player.server, m.town, st);
+            return null;
+        }
+        Optional<PlacedBuilding> ob = st.building(id);
+        if (ob.isEmpty()) return Component.literal("No such building.");
+        PlacedBuilding b = ob.get();
+        if (b.type.equals(BuildingTypes.TOWN_HALL)) return Component.literal("The town hall can't be removed.");
+        var entry = BuildingTypes.get(b.type);
+        if (m.level != null && entry.isPresent()) {
+            BuildingTemplate tpl = b.template(entry.get());
+            // Remove the blocks this building put there (anything changed since then stays).
+            for (int i = Math.min(b.step, tpl.steps()) - 1; i >= 0; i--) {
+                BlockPos p = tpl.worldPos(i, b.origin, b.rotation);
+                BlockState want = tpl.worldState(i, b.rotation);
+                if (!want.isAir() && m.level.getBlockState(p).is(want.getBlock())) m.level.setBlock(p, Blocks.AIR.defaultBlockState(), BUILD_FLAGS);
+            }
+        }
+        if (!b.complete) refund(st, b.paid);
+        st.buildings.remove(b);
+        recompute(st);
+        sync(player.server, m.town, st);
+        return null;
+    }
+
+    /** Gives delivered supplies back as the supply's icon item (e.g. planks for wood). */
+    private static void refund(TownState st, Map<String, Integer> paid) {
+        paid.forEach((supplyId, units) -> {
+            Defs.Supply s = Defs.SUPPLIES.server().get(supplyId);
+            if (s != null && units > 0) st.stockpile.merge(TownState.key(s.icon()), units / Math.max(1, s.value(s.icon())), Integer::sum);
+        });
+    }
+
+    /** Raises the town one level if the requirements are met, paying the level's supplies. */
+    public static Component develop(ServerPlayer player, UUID townId) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        SettlementTier next = m.town.tier().next();
+        if (next == null) return Component.literal(m.town.name() + " is already a metropolis.");
+        Defs.Level req = Defs.LEVELS.server().get(next.getSerializedName());
+        if (req == null) return Component.literal("No requirements defined for " + next.displayName() + ".");
+        String missing = missingForLevel(m.state, req, BuildingTypes.server(), Defs.SUPPLIES.server());
+        if (missing != null) return Component.literal("Can't develop yet: " + missing);
+        for (var c : req.cost().entrySet()) {
+            Defs.Supply s = Defs.SUPPLIES.server().get(c.getKey());
+            if (s != null) m.state.takeSupply(s, c.getValue());
+        }
+        OctoWorld.get(player.server).setTier(player.server, m.town, next);
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        notice(player, Component.literal(m.town.name() + " is now a " + next.displayName().toLowerCase() + "!"));
+        return null;
+    }
+
+    /** First unmet requirement for a level (null = all met). Shared with the client UI. */
+    public static String missingForLevel(TownState st, Defs.Level req, Map<ResourceLocation, BuildingTypes.Entry> types, Map<String, Defs.Supply> supplies) {
+        if (st.population < req.population()) return "population " + st.population + "/" + req.population();
+        for (var b : req.buildings().entrySet()) {
+            long have = st.buildings.stream().filter(x -> x.complete && x.type.equals(b.getKey())).count();
+            if (have < b.getValue()) {
+                var e = types.get(b.getKey());
+                return (e == null ? b.getKey().toString() : e.type().name()) + " " + have + "/" + b.getValue();
+            }
+        }
+        for (var c : req.cost().entrySet()) {
+            Defs.Supply s = supplies.get(c.getKey());
+            int have = s == null ? 0 : st.supply(s);
+            if (have < c.getValue()) return (s == null ? c.getKey() : s.name()) + " " + have + "/" + c.getValue();
+        }
+        return null;
+    }
+
+    /** Moves items from the stockpile to the player's inventory. */
+    public static Component withdraw(ServerPlayer player, UUID townId, Item item, int count) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        int got = m.state.take(item, Math.min(count, item.getDefaultMaxStackSize()));
+        if (got <= 0) return Component.literal("None in the stockpile.");
+        ItemStack stack = new ItemStack(item, got);
+        if (!player.getInventory().add(stack)) {
+            m.state.stockpile.merge(TownState.key(item), stack.getCount(), Integer::sum);   // didn't fit: put it back
+            if (stack.getCount() == got) return Component.literal("Your inventory is full.");
+        }
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    /** Puts items into the stockpile of the town that owns {@code pos}; returns how many fit. */
+    public static int deposit(Level level, BlockPos pos, ItemStack stack, boolean simulate) {
+        if (!(level instanceof ServerLevel sl) || stack.isEmpty()) return 0;
+        Optional<TownRecord> town = OctoWorld.get(sl.getServer()).townAt(level.dimension(), pos);
+        if (town.isEmpty()) return 0;
+        TownState st = TownData.get(sl.getServer()).state(town.get().id());
+        int fit = Math.min(stack.getCount(), st.freeSpace());
+        if (!simulate && fit > 0) st.add(stack.getItem(), fit);
+        return fit;
+    }
+
+    // ======== ticking ========
+
+    public static void tick(MinecraftServer server) {
+        ticks++;
+        OctoWorld world = OctoWorld.get(server);
+        TownData data = TownData.get(server);
+        boolean buildTick = ticks % OctoConfig.TICKS_PER_BLOCK.get() == 0;
+        boolean second = ticks % 20 == 0;
+        for (TownRecord town : world.towns()) {
+            ServerLevel level = server.getLevel(town.dimension());
+            if (level == null) continue;
+            TownState st = data.state(town.id());
+            if (buildTick) construct(level, st);
+            if (second) {
+                recompute(st);
+                produce(st);
+                grow(st);
+                sync(server, town, st);
+            }
+            if (ticks % 100 == 0) Citizens.manage(level, town, st);
+        }
+    }
+
+    /** Construction crews: how many sites progress at once. One per 25 citizens, at least one. */
+    public static int crews(TownState st) {
+        return 1 + st.population / 25;
+    }
+
+    private static void construct(ServerLevel level, TownState st) {
+        int crews = crews(st);
+        for (PlacedBuilding b : st.buildings) {
+            if (b.complete) continue;
+            if (crews-- <= 0) {
+                b.status = "Waiting for a construction crew";
+                continue;
+            }
+            var entry = BuildingTypes.get(b.type);
+            if (entry.isEmpty()) continue;
+            if (!level.isLoaded(b.origin)) {
+                b.status = "Paused (area not loaded)";
+                continue;
+            }
+            buildStep(level, st, b, entry.get());
+        }
+        for (PlacedRoad r : st.roads) {
+            if (r.complete) continue;
+            if (crews-- <= 0) {
+                r.status = "Waiting for a construction crew";
+                continue;
+            }
+            roadStep(level, st, r);
+        }
+    }
+
+    /** Clears air steps and places the next solid block, paying for it first. */
+    public static void buildStep(ServerLevel level, TownState st, PlacedBuilding b, BuildingTypes.Entry entry) {
+        BuildingTemplate tpl = b.template(entry);
+        while (b.step < tpl.steps()) {
+            BlockPos p = tpl.worldPos(b.step, b.origin, b.rotation);
+            BlockState want = tpl.worldState(b.step, b.rotation);
+            if (want.isAir()) {
+                if (!level.getBlockState(p).isAir()) level.setBlock(p, want, BUILD_FLAGS);
+                b.step++;
+                continue;
+            }
+            if (OctoConfig.REQUIRE_MATERIALS.get()) {
+                String missing = pay(st, b.paid, entry.type().cost(), b.placed + 1, tpl.solidCount);
+                if (missing != null) {
+                    b.status = "Waiting for " + missing;
+                    return;
+                }
+            }
+            level.setBlock(p, want, BUILD_FLAGS);
+            b.step++;
+            b.placed++;
+            b.status = "Building";
+            break;
+        }
+        if (b.step >= tpl.steps()) {
+            b.complete = true;
+            b.status = "Complete";
+        }
+    }
+
+    /** Debug: places every remaining block of a site at once, without using supplies. */
+    public static void finishSite(ServerLevel level, PlacedBuilding b, BuildingTypes.Entry entry) {
+        BuildingTemplate tpl = b.template(entry);
+        for (; b.step < tpl.steps(); b.step++) {
+            BlockPos p = tpl.worldPos(b.step, b.origin, b.rotation);
+            BlockState want = tpl.worldState(b.step, b.rotation);
+            if (want.isAir() && level.getBlockState(p).isAir()) continue;
+            level.setBlock(p, want, BUILD_FLAGS);
+            if (!want.isAir()) b.placed++;
+        }
+        b.complete = true;
+        b.status = "Complete";
+    }
+
+    /** Debug: lays a whole road at once, without using supplies. */
+    public static void finishRoad(ServerLevel level, PlacedRoad r) {
+        Defs.Road road = Defs.ROADS.server().get(r.type);
+        if (road == null) return;
+        List<PlacedRoad.Column> cols = r.columns();
+        for (; r.step < cols.size(); r.step++) {
+            PlacedRoad.Column c = cols.get(r.step);
+            level.getChunk(c.x() >> 4, c.z() >> 4);
+            layRoadColumn(level, road, r, c);
+        }
+        r.complete = true;
+        r.status = "Complete";
+    }
+
+    /** Lays the next road column at ground level and clears plants above it. */
+    public static void roadStep(ServerLevel level, TownState st, PlacedRoad r) {
+        Defs.Road road = Defs.ROADS.server().get(r.type);
+        List<PlacedRoad.Column> cols = r.columns();
+        if (road == null) {
+            r.status = "Unknown road type";
+            return;
+        }
+        if (r.step >= cols.size()) {
+            r.complete = true;
+            r.status = "Complete";
+            return;
+        }
+        PlacedRoad.Column c = cols.get(r.step);
+        if (!level.isLoaded(new BlockPos(c.x(), 0, c.z()))) {
+            r.status = "Paused (area not loaded)";
+            return;
+        }
+        if (OctoConfig.REQUIRE_MATERIALS.get()) {
+            Map<String, Integer> total = new java.util.HashMap<>();
+            road.costPer10().forEach((k, v) -> total.put(k, (int) Math.ceil(v * cols.size() / 10.0)));
+            String missing = pay(st, r.paid, total, r.step + 1, cols.size());
+            if (missing != null) {
+                r.status = "Waiting for " + missing;
+                return;
+            }
+        }
+        layRoadColumn(level, road, r, c);
+        r.step++;
+        r.status = "Building";
+        if (r.step >= cols.size()) {
+            r.complete = true;
+            r.status = "Complete";
+        }
+    }
+
+    private static void layRoadColumn(ServerLevel level, Defs.Road road, PlacedRoad r, PlacedRoad.Column c) {
+        int y = Ground.groundY(level, c.x(), c.z());
+        level.setBlock(new BlockPos(c.x(), y, c.z()), road.blockFor(c.edge(), r.width).defaultBlockState(), Block.UPDATE_ALL);
+        for (int dy = 1; dy <= 3; dy++) {                       // clear grass, flowers, snow, saplings, leaves
+            BlockPos above = new BlockPos(c.x(), y + dy, c.z());
+            BlockState s = level.getBlockState(above);
+            if (!s.isAir() && (s.canBeReplaced() || s.is(BlockTags.LEAVES) || s.is(BlockTags.SAPLINGS) || s.is(BlockTags.FLOWERS)))
+                level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
+    /**
+     * Delivers the share of a site's supply cost due for its {@code k}-th of {@code total} steps.
+     * Returns the missing supply's name, or null when paid.
+     */
+    private static String pay(TownState st, Map<String, Integer> paid, Map<String, Integer> cost, int k, int total) {
+        String missing = null;
+        for (var c : cost.entrySet()) {
+            Defs.Supply s = Defs.SUPPLIES.server().get(c.getKey());
+            if (s == null) continue;                              // unknown supply: free (logged at load)
+            int required = (int) Math.ceil(c.getValue() * (double) k / Math.max(1, total));
+            int have = paid.getOrDefault(c.getKey(), 0);
+            if (have < required) {
+                int got = st.takeSupply(s, required - have);
+                if (got > 0) paid.merge(c.getKey(), got, Integer::sum);
+                if (have + got < required && missing == null) missing = s.name();
+            }
+        }
+        return missing;
+    }
+
+    /** Recomputes the derived stats and assigns workers to production lines. */
+    public static void recompute(TownState st) {
+        TownStats s = new TownStats();
+        s.population = st.population;
+        double served = 0, bonus = 0;
+        int productionJobs = 0, otherJobs = 0;
+        for (PlacedBuilding b : st.buildings) {
+            if (!b.complete) {
+                s.sites++;
+                continue;
+            }
+            var e = BuildingTypes.get(b.type);
+            if (e.isEmpty()) continue;
+            BuildingType t = e.get().type();
+            s.housing += (int) t.effect(TownStats.HOUSING);
+            s.storage += (int) t.effect(TownStats.STORAGE);
+            otherJobs += (int) t.effect(TownStats.JOBS);
+            served += t.effect(TownStats.QUALITY_OF_LIFE);
+            bonus += t.effect(TownStats.HAPPINESS);
+            if (t.production().isPresent()) productionJobs += t.production().get().workers();
+        }
+        for (PlacedRoad r : st.roads) if (!r.complete) s.sites++;
+        // Workers fill production lines first (in build order), then other jobs.
+        int free = st.population;
+        for (PlacedBuilding b : st.buildings) {
+            var e = b.complete ? BuildingTypes.get(b.type) : Optional.<BuildingTypes.Entry>empty();
+            if (e.isEmpty() || e.get().type().production().isEmpty()) {
+                b.staffed = 0;
+                continue;
+            }
+            b.staffed = Math.min(free, e.get().type().production().get().workers());
+            free -= b.staffed;
+        }
+        s.jobs = productionJobs + otherJobs;
+        s.employed = Math.min(st.population, s.jobs);
+        s.stored = st.total();
+        s.qualityOfLife = TownStats.qualityOfLife(st.population, served);
+        s.happiness = TownStats.happiness(st.population, s.housing, s.employed, s.jobs, s.qualityOfLife, bonus);
+        st.stats = s;
+    }
+
+    /** One second of production for every staffed production line. */
+    private static void produce(TownState st) {
+        for (PlacedBuilding b : st.buildings) {
+            if (!b.complete) continue;
+            var e = BuildingTypes.get(b.type);
+            if (e.isEmpty() || e.get().type().production().isEmpty()) continue;
+            BuildingType.Production p = e.get().type().production().get();
+            if (b.staffed <= 0) {
+                b.status = "No workers";
+                continue;
+            }
+            if (p.noRecipe()) {
+                b.status = "Staffed " + b.staffed + "/" + p.workers() + ", awaiting production orders (no recipe yet)";
+                continue;
+            }
+            b.cycle = Math.min(1.0, b.cycle + (b.staffed / (double) p.workers()) / p.cycleSeconds());
+            if (b.cycle < 1.0) {
+                b.status = b.staffed < p.workers() ? "Producing (" + b.staffed + "/" + p.workers() + " workers)" : "Producing";
+                continue;
+            }
+            String missing = null;
+            for (var in : p.inputs().entrySet())
+                if (st.count(in.getKey()) < in.getValue()) missing = in.getKey().label();
+            if (missing != null) {
+                b.status = "Missing " + missing;
+                continue;
+            }
+            int inCount = p.inputs().values().stream().mapToInt(Integer::intValue).sum();
+            int outCount = p.outputs().values().stream().mapToInt(Integer::intValue).sum();
+            if (outCount - inCount > st.freeSpace()) {
+                b.status = "Stockpile full";
+                continue;
+            }
+            for (var in : p.inputs().entrySet()) st.take(in.getKey(), in.getValue());
+            for (var out : p.outputs().entrySet()) {
+                ItemStack icon = out.getKey().icon();
+                if (!icon.isEmpty()) st.stockpile.merge(TownState.key(icon.getItem()), out.getValue(), Integer::sum);
+            }
+            b.cycle = 0;
+            b.status = "Producing";
+        }
+    }
+
+    /** Population moves toward housing when people are happy, and leaves when they aren't. */
+    private static void grow(TownState st) {
+        st.growthTimer += 1;
+        if (st.growthTimer < OctoConfig.GROWTH_SECONDS.get()) return;
+        st.growthTimer = 0;
+        TownStats s = st.stats;
+        if (st.population > s.housing) st.population = s.housing;                    // homeless leave
+        else if (s.happiness >= 50 && st.population < s.housing)
+            st.population += Math.max(1, (s.housing - st.population) / 5);           // newcomers
+        else if (s.happiness < 30 && st.population > 0) st.population -= 1;          // people leave
+        recompute(st);
+    }
+
+    // ======== sync ========
+
+    public static void sync(MinecraftServer server, TownRecord town, TownState st) {
+        TownStatePayload payload = new TownStatePayload(st.toClient());
+        for (ServerPlayer p : server.getPlayerList().getPlayers())
+            if (p.getUUID().equals(town.nation())) PacketDistributor.sendToPlayer(p, payload);
+    }
+
+    public static void notice(ServerPlayer player, Component msg) {
+        PacketDistributor.sendToPlayer(player, new TownNoticePayload(msg.getString()));
+    }
+
+    /** Towns a player manages (their nation's towns). */
+    public static List<TownRecord> townsOf(MinecraftServer server, UUID player) {
+        List<TownRecord> out = new ArrayList<>();
+        for (TownRecord t : OctoWorld.get(server).towns()) if (player.equals(t.nation())) out.add(t);
+        return out;
+    }
+
+    private TownService() {}
+}

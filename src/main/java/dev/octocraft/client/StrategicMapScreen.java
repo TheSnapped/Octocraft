@@ -337,7 +337,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (OctocraftClient.STRATEGIC_MAP_KEY.matches(keyCode, scanCode)) {
+        if (StrategicClient.STRATEGIC_MAP_KEY.matches(keyCode, scanCode)) {
             onClose();
             return true;
         }

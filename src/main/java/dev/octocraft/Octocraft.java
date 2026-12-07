@@ -1,26 +1,110 @@
 package dev.octocraft;
 
 import com.mojang.logging.LogUtils;
+import dev.octocraft.network.BuildingTypesPayload;
+import dev.octocraft.network.Network;
+import dev.octocraft.registry.ModBlocks;
+import dev.octocraft.registry.ModCreativeTabs;
+import dev.octocraft.registry.ModItems;
+import dev.octocraft.town.BuildingTypes;
+import dev.octocraft.town.SupplyCrateBlock;
+import dev.octocraft.town.TownData;
+import dev.octocraft.town.TownService;
+import dev.octocraft.world.OctoWorld;
+import dev.octocraft.worldgen.ModWorldgen;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
-/** Mod entry point. NeoForge creates this class once when the game starts. */
+import java.util.List;
+
+/**
+ * Mod entry point. Packages:
+ * <ul>
+ *   <li>{@code world}: shared town record / claims API, nations, territory, factions ({@code world.law} laws,
+ *       {@code world.diplo} diplomacy)</li>
+ *   <li>{@code client}: strategic map, nation and diplomacy screens ({@link dev.octocraft.client.StrategicClient})</li>
+ *   <li>{@code town}: city builder (buildings, construction, stockpile, population, production)</li>
+ *   <li>{@code client.camera}: shared top-down camera with pluggable modes (town building is one)</li>
+ *   <li>{@code citizen}: walking citizens (look follows the town style)</li>
+ *   <li>{@code worldgen}: abandoned town centres</li>
+ * </ul>
+ */
 @Mod(Octocraft.MOD_ID)
 public class Octocraft {
     public static final String MOD_ID = "octocraft";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public Octocraft(IEventBus modBus) {
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    public Octocraft(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.COMMON, OctoConfig.SPEC);
+        ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
+        ModWorldgen.register(modBus);
+        dev.octocraft.registry.ModEntities.ENTITIES.register(modBus);
+        modBus.addListener(dev.octocraft.registry.ModEntities::attributes);
+        modBus.addListener(Network::register);
+        modBus.addListener(Octocraft::capabilities);
+
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> {
+            for (var d : dev.octocraft.town.Defs.ALL) e.addListener(d);
+            e.addListener(new BuildingTypes.Loader());
+        });
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> TownService.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(Octocraft::datapackSync);
+        NeoForge.EVENT_BUS.addListener(Octocraft::login);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
+                dev.octocraft.command.TownCommands.register(e.getDispatcher()));
+
+        // nations, territory, laws, diplomacy and the strategic map
         dev.octocraft.network.OctoNetwork.init(modBus);
         dev.octocraft.world.law.LawService.init();
         dev.octocraft.world.diplo.DiplomacyService.init();
         if (FMLEnvironment.dist.isClient()) {
-            dev.octocraft.client.OctocraftClient.init(modBus);   // never loaded on a dedicated server
+            dev.octocraft.client.StrategicClient.init(modBus);   // never loaded on a dedicated server
         }
         LOGGER.info("Octocraft loaded");
+    }
+
+    private static void capabilities(RegisterCapabilitiesEvent e) {
+        e.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> new SupplyCrateBlock.Inserter(level, pos),
+                ModBlocks.SUPPLY_CRATE.get());
+    }
+
+    /** On login and after /reload: send building definitions and towns. */
+    private static void datapackSync(OnDatapackSyncEvent e) {
+        var payload = new BuildingTypesPayload(BuildingTypes.toSync());
+        java.util.Map<String, java.util.Map<String, String>> defs = new java.util.HashMap<>();
+        for (var d : dev.octocraft.town.Defs.ALL) defs.put(d.dir, d.toSync());
+        var defsPayload = new dev.octocraft.network.DefsPayload(defs);
+        List<ServerPlayer> players = e.getPlayer() != null ? List.of(e.getPlayer()) : e.getPlayerList().getPlayers();
+        for (ServerPlayer p : players) {
+            PacketDistributor.sendToPlayer(p, defsPayload);
+            PacketDistributor.sendToPlayer(p, payload);
+            OctoWorld.get(p.server).syncTo(p);
+        }
+    }
+
+    private static void login(PlayerEvent.PlayerLoggedInEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        for (var town : TownService.townsOf(p.server, p.getUUID()))
+            TownService.sync(p.server, town, TownData.get(p.server).state(town.id()));
     }
 }

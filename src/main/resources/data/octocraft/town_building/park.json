@@ -1,0 +1,21 @@
+{
+  "name": "Park",
+  "category": "services",
+  "structures": {
+    "low_countries": "octocraft:low_countries/park",
+    "french": "octocraft:french/park",
+    "central_european": "octocraft:central_european/park",
+    "mediterranean": "octocraft:mediterranean/park",
+    "anglo_american": "octocraft:anglo_american/park",
+    "east_asian": "octocraft:east_asian/park"
+  },
+  "description": "Trees, benches and a fountain. Cheap and calming.",
+  "cost": {
+    "stone": 40,
+    "wood": 20
+  },
+  "effects": {
+    "happiness": 4,
+    "quality_of_life": 10
+  }
+}

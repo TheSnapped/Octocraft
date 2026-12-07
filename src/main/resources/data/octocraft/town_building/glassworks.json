@@ -1,0 +1,18 @@
+{
+  "name": "Glassworks",
+  "category": "industry",
+  "structure": "octocraft:industry/glassworks",
+  "description": "Melts sand into glass in a glass cone: glass supplies.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 180,
+    "stone": 60,
+    "wood": 30
+  },
+  "effects": {
+    "happiness": -2
+  },
+  "production": {
+    "workers": 8
+  }
+}

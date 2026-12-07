@@ -1,0 +1,46 @@
+{
+  "name": "Workers' Housing",
+  "category": "housing",
+  "structures": {
+    "low_countries": [
+      "octocraft:low_countries/housing_0",
+      "octocraft:low_countries/housing_1",
+      "octocraft:low_countries/housing_2"
+    ],
+    "french": [
+      "octocraft:french/housing_0",
+      "octocraft:french/housing_1",
+      "octocraft:french/housing_2"
+    ],
+    "central_european": [
+      "octocraft:central_european/housing_0",
+      "octocraft:central_european/housing_1",
+      "octocraft:central_european/housing_2"
+    ],
+    "mediterranean": [
+      "octocraft:mediterranean/housing_0",
+      "octocraft:mediterranean/housing_1",
+      "octocraft:mediterranean/housing_2"
+    ],
+    "anglo_american": [
+      "octocraft:anglo_american/housing_0",
+      "octocraft:anglo_american/housing_1",
+      "octocraft:anglo_american/housing_2"
+    ],
+    "east_asian": [
+      "octocraft:east_asian/housing_0",
+      "octocraft:east_asian/housing_1",
+      "octocraft:east_asian/housing_2"
+    ]
+  },
+  "description": "Homes for factory workers in the town's style. Each placement picks one of three designs (V cycles).",
+  "cost": {
+    "brick": 120,
+    "stone": 60,
+    "wood": 90,
+    "glass": 20
+  },
+  "effects": {
+    "housing": 24
+  }
+}

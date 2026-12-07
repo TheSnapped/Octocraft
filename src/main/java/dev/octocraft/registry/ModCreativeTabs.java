@@ -1,5 +1,6 @@
-package dev.octocraft;
+package dev.octocraft.registry;
 
+import dev.octocraft.Octocraft;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -15,7 +16,11 @@ public final class ModCreativeTabs {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.octocraft"))
                     .icon(() -> ModItems.TOWN_CHARTER.get().getDefaultInstance())
-                    .displayItems((params, output) -> output.accept(ModItems.TOWN_CHARTER.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(ModItems.TOWN_CHARTER.get());
+                        output.accept(ModItems.SUPPLY_CRATE.get());
+                        output.accept(ModItems.TOWN_REGISTRY.get());
+                    })
                     .build());
 
     private ModCreativeTabs() {}

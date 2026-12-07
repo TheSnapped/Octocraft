@@ -1,0 +1,21 @@
+{
+  "name": "Town Hall",
+  "category": "civic",
+  "structures": {
+    "low_countries": "octocraft:low_countries/town_hall",
+    "french": "octocraft:french/town_hall",
+    "central_european": "octocraft:central_european/town_hall",
+    "mediterranean": "octocraft:mediterranean/town_hall",
+    "anglo_american": "octocraft:anglo_american/town_hall",
+    "east_asian": "octocraft:east_asian/town_hall"
+  },
+  "placeable": false,
+  "unique": true,
+  "description": "Seat of the town council. Holds the registry desk and a first supply crate.",
+  "effects": {
+    "housing": 4,
+    "storage": 2000,
+    "quality_of_life": 4,
+    "jobs": 2
+  }
+}

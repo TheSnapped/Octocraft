@@ -1,0 +1,16 @@
+{
+  "name": "Quarry",
+  "category": "industry",
+  "structure": "octocraft:industry/quarry",
+  "description": "Cuts stone from the rock face: the source of the town's stone supplies.",
+  "cost": {
+    "wood": 60,
+    "stone": 20
+  },
+  "effects": {
+    "happiness": -1
+  },
+  "production": {
+    "workers": 6
+  }
+}

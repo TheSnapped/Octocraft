@@ -1,0 +1,19 @@
+{
+  "name": "Tank Works",
+  "category": "military",
+  "structure": "octocraft:industry/tank_works",
+  "min_tier": "city",
+  "description": "Assembly hall for armoured vehicles. Production orders still to be decided.",
+  "cost": {
+    "brick": 600,
+    "stone": 400,
+    "glass": 120,
+    "metal": 300
+  },
+  "effects": {
+    "happiness": -4
+  },
+  "production": {
+    "workers": 30
+  }
+}

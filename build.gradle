@@ -31,6 +31,14 @@ neoForge {
         client {
             client()
         }
+        // Automated test: ./gradlew runDevtest -Ptests=town,worldgen (or all). Screenshots: run-devtest/screenshots/oc_*.png
+        devtest {
+            client()
+            gameDirectory = project.file('run-devtest')
+            environment 'OCTOCRAFT_DEV', '1'
+            environment 'OCTOCRAFT_TESTS', (project.findProperty('tests') ?: 'town').toString()
+            programArguments.addAll '--width', '1600', '--height', '900'
+        }
         server {
             server()
             programArgument '--nogui'

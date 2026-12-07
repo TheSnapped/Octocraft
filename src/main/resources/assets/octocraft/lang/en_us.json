@@ -1,7 +1,11 @@
 {
   "itemGroup.octocraft": "Octocraft",
   "item.octocraft.town_charter": "Town Charter",
+  "block.octocraft.supply_crate": "Supply Crate",
+  "block.octocraft.town_registry": "Town Registry Desk",
   "key.categories.octocraft": "Octocraft",
+  "key.octocraft.eagle_view": "Eagle view (town planning)",
+  "entity.octocraft.citizen": "Citizen",
   "key.octocraft.strategic_map": "Strategic map",
   "screen.octocraft.strategic_map": "Strategic Map",
   "hud.octocraft.strategic_help": "WASD/edges: pan · Scroll: zoom · Q/E, right-drag: rotate · 1-5: map mode · M/Esc: back",

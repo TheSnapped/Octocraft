@@ -1,0 +1,14 @@
+{
+  "name": "Supply Depot",
+  "category": "logistics",
+  "structure": "octocraft:industry/supply_depot",
+  "description": "Timber warehouse. Expands the town stockpile; its crates accept deliveries.",
+  "cost": {
+    "wood": 160,
+    "stone": 80
+  },
+  "effects": {
+    "storage": 6000,
+    "jobs": 2
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Church",
+  "category": "services",
+  "structures": {
+    "low_countries": "octocraft:low_countries/church",
+    "french": "octocraft:french/church",
+    "central_european": "octocraft:central_european/church",
+    "mediterranean": "octocraft:mediterranean/church",
+    "anglo_american": "octocraft:anglo_american/church",
+    "east_asian": "octocraft:east_asian/church"
+  },
+  "description": "The town's church (a temple in East Asian towns). Comfort in hard times.",
+  "min_tier": "town",
+  "cost": {
+    "stone": 250,
+    "brick": 150,
+    "wood": 80,
+    "glass": 60
+  },
+  "effects": {
+    "happiness": 8,
+    "quality_of_life": 20,
+    "jobs": 1
+  }
+}

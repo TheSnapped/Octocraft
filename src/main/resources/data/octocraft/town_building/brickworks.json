@@ -1,0 +1,17 @@
+{
+  "name": "Brickworks",
+  "category": "industry",
+  "structure": "octocraft:industry/brickworks",
+  "description": "Fires clay into bricks in a ring kiln: brick supplies.",
+  "cost": {
+    "brick": 120,
+    "stone": 60,
+    "wood": 40
+  },
+  "effects": {
+    "happiness": -2
+  },
+  "production": {
+    "workers": 8
+  }
+}

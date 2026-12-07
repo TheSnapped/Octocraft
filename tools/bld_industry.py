@@ -1,0 +1,506 @@
+"""Style-neutral industry: logistics, the building-materials chain and war industry. Recipes are not
+decided yet; these are the buildings and their look."""
+from structlib import (B, pane, door, stairs, slab, fence_x, gable_roof, gable_roof_z, sawtooth_roof, full,
+                       hang_lantern, stand_lantern, ladder, table, chair, wall_banner, stair_ring, solid_at, lamp_post)
+from kits import ground_fill
+
+
+def hall(b, x0, x1, z0, z1, H, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="stone_brick",
+         gable=None, windows=True, pier_step=4, floor="polished_andesite", window_y=(2, 3)):
+    """A factory hall: walls with piers, windows between the piers, a roof; rooms declared for the check."""
+    b.fill(x0, 0, z0, x1, 0, z1, floor)
+    b.walls(x0, 1, z0, x1, H, z1, wall)
+    for x in range(x0, x1 + 1, pier_step):
+        b.fill(x, 1, z0, x, H, z0, pier)
+        b.fill(x, 1, z1, x, H, z1, pier)
+    for z in range(z0, z1 + 1, pier_step):
+        b.fill(x0, 1, z, x0, H, z, pier)
+        b.fill(x1, 1, z, x1, H, z, pier)
+    b.walls(x0, H, z0, x1, H, z1, pier)
+    b.air(x0 + 1, 1, z0 + 1, x1 - 1, H, z1 - 1)
+    b.room(x0 + 1, 1, z0 + 1, x1 - 1, H, z1 - 1)
+    if windows:
+        for x in range(x0 + 1, x1):
+            if (x - x0) % pier_step in (1, pier_step - 1) and pier_step > 2:
+                for y in window_y:
+                    b.set(x, y, z0, "glass_pane")
+                    b.set(x, y, z1, "glass_pane")
+        for z in range(z0 + 1, z1):
+            if (z - z0) % pier_step in (1, pier_step - 1) and pier_step > 2:
+                for y in window_y:
+                    b.set(x0, y, z, "glass_pane")
+                    b.set(x1, y, z, "glass_pane")
+    if roof == "gable":                  # ridge along X
+        gable_roof(b, x0 - 1, x1 + 1, z0 - 1, z1 + 1, H + 1, mat=roof_mat, gable=gable or wall)
+        b.attic(x0 + 1, x1 - 1, z0 + 1, z1 - 1, H + 1)
+    elif roof == "gable_z":              # ridge along Z
+        gable_roof_z(b, x0 - 1, x1 + 1, z0 - 1, z1 + 1, H + 1, mat=roof_mat, gable=gable or wall)
+        b.attic(x0 + 1, x1 - 1, z0 + 1, z1 - 1, H + 1)
+    elif roof == "sawtooth":
+        sawtooth_roof(b, x0, x1, z0, z1, H + 1, mat=roof_mat, gable=pier)
+        b.attic(x0 + 1, x1 - 1, z0 + 1, z1 - 1, H + 1)
+    elif roof == "flat":
+        b.fill(x0 + 1, H, z0 + 1, x1 - 1, H, z1 - 1, "smooth_stone")
+        for x in range(x0, x1 + 1):
+            for z in (z0, z1):
+                slab(b, x, H + 1, z, "stone_brick")
+        for z in range(z0, z1 + 1):
+            slab(b, x0, H + 1, z, "stone_brick")
+            slab(b, x1, H + 1, z, "stone_brick")
+        b.room(x0 + 1, 1, z0 + 1, x1 - 1, H - 1, z1 - 1)
+
+
+def gate(b, x0, x1, z, y1, lintel="iron_block"):
+    """A big open gate in a wall at z (declared as intentional)."""
+    b.air(x0, 1, z, x1, y1, z)
+    b.fill(x0, y1 + 1, z, x1, y1 + 1, z, lintel)
+    b.opening(x0, 1, z, x1, y1, z)
+
+
+def stack(b, x, z, y0, y1, mat="bricks"):
+    """A 2x2 factory smokestack."""
+    for y in range(y0, y1 + 1):
+        for dx in (0, 1):
+            for dz in (0, 1):
+                b.set(x + dx, y, z + dz, mat)
+    for dx in (0, 1):
+        for dz in (0, 1):
+            b.set(x + dx, y1 + 1, z + dz, "stone_brick_wall")
+
+
+# ---------------------------------------------------------------- logistics and old industry
+
+def supply_depot():
+    """Timber-frame warehouse with a big loading door, barrels and the town's supply crates."""
+    b = B(13, 13, 12)
+    b.fill(0, 0, 0, 12, 0, 11, "cobblestone")
+    x0, x1, z0, z1 = 1, 11, 1, 9
+    hall(b, x0, x1, z0, z1, 4, wall="spruce_planks", pier="stripped_dark_oak_log", roof="gable", roof_mat="dark_oak",
+         gable="spruce_planks", floor="spruce_planks", pier_step=5)
+    for x in range(x0, x1 + 1, 5):
+        for z in (z0, z1):
+            b.fill(x, 1, z, x, 4, z, "stripped_dark_oak_log", axis="y")
+    gate(b, 5, 7, z1, 3, lintel="stripped_dark_oak_log")
+    for x in range(x0 + 1, x1):
+        if x in (5, 6, 7):
+            continue
+        b.set(x, 1, z0 + 1, "barrel", facing="up", open=False)
+        if x % 2:
+            b.set(x, 2, z0 + 1, "barrel", facing="up", open=False)
+    for z in (z0 + 3, z0 + 5):
+        b.set(x0 + 1, 1, z, "octocraft:supply_crate")
+        b.set(x1 - 1, 1, z, "octocraft:supply_crate")
+    b.set(x0 + 2, 1, z1 - 1, "hay_block", axis="y"), b.set(x1 - 2, 1, z1 - 1, "hay_block", axis="y")
+    hang_lantern(b, 6, 3, 5)
+    b.set(1, 1, 11, "barrel", facing="up", open=False)
+    ground_fill(b, "cobblestone")
+    return b
+
+
+def charcoal_kiln():
+    """Brick kiln with a chimney: turns logs into charcoal."""
+    b = B(9, 10, 9)
+    b.fill(0, 0, 0, 8, 0, 8, "cobblestone")
+    b.walls(2, 1, 2, 6, 3, 6, "bricks")
+    b.air(3, 1, 3, 5, 3, 5)
+    b.room(3, 1, 3, 5, 3, 5)
+    b.fill(3, 0, 3, 5, 0, 5, "magma_block")
+    b.fill(2, 4, 2, 6, 4, 6, "brick_slab", type="bottom", waterlogged=False)
+    b.fill(3, 4, 3, 5, 4, 5, "bricks")
+    b.fill(4, 5, 4, 4, 8, 4, "bricks")
+    b.set(4, 1, 6, "furnace", facing="south", lit=True)
+    b.set(3, 2, 6, "iron_bars"), b.set(5, 2, 6, "iron_bars")
+    for (x, y, z) in ((0, 1, 7), (1, 1, 7), (0, 2, 7), (0, 1, 8), (1, 1, 8)):
+        b.set(x, y, z, "oak_log", axis="x")
+    b.set(8, 1, 8, "barrel", facing="up", open=False)
+    return b
+
+
+def iron_foundry():
+    """Brick foundry hall with blast furnaces and a tall chimney: smelts raw iron with coal."""
+    b = B(13, 17, 11)
+    x0, x1, z0, z1 = 1, 11, 1, 9
+    b.fill(0, 0, 0, 12, 0, 10, "stone_bricks")
+    hall(b, x0, x1, z0, z1, 5, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="stone_brick", pier_step=5)
+    gate(b, 5, 7, z1, 3, lintel="stone_bricks")
+    for x in (2, 3, 4):
+        b.set(x, 1, z0 + 1, "blast_furnace", facing="south", lit=True)
+    b.set(8, 1, 3, "anvil", facing="east")
+    b.set(9, 1, z0 + 1, "cauldron")
+    b.set(10, 1, z0 + 1, "barrel", facing="up", open=False)
+    b.set(10, 1, z1 - 1, "barrel", facing="up", open=False)
+    b.set(2, 1, z1 - 1, "coal_block")
+    for y in range(2, 16):                                   # chimney above the first furnace, through the roof
+        b.set(2, y, 2, "bricks")
+    hang_lantern(b, 6, 4, 5)
+    return b
+
+
+# ---------------------------------------------------------------- materials chain
+
+def quarry():
+    """Stone quarry: a stepped rock face, cut blocks stacked for transport, a derrick crane and a cutting shed."""
+    b = B(17, 12, 15)
+    b.fill(0, 0, 0, 16, 0, 14, "gravel")
+    # rock face at the back, stepped like worked benches
+    rock = ["stone", "andesite", "stone", "cobblestone", "diorite"]
+    for z in range(0, 6):
+        h = 7 - (z // 2) * 2
+        for x in range(0, 17):
+            for y in range(1, h + 1):
+                b.set(x, y, z, rock[(x * 3 + y + z) % len(rock)])
+    for x in range(0, 17, 3):
+        b.set(x, 7, 0, "mossy_cobblestone")
+    # cut blocks stacked on pallets
+    for (x, z) in ((2, 8), (5, 8), (2, 11), (5, 11)):
+        b.fill(x, 1, z, x + 1, 1, z + 1, "stone_bricks" if (x + z) % 2 else "smooth_stone")
+        b.set(x, 2, z, "stone_bricks")
+    # derrick crane: mast, boom, chain and a hanging block
+    for y in range(1, 10):
+        b.set(9, y, 9, "spruce_fence")
+    for x in range(9, 14):
+        b.set(x, 10, 9, "spruce_planks")
+    for y in range(6, 10):
+        b.set(13, y, 9, "chain", axis="y", waterlogged=False)
+    b.set(13, 5, 9, "stone_bricks")
+    for (x, z) in ((8, 9), (10, 9), (9, 8), (9, 10)):
+        stairs(b, x, 1, z, "spruce", {(8, 9): "east", (10, 9): "west", (9, 8): "south", (9, 10): "north"}[(x, z)])
+    # cutting shed: open front, stonecutters
+    b.fill(11, 1, 12, 15, 1, 12, "stonecutter", facing="south")
+    for (x, z) in ((11, 11), (15, 11), (11, 14), (15, 14)):
+        b.fill(x, 1, z, x, 3, z, "spruce_log", axis="y")
+    gable_roof(b, 10, 16, 10, 14, 4, mat="spruce", gable="spruce_planks")
+    b.fill(11, 1, 14, 15, 3, 14, "spruce_planks")
+    b.set(12, 1, 14, "spruce_log", axis="y")
+    b.open_air = True
+    lamp_post(b, 7, 1, 13)
+    return b
+
+
+def sawmill():
+    """Sawmill: an open timber shed over the saw line, log piles, a stack of boards."""
+    b = B(17, 10, 13)
+    b.fill(0, 0, 0, 16, 0, 12, "dirt_path")
+    b.fill(3, 0, 2, 13, 0, 9, "spruce_planks")
+    for x in (3, 8, 13):
+        for z in (2, 9):
+            b.fill(x, 1, z, x, 4, z, "stripped_spruce_log", axis="y")
+    for x in range(3, 14):
+        b.set(x, 5, 2, "spruce_planks"), b.set(x, 5, 9, "spruce_planks")
+    for z in range(2, 10):
+        b.set(3, 5, z, "spruce_planks"), b.set(13, 5, z, "spruce_planks")
+    gable_roof(b, 2, 14, 1, 10, 6, mat="spruce", gable="spruce_planks")
+    b.fill(4, 5, 3, 12, 5, 8, "spruce_planks")
+    # the saw line: logs on a bench, the saw, boards
+    for x in range(4, 13):
+        b.set(x, 1, 5, "stripped_oak_log", axis="x")
+    b.set(8, 2, 5, "stonecutter", facing="south")
+    b.set(8, 1, 6, "grindstone", face="floor", facing="north")
+    hang_lantern(b, 6, 4, 5), hang_lantern(b, 10, 4, 5)
+    # log piles outside and stacked boards
+    for z in (11, 12):
+        for y in (1, 2):
+            for x in range(0, 6):
+                if y == 2 and x in (0, 5):
+                    continue
+                b.set(x, y, z, "oak_log" if (x + y) % 2 else "spruce_log", axis="x")
+    b.fill(11, 1, 11, 15, 2, 12, "oak_planks")
+    b.fill(12, 3, 11, 14, 3, 12, "oak_slab", type="bottom", waterlogged=False)
+    b.open_air = True
+    return b
+
+
+def brickworks():
+    """Brickworks: a long ring kiln with a tall square chimney, a drying shed with stacked bricks, clay pit."""
+    b = B(19, 22, 14)
+    b.fill(0, 0, 0, 18, 0, 13, "coarse_dirt")
+    # ring kiln: low brick hall with arched stoking doors
+    hall(b, 1, 13, 1, 7, 4, wall="bricks", pier="bricks", roof="gable", roof_mat="brick", gable="bricks",
+         windows=False, pier_step=3)
+    for x in (3, 6, 9, 12):
+        b.set(x, 1, 7, "iron_bars"), b.set(x, 2, 7, "iron_bars")
+    for x in (3, 6, 9, 12):
+        b.set(x, 1, 2, "furnace", facing="south", lit=True)
+    stack(b, 6, 3, 1, 19)
+    b.room(2, 1, 2, 12, 3, 6)
+    # drying shed: roof on posts, bricks stacked inside
+    for (x, z) in ((1, 9), (6, 9), (11, 9), (1, 12), (6, 12), (11, 12)):
+        b.fill(x, 1, z, x, 3, z, "spruce_fence")
+    for x in range(1, 12):
+        for z in (9, 12):
+            b.set(x, 4, z, "spruce_planks")
+    for z in range(9, 13):
+        b.set(1, 4, z, "spruce_planks"), b.set(11, 4, z, "spruce_planks")
+    b.fill(2, 4, 10, 10, 4, 11, "spruce_slab", type="bottom", waterlogged=False)
+    b.fill(2, 5, 9, 10, 5, 12, "spruce_slab", type="bottom", waterlogged=False)
+    b.fill(2, 1, 10, 4, 2, 11, "bricks"), b.fill(7, 1, 10, 9, 1, 11, "bricks")
+    # clay pit
+    b.fill(14, 0, 9, 17, 0, 12, "clay")
+    b.fill(15, 1, 2, 17, 1, 4, "clay")
+    b.set(16, 2, 3, "clay")
+    return b
+
+
+def glassworks():
+    """Glassworks: a brick hall with a glass cone (tapering round chimney) and sand heaps."""
+    b = B(19, 24, 15)
+    b.fill(0, 0, 0, 18, 0, 14, "smooth_stone")
+    hall(b, 1, 11, 1, 11, 5, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="stone_brick", pier_step=5)
+    gate(b, 5, 7, 11, 3, lintel="stone_bricks")
+    # glass cone beside the hall: rings tapering upward
+    cx, cz = 15, 5
+    rings = [(3, 1, 6), (2, 7, 12), (1, 13, 18)]
+    for r, y0, y1 in rings:
+        for y in range(y0, y1 + 1):
+            for x in range(cx - r, cx + r + 1):
+                for z in range(cz - r, cz + r + 1):
+                    if abs(x - cx) == r or abs(z - cz) == r:
+                        if r == 3 and abs(x - cx) == 3 and abs(z - cz) == 3:
+                            continue
+                        b.set(x, y, z, "bricks")
+        b.room(cx - r + 1, y0, cz - r + 1, cx + r - 1, y1, cz + r - 1)
+    for r, y in ((3, 7), (2, 13)):           # close the steps between rings
+        for x in range(cx - r + 1, cx + r):
+            for z in range(cz - r + 1, cz + r):
+                if abs(x - cx) == r - 1 or abs(z - cz) == r - 1:
+                    b.set(x, y - 1, z, "bricks")
+    for y in range(1, 6):
+        b.set(cx, y, cz, "air")
+    b.fill(cx - 1, 1, cz - 1, cx + 1, 1, cz + 1, "magma_block")
+    b.set(cx, 19, cz, "air")
+    b.set(cx - 1, 19, cz, "bricks"), b.set(cx + 1, 19, cz, "bricks"), b.set(cx, 19, cz - 1, "bricks"), b.set(cx, 19, cz + 1, "bricks")
+    b.opening(cx, 19, cz, cx, 19, cz)                       # the cone is a chimney: open at the top
+    door(b, cx, 1, cz + 3, facing="south", wood="spruce")
+    # inside the hall: furnaces, glass stock
+    for x in (2, 3, 4):
+        b.set(x, 1, 2, "blast_furnace", facing="south", lit=True)
+    b.fill(8, 1, 2, 10, 2, 2, "glass")
+    b.fill(2, 1, 9, 3, 1, 10, "white_stained_glass")
+    hang_lantern(b, 6, 4, 6)
+    # sand heaps
+    for (x, z, h) in ((13, 11, 2), (14, 12, 3), (16, 12, 2), (15, 13, 1)):
+        b.fill(x, 1, z, x, h, z, "sand")
+    b.fill(13, 1, 12, 17, 1, 13, "sand")
+    return b
+
+
+# ---------------------------------------------------------------- war industry
+
+def small_arms_works():
+    """Small arms works: brick hall, sawtooth roof, workbenches in rows, a chimney."""
+    b = B(17, 13, 15)
+    b.fill(0, 0, 0, 16, 0, 14, "stone_bricks")
+    x0, x1, z0, z1 = 1, 15, 1, 13
+    hall(b, x0, x1, z0, z1, 5, wall="bricks", pier="stone_bricks", roof="sawtooth", roof_mat="stone_brick",
+         pier_step=4, window_y=(2, 3, 4))
+    gate(b, 7, 9, z1, 3, lintel="stone_bricks")
+    for z in (4, 7, 10):
+        for x in (4, 6, 10, 12):
+            kind = ["crafting_table", "smithing_table", "fletching_table", "loom"][(x + z) % 4]
+            b.set(x, 1, z, kind, **({"facing": "north"} if kind == "loom" else {}))
+    for x in (3, 13):
+        b.set(x, 1, z1 - 1, "barrel", facing="up", open=False)
+        b.set(x, 2, z1 - 1, "barrel", facing="up", open=False)
+    b.set(14, 1, 3, "anvil", facing="north")
+    for x in (5, 11):
+        hang_lantern(b, x, 4, 7)
+    stack(b, 2, 2, 1, 11)
+    return b
+
+
+def tank_works():
+    """Tank works: large brick and steel assembly hall with sawtooth roof, gantry crane and two hulls."""
+    b = B(27, 15, 19)
+    b.fill(0, 0, 0, 26, 0, 18, "polished_andesite")
+    x0, x1, z0, z1 = 1, 25, 1, 17
+    hall(b, x0, x1, z0, z1, 8, wall="bricks", pier="stone_bricks", roof="sawtooth", roof_mat="stone_brick",
+         pier_step=6, window_y=(4, 5, 6))
+    gate(b, 9, 17, z1, 6, lintel="iron_block")
+    # gantry crane
+    for z in (3, 15):
+        for x in range(x0 + 1, x1):
+            b.set(x, 7, z, "iron_bars")
+    for z in range(3, 16):
+        b.set(13, 7, z, "iron_block")
+    for z in (3, 15):
+        b.set(13, 7, z, "iron_block")
+    for x in (x0 + 1, x1 - 1):
+        for z in (3, 15):
+            b.fill(x, 1, z, x, 6, z, "iron_bars")
+    for y in (5, 6):
+        b.set(13, y, 9, "chain", axis="y", waterlogged=False)
+    b.fill(12, 4, 8, 14, 4, 10, "green_terracotta")
+    # two hulls on the line
+    for (xa, turret) in ((4, True), (18, False)):
+        b.fill(xa, 1, 5, xa, 1, 13, "polished_blackstone")
+        b.fill(xa + 4, 1, 5, xa + 4, 1, 13, "polished_blackstone")
+        b.fill(xa + 1, 1, 5, xa + 3, 2, 13, "green_terracotta")
+        b.fill(xa, 2, 6, xa + 4, 2, 12, "green_terracotta")
+        if turret:
+            b.fill(xa + 1, 3, 8, xa + 3, 3, 10, "green_terracotta")
+            for z in range(11, 15):
+                b.set(xa + 2, 3, z, "polished_blackstone_wall")
+    for x in range(3, 24, 4):
+        b.set(x, 1, 16, "barrel", facing="up", open=False)
+        b.set(x + 1, 1, 16, "smithing_table")
+    for x in (7, 19):
+        for z in (6, 12):
+            hang_lantern(b, x, 7, z)
+    return b
+
+
+def munitions_plant():
+    """Shell filling plant: a long hall, rows of shells on benches, earth blast banks along the sides."""
+    b = B(23, 13, 17)
+    b.fill(0, 0, 0, 22, 0, 16, "gravel")
+    x0, x1, z0, z1 = 3, 19, 3, 12
+    hall(b, x0, x1, z0, z1, 5, wall="light_gray_concrete", pier="gray_concrete", roof="gable", roof_mat="stone_brick",
+         gable="light_gray_concrete", pier_step=4)
+    gate(b, 10, 12, z1, 3, lintel="gray_concrete")
+    # earth blast banks
+    for x in range(0, 23):
+        for z, h in ((0, 3), (1, 2), (15, 2), (16, 1)):
+            if not (9 <= x <= 13 and z >= 15):
+                b.fill(x, 1, z, x, h, z, "coarse_dirt" if z in (0, 16) else "dirt")
+                b.set(x, h + 1, z, "grass_block", snowy=False) if h < 3 else b.set(x, h, z, "grass_block", snowy=False)
+    for z in range(2, 15):
+        for x, h in ((0, 2), (22, 2)):
+            b.fill(x, 1, z, x, h, z, "dirt")
+            b.set(x, h + 1, z, "grass_block", snowy=False)
+    # filling benches with brass shell cases (lightning rods) standing in rows
+    for z in (5, 8):
+        for x in range(x0 + 2, x1 - 1):
+            if x in (10, 11, 12):
+                continue
+            slab(b, x, 1, z, "smooth_stone", top=True)
+            if x % 2:
+                b.set(x, 2, z, "lightning_rod", facing="up", powered=False, waterlogged=False)
+    for x in range(x0 + 1, x1, 3):
+        b.set(x, 1, z1 - 1, "barrel", facing="up", open=False)
+    for x in (x0 + 4, x1 - 4):
+        hang_lantern(b, x, 4, 7)
+    wall_banner(b, x0 + 1, 4, z1 + 1, "red", "south")
+    wall_banner(b, x1 - 1, 4, z1 + 1, "red", "south")
+    return b
+
+
+def explosives_works():
+    """Explosives/chemical works: two separated concrete bunkers, storage tanks with pipes, a warning sign."""
+    b = B(21, 12, 17)
+    b.fill(0, 0, 0, 20, 0, 16, "gravel")
+    # bunkers with earth-covered roofs
+    for bx in (1, 12):
+        x0, x1, z0, z1 = bx, bx + 7, 1, 7
+        b.fill(x0, 0, z0, x1, 0, z1, "gray_concrete")
+        b.walls(x0, 1, z0, x1, 3, z1, "gray_concrete")
+        b.air(x0 + 1, 1, z0 + 1, x1 - 1, 3, z1 - 1)
+        b.room(x0 + 1, 1, z0 + 1, x1 - 1, 3, z1 - 1)
+        b.fill(x0, 4, z0, x1, 4, z1, "gray_concrete")
+        b.fill(x0 + 1, 5, z0 + 1, x1 - 1, 5, z1 - 1, "grass_block", snowy=False)
+        door(b, x0 + 3, 1, z1, facing="south", wood="iron")
+        b.set(x0 + 1, 1, z0 + 1, "barrel", facing="up", open=False)
+        b.set(x0 + 2, 1, z0 + 1, "barrel", facing="up", open=False)
+        b.set(x0 + 5, 1, z0 + 1, "cauldron")
+        b.set(x0 + 6, 1, z0 + 1, "brewing_stand")
+        hang_lantern(b, x0 + 4, 3, z0 + 3)
+        wall_banner(b, x0 + 5, 3, z1 + 1, "red", "south")
+    # storage tanks (round-ish) on legs, joined by a pipe
+    for tx in (4, 13):
+        for y in range(2, 6):
+            for (dx, dz) in ((-1, 0), (1, 0), (0, -1), (0, 1), (0, 0)):
+                b.set(tx + dx, y, 12 + dz, "white_concrete" if y < 5 else "light_gray_concrete")
+            for (dx, dz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+                b.set(tx + dx, y, 12 + dz, "light_gray_concrete" if 2 < y < 5 else "white_concrete")
+        for (dx, dz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            b.set(tx + dx, 1, 12 + dz, "iron_bars")
+        b.set(tx, 6, 12, "iron_trapdoor", facing="north", half="bottom", open=False, powered=False, waterlogged=False)
+    for x in range(6, 12):
+        b.set(x, 4, 12, "iron_bars")
+    lamp_post(b, 10, 1, 9)
+    return b
+
+
+def vehicle_plant():
+    """Truck and vehicle plant: a long assembly hall with skylights, trucks on the line."""
+    b = B(27, 18, 17)
+    b.fill(0, 0, 0, 26, 0, 16, "polished_andesite")
+    x0, x1, z0, z1 = 1, 25, 1, 15
+    hall(b, x0, x1, z0, z1, 7, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="stone_brick",
+         pier_step=6, window_y=(3, 4, 5))
+    gate(b, 10, 16, z1, 5, lintel="iron_block")
+    # assembly line: two trucks
+    for (xa, colour) in ((4, "green_terracotta"), (15, "brown_terracotta")):
+        for x in (xa, xa + 2, xa + 5):
+            b.set(x, 1, 5, "black_concrete"), b.set(x, 1, 9, "black_concrete")
+        b.fill(xa, 2, 5, xa + 6, 2, 9, "gray_concrete")
+        b.fill(xa, 3, 6, xa + 1, 4, 8, colour)                                    # cab
+        b.fill(xa + 2, 3, 5, xa + 6, 3, 5, "spruce_fence")                        # cargo bed sides
+        b.fill(xa + 2, 3, 9, xa + 6, 3, 9, "spruce_fence")
+        b.fill(xa + 6, 3, 6, xa + 6, 3, 8, "spruce_fence")
+    for x in range(3, 24, 4):
+        b.set(x, 1, 13, "smithing_table"), b.set(x + 1, 1, 13, "barrel", facing="up", open=False)
+    for x in (7, 19):
+        hang_lantern(b, x, 6, 8)
+    return b
+
+
+def aircraft_factory():
+    """Aircraft factory: a hangar with a rounded roof, a big door, a fighter on the assembly floor."""
+    W, D = 25, 19
+    b = B(W, 15, D)
+    b.fill(0, 0, 0, W - 1, 0, D - 1, "smooth_stone")
+    x0, x1, z0, z1 = 1, W - 2, 1, D - 3
+    b.fill(x0, 0, z0, x1, 0, z1, "polished_andesite")
+    # rounded roof: a barrel vault along Z made of stacked rings
+    profile = [(0, 6), (1, 8), (2, 9), (3, 10), (5, 11), (8, 12)]   # (inset from the side, height)
+    width = x1 - x0
+    heights = {}
+    for x in range(x0, x1 + 1):
+        d = min(x - x0, x1 - x)
+        h = 6
+        for inset, hh in profile:
+            if d >= inset:
+                h = hh
+        heights[x] = h
+    for x in range(x0, x1 + 1):
+        h = heights[x]
+        for z in range(z0, z1 + 1):
+            b.set(x, h, z, "light_gray_concrete" if (x + z) % 7 else "gray_concrete")
+        for z in (z0, z1):
+            b.fill(x, 1, z, x, h, z, "light_gray_concrete")
+        # fill the steps between neighbouring heights so the vault is closed
+        for nx in (x - 1, x + 1):
+            if x0 <= nx <= x1 and heights[nx] > h:
+                for z in range(z0, z1 + 1):
+                    b.fill(x, h, z, x, heights[nx] - 1, z, "light_gray_concrete")
+    for z in range(z0, z1 + 1):
+        b.fill(x0, 1, z, x0, heights[x0], z, "light_gray_concrete")
+        b.fill(x1, 1, z, x1, heights[x1], z, "light_gray_concrete")
+    for x in range(x0 + 1, x1):
+        b.air(x, 1, z0 + 1, x, heights[x] - 1, z1 - 1)
+    b.room(x0 + 1, 1, z0 + 1, x1 - 1, 5, z1 - 1)
+    b.attic(x0 + 1, x1 - 1, z0 + 1, z1 - 1, 6)
+    for z in range(z0 + 2, z1 - 1, 3):
+        for y in (2, 3):
+            b.set(x0, y, z, "glass_pane"), b.set(x1, y, z, "glass_pane")
+    # hangar door: big opening with a lintel
+    gate(b, x0 + 4, x1 - 4, z1, 6, lintel="gray_concrete")
+    b.fill(x0 + 3, 1, z1, x0 + 3, 7, z1, "gray_concrete")      # door posts
+    b.fill(x1 - 3, 1, z1, x1 - 3, 7, z1, "gray_concrete")
+    # a fighter: fuselage along Z, wings along X, tail, propeller
+    cx = (x0 + x1) // 2
+    b.fill(cx, 2, 4, cx, 2, 12, "light_gray_concrete")
+    b.fill(cx - 5, 2, 9, cx + 5, 2, 10, "light_gray_concrete")
+    b.fill(cx - 2, 2, 4, cx + 2, 2, 4, "light_gray_concrete")
+    b.set(cx, 3, 4, "light_gray_concrete")
+    b.set(cx, 3, 10, "glass")
+    b.set(cx, 2, 13, "iron_trapdoor", facing="north", half="bottom", open=True, powered=False, waterlogged=False)
+    for x in (cx - 3, cx + 3):
+        b.set(x, 1, 10, "black_concrete")
+    b.set(cx, 1, 5, "black_concrete")
+    for x in range(x0 + 2, x1 - 1, 5):
+        b.set(x, 1, z0 + 1, "barrel", facing="up", open=False), b.set(x + 1, 1, z0 + 1, "smithing_table")
+    for x in (x0 + 5, x1 - 5):
+        hang_lantern(b, x, 8, (z0 + z1) // 2)
+    b.fill(0, 0, D - 2, W - 1, 0, D - 1, "smooth_stone")
+    return b

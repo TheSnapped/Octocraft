@@ -1,0 +1,13 @@
+{
+  "description": "A proper town: more land, cobbled streets, schools, clinics and small arms production.",
+  "population": 20,
+  "buildings": {
+    "octocraft:workers_canteen": 1,
+    "octocraft:supply_depot": 1
+  },
+  "cost": {
+    "wood": 150,
+    "stone": 150,
+    "brick": 100
+  }
+}

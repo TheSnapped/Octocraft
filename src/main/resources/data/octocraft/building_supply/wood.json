@@ -1,0 +1,10 @@
+{
+  "name": "Wood",
+  "icon": "minecraft:oak_planks",
+  "order": 0,
+  "items": {
+    "#minecraft:planks": 1,
+    "#minecraft:logs": 4,
+    "#minecraft:wooden_slabs": 1
+  }
+}

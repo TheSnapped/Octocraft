@@ -1,0 +1,19 @@
+{
+  "name": "Small Arms Works",
+  "category": "military",
+  "structure": "octocraft:industry/small_arms_works",
+  "min_tier": "town",
+  "description": "Workshops for rifles, machine guns and ammunition. Production orders still to be decided.",
+  "cost": {
+    "brick": 250,
+    "stone": 120,
+    "glass": 40,
+    "metal": 60
+  },
+  "effects": {
+    "happiness": -2
+  },
+  "production": {
+    "workers": 12
+  }
+}
