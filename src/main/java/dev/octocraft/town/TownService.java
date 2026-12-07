@@ -221,7 +221,24 @@ public final class TownService {
         groundwork(m.level, entry.get().template(m.state.style, variant), origin, rot, null);
         PlacedBuilding b = new PlacedBuilding(m.state.nextBuildingId++, typeId, origin, rot, m.state.style, variant);
         b.status = "Queued";
+        entry.get().type().production().ifPresent(p -> Lines.init(b, p));
         m.state.buildings.add(b);
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    /** Sets what production line {@code line} of a factory makes ({@code recipe} "" = idle). */
+    public static Component setLine(ServerPlayer player, UUID townId, int buildingId, int line, String recipe) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        m.state.tier = m.town.tier();
+        PlacedBuilding b = m.state.building(buildingId).orElse(null);
+        if (b == null) return Component.literal("No such building.");
+        var p = BuildingTypes.get(b.type).flatMap(e -> e.type().production()).orElse(null);
+        if (p == null) return Component.literal("That building has no production lines.");
+        String err = Lines.set(b, p, line, recipe, m.state.tier);
+        if (err != null) return Component.literal(err);
         recompute(m.state);
         sync(player.server, m.town, m.state);
         return null;
@@ -393,6 +410,7 @@ public final class TownService {
             TownState st = data.state(town.id());
             if (buildTick) construct(level, st);
             if (second) {
+                st.tier = town.tier();
                 int reach = (town.tier().claimRadius + 1) * 16;
                 st.haulCapacity = Hauling.needed(st, town.centre(), reach);
                 recompute(st);
@@ -661,7 +679,7 @@ public final class TownService {
             otherJobs += (int) t.effect(TownStats.JOBS);
             served += t.effect(TownStats.QUALITY_OF_LIFE);
             bonus += t.effect(TownStats.HAPPINESS);
-            if (t.production().isPresent()) productionJobs += t.production().get().workers();
+            if (t.production().isPresent()) productionJobs += Lines.capacity(b, t.production().get(), st.tier);
         }
         for (PlacedRoad r : st.roads) if (!r.complete) s.sites++;
         // Who works where: the player's fixed jobs first, everyone else spread over the rest (see Labour).
@@ -712,17 +730,18 @@ public final class TownService {
             var e = BuildingTypes.get(b.type);
             if (e.isEmpty() || e.get().type().production().isEmpty()) continue;
             BuildingType.Production p = e.get().type().production().get();
-            if (b.staffed <= 0) {
-                b.status = "No workers";
+            List<Lines.Active> act = Lines.active(b, p, st.tier);
+            Lines.staff(b, act, p.workers());
+            if (p.selectable() && act.isEmpty()) {
+                b.status = "Idle: click the building and choose what its lines make";
                 b.running = false;
                 continue;
             }
-            if (p.power() > 0) {
-                if (free < p.power()) {
-                    b.status = "No power (needs " + p.power() + " MW, " + free + " free)";
-                    continue;
-                }
-                free -= p.power();
+            if (b.staffed <= 0) {
+                b.status = "No workers";
+                b.running = false;
+                for (Lines.Active a : act) a.line().status = "No workers";
+                continue;
             }
             double rich = 1;
             if (e.get().type().deposit().isPresent()) {
@@ -738,39 +757,81 @@ public final class TownService {
                 b.status = "Staffed " + b.staffed + "/" + p.workers() + ", awaiting production orders (no recipe yet)";
                 continue;
             }
-            b.cycle = Math.min(1.0, b.cycle + rich * Food.workFactor(st) * (b.staffed / (double) p.workers()) / p.cycleSeconds());
-            if (b.cycle < 1.0) {
-                String how = b.staffed < p.workers() ? "Producing (" + b.staffed + "/" + p.workers() + " workers)" : "Producing";
-                if (rich != 1) how += String.format(" - deposit %.1fx", rich);
-                b.status = how;
-                continue;
+            int producing = 0;
+            String problem = null;
+            for (Lines.Active a : act) {
+                String why = runLine(st, b, p, a, rich, free);
+                if (why == null) {
+                    producing++;
+                    free -= a.recipe().power();
+                } else if (problem == null) problem = why;
             }
-            String missing = null;
-            for (var in : p.inputs().entrySet())
-                if (Hauling.binCount(b.inBin, in.getKey()) < in.getValue()) missing = in.getKey().label();
-            if (missing != null) {
-                b.status = "Missing " + missing + (st.count(p.inputs().keySet().iterator().next()) > 0 || !st.trips.isEmpty()
-                        ? " (waiting for haulers)" : " (none in the stockpile)");
-                b.running = false;
-                continue;
-            }
-            int outCount = p.outputs().values().stream().mapToInt(Integer::intValue).sum();
-            int waiting = b.outBin.values().stream().mapToInt(Integer::intValue).sum();
-            if (outCount > 0 && waiting + outCount > Hauling.BIN) {
-                b.status = "Output full: needs haulers";
-                continue;
-            }
-            for (var in : p.inputs().entrySet()) Hauling.takeFromBin(b.inBin, in.getKey(), in.getValue());
-            for (var out : p.outputs().entrySet()) {
-                ItemStack icon = out.getKey().icon();
-                if (!icon.isEmpty()) b.outBin.merge(TownState.key(icon.getItem()), out.getValue(), Integer::sum);
-            }
-            b.cycle = 0;
-            b.running = true;
-            b.status = "Producing";
+            b.running = act.stream().anyMatch(a -> a.line().running);
+            if (act.size() == 1) b.status = act.getFirst().line().status;
+            else b.status = producing + " of " + act.size() + " lines producing" + (problem == null ? "" : "; " + problem);
         }
         st.stats.power = power;
         st.stats.powerUsed = power - free;
+    }
+
+    /**
+     * One second of one production line. Returns null while the line works (it then uses its power), else the
+     * reason it is stopped (also its status). Lines of one building share its input and output bins.
+     */
+    private static String runLine(TownState st, PlacedBuilding b, BuildingType.Production p, Lines.Active a, double rich, int freePower) {
+        PlacedBuilding.Line l = a.line();
+        BuildingType.Recipe r = a.recipe();
+        String name = p.selectable() ? r.label() + ": " : "";
+        if (l.staffed <= 0) {
+            l.status = name + "no workers";
+            l.running = false;
+            return l.status;
+        }
+        if (r.power() > 0 && freePower < r.power()) {
+            l.status = name + "no power (needs " + r.power() + " MW, " + Math.max(0, freePower) + " free)";
+            return l.status;
+        }
+        double share = l.staffed / (double) p.workers();
+        double eff = p.selectable() ? l.efficiency : 1;
+        if (l.cycle < 1.0) {
+            l.cycle = Math.min(1.0, l.cycle + rich * Food.workFactor(st) * share * eff / r.cycleSeconds());
+            if (p.selectable()) Lines.retool(l, share);
+        }
+        if (l.cycle < 1.0) {
+            String how = "Producing";
+            if (l.staffed < p.workers()) how += " (" + l.staffed + "/" + p.workers() + " workers)";
+            if (eff < 1) how += String.format(" - retooling %d%%", (int) Math.round(eff * 100));
+            if (rich != 1) how += String.format(" - deposit %.1fx", rich);
+            l.status = how;
+            return null;
+        }
+        // inputs come from the input bin, or straight from what the building's other lines made (gun parts -> rifles)
+        for (var in : r.inputs().entrySet())
+            if (Hauling.binCount(b.inBin, in.getKey()) + Hauling.binCount(b.outBin, in.getKey()) < in.getValue()) {
+                l.status = name + "missing " + in.getKey().label() + (st.count(in.getKey()) > 0 || !st.trips.isEmpty()
+                        ? " (waiting for haulers)" : " (none in the stockpile)");
+                l.running = false;
+                return l.status;
+            }
+        int outCount = r.outputs().values().stream().mapToInt(Integer::intValue).sum();
+        int waiting = b.outBin.values().stream().mapToInt(Integer::intValue).sum();
+        if (outCount > 0 && waiting + outCount > Hauling.BIN) {
+            l.status = name + "output full: needs haulers";
+            return l.status;
+        }
+        for (var in : r.inputs().entrySet()) {
+            int fromIn = Math.min(in.getValue(), Hauling.binCount(b.inBin, in.getKey()));
+            Hauling.takeFromBin(b.inBin, in.getKey(), fromIn);
+            Hauling.takeFromBin(b.outBin, in.getKey(), in.getValue() - fromIn);
+        }
+        for (var out : r.outputs().entrySet()) {
+            ItemStack icon = out.getKey().icon();
+            if (!icon.isEmpty()) b.outBin.merge(TownState.key(icon.getItem()), out.getValue(), Integer::sum);
+        }
+        l.cycle = 0;
+        l.running = true;
+        l.status = "Producing";
+        return null;
     }
 
     /** Population moves toward housing when people are happy, and leaves when they aren't. */

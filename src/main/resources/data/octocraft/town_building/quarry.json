@@ -2,7 +2,7 @@
   "name": "Quarry",
   "category": "industry",
   "structure": "octocraft:industry/quarry",
-  "description": "Cuts stone from the rock face: the source of the town's stone supplies.",
+  "description": "Cuts stone from the rock face: steady stone supplies without gatherers.",
   "cost": {
     "wood": 60,
     "stone": 20
@@ -11,6 +11,10 @@
     "happiness": -1
   },
   "production": {
-    "workers": 6
+    "workers": 6,
+    "cycle_seconds": 20,
+    "outputs": {
+      "minecraft:cobblestone": 12
+    }
   }
 }

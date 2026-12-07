@@ -65,7 +65,10 @@ public final class Labour {
             }
             if (e == null) continue;
             services += (int) e.type().effect(TownStats.JOBS);
-            e.type().production().ifPresent(p -> out.add(new Job(work(b.id), name, p.workers(), Kind.WORK)));
+            e.type().production().ifPresent(p -> {
+                int cap = Lines.capacity(b, p, st.tier);
+                if (cap > 0) out.add(new Job(work(b.id), name, cap, Kind.WORK));
+            });
         }
         for (PlacedRoad r : st.roads) {
             if (r.complete || st.queuedBehind(r)) continue;     // a route's stretches are laid one after another

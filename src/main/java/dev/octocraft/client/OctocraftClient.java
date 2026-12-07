@@ -32,6 +32,13 @@ public final class OctocraftClient {
         static void keys(RegisterKeyMappingsEvent e) {
             e.register(EAGLE_VIEW);
             DevDriver.init();
+            // equipment tooltips: the real model of the player's culture ("Karabiner 98k")
+            dev.octocraft.war.EquipmentItem.clientModel = path -> {
+                var nation = ClientState.myNation();
+                if (nation == null) return null;
+                String key = "model.octocraft." + path + "." + nation.culture;
+                return net.minecraft.client.resources.language.I18n.exists(key) ? net.minecraft.client.resources.language.I18n.get(key) : null;
+            };
         }
 
         @SubscribeEvent

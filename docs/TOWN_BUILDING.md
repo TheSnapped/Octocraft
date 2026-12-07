@@ -131,11 +131,11 @@ They act on the town you stand in, else the nearest town.
 | Housing | Workers' Housing (3 designs per style) |
 | Services | Workers' Canteen, Market Hall, Park, Pub, Church, School, Clinic, Police Station |
 | Industry | Charcoal Kiln, Iron Foundry, Quarry, Sawmill, Brickworks, Glassworks |
-| Military | Small Arms Works, Munitions Plant, Explosives Works, Tank Works, Vehicle Plant, Aircraft Factory |
+| Military | Clothing Factory, Small Arms Works, Explosives Works, Munitions Plant, Artillery Works, Vehicle Plant, Tank Works, Aircraft Factory |
 | Logistics | Supply Depot |
 
-Services and housing have their own design per style; industry and military share one design. Recipes are
-not decided: the new industry and military buildings hire workers and show "awaiting production orders".
+Services and housing have their own design per style; industry and military share one design. The military
+factories have **production lines** where the player picks each line's product: see **docs/PRODUCTION.md**.
 
 ## Config (`config/octocraft-common.toml`)
 
@@ -180,8 +180,8 @@ Building example (format documented at the top of `town/BuildingType.java`):
 - Use `"structure"` instead of `"structures"` for one template shared by all styles (the factories do this).
 - A style maps to one template or a list of designs (the player cycles them with `V`).
 - A style without its own template falls back to another one.
-- `production` without `inputs`/`outputs` gives a building that hires workers and shows "awaiting
-  production orders" (small arms works, tank works: recipes still to be decided).
+- `production` with `recipes` and `lines` makes a factory with selectable production lines (docs/PRODUCTION.md).
+  Without `inputs`/`outputs`/`recipes` it hires workers and shows "awaiting production orders".
 - Effect keys: `housing`, `jobs`, `storage`, `quality_of_life`, `happiness` (see `town/TownStats.java`).
 
 **New style:** add `town_style/<id>.json`, templates in `structure/<id>/`, list them under `structures`
@@ -307,14 +307,15 @@ and `Ground.groundY` is the shared "surface height" helper.
 | `gallery` | every design of every building, one screenshot each (`oc_gal_*`) |
 | `ui` | the HUD at 1600x900, 1280x720, 1024x768 and 1920x1080 (menus, level panel, tooltip) |
 | `worldgen` | normal world: locate and take over a generated centre |
+| `production` | a metropolis with every war factory: sets all production lines, logs what each line makes over 6 minutes |
 
+The city-builder scenarios found towns without a nation (they turn `townsNeedNation` off in memory for the run).
 Screenshots go to `run-devtest/screenshots/oc_*.png`, results to the log (`DEVTEST` lines).
 
 ## Not done yet / open questions
 
 - Charter and town ownership: to be settled when merging with the map/RTS branch.
-- Recipes for the materials chain and war industry (quarry, sawmill, brickworks, glassworks, munitions,
-  explosives, small arms, vehicles, tanks, aircraft).
+- War production balance (amounts, cycle times, line counts) is a first guess; see docs/PRODUCTION.md.
 - Road access is not required for buildings yet.
 - Work is by rate (a walker at a site doesn't place the blocks itself, haulers' trips are simulated in
   `Hauling` and the walkers only show them); the numbers live in `TownState` (`assigned`, `workers`, `trips`)

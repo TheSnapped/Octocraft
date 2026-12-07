@@ -2,7 +2,7 @@
   "name": "Munitions Plant",
   "category": "military",
   "structure": "octocraft:industry/munitions_plant",
-  "description": "Fills artillery shells and cartridges. Earth banks around it in case of accidents.",
+  "description": "Draws brass casings and fills them: small arms ammunition and artillery shells.",
   "min_tier": "town",
   "cost": {
     "stone": 200,
@@ -14,6 +14,52 @@
     "happiness": -3
   },
   "production": {
-    "workers": 16
+    "workers": 5,
+    "lines": [
+      "town",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "shell_casings",
+        "name": "Brass casings",
+        "family": "munitions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:copper_ingot": 2
+        },
+        "outputs": {
+          "octocraft:shell_casings": 8
+        }
+      },
+      {
+        "id": "small_arms_ammo",
+        "name": "Small arms ammunition",
+        "family": "munitions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:shell_casings": 2,
+          "octocraft:explosives": 1
+        },
+        "outputs": {
+          "octocraft:small_arms_ammo": 8
+        }
+      },
+      {
+        "id": "artillery_shells",
+        "name": "Artillery shells",
+        "family": "munitions",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:shell_casings": 2,
+          "octocraft:explosives": 2,
+          "octocraft:steel_ingot": 1
+        },
+        "outputs": {
+          "octocraft:artillery_shells": 4
+        }
+      }
+    ]
   }
 }

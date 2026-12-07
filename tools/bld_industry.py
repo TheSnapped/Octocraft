@@ -1,5 +1,5 @@
-"""Style-neutral industry: logistics, the building-materials chain and war industry. Recipes are not
-decided yet; these are the buildings and their look."""
+"""Style-neutral industry: logistics, the building-materials chain and war industry (recipes and production
+lines are in data/octocraft/town_building/*.json; these are the buildings and their look)."""
 from structlib import (B, pane, door, stairs, slab, fence_x, gable_roof, gable_roof_z, sawtooth_roof, full,
                        hang_lantern, stand_lantern, ladder, table, chair, wall_banner, stair_ring, solid_at, lamp_post)
 from kits import ground_fill
@@ -533,4 +533,59 @@ def aircraft_factory():
     for x in (x0 + 5, x1 - 5):
         hang_lantern(b, x, 8, (z0 + z1) // 2)
     b.fill(0, 0, D - 2, W - 1, 0, D - 1, "smooth_stone")
+    return b
+
+
+def artillery_works():
+    """Artillery works: a tall gun shop, a barrel on the boring lathe, a gantry crane, a smokestack."""
+    b = B(19, 17, 16)
+    b.fill(0, 0, 0, 18, 0, 15, "polished_andesite")
+    x0, x1, z0, z1 = 1, 17, 1, 13
+    hall(b, x0, x1, z0, z1, 7, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="deepslate_tile",
+         gable="bricks", pier_step=4, window_y=(2, 3, 5, 6))
+    gate(b, 7, 11, z1, 5, lintel="iron_block")
+    # boring lathe: bed, headstock, a long barrel being bored, the tool post
+    b.fill(4, 1, 5, 14, 1, 5, "smooth_stone")
+    b.set(4, 2, 5, "blast_furnace", facing="east", lit=True)
+    for x in range(5, 13):
+        b.set(x, 2, 5, "polished_basalt", axis="x")
+    b.set(13, 2, 5, "grindstone", face="floor", facing="west")
+    # gantry crane: two rails along the hall, a bridge, a chain with a hook
+    b.fill(x0 + 1, 6, 3, x1 - 1, 6, 3, "iron_block")
+    b.fill(x0 + 1, 6, 11, x1 - 1, 6, 11, "iron_block")
+    b.fill(9, 6, 4, 9, 6, 10, "iron_block")
+    for y in (4, 5):
+        b.set(9, y, 8, "chain", axis="y")
+    # gun parts and finished barrels on racks, shell crates by the gate
+    for x in (3, 5):
+        b.set(x, 1, 10, "anvil", facing="north")
+    for z in (8, 9, 10):
+        b.set(15, 1, z, "polished_basalt", axis="z")
+    for x in (3, 15):
+        b.set(x, 1, 12, "barrel", facing="up", open=False)
+    for x in (6, 12):
+        hang_lantern(b, x, 4, 8)
+    stack(b, 15, 2, 1, 15)
+    return b
+
+
+def clothing_factory():
+    """Clothing factory: a long brick mill with rows of windows, looms and cutting tables, bales of wool."""
+    b = B(17, 13, 12)
+    b.fill(0, 0, 0, 16, 0, 11, "stone_bricks")
+    x0, x1, z0, z1 = 1, 15, 1, 9
+    hall(b, x0, x1, z0, z1, 5, wall="bricks", pier="bricks", roof="gable", roof_mat="stone_brick",
+         gable="bricks", pier_step=3, window_y=(2, 3, 4))
+    gate(b, 7, 9, z1, 3, lintel="stone_bricks")
+    for z in (3, 5):
+        for x in range(4, 13, 2):
+            b.set(x, 1, z, "loom", facing="south")
+    for x in (11, 13):
+        b.set(x, 1, 7, "crafting_table")
+    for (x, y) in ((2, 1), (2, 2), (3, 1)):
+        b.set(x, y, 2, "white_wool")
+    b.set(2, 1, 3, "brown_wool")
+    b.set(14, 1, 2, "cauldron")
+    for x in (5, 11):
+        hang_lantern(b, x, 4, 5)
     return b

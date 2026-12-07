@@ -17,6 +17,7 @@ public final class OctoConfig {
     public static final ModConfigSpec.IntValue MAP_SCALE;
     public static final ModConfigSpec.DoubleValue DEPOSIT_OUTPUT;
     public static final ModConfigSpec.DoubleValue DEPOSIT_SIZE;
+    public static final ModConfigSpec.DoubleValue RETOOL_MINUTES;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -41,6 +42,11 @@ public final class OctoConfig {
                 .defineInRange("ticksPerBlock", 4, 1, 200);
         REQUIRE_MATERIALS = b.comment("Construction consumes the building's cost from the town stockpile.")
                 .define("requireMaterials", true);
+        b.pop();
+        b.push("production");
+        RETOOL_MINUTES = b.comment("Minutes of work a production line needs after switching products to reach full output",
+                        "(it starts at 25 %; a product of the same family keeps 60 % of the old efficiency). 0 = instant.")
+                .defineInRange("retoolMinutes", 5.0, 0.0, 120.0);
         b.pop();
         b.push("map");
         MAP_SCALE = b.comment("Scale of the Earth map the world was made from (1:N; 1000 = earth_1-1000). Places the real",
