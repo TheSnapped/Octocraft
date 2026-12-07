@@ -406,12 +406,110 @@ MATERIALS.update({
     "harness": lambda: noise(hexc("#3b2a1a"), 94, 0.08),
     "collar": lambda: noise(hexc("#2a1d12"), 95, 0.06),
     "road_dirt": lambda: noise(hexc("#8a7556"), 96, 0.12),
+    "grass": lambda: noise(hexc("#6f8f45"), 97, 0.14),
+    "smoke": lambda: noise(hexc("#7c7c7c"), 98, 0.1),
+    "smoke_dark": lambda: noise(hexc("#4a4a4a"), 99, 0.1),
+    "depot_wall": lambda: boards("#8b6b48", 100),
+    "depot_roof": lambda: noise(hexc("#5a3b2e"), 101, 0.08),
 })
 for _c, (_p, _cv) in TRUCK_PAINT.items():
     MATERIALS["truck_" + _c] = (lambda p=_p, c=_c: paint(p, zlib.crc32(c.encode()) & 0xFFFF))
     MATERIALS["canvas_" + _c] = (lambda p=_cv, c=_c: canvas(p, zlib.crc32((c + "c").encode()) & 0xFFFF))
     MATERIALS["truck_wheel_" + _c] = (lambda p=_p: truck_wheel(p))
     MATERIALS["uni_" + _c] = (lambda p=UNIFORM[_c], c=_c: noise(hexc(p), zlib.crc32((c + "u").encode()) & 0xFFFF, 0.06))
+
+# ships (tools/ships.py): culture -> (hull, house, funnel, funnel band); wartime grey where the navies painted
+# their merchantmen, company colours where they mostly stayed
+SHIP_PAINT = {
+    "anglo_american": ("#6b7176", "#7a8085", "#6b7176", "#1b1b1b"),
+    "north_african": ("#6e7479", "#7c8287", "#1b1b1b", "#1b1b1b"),
+    "central_european": ("#1f2022", "#d8d2c2", "#b5893a", "#1b1b1b"),
+    "east_asian": ("#5a6064", "#6c7276", "#1b1b1b", "#a5241f"),
+    "eastern_european": ("#1f2022", "#d8d2c2", "#1b1b1b", "#a5241f"),
+    "french": ("#1f2022", "#d8d2c2", "#a5241f", "#1b1b1b"),
+    "low_countries": ("#20262a", "#d8d2c2", "#1b1b1b", "#e0dcd0"),
+    "mediterranean": ("#767876", "#d6d0c2", "#d0c8b8", "#1b1b1b"),
+    "nordic": ("#5d6266", "#d8d2c2", "#1b1b1b", "#24467a"),
+    "south_american": ("#1f2022", "#d8d2c2", "#b8955a", "#1b1b1b"),
+}
+
+
+def plating(base, seed):
+    """hull plating: strakes with butt seams and rivet lines"""
+    im = noise(hexc(base), seed, 0.05)
+    c = hexc(base)
+    for x in range(16):
+        im.putpixel((x, 7), vary(c, 0.82) + (255,))
+        im.putpixel((x, 15), vary(c, 0.82) + (255,))
+    for y in range(16):
+        im.putpixel((5, y), vary(c, 0.88) + (255,))
+    return im
+
+
+def portholes():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for cx in (4, 12):
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x + 0.5 - cx, y + 0.5 - 8)
+                if d < 2.2:
+                    im.putpixel((x, y), (28, 34, 40, 255))
+                elif d < 3.0:
+                    im.putpixel((x, y), (150, 130, 80, 255))
+    return im
+
+
+def wheelhouse_windows():
+    im = Image.new("RGBA", (16, 16), (60, 60, 58, 255))
+    for y in range(2, 14):
+        for x in range(16):
+            if x % 8 not in (0, 7):
+                g = 40 + (x * 3 + y * 5) % 22
+                im.putpixel((x, y), (g, g + 8, g + 16, 255))
+    return im
+
+
+def tarp(seed):
+    im = noise(hexc("#3f4636"), seed, 0.1)
+    for x in range(16):
+        im.putpixel((x, 0), (34, 30, 24, 255))         # battens across the hatch
+    return im
+
+
+def sea(seed):
+    r = random.Random(seed)
+    im = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            w = 0.5 + 0.5 * math.sin((x + y * 0.4) * TAU / 16 * 2 + r.random() * 0.6)
+            im.putpixel((x, y), (int(28 + 18 * w), int(62 + 22 * w), int(86 + 26 * w), 255))
+    return im
+
+
+MATERIALS.update({
+    "ship_bottom": lambda: plating("#7a2a22", 120),
+    "boot_top": lambda: plating("#1a1a1a", 121),
+    "ship_deck": lambda: boards("#8a7656", 122, vertical=False),
+    "ship_bulwark": lambda: paint("#9c9a92", 123),
+    "hatch_tarp": lambda: tarp(124),
+    "portholes": portholes,
+    "ship_windows": wheelhouse_windows,
+    "lifeboat": lambda: paint("#e8e4d8", 125),
+    "lifeboat_cover": lambda: canvas("#b9b29a", 126),
+    "mast": lambda: paint("#b49a6a", 127),
+    "rigging": lambda: noise(hexc("#2a2a2a"), 128, 0.05),
+    "propeller": lambda: noise(hexc("#9a7a3a"), 129, 0.1),
+    "anchor": lambda: noise(hexc("#1a1a1a"), 130, 0.08),
+    "funnel_top": lambda: noise(hexc("#151515"), 131, 0.06),
+    "sea": lambda: sea(132),
+    "foam": lambda: noise(hexc("#e4ecef"), 133, 0.08),
+})
+for _c, (_h, _ho, _f, _b) in SHIP_PAINT.items():
+    _s = zlib.crc32(("ship" + _c).encode()) & 0xFFFF
+    MATERIALS["hull_" + _c] = (lambda p=_h, sd=_s: plating(p, sd))
+    MATERIALS["ship_house_" + _c] = (lambda p=_ho, sd=_s: paint(p, sd + 1))
+    MATERIALS["funnel_" + _c] = (lambda p=_f, sd=_s: paint(p, sd + 2))
+    MATERIALS["funnel_band_" + _c] = (lambda p=_b, sd=_s: paint(p, sd + 3))
 
 # materials whose UVs cover a whole disc face instead of tiling per block
 DISC = {"driver_wheel", "small_wheel", "wagon_wheel", "smokebox_door", "buffer_head", "tank_end", "driver_wheel_black",

@@ -1,0 +1,90 @@
+{
+  "vehicle.chuff": {
+    "subtitle": "subtitles.octocraft.vehicle.chuff",
+    "sounds": [
+      {
+        "name": "octocraft:vehicle/chuff1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:vehicle/chuff2",
+        "stream": false
+      },
+      {
+        "name": "octocraft:vehicle/chuff3",
+        "stream": false
+      },
+      {
+        "name": "octocraft:vehicle/chuff4",
+        "stream": false
+      }
+    ]
+  },
+  "vehicle.whistle": {
+    "subtitle": "subtitles.octocraft.vehicle.whistle",
+    "sounds": [
+      {
+        "name": "octocraft:vehicle/whistle",
+        "stream": false
+      }
+    ]
+  },
+  "vehicle.brake": {
+    "subtitle": "subtitles.octocraft.vehicle.brake",
+    "sounds": [
+      {
+        "name": "octocraft:vehicle/brake",
+        "stream": false
+      }
+    ]
+  },
+  "vehicle.clack": {
+    "subtitle": "subtitles.octocraft.vehicle.clack",
+    "sounds": [
+      {
+        "name": "octocraft:vehicle/clack",
+        "stream": false
+      }
+    ]
+  },
+  "vehicle.truck_engine": {
+    "subtitle": "subtitles.octocraft.vehicle.truck_engine",
+    "sounds": [
+      {
+        "name": "octocraft:vehicle/truck_engine",
+        "stream": false
+      }
+    ]
+  },
+  "vehicle.ship_engine": {
+    "subtitle": "subtitles.octocraft.vehicle.ship_engine",
+    "sounds": [
+      {
+        "name": "octocraft:vehicle/ship_engine",
+        "stream": false
+      }
+    ]
+  },
+  "vehicle.ship_horn": {
+    "subtitle": "subtitles.octocraft.vehicle.ship_horn",
+    "sounds": [
+      {
+        "name": "octocraft:vehicle/ship_horn",
+        "stream": false
+      }
+    ]
+  },
+  "vehicle.creak": {
+    "subtitle": "subtitles.octocraft.vehicle.creak",
+    "sounds": [
+      {
+        "name": "octocraft:vehicle/creak1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:vehicle/creak2",
+        "stream": false
+      }
+    ]
+  }
+}

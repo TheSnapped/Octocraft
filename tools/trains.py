@@ -27,9 +27,26 @@ class M:
 
     def __init__(self, name, length=0.0):
         self.name, self.length, self.q = name, length, []
+        self.groups = {}          # quad index -> [kind, pivot x, pivot y, value]: animated parts
+        self.cur = None
 
     def quad(self, mat, vs, uvs):
         self.q.append((mat, [tuple(v) for v in vs], [tuple(u) for u in uvs]))
+        if self.cur is not None:
+            self.groups[len(self.q) - 1] = self.cur
+
+    def grp(self, kind, px, py, value):
+        """quads made inside `with m.grp(...)` animate: "w" wheels turn about the axle (px, py) with radius
+        value; "l" legs swing about the hip (px, py) with phase value"""
+        m = self
+
+        class _G:
+            def __enter__(self):
+                m.cur = [kind, px, py, value]
+
+            def __exit__(self, *a):
+                m.cur = None
+        return _G()
 
     def box(self, x0, y0, z0, x1, y1, z1, mat, skip=()):
         x0, x1 = sorted((x0, x1))
@@ -134,11 +151,20 @@ class M:
 
     def shift(self, dx):
         self.q = [(m, [(x + dx, y, z) for (x, y, z) in vs], uv) for (m, vs, uv) in self.q]
+        for g in {id(g): g for g in self.groups.values()}.values():
+            g[1] += dx
         return self
 
     def add(self, other, dx=0.0):
-        for (m, vs, uv) in other.q:
+        base = len(self.q)
+        copies = {}
+        for i, (m, vs, uv) in enumerate(other.q):
             self.q.append((m, [(x + dx, y, z) for (x, y, z) in vs], uv))
+            g = other.groups.get(i)
+            if g is not None:
+                if id(g) not in copies:
+                    copies[id(g)] = [g[0], g[1] + dx, g[2], g[3]]
+                self.groups[base + i] = copies[id(g)]
 
     def bounds(self):
         xs = [v[0] for _, vs, _ in self.q for v in vs]
@@ -146,23 +172,52 @@ class M:
 
     def save(self, meta=None):
         os.makedirs(OUT, exist_ok=True)
-        quads = [{"m": m, "v": [round(c, 4) for v in vs for c in v], "uv": [round(c, 4) for u in uv for c in u]} for m, vs, uv in self.q]
+        quads = []
+        for i, (m, vs, uv) in enumerate(self.q):
+            q = {"m": m, "v": [round(c, 4) for v in vs for c in v], "uv": [round(c, 4) for u in uv for c in u]}
+            g = self.groups.get(i)
+            if g is not None:
+                q["g"] = [g[0], round(g[1], 4), round(g[2], 4), round(g[3], 4)]
+            quads.append(q)
         data = {"name": self.name, "length": round(self.length, 3), "quads": quads}
         if meta:
             data.update(meta)
         with open(os.path.join(OUT, self.name + ".json"), "w") as f:
             json.dump(data, f, separators=(",", ":"))
+        index(self, meta)
         return len(quads)
+
+
+def index(m, meta):
+    """index.json: each model's size and seats, for the server (hitboxes, spacing) without the quads"""
+    p = os.path.join(OUT, "index.json")
+    try:
+        with open(p) as f:
+            idx = json.load(f)
+    except (OSError, ValueError):
+        idx = {}
+    if not m.q:
+        return
+    ys = [v[1] for _, vs, _ in m.q for v in vs]
+    zs = [v[2] for _, vs, _ in m.q for v in vs]
+    e = {"length": round(m.length, 3), "width": round(max(zs) - min(zs), 3), "height": round(max(ys), 3)}
+    for k, v in list((meta or {}).items()) + list(getattr(m, "extra", {}).items()):
+        if k in ("seat", "crew", "chimney", "hit") and v is not None:
+            e[k] = v
+    idx[m.name] = e
+    with open(p, "w") as f:
+        json.dump(idx, f, indent=1, sort_keys=True)
 
 
 # ---------------------------------------------------------------- running gear
 
 def wheelset(m, x, r, face, tyre="steel", axle=True):
-    for s in (1, -1):
-        a0, a1 = s * (GAUGE_HALF - 0.07), s * (GAUGE_HALF + 0.07)
-        m.cyl("z", x, r, r, min(a0, a1), max(a0, a1), tyre, cap=face, sides=18)
-    if axle:
-        m.cyl("z", x, r, 0.08, -0.65, 0.65, "steel", sides=8)
+    with m.grp("w", x, r, r):
+        for s in (1, -1):
+            a0, a1 = s * (GAUGE_HALF - 0.07), s * (GAUGE_HALF + 0.07)
+            m.cyl("z", x, r, r, min(a0, a1), max(a0, a1), tyre, cap=face, sides=18)
+        if axle:
+            m.cyl("z", x, r, 0.08, -0.65, 0.65, "steel", sides=8)
 
 
 def wagon_axle(m, x, r=0.5):
@@ -337,8 +392,13 @@ def steam_loco(spec):
 
     # centre the loco on its length over buffers
     length = 0.46 - (cab_back - 0.1)
-    m.shift(-(0.46 + (cab_back - 0.1)) / 2)
+    sh = -(0.46 + (cab_back - 0.1)) / 2
+    m.shift(sh)
     m.length = length
+    # crew in the cab (driver left, fireman right) and the chimney top, for the game
+    cx = (cab_back + cab_front) / 2 + sh
+    m.extra = {"crew": [[round(cx, 3), round(run_y + 0.45, 3), -0.6], [round(cx, 3), round(run_y + 0.45, 3), 0.6]],
+               "chimney": [round(ch_x + sh, 3), round(top, 3)]}
     t = tender(s)
     return m, t
 
@@ -521,6 +581,7 @@ def garratt():
     cab(m, s, -18.4, -15.8, 1.6, top)
     m.length = 25.0 + 0.92
     m.shift(12.5)
+    m.extra = {"crew": [[-17.1 + 12.5, 2.05, -0.6], [-17.1 + 12.5, 2.05, 0.6]], "chimney": [-8.2 + 12.5, round(top, 3)]}
     return m
 
 

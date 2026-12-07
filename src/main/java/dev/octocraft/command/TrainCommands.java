@@ -63,6 +63,61 @@ public final class TrainCommands {
                         .then(Commands.literal("clear").executes(TrainCommands::clear))));
     }
 
+    /** /octocraft ship spawn|drive [culture]: a test ship in to the nearest quay, or one for you to steer */
+    public static void registerShips(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> d) {
+        for (String op : List.of("spawn", "drive"))
+            d.register(Commands.literal("octocraft").requires(s -> s.hasPermission(2))
+                    .then(Commands.literal("ship")
+                            .then(Commands.literal(op).executes(c -> ship(c, null, op.equals("drive")))
+                                    .then(Commands.argument("culture", StringArgumentType.word())
+                                            .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                                                    Arrays.stream(Culture.values()).map(Culture::id), b))
+                                            .executes(c -> ship(c, StringArgumentType.getString(c, "culture"), op.equals("drive")))))));
+    }
+
+    private static int ship(CommandContext<CommandSourceStack> c, String culture, boolean drive) {
+        var src = c.getSource();
+        var level = src.getLevel();
+        var quay = dev.octocraft.logistics.Harbour.quay(level, net.minecraft.core.BlockPos.containing(src.getPosition()));
+        if (quay == null) {
+            src.sendFailure(Component.literal("No deep water within 40 blocks"));
+            return 0;
+        }
+        String cul = culture == null ? null : Culture.byId(culture).id();
+        if (drive) {
+            if (src.getPlayer() == null) return 0;
+            dev.octocraft.vehicle.Convoys.testShip(src.getPlayer(), quay, cul);
+            src.sendSuccess(() -> Component.literal("A ship for you at the water's edge: board her and right-click to take the helm"), false);
+            return 1;
+        }
+        long[] ch = dev.octocraft.logistics.Harbour.channel(level, quay);
+        if (ch == null) {
+            src.sendFailure(Component.literal("This water doesn't reach the open sea"));
+            return 0;
+        }
+        long[] path = new long[ch.length];
+        for (int i = 0; i < ch.length; i++) path[i] = ch[ch.length - 1 - i];     // in from the sea to the quay
+        // and a stretch further out, so she comes in from beyond sight
+        double len = 0;
+        for (int i = 1; i < path.length; i++)
+            len += Math.hypot(Route.x(path[i]) - Route.x(path[i - 1]), Route.z(path[i]) - Route.z(path[i - 1]));
+        Defs.Carrier ship = Defs.CARRIERS.server().get("ship");
+        if (ship == null) return 0;
+        var w = OctoWorldData.get(src.getServer()).state;
+        long now = level.getGameTime();
+        Nation mine = src.getPlayer() == null ? null : w.nationOf(src.getPlayer().getUUID());
+        Freight f = new Freight(UUID.randomUUID(), mine == null ? UUID.randomUUID() : mine.id, UUID.randomUUID(), UUID.randomUUID(),
+                "ship", 1, Freight.TEST, new LinkedHashMap<>(Map.of("minecraft:oak_planks", 2000)), path, now,
+                now + Math.max(200, Math.round(len / ship.speed() * 20)), false);
+        f.ramp = LogisticsService.ramp(ship);
+        if (cul != null) f.culture = cul;
+        w.freight.add(f);
+        LogisticsService.changed();
+        int blocks = (int) len;
+        src.sendSuccess(() -> Component.literal("Test ship coming in to the quay, " + blocks + " blocks out"), false);
+        return 1;
+    }
+
     private static int spawn(CommandContext<CommandSourceStack> c, String culture, String cargo) {
         return spawn(c, culture, cargo, "train");
     }
@@ -107,6 +162,7 @@ public final class TrainCommands {
         Freight f = new Freight(UUID.randomUUID(), mine == null ? UUID.randomUUID() : mine.id, UUID.randomUUID(), UUID.randomUUID(),
                 carrier, rail ? 1 : 4, Freight.TEST, rail ? cargo(cargo) : new LinkedHashMap<>(Map.of("minecraft:oak_planks", 200)), path, now, now + Math.max(20, Math.round(len / speed * 20)), false);
         if (rail) f.consist = Consist.of(f.cargo);
+        f.ramp = LogisticsService.ramp(train);
         if (culture != null) f.culture = Culture.byId(culture).id();
         w.freight.add(f);
         LogisticsService.changed();

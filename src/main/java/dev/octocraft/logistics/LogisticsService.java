@@ -44,6 +44,8 @@ import java.util.UUID;
  * (as much as fits; the rest goes back) and the vehicles return home.
  */
 public final class LogisticsService {
+    /** a stopped vehicle (crew killed, wrecked) is written off after two days: whatever is left is lost */
+    public static final long STRANDED_TICKS = 48000;
     public static final int DISPATCH_TICKS = 100, MIN_AUTO = 8, MAX_LINES = 64;
     /** how far a terminal may be from the road / rail network, and the speed on that last stretch */
     public static final double ROAD_REACH = 96, RAIL_REACH = 24, ACCESS_SPEED = 1.5;
@@ -57,6 +59,29 @@ public final class LogisticsService {
 
     /** the road or rail network changed: rebuild the graphs on next use */
     public static void invalidate() { nets.clear(); }
+
+    /** how long a shipment stands at its destination while it is unloaded (and road vehicles turn round) */
+    public static int dwell(MinecraftServer server, Freight f) {
+        Defs.Carrier c = Defs.CARRIERS.server().get(f.carrier);
+        if (c == null) return 120;
+        return switch (c.mode()) {
+            case "rail" -> f.loop != 0 ? dev.octocraft.vehicle.RunAround.ticks(server, f) : 400;
+            case "sea" -> 600;                                   // unloading, then warping round at the quay
+            default -> 120;
+        };
+    }
+
+    /** standing at home before the vehicles go back into the yard (and the crew walk in) */
+    public static final int HOME_DWELL = 100;
+
+    /** how long a carrier takes to get up to speed (and to brake) */
+    public static int ramp(Defs.Carrier c) {
+        return switch (c.mode()) {
+            case "rail" -> 400;
+            case "sea" -> 300;
+            default -> c.speed() > 4 ? 80 : 40;
+        };
+    }
 
     /** freight changed outside the service (test trains): sync soon */
     public static void changed() { dirty = true; }
@@ -83,9 +108,17 @@ public final class LogisticsService {
 
     // ======== terminals and fleets ========
 
-    /** the door of the town's first finished building of this type, or null */
+    /** where vehicles stop at the town's first finished building of this type (out in front of its door), or null */
     public static BlockPos terminal(TownState st, ResourceLocation type) {
-        for (PlacedBuilding b : st.buildings) if (b.complete && b.type.equals(type)) return Hauling.door(st, b);
+        for (PlacedBuilding b : st.buildings) {
+            if (!b.complete || !b.type.equals(type)) continue;
+            var e = dev.octocraft.town.BuildingTypes.get(b.type);
+            if (e.isEmpty()) return Hauling.door(st, b);
+            // a few blocks out from the door, so a wagon or truck has room to turn round in front of it
+            BlockPos door = dev.octocraft.citizen.CitizenEntity.frontDoor(b, b.template(e.get())), mid = Hauling.door(st, b);
+            double dx = door.getX() - mid.getX(), dz = door.getZ() - mid.getZ(), l = Math.max(1e-6, Math.hypot(dx, dz));
+            return door.offset((int) Math.round(dx / l * 3), 0, (int) Math.round(dz / l * 3));
+        }
         return null;
     }
 
@@ -97,13 +130,33 @@ public final class LogisticsService {
 
     public static int busy(WorldSnapshot w, UUID town, String carrier) {
         int n = 0;
-        for (Freight f : w.freight) if (f.from.equals(town) && f.carrier.equals(carrier)) n += f.vehicles;
+        for (Freight f : w.freight) if (f.from.equals(town) && f.carrier.equals(carrier)) n += f.running();
         return n;
     }
 
     private static String typeName(ResourceLocation type) {
         var e = BuildingTypes.get(type);
         return e.isPresent() ? e.get().type().name() : type.getPath();
+    }
+
+    /** the railway path between two towns' stations (stopping beside them), or null */
+    public static long[] trainRoute(MinecraftServer server, UUID nation, TownState a, TownState b) {
+        Defs.Carrier c = Defs.CARRIERS.server().get("train");
+        if (c == null) return null;
+        BlockPos ta = terminal(a, c.terminal()), tb = terminal(b, c.terminal());
+        if (ta == null || tb == null) return null;
+        Network.Path p = net(server, nation, true).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), RAIL_REACH, c.speed() * 0.3, 0);
+        return p == null ? null : onRails(p).points();
+    }
+
+    /** a train's path without the legs off the line to the station buildings: it stops on the track beside them */
+    private static Network.Path onRails(Network.Path p) {
+        long[] pts = p.points();
+        if (pts.length < 4) return p;
+        long[] in = java.util.Arrays.copyOfRange(pts, 1, pts.length - 1);
+        double cut = Math.hypot(Route.x(pts[1]) - Route.x(pts[0]), Route.z(pts[1]) - Route.z(pts[0]))
+                + Math.hypot(Route.x(pts[pts.length - 1]) - Route.x(pts[pts.length - 2]), Route.z(pts[pts.length - 1]) - Route.z(pts[pts.length - 2]));
+        return new Network.Path(in, p.seconds(), Math.max(1, p.length() - cut));
     }
 
     // ======== planning a trip ========
@@ -129,7 +182,11 @@ public final class LogisticsService {
             Network.Path p;
             switch (c.mode()) {
                 case "sea" -> {
-                    long[] lane = SeaRoutes.lane(ta.getX(), ta.getZ(), tb.getX(), tb.getZ());
+                    var lv = server.overworld();
+                    BlockPos qa = Harbour.quay(lv, ta), qb = Harbour.quay(lv, tb);
+                    if (qa == null) { reason = "The port in " + a.name() + " isn't by deep water"; continue; }
+                    if (qb == null) { reason = "The port in " + b.name() + " isn't by deep water"; continue; }
+                    long[] lane = Harbour.route(lv, qa, qb);
                     if (lane == null) { reason = "No sea route between the ports"; continue; }
                     double len = SeaRoutes.length(lane);
                     p = new Network.Path(lane, len / c.speed(), len);
@@ -137,6 +194,7 @@ public final class LogisticsService {
                 case "rail" -> {
                     p = net(server, nation, true).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), RAIL_REACH, c.speed() * 0.3, 0);
                     if (p == null) { reason = "The stations aren't connected by railway"; continue; }
+                    p = onRails(p);
                 }
                 default -> {
                     p = net(server, nation, false).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), ROAD_REACH,
@@ -175,6 +233,8 @@ public final class LogisticsService {
         Freight f = new Freight(UUID.randomUUID(), nation, a.id(), b.id(), p.id, vehicles, line, cargo, p.path, now,
                 now + Math.max(20, Math.round(p.seconds * 20)), false);
         if (c.mode().equals("rail")) f.consist = dev.octocraft.rail.Consist.of(cargo);
+        f.ramp = ramp(c);
+        f.stop(now, "boarding");                                  // the crew get aboard first (Convoys)
         w.freight.add(f);
         TownService.sync(server, a, sa);
         dirty = true;
@@ -189,13 +249,31 @@ public final class LogisticsService {
         TownData towns = TownData.get(server);
         for (Iterator<Freight> it = w.freight.iterator(); it.hasNext(); ) {
             Freight f = it.next();
+            if (f.driven()) continue;                             // players' own vehicles go where they're driven
+            if (f.stopped()) {                                    // stopped on the way: wait, or give up
+                boolean stranded = !f.halt.equals("boarding");
+                if (stranded && (f.cargo.isEmpty() || now - f.haltedAt > STRANDED_TICKS)) {
+                    it.remove();
+                    dirty = true;
+                }
+                continue;
+            }
             if (now < f.arrives) continue;
+            if (!f.returning && f.dwellUntil > 0 && now < f.dwellUntil) continue;   // still unloading
             dirty = true;
-            if (f.line == Freight.TEST) {                         // test trains just vanish at the end
+            Defs.Carrier tc = Defs.CARRIERS.server().get(f.carrier);
+            if (f.line == Freight.TEST && (f.returning || tc == null || !tc.mode().equals("sea"))) {   // test runs vanish at the end (ships: after turning round)
                 it.remove();
                 continue;
             }
-            if (!f.returning) {                                   // unload what fits, turn round
+            if (f.returning && f.dwellUntil == 0 && f.line != Freight.TEST) {   // home: stand a moment, crews walk in
+                f.dwellUntil = now + HOME_DWELL;
+                continue;
+            }
+            if (f.returning && now < f.dwellUntil) continue;
+            if (!f.returning && f.dwellUntil == 0) {             // arrived: unload what fits, then wait a moment
+                f.loop = dev.octocraft.vehicle.RunAround.findLoop(server.overworld(), f);
+                f.dwellUntil = now + dwell(server, f);
                 Optional<TownRecord> b = OctoWorld.get(server).town(f.to);
                 if (b.isPresent() && f.nation.equals(b.get().nation())) {
                     TownState sb = towns.state(f.to);
@@ -207,6 +285,10 @@ public final class LogisticsService {
                     }
                     TownService.sync(server, b.get(), sb);
                 }
+                continue;
+            }
+            if (!f.returning) {                                   // unloaded: turn round and go home
+                f.dwellUntil = 0;
                 long[] back = new long[f.path.length];
                 for (int i = 0; i < back.length; i++) back[i] = f.path[back.length - 1 - i];
                 long dur = f.arrives - f.departed;

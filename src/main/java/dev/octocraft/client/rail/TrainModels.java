@@ -25,8 +25,11 @@ import java.util.Map;
  * origin at the vehicle's centre on the rail top, +x forward. Loaded on first use.
  */
 public final class TrainModels {
-    /** one material's quads: per vertex x, y, z, u, v; per quad a normal (nx, ny, nz) */
-    public record Part(RenderType type, float[] verts, float[] normals) {}
+    /**
+     * one material's quads: per vertex x, y, z, u, v; per quad a normal (nx, ny, nz). anim: null, or the
+     * animated group {kind (1 wheel, 2 leg, 3 screw), pivot x, pivot y, radius or phase}
+     */
+    public record Part(RenderType type, float[] verts, float[] normals, float[] anim) {}
 
     /** seat: where the driver model sits (x, y, z), or null */
     public record Model(String name, float length, List<Part> parts, String tender, float[] seat) {}
@@ -61,10 +64,19 @@ public final class TrainModels {
                     quad[i * 5 + 3] = uv.get(i * 2).getAsFloat();
                     quad[i * 5 + 4] = uv.get(i * 2 + 1).getAsFloat();
                 }
-                byMat.computeIfAbsent(q.get("m").getAsString(), k -> new ArrayList<>()).add(quad);
+                String key = q.get("m").getAsString();
+                if (q.has("g")) {
+                    JsonArray g = q.getAsJsonArray("g");
+                    key += "|" + g.get(0).getAsString() + "|" + g.get(1).getAsFloat() + "|" + g.get(2).getAsFloat() + "|" + g.get(3).getAsFloat();
+                }
+                byMat.computeIfAbsent(key, k -> new ArrayList<>()).add(quad);
             }
             List<Part> parts = new ArrayList<>();
-            byMat.forEach((mat, quads) -> {
+            byMat.forEach((key, quads) -> {
+                String[] k = key.split("\\|");
+                String mat = k[0];
+                float[] anim = k.length < 5 ? null
+                        : new float[] {k[1].equals("w") ? 1 : k[1].equals("p") ? 3 : 2, Float.parseFloat(k[2]), Float.parseFloat(k[3]), Float.parseFloat(k[4])};
                 float[] verts = new float[quads.size() * 20], normals = new float[quads.size() * 3];
                 for (int i = 0; i < quads.size(); i++) {
                     float[] q = quads.get(i);
@@ -72,7 +84,7 @@ public final class TrainModels {
                     float[] n = normal(q);
                     System.arraycopy(n, 0, normals, i * 3, 3);
                 }
-                parts.add(new Part(RenderType.entityCutoutNoCull(Octocraft.id("textures/train/" + mat + ".png")), verts, normals));
+                parts.add(new Part(RenderType.entityCutoutNoCull(Octocraft.id("textures/train/" + mat + ".png")), verts, normals, anim));
             });
             String tender = o.has("tender") && !o.get("tender").isJsonNull() ? o.get("tender").getAsString() : null;
             float[] seat = null;
@@ -100,19 +112,44 @@ public final class TrainModels {
         return new float[] {uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx};
     }
 
-    /** draws the model at the pose's origin */
+    /** draws the model at the pose's origin, standing still */
     public static void render(Model m, PoseStack pose, MultiBufferSource buffers, int light) {
-        PoseStack.Pose p = pose.last();
+        render(m, pose, buffers, light, 0, 255);
+    }
+
+    /** one stride of a horse's trot, in metres */
+    public static final double STRIDE = 2.6;
+
+    /**
+     * draws the model at the pose's origin after driving {@code travel} metres: wheels turned by travel / radius,
+     * legs swung in a trot. shade: 255 normal, lower for a burnt-out wreck.
+     */
+    public static void render(Model m, PoseStack pose, MultiBufferSource buffers, int light, double travel, int shade) {
         for (Part part : m.parts()) {
+            float[] a = part.anim();
+            if (a != null) {
+                pose.pushPose();
+                pose.translate(a[1], a[2], 0);
+                if (a[0] == 3) {                                 // a ship's screw: turns about the shaft (x), value = rad per metre
+                    pose.mulPose(com.mojang.math.Axis.XP.rotation((float) (travel * a[3] % (Math.PI * 2))));
+                } else {
+                    double angle = a[0] == 1 ? -travel / Math.max(0.05, a[3])
+                            : Math.sin(travel * 2 * Math.PI / STRIDE + a[3]) * 0.45;
+                    pose.mulPose(com.mojang.math.Axis.ZP.rotation((float) angle));
+                }
+                pose.translate(-a[1], -a[2], 0);
+            }
+            PoseStack.Pose p = pose.last();
             VertexConsumer vc = buffers.getBuffer(part.type());
             float[] v = part.verts(), n = part.normals();
             for (int q = 0; q < n.length / 3; q++) {
                 for (int i = 0; i < 4; i++) {
                     int o = q * 20 + i * 5;
-                    vc.addVertex(p, v[o], v[o + 1], v[o + 2]).setColor(255, 255, 255, 255).setUv(v[o + 3], v[o + 4])
+                    vc.addVertex(p, v[o], v[o + 1], v[o + 2]).setColor(shade, shade, shade, 255).setUv(v[o + 3], v[o + 4])
                             .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, n[q * 3], n[q * 3 + 1], n[q * 3 + 2]);
                 }
             }
+            if (a != null) pose.popPose();
         }
     }
 

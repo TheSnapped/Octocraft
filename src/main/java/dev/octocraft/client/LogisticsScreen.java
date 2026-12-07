@@ -165,6 +165,8 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             boolean on = st == null || st.autoSupply;
             addRenderableWidget(Button.builder(Component.literal(on ? "Auto-supply: on" : "Auto-supply: off"),
                     b -> send(LogisticsService.Op.SET_AUTO, t.id().toString(), "", "", 0, on ? 0 : 1)).bounds(x + W - 106, ty, 98, 18).build());
+            addRenderableWidget(Button.builder(Component.literal("Drive"), b -> minecraft.setScreen(
+                    new dev.octocraft.client.rail.VehicleScreens.DriveScreen(this, t.id()))).bounds(x + W - 156, ty, 46, 18).build());
         }
         addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
                 .bounds(x + W / 2 - 40, y + heightPx() - 24, 80, 18).build());
@@ -235,7 +237,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         for (int i = 0; i < Math.min(townRows, towns.size()); i++, ty += TROW) {
             TownRecord t = towns.get(i);
             g.drawString(font, t.name(), x + 12, ty + 5, TEXT);
-            g.drawString(font, font.plainSubstrByWidth(fleets(t), W - 230), x + 110, ty + 5, DIM);
+            g.drawString(font, font.plainSubstrByWidth(fleets(t), W - 280), x + 110, ty + 5, DIM);
         }
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
     }

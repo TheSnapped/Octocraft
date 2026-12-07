@@ -16,6 +16,10 @@ public final class ModEntities {
             () -> EntityType.Builder.<CitizenEntity>of(CitizenEntity::new, MobCategory.MISC)
                     .sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).build("citizen"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.octocraft.vehicle.VehicleEntity>> VEHICLE = ENTITIES.register("vehicle",
+            () -> EntityType.Builder.<dev.octocraft.vehicle.VehicleEntity>of(dev.octocraft.vehicle.VehicleEntity::new, MobCategory.MISC)
+                    .sized(2.4f, 2.5f).clientTrackingRange(20).updateInterval(1).build("vehicle"));   // ships are seen from far off
+
     public static void attributes(EntityAttributeCreationEvent e) {
         e.put(CITIZEN.get(), CitizenEntity.attributes().build());
     }

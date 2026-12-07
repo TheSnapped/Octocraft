@@ -31,7 +31,7 @@ def tex(name):
 def load(name):
     with open(os.path.join(MODELS, name + ".json")) as f:
         d = json.load(f)
-    return d, [(q["m"], np.array(q["v"]).reshape(4, 3), np.array(q["uv"]).reshape(4, 2)) for q in d["quads"]]
+    return d, [(q["m"], np.array(q["v"], float).reshape(4, 3), np.array(q["uv"], float).reshape(4, 2)) for q in d["quads"]]
 
 
 def placed(quads, dx=0.0, dz=0.0, yaw=0.0, dy=0.0):
@@ -50,7 +50,7 @@ def placed(quads, dx=0.0, dz=0.0, yaw=0.0, dy=0.0):
 def box_quads(m, x0, y0, z0, x1, y1, z1, mat):
     mm = trains.M("tmp")
     mm.box(x0, y0, z0, x1, y1, z1, mat)
-    return [(q[0], np.array(q[1]), np.array(q[2])) for q in mm.q]
+    return [(q[0], np.array(q[1], float), np.array(q[2], float)) for q in mm.q]
 
 
 def ballast(length, x0=0.0, z0=0.0, yaw=0.0, width=5):
@@ -76,8 +76,9 @@ def block_bed(cx, cz, yaw, length, width=5):
     return out
 
 
-def render(quads, yaw=-0.6, pitch=0.42, ppb=16, pad=30, ss=2, bg=(236, 233, 224)):
-    """orthographic z-buffered render; yaw/pitch in radians; ppb: pixels per block"""
+def render(quads, yaw=-0.6, pitch=0.42, ppb=16, pad=30, ss=2, bg=(236, 233, 224), frame=None):
+    """orthographic z-buffered render; yaw/pitch in radians; ppb: pixels per block; frame: fixed points that
+    set the view (for animations), else the view fits the quads"""
     f = np.array([math.cos(pitch) * math.cos(yaw), math.sin(pitch), math.cos(pitch) * math.sin(yaw)])
     r = np.array([math.sin(yaw), 0.0, -math.cos(yaw)])
     u = np.cross(f, r)
@@ -86,10 +87,11 @@ def render(quads, yaw=-0.6, pitch=0.42, ppb=16, pad=30, ss=2, bg=(236, 233, 224)
     light = np.array([0.45, 0.85, 0.35])
     light /= np.linalg.norm(light)
     scale = ppb * ss
-    pts = np.concatenate([v for _, v, _ in quads])
+    pts = np.asarray(frame, dtype=float) if frame is not None else np.concatenate([v for _, v, _ in quads])
     sx, sy = pts @ r * scale, -(pts @ u) * scale
     ox, oy = -sx.min() + pad * ss, -sy.min() + pad * ss
     W, H = int(sx.max() + ox + pad * ss), int(sy.max() + oy + pad * ss)
+    W, H = W + W % 2, H + H % 2
     img = np.zeros((H, W, 3), np.float32)
     img[:] = np.array(bg, np.float32) / 255
     zbuf = np.full((H, W), -1e9, np.float32)

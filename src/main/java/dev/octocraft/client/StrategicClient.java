@@ -67,5 +67,7 @@ public final class StrategicClient {
         // packets from the server (handled on the client main thread)
         OctoNetwork.clientSync = p -> ClientState.apply(WorldSnapshot.fromTag(p.state()));
         OctoNetwork.clientFeedback = p -> ClientState.message(p.message());
+        OctoNetwork.clientOpenVehicle = p -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance()
+                .setScreen(new dev.octocraft.client.rail.VehicleScreens.VehicleScreen(p.entity(), p.town())));
     }
 }

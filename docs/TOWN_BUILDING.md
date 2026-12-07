@@ -120,6 +120,8 @@ They act on the town you stand in, else the nearest town.
 | `/octocraft town give <item> <amount>` | put any item into the stockpile (e.g. coal for trains) |
 | `/octocraft train spawn [culture] [cargo]` | a test train down the nearest railway, past you (cargo: coal, ore, stone, sand, oil, goods, mixed); moves nothing real |
 | `/octocraft convoy spawn <wagon\|truck> [culture]` | a test convoy of 4 down the nearest road |
+| `/octocraft ship spawn [culture]` | a test ship in from the open sea to the nearest quay; turns round and leaves |
+| `/octocraft ship drive [culture]` | a ship of your own at the nearest deep water, to steer |
 | `/octocraft train clear` / `convoy clear` | remove test trains and convoys |
 
 ## Buildings
@@ -208,6 +210,62 @@ in the foundation, and holes in walls and roofs. For the hole check a building d
 Intentional openings (doorways, gates, chimneys) are declared with `b.opening(...)`, open-air buildings
 (market, park) set `b.open_air = True`.
 
+## Vehicles: convoys, trains and driving
+
+Shipments move as real vehicles wherever a player is near (within 128 blocks; elsewhere they are only a position
+on the map). Every truck, wagon, engine, tender and wagon is its own entity (`VehicleEntity`) with hitboxes along
+its length (`VehiclePart`), placed on the route each tick by `Convoys` from the shipment's timeline.
+
+- **Crews.** Citizens of the sending town ride in the seats: a driver per truck, wagon or ship, a driver and
+  fireman on the engine. When a shipment leaves with a player near, its vehicles stand lined up at the yard
+  while the crew walk out of the building and climb aboard (at most 30 s); back home they stand a moment and the
+  crew get down and walk in. Killing them costs the town population. A truck or wagon whose driver dies is left on the road
+  (its share of the load with it) while the rest drive on; a train stops when both engine crew are dead.
+- **Damage.** Vehicles take hits (engine 300, tender 150, truck 60, wagon 30, other cars 120) and are wrecked:
+  the crew bail out, half that vehicle's load is lost and the shipment stops. The owner's nation gets a red
+  chat warning with the place (at most every 30 s).
+- **Looting.** Right-click a stopped or wrecked vehicle to open its load as a chest. Stopped shipments are
+  written off after two days (48 000 ticks) or as soon as they're empty.
+- **Terminals.** Trucks and wagons stop 3 blocks out from the depot's front door; trains stop on the line beside
+  the station; ships lie at the quay (the deep water nearest the port). They brake in, stand while unloading
+  (road 6 s, rail 20 s, sea 30 s), road vehicles and ships turn round in place, then go back the way they came.
+- **Running round.** Lay a second railway alongside the station line (3-6 blocks off, as long as the train) and
+  it is a run-around loop: the engine uncouples, pulls forward, backs over the crossover onto the loop, runs
+  back past its train, crosses back behind it and couples on, then hauls the train home tender-first
+  (`RunAround`). Without a loop the engine pushes its train home.
+- **Ships.** Each culture's typical merchant ship of the war years at real size (Liberty ship, Fort ship, Hansa
+  A, Type 2A wartime standard ship, a Dutch motor coaster, a Norwegian motor ship, Soviet, French, Italian and
+  tramp steamers); loaded ships sit 1.5 m deeper with deck cargo. They sail out of the harbour along a channel
+  found over real water (`Harbour`), then the sea lanes. Funnel smoke, bow wave and wake, they ride the swell,
+  the screw turns. Take one from a port with **Drive**: W/S engine ahead / astern, A/D helm; she gathers way and
+  stops slowly and won't sail onto land.
+- **Ground.** Road vehicles follow the ground under their wheels (not tree tops or overhangs), ease over block
+  steps and lean with slopes across the road.
+- **Sound.** Engines chuff by the turn of the wheels, whistle leaving and squeal braking; wheels click over rail
+  joints; hooves beat with the trot and wagons creak; trucks and ships run engine loops that follow their speed;
+  ships sound their horn leaving and arriving. All synthesised by `tools/gen_sounds.py`.
+- **Animation.** Wheels turn by distance over radius, horses trot (2.6 m stride), engines smoke. The model
+  files carry the moving parts as groups (`"g": [kind, pivot x, pivot y, value]`).
+
+**Driving your own.** Logistics screen, **Drive** next to a town, while you stand at that town's depot, motor
+pool or station. It takes one of the town's vehicles (it counts as out).
+- Trucks and wagons appear at the terminal. Right-click to get in, WASD to drive (they climb one-block steps
+  and stop at walls), sneak to get out. Sneak + right-click: load from the stockpile of the own town whose
+  terminal you're at, unload everything, open the load as a chest, or **Park** (back into the fleet, load into
+  the stockpile).
+- Trains: pick a destination station; the train waits at yours. Climb onto the engine: W throttle, S brake /
+  reverse, nothing = coast; get off and the brakes go on. It runs along the railway between the two stations.
+- **Capture.** Climb into an enemy truck or wagon whose driver you killed (or one a player left) and it's yours,
+  load included; its owners are told. Trains can't be taken (stop and loot them).
+- Your vehicles are saved with the world; a wreck of one stays where it lies, lootable.
+
+Code: `vehicle/` (`VehicleEntity`, `VehiclePart`, `VehicleSizes`, `Convoys`, `RunAround`), `logistics/Harbour`,
+`client/rail/VehicleSounds`, `registry/ModSounds`, `client/rail/VehicleRenderer`,
+`client/rail/VehicleScreens` (keys, vehicle screen, drive screen), `Freight.PLAYER` / `ABANDONED`, packets
+`VehicleAction` / `OpenVehicle`. Models: `tools/trains.py`, `tools/road_vehicles.py`, `tools/ships.py`; textures
+`tools/gen_train_textures.py`; sounds `tools/gen_sounds.py`. Sample clips: `python tools/render_anim.py <out dir>
+[clip ...]` (needs ffmpeg).
+
 ## Code map
 
 | Package | What |
@@ -221,7 +279,8 @@ Intentional openings (doorways, gates, chimneys) are declared with `b.opening(..
 | `command` | `TownCommands`, `TrainCommands`: the debug commands. |
 | `logistics` | `LogisticsService` (supply lines, auto-supply, dispatch, freight movement), `Network` (road/rail graph, Dijkstra), `SeaRoutes`. |
 | `rail` | `TrackBedBlock(Entity)` (railway centre line), `Consist` (wagons for a cargo). |
-| `client.rail` | `TrainModels` (model loader), `TrackRenderer`, `TrainRenderer`, `RoadVehicleRenderer`. |
+| `client.rail` | `TrainModels` (model loader), `TrackRenderer`, `VehicleRenderer`, `VehicleScreens`. |
+| `vehicle` | `VehicleEntity`, `VehiclePart` (hitboxes), `VehicleSizes`, `Convoys` (shipments as entities, crews, damage, looting, players' vehicles). |
 | `worldgen` | Abandoned town centre structure (random style; biomes and spacing in `data/octocraft/worldgen`). |
 
 ### For the strategic map: adding a camera mode
@@ -260,8 +319,8 @@ Screenshots go to `run-devtest/screenshots/oc_*.png`, results to the log (`DEVTE
 - Work is by rate (a walker at a site doesn't place the blocks itself, haulers' trips are simulated in
   `Hauling` and the walkers only show them); the numbers live in `TownState` (`assigned`, `workers`, `trips`)
   and `Labour`.
-- Vehicles glide (no leg or wheel animation yet), drive on the road's centre line and float over trees or
-  overhangs (heights from the heightmap). Ships have no model yet. Railway beds follow the terrain block by
+- Convoy vehicles drive on the road's centre line. Ships turn round in place at the quay whatever the room;
+  out at sea, where the lane crosses land at chunk scale, they keep to the sea level. Railway beds follow the terrain block by
   block (no levelling). Railways built before the track bed keep vanilla rails until rebuilt.
 - Model files are JSON (~7 MB); a binary format would shrink them.
 - World-map lines are straight between waypoints (no auto-routing) and can't cross foreign land yet (no

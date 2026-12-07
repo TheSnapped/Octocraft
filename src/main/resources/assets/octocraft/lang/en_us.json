@@ -507,5 +507,13 @@
   "ui.octocraft.logistics.no_lines": "None yet: add one below.",
   "ui.octocraft.logistics.new": "New supply line",
   "ui.octocraft.logistics.towns": "Towns: fleets (free/total) and automatic requests for building supplies",
-  "block.octocraft.track_bed": "Railway Track"
+  "block.octocraft.track_bed": "Railway Track",
+  "subtitles.octocraft.vehicle.chuff": "Locomotive chuffs",
+  "subtitles.octocraft.vehicle.whistle": "Locomotive whistles",
+  "subtitles.octocraft.vehicle.brake": "Train brakes squeal",
+  "subtitles.octocraft.vehicle.clack": "Wheels click over rail joints",
+  "subtitles.octocraft.vehicle.truck_engine": "Truck engine runs",
+  "subtitles.octocraft.vehicle.ship_engine": "Ship's engine thrums",
+  "subtitles.octocraft.vehicle.ship_horn": "Ship's horn sounds",
+  "subtitles.octocraft.vehicle.creak": "Wagon creaks"
 }

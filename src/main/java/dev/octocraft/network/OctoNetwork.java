@@ -97,6 +97,24 @@ public final class OctoNetwork {
         @Override public Type<LogisticsRequest> type() { return TYPE; }
     }
 
+    /** a player's vehicle: {@code op} is a {@link dev.octocraft.vehicle.Convoys.Op}; entity = the vehicle's id (or -1) */
+    public record VehicleAction(int op, int entity, String a, String b, int amount) implements CustomPacketPayload {
+        public static final Type<VehicleAction> TYPE = new Type<>(id("vehicle_action"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, VehicleAction> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, VehicleAction::op, ByteBufCodecs.VAR_INT, VehicleAction::entity,
+                ByteBufCodecs.stringUtf8(96), VehicleAction::a, ByteBufCodecs.stringUtf8(96), VehicleAction::b,
+                ByteBufCodecs.VAR_INT, VehicleAction::amount, VehicleAction::new);
+        @Override public Type<VehicleAction> type() { return TYPE; }
+    }
+
+    /** opens the vehicle screen (load, unload, park) for a vehicle entity */
+    public record OpenVehicle(int entity, String town) implements CustomPacketPayload {
+        public static final Type<OpenVehicle> TYPE = new Type<>(id("open_vehicle"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpenVehicle> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, OpenVehicle::entity, ByteBufCodecs.stringUtf8(64), OpenVehicle::town, OpenVehicle::new);
+        @Override public Type<OpenVehicle> type() { return TYPE; }
+    }
+
     public record SetLaw(String category, String level) implements CustomPacketPayload {
         public static final Type<SetLaw> TYPE = new Type<>(id("set_law"));
         public static final StreamCodec<RegistryFriendlyByteBuf, SetLaw> CODEC = StreamCodec.composite(
@@ -160,6 +178,7 @@ public final class OctoNetwork {
     // set by the client at startup
     public static Consumer<SyncState> clientSync = p -> {};
     public static Consumer<Feedback> clientFeedback = p -> {};
+    public static Consumer<OpenVehicle> clientOpenVehicle = p -> {};
 
     public static void init(IEventBus modBus) {
         modBus.addListener(RegisterPayloadHandlersEvent.class, OctoNetwork::register);
@@ -172,6 +191,12 @@ public final class OctoNetwork {
         PayloadRegistrar r = e.registrar("1");
         r.playToClient(SyncState.TYPE, SyncState.CODEC, (p, ctx) -> clientSync.accept(p));
         r.playToClient(Feedback.TYPE, Feedback.CODEC, (p, ctx) -> clientFeedback.accept(p));
+        r.playToClient(OpenVehicle.TYPE, OpenVehicle.CODEC, (p, ctx) -> clientOpenVehicle.accept(p));
+        r.playToServer(VehicleAction.TYPE, VehicleAction.CODEC, (p, ctx) -> {
+            var ops = dev.octocraft.vehicle.Convoys.Op.values();
+            if (p.op() >= 0 && p.op() < ops.length) dev.octocraft.vehicle.Convoys.handle(
+                    (ServerPlayer) ctx.player(), ops[p.op()], p.entity(), p.a(), p.b(), p.amount());
+        });
         r.playToServer(CreateNation.TYPE, CreateNation.CODEC, (p, ctx) ->
                 TerritoryService.createNation((ServerPlayer) ctx.player(), p.name(), p.colour(), p.culture()));
         r.playToServer(DiploRequest.TYPE, DiploRequest.CODEC, (p, ctx) -> {

@@ -42,6 +42,9 @@ public class CitizenEntity extends PathfinderMob {
     private static final EntityDataAccessor<String> STYLE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private UUID town;
+    /** crew of a shipment's vehicle (vehicle.Convoys): can be killed; the seat key is the vehicle or engine seat */
+    private UUID crewOf;
+    private int crewSeat;
     /** server side: where this villager's job is (null = no job: wander and visit) */
     private BlockPos post;
     private String job;
@@ -70,6 +73,85 @@ public class CitizenEntity extends PathfinderMob {
     }
 
     public UUID town() { return town; }
+
+    public void setCrew(UUID freight, int seat) {
+        crewOf = freight;
+        crewSeat = seat;
+    }
+
+    public UUID crewOf() { return crewOf; }
+
+    public int crewSeat() { return crewSeat; }
+
+    public boolean isCrew() { return crewOf != null; }
+
+    /** crew errands: walk to a vehicle and get in, or walk to the yard door and go in */
+    private net.minecraft.world.entity.Entity boardTarget;
+    private BlockPos leaveAt;
+    private int errand;
+
+    public void board(net.minecraft.world.entity.Entity vehicle) {
+        boardTarget = vehicle;
+        leaveAt = null;
+        errand = 0;
+    }
+
+    public void leave(BlockPos door) {
+        leaveAt = door;
+        boardTarget = null;
+        errand = 0;
+    }
+
+    static final class CrewGoal extends Goal {
+        private final CitizenEntity mob;
+
+        CrewGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() { return mob.crewOf != null && !mob.isPassenger() && (mob.boardTarget != null || mob.leaveAt != null); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void tick() {
+            mob.errand++;
+            if (mob.boardTarget != null) {
+                net.minecraft.world.entity.Entity v = mob.boardTarget;
+                if (!v.isAlive()) {
+                    mob.boardTarget = null;
+                    mob.discard();
+                    return;
+                }
+                mob.getLookControl().setLookAt(v);
+                double reach = v instanceof dev.octocraft.vehicle.VehicleEntity ve && ve.ship() ? ve.size().width() / 2 + 6 : 3.2;
+                double hx = mob.getX() - v.getX(), hz = mob.getZ() - v.getZ();
+                if (hx * hx + hz * hz < reach * reach) {
+                    mob.getNavigation().stop();
+                    mob.boardTarget = null;
+                    mob.startRiding(v, true);
+                } else if (mob.getNavigation().isDone() || mob.errand % 20 == 0) {
+                    mob.getNavigation().moveTo(v.getX(), v.getY(), v.getZ(), 0.75);
+                }
+            } else if (mob.leaveAt != null) {
+                BlockPos d = mob.leaveAt;
+                if (mob.distanceToSqr(d.getX() + 0.5, d.getY(), d.getZ() + 0.5) < 2.5 || mob.errand > 900) mob.discard();
+                else if (mob.getNavigation().isDone() || mob.errand % 20 == 0)
+                    mob.getNavigation().moveTo(d.getX() + 0.5, d.getY(), d.getZ() + 0.5, 0.6);
+            }
+        }
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        // crew who got out (their vehicle wrecked) go home once nobody is watching
+        if (crewOf != null && !isPassenger() && boardTarget == null && tickCount % 100 == 0 && !level().isClientSide
+                && level().getNearestPlayer(this, 64) == null) discard();
+    }
 
     /** gives the villager a job post ({@code post} null = none) */
     public void assign(String job, BlockPos post) {
@@ -124,6 +206,7 @@ public class CitizenEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new CrewGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(1, new HomeGoal(this));
         goalSelector.addGoal(2, new WorkGoal(this));
@@ -139,7 +222,23 @@ public class CitizenEntity extends PathfinderMob {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
+        if (crewOf != null) return super.isInvulnerableTo(source);       // crew out on the roads can be killed
         return !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && crewOf != null && level() instanceof net.minecraft.server.level.ServerLevel sl)
+            dev.octocraft.vehicle.Convoys.crewHurt(sl, this, source);
+        return hit;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (crewOf != null && level() instanceof net.minecraft.server.level.ServerLevel sl)
+            dev.octocraft.vehicle.Convoys.crewDied(sl, this, source);
     }
 
     @Override

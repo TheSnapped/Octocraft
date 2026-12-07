@@ -1,0 +1,1057 @@
+{
+ "brake_van": {
+  "height": 4.45,
+  "length": 9.6,
+  "width": 3.0
+ },
+ "coach": {
+  "height": 4.27,
+  "length": 20.4,
+  "width": 3.04
+ },
+ "driver_anglo_american": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "driver_central_european": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "driver_east_asian": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "driver_eastern_european": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "driver_french": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "driver_low_countries": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "driver_mediterranean": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "driver_nordic": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "driver_north_african": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "driver_south_american": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
+ },
+ "horse_wagon": {
+  "height": 2.34,
+  "length": 6.25,
+  "seat": [
+   -0.305,
+   1.55,
+   -0.2
+  ],
+  "width": 1.62
+ },
+ "horse_wagon_loaded": {
+  "height": 2.34,
+  "length": 6.25,
+  "seat": [
+   -0.305,
+   1.55,
+   -0.2
+  ],
+  "width": 1.62
+ },
+ "loco_anglo_american": {
+  "chimney": [
+   2.87,
+   4.0
+  ],
+  "crew": [
+   [
+    -3.39,
+    2.1,
+    -0.6
+   ],
+   [
+    -3.39,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 4.0,
+  "length": 9.38,
+  "width": 3.06
+ },
+ "loco_anglo_american_tender": {
+  "height": 3.45,
+  "length": 9.46,
+  "width": 2.9
+ },
+ "loco_central_european": {
+  "chimney": [
+   3.57,
+   4.6
+  ],
+  "crew": [
+   [
+    -4.09,
+    2.1,
+    -0.6
+   ],
+   [
+    -4.09,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 4.6,
+  "length": 10.78,
+  "width": 3.06
+ },
+ "loco_central_european_tender": {
+  "height": 3.95,
+  "length": 9.26,
+  "width": 2.9
+ },
+ "loco_east_asian": {
+  "chimney": [
+   3.565,
+   4.0
+  ],
+  "crew": [
+   [
+    -4.085,
+    2.1,
+    -0.6
+   ],
+   [
+    -4.085,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 4.0,
+  "length": 10.77,
+  "width": 3.06
+ },
+ "loco_east_asian_tender": {
+  "height": 3.35,
+  "length": 9.66,
+  "width": 2.9
+ },
+ "loco_eastern_european": {
+  "chimney": [
+   4.595,
+   5.2
+  ],
+  "crew": [
+   [
+    -5.115,
+    2.1,
+    -0.6
+   ],
+   [
+    -5.115,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 5.2,
+  "length": 12.83,
+  "width": 3.26
+ },
+ "loco_eastern_european_tender": {
+  "height": 4.05,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_french": {
+  "chimney": [
+   4.065,
+   4.6
+  ],
+  "crew": [
+   [
+    -4.585,
+    2.22,
+    -0.6
+   ],
+   [
+    -4.585,
+    2.22,
+    0.6
+   ]
+  ],
+  "height": 4.68,
+  "length": 11.77,
+  "width": 3.06
+ },
+ "loco_french_tender": {
+  "height": 3.95,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_low_countries": {
+  "chimney": [
+   3.415,
+   4.6
+  ],
+  "crew": [
+   [
+    -3.935,
+    2.42,
+    -0.6
+   ],
+   [
+    -3.935,
+    2.42,
+    0.6
+   ]
+  ],
+  "height": 4.6,
+  "length": 10.47,
+  "width": 3.06
+ },
+ "loco_low_countries_tender": {
+  "height": 3.95,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_mediterranean": {
+  "chimney": [
+   2.73,
+   4.6
+  ],
+  "crew": [
+   [
+    -3.25,
+    2.1,
+    -0.6
+   ],
+   [
+    -3.25,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 4.6,
+  "length": 9.1,
+  "width": 3.06
+ },
+ "loco_mediterranean_tender": {
+  "height": 3.95,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_nordic": {
+  "chimney": [
+   2.59,
+   4.6
+  ],
+  "crew": [
+   [
+    -3.11,
+    2.1,
+    -0.6
+   ],
+   [
+    -3.11,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 4.68,
+  "length": 8.82,
+  "width": 3.06
+ },
+ "loco_nordic_tender": {
+  "height": 3.95,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_north_african": {
+  "chimney": [
+   4.300000000000001,
+   4.3
+  ],
+  "crew": [
+   [
+    -4.600000000000001,
+    2.05,
+    -0.6
+   ],
+   [
+    -4.600000000000001,
+    2.05,
+    0.6
+   ]
+  ],
+  "height": 4.3,
+  "length": 25.92,
+  "width": 3.06
+ },
+ "loco_south_american": {
+  "chimney": [
+   2.59,
+   4.4
+  ],
+  "crew": [
+   [
+    -3.11,
+    2.1,
+    -0.6
+   ],
+   [
+    -3.11,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 4.4,
+  "length": 8.82,
+  "width": 3.06
+ },
+ "loco_south_american_tender": {
+  "height": 3.89,
+  "length": 8.66,
+  "width": 2.92
+ },
+ "ship_anglo_american": {
+  "chimney": [
+   -10.127,
+   20.41
+  ],
+  "crew": [
+   [
+    -3.477,
+    14.61,
+    0.0
+   ],
+   [
+    -3.477,
+    14.61,
+    1.6
+   ],
+   [
+    -3.477,
+    14.61,
+    -1.6
+   ]
+  ],
+  "height": 33.138,
+  "hit": 11.91,
+  "length": 134.6,
+  "width": 17.3
+ },
+ "ship_anglo_american_loaded": {
+  "chimney": [
+   -10.127,
+   18.91
+  ],
+  "crew": [
+   [
+    -3.477,
+    13.11,
+    0.0
+   ],
+   [
+    -3.477,
+    13.11,
+    1.6
+   ],
+   [
+    -3.477,
+    13.11,
+    -1.6
+   ]
+  ],
+  "height": 31.638,
+  "hit": 10.41,
+  "length": 134.6,
+  "width": 17.3
+ },
+ "ship_central_european": {
+  "chimney": [
+   -9.803,
+   17.711
+  ],
+  "crew": [
+   [
+    -3.809,
+    10.811,
+    0.0
+   ],
+   [
+    -3.809,
+    10.811,
+    1.6
+   ],
+   [
+    -3.809,
+    10.811,
+    -1.6
+   ]
+  ],
+  "height": 24.051,
+  "hit": 10.71,
+  "length": 92.0,
+  "width": 14.0
+ },
+ "ship_central_european_loaded": {
+  "chimney": [
+   -9.803,
+   16.211
+  ],
+  "crew": [
+   [
+    -3.809,
+    9.311,
+    0.0
+   ],
+   [
+    -3.809,
+    9.311,
+    1.6
+   ],
+   [
+    -3.809,
+    9.311,
+    -1.6
+   ]
+  ],
+  "height": 22.551,
+  "hit": 9.21,
+  "length": 92.0,
+  "width": 14.0
+ },
+ "ship_east_asian": {
+  "chimney": [
+   -7.525,
+   18.0
+  ],
+  "crew": [
+   [
+    -0.788,
+    14.2,
+    0.0
+   ],
+   [
+    -0.788,
+    14.2,
+    1.6
+   ],
+   [
+    -0.788,
+    14.2,
+    -1.6
+   ]
+  ],
+  "height": 31.3,
+  "hit": 11.5,
+  "length": 125.0,
+  "width": 17.4
+ },
+ "ship_east_asian_loaded": {
+  "chimney": [
+   -7.525,
+   16.5
+  ],
+  "crew": [
+   [
+    -0.788,
+    12.7,
+    0.0
+   ],
+   [
+    -0.788,
+    12.7,
+    1.6
+   ],
+   [
+    -0.788,
+    12.7,
+    -1.6
+   ]
+  ],
+  "height": 29.8,
+  "hit": 10.0,
+  "length": 125.0,
+  "width": 17.4
+ },
+ "ship_eastern_european": {
+  "chimney": [
+   -6.26,
+   20.104
+  ],
+  "crew": [
+   [
+    -0.21,
+    11.204,
+    0.0
+   ],
+   [
+    -0.21,
+    11.204,
+    1.6
+   ],
+   [
+    -0.21,
+    11.204,
+    -1.6
+   ]
+  ],
+  "height": 26.14,
+  "hit": 11.1,
+  "length": 100.0,
+  "width": 14.5
+ },
+ "ship_eastern_european_loaded": {
+  "chimney": [
+   -6.26,
+   18.604
+  ],
+  "crew": [
+   [
+    -0.21,
+    9.704,
+    0.0
+   ],
+   [
+    -0.21,
+    9.704,
+    1.6
+   ],
+   [
+    -0.21,
+    9.704,
+    -1.6
+   ]
+  ],
+  "height": 24.64,
+  "hit": 9.6,
+  "length": 100.0,
+  "width": 14.5
+ },
+ "ship_french": {
+  "chimney": [
+   -5.731,
+   19.602
+  ],
+  "crew": [
+   [
+    0.516,
+    13.802,
+    0.0
+   ],
+   [
+    0.516,
+    13.802,
+    1.6
+   ],
+   [
+    0.516,
+    13.802,
+    -1.6
+   ]
+  ],
+  "height": 27.138,
+  "hit": 11.1,
+  "length": 105.0,
+  "width": 15.0
+ },
+ "ship_french_loaded": {
+  "chimney": [
+   -5.731,
+   18.102
+  ],
+  "crew": [
+   [
+    0.516,
+    12.302,
+    0.0
+   ],
+   [
+    0.516,
+    12.302,
+    1.6
+   ],
+   [
+    0.516,
+    12.302,
+    -1.6
+   ]
+  ],
+  "height": 25.638,
+  "hit": 9.6,
+  "length": 105.0,
+  "width": 15.0
+ },
+ "ship_low_countries": {
+  "chimney": [
+   -20.25,
+   10.017
+  ],
+  "crew": [
+   [
+    -15.36,
+    9.517,
+    0.0
+   ],
+   [
+    -15.36,
+    9.517,
+    1.6
+   ],
+   [
+    -15.36,
+    9.517,
+    -1.6
+   ]
+  ],
+  "height": 15.463,
+  "hit": 6.82,
+  "length": 50.0,
+  "width": 8.2
+ },
+ "ship_low_countries_loaded": {
+  "chimney": [
+   -20.25,
+   8.517
+  ],
+  "crew": [
+   [
+    -15.36,
+    8.017,
+    0.0
+   ],
+   [
+    -15.36,
+    8.017,
+    1.6
+   ],
+   [
+    -15.36,
+    8.017,
+    -1.6
+   ]
+  ],
+  "height": 13.963,
+  "hit": 5.32,
+  "length": 50.0,
+  "width": 8.2
+ },
+ "ship_mediterranean": {
+  "chimney": [
+   -8.092,
+   19.206
+  ],
+  "crew": [
+   [
+    -1.697,
+    13.905,
+    0.0
+   ],
+   [
+    -1.697,
+    13.905,
+    1.6
+   ],
+   [
+    -1.697,
+    13.905,
+    -1.6
+   ]
+  ],
+  "height": 28.227,
+  "hit": 11.21,
+  "length": 110.0,
+  "width": 15.5
+ },
+ "ship_mediterranean_loaded": {
+  "chimney": [
+   -8.092,
+   17.706
+  ],
+  "crew": [
+   [
+    -1.697,
+    12.405,
+    0.0
+   ],
+   [
+    -1.697,
+    12.405,
+    1.6
+   ],
+   [
+    -1.697,
+    12.405,
+    -1.6
+   ]
+  ],
+  "height": 26.727,
+  "hit": 9.71,
+  "length": 110.0,
+  "width": 15.5
+ },
+ "ship_nordic": {
+  "chimney": [
+   -5.525,
+   16.001
+  ],
+  "crew": [
+   [
+    1.712,
+    14.201,
+    0.0
+   ],
+   [
+    1.712,
+    14.201,
+    1.6
+   ],
+   [
+    1.712,
+    14.201,
+    -1.6
+   ]
+  ],
+  "height": 31.704,
+  "hit": 11.5,
+  "length": 125.0,
+  "width": 17.0
+ },
+ "ship_nordic_loaded": {
+  "chimney": [
+   -5.525,
+   14.501
+  ],
+  "crew": [
+   [
+    1.712,
+    12.701,
+    0.0
+   ],
+   [
+    1.712,
+    12.701,
+    1.6
+   ],
+   [
+    1.712,
+    12.701,
+    -1.6
+   ]
+  ],
+  "height": 30.204,
+  "hit": 10.0,
+  "length": 125.0,
+  "width": 17.0
+ },
+ "ship_north_african": {
+  "chimney": [
+   -8.664,
+   21.706
+  ],
+  "crew": [
+   [
+    -2.114,
+    14.406,
+    0.0
+   ],
+   [
+    -2.114,
+    14.406,
+    1.6
+   ],
+   [
+    -2.114,
+    14.406,
+    -1.6
+   ]
+  ],
+  "height": 32.833,
+  "hit": 11.71,
+  "length": 129.5,
+  "width": 17.3
+ },
+ "ship_north_african_loaded": {
+  "chimney": [
+   -8.664,
+   20.206
+  ],
+  "crew": [
+   [
+    -2.114,
+    12.906,
+    0.0
+   ],
+   [
+    -2.114,
+    12.906,
+    1.6
+   ],
+   [
+    -2.114,
+    12.906,
+    -1.6
+   ]
+  ],
+  "height": 31.333,
+  "hit": 10.21,
+  "length": 129.5,
+  "width": 17.3
+ },
+ "ship_south_american": {
+  "chimney": [
+   -5.11,
+   22.002
+  ],
+  "crew": [
+   [
+    0.79,
+    11.102,
+    0.0
+   ],
+   [
+    0.79,
+    11.102,
+    1.6
+   ],
+   [
+    0.79,
+    11.102,
+    -1.6
+   ]
+  ],
+  "height": 26.073,
+  "hit": 11.0,
+  "length": 100.0,
+  "width": 14.5
+ },
+ "ship_south_american_loaded": {
+  "chimney": [
+   -5.11,
+   20.502
+  ],
+  "crew": [
+   [
+    0.79,
+    9.602,
+    0.0
+   ],
+   [
+    0.79,
+    9.602,
+    1.6
+   ],
+   [
+    0.79,
+    9.602,
+    -1.6
+   ]
+  ],
+  "height": 24.573,
+  "hit": 9.5,
+  "length": 100.0,
+  "width": 14.5
+ },
+ "truck_anglo_american": {
+  "height": 2.71,
+  "length": 5.6,
+  "seat": [
+   -0.1,
+   1.11,
+   -0.42
+  ],
+  "width": 2.31
+ },
+ "truck_central_european": {
+  "height": 2.75,
+  "length": 6.02,
+  "seat": [
+   0.21,
+   1.13,
+   -0.42
+  ],
+  "width": 2.38
+ },
+ "truck_east_asian": {
+  "height": 2.05,
+  "length": 5.4,
+  "seat": [
+   -0.0,
+   1.08,
+   0.42
+  ],
+  "width": 2.0
+ },
+ "truck_east_asian_loaded": {
+  "height": 2.05,
+  "length": 5.4,
+  "seat": [
+   -0.0,
+   1.08,
+   0.42
+  ],
+  "width": 2.0
+ },
+ "truck_eastern_european": {
+  "height": 2.16,
+  "length": 6.06,
+  "seat": [
+   0.18,
+   1.15,
+   -0.42
+  ],
+  "width": 2.345
+ },
+ "truck_eastern_european_loaded": {
+  "height": 2.16,
+  "length": 6.06,
+  "seat": [
+   0.18,
+   1.15,
+   -0.42
+  ],
+  "width": 2.345
+ },
+ "truck_french": {
+  "height": 2.8,
+  "length": 6.0,
+  "seat": [
+   0.15,
+   1.14,
+   -0.42
+  ],
+  "width": 2.36
+ },
+ "truck_low_countries": {
+  "height": 2.75,
+  "length": 5.9,
+  "seat": [
+   0.2,
+   1.13,
+   -0.42
+  ],
+  "width": 2.31
+ },
+ "truck_mediterranean": {
+  "height": 2.9,
+  "length": 6.2,
+  "seat": [
+   1.89,
+   1.37,
+   -0.42
+  ],
+  "width": 2.41
+ },
+ "truck_nordic": {
+  "height": 2.8,
+  "length": 6.2,
+  "seat": [
+   0.2,
+   1.14,
+   -0.42
+  ],
+  "width": 2.36
+ },
+ "truck_north_african": {
+  "height": 2.9,
+  "length": 6.22,
+  "seat": [
+   0.31,
+   1.16,
+   0.42
+  ],
+  "width": 2.28
+ },
+ "truck_south_american": {
+  "height": 2.16,
+  "length": 5.75,
+  "seat": [
+   0.025,
+   1.12,
+   -0.42
+  ],
+  "width": 2.29
+ },
+ "truck_south_american_loaded": {
+  "height": 2.16,
+  "length": 5.75,
+  "seat": [
+   0.025,
+   1.12,
+   -0.42
+  ],
+  "width": 2.29
+ },
+ "wagon_covered": {
+  "height": 3.92,
+  "length": 9.1,
+  "width": 3.0
+ },
+ "wagon_flat": {
+  "height": 2.0,
+  "length": 15.0,
+  "width": 3.04
+ },
+ "wagon_flat_crates": {
+  "height": 3.4,
+  "length": 15.0,
+  "width": 3.04
+ },
+ "wagon_flat_tarp": {
+  "height": 3.85,
+  "length": 15.0,
+  "width": 3.04
+ },
+ "wagon_open": {
+  "height": 2.75,
+  "length": 10.1,
+  "width": 2.9
+ },
+ "wagon_open_coal": {
+  "height": 2.76,
+  "length": 10.1,
+  "width": 2.9
+ },
+ "wagon_open_ore": {
+  "height": 2.76,
+  "length": 10.1,
+  "width": 2.9
+ },
+ "wagon_open_sand": {
+  "height": 2.76,
+  "length": 10.1,
+  "width": 2.9
+ },
+ "wagon_open_stone": {
+  "height": 2.76,
+  "length": 10.1,
+  "width": 2.9
+ },
+ "wagon_tank": {
+  "height": 3.62,
+  "length": 9.0,
+  "width": 2.9
+ }
+}

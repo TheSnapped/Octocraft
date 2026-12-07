@@ -52,7 +52,8 @@ def arc_band(m, cx, cy, R, thick, th0, th1, n, z0, z1, mat):
 
 def wheel(m, x, r, zc, width, face, tyre="tyre", sides=14):
     """a wheel standing in the x-y plane at height r, centred on zc"""
-    m.cone("z", x, r, r, r, zc - width / 2, zc + width / 2, tyre, cap=face, sides=sides)
+    with m.grp("w", x, r, r):
+        m.cone("z", x, r, r, r, zc - width / 2, zc + width / 2, tyre, cap=face, sides=sides)
 
 
 # ---------------------------------------------------------------- trucks
@@ -254,10 +255,13 @@ def driver(culture):
 
 def horse(m, x, z, coat_mat, stride=0.0):
     """a draught horse standing at (x, z), facing +x, ~1.6 m at the withers"""
+    # legs swing in a trot: diagonal pairs together (phase 0 / pi), the other horse half a stride later
     for dx, dz, k in ((0.5, 0.15, 1), (0.5, -0.15, -1), (-0.55, 0.15, -1), (-0.55, -0.15, 1)):
         lx = x + dx + k * stride
-        m.box(lx - 0.07, 0.12, z + dz - 0.07, lx + 0.07, 1.0, z + dz + 0.07, coat_mat)
-        m.box(lx - 0.09, 0.0, z + dz - 0.09, lx + 0.09, 0.13, z + dz + 0.09, "hoof")
+        phase = (0.0 if k > 0 else math.pi) + (math.pi / 2 if stride < 0 else 0.0)
+        with m.grp("l", lx, 1.0, phase):
+            m.box(lx - 0.07, 0.12, z + dz - 0.07, lx + 0.07, 1.0, z + dz + 0.07, coat_mat)
+            m.box(lx - 0.09, 0.0, z + dz - 0.09, lx + 0.09, 0.13, z + dz + 0.09, "hoof")
     m.cyl("x", 1.25, z, 0.37, x - 0.72, x + 0.58, coat_mat, sides=10)       # barrel
     m.box(x + 0.45, 0.95, z - 0.28, x + 0.75, 1.5, z + 0.28, coat_mat)        # chest
     m.box(x - 0.88, 0.95, z - 0.3, x - 0.55, 1.58, z + 0.3, coat_mat)         # quarters
@@ -293,9 +297,10 @@ def horse_wagon(loaded=False, culture=None):
     # wheels and axles
     tz = 0.76
     for x, r, face in ((-0.95, 0.62, "spoke_wheel_big"), (1.0, 0.47, "spoke_wheel_small")):
-        for zs in (1, -1):
-            m.cone("z", x, r, r, r, zs * tz - 0.04, zs * tz + 0.04, "iron", cap=face, sides=16)
-        m.cyl("z", x, r, 0.05, -tz, tz, "iron", sides=6)
+        with m.grp("w", x, r, r):
+            for zs in (1, -1):
+                m.cone("z", x, r, r, r, zs * tz - 0.04, zs * tz + 0.04, "iron", cap=face, sides=16)
+            m.cyl("z", x, r, 0.05, -tz, tz, "iron", sides=6)
         m.box(x - 0.08, r, -0.5, x + 0.08, fl - 0.08, 0.5, wood)                  # bolster
     # pole and swingletrees
     xh = 3.25                                                                       # horses' centre
