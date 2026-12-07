@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
  *   <li>{@code storage}: stockpile capacity in items</li>
  *   <li>{@code quality_of_life}: citizens a service building serves (canteen, clinic...)</li>
  *   <li>{@code happiness}: flat happiness bonus (negative for a penalty, e.g. heavy industry)</li>
+ *   <li>{@code power}: megawatts supplied (a plant with a production line only while it is fuelled)</li>
  * </ul>
  * Unknown keys are kept and summed too, so new systems can add their own without touching this list.
  */
@@ -26,6 +27,8 @@ public final class TownStats {
     /** 0..100. Above 50 the town grows, below 30 people leave. */
     public int happiness;
     public int sites;
+    /** Megawatts: available from power plants, and drawn by production lines. */
+    public int power, powerUsed;
 
     /** Happiness from its parts. Tuning constants are inline on purpose: change them here. */
     public static int happiness(int population, int housing, int employed, int jobsWanted, int qol, double bonus) {
@@ -56,6 +59,8 @@ public final class TownStats {
         t.putInt("qol", qualityOfLife);
         t.putInt("happy", happiness);
         t.putInt("sites", sites);
+        t.putInt("power", power);
+        t.putInt("powerUsed", powerUsed);
         return t;
     }
 
@@ -70,6 +75,8 @@ public final class TownStats {
         s.qualityOfLife = t.getInt("qol");
         s.happiness = t.getInt("happy");
         s.sites = t.getInt("sites");
+        s.power = t.getInt("power");
+        s.powerUsed = t.getInt("powerUsed");
         return s;
     }
 }

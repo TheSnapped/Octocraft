@@ -21,5 +21,11 @@ public final class ModBlocks {
             () -> new SupplyCrateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
                     .strength(2.0F).sound(SoundType.WOOD)));
 
+    // deposit surface signs (world/DepositMarks): tar seeping out of an oil field, red earth over bauxite
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> OIL_SEEP = BLOCKS.registerSimpleBlock("oil_seep",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.6F).sound(SoundType.MUD).speedFactor(0.5F));
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> BAUXITE_EARTH = BLOCKS.registerSimpleBlock("bauxite_earth",
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_RED).strength(0.6F).sound(SoundType.GRAVEL));
+
     private ModBlocks() {}
 }

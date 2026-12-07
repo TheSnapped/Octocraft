@@ -595,6 +595,18 @@ public final class TownService {
 
     /** One second of production for every staffed production line. */
     private static void produce(TownState st) {
+        // power: plants without a production line (hydro) always supply; fuelled plants only while running
+        int power = 0;
+        for (PlacedBuilding b : st.buildings) {
+            if (!b.complete) continue;
+            var e = BuildingTypes.get(b.type);
+            if (e.isEmpty()) continue;
+            int mw = (int) e.get().type().effect("power");
+            if (mw <= 0) continue;
+            boolean fuelled = e.get().type().production().map(p -> p.inputs().isEmpty() || b.running && b.staffed > 0).orElse(true);
+            if (fuelled) power += mw;
+        }
+        int free = power;
         for (PlacedBuilding b : st.buildings) {
             if (!b.complete) continue;
             var e = BuildingTypes.get(b.type);
@@ -602,15 +614,35 @@ public final class TownService {
             BuildingType.Production p = e.get().type().production().get();
             if (b.staffed <= 0) {
                 b.status = "No workers";
+                b.running = false;
                 continue;
+            }
+            if (p.power() > 0) {
+                if (free < p.power()) {
+                    b.status = "No power (needs " + p.power() + " MW, " + free + " free)";
+                    continue;
+                }
+                free -= p.power();
+            }
+            double rich = 1;
+            if (e.get().type().deposit().isPresent()) {
+                var box = b.template(e.get()).box(b.origin, b.rotation);
+                rich = Deposits.richness(e.get().type().deposit().get(), (box.minX() + box.maxX()) / 2.0,
+                        (box.minZ() + box.maxZ()) / 2.0, false);
+                if (rich <= 0) {
+                    b.status = "Not on a deposit";
+                    continue;
+                }
             }
             if (p.noRecipe()) {
                 b.status = "Staffed " + b.staffed + "/" + p.workers() + ", awaiting production orders (no recipe yet)";
                 continue;
             }
-            b.cycle = Math.min(1.0, b.cycle + (b.staffed / (double) p.workers()) / p.cycleSeconds());
+            b.cycle = Math.min(1.0, b.cycle + rich * (b.staffed / (double) p.workers()) / p.cycleSeconds());
             if (b.cycle < 1.0) {
-                b.status = b.staffed < p.workers() ? "Producing (" + b.staffed + "/" + p.workers() + " workers)" : "Producing";
+                String how = b.staffed < p.workers() ? "Producing (" + b.staffed + "/" + p.workers() + " workers)" : "Producing";
+                if (rich != 1) how += String.format(" - deposit %.1fx", rich);
+                b.status = how;
                 continue;
             }
             String missing = null;
@@ -618,6 +650,7 @@ public final class TownService {
                 if (st.count(in.getKey()) < in.getValue()) missing = in.getKey().label();
             if (missing != null) {
                 b.status = "Missing " + missing;
+                b.running = false;
                 continue;
             }
             int inCount = p.inputs().values().stream().mapToInt(Integer::intValue).sum();
@@ -632,8 +665,11 @@ public final class TownService {
                 if (!icon.isEmpty()) st.stockpile.merge(TownState.key(icon.getItem()), out.getValue(), Integer::sum);
             }
             b.cycle = 0;
+            b.running = true;
             b.status = "Producing";
         }
+        st.stats.power = power;
+        st.stats.powerUsed = power - free;
     }
 
     /** Population moves toward housing when people are happy, and leaves when they aren't. */

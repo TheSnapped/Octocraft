@@ -482,5 +482,17 @@
   "ui.octocraft.worldmap.me": "Find me",
   "ui.octocraft.worldmap.missing": "World map tiles not found. Export them with the map pipeline into:",
   "ui.octocraft.worldmap.nation_info": "%s chunks · %s towns",
-  "ui.octocraft.worldmap.no_capital": "No capital"
+  "ui.octocraft.worldmap.no_capital": "No capital",
+  "item.octocraft.coke": "Coke",
+  "item.octocraft.steel_ingot": "Steel Ingot",
+  "item.octocraft.aluminium_ingot": "Aluminium Ingot",
+  "item.octocraft.bauxite": "Bauxite",
+  "item.octocraft.alumina": "Alumina",
+  "item.octocraft.crude_oil": "Barrel of Crude Oil",
+  "item.octocraft.fuel": "Fuel Canister",
+  "item.octocraft.latex": "Bucket of Latex",
+  "item.octocraft.rubber": "Rubber Bale",
+  "ui.octocraft.worldmap.resources": "Resources",
+  "block.octocraft.oil_seep": "Oil Seep",
+  "block.octocraft.bauxite_earth": "Bauxite Earth"
 }

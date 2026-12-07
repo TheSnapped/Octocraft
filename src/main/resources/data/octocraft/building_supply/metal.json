@@ -5,6 +5,8 @@
   "items": {
     "minecraft:iron_ingot": 1,
     "minecraft:iron_block": 9,
-    "minecraft:copper_ingot": 1
+    "minecraft:copper_ingot": 1,
+    "octocraft:steel_ingot": 1,
+    "octocraft:aluminium_ingot": 1
   }
 }

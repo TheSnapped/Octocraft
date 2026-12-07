@@ -1,0 +1,27 @@
+{
+  "name": "Oil Refinery",
+  "category": "heavy_industry",
+  "structure": "octocraft:resources/oil_refinery",
+  "description": "Distils crude oil into fuel.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 150,
+    "stone": 150,
+    "metal": 160,
+    "glass": 20
+  },
+  "effects": {
+    "happiness": -2
+  },
+  "production": {
+    "workers": 6,
+    "cycle_seconds": 20,
+    "inputs": {
+      "octocraft:crude_oil": 4
+    },
+    "outputs": {
+      "octocraft:fuel": 3
+    },
+    "power": 5
+  }
+}

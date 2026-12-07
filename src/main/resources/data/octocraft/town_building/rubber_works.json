@@ -1,0 +1,24 @@
+{
+  "name": "Rubber Works",
+  "category": "heavy_industry",
+  "structure": "octocraft:resources/rubber_works",
+  "description": "Coagulates, rolls and smokes latex into rubber.",
+  "cost": {
+    "brick": 120,
+    "stone": 60,
+    "wood": 60
+  },
+  "effects": {
+    "happiness": -1
+  },
+  "production": {
+    "workers": 4,
+    "cycle_seconds": 20,
+    "inputs": {
+      "octocraft:latex": 3
+    },
+    "outputs": {
+      "octocraft:rubber": 2
+    }
+  }
+}

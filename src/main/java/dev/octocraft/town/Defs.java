@@ -105,7 +105,7 @@ public final class Defs {
     public static final JsonDefs<Road> ROADS = new JsonDefs<>("town_road", Road.CODEC);
     public static final JsonDefs<Style> STYLES = new JsonDefs<>("town_style", Style.CODEC);
 
-    public static final List<JsonDefs<?>> ALL = List.of(SUPPLIES, LEVELS, ROADS, STYLES);
+    public static final List<JsonDefs<?>> ALL = List.of(SUPPLIES, LEVELS, ROADS, STYLES, Deposits.DEFS);
 
     public static final String DEFAULT_STYLE = "central_european";
 

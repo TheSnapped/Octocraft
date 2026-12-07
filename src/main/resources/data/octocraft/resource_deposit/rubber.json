@@ -1,0 +1,104 @@
+{
+  "name": "Natural Rubber",
+  "color": "#3E8E41",
+  "deposits": [
+    {
+      "name": "Malaya",
+      "lon": 101.8,
+      "lat": 3.5,
+      "radius_km": 250,
+      "richness": 2.5
+    },
+    {
+      "name": "East Coast of Sumatra",
+      "lon": 99.2,
+      "lat": 3.0,
+      "radius_km": 180,
+      "richness": 2.0
+    },
+    {
+      "name": "Java",
+      "lon": 108.5,
+      "lat": -7.0,
+      "radius_km": 250,
+      "richness": 1.6
+    },
+    {
+      "name": "Borneo",
+      "lon": 110.5,
+      "lat": 1.0,
+      "radius_km": 150,
+      "richness": 0.8
+    },
+    {
+      "name": "Ceylon",
+      "lon": 80.4,
+      "lat": 6.9,
+      "radius_km": 70,
+      "richness": 1.4
+    },
+    {
+      "name": "Cochinchina and Cambodia",
+      "lon": 106.5,
+      "lat": 11.5,
+      "radius_km": 150,
+      "richness": 1.4
+    },
+    {
+      "name": "Southern Siam",
+      "lon": 100.5,
+      "lat": 7.5,
+      "radius_km": 120,
+      "richness": 0.9
+    },
+    {
+      "name": "Tenasserim",
+      "lon": 98.2,
+      "lat": 14.5,
+      "radius_km": 120,
+      "richness": 0.6
+    },
+    {
+      "name": "Travancore",
+      "lon": 76.5,
+      "lat": 9.5,
+      "radius_km": 100,
+      "richness": 0.7
+    },
+    {
+      "name": "Harbel (Liberia)",
+      "lon": -10.35,
+      "lat": 6.3,
+      "radius_km": 80,
+      "richness": 1.2
+    },
+    {
+      "name": "Belgian Congo",
+      "lon": 22.0,
+      "lat": -1.0,
+      "radius_km": 250,
+      "richness": 0.6
+    },
+    {
+      "name": "Southern Nigeria",
+      "lon": 6.0,
+      "lat": 6.0,
+      "radius_km": 120,
+      "richness": 0.4
+    },
+    {
+      "name": "Amazonia (wild rubber)",
+      "lon": -60.0,
+      "lat": -4.0,
+      "radius_km": 500,
+      "richness": 0.5
+    },
+    {
+      "name": "Mindanao",
+      "lon": 125.0,
+      "lat": 7.5,
+      "radius_km": 100,
+      "richness": 0.4
+    }
+  ]
+}

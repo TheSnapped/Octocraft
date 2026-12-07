@@ -1,0 +1,286 @@
+{
+  "name": "Coal",
+  "color": "#2B2B2B",
+  "deposits": [
+    {
+      "name": "Ruhr",
+      "lon": 7.1,
+      "lat": 51.5,
+      "radius_km": 45,
+      "richness": 2.0
+    },
+    {
+      "name": "Saar",
+      "lon": 6.9,
+      "lat": 49.35,
+      "radius_km": 20,
+      "richness": 1.2
+    },
+    {
+      "name": "Upper Silesia",
+      "lon": 18.9,
+      "lat": 50.3,
+      "radius_km": 40,
+      "richness": 1.8
+    },
+    {
+      "name": "Lower Silesia (Waldenburg)",
+      "lon": 16.3,
+      "lat": 50.77,
+      "radius_km": 15,
+      "richness": 0.8
+    },
+    {
+      "name": "Zwickau",
+      "lon": 12.5,
+      "lat": 50.72,
+      "radius_km": 15,
+      "richness": 0.7
+    },
+    {
+      "name": "Nord-Pas-de-Calais",
+      "lon": 3.0,
+      "lat": 50.45,
+      "radius_km": 40,
+      "richness": 1.4
+    },
+    {
+      "name": "Lorraine",
+      "lon": 6.75,
+      "lat": 49.15,
+      "radius_km": 20,
+      "richness": 0.9
+    },
+    {
+      "name": "Liege and Borinage",
+      "lon": 5.0,
+      "lat": 50.5,
+      "radius_km": 35,
+      "richness": 1.2
+    },
+    {
+      "name": "Dutch Limburg",
+      "lon": 5.95,
+      "lat": 50.9,
+      "radius_km": 12,
+      "richness": 0.8
+    },
+    {
+      "name": "South Wales",
+      "lon": -3.6,
+      "lat": 51.7,
+      "radius_km": 35,
+      "richness": 1.6
+    },
+    {
+      "name": "Yorkshire and Midlands",
+      "lon": -1.3,
+      "lat": 53.5,
+      "radius_km": 50,
+      "richness": 1.8
+    },
+    {
+      "name": "Northumberland and Durham",
+      "lon": -1.6,
+      "lat": 54.85,
+      "radius_km": 30,
+      "richness": 1.4
+    },
+    {
+      "name": "Scottish Central Belt",
+      "lon": -3.9,
+      "lat": 55.9,
+      "radius_km": 35,
+      "richness": 1.0
+    },
+    {
+      "name": "Lancashire",
+      "lon": -2.5,
+      "lat": 53.55,
+      "radius_km": 20,
+      "richness": 1.0
+    },
+    {
+      "name": "Ostrava-Karvina",
+      "lon": 18.3,
+      "lat": 49.8,
+      "radius_km": 20,
+      "richness": 1.2
+    },
+    {
+      "name": "Donbas",
+      "lon": 38.5,
+      "lat": 48.0,
+      "radius_km": 90,
+      "richness": 2.0
+    },
+    {
+      "name": "Kuzbass",
+      "lon": 86.5,
+      "lat": 54.0,
+      "radius_km": 100,
+      "richness": 1.6
+    },
+    {
+      "name": "Karaganda",
+      "lon": 73.1,
+      "lat": 49.8,
+      "radius_km": 50,
+      "richness": 1.0
+    },
+    {
+      "name": "Moscow Basin",
+      "lon": 37.5,
+      "lat": 54.0,
+      "radius_km": 60,
+      "richness": 0.6
+    },
+    {
+      "name": "Pechora",
+      "lon": 64.0,
+      "lat": 67.5,
+      "radius_km": 60,
+      "richness": 0.8
+    },
+    {
+      "name": "Asturias",
+      "lon": -5.8,
+      "lat": 43.3,
+      "radius_km": 25,
+      "richness": 0.8
+    },
+    {
+      "name": "Sulcis",
+      "lon": 8.5,
+      "lat": 39.2,
+      "radius_km": 15,
+      "richness": 0.4
+    },
+    {
+      "name": "Zonguldak",
+      "lon": 31.8,
+      "lat": 41.45,
+      "radius_km": 25,
+      "richness": 0.8
+    },
+    {
+      "name": "Pennsylvania",
+      "lon": -79.5,
+      "lat": 40.5,
+      "radius_km": 150,
+      "richness": 2.0
+    },
+    {
+      "name": "West Virginia and Kentucky",
+      "lon": -81.5,
+      "lat": 37.8,
+      "radius_km": 150,
+      "richness": 2.0
+    },
+    {
+      "name": "Illinois Basin",
+      "lon": -88.5,
+      "lat": 38.5,
+      "radius_km": 120,
+      "richness": 1.4
+    },
+    {
+      "name": "Wyoming and Colorado",
+      "lon": -107.0,
+      "lat": 41.5,
+      "radius_km": 100,
+      "richness": 0.8
+    },
+    {
+      "name": "Alabama",
+      "lon": -87.0,
+      "lat": 33.6,
+      "radius_km": 50,
+      "richness": 1.0
+    },
+    {
+      "name": "Nova Scotia",
+      "lon": -60.2,
+      "lat": 46.1,
+      "radius_km": 25,
+      "richness": 0.6
+    },
+    {
+      "name": "Alberta",
+      "lon": -114.5,
+      "lat": 50.0,
+      "radius_km": 80,
+      "richness": 0.8
+    },
+    {
+      "name": "Fushun",
+      "lon": 123.9,
+      "lat": 41.85,
+      "radius_km": 30,
+      "richness": 1.6
+    },
+    {
+      "name": "Kailuan",
+      "lon": 118.4,
+      "lat": 39.7,
+      "radius_km": 30,
+      "richness": 1.2
+    },
+    {
+      "name": "Datong",
+      "lon": 113.3,
+      "lat": 40.1,
+      "radius_km": 80,
+      "richness": 1.4
+    },
+    {
+      "name": "Chikuho (Kyushu)",
+      "lon": 130.7,
+      "lat": 33.7,
+      "radius_km": 35,
+      "richness": 1.2
+    },
+    {
+      "name": "Ishikari (Hokkaido)",
+      "lon": 141.9,
+      "lat": 43.2,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "Jharia and Raniganj",
+      "lon": 86.4,
+      "lat": 23.75,
+      "radius_km": 50,
+      "richness": 1.4
+    },
+    {
+      "name": "Hunter Valley",
+      "lon": 151.5,
+      "lat": -32.7,
+      "radius_km": 60,
+      "richness": 1.2
+    },
+    {
+      "name": "Witbank (Transvaal)",
+      "lon": 29.2,
+      "lat": -25.9,
+      "radius_km": 60,
+      "richness": 1.2
+    },
+    {
+      "name": "Wankie",
+      "lon": 26.5,
+      "lat": -18.35,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Lota",
+      "lon": -73.15,
+      "lat": -37.1,
+      "radius_km": 15,
+      "richness": 0.5
+    }
+  ]
+}

@@ -29,6 +29,8 @@ public final class PlacedBuilding {
     public double cycle;
     /** Workers assigned this second (computed, also synced). */
     public int staffed;
+    /** Production: the last cycle had its inputs (power stations supply power only while fuelled). Not saved. */
+    public boolean running;
     /** Short status line for the UI ("Building", "Waiting for Bricks", "Missing inputs"...). */
     public String status = "";
 

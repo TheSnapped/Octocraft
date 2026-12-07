@@ -78,6 +78,7 @@ public class Octocraft {
         dev.octocraft.world.law.LawService.init();
         dev.octocraft.world.diplo.DiplomacyService.init();
         dev.octocraft.world.SettlementService.init();
+        dev.octocraft.world.DepositMarks.init();
         if (FMLEnvironment.dist.isClient()) {
             dev.octocraft.client.StrategicClient.init(modBus);   // never loaded on a dedicated server
         }

@@ -14,6 +14,7 @@ public final class OctoConfig {
     public static final ModConfigSpec.IntValue GROWTH_SECONDS;
     public static final ModConfigSpec.IntValue CITIZENS_PER_TOWN;
     public static final ModConfigSpec.BooleanValue TOWNS_NEED_NATION;
+    public static final ModConfigSpec.IntValue MAP_SCALE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -38,6 +39,11 @@ public final class OctoConfig {
                 .defineInRange("ticksPerBlock", 4, 1, 200);
         REQUIRE_MATERIALS = b.comment("Construction consumes the building's cost from the town stockpile.")
                 .define("requireMaterials", true);
+        b.pop();
+        b.push("map");
+        MAP_SCALE = b.comment("Scale of the Earth map the world was made from (1:N; 1000 = earth_1-1000). Places the real",
+                        "resource deposits (data/*/resource_deposit) on the map. Server and clients must agree.")
+                .defineInRange("scale", 1000, 100, 100000);
         b.pop();
         SPEC = b.build();
     }

@@ -17,6 +17,7 @@ import bld_eastasian
 import bld_europe
 import bld_industry
 import bld_infra
+import bld_resources
 import civic
 import kits
 import structlib
@@ -59,6 +60,8 @@ for n in INDUSTRY:
 BUILDINGS["infra/airfield"] = bld_infra.airfield
 BUILDINGS["infra/port"] = bld_infra.port
 BUILDINGS["infra/timber_cottages"] = bld_infra.timber_cottages
+for n in bld_resources.ALL:
+    BUILDINGS[f"resources/{n}"] = getattr(bld_resources, n)
 
 if __name__ == "__main__":
     only = sys.argv[1:]

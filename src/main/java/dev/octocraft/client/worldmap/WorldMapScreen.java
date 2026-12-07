@@ -45,6 +45,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
     // view survives closing and reopening
     private static double centreX = Double.NaN, centreZ, bpp = 24;
+    /** overlay of the strategic resource deposits (coal, oil, bauxite, rubber) */
+    private static boolean showResources;
     @Nullable private static UUID selected;
 
     private final Screen parent;
@@ -80,6 +82,11 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             centreX = minecraft.player.getX();
             centreZ = minecraft.player.getZ();
         }).bounds(bx + 8, 6, 70, 18).build());
+        Component res = Component.translatable("ui.octocraft.worldmap.resources");
+        addRenderableWidget(Button.builder(showResources ? Component.literal("» ").append(res) : res, b -> {
+            showResources = !showResources;
+            rebuildWidgets();
+        }).bounds(bx + 82, 6, 74, 18).build());
 
         Nation mine = ClientState.myNation();
         WorldSnapshot snap = ClientState.snapshot;
@@ -286,6 +293,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             float x1 = sx((ClaimLayer.cx0 + ClaimLayer.w) * 16.0), y1 = sy((ClaimLayer.cz0 + ClaimLayer.h) * 16.0);
             quad(g, ClaimLayer.TEXTURE, x0, y0, x1, y1, 0, 0, 1, 1, true);
         }
+        if (showResources) drawResources(g, mouseX, mouseY);
         drawSelection(g);
         drawMarkers(g, mode);
         drawPanel(g, mouseX, mouseY);
@@ -352,6 +360,41 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     }
 
     /** lasso region (claim yellow, release red, mark cyan), marked land, and the stroke itself */
+    /** deposits as translucent discs in their resource's colour, names when big enough, a legend, hover info */
+    private void drawResources(GuiGraphics g, int mx, int my) {
+        var sets = dev.octocraft.town.Deposits.DEFS.client();
+        String hover = null;
+        for (var set : sets.values()) {
+            int rgb = set.rgb();
+            for (var d : set.deposits()) {
+                float cx = sx(d.x()), cy = sy(d.z());
+                double r = d.radius() / bpp;
+                if (cx + r < 0 || cy + r < 0 || cx - r > width || cy - r > height) continue;
+                if (r < 2.5) {
+                    g.fill((int) cx - 2, (int) cy - 2, (int) cx + 3, (int) cy + 3, 0xE0000000 | rgb);
+                } else {
+                    int ri = (int) Math.min(r, 4000);
+                    for (int dy = -ri; dy <= ri; dy++) {
+                        int y = (int) cy + dy;
+                        if (y < 28 || y > height) continue;
+                        int half = (int) Math.sqrt((double) ri * ri - (double) dy * dy);
+                        g.fill(Math.max(0, (int) cx - half), y, Math.min(width, (int) cx + half + 1), y + 1, 0x70000000 | rgb);
+                    }
+                    if (r > 14) g.drawCenteredString(font, d.name(), (int) cx, (int) cy - 4, 0xFFFFFFFF);
+                }
+                if (Math.hypot(mx - cx, my - cy) <= Math.max(r, 3))
+                    hover = set.name() + ": " + d.name() + String.format(" (richness %.1f)", d.richness());
+            }
+        }
+        int y = height - 16 - sets.size() * 11;
+        for (var set : sets.values()) {
+            g.fill(6, y, 14, y + 8, 0xFF000000 | set.rgb());
+            g.drawString(font, set.name(), 18, y, TEXT);
+            y += 11;
+        }
+        if (hover != null) g.renderTooltip(font, Component.literal(hover), mx, my);
+    }
+
     private void drawSelection(GuiGraphics g) {
         int bc = switch (StrategicMapScreen.tool) { case UNCLAIM -> 0x90E04030; case MARK -> 0x9030D0E0; default -> 0x90F0D040; };
         chunks(g, StrategicMapScreen.brush, bc);

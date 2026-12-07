@@ -1,0 +1,20 @@
+{
+  "name": "Oil Well",
+  "category": "resources",
+  "structure": "octocraft:resources/oil_well",
+  "description": "Derrick and pump jack on an oil field. Only on an oil field; output follows its richness.",
+  "deposit": "oil",
+  "national": true,
+  "cost": {
+    "wood": 120,
+    "stone": 60,
+    "metal": 80
+  },
+  "production": {
+    "workers": 4,
+    "cycle_seconds": 20,
+    "outputs": {
+      "octocraft:crude_oil": 2
+    }
+  }
+}

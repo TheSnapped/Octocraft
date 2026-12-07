@@ -22,6 +22,8 @@ public final class Placement {
     public interface Land {
         boolean nationLand(ChunkPos chunk);
         boolean water(int x, int z);
+        /** richness of a resource deposit at a column (0 = none) */
+        default double deposit(String resource, int x, int z) { return 0; }
     }
 
     /** town land only (no nation data) */
@@ -37,6 +39,9 @@ public final class Placement {
             public boolean water(int x, int z) {
                 int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                 return level.getFluidState(new BlockPos(x, y, z)).is(net.minecraft.tags.FluidTags.WATER);
+            }
+            public double deposit(String resource, int x, int z) {
+                return Deposits.richness(resource, x, z, level.isClientSide);
             }
         };
     }
@@ -58,6 +63,13 @@ public final class Placement {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++)
                 if (!allowed(town, land, type.national(), new ChunkPos(cx, cz)))
                     return type.national() ? "Outside your nation's territory" : "Outside the town's land";
+        if (type.deposit().isPresent()) {
+            String res = type.deposit().get();
+            if (land.deposit(res, (box.minX() + box.maxX()) / 2, (box.minZ() + box.maxZ()) / 2) <= 0) {
+                var set = Deposits.DEFS.client().isEmpty() ? Deposits.DEFS.server().get(res) : Deposits.DEFS.client().get(res);
+                return "Must stand on a " + (set == null ? res : set.name().toLowerCase()) + " deposit (world map: Resources)";
+            }
+        }
         if (type.needsWater() > 0) {
             int wet = 0, all = 0;
             for (int x = box.minX(); x <= box.maxX(); x += 2)

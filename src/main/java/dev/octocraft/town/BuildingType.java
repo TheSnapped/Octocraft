@@ -29,12 +29,14 @@ import java.util.Optional;
  *   "min_tier": "settlement",            settlement | town | city | metropolis
  *   "cost": { "brick": 220, "wood": 90 }, building supplies (see data/.../building_supply/)
  *   "effects": { "housing": 24 },        see TownStats for the known keys
+" *   "deposit": "oil",                    optional: only on a deposit of this resource (resource_deposit/), output x richness
  *   "national": false,                   true = may be built anywhere in the nation's territory (airfields, ports)
  *   "needs_water": 0.0,                  share of the footprint that must be open water (ports: piers)
  *   "production": {                      optional: a production line run by workers
  *     "workers": 4, "cycle_seconds": 20, (no inputs/outputs = recipe not decided yet)
  *     "inputs":  { "#minecraft:logs_that_burn": 4 },
- *     "outputs": { "minecraft:charcoal": 4 }
+ *     "outputs": { "minecraft:charcoal": 4 },
+ *     "power": 0                         megawatts the line needs while running (town power: "power" effects)
  *   }
  * }
  * </pre>
@@ -52,14 +54,17 @@ public record BuildingType(
         Map<String, Double> effects,
         Optional<Production> production,
         boolean national,
-        double needsWater) {
+        double needsWater,
+        Optional<String> deposit) {
 
-    public record Production(int workers, double cycleSeconds, Map<ItemReq, Integer> inputs, Map<ItemReq, Integer> outputs) {
+    public record Production(int workers, double cycleSeconds, Map<ItemReq, Integer> inputs, Map<ItemReq, Integer> outputs,
+                             int power) {
         public static final Codec<Production> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.optionalFieldOf("workers", 1).forGetter(Production::workers),
                 Codec.DOUBLE.optionalFieldOf("cycle_seconds", 20.0).forGetter(Production::cycleSeconds),
                 Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("inputs", Map.of()).forGetter(Production::inputs),
-                Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("outputs", Map.of()).forGetter(Production::outputs)
+                Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("outputs", Map.of()).forGetter(Production::outputs),
+                Codec.INT.optionalFieldOf("power", 0).forGetter(Production::power)
         ).apply(i, Production::new));
 
         /** True while the production chain for this building is still undecided. */
@@ -83,7 +88,8 @@ public record BuildingType(
             Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("effects", Map.of()).forGetter(BuildingType::effects),
             Production.CODEC.optionalFieldOf("production").forGetter(BuildingType::production),
             Codec.BOOL.optionalFieldOf("national", false).forGetter(BuildingType::national),
-            Codec.DOUBLE.optionalFieldOf("needs_water", 0.0).forGetter(BuildingType::needsWater)
+            Codec.DOUBLE.optionalFieldOf("needs_water", 0.0).forGetter(BuildingType::needsWater),
+            Codec.STRING.optionalFieldOf("deposit").forGetter(BuildingType::deposit)
     ).apply(i, BuildingType::new));
 
     public double effect(String key) {

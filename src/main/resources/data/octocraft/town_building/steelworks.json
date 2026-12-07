@@ -1,0 +1,27 @@
+{
+  "name": "Steelworks",
+  "category": "heavy_industry",
+  "structure": "octocraft:resources/steelworks",
+  "description": "Blast furnace and converter: iron ore and coke into steel, for tanks, guns and ships.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 400,
+    "stone": 200,
+    "metal": 80
+  },
+  "effects": {
+    "happiness": -3
+  },
+  "production": {
+    "workers": 10,
+    "cycle_seconds": 20,
+    "inputs": {
+      "minecraft:raw_iron": 3,
+      "octocraft:coke": 2
+    },
+    "outputs": {
+      "octocraft:steel_ingot": 3
+    },
+    "power": 5
+  }
+}

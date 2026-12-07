@@ -1,0 +1,139 @@
+{
+  "name": "Bauxite",
+  "color": "#C0582A",
+  "deposits": [
+    {
+      "name": "Provence (Brignoles)",
+      "lon": 6.0,
+      "lat": 43.4,
+      "radius_km": 40,
+      "richness": 2.0
+    },
+    {
+      "name": "Herault",
+      "lon": 3.3,
+      "lat": 43.6,
+      "radius_km": 20,
+      "richness": 1.0
+    },
+    {
+      "name": "Bakony",
+      "lon": 17.6,
+      "lat": 47.2,
+      "radius_km": 40,
+      "richness": 1.8
+    },
+    {
+      "name": "Herzegovina and Dalmatia",
+      "lon": 17.5,
+      "lat": 43.4,
+      "radius_km": 50,
+      "richness": 1.4
+    },
+    {
+      "name": "Istria",
+      "lon": 13.9,
+      "lat": 45.2,
+      "radius_km": 25,
+      "richness": 1.0
+    },
+    {
+      "name": "Gargano",
+      "lon": 15.9,
+      "lat": 41.8,
+      "radius_km": 25,
+      "richness": 0.7
+    },
+    {
+      "name": "Parnassus",
+      "lon": 22.5,
+      "lat": 38.6,
+      "radius_km": 35,
+      "richness": 1.2
+    },
+    {
+      "name": "Bihor",
+      "lon": 22.6,
+      "lat": 46.6,
+      "radius_km": 20,
+      "richness": 0.6
+    },
+    {
+      "name": "Tikhvin",
+      "lon": 33.6,
+      "lat": 59.6,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Northern Urals",
+      "lon": 60.2,
+      "lat": 60.15,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "Moengo (Dutch Guiana)",
+      "lon": -54.4,
+      "lat": 5.6,
+      "radius_km": 40,
+      "richness": 2.2
+    },
+    {
+      "name": "Mackenzie (British Guiana)",
+      "lon": -58.3,
+      "lat": 6.0,
+      "radius_km": 50,
+      "richness": 2.0
+    },
+    {
+      "name": "Bauxite, Arkansas",
+      "lon": -92.5,
+      "lat": 34.55,
+      "radius_km": 25,
+      "richness": 1.2
+    },
+    {
+      "name": "Awaso (Gold Coast)",
+      "lon": -2.25,
+      "lat": 6.25,
+      "radius_km": 25,
+      "richness": 1.0
+    },
+    {
+      "name": "Bintan",
+      "lon": 104.5,
+      "lat": 1.05,
+      "radius_km": 15,
+      "richness": 1.2
+    },
+    {
+      "name": "Johor",
+      "lon": 103.8,
+      "lat": 1.6,
+      "radius_km": 20,
+      "richness": 0.8
+    },
+    {
+      "name": "Ranchi plateau",
+      "lon": 84.3,
+      "lat": 23.3,
+      "radius_km": 40,
+      "richness": 0.8
+    },
+    {
+      "name": "Pocos de Caldas",
+      "lon": -46.5,
+      "lat": -21.8,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Los Islands (Guinea)",
+      "lon": -13.8,
+      "lat": 9.5,
+      "radius_km": 15,
+      "richness": 0.8
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Rubber Plantation",
+  "category": "resources",
+  "structure": "octocraft:resources/rubber_plantation",
+  "description": "Tapped rubber trees and a latex shed. Only in the tropical rubber regions.",
+  "deposit": "rubber",
+  "national": true,
+  "cost": {
+    "wood": 160,
+    "stone": 30
+  },
+  "production": {
+    "workers": 10,
+    "cycle_seconds": 30,
+    "outputs": {
+      "octocraft:latex": 3
+    }
+  }
+}

@@ -1,0 +1,314 @@
+{
+  "name": "Oil",
+  "color": "#5A2D82",
+  "deposits": [
+    {
+      "name": "Baku",
+      "lon": 49.9,
+      "lat": 40.4,
+      "radius_km": 50,
+      "richness": 2.5
+    },
+    {
+      "name": "Grozny",
+      "lon": 45.7,
+      "lat": 43.3,
+      "radius_km": 35,
+      "richness": 1.6
+    },
+    {
+      "name": "Maikop",
+      "lon": 40.1,
+      "lat": 44.6,
+      "radius_km": 30,
+      "richness": 1.0
+    },
+    {
+      "name": "Emba",
+      "lon": 53.5,
+      "lat": 47.2,
+      "radius_km": 60,
+      "richness": 0.8
+    },
+    {
+      "name": "Ishimbay (Second Baku)",
+      "lon": 56.0,
+      "lat": 53.5,
+      "radius_km": 60,
+      "richness": 0.7
+    },
+    {
+      "name": "Northern Sakhalin",
+      "lon": 142.9,
+      "lat": 53.5,
+      "radius_km": 40,
+      "richness": 0.6
+    },
+    {
+      "name": "Ploiesti",
+      "lon": 26.0,
+      "lat": 44.95,
+      "radius_km": 35,
+      "richness": 1.8
+    },
+    {
+      "name": "Boryslaw",
+      "lon": 23.4,
+      "lat": 49.3,
+      "radius_km": 20,
+      "richness": 0.6
+    },
+    {
+      "name": "Zistersdorf",
+      "lon": 16.75,
+      "lat": 48.55,
+      "radius_km": 12,
+      "richness": 0.4
+    },
+    {
+      "name": "Lispe",
+      "lon": 16.6,
+      "lat": 46.55,
+      "radius_km": 12,
+      "richness": 0.4
+    },
+    {
+      "name": "Nienhagen and Wietze",
+      "lon": 10.0,
+      "lat": 52.6,
+      "radius_km": 15,
+      "richness": 0.4
+    },
+    {
+      "name": "Devoli",
+      "lon": 19.9,
+      "lat": 40.75,
+      "radius_km": 15,
+      "richness": 0.4
+    },
+    {
+      "name": "East Texas",
+      "lon": -94.9,
+      "lat": 32.4,
+      "radius_km": 60,
+      "richness": 2.5
+    },
+    {
+      "name": "Permian Basin",
+      "lon": -102.5,
+      "lat": 31.8,
+      "radius_km": 120,
+      "richness": 2.0
+    },
+    {
+      "name": "Gulf Coast",
+      "lon": -94.5,
+      "lat": 29.9,
+      "radius_km": 80,
+      "richness": 2.0
+    },
+    {
+      "name": "Oklahoma",
+      "lon": -97.0,
+      "lat": 35.8,
+      "radius_km": 100,
+      "richness": 2.0
+    },
+    {
+      "name": "California",
+      "lon": -119.0,
+      "lat": 35.2,
+      "radius_km": 80,
+      "richness": 2.0
+    },
+    {
+      "name": "Louisiana",
+      "lon": -92.0,
+      "lat": 30.2,
+      "radius_km": 70,
+      "richness": 1.4
+    },
+    {
+      "name": "Kansas",
+      "lon": -98.5,
+      "lat": 38.0,
+      "radius_km": 80,
+      "richness": 1.2
+    },
+    {
+      "name": "Salt Creek",
+      "lon": -106.3,
+      "lat": 43.4,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Illinois",
+      "lon": -88.5,
+      "lat": 38.7,
+      "radius_km": 50,
+      "richness": 0.9
+    },
+    {
+      "name": "Turner Valley",
+      "lon": -114.3,
+      "lat": 50.6,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Golden Lane (Tampico)",
+      "lon": -97.9,
+      "lat": 21.5,
+      "radius_km": 80,
+      "richness": 1.4
+    },
+    {
+      "name": "Maracaibo",
+      "lon": -71.5,
+      "lat": 10.2,
+      "radius_km": 80,
+      "richness": 2.5
+    },
+    {
+      "name": "Eastern Venezuela",
+      "lon": -63.5,
+      "lat": 9.5,
+      "radius_km": 60,
+      "richness": 1.4
+    },
+    {
+      "name": "Trinidad",
+      "lon": -61.3,
+      "lat": 10.25,
+      "radius_km": 20,
+      "richness": 1.0
+    },
+    {
+      "name": "Barrancabermeja",
+      "lon": -73.85,
+      "lat": 7.07,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Talara",
+      "lon": -81.27,
+      "lat": -4.58,
+      "radius_km": 25,
+      "richness": 0.6
+    },
+    {
+      "name": "Comodoro Rivadavia",
+      "lon": -67.5,
+      "lat": -45.85,
+      "radius_km": 40,
+      "richness": 0.8
+    },
+    {
+      "name": "Mendoza",
+      "lon": -68.8,
+      "lat": -33.0,
+      "radius_km": 30,
+      "richness": 0.5
+    },
+    {
+      "name": "Khuzestan",
+      "lon": 49.3,
+      "lat": 31.9,
+      "radius_km": 90,
+      "richness": 2.2
+    },
+    {
+      "name": "Kirkuk",
+      "lon": 44.4,
+      "lat": 35.47,
+      "radius_km": 40,
+      "richness": 1.8
+    },
+    {
+      "name": "Bahrain",
+      "lon": 50.55,
+      "lat": 26.05,
+      "radius_km": 12,
+      "richness": 0.7
+    },
+    {
+      "name": "Dammam",
+      "lon": 50.1,
+      "lat": 26.3,
+      "radius_km": 30,
+      "richness": 1.2
+    },
+    {
+      "name": "Ras Gharib",
+      "lon": 33.2,
+      "lat": 28.4,
+      "radius_km": 25,
+      "richness": 0.5
+    },
+    {
+      "name": "Palembang",
+      "lon": 104.2,
+      "lat": -3.0,
+      "radius_km": 80,
+      "richness": 1.6
+    },
+    {
+      "name": "Pangkalan Brandan",
+      "lon": 98.3,
+      "lat": 4.0,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "Balikpapan",
+      "lon": 116.8,
+      "lat": -1.2,
+      "radius_km": 50,
+      "richness": 1.2
+    },
+    {
+      "name": "Tarakan",
+      "lon": 117.6,
+      "lat": 3.3,
+      "radius_km": 20,
+      "richness": 0.9
+    },
+    {
+      "name": "Cepu",
+      "lon": 111.6,
+      "lat": -7.15,
+      "radius_km": 30,
+      "richness": 0.7
+    },
+    {
+      "name": "Yenangyaung",
+      "lon": 94.9,
+      "lat": 20.45,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Miri and Seria",
+      "lon": 114.2,
+      "lat": 4.5,
+      "radius_km": 30,
+      "richness": 0.9
+    },
+    {
+      "name": "Digboi",
+      "lon": 95.6,
+      "lat": 27.4,
+      "radius_km": 15,
+      "richness": 0.4
+    },
+    {
+      "name": "Akita",
+      "lon": 140.1,
+      "lat": 39.7,
+      "radius_km": 20,
+      "richness": 0.3
+    }
+  ]
+}
