@@ -169,7 +169,8 @@ final class DevDriver {
                 }),
                 step(500, (mc, s) -> shot(mc, "oc_sites")),
                 step(505, (mc, s) -> s.execute(() -> logTown(s, "after a few seconds of construction"))),
-                step(510, (mc, s) -> s.execute(() -> fastForward(s, 6000))),
+                // sites need builders and haulers now (Labour/Hauling): finish them so the rest can be tested
+                step(510, (mc, s) -> s.execute(() -> { command(s, "octocraft town finish"); fastForward(s, 6000); })),
                 step(570, (mc, s) -> shot(mc, "oc_built")),
                 // level panel, then develop to town (population set to meet the requirement)
                 step(575, (mc, s) -> {
@@ -185,7 +186,7 @@ final class DevDriver {
                 step(690, (mc, s) -> clickCentre(mc)),
                 step(695, (mc, s) -> aim(mc, ground.offset(-28, 0, -30), Octocraft.id("tank_works"))),
                 step(720, (mc, s) -> shot(mc, "oc_tank_locked")),
-                step(725, (mc, s) -> s.execute(() -> fastForward(s, 6000))),
+                step(725, (mc, s) -> s.execute(() -> { command(s, "octocraft town finish"); fastForward(s, 6000); })),
                 step(730, (mc, s) -> {
                     mode().select(null);
                     mode().debugCursor = new double[]{mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0};
@@ -230,7 +231,7 @@ final class DevDriver {
         String[] names = {"Lindenau", "Beaumont", "Oberstein", "Valdorf", "Hartwell", "Takamura"};
         for (int i = 0; i < ids.length; i++) {
             int k = i, t0 = i * 400;
-            BlockPos at = new BlockPos(i * 320, 0, 0);
+            BlockPos at = new BlockPos((i + 1) * 320, 0, 0);
             styles.add(step(t0, (mc, s) -> s.execute(() -> {
                 foundTestTown(s, at, ids[k], names[k]);
                 buildStyleBlock(s, k);
@@ -342,6 +343,7 @@ final class DevDriver {
         p.teleportTo(level, at.getX() + 0.5, 0, at.getZ() + 22.5, 180f, 10f);
         ground = new BlockPos(at.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) - 1, at.getZ());
         p.teleportTo(level, at.getX() + 0.5, ground.getY() + 4, at.getZ() + 22.5, 180f, 10f);
+        townsWithoutNation();
         var err = TownService.foundTown(p, level, ground, Direction.SOUTH, name, style);
         log("found town " + name + " (" + style + ") -> " + (err == null ? "ok" : err.getString()));
         TownRecord town = OctoWorld.get(s).towns().stream().filter(t -> t.name().equals(name)).findFirst().orElseThrow();
@@ -476,8 +478,8 @@ final class DevDriver {
     private static List<Step> uiSteps() {
         List<Step> steps = new ArrayList<>();
         steps.add(step(0, (mc, s) -> s.execute(() -> {
-            foundTestTown(s, BlockPos.ZERO, "french", "Beaumont");
-            TownRecord town = OctoWorld.get(s).towns().iterator().next();
+            foundTestTown(s, new BlockPos(0, 0, -640), "french", "Bellerive");
+            TownRecord town = OctoWorld.get(s).towns().stream().filter(t -> t.name().equals("Bellerive")).findFirst().orElseThrow();
             OctoWorld.get(s).setTier(s, town, dev.octocraft.world.SettlementTier.CITY);
             TownState st = TownData.get(s).state(town.id());
             st.population = 60;
@@ -569,6 +571,7 @@ final class DevDriver {
         }
         ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
         p.teleportTo(level, desk.getX() + 0.5, desk.getY() + 20, desk.getZ() + 18.5, 180f, 35f);
+        townsWithoutNation();
         var err = TownService.takeOver(p, level, desk, "Ravensholm");
         log("worldgen: takeover at " + desk + " -> " + (err == null ? "ok" : err.getString()));
         OctoWorld.get(s).towns().forEach(t -> log("worldgen: town " + t.name() + " owner=" + t.nation() + " claims=" + t.claims().size()));
@@ -576,6 +579,14 @@ final class DevDriver {
                 .orElse(OctoWorld.get(s).towns().iterator().next());
         TownState st = TownData.get(s).state(town.id());
         st.buildings.forEach(b -> log("worldgen: building " + b.type + " style " + b.style + " origin " + b.origin + " rot " + b.rotation));
+    }
+
+    /** The city-builder scenarios test towns on their own, without a nation (in memory; the file keeps its value). */
+    private static void townsWithoutNation() {
+        if (dev.octocraft.OctoConfig.TOWNS_NEED_NATION.get()) {
+            dev.octocraft.OctoConfig.TOWNS_NEED_NATION.set(false);
+            log("townsNeedNation set to false for this run");
+        }
     }
 
     private static void log(String msg) {
