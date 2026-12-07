@@ -200,7 +200,7 @@
     },
     {
       "name": "Comodoro Rivadavia",
-      "lon": -67.5,
+      "lon": -67.8,
       "lat": -45.85,
       "radius_km": 40,
       "richness": 0.8
@@ -291,8 +291,8 @@
     },
     {
       "name": "Miri and Seria",
-      "lon": 114.2,
-      "lat": 4.5,
+      "lon": 114.3,
+      "lat": 4.4,
       "radius_km": 30,
       "richness": 0.9
     },
@@ -305,10 +305,397 @@
     },
     {
       "name": "Akita",
-      "lon": 140.1,
-      "lat": 39.7,
+      "lon": 140.38,
+      "lat": 39.74,
       "radius_km": 20,
       "richness": 0.3
+    },
+    {
+      "name": "Burgan",
+      "lon": 47.95,
+      "lat": 28.95,
+      "radius_km": 35,
+      "richness": 2.5,
+      "discovered": 1938
+    },
+    {
+      "name": "Ghawar",
+      "lon": 49.3,
+      "lat": 25.4,
+      "radius_km": 120,
+      "richness": 3.0,
+      "discovered": 1948
+    },
+    {
+      "name": "Dukhan",
+      "lon": 50.8,
+      "lat": 25.4,
+      "radius_km": 25,
+      "richness": 1.0,
+      "discovered": 1940
+    },
+    {
+      "name": "Abu Dhabi (Bab, Murban)",
+      "lon": 54.0,
+      "lat": 23.6,
+      "radius_km": 50,
+      "richness": 1.6,
+      "discovered": 1960
+    },
+    {
+      "name": "Fahud",
+      "lon": 56.5,
+      "lat": 22.35,
+      "radius_km": 40,
+      "richness": 0.8,
+      "discovered": 1964
+    },
+    {
+      "name": "Rumaila",
+      "lon": 47.4,
+      "lat": 30.3,
+      "radius_km": 40,
+      "richness": 2.2,
+      "discovered": 1953
+    },
+    {
+      "name": "Qaiyarah",
+      "lon": 43.2,
+      "lat": 35.8,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Gachsaran",
+      "lon": 50.8,
+      "lat": 30.35,
+      "radius_km": 40,
+      "richness": 1.6,
+      "discovered": 1928
+    },
+    {
+      "name": "Naft-e Shah",
+      "lon": 45.6,
+      "lat": 34.0,
+      "radius_km": 10,
+      "richness": 0.3
+    },
+    {
+      "name": "Suwaydiyah",
+      "lon": 42.0,
+      "lat": 37.0,
+      "radius_km": 30,
+      "richness": 0.4,
+      "discovered": 1959
+    },
+    {
+      "name": "Sirte Basin",
+      "lon": 20.0,
+      "lat": 29.0,
+      "radius_km": 200,
+      "richness": 2.0,
+      "discovered": 1959
+    },
+    {
+      "name": "Hassi Messaoud",
+      "lon": 6.05,
+      "lat": 31.7,
+      "radius_km": 50,
+      "richness": 1.8,
+      "discovered": 1956
+    },
+    {
+      "name": "Niger Delta",
+      "lon": 6.5,
+      "lat": 5.0,
+      "radius_km": 120,
+      "richness": 1.6,
+      "discovered": 1956
+    },
+    {
+      "name": "Cabinda",
+      "lon": 12.2,
+      "lat": -5.5,
+      "radius_km": 30,
+      "richness": 0.8,
+      "discovered": 1966
+    },
+    {
+      "name": "Schoonebeek",
+      "lon": 6.85,
+      "lat": 52.65,
+      "radius_km": 12,
+      "richness": 0.4,
+      "discovered": 1943
+    },
+    {
+      "name": "Pechelbronn",
+      "lon": 7.9,
+      "lat": 48.95,
+      "radius_km": 8,
+      "richness": 0.3
+    },
+    {
+      "name": "Lacq",
+      "lon": -0.6,
+      "lat": 43.4,
+      "radius_km": 12,
+      "richness": 0.4,
+      "discovered": 1949
+    },
+    {
+      "name": "Po Valley",
+      "lon": 9.9,
+      "lat": 45.0,
+      "radius_km": 30,
+      "richness": 0.3,
+      "discovered": 1949
+    },
+    {
+      "name": "Romashkino",
+      "lon": 52.3,
+      "lat": 54.8,
+      "radius_km": 60,
+      "richness": 2.5,
+      "discovered": 1948
+    },
+    {
+      "name": "Tuymazy",
+      "lon": 53.7,
+      "lat": 54.6,
+      "radius_km": 30,
+      "richness": 1.2,
+      "discovered": 1937
+    },
+    {
+      "name": "Syzran",
+      "lon": 48.4,
+      "lat": 53.1,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "Krasnokamsk",
+      "lon": 56.0,
+      "lat": 58.0,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Ukhta",
+      "lon": 53.7,
+      "lat": 63.6,
+      "radius_km": 40,
+      "richness": 0.6
+    },
+    {
+      "name": "Nebit Dag",
+      "lon": 54.2,
+      "lat": 39.5,
+      "radius_km": 40,
+      "richness": 0.8
+    },
+    {
+      "name": "Fergana",
+      "lon": 71.5,
+      "lat": 40.5,
+      "radius_km": 40,
+      "richness": 0.4
+    },
+    {
+      "name": "Tengiz",
+      "lon": 53.4,
+      "lat": 46.15,
+      "radius_km": 30,
+      "richness": 1.6,
+      "discovered": 1979
+    },
+    {
+      "name": "Middle Ob (Samotlor)",
+      "lon": 75.0,
+      "lat": 61.2,
+      "radius_km": 220,
+      "richness": 2.5,
+      "discovered": 1965
+    },
+    {
+      "name": "Yumen",
+      "lon": 97.55,
+      "lat": 39.85,
+      "radius_km": 20,
+      "richness": 0.5,
+      "discovered": 1939
+    },
+    {
+      "name": "Dushanzi",
+      "lon": 84.85,
+      "lat": 44.3,
+      "radius_km": 10,
+      "richness": 0.3
+    },
+    {
+      "name": "Karamay",
+      "lon": 84.9,
+      "lat": 45.6,
+      "radius_km": 40,
+      "richness": 1.0,
+      "discovered": 1955
+    },
+    {
+      "name": "Daqing",
+      "lon": 125.0,
+      "lat": 46.6,
+      "radius_km": 60,
+      "richness": 2.0,
+      "discovered": 1959
+    },
+    {
+      "name": "Shengli",
+      "lon": 118.5,
+      "lat": 37.5,
+      "radius_km": 50,
+      "richness": 1.4,
+      "discovered": 1961
+    },
+    {
+      "name": "Niigata",
+      "lon": 138.95,
+      "lat": 37.74,
+      "radius_km": 20,
+      "richness": 0.3
+    },
+    {
+      "name": "Central Sumatra (Minas, Duri)",
+      "lon": 101.3,
+      "lat": 1.0,
+      "radius_km": 60,
+      "richness": 2.0,
+      "discovered": 1944
+    },
+    {
+      "name": "Vogelkop (Babo, Klamono)",
+      "lon": 131.4,
+      "lat": -1.1,
+      "radius_km": 30,
+      "richness": 0.4
+    },
+    {
+      "name": "Leduc",
+      "lon": -113.5,
+      "lat": 53.25,
+      "radius_km": 60,
+      "richness": 1.4,
+      "discovered": 1947
+    },
+    {
+      "name": "Athabasca oil sands",
+      "lon": -111.5,
+      "lat": 57.0,
+      "radius_km": 150,
+      "richness": 1.5
+    },
+    {
+      "name": "Prudhoe Bay",
+      "lon": -148.5,
+      "lat": 70.25,
+      "radius_km": 40,
+      "richness": 2.0,
+      "discovered": 1968
+    },
+    {
+      "name": "Williston Basin",
+      "lon": -103.0,
+      "lat": 48.0,
+      "radius_km": 150,
+      "richness": 1.0,
+      "discovered": 1951
+    },
+    {
+      "name": "Michigan",
+      "lon": -84.8,
+      "lat": 43.6,
+      "radius_km": 60,
+      "richness": 0.5
+    },
+    {
+      "name": "Appalachian",
+      "lon": -80.5,
+      "lat": 40.0,
+      "radius_km": 150,
+      "richness": 0.6
+    },
+    {
+      "name": "Smackover and El Dorado",
+      "lon": -92.7,
+      "lat": 33.25,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Rangely",
+      "lon": -108.8,
+      "lat": 40.1,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Los Angeles Basin",
+      "lon": -118.2,
+      "lat": 33.95,
+      "radius_km": 30,
+      "richness": 1.4
+    },
+    {
+      "name": "Tabasco and Chiapas",
+      "lon": -93.0,
+      "lat": 18.0,
+      "radius_km": 60,
+      "richness": 1.6,
+      "discovered": 1972
+    },
+    {
+      "name": "Santa Elena",
+      "lon": -80.8,
+      "lat": -2.25,
+      "radius_km": 15,
+      "richness": 0.3
+    },
+    {
+      "name": "Oriente",
+      "lon": -76.5,
+      "lat": -0.3,
+      "radius_km": 60,
+      "richness": 1.0,
+      "discovered": 1967
+    },
+    {
+      "name": "Plaza Huincul",
+      "lon": -69.2,
+      "lat": -38.9,
+      "radius_km": 30,
+      "richness": 0.5
+    },
+    {
+      "name": "Camiri",
+      "lon": -63.5,
+      "lat": -20.05,
+      "radius_km": 20,
+      "richness": 0.3
+    },
+    {
+      "name": "Reconcavo (Lobato)",
+      "lon": -38.5,
+      "lat": -12.75,
+      "radius_km": 20,
+      "richness": 0.3,
+      "discovered": 1939
+    },
+    {
+      "name": "Orinoco Belt",
+      "lon": -64.5,
+      "lat": 8.5,
+      "radius_km": 150,
+      "richness": 1.5
     }
   ]
 }

@@ -158,8 +158,8 @@
     },
     {
       "name": "Zonguldak",
-      "lon": 31.8,
-      "lat": 41.45,
+      "lon": 31.95,
+      "lat": 41.3,
       "radius_km": 25,
       "richness": 0.8
     },
@@ -281,6 +281,388 @@
       "lat": -37.1,
       "radius_km": 15,
       "richness": 0.5
+    },
+    {
+      "name": "Central German lignite",
+      "lon": 12.2,
+      "lat": 51.3,
+      "radius_km": 50,
+      "richness": 1.4
+    },
+    {
+      "name": "Rhineland lignite",
+      "lon": 6.6,
+      "lat": 50.9,
+      "radius_km": 30,
+      "richness": 1.2
+    },
+    {
+      "name": "Lusatian lignite",
+      "lon": 14.2,
+      "lat": 51.5,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "North Bohemian lignite",
+      "lon": 13.6,
+      "lat": 50.5,
+      "radius_km": 30,
+      "richness": 0.9
+    },
+    {
+      "name": "Campine",
+      "lon": 5.4,
+      "lat": 51.05,
+      "radius_km": 20,
+      "richness": 0.9
+    },
+    {
+      "name": "Aachen",
+      "lon": 6.15,
+      "lat": 50.8,
+      "radius_km": 12,
+      "richness": 0.6
+    },
+    {
+      "name": "Kent",
+      "lon": 1.25,
+      "lat": 51.2,
+      "radius_km": 12,
+      "richness": 0.4
+    },
+    {
+      "name": "Mecsek (Pecs)",
+      "lon": 18.2,
+      "lat": 46.1,
+      "radius_km": 12,
+      "richness": 0.5
+    },
+    {
+      "name": "Jiu Valley",
+      "lon": 23.35,
+      "lat": 45.4,
+      "radius_km": 15,
+      "richness": 0.6
+    },
+    {
+      "name": "Pernik",
+      "lon": 23.05,
+      "lat": 42.6,
+      "radius_km": 12,
+      "richness": 0.4
+    },
+    {
+      "name": "Ptolemais lignite",
+      "lon": 21.7,
+      "lat": 40.5,
+      "radius_km": 20,
+      "richness": 0.5,
+      "discovered": 1955
+    },
+    {
+      "name": "Spitsbergen",
+      "lon": 15.6,
+      "lat": 78.2,
+      "radius_km": 40,
+      "richness": 0.6
+    },
+    {
+      "name": "Tkibuli and Tkvarcheli",
+      "lon": 42.0,
+      "lat": 42.6,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Kizel",
+      "lon": 57.6,
+      "lat": 59.05,
+      "radius_km": 40,
+      "richness": 0.7
+    },
+    {
+      "name": "Chelyabinsk lignite",
+      "lon": 61.4,
+      "lat": 55.15,
+      "radius_km": 30,
+      "richness": 0.7
+    },
+    {
+      "name": "Ekibastuz",
+      "lon": 75.3,
+      "lat": 51.7,
+      "radius_km": 30,
+      "richness": 1.4
+    },
+    {
+      "name": "Kansk-Achinsk lignite",
+      "lon": 92.0,
+      "lat": 56.0,
+      "radius_km": 150,
+      "richness": 1.2
+    },
+    {
+      "name": "Cheremkhovo",
+      "lon": 103.1,
+      "lat": 53.15,
+      "radius_km": 60,
+      "richness": 0.8
+    },
+    {
+      "name": "South Yakutia",
+      "lon": 124.7,
+      "lat": 56.65,
+      "radius_km": 40,
+      "richness": 0.8,
+      "discovered": 1952
+    },
+    {
+      "name": "Tunguska basin",
+      "lon": 100.0,
+      "lat": 64.0,
+      "radius_km": 300,
+      "richness": 0.6
+    },
+    {
+      "name": "Bureya and Raichikhinsk",
+      "lon": 129.4,
+      "lat": 49.8,
+      "radius_km": 30,
+      "richness": 0.5
+    },
+    {
+      "name": "Suchan",
+      "lon": 133.1,
+      "lat": 43.15,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Shanxi (Taiyuan, Yangquan)",
+      "lon": 112.6,
+      "lat": 37.8,
+      "radius_km": 150,
+      "richness": 1.8
+    },
+    {
+      "name": "Benxi",
+      "lon": 123.75,
+      "lat": 41.3,
+      "radius_km": 15,
+      "richness": 0.8
+    },
+    {
+      "name": "Hegang and Jixi",
+      "lon": 130.6,
+      "lat": 46.3,
+      "radius_km": 50,
+      "richness": 0.7
+    },
+    {
+      "name": "Pingxiang",
+      "lon": 113.85,
+      "lat": 27.6,
+      "radius_km": 15,
+      "richness": 0.6
+    },
+    {
+      "name": "Huainan",
+      "lon": 117.0,
+      "lat": 32.6,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Shandong (Zibo, Zaozhuang)",
+      "lon": 117.7,
+      "lat": 35.7,
+      "radius_km": 60,
+      "richness": 0.8
+    },
+    {
+      "name": "Ordos (Shenmu, Dongsheng)",
+      "lon": 110.0,
+      "lat": 39.0,
+      "radius_km": 150,
+      "richness": 1.8,
+      "discovered": 1982
+    },
+    {
+      "name": "Anju and Pyongyang",
+      "lon": 125.9,
+      "lat": 39.4,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Joban",
+      "lon": 140.85,
+      "lat": 37.0,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Karafuto",
+      "lon": 142.4,
+      "lat": 47.8,
+      "radius_km": 50,
+      "richness": 0.5
+    },
+    {
+      "name": "Ombilin",
+      "lon": 100.75,
+      "lat": -0.65,
+      "radius_km": 12,
+      "richness": 0.5
+    },
+    {
+      "name": "Bukit Asam",
+      "lon": 103.75,
+      "lat": -3.75,
+      "radius_km": 20,
+      "richness": 0.6
+    },
+    {
+      "name": "Hongay (Tonkin)",
+      "lon": 107.1,
+      "lat": 21.0,
+      "radius_km": 30,
+      "richness": 0.9
+    },
+    {
+      "name": "Singareni",
+      "lon": 79.6,
+      "lat": 17.8,
+      "radius_km": 60,
+      "richness": 0.8
+    },
+    {
+      "name": "Bokaro and Karanpura",
+      "lon": 85.2,
+      "lat": 23.7,
+      "radius_km": 40,
+      "richness": 0.9
+    },
+    {
+      "name": "Talcher",
+      "lon": 85.2,
+      "lat": 20.95,
+      "radius_km": 40,
+      "richness": 0.7
+    },
+    {
+      "name": "Bowen Basin",
+      "lon": 148.5,
+      "lat": -23.0,
+      "radius_km": 200,
+      "richness": 1.8
+    },
+    {
+      "name": "Collie",
+      "lon": 116.15,
+      "lat": -33.35,
+      "radius_km": 12,
+      "richness": 0.4
+    },
+    {
+      "name": "Latrobe Valley lignite",
+      "lon": 146.4,
+      "lat": -38.2,
+      "radius_km": 30,
+      "richness": 1.0
+    },
+    {
+      "name": "Ipswich",
+      "lon": 152.75,
+      "lat": -27.6,
+      "radius_km": 15,
+      "richness": 0.5
+    },
+    {
+      "name": "West Coast (New Zealand)",
+      "lon": 171.97,
+      "lat": -41.95,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Natal",
+      "lon": 30.4,
+      "lat": -28.0,
+      "radius_km": 50,
+      "richness": 0.8
+    },
+    {
+      "name": "Enugu",
+      "lon": 7.5,
+      "lat": 6.45,
+      "radius_km": 15,
+      "richness": 0.5
+    },
+    {
+      "name": "Jerada",
+      "lon": -2.15,
+      "lat": 34.3,
+      "radius_km": 10,
+      "richness": 0.3
+    },
+    {
+      "name": "Santa Catarina",
+      "lon": -49.4,
+      "lat": -28.6,
+      "radius_km": 30,
+      "richness": 0.4
+    },
+    {
+      "name": "Cerrejon",
+      "lon": -72.6,
+      "lat": 11.1,
+      "radius_km": 40,
+      "richness": 1.2,
+      "discovered": 1976
+    },
+    {
+      "name": "Powder River Basin",
+      "lon": -105.6,
+      "lat": 44.0,
+      "radius_km": 150,
+      "richness": 2.0
+    },
+    {
+      "name": "Western Interior",
+      "lon": -94.5,
+      "lat": 38.5,
+      "radius_km": 150,
+      "richness": 0.8
+    },
+    {
+      "name": "Utah (Carbon County)",
+      "lon": -110.8,
+      "lat": 39.6,
+      "radius_km": 50,
+      "richness": 0.7
+    },
+    {
+      "name": "San Juan Basin",
+      "lon": -108.2,
+      "lat": 36.6,
+      "radius_km": 60,
+      "richness": 0.6
+    },
+    {
+      "name": "North Dakota and Saskatchewan lignite",
+      "lon": -102.0,
+      "lat": 47.8,
+      "radius_km": 150,
+      "richness": 0.8
+    },
+    {
+      "name": "Sabinas",
+      "lon": -101.2,
+      "lat": 27.85,
+      "radius_km": 40,
+      "richness": 0.6
     }
   ]
 }

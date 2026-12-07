@@ -628,7 +628,7 @@ public final class TownService {
             if (e.get().type().deposit().isPresent()) {
                 var box = b.template(e.get()).box(b.origin, b.rotation);
                 rich = Deposits.richness(e.get().type().deposit().get(), (box.minX() + box.maxX()) / 2.0,
-                        (box.minZ() + box.maxZ()) / 2.0, false);
+                        (box.minZ() + box.maxZ()) / 2.0, false) * dev.octocraft.OctoConfig.DEPOSIT_OUTPUT.get();
                 if (rich <= 0) {
                     b.status = "Not on a deposit";
                     continue;

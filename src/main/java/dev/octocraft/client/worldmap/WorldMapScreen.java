@@ -383,7 +383,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                     if (r > 14) g.drawCenteredString(font, d.name(), (int) cx, (int) cy - 4, 0xFFFFFFFF);
                 }
                 if (Math.hypot(mx - cx, my - cy) <= Math.max(r, 3))
-                    hover = set.name() + ": " + d.name() + String.format(" (richness %.1f)", d.richness());
+                    hover = set.name() + ": " + d.name() + String.format(" (richness %.1f", d.richness())
+                            + (d.discovered() > 0 ? ", found " + d.discovered() + ")" : ")");
             }
         }
         int y = height - 16 - sets.size() * 11;

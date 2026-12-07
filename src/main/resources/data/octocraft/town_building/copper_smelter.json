@@ -1,0 +1,24 @@
+{
+  "name": "Copper Smelter",
+  "category": "heavy_industry",
+  "structure": "octocraft:industry/iron_foundry",
+  "description": "Roasts and smelts copper ore into copper.",
+  "cost": {
+    "brick": 200,
+    "stone": 120
+  },
+  "effects": {
+    "happiness": -3
+  },
+  "production": {
+    "workers": 6,
+    "cycle_seconds": 15,
+    "inputs": {
+      "minecraft:raw_copper": 3,
+      "#minecraft:coals": 1
+    },
+    "outputs": {
+      "minecraft:copper_ingot": 3
+    }
+  }
+}

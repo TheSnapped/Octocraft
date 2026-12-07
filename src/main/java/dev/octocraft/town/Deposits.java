@@ -15,7 +15,9 @@ import java.util.List;
  *   "name": "Oil",                         shown on the Resources map
  *   "color": "#3A2A4A",                    map colour
  *   "deposits": [
- *     { "name": "Ploiesti", "lon": 26.0, "lat": 44.95, "radius_km": 30, "richness": 1.5 }, ...
+ *     { "name": "Ploiesti", "lon": 26.0, "lat": 44.95, "radius_km": 30, "richness": 1.5 },
+ *     { "name": "Ghawar", ..., "discovered": 1948 },   real geology found after 1939: still there to be worked
+ *     ...
  *   ]
  * }
  * </pre>
@@ -23,20 +25,21 @@ import java.util.List;
  * K = 43008 * (1000 / scale) / 360 blocks per degree; distances scale with 1000 / scale blocks per km.
  */
 public final class Deposits {
-    public record Deposit(String name, double lon, double lat, double radiusKm, double richness) {
+    public record Deposit(String name, double lon, double lat, double radiusKm, double richness, int discovered) {
         public static final Codec<Deposit> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(Deposit::name),
                 Codec.DOUBLE.fieldOf("lon").forGetter(Deposit::lon),
                 Codec.DOUBLE.fieldOf("lat").forGetter(Deposit::lat),
                 Codec.DOUBLE.optionalFieldOf("radius_km", 30.0).forGetter(Deposit::radiusKm),
-                Codec.DOUBLE.optionalFieldOf("richness", 1.0).forGetter(Deposit::richness)
+                Codec.DOUBLE.optionalFieldOf("richness", 1.0).forGetter(Deposit::richness),
+                Codec.INT.optionalFieldOf("discovered", 0).forGetter(Deposit::discovered)
         ).apply(i, Deposit::new));
 
         public double x() { return lon * k(); }
 
         public double z() { return -lat * k() * LAT_SCALE; }
 
-        public double radius() { return Math.max(8, radiusKm * 1000.0 / scale()); }
+        public double radius() { return Math.max(8, radiusKm * 1000.0 / scale() * OctoConfig.DEPOSIT_SIZE.get()); }
     }
 
     public record Set(String name, String color, List<Deposit> deposits) {

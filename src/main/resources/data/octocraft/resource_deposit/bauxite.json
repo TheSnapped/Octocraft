@@ -134,6 +134,175 @@
       "lat": 9.5,
       "radius_km": 15,
       "richness": 0.8
+    },
+    {
+      "name": "Weipa",
+      "lon": 142.05,
+      "lat": -12.75,
+      "radius_km": 60,
+      "richness": 2.2,
+      "discovered": 1955
+    },
+    {
+      "name": "Gove",
+      "lon": 136.8,
+      "lat": -12.25,
+      "radius_km": 25,
+      "richness": 1.0,
+      "discovered": 1955
+    },
+    {
+      "name": "Darling Range",
+      "lon": 116.1,
+      "lat": -32.5,
+      "radius_km": 60,
+      "richness": 1.6,
+      "discovered": 1957
+    },
+    {
+      "name": "Jamaica",
+      "lon": -77.3,
+      "lat": 18.1,
+      "radius_km": 50,
+      "richness": 1.8,
+      "discovered": 1942
+    },
+    {
+      "name": "Boke (Sangaredi)",
+      "lon": -14.0,
+      "lat": 11.15,
+      "radius_km": 60,
+      "richness": 2.5,
+      "discovered": 1950
+    },
+    {
+      "name": "Fria",
+      "lon": -13.55,
+      "lat": 10.4,
+      "radius_km": 20,
+      "richness": 1.0,
+      "discovered": 1950
+    },
+    {
+      "name": "Kindia",
+      "lon": -12.85,
+      "lat": 10.05,
+      "radius_km": 15,
+      "richness": 0.6
+    },
+    {
+      "name": "Trombetas",
+      "lon": -56.4,
+      "lat": -1.5,
+      "radius_km": 50,
+      "richness": 1.6,
+      "discovered": 1966
+    },
+    {
+      "name": "Paragominas",
+      "lon": -47.5,
+      "lat": -3.0,
+      "radius_km": 50,
+      "richness": 1.2,
+      "discovered": 1970
+    },
+    {
+      "name": "Los Pijiguaos",
+      "lon": -66.75,
+      "lat": 6.55,
+      "radius_km": 30,
+      "richness": 1.0,
+      "discovered": 1977
+    },
+    {
+      "name": "Eastern Ghats (Panchpatmali)",
+      "lon": 83.0,
+      "lat": 18.8,
+      "radius_km": 40,
+      "richness": 1.2,
+      "discovered": 1975
+    },
+    {
+      "name": "Krasnooktyabrsky",
+      "lon": 62.8,
+      "lat": 52.5,
+      "radius_km": 20,
+      "richness": 0.6,
+      "discovered": 1955
+    },
+    {
+      "name": "Guangxi (Pingguo)",
+      "lon": 107.6,
+      "lat": 23.3,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Shanxi bauxite",
+      "lon": 111.5,
+      "lat": 37.5,
+      "radius_km": 60,
+      "richness": 1.0
+    },
+    {
+      "name": "Henan bauxite",
+      "lon": 113.0,
+      "lat": 34.7,
+      "radius_km": 40,
+      "richness": 0.8
+    },
+    {
+      "name": "West Kalimantan",
+      "lon": 110.0,
+      "lat": 0.0,
+      "radius_km": 50,
+      "richness": 0.8
+    },
+    {
+      "name": "Kibi",
+      "lon": -0.55,
+      "lat": 6.15,
+      "radius_km": 12,
+      "richness": 0.6
+    },
+    {
+      "name": "Mokanji",
+      "lon": -12.0,
+      "lat": 7.95,
+      "radius_km": 10,
+      "richness": 0.4
+    },
+    {
+      "name": "Minim-Martap",
+      "lon": 12.9,
+      "lat": 6.9,
+      "radius_km": 30,
+      "richness": 0.8,
+      "discovered": 1960
+    },
+    {
+      "name": "Seydisehir",
+      "lon": 31.85,
+      "lat": 37.4,
+      "radius_km": 15,
+      "richness": 0.5,
+      "discovered": 1960
+    },
+    {
+      "name": "Central Highlands (Dak Nong)",
+      "lon": 107.7,
+      "lat": 12.0,
+      "radius_km": 60,
+      "richness": 1.4,
+      "discovered": 1970
+    },
+    {
+      "name": "Plesetsk",
+      "lon": 40.3,
+      "lat": 62.7,
+      "radius_km": 30,
+      "richness": 0.6,
+      "discovered": 1949
     }
   ]
 }

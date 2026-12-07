@@ -15,6 +15,8 @@ public final class OctoConfig {
     public static final ModConfigSpec.IntValue CITIZENS_PER_TOWN;
     public static final ModConfigSpec.BooleanValue TOWNS_NEED_NATION;
     public static final ModConfigSpec.IntValue MAP_SCALE;
+    public static final ModConfigSpec.DoubleValue DEPOSIT_OUTPUT;
+    public static final ModConfigSpec.DoubleValue DEPOSIT_SIZE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -44,6 +46,14 @@ public final class OctoConfig {
         MAP_SCALE = b.comment("Scale of the Earth map the world was made from (1:N; 1000 = earth_1-1000). Places the real",
                         "resource deposits (data/*/resource_deposit) on the map. Server and clients must agree.")
                 .defineInRange("scale", 1000, 100, 100000);
+        b.pop();
+        b.push("resources");
+        DEPOSIT_OUTPUT = b.comment("Multiplies the output of every mine, well and plantation on a deposit. Deposits never run",
+                        "out; raise this for bigger armies on the same map.")
+                .defineInRange("depositOutput", 1.0, 0.1, 20.0);
+        DEPOSIT_SIZE = b.comment("Multiplies the size of every deposit (1 = real size at the map scale). Larger = more room",
+                        "for mines on each field. Server and clients must agree.")
+                .defineInRange("depositSize", 1.0, 0.5, 5.0);
         b.pop();
         SPEC = b.build();
     }

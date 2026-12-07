@@ -12,10 +12,29 @@ the map with the same projection as the map pipeline (`map.scale` in the common 
 
 | Resource | Deposits | Examples |
 |---|---|---|
-| Coal | 40 | Ruhr, Silesia, Donbas, Kuzbass, South Wales, Yorkshire, Pennsylvania, Fushun, Kyushu, Jharia |
-| Oil | 44 | Baku, Grozny, Ploiesti, East Texas, Oklahoma, California, Maracaibo, Khuzestan, Kirkuk, Palembang |
-| Bauxite | 19 | Provence, Bakony, Dalmatia, Istria, Parnassus, Dutch and British Guiana, Arkansas, Tikhvin |
-| Natural rubber | 14 | Malaya, Sumatra, Java, Ceylon, Indochina, Liberia, Belgian Congo, Amazonia |
+| Coal | 94 | Ruhr, Silesia, Donbas, Kuzbass, Shanxi, Wales, Yorkshire, Appalachia, Powder River, Bowen Basin |
+| Iron ore | 47 | Lorraine minette, Kiruna, Krivoy Rog, Kursk, Magnitogorsk, Mesabi, Itabira, Singhbhum, Pilbara |
+| Oil | 95 | Baku, Grozny, Ploiesti, Texas, Maracaibo, Khuzestan, Kirkuk, Burgan, Ghawar, Volga-Urals, Palembang |
+| Bauxite | 41 | Provence, Bakony, Dalmatia, the Guianas, Jamaica, Guinea, Weipa, Darling Range |
+| Copper | 43 | Katanga, Northern Rhodesia, Chuquicamata, El Teniente, Arizona, Butte, Sudbury, Rio Tinto, Urals |
+| Natural rubber | 27 | Malaya, Sumatra, Java, Ceylon, Indochina, Liberia, Congo, Amazonia; guayule, kok-saghyz |
+
+Deposits are **real geology**: those worked by 1939, and those found later (`"discovered": 1948`, shown on the
+map as "found 1948"). Every centre is checked to lie on land in the map's sea mask. Deposits **never run out**:
+a mine produces for ever, so the limits are workers, mines, power and transport, never exhaustion.
+
+Abundance knobs (common config `[resources]`): `depositOutput` multiplies every extraction building's output,
+`depositSize` enlarges every field (room for more mines). Both default 1 (realistic).
+
+### The basic materials
+
+Timber, stone, clay, sand and iron are gathered by villagers anywhere (TOWN_BUILDING.md, Jobs), at a rate set by
+the town's **real terrain** (survey of its land): forests give wood, mountains and rugged land stone and iron,
+rivers and wetlands clay, coasts and deserts sand. So these are realistically placed too, and can't run out.
+An **Iron Mine** on an iron ore field produces far more than gathering (8 raw iron per 20 s x richness); a
+**Copper Mine** on a copper district gives raw copper, smelted in a **Copper Smelter**.
+
+`tools/render_resource_map.py <out>` draws the whole map and close-ups of each region with every deposit.
 
 A deposit gives full richness in its inner 70 %, fading to nothing at its edge. Extraction buildings
 (`"deposit": "<resource>"` in town_building JSON) can only be placed with their centre on one, anywhere in the
@@ -34,6 +53,8 @@ saved data `octocraft_deposit_marks`):
 | Bauxite | patches of red **Bauxite Earth** |
 | Coal | bare-rock exposures with coal ore, an outcrop standing a block or two proud of the turf |
 | Natural rubber | extra jungle trees |
+| Iron ore | outcrops of iron ore ringed with rust-red ground |
+| Copper | outcrops of copper ore |
 
 Textures: `tools/gen_block_textures.py`. Preview: `tools/preview_deposits.py <out dir>`.
 
@@ -42,6 +63,9 @@ Textures: `tools/gen_block_textures.py`. Preview: `tools/preview_deposits.py <ou
 | Step | Building | Recipe per cycle | Power | Tier |
 |---|---|---|---|---|
 | Extract | Coal Mine | -> 6 coal (20 s, 8 workers) | | settlement |
+| Extract | Iron Mine | -> 8 raw iron (20 s, 8) | | settlement |
+| Extract | Copper Mine | -> 6 raw copper (20 s, 8) | | settlement |
+| Copper | Copper Smelter | 3 raw copper + 1 coal/charcoal -> 3 copper | | settlement |
 | Extract | Oil Well | -> 2 crude oil (20 s, 4) | | settlement |
 | Extract | Bauxite Mine | -> 4 bauxite (20 s, 6) | | settlement |
 | Extract | Rubber Plantation | -> 3 latex (30 s, 10) | | settlement |

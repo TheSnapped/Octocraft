@@ -1,0 +1,24 @@
+{
+  "name": "Copper Mine",
+  "category": "resources",
+  "structure": "octocraft:resources/coal_mine",
+  "description": "Shaft mine on a copper district. Copper is needed for wiring, and later for shell and cartridge cases.",
+  "deposit": "copper",
+  "national": true,
+  "cost": {
+    "wood": 200,
+    "stone": 120,
+    "brick": 60,
+    "metal": 40
+  },
+  "effects": {
+    "happiness": -2
+  },
+  "production": {
+    "workers": 8,
+    "cycle_seconds": 20,
+    "outputs": {
+      "minecraft:raw_copper": 6
+    }
+  }
+}

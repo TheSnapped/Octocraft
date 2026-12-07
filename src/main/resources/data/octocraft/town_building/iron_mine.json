@@ -1,0 +1,23 @@
+{
+  "name": "Iron Mine",
+  "category": "resources",
+  "structure": "octocraft:resources/bauxite_mine",
+  "description": "Open-cast iron ore workings on an ore field: far more ore than villagers gathering bog iron. Output follows the field's richness.",
+  "deposit": "iron",
+  "national": true,
+  "cost": {
+    "wood": 150,
+    "stone": 80,
+    "metal": 30
+  },
+  "effects": {
+    "happiness": -1
+  },
+  "production": {
+    "workers": 8,
+    "cycle_seconds": 20,
+    "outputs": {
+      "minecraft:raw_iron": 8
+    }
+  }
+}
