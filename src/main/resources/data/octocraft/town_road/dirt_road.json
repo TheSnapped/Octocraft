@@ -4,5 +4,12 @@
   "order": 0,
   "cost_per_10_blocks": {
     "stone": 1
-  }
+  },
+  "bridge_deck": "minecraft:spruce_planks",
+  "bridge_pier": "minecraft:spruce_log",
+  "bridge_railing": "minecraft:spruce_fence",
+  "bridge_cost_per_10_blocks": {
+    "wood": 12
+  },
+  "speed": 0.6
 }

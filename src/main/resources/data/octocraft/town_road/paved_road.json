@@ -7,5 +7,13 @@
   "order": 3,
   "cost_per_10_blocks": {
     "stone": 14
-  }
+  },
+  "bridge_deck": "minecraft:smooth_stone",
+  "bridge_pier": "minecraft:stone_bricks",
+  "bridge_railing": "minecraft:iron_bars",
+  "bridge_cost_per_10_blocks": {
+    "stone": 24,
+    "metal": 3
+  },
+  "speed": 1.0
 }

@@ -65,7 +65,8 @@ public final class Defs {
      */
     public record Road(String name, Block surface, Optional<Block> edge, int edgeMinWidth, Map<String, Integer> costPer10,
                        SettlementTier minTier, int order, boolean national, Optional<Block> track, Optional<Integer> width,
-                       int maxLength) {
+                       int maxLength, Optional<Block> bridgeDeck, Optional<Block> bridgePier, Optional<Block> bridgeRailing,
+                       Map<String, Integer> bridgeCostPer10, double speed) {
         public static final Codec<Road> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(Road::name),
                 BuiltInRegistries.BLOCK.byNameCodec().fieldOf("surface").forGetter(Road::surface),
@@ -77,8 +78,29 @@ public final class Defs {
                 Codec.BOOL.optionalFieldOf("national", false).forGetter(Road::national),
                 BuiltInRegistries.BLOCK.byNameCodec().optionalFieldOf("track").forGetter(Road::track),
                 Codec.INT.optionalFieldOf("width").forGetter(Road::width),
-                Codec.INT.optionalFieldOf("max_length", PlacedRoad.MAX_LENGTH).forGetter(Road::maxLength)
+                Codec.INT.optionalFieldOf("max_length", PlacedRoad.MAX_LENGTH).forGetter(Road::maxLength),
+                BuiltInRegistries.BLOCK.byNameCodec().optionalFieldOf("bridge_deck").forGetter(Road::bridgeDeck),
+                BuiltInRegistries.BLOCK.byNameCodec().optionalFieldOf("bridge_pier").forGetter(Road::bridgePier),
+                BuiltInRegistries.BLOCK.byNameCodec().optionalFieldOf("bridge_railing").forGetter(Road::bridgeRailing),
+                Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("bridge_cost_per_10_blocks", Map.of("wood", 10))
+                        .forGetter(Road::bridgeCostPer10),
+                Codec.DOUBLE.optionalFieldOf("speed", 1.0).forGetter(Road::speed)
         ).apply(i, Road::new));
+
+        /** bridge blocks (over water): deck, piers, railings; timber unless the road's JSON says otherwise */
+        public Block deck() { return bridgeDeck.orElse(net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS); }
+        public Block pier() { return bridgePier.orElse(net.minecraft.world.level.block.Blocks.SPRUCE_LOG); }
+        public Block railing() { return bridgeRailing.orElse(net.minecraft.world.level.block.Blocks.SPRUCE_FENCE); }
+
+        /** total supplies for a stretch: the road's cost for its length plus the bridge cost of the water found so far */
+        public Map<String, Integer> cost(PlacedRoad r) {
+            Map<String, Integer> total = new java.util.HashMap<>();
+            int n = r.columns().size();
+            costPer10.forEach((k, v) -> total.put(k, (int) Math.ceil(v * n / 10.0)));
+            if (r.bridgeCols > 0)
+                bridgeCostPer10.forEach((k, v) -> total.merge(k, (int) Math.ceil(v * r.bridgeCols / 10.0), Integer::sum));
+            return total;
+        }
 
         /** the width actually built: fixed for roads that set "width" (railways), else the player's choice */
         public int widthFor(int requested) {
@@ -87,6 +109,35 @@ public final class Defs {
 
         public Block blockFor(boolean edgeColumn, int width) {
             return edgeColumn && width >= edgeMinWidth && edge.isPresent() ? edge.get() : surface;
+        }
+    }
+
+    /**
+     * A freight carrier for logistics between towns (logistics_carrier/*.json). {@code mode}: road, rail or sea.
+     * Speeds in blocks per second on the best surface (road types scale it by their "speed"); {@code offroad}:
+     * speed across country (0 = needs the network the whole way). {@code capacity}: items per vehicle. Fuel per
+     * vehicle per 1000 blocks travelled. Each finished {@code terminal} building gives {@code fleet} vehicles;
+     * a shipment needs the terminal at both ends.
+     */
+    public record Carrier(String name, String mode, double speed, double offroad, int capacity, Optional<ItemReq> fuel,
+                          double fuelPer1000, ResourceLocation terminal, int fleet, int order, int colour) {
+        public static final Codec<Carrier> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("name").forGetter(Carrier::name),
+                Codec.STRING.fieldOf("mode").forGetter(Carrier::mode),
+                Codec.DOUBLE.fieldOf("speed").forGetter(Carrier::speed),
+                Codec.DOUBLE.optionalFieldOf("offroad_speed", 0.0).forGetter(Carrier::offroad),
+                Codec.INT.fieldOf("capacity").forGetter(Carrier::capacity),
+                ItemReq.CODEC.optionalFieldOf("fuel").forGetter(Carrier::fuel),
+                Codec.DOUBLE.optionalFieldOf("fuel_per_1000_blocks", 0.0).forGetter(Carrier::fuelPer1000),
+                ResourceLocation.CODEC.fieldOf("terminal").forGetter(Carrier::terminal),
+                Codec.INT.optionalFieldOf("fleet", 1).forGetter(Carrier::fleet),
+                Codec.INT.optionalFieldOf("order", 0).forGetter(Carrier::order),
+                Codec.INT.optionalFieldOf("colour", 0xFFFFFF).forGetter(Carrier::colour)
+        ).apply(i, Carrier::new));
+
+        /** fuel for a round trip of {@code length} blocks each way by {@code vehicles} vehicles */
+        public int fuelFor(double length, int vehicles) {
+            return fuel.isEmpty() ? 0 : (int) Math.ceil(fuelPer1000 * length * 2 / 1000.0 * vehicles);
         }
     }
 
@@ -103,9 +154,10 @@ public final class Defs {
     public static final JsonDefs<Supply> SUPPLIES = new JsonDefs<>("building_supply", Supply.CODEC);
     public static final JsonDefs<Level> LEVELS = new JsonDefs<>("town_level", Level.CODEC);
     public static final JsonDefs<Road> ROADS = new JsonDefs<>("town_road", Road.CODEC);
+    public static final JsonDefs<Carrier> CARRIERS = new JsonDefs<>("logistics_carrier", Carrier.CODEC);
     public static final JsonDefs<Style> STYLES = new JsonDefs<>("town_style", Style.CODEC);
 
-    public static final List<JsonDefs<?>> ALL = List.of(SUPPLIES, LEVELS, ROADS, STYLES, Deposits.DEFS);
+    public static final List<JsonDefs<?>> ALL = List.of(SUPPLIES, LEVELS, ROADS, CARRIERS, STYLES, Deposits.DEFS);
 
     public static final String DEFAULT_STYLE = "central_european";
 

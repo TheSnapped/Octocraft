@@ -97,6 +97,36 @@ def supply_depot():
     return b
 
 
+def motor_pool():
+    """Brick garage row with three roller gates onto a concrete apron, a fuel pump and drums: base for trucks."""
+    b = B(19, 10, 16)
+    b.fill(0, 0, 0, 18, 0, 15, "gray_concrete")
+    x0, x1, z0, z1 = 1, 17, 1, 9
+    hall(b, x0, x1, z0, z1, 5, wall="bricks", pier="stone_bricks", roof="sawtooth", roof_mat="stone_brick",
+         floor="gray_concrete", pier_step=4, window_y=(3, 4))
+    for gx in (2, 7, 12):                                    # three garage gates
+        gate(b, gx + 1, gx + 3, z1, 3, lintel="stone_bricks")
+    for gx in (2, 7, 12):                                    # inspection pits and tool benches
+        b.fill(gx + 2, 0, z0 + 2, gx + 2, 0, z1 - 2, "smooth_stone")
+        b.set(gx + 1, 1, z0 + 1, "smithing_table")
+        b.set(gx + 3, 1, z0 + 1, "barrel", facing="up", open=False)
+    b.set(x0 + 1, 1, z0 + 1, "anvil", facing="east")
+    for x in (4, 9, 14):
+        hang_lantern(b, x, 4, 5)
+    # fuel pump island on the apron
+    b.fill(14, 1, 13, 14, 2, 13, "iron_block")
+    b.set(14, 3, 13, "lightning_rod")
+    for x in (16, 17):
+        b.set(x, 1, 13, "barrel", facing="up", open=False)
+        b.set(x, 1, 14, "barrel", facing="up", open=False)
+    b.set(16, 2, 13, "barrel", facing="up", open=False)
+    for x in range(1, 12, 2):                                # parking lines
+        b.set(x, 0, 14, "white_concrete")
+    lamp_post(b, 1, 1, 12)
+    lamp_post(b, 10, 1, 12)
+    return b
+
+
 def charcoal_kiln():
     """Brick kiln with a chimney: turns logs into charcoal."""
     b = B(9, 10, 9)

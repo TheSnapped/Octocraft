@@ -16,11 +16,20 @@ import dev.octocraft.client.MapOverlayRenderer;
 import dev.octocraft.client.StrategicMapScreen;
 import dev.octocraft.client.StrategicUi;
 import dev.octocraft.client.TownsScreen;
+import dev.octocraft.network.OctoNetwork;
+import dev.octocraft.town.Defs;
+import dev.octocraft.town.PlacedRoad;
 import dev.octocraft.world.Nation;
+import dev.octocraft.world.Route;
+import dev.octocraft.world.RouteService;
 import dev.octocraft.world.Relation;
 import dev.octocraft.world.SettlerConvoy;
 import dev.octocraft.world.TownRecord;
 import dev.octocraft.world.WorldSnapshot;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
@@ -47,11 +56,23 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     private static double centreX = Double.NaN, centreZ, bpp = 24;
     /** overlay of the strategic resource deposits (coal, oil, bauxite, rubber) */
     private static boolean showResources;
+    /** the roads & rail tool: the line being drawn (packed x/z waypoints), its road type and width */
+    private static boolean roadTool;
+    @Nullable private static String roadType;
+    private static int roadWidth = 3;
+    private static final List<Long> roadPts = new ArrayList<>();
+    private int roadBarEnd, widthLabelX = -1;
     @Nullable private static UUID selected;
 
     private final Screen parent;
     private boolean dragged;
     private int seenVersion;
+
+    /** the world map with the Roads & Rail tool already on (from the strategic map) */
+    public static WorldMapScreen roads(Screen parent) {
+        roadTool = true;
+        return new WorldMapScreen(parent);
+    }
 
     public WorldMapScreen(Screen parent) {
         super(Component.translatable("ui.octocraft.worldmap"));
@@ -140,6 +161,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             }
         }
 
+        if (mine != null) roadButtons();
+
         int rx = width - 156;
         if (mine != null) {
             addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.laws"), b -> minecraft.setScreen(new LawScreen(this)))
@@ -152,6 +175,240 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     }
 
     private static final int LP_X = 6, LP_Y = 30, LP_W = 150, LP_H = 124;
+
+    // ---- roads & rail tool ---------------------------------------------------------------------------
+    private static List<Map.Entry<String, Defs.Road>> roadTypes() {
+        List<Map.Entry<String, Defs.Road>> out = new ArrayList<>(Defs.ROADS.client().entrySet());
+        out.sort(java.util.Comparator.comparingInt(e -> e.getValue().order()));
+        return out;
+    }
+
+    private int barY() { return height - 14 - 22; }
+
+    /** bottom-left: the tool toggle and, while it's on, road type, width, undo and build */
+    private void roadButtons() {
+        int by = barY();
+        Component label = Component.translatable("ui.octocraft.worldmap.roads");
+        addRenderableWidget(Button.builder(roadTool ? Component.literal("» ").append(label) : label, b -> {
+            roadTool = !roadTool;
+            roadPts.clear();
+            Lasso.cancel();
+            rebuildWidgets();
+        }).bounds(6, by, 96, 18).build());
+        roadBarEnd = 104;
+        widthLabelX = -1;
+        if (!roadTool) {
+            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.logistics"),
+                    b -> minecraft.setScreen(new dev.octocraft.client.LogisticsScreen(this))).bounds(106, by, 80, 18).build());
+            roadBarEnd = 188;
+            return;
+        }
+        var types = roadTypes();
+        if (types.isEmpty()) return;
+        if (roadType == null || !Defs.ROADS.client().containsKey(roadType)) roadType = types.get(0).getKey();
+        Defs.Road road = Defs.ROADS.client().get(roadType);
+        int x = 106;
+        addRenderableWidget(Button.builder(Component.literal(road.name() + " ▸"), b -> {
+            int i = 0;
+            for (int k = 0; k < types.size(); k++) if (types.get(k).getKey().equals(roadType)) i = k;
+            roadType = types.get((i + 1) % types.size()).getKey();
+            rebuildWidgets();
+        }).bounds(x, by, 100, 18).build());
+        x += 104;
+        if (road.width().isEmpty()) {
+            addRenderableWidget(Button.builder(Component.literal("-"), b -> roadWidth = Math.max(PlacedRoad.MIN_WIDTH, roadWidth - 1))
+                    .bounds(x, by, 14, 18).build());
+            widthLabelX = x + 16;
+            addRenderableWidget(Button.builder(Component.literal("+"), b -> roadWidth = Math.min(PlacedRoad.MAX_WIDTH, roadWidth + 1))
+                    .bounds(x + 54, by, 14, 18).build());
+            x += 72;
+        }
+        addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.worldmap.roads.undo"), b -> {
+            if (!roadPts.isEmpty()) roadPts.remove(roadPts.size() - 1);
+        }).bounds(x, by, 40, 18).build());
+        x += 44;
+        Button build = Button.builder(Component.translatable("ui.octocraft.worldmap.roads.build"), b -> {
+            if (roadPts.size() < 2) return;
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new OctoNetwork.RouteRequest(
+                    RouteService.Op.BUILD.ordinal(), roadType, roadWidth, new ArrayList<>(roadPts), 0));
+            roadPts.clear();
+        }).bounds(x, by, 48, 18).build();
+        addRenderableWidget(build);
+        roadBarEnd = x + 50;
+    }
+
+    /** a waypoint under the cursor, snapped to my towns, my lines' ends and points along my lines */
+    private long snappedPoint(double mx, double my) {
+        Nation mine = ClientState.myNation();
+        double best = 8 * 8;
+        long out = Route.pack(Mth.floor(toX(mx)), Mth.floor(toZ(my)));
+        List<int[]> ends = new ArrayList<>();
+        for (TownRecord t : ClientTowns.towns())
+            if (mine != null && mine.id.equals(t.nation())) ends.add(new int[] {t.centre().getX(), t.centre().getZ()});
+        for (Route r : ClientState.snapshot.routes) {
+            if (mine == null || !r.nation().equals(mine.id)) continue;
+            for (long p : r.points()) ends.add(new int[] {Route.x(p), Route.z(p)});
+        }
+        if (!roadPts.isEmpty()) ends.add(new int[] {Route.x(roadPts.get(0)), Route.z(roadPts.get(0))});
+        for (int[] e : ends) {
+            double d = sq(sx(e[0]) - mx) + sq(sy(e[1]) - my);
+            if (d < best) {
+                best = d;
+                out = Route.pack(e[0], e[1]);
+            }
+        }
+        if (best < 8 * 8) return out;
+        best = 6 * 6;                                              // a junction partway along one of my lines
+        for (Route r : ClientState.snapshot.routes) {
+            if (mine == null || !r.nation().equals(mine.id)) continue;
+            for (Route.Stretch st : r.stretches()) {
+                double ax = sx(st.ax), ay = sy(st.az), bx = sx(st.bx), by = sy(st.bz);
+                double dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+                double f = l2 == 0 ? 0 : Mth.clamp(((mx - ax) * dx + (my - ay) * dy) / l2, 0, 1);
+                double d = sq(ax + f * dx - mx) + sq(ay + f * dy - my);
+                if (d < best) {
+                    best = d;
+                    out = Route.pack((int) Math.round(st.ax + (st.bx - st.ax) * f), (int) Math.round(st.az + (st.bz - st.az) * f));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static double sq(double v) { return v * v; }
+
+    /** my nation's line under the cursor (within 6 px), or null */
+    @Nullable
+    private Route routeAt(double mx, double my) {
+        Nation mine = ClientState.myNation();
+        Route found = null;
+        double best = 6 * 6;
+        for (Route r : ClientState.snapshot.routes) {
+            if (mine == null || !r.nation().equals(mine.id)) continue;
+            for (Route.Stretch st : r.stretches()) {
+                double ax = sx(st.ax), ay = sy(st.az), bx = sx(st.bx), by = sy(st.bz);
+                double dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+                double f = l2 == 0 ? 0 : Mth.clamp(((mx - ax) * dx + (my - ay) * dy) / l2, 0, 1);
+                double d = sq(ax + f * dx - mx) + sq(ay + f * dy - my);
+                if (d < best) {
+                    best = d;
+                    found = r;
+                }
+            }
+        }
+        return found;
+    }
+
+    /** true if the straight line a-b passes through another nation's land (sampled every 8 blocks) */
+    private static boolean crossesForeign(long a, long b) {
+        Nation mine = ClientState.myNation();
+        int ax = Route.x(a), az = Route.z(a), bx = Route.x(b), bz = Route.z(b);
+        int n = (int) (Math.sqrt(sq(bx - ax) + sq(bz - az)) / 8) + 1;
+        for (int i = 0; i <= n; i++) {
+            int x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
+            UUID owner = ClientState.snapshot.claims.get(ChunkPos.asLong(x >> 4, z >> 4));
+            if (owner != null && (mine == null || !owner.equals(mine.id))) return true;
+        }
+        return false;
+    }
+
+    private static int roadColour(@Nullable Defs.Road road) {
+        if (road == null) return 0xFF909090;
+        if (road.track().isPresent()) return 0xFF262626;
+        return 0xFF000000 | road.surface().defaultMapColor().col;
+    }
+
+    /** a line of {@code t}-pixel squares, clipped to the screen; dashed = 4 on, 4 off */
+    private void line(GuiGraphics g, double x0, double y0, double x1, double y1, double t, int argb, boolean dashed) {
+        double pad = t + 2, lo = 0, hi = 1, dx = x1 - x0, dy = y1 - y0;
+        double[] p = {-dx, dx, -dy, dy}, q = {x0 + pad, width + pad - x0, y0 + pad, height + pad - y0};
+        for (int i = 0; i < 4; i++) {                              // Liang-Barsky: keep only the part on screen
+            if (p[i] == 0) {
+                if (q[i] < 0) return;
+                continue;
+            }
+            double r = q[i] / p[i];
+            if (p[i] < 0) lo = Math.max(lo, r); else hi = Math.min(hi, r);
+            if (lo > hi) return;
+        }
+        double sx0 = x0 + dx * lo, sy0 = y0 + dy * lo, len = Math.sqrt(dx * dx + dy * dy) * (hi - lo);
+        int n = Math.max(1, (int) Math.ceil(len)), h = Math.max(1, (int) Math.round(t)), half = h / 2;
+        double ux = dx * (hi - lo) / n, uy = dy * (hi - lo) / n;
+        for (int k = 0; k <= n; k++) {
+            if (dashed && (k / 4) % 2 == 1) continue;
+            int px = (int) (sx0 + ux * k) - half, py = (int) (sy0 + uy * k) - half;
+            g.fill(px, py, px + h, py + h, argb);
+        }
+    }
+
+    /** every nation's finished lines; my own unfinished ones dashed; the line being drawn with its length and cost */
+    private void drawRoutes(GuiGraphics g, int mouseX, int mouseY) {
+        WorldSnapshot s = ClientState.snapshot;
+        Nation mine = ClientState.myNation();
+        for (Route r : s.routes) {
+            boolean own = mine != null && r.nation().equals(mine.id);
+            Defs.Road road = Defs.ROADS.client().get(r.type());
+            int col = roadColour(road);
+            double t = Math.max(2, r.width() / bpp);
+            boolean rail = road != null && road.track().isPresent();
+            for (Route.Stretch st : r.stretches()) {
+                if (!st.done && !own) continue;                    // plans are secret
+                double ax = sx(st.ax), ay = sy(st.az), bx = sx(st.bx), by = sy(st.bz);
+                if (st.done) {
+                    line(g, ax, ay, bx, by, t + 2, 0x90000000, false);
+                    line(g, ax, ay, bx, by, t, col, false);
+                    if (rail && t >= 3) line(g, ax, ay, bx, by, 1, 0xFFE8E8E8, true);
+                } else {
+                    line(g, ax, ay, bx, by, Math.max(2, t), (col & 0x00FFFFFF) | 0xC0000000, true);
+                }
+            }
+        }
+        if (!roadTool || mine == null) return;
+        Defs.Road road = roadType == null ? null : Defs.ROADS.client().get(roadType);
+        if (road == null) return;
+        int col = roadColour(road) | 0xFF000000;
+        double t = Math.max(2, road.widthFor(roadWidth) / bpp);
+        boolean cursorOn = !overPanels(mouseX, mouseY);
+        List<Long> pts = new ArrayList<>(roadPts);
+        long cursor = snappedPoint(mouseX, mouseY);
+        if (cursorOn && !pts.isEmpty()) pts.add(cursor);
+        double total = 0;
+        boolean foreign = false;
+        for (int i = 1; i < pts.size(); i++) {
+            long a = pts.get(i - 1), b = pts.get(i);
+            boolean bad = crossesForeign(a, b);
+            foreign |= bad;
+            total += Math.sqrt(sq(Route.x(b) - Route.x(a)) + sq(Route.z(b) - Route.z(a)));
+            line(g, sx(Route.x(a)), sy(Route.z(a)), sx(Route.x(b)), sy(Route.z(b)), t + 2, 0xC0000000, false);
+            line(g, sx(Route.x(a)), sy(Route.z(a)), sx(Route.x(b)), sy(Route.z(b)), t, bad ? 0xFFE04030 : col, i == pts.size() - 1 && cursorOn);
+        }
+        for (long p : roadPts) {
+            int px = (int) sx(Route.x(p)), py = (int) sy(Route.z(p));
+            g.fill(px - 3, py - 3, px + 3, py + 3, 0xFF000000);
+            g.fill(px - 2, py - 2, px + 2, py + 2, GOLD);
+        }
+        if (cursorOn) {
+            int px = (int) sx(Route.x(cursor)), py = (int) sy(Route.z(cursor));
+            g.renderOutline(px - 3, py - 3, 7, 7, 0xFFFFFFFF);
+        }
+        // readout above the tool bar
+        int y = barY() - 12;
+        g.drawString(font, Component.translatable("ui.octocraft.worldmap.roads.hint"), 6, y, DIM, true);
+        if (widthLabelX >= 0) g.drawCenteredString(font, "Width " + roadWidth, widthLabelX + 18, barY() + 5, TEXT);
+        if (total >= 1) {
+            Map<String, Integer> cost = new LinkedHashMap<>();
+            double len = total;
+            road.costPer10().forEach((k, v) -> cost.put(k, (int) Math.ceil(v * len / 10.0)));
+            StringBuilder sb = new StringBuilder(String.format("%,d blocks", Math.round(total)));
+            cost.forEach((k, v) -> {
+                Defs.Supply sup = Defs.SUPPLIES.client().get(k);
+                sb.append(sb.indexOf("·") < 0 ? "  ·  " : ", ").append(sup == null ? k : sup.name().toLowerCase()).append(' ').append(v);
+            });
+            sb.append("  (+ bridges over water)");
+            g.drawString(font, sb.toString(), 6, y - 12, foreign ? 0xFFE04030 : GOLD, true);
+            if (foreign) g.drawString(font, Component.translatable("ui.octocraft.worldmap.roads.foreign"), 6, y - 24, 0xFFE04030, true);
+        }
+    }
 
     private int diplo(int x, int y, String key, dev.octocraft.world.TerritoryService.DiploAction a, UUID target) {
         addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.diplo." + key),
@@ -166,12 +423,13 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
     private boolean overPanels(double mx, double my) {
         if (my < 28 || my > height - 14) return true;
+        if (ClientState.myNation() != null && my >= barY() - 2 && mx < roadBarEnd) return true;
         if (mx >= LP_X && mx < LP_X + LP_W && my >= LP_Y && my < LP_Y + LP_H) return true;
         return selected != null && mx >= width - 156 && my < 30 + 68 + 60;
     }
 
     private static boolean lassoTool() {
-        return ClientState.amLeader() && StrategicMapScreen.tool != StrategicMapScreen.Tool.SELECT;
+        return !roadTool && ClientState.amLeader() && StrategicMapScreen.tool != StrategicMapScreen.Tool.SELECT;
     }
 
     private static MapMode mode() {
@@ -226,6 +484,19 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             return true;
         }
         boolean handled = super.mouseReleased(mx, my, button);
+        if (!handled && !dragged && roadTool && !overPanels(mx, my)) {
+            if (button == 0 && roadPts.size() < RouteService.MAX_POINTS) {
+                long p = snappedPoint(mx, my);
+                if (roadPts.isEmpty() || roadPts.get(roadPts.size() - 1) != p) roadPts.add(p);
+            } else if (button == 1) {
+                if (hasShiftDown()) {
+                    Route r = routeAt(mx, my);
+                    if (r != null) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new OctoNetwork.RouteRequest(
+                            RouteService.Op.REMOVE.ordinal(), "", 0, List.of(), r.id()));
+                } else if (!roadPts.isEmpty()) roadPts.remove(roadPts.size() - 1);
+            }
+            return true;
+        }
         if (!handled && !dragged && button == 0 && !overPanels(mx, my)) {
             UUID owner = ClientState.snapshot.claims.get(ChunkPos.asLong(Mth.floor(toX(mx)) >> 4, Mth.floor(toZ(my)) >> 4));
             selected = owner;
@@ -255,6 +526,14 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     public boolean keyPressed(int key, int scan, int mods) {
         if (dev.octocraft.client.StrategicClient.WORLD_MAP_KEY.matches(key, scan)) {
             onClose();
+            return true;
+        }
+        if (roadTool && key == GLFW.GLFW_KEY_ESCAPE && !roadPts.isEmpty()) {
+            roadPts.clear();
+            return true;
+        }
+        if (roadTool && key == GLFW.GLFW_KEY_BACKSPACE && !roadPts.isEmpty()) {
+            roadPts.remove(roadPts.size() - 1);
             return true;
         }
         if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_3) {
@@ -297,7 +576,10 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             quad(g, ClaimLayer.TEXTURE, x0, y0, x1, y1, 0, 0, 1, 1, true);
         }
         if (showResources) drawResources(g, mouseX, mouseY);
+        drawRoutes(g, mouseX, mouseY);
         drawSelection(g);
+        mouseXNow = mouseX;
+        mouseYNow = mouseY;
         drawMarkers(g, mode);
         drawPanel(g, mouseX, mouseY);
         drawNationPanel(g);
@@ -447,6 +729,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                     x, LP_Y + 90, DIM);
     }
 
+    private int mouseXNow, mouseYNow;
+
     private void drawMarkers(GuiGraphics g, MapMode mode) {
         WorldSnapshot s = ClientState.snapshot;
         Nation mine = ClientState.myNation();
@@ -490,6 +774,27 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             g.fill((int) px - 2, (int) py - 2, (int) px + 2, (int) py + 2, 0xFF9FE09F);
             g.drawString(font, v.name(), (int) px + 4, (int) py - 4, 0xFF9FE09F, true);
         }
+        // freight of my nation on the move; details under the cursor
+        String hover = null;
+        for (dev.octocraft.world.Freight f : s.freight) {
+            if (mine == null || !f.nation.equals(mine.id)) continue;
+            double[] p = f.position(now);
+            int px = (int) sx(p[0]), py = (int) sy(p[1]);
+            if (px < -10 || px > width + 10 || py < -10 || py > height + 10) continue;
+            Defs.Carrier c = Defs.CARRIERS.client().get(f.carrier);
+            int col = 0xFF000000 | (c == null ? 0xFFFFFF : c.colour());
+            g.fill(px - 3, py - 3, px + 3, py + 3, 0xFF000000);
+            g.fill(px - 2, py - 2, px + 2, py + 2, f.returning ? (col & 0x00FFFFFF) | 0x90000000 : col);
+            if (Math.abs(mouseXNow - px) <= 4 && Math.abs(mouseYNow - py) <= 4) {
+                String to = ClientTowns.town(f.returning ? f.from : f.to).map(TownRecord::name).orElse("?");
+                String what = f.cargo.isEmpty() ? "empty" : f.cargo.entrySet().stream().map(e -> e.getValue() + " "
+                        + dev.octocraft.town.TownState.item(e.getKey()).getDescription().getString()).reduce((a, b) -> a + ", " + b).orElse("");
+                hover = f.vehicles + " " + (c == null ? f.carrier : c.name().toLowerCase()) + (f.vehicles > 1 ? "s" : "")
+                        + (f.returning ? " returning to " : " to ") + to + ": " + what + " ("
+                        + dev.octocraft.world.SettlementService.duration(Math.max(0, f.arrives - now)) + ")";
+            }
+        }
+        if (hover != null) g.renderTooltip(font, Component.literal(hover), mouseXNow, mouseYNow);
         // players I may see: me, my nation, my allies
         for (Player p : minecraft.level.players()) {
             Nation pn = s.nationOf(p.getUUID());

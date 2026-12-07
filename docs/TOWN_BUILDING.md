@@ -21,6 +21,40 @@ data (JSON + structure files), not Java.
    start and end. Segments chain from the last end; Shift snaps to 45°. Right-click cancels. Roads follow
    the terrain and wider roads get a curb/edge block. Max 64 blocks per segment. The road ghost is a
    flat plate on the ground.
+   **Long roads and railways** are drawn on the world map (N): **Roads & Rail** at the bottom left, pick
+   the type and width, click waypoints (they snap to your towns, your lines' ends and points along your
+   lines, for junctions), then **Build**. Right-click undoes a point, Shift+right-click removes one of your
+   lines (unbuilt stretches are refunded; built road stays), Esc clears. Each leg is a straight line through
+   your own or unclaimed land (never another nation's), max 64 points and 40,000 blocks per line. It's cut
+   into stretches of up to 128 blocks, each handed to the nation's nearest town that may build the type; that
+   town's builders lay its stretches one after another and its haulers carry the supplies out to the work
+   face, so lines far from towns go slower. Finished stretches show on everyone's map, your unbuilt ones
+   dashed. **Water is bridged** (any road, town or world map): a deck just above the surface, piers down to
+   the bed every 8 blocks on the centre line, railings on both sides of a track and on roads 4+ wide. Each
+   bridge column adds the type's `bridge_cost_per_10_blocks` / 10 on top of the road cost.
+**Logistics between towns.** Open **Logistics** on the world map (bottom left). A **supply line** moves one
+   item from one of your towns to another: *keep stocked at N* (tops the destination up) or *send N per day*,
+   by a chosen carrier or the fastest available. Each town also has **auto-supply** (on by default): when its
+   construction is short of a building supply, the nation's other towns with a surplus send it. Carriers
+   (`logistics_carrier/*.json`) need a terminal in both towns, and each terminal is the base for a fleet:
+   Supply Depot - 4 horse wagons (roads or across country, no fuel), Motor Pool - 6 trucks (roads, fuel),
+   Railway Station - 2 freight trains (railways only, coal, up to 60,000 items: about 40 wagons), Port - 2
+   cargo ships (sea lanes found over the sea mask, coal). Goods physically leave the source stockpile,
+   travel the real path at the carrier's speed (road types have a `speed` factor) and are unloaded at the
+   destination (what doesn't fit goes back); the vehicles then return home. The road and rail networks are
+   your nation's finished world-map lines plus town roads; ends within 4 blocks join and a line ending on
+   another forms a junction. Terminals must be within 96 blocks of a road (24 of a railway). Shipments show
+   on the world map (hover for cargo and time) and, near players, in the world: real-scale models drawn
+   along the shipment's path (`client.rail`). Trains are the nation's culture's locomotive and tender with
+   wagons chosen by cargo (`rail.Consist`: tank, open with coal/ore/stone/sand, covered; ~1500 items a
+   wagon, up to 40, brake van last). Trucks are each culture's army cargo truck (Opel Blitz, ZIS-5V,
+   Renault AHN, FN 63C, Fiat 626, Ford G8T, Isuzu Type 94, Volvo LV, Bedford OY, Chevrolet), wagons the Hf.1
+   field wagon with a two-horse team; drivers wear the culture's uniform colour. Railways are 5 wide; their
+   centre line is a `track_bed` block whose block entity holds its piece of the true line, and
+   `TrackRenderer` draws sleepers and standard-gauge rails along it, ramping over block steps.
+   Models are made by Python (`tools/trains.py`, `tools/road_vehicles.py`, textures `tools/gen_train_textures.py`)
+   into `assets/octocraft/train_models/*.json` (quads, UVs in metres; textures repeat); previews:
+   `python tools/render_trains.py <dir>` and `python tools/render_road.py <dir>`.
 5. **Stockpile and building supplies.** Deliver items to a **Supply Crate** (right-click or hoppers).
    Costs are in **building supplies** (wood, stone, brick, glass, metal); each counts several items, e.g.
    brick = bricks block 4, brick 1, mud bricks 4, terracotta 4. Supply totals show first in the stock bar.
@@ -83,6 +117,10 @@ They act on the town you stand in, else the nearest town.
 | `/octocraft town population <count>` | set the population |
 | `/octocraft town tier <tier>` | set the level (settlement, town, city, metropolis) and expand the land |
 | `/octocraft town info` | print stats, supplies and sites |
+| `/octocraft town give <item> <amount>` | put any item into the stockpile (e.g. coal for trains) |
+| `/octocraft train spawn [culture] [cargo]` | a test train down the nearest railway, past you (cargo: coal, ore, stone, sand, oil, goods, mixed); moves nothing real |
+| `/octocraft convoy spawn <wagon\|truck> [culture]` | a test convoy of 4 down the nearest road |
+| `/octocraft train clear` / `convoy clear` | remove test trains and convoys |
 
 ## Buildings
 
@@ -115,7 +153,7 @@ not decided: the new industry and military buildings hire workers and show "awai
 |---|---|---|
 | `building_supply/` | a supply category | `name`, `icon`, `order`, `items` (item or `#tag` → units) |
 | `town_level/` | a level (`town`, `city`, `metropolis`) | `description`, `population`, `buildings` (id → count), `cost` (supply → amount) |
-| `town_road/` | a road type | `name`, `surface`, `edge`, `edge_min_width`, `min_tier`, `order`, `cost_per_10_blocks` |
+| `town_road/` | a road type | `name`, `surface`, `edge`, `edge_min_width`, `min_tier`, `order`, `cost_per_10_blocks`, `bridge_deck`, `bridge_pier`, `bridge_railing` (blocks; spruce if absent), `bridge_cost_per_10_blocks` (default wood 10) |
 | `town_style/` | a style | `name`, `description`, `order`, `citizen_skins` |
 | `town_building/` | a building | see below |
 | `structure/<style>/` | building templates per style | `.nbt`, front door faces south (+Z), y=0 is the foundation |
@@ -180,7 +218,10 @@ Intentional openings (doorways, gates, chimneys) are declared with `b.opening(..
 | `client.camera` | **Shared top-down camera.** `TopDownCamera`, `CameraMode` (interface), `TopDownScreen` (input). |
 | `client.town` | `TownBuildMode`: the town-planning mode (HUD, ghosts, roads, develop panel). |
 | `client` | `StylePickerScreen` (founding), `CitizenRenderer`. |
-| `command` | `TownCommands`: the debug commands. |
+| `command` | `TownCommands`, `TrainCommands`: the debug commands. |
+| `logistics` | `LogisticsService` (supply lines, auto-supply, dispatch, freight movement), `Network` (road/rail graph, Dijkstra), `SeaRoutes`. |
+| `rail` | `TrackBedBlock(Entity)` (railway centre line), `Consist` (wagons for a cargo). |
+| `client.rail` | `TrainModels` (model loader), `TrackRenderer`, `TrainRenderer`, `RoadVehicleRenderer`. |
 | `worldgen` | Abandoned town centre structure (random style; biomes and spacing in `data/octocraft/worldgen`). |
 
 ### For the strategic map: adding a camera mode
@@ -219,5 +260,9 @@ Screenshots go to `run-devtest/screenshots/oc_*.png`, results to the log (`DEVTE
 - Work is by rate (a walker at a site doesn't place the blocks itself, haulers' trips are simulated in
   `Hauling` and the walkers only show them); the numbers live in `TownState` (`assigned`, `workers`, `trips`)
   and `Labour`.
-- Hauling between towns (convoys, rail) is Phase 3 logistics: remote national mines need many haulers until then.
-- Roads are segments within a town; connecting to map roads is up to the map side.
+- Vehicles glide (no leg or wheel animation yet), drive on the road's centre line and float over trees or
+  overhangs (heights from the heightmap). Ships have no model yet. Railway beds follow the terrain block by
+  block (no levelling). Railways built before the track bed keep vanilla rails until rebuilt.
+- Model files are JSON (~7 MB); a binary format would shrink them.
+- World-map lines are straight between waypoints (no auto-routing) and can't cross foreign land yet (no
+  transit agreements).

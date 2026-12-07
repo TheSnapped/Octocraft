@@ -56,6 +56,7 @@ public class Octocraft {
         container.registerConfig(ModConfig.Type.COMMON, OctoConfig.SPEC);
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
+        dev.octocraft.registry.ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModWorldgen.register(modBus);
         dev.octocraft.registry.ModEntities.ENTITIES.register(modBus);
@@ -68,10 +69,14 @@ public class Octocraft {
             e.addListener(new BuildingTypes.Loader());
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> TownService.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.logistics.LogisticsService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(Octocraft::datapackSync);
         NeoForge.EVENT_BUS.addListener(Octocraft::login);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
-                dev.octocraft.command.TownCommands.register(e.getDispatcher()));
+                {
+                    dev.octocraft.command.TownCommands.register(e.getDispatcher(), e.getBuildContext());
+                    dev.octocraft.command.TrainCommands.register(e.getDispatcher());
+                });
 
         // nations, territory, laws, diplomacy and the strategic map
         dev.octocraft.network.OctoNetwork.init(modBus);

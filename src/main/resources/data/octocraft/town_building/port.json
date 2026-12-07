@@ -2,7 +2,7 @@
   "name": "Port",
   "category": "infrastructure",
   "structure": "octocraft:infra/port",
-  "description": "Quay, warehouse and three piers. Place it on the shore with the front (piers) over the sea; anywhere in your nation's territory.",
+  "description": "Quay, warehouse and three piers. Place it on the shore with the front (piers) over the sea; anywhere in your nation's territory. Base for 2 cargo ships to your other ports.",
   "national": true,
   "needs_water": 0.35,
   "cost": {

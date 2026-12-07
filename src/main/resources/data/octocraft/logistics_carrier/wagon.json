@@ -1,0 +1,11 @@
+{
+  "name": "Horse Wagon",
+  "mode": "road",
+  "speed": 2.5,
+  "offroad_speed": 1.2,
+  "capacity": 256,
+  "terminal": "octocraft:supply_depot",
+  "fleet": 4,
+  "order": 0,
+  "colour": 13144144
+}

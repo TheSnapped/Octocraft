@@ -21,6 +21,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -257,16 +259,10 @@ public final class TownService {
         Managed m = managed(player, townId);
         if (m == null) return Component.literal("That isn't your town.");
         TownState st = m.state;
-        Optional<PlacedRoad> road = st.road(id);
-        if (road.isPresent()) {
-            PlacedRoad r = road.get();
-            if (!r.complete) {
-                refund(st, r.paid);
-                refund(st, r.onSite);
-            }
-            st.roads.remove(r);   // the road blocks stay: it's just no longer a town road
-            recompute(st);
-            sync(player.server, m.town, st);
+        if (st.road(id).isPresent()) {
+            int route = st.road(id).get().route;
+            removeRoad(player.server, m.town, st, id);
+            if (route != 0) dev.octocraft.world.RouteService.forget(player.server, route, m.town.id(), id);
             return null;
         }
         Optional<PlacedBuilding> ob = st.building(id);
@@ -293,6 +289,21 @@ public final class TownService {
         recompute(st);
         sync(player.server, m.town, st);
         return null;
+    }
+
+    /** Cancels a road site (refunds what was delivered) or drops a finished road from the town's list. */
+    public static void removeRoad(MinecraftServer server, TownRecord town, TownState st, int id) {
+        Optional<PlacedRoad> road = st.road(id);
+        if (road.isEmpty()) return;
+        PlacedRoad r = road.get();
+        if (!r.complete) {
+            refund(st, r.paid);
+            refund(st, r.onSite);
+        }
+        st.roads.remove(r);   // the road blocks stay: it's just no longer a town road
+        dev.octocraft.logistics.LogisticsService.invalidate();
+        recompute(st);
+        sync(server, town, st);
     }
 
     /** Gives delivered supplies back as the supply's icon item (e.g. planks for wood). */
@@ -431,6 +442,10 @@ public final class TownService {
         }
         for (PlacedRoad r : st.roads) {
             if (r.complete) continue;
+            if (st.queuedBehind(r)) {
+                r.status = "Queued (the stretch before it comes first)";
+                continue;
+            }
             int steps = builderSteps(st, r.id, Labour.BUILDERS_PER_ROAD);
             if (steps < 0) {
                 r.status = "No builders assigned";
@@ -495,8 +510,14 @@ public final class TownService {
             level.getChunk(c.x() >> 4, c.z() >> 4);
             layRoadColumn(level, road, r, c);
         }
+        roadDone(level, r);
+    }
+
+    private static void roadDone(ServerLevel level, PlacedRoad r) {
+        dev.octocraft.logistics.LogisticsService.invalidate();
         r.complete = true;
         r.status = "Complete";
+        if (r.route != 0) dev.octocraft.world.RouteService.stretchDone(level.getServer(), r.route, r.id);
     }
 
     /** Lays the next road column at ground level and clears plants above it. */
@@ -508,20 +529,26 @@ public final class TownService {
             return;
         }
         if (r.step >= cols.size()) {
-            r.complete = true;
-            r.status = "Complete";
+            roadDone(level, r);
             return;
         }
         PlacedRoad.Column c = cols.get(r.step);
-        if (road.national()) level.getChunk(c.x() >> 4, c.z() >> 4);    // lines run far from town: load the work face
+        if (road.national() || r.route != 0) level.getChunk(c.x() >> 4, c.z() >> 4);    // lines run far from town: load the work face
         if (!level.isLoaded(new BlockPos(c.x(), 0, c.z()))) {
             r.status = "Paused (area not loaded)";
             return;
         }
+        if (!r.surveyed) {          // count the water to bridge first, so haulers bring the bridge supplies with the rest
+            int water = 0;
+            for (PlacedRoad.Column w : cols) {
+                level.getChunk(w.x() >> 4, w.z() >> 4);
+                if (waterY(level, w.x(), w.z()) != NO_WATER) water++;
+            }
+            r.bridgeCols = water;
+            r.surveyed = true;
+        }
         if (OctoConfig.REQUIRE_MATERIALS.get()) {
-            Map<String, Integer> total = new java.util.HashMap<>();
-            road.costPer10().forEach((k, v) -> total.put(k, (int) Math.ceil(v * cols.size() / 10.0)));
-            String missing = pay(r.onSite, r.paid, total, r.step + 1, cols.size());
+            String missing = pay(r.onSite, r.paid, road.cost(r), r.step + 1, cols.size());
             if (missing != null) {
                 r.status = "Waiting for " + missing + " to be hauled here";
                 return;
@@ -530,23 +557,57 @@ public final class TownService {
         layRoadColumn(level, road, r, c);
         r.step++;
         r.status = "Building";
-        if (r.step >= cols.size()) {
-            r.complete = true;
-            r.status = "Complete";
-        }
+        if (r.step >= cols.size()) roadDone(level, r);
+    }
+
+    public static final int NO_WATER = Integer.MIN_VALUE;
+
+    /** the y of the water surface if the column is open water (river, lake, sea), else {@link #NO_WATER} */
+    public static int waterY(Level level, int x, int z) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+        return level.getFluidState(new BlockPos(x, y, z)).is(FluidTags.WATER) ? y : NO_WATER;
     }
 
     private static void layRoadColumn(ServerLevel level, Defs.Road road, PlacedRoad r, PlacedRoad.Column c) {
-        int y = Ground.groundY(level, c.x(), c.z());
-        level.setBlock(new BlockPos(c.x(), y, c.z()), road.blockFor(c.edge(), r.width).defaultBlockState(), Block.UPDATE_ALL);
+        int water = waterY(level, c.x(), c.z());
+        boolean bridge = water != NO_WATER;
+        int y = bridge ? water + 1 : Ground.groundY(level, c.x(), c.z());
+        boolean rail = road.track().isPresent();
+        if (bridge) {
+            // a deck just above the water, piers down to the bed along the centre line every 8 blocks,
+            // railings on the outer lanes of wide roads and on both sides of the track
+            level.setBlock(new BlockPos(c.x(), y, c.z()), road.deck().defaultBlockState(), Block.UPDATE_ALL);
+            if (r.onTrack(c.x(), c.z()) && ((c.x() + c.z()) & 7) == 0) {
+                for (int py = y - 1; py > Math.max(level.getMinBuildHeight(), y - 96); py--) {
+                    BlockPos p = new BlockPos(c.x(), py, c.z());
+                    BlockState s = level.getBlockState(p);
+                    if (!s.isAir() && s.getFluidState().isEmpty() && !s.canBeReplaced()) break;
+                    level.setBlock(p, road.pier().defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        } else {
+            level.setBlock(new BlockPos(c.x(), y, c.z()), road.blockFor(c.edge(), r.width).defaultBlockState(), Block.UPDATE_ALL);
+        }
         for (int dy = 1; dy <= 3; dy++) {                       // clear grass, flowers, snow, saplings, leaves
             BlockPos above = new BlockPos(c.x(), y + dy, c.z());
             BlockState s = level.getBlockState(above);
             if (!s.isAir() && (s.canBeReplaced() || s.is(BlockTags.LEAVES) || s.is(BlockTags.SAPLINGS) || s.is(BlockTags.FLOWERS)))
                 level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
-        if (road.track().isPresent() && r.onTrack(c.x(), c.z()))     // railway: the rail on the centre line
-            level.setBlock(new BlockPos(c.x(), y + 1, c.z()), road.track().get().defaultBlockState(), Block.UPDATE_ALL);
+        if (rail && r.onTrack(c.x(), c.z())) {
+            Block track = road.track().get();
+            if (track instanceof dev.octocraft.rail.TrackBedBlock) {
+                // real-scale track: the centre block knows its piece of the true line and draws sleepers and rails
+                BlockPos p = new BlockPos(c.x(), y, c.z());
+                level.setBlock(p, track.defaultBlockState(), Block.UPDATE_ALL);
+                double[] span = r.trackSpan(c.x(), c.z());
+                if (span != null && level.getBlockEntity(p) instanceof dev.octocraft.rail.TrackBedBlockEntity be) be.set(span);
+            } else {                                                // a plain block rail on top (older data packs)
+                level.setBlock(new BlockPos(c.x(), y + 1, c.z()), track.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        }
+        else if (bridge && c.edge() && r.width >= (rail ? 3 : 4))
+            level.setBlock(new BlockPos(c.x(), y + 1, c.z()), road.railing().defaultBlockState(), Block.UPDATE_ALL);
     }
 
     /**
@@ -554,11 +615,18 @@ public final class TownService {
      * brought to the site ({@code onSite}). Returns the missing supply's name, or null when paid.
      */
     private static String pay(Map<String, Integer> onSite, Map<String, Integer> paid, Map<String, Integer> cost, int k, int total) {
+        Map<String, Integer> required = new java.util.HashMap<>();
+        cost.forEach((key, v) -> required.put(key, (int) Math.ceil(v * (double) k / Math.max(1, total))));
+        return payRequired(onSite, paid, required);
+    }
+
+    /** Uses supplies from the site until {@code paid} reaches {@code need}; returns the missing supply's name, or null. */
+    private static String payRequired(Map<String, Integer> onSite, Map<String, Integer> paid, Map<String, Integer> need) {
         String missing = null;
-        for (var c : cost.entrySet()) {
+        for (var c : need.entrySet()) {
             Defs.Supply s = Defs.SUPPLIES.server().get(c.getKey());
             if (s == null) continue;                              // unknown supply: free (logged at load)
-            int required = (int) Math.ceil(c.getValue() * (double) k / Math.max(1, total));
+            int required = c.getValue();
             int have = paid.getOrDefault(c.getKey(), 0);
             if (have < required) {
                 int there = onSite.getOrDefault(c.getKey(), 0);

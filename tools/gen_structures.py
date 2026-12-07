@@ -26,7 +26,7 @@ import structlib
 EUROPE = ["low_countries", "french", "central_european", "mediterranean",
           "eastern_european", "nordic", "north_african", "south_american"]
 CIVIC = ["school", "clinic", "pub", "police_station", "market", "park"]
-INDUSTRY = ["supply_depot", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
+INDUSTRY = ["supply_depot", "motor_pool", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
             "small_arms_works", "tank_works", "munitions_plant", "explosives_works", "vehicle_plant", "aircraft_factory"]
 
 
@@ -61,6 +61,7 @@ for n in INDUSTRY:
     BUILDINGS[f"industry/{n}"] = getattr(bld_industry, n)
 BUILDINGS["infra/airfield"] = bld_infra.airfield
 BUILDINGS["infra/port"] = bld_infra.port
+BUILDINGS["infra/railway_station"] = bld_infra.railway_station
 BUILDINGS["infra/timber_cottages"] = bld_infra.timber_cottages
 for n in bld_resources.ALL:
     BUILDINGS[f"resources/{n}"] = getattr(bld_resources, n)

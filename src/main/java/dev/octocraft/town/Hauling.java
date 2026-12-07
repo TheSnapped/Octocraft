@@ -169,13 +169,10 @@ public final class Hauling {
                 siteTasks(st, out, b.id, e.get().type().cost(), b.paid, b.onSite, siteSpot(st, b));
             }
             for (PlacedRoad r : st.roads) {
-                if (r.complete || st.workers(Labour.build(r.id)) <= 0) continue;
+                if (r.complete || st.queuedBehind(r) || st.workers(Labour.build(r.id)) <= 0) continue;
                 Defs.Road road = Defs.ROADS.server().get(r.type);
                 if (road == null) continue;
-                Map<String, Integer> total = new java.util.HashMap<>();
-                int n = r.columns().size();
-                road.costPer10().forEach((k, v) -> total.put(k, (int) Math.ceil(v * n / 10.0)));
-                siteTasks(st, out, r.id, total, r.paid, r.onSite, roadSpot(r));
+                siteTasks(st, out, r.id, road.cost(r), r.paid, r.onSite, roadSpot(r));
             }
         }
         for (PlacedBuilding b : st.buildings) {

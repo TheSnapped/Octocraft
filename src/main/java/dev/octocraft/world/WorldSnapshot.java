@@ -33,6 +33,17 @@ public final class WorldSnapshot {
     public final List<Offer> offers = new ArrayList<>();
     /** settlers travelling to found new settlements */
     public final List<SettlerConvoy> convoys = new ArrayList<>();
+    /** roads and railways drawn on the world map */
+    public final List<Route> routes = new ArrayList<>();
+    /** goods on the move between towns, and the standing orders that send them */
+    public final List<Freight> freight = new ArrayList<>();
+    public final List<SupplyLine> supplyLines = new ArrayList<>();
+
+    @Nullable
+    public Route route(int id) {
+        for (Route r : routes) if (r.id() == id) return r;
+        return null;
+    }
 
     /** the agreement of this type between x and y (directed types: x is the giver `a`), or null */
     @Nullable
@@ -137,6 +148,15 @@ public final class WorldSnapshot {
         ListTag cv = new ListTag();
         convoys.forEach(c -> cv.add(c.toTag()));
         t.put("convoys", cv);
+        ListTag rt = new ListTag();
+        routes.forEach(r -> rt.add(r.toTag()));
+        t.put("routes", rt);
+        ListTag fr = new ListTag();
+        freight.forEach(f -> fr.add(f.toTag()));
+        t.put("freight", fr);
+        ListTag sl = new ListTag();
+        supplyLines.forEach(l -> sl.add(l.toTag()));
+        t.put("supplyLines", sl);
         return t;
     }
 
@@ -167,6 +187,9 @@ public final class WorldSnapshot {
             try { s.offers.add(Offer.fromTag((CompoundTag) x)); } catch (IllegalArgumentException ignored) { }
         }
         for (Tag x : t.getList("convoys", Tag.TAG_COMPOUND)) s.convoys.add(SettlerConvoy.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("routes", Tag.TAG_COMPOUND)) s.routes.add(Route.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("freight", Tag.TAG_COMPOUND)) s.freight.add(Freight.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("supplyLines", Tag.TAG_COMPOUND)) s.supplyLines.add(SupplyLine.fromTag((CompoundTag) x));
         return s;
     }
 }

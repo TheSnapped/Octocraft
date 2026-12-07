@@ -114,6 +114,11 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
                 addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.leave_faction"),
                         b -> faction(FactionService.Action.LEAVE, "")).bounds(px + half + gap, row, half, 18).build());
             }
+            row += 20;
+            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.worldmap.roads"),
+                    b -> minecraft.setScreen(dev.octocraft.client.worldmap.WorldMapScreen.roads(this))).bounds(px, row, half, 18).build());
+            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.logistics"),
+                    b -> minecraft.setScreen(new LogisticsScreen(this))).bounds(px + half + gap, row, half, 18).build());
         }
 
         // selected foreign nation: diplomacy buttons (leaders only)
@@ -173,7 +178,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         g.drawCenteredString(font, mode.description(), width / 2, PAD + 22, DIM);
 
         // left: my nation
-        panel(g, PAD, 34, PANEL_W, mine == null ? 60 : (ClientState.amLeader() ? 182 : 136));
+        panel(g, PAD, 34, PANEL_W, mine == null ? 60 : (ClientState.amLeader() ? 202 : 156));
         int x = PAD + 6, y = 40;
         if (mine == null) {
             g.drawString(font, Component.translatable("ui.octocraft.no_nation"), x, y, TEXT);
@@ -191,7 +196,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 11, GOLD);
             Faction myF = s.factionOf(mine.id);
             g.drawString(font, myF == null ? Component.translatable("ui.octocraft.no_faction")
-                    : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.amLeader() ? 202 : 146, DIM);
+                    : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.amLeader() ? 222 : 166, DIM);
             if (ClientState.amLeader()) g.drawString(font, Component.translatable("ui.octocraft.tool_hint." + tool.name().toLowerCase()), x, 145, DIM);
         }
 

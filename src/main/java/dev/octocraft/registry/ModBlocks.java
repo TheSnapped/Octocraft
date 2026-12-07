@@ -27,5 +27,10 @@ public final class ModBlocks {
     public static final DeferredBlock<net.minecraft.world.level.block.Block> BAUXITE_EARTH = BLOCKS.registerSimpleBlock("bauxite_earth",
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_RED).strength(0.6F).sound(SoundType.GRAVEL));
 
+    /** a railway's centre line: ballast that draws the track along the true line (rail.TrackBedBlock) */
+    public static final DeferredBlock<dev.octocraft.rail.TrackBedBlock> TRACK_BED = BLOCKS.register("track_bed",
+            () -> new dev.octocraft.rail.TrackBedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    .strength(0.8F).sound(SoundType.GRAVEL)));
+
     private ModBlocks() {}
 }

@@ -76,6 +76,27 @@ public final class OctoNetwork {
         @Override public Type<Diplomacy> type() { return TYPE; }
     }
 
+    /** world-map roads and railways: {@code op} is a {@link dev.octocraft.world.RouteService.Op}; points packed x/z */
+    public record RouteRequest(int op, String roadType, int width, List<Long> points, int route) implements CustomPacketPayload {
+        public static final Type<RouteRequest> TYPE = new Type<>(id("route"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RouteRequest> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, RouteRequest::op, ByteBufCodecs.stringUtf8(64), RouteRequest::roadType,
+                ByteBufCodecs.VAR_INT, RouteRequest::width,
+                ByteBufCodecs.VAR_LONG.apply(ByteBufCodecs.list(dev.octocraft.world.RouteService.MAX_POINTS)), RouteRequest::points,
+                ByteBufCodecs.VAR_INT, RouteRequest::route, RouteRequest::new);
+        @Override public Type<RouteRequest> type() { return TYPE; }
+    }
+
+    /** logistics: {@code op} is a {@link dev.octocraft.logistics.LogisticsService.Op} */
+    public record LogisticsRequest(int op, String a, String b, String c, int amount, int flag) implements CustomPacketPayload {
+        public static final Type<LogisticsRequest> TYPE = new Type<>(id("logistics"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LogisticsRequest> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, LogisticsRequest::op, ByteBufCodecs.stringUtf8(64), LogisticsRequest::a,
+                ByteBufCodecs.stringUtf8(64), LogisticsRequest::b, ByteBufCodecs.stringUtf8(160), LogisticsRequest::c,
+                ByteBufCodecs.VAR_INT, LogisticsRequest::amount, ByteBufCodecs.VAR_INT, LogisticsRequest::flag, LogisticsRequest::new);
+        @Override public Type<LogisticsRequest> type() { return TYPE; }
+    }
+
     public record SetLaw(String category, String level) implements CustomPacketPayload {
         public static final Type<SetLaw> TYPE = new Type<>(id("set_law"));
         public static final StreamCodec<RegistryFriendlyByteBuf, SetLaw> CODEC = StreamCodec.composite(
@@ -162,6 +183,16 @@ public final class OctoNetwork {
             var ops = dev.octocraft.world.SettlementService.Op.values();
             if (p.op() >= 0 && p.op() < ops.length)
                 dev.octocraft.world.SettlementService.handle((ServerPlayer) ctx.player(), ops[p.op()], p.town());
+        });
+        r.playToServer(RouteRequest.TYPE, RouteRequest.CODEC, (p, ctx) -> {
+            var ops = dev.octocraft.world.RouteService.Op.values();
+            if (p.op() >= 0 && p.op() < ops.length)
+                dev.octocraft.world.RouteService.handle((ServerPlayer) ctx.player(), ops[p.op()], p.roadType(), p.width(), p.points(), p.route());
+        });
+        r.playToServer(LogisticsRequest.TYPE, LogisticsRequest.CODEC, (p, ctx) -> {
+            var ops = dev.octocraft.logistics.LogisticsService.Op.values();
+            if (p.op() >= 0 && p.op() < ops.length) dev.octocraft.logistics.LogisticsService.handle(
+                    (ServerPlayer) ctx.player(), ops[p.op()], p.a(), p.b(), p.c(), p.amount(), p.flag());
         });
         r.playToServer(SetLaw.TYPE, SetLaw.CODEC, (p, ctx) ->
                 LawService.enact((ServerPlayer) ctx.player(), p.category(), p.level()));

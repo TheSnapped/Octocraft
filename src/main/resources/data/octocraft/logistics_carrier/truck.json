@@ -1,0 +1,13 @@
+{
+  "name": "Truck",
+  "mode": "road",
+  "speed": 6.0,
+  "offroad_speed": 2.0,
+  "capacity": 640,
+  "fuel": "octocraft:fuel",
+  "fuel_per_1000_blocks": 6,
+  "terminal": "octocraft:motor_pool",
+  "fleet": 6,
+  "order": 1,
+  "colour": 8364112
+}

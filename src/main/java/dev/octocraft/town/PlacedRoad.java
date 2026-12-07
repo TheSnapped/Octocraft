@@ -24,6 +24,11 @@ public final class PlacedRoad {
     /** Supplies haulers have brought to the site and builders haven't used yet (supply id -> units). */
     public final Map<String, Integer> onSite = new LinkedHashMap<>();
     public String status = "";
+    /** the world-map route this stretch belongs to (0: a town road placed in build mode) */
+    public int route;
+    /** water columns on the stretch (each adds the road's bridge cost), counted once before work starts */
+    public int bridgeCols;
+    public boolean surveyed;
     private List<Column> columns;
     private java.util.Set<Long> track;
 
@@ -53,7 +58,36 @@ public final class PlacedRoad {
 
     /** a 4-connected line of block columns from a to b: every step moves along x or z, never both */
     public static java.util.Set<Long> track(int ax, int az, int bx, int bz) {
-        java.util.Set<Long> out = new java.util.HashSet<>();
+        return new java.util.HashSet<>(trackOrder(ax, az, bx, bz));
+    }
+
+    private List<Long> order;
+
+    /**
+     * The piece of the true centre line the track block at (x, z) carries: {line ax, az, bx, bz, t0, t1}, the line in
+     * block coordinates (through block centres, like the columns) and the distances along it from half-way to
+     * the previous track block to half-way to the next. Null if (x, z) isn't on the track.
+     */
+    public double[] trackSpan(int x, int z) {
+        if (order == null) order = trackOrder(ax, az, bx, bz);
+        int i = order.indexOf(((long) x << 32) | (z & 0xFFFFFFFFL));
+        if (i < 0) return null;
+        double off = width % 2 == 1 ? 0.5 : 1.0;
+        double x1 = ax + off, z1 = az + off, x2 = bx + off, z2 = bz + off;
+        double len = Math.max(1e-6, Math.hypot(x2 - x1, z2 - z1)), ux = (x2 - x1) / len, uz = (z2 - z1) / len;
+        java.util.function.IntToDoubleFunction tc = k -> {
+            long c = order.get(k);
+            return ((int) (c >> 32) + 0.5 - x1) * ux + ((int) c + 0.5 - z1) * uz;
+        };
+        double here = tc.applyAsDouble(i);
+        double t0 = i == 0 ? here - 0.5 : (tc.applyAsDouble(i - 1) + here) / 2;
+        double t1 = i == order.size() - 1 ? here + 0.5 : (here + tc.applyAsDouble(i + 1)) / 2;
+        return new double[] {x1, z1, x2, z2, t0, t1};
+    }
+
+    /** {@link #track} in order from a to b */
+    public static List<Long> trackOrder(int ax, int az, int bx, int bz) {
+        List<Long> out = new ArrayList<>();
         int x = ax, z = az, dx = Math.abs(bx - ax), dz = Math.abs(bz - az), sx = Integer.signum(bx - ax), sz = Integer.signum(bz - az);
         int ix = 0, iz = 0;
         out.add(((long) x << 32) | (z & 0xFFFFFFFFL));
@@ -106,6 +140,8 @@ public final class PlacedRoad {
         t.put("paid", p);
         t.put("onSite", tagOf(onSite));
         t.putString("status", status);
+        if (route != 0) t.putInt("route", route);
+        t.putIntArray("bridge", new int[]{bridgeCols, surveyed ? 1 : 0});
         return t;
     }
 
@@ -118,6 +154,12 @@ public final class PlacedRoad {
         for (String k : p.getAllKeys()) r.paid.put(k, p.getInt(k));
         readInto(r.onSite, t.getCompound("onSite"));
         r.status = t.getString("status");
+        r.route = t.getInt("route");
+        int[] br = t.getIntArray("bridge");
+        if (br.length == 2) {
+            r.bridgeCols = br[0];
+            r.surveyed = br[1] != 0;
+        }
         return r;
     }
 

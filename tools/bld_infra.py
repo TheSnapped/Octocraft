@@ -97,3 +97,48 @@ def timber_cottages():
         b.set(x0 + 6, 1, 2, "barrel", facing="up")
     b.fill(8, 1, 3, 8, 1, 8, "spruce_fence")
     return b
+
+
+def railway_station():
+    """A brick goods station: booking office and goods shed on the north side, a raised platform with a
+    canopy on cast posts along the south (track) side, a loading crane and crates. Place it beside a railway.
+    Front = south (the platform edge)."""
+    from structlib import door, gable_roof, clock, bench, hang_lantern
+    b = B(28, 11, 14)
+    b.open_air = True
+    b.fill(0, 0, 0, 27, 0, 13, "stone_bricks")
+    # booking office (west) with a clock gable
+    hall(b, 1, 9, 1, 7, 4, wall="bricks", pier="stone_bricks", roof="gable_z", roof_mat="dark_oak", window_y=(2, 3))
+    door(b, 5, 1, 7, facing="south", wood="dark_oak")
+    clock(b, 5, 6, 8, facing="south")
+    b.set(3, 1, 2, "lectern", facing="south")
+    b.set(7, 1, 2, "barrel", facing="up", open=False)
+    hang_lantern(b, 5, 3, 4)
+    # goods shed (east) with a wide gate onto the platform
+    hall(b, 11, 26, 1, 7, 5, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="stone_brick", pier_step=5)
+    gate(b, 15, 21, 7, 3, lintel="stone_bricks")
+    for x in range(12, 26, 2):
+        b.set(x, 1, 2, "barrel", facing="up", open=False)
+        if x % 4 == 0:
+            b.set(x, 2, 2, "barrel", facing="up", open=False)
+    for x in (13, 24):
+        b.set(x, 1, 5, "octocraft:supply_crate")
+    hang_lantern(b, 18, 4, 4)
+    # platform: raised edge along the track side with a canopy on posts
+    b.fill(0, 0, 8, 27, 0, 12, "smooth_stone")
+    b.fill(0, 0, 12, 27, 0, 12, "polished_andesite")
+    for x in range(2, 27, 5):
+        b.fill(x, 1, 10, x, 3, 10, "dark_oak_fence")
+    for x in range(0, 28):
+        for z in (9, 10, 11):
+            slab(b, x, 4, z, "dark_oak", top=False)
+    bench(b, 4, 6, 1, 9, "north")
+    bench(b, 9, 10, 1, 9, "north")
+    # hand crane and crates at the shed gate
+    b.fill(23, 1, 11, 23, 3, 11, "iron_bars")
+    b.set(23, 4, 11, "iron_block")
+    for (x, z) in ((25, 9), (26, 9), (25, 10)):
+        b.set(x, 1, z, "barrel", facing="up", open=False)
+    lamp_post(b, 0, 1, 13)
+    lamp_post(b, 27, 1, 13)
+    return b

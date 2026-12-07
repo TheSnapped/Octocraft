@@ -1,0 +1,12 @@
+{
+  "name": "Freight Train",
+  "mode": "rail",
+  "speed": 10.0,
+  "capacity": 60000,
+  "fuel": "#minecraft:coals",
+  "fuel_per_1000_blocks": 120,
+  "terminal": "octocraft:railway_station",
+  "fleet": 2,
+  "order": 2,
+  "colour": 4210752
+}

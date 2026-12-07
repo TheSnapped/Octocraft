@@ -42,9 +42,13 @@ import java.util.Map;
 public final class TownCommands {
     private static final SimpleCommandExceptionType NO_TOWN = new SimpleCommandExceptionType(Component.literal("No town here or nearby"));
 
-    public static void register(CommandDispatcher<CommandSourceStack> d) {
+    public static void register(CommandDispatcher<CommandSourceStack> d, net.minecraft.commands.CommandBuildContext ctx) {
         d.register(Commands.literal("octocraft").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("town")
+                        .then(Commands.literal("give")
+                                .then(Commands.argument("item", net.minecraft.commands.arguments.item.ItemArgument.item(ctx))
+                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 10_000_000))
+                                                .executes(TownCommands::give))))
                         .then(Commands.literal("supplies")
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1, 1_000_000))
                                         .executes(c -> supplies(c, null))
@@ -71,6 +75,19 @@ public final class TownCommands {
         return world.towns().stream().filter(t -> t.dimension().equals(src.getLevel().dimension()))
                 .min(Comparator.comparingDouble(t -> t.centre().distToCenterSqr(p)))
                 .orElseThrow(NO_TOWN::create);
+    }
+
+    /** /octocraft town give <item> <amount>: puts any item straight into the town's stockpile */
+    private static int give(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        TownRecord town = town(c.getSource());
+        TownState st = TownData.get(c.getSource().getServer()).state(town.id());
+        Item item = net.minecraft.commands.arguments.item.ItemArgument.getItem(c, "item").getItem();
+        int amount = IntegerArgumentType.getInteger(c, "amount");
+        st.stockpile.merge(TownState.key(item), amount, Integer::sum);
+        TownService.recompute(st);
+        TownService.sync(c.getSource().getServer(), town, st);
+        c.getSource().sendSuccess(() -> Component.literal("Added " + amount + " " + item.getDescription().getString() + " to " + town.name()), true);
+        return 1;
     }
 
     private static int supplies(CommandContext<CommandSourceStack> c, String only) throws CommandSyntaxException {

@@ -45,7 +45,9 @@ multiplayer work the same way.
 - Custom resources: steel, coal, rubber, aluminium, chromium, tungsten, later **oil** (wells,
   refineries, fuel).
 - Civilian vs military factories, construction queues, trade between towns and nations.
-- Logistics: roads and rail improve supply; map mode for resources and supply.
+- Logistics: roads and rail improve supply; map mode for resources and supply. Done: roads and railways drawn
+  on the world map, built by the nearest towns, bridging water (see docs/TOWN_BUILDING.md). Next: vehicles
+  and trains using them.
 
 ## Phase 4: Military (Mayo19x)
 - Citizens enlist; barracks train them into battalions.

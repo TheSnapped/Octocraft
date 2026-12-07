@@ -1,0 +1,425 @@
+package dev.octocraft.logistics;
+
+import dev.octocraft.network.OctoNetwork;
+import dev.octocraft.town.BuildingTypes;
+import dev.octocraft.town.Defs;
+import dev.octocraft.town.Hauling;
+import dev.octocraft.town.PlacedBuilding;
+import dev.octocraft.town.PlacedRoad;
+import dev.octocraft.town.TownData;
+import dev.octocraft.town.TownService;
+import dev.octocraft.town.TownState;
+import dev.octocraft.world.Freight;
+import dev.octocraft.world.Nation;
+import dev.octocraft.world.OctoWorld;
+import dev.octocraft.world.OctoWorldData;
+import dev.octocraft.world.Route;
+import dev.octocraft.world.SupplyLine;
+import dev.octocraft.world.TownRecord;
+import dev.octocraft.world.WorldSnapshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Goods between towns. Every few seconds each supply line (and each town's automatic request for building
+ * supplies) looks for a carrier that can make the trip: a terminal at both ends (supply depot for wagons,
+ * motor pool for trucks, railway station for trains, port for ships), a free vehicle, fuel for the round trip
+ * and a way there (the nation's road or rail {@link Network}, or a shipping lane). The cargo leaves the source
+ * stockpile, travels the actual path at the carrier's speed ({@link Freight}), is unloaded into the destination
+ * (as much as fits; the rest goes back) and the vehicles return home.
+ */
+public final class LogisticsService {
+    public static final int DISPATCH_TICKS = 100, MIN_AUTO = 8, MAX_LINES = 64;
+    /** how far a terminal may be from the road / rail network, and the speed on that last stretch */
+    public static final double ROAD_REACH = 96, RAIL_REACH = 24, ACCESS_SPEED = 1.5;
+
+    public enum Op { ADD_LINE, REMOVE_LINE, SET_AUTO }
+
+    private static final Map<String, Network> nets = new HashMap<>();
+    private static long netBuilt;
+    private static boolean dirty;
+    private static int ticks;
+
+    /** the road or rail network changed: rebuild the graphs on next use */
+    public static void invalidate() { nets.clear(); }
+
+    /** freight changed outside the service (test trains): sync soon */
+    public static void changed() { dirty = true; }
+
+    private static Network net(MinecraftServer server, UUID nation, boolean rail) {
+        long now = server.overworld().getGameTime();
+        if (now - netBuilt > 1200) {                              // and once a minute anyway
+            nets.clear();
+            netBuilt = now;
+        }
+        return nets.computeIfAbsent(nation + (rail ? ":rail" : ":road"), k -> Network.build(server, nation, rail));
+    }
+
+    public static void tick(MinecraftServer server) {
+        ticks++;
+        if (ticks % 20 == 0) move(server);
+        if (ticks % DISPATCH_TICKS == 0) dispatch(server);
+        if (dirty && ticks % 20 == 0) {
+            dirty = false;
+            OctoWorldData.get(server).setDirty();
+            OctoNetwork.syncAll(server);
+        }
+    }
+
+    // ======== terminals and fleets ========
+
+    /** the door of the town's first finished building of this type, or null */
+    public static BlockPos terminal(TownState st, ResourceLocation type) {
+        for (PlacedBuilding b : st.buildings) if (b.complete && b.type.equals(type)) return Hauling.door(st, b);
+        return null;
+    }
+
+    public static int fleet(TownState st, Defs.Carrier c) {
+        int n = 0;
+        for (PlacedBuilding b : st.buildings) if (b.complete && b.type.equals(c.terminal())) n++;
+        return n * c.fleet();
+    }
+
+    public static int busy(WorldSnapshot w, UUID town, String carrier) {
+        int n = 0;
+        for (Freight f : w.freight) if (f.from.equals(town) && f.carrier.equals(carrier)) n += f.vehicles;
+        return n;
+    }
+
+    private static String typeName(ResourceLocation type) {
+        var e = BuildingTypes.get(type);
+        return e.isPresent() ? e.get().type().name() : type.getPath();
+    }
+
+    // ======== planning a trip ========
+
+    private record Plan(String id, Defs.Carrier c, long[] path, double seconds, double length, int free) {}
+
+    /** the fastest carrier that can go from a to b now (or the given one), else the reason none can */
+    private static Object plan(MinecraftServer server, WorldSnapshot w, UUID nation, TownRecord a, TownState sa,
+                               TownRecord b, TownState sb, String pref) {
+        String reason = "No carrier available";
+        Plan best = null;
+        List<Map.Entry<String, Defs.Carrier>> carriers = new ArrayList<>(Defs.CARRIERS.server().entrySet());
+        carriers.sort(Comparator.comparingInt(e -> e.getValue().order()));
+        for (var e : carriers) {
+            String id = e.getKey();
+            Defs.Carrier c = e.getValue();
+            if (!pref.equals("auto") && !pref.equals(id)) continue;
+            BlockPos ta = terminal(sa, c.terminal()), tb = terminal(sb, c.terminal());
+            if (ta == null) { reason = "No " + typeName(c.terminal()) + " in " + a.name(); continue; }
+            if (tb == null) { reason = "No " + typeName(c.terminal()) + " in " + b.name(); continue; }
+            int free = fleet(sa, c) - busy(w, a.id(), id);
+            if (free <= 0) { reason = "All of " + a.name() + "'s " + c.name().toLowerCase() + "s are out"; continue; }
+            Network.Path p;
+            switch (c.mode()) {
+                case "sea" -> {
+                    long[] lane = SeaRoutes.lane(ta.getX(), ta.getZ(), tb.getX(), tb.getZ());
+                    if (lane == null) { reason = "No sea route between the ports"; continue; }
+                    double len = SeaRoutes.length(lane);
+                    p = new Network.Path(lane, len / c.speed(), len);
+                }
+                case "rail" -> {
+                    p = net(server, nation, true).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), RAIL_REACH, c.speed() * 0.3, 0);
+                    if (p == null) { reason = "The stations aren't connected by railway"; continue; }
+                }
+                default -> {
+                    p = net(server, nation, false).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), ROAD_REACH,
+                            c.offroad() > 0 ? c.offroad() : ACCESS_SPEED, c.offroad());
+                    if (p == null) { reason = "Not connected by road"; continue; }
+                }
+            }
+            if (c.fuel().isPresent()) {
+                int need = c.fuelFor(p.length(), 1);
+                if (sa.count(c.fuel().get()) < need) {
+                    reason = c.name() + "s need " + need + " " + c.fuel().get().raw().replaceAll(".*:", "") + " in " + a.name();
+                    continue;
+                }
+            }
+            if (best == null || p.seconds() < best.seconds) best = new Plan(id, c, p.points(), p.seconds(), p.length(), free);
+        }
+        return best != null ? best : reason;
+    }
+
+    /** loads up to {@code amount} of the item and sends it; returns the number sent */
+    private static int send(MinecraftServer server, WorldSnapshot w, Plan p, UUID nation, TownRecord a, TownState sa,
+                            TownRecord b, Item item, int amount, int line) {
+        Defs.Carrier c = p.c;
+        int vehicles = Math.min(p.free, (amount + c.capacity() - 1) / c.capacity());
+        int perVehicleFuel = c.fuelFor(p.length, 1);
+        if (c.fuel().isPresent() && perVehicleFuel > 0) vehicles = Math.min(vehicles, sa.count(c.fuel().get()) / perVehicleFuel);
+        if (vehicles <= 0) return 0;
+        int load = Math.min(amount, vehicles * c.capacity());
+        vehicles = (load + c.capacity() - 1) / c.capacity();
+        int took = sa.take(item, load);
+        if (took <= 0) return 0;
+        if (c.fuel().isPresent()) sa.take(c.fuel().get(), c.fuelFor(p.length, vehicles));
+        long now = server.overworld().getGameTime();
+        Map<String, Integer> cargo = new LinkedHashMap<>();
+        cargo.put(TownState.key(item), took);
+        Freight f = new Freight(UUID.randomUUID(), nation, a.id(), b.id(), p.id, vehicles, line, cargo, p.path, now,
+                now + Math.max(20, Math.round(p.seconds * 20)), false);
+        if (c.mode().equals("rail")) f.consist = dev.octocraft.rail.Consist.of(cargo);
+        w.freight.add(f);
+        TownService.sync(server, a, sa);
+        dirty = true;
+        return took;
+    }
+
+    // ======== moving ========
+
+    private static void move(MinecraftServer server) {
+        WorldSnapshot w = OctoWorldData.get(server).state;
+        long now = server.overworld().getGameTime();
+        TownData towns = TownData.get(server);
+        for (Iterator<Freight> it = w.freight.iterator(); it.hasNext(); ) {
+            Freight f = it.next();
+            if (now < f.arrives) continue;
+            dirty = true;
+            if (f.line == Freight.TEST) {                         // test trains just vanish at the end
+                it.remove();
+                continue;
+            }
+            if (!f.returning) {                                   // unload what fits, turn round
+                Optional<TownRecord> b = OctoWorld.get(server).town(f.to);
+                if (b.isPresent() && f.nation.equals(b.get().nation())) {
+                    TownState sb = towns.state(f.to);
+                    for (var e = f.cargo.entrySet().iterator(); e.hasNext(); ) {
+                        var c = e.next();
+                        int added = sb.add(TownState.item(c.getKey()), c.getValue());
+                        if (added >= c.getValue()) e.remove();
+                        else c.setValue(c.getValue() - added);
+                    }
+                    TownService.sync(server, b.get(), sb);
+                }
+                long[] back = new long[f.path.length];
+                for (int i = 0; i < back.length; i++) back[i] = f.path[back.length - 1 - i];
+                long dur = f.arrives - f.departed;
+                f.path = back;
+                f.returning = true;
+                f.departed = now;
+                f.arrives = now + dur;
+            } else {                                              // home: whatever came back goes into stock
+                Optional<TownRecord> a = OctoWorld.get(server).town(f.from);
+                if (a.isPresent() && !f.cargo.isEmpty()) {
+                    TownState sa = towns.state(f.from);
+                    f.cargo.forEach((k, n) -> sa.stockpile.merge(k, n, Integer::sum));
+                    TownService.sync(server, a.get(), sa);
+                }
+                it.remove();
+            }
+        }
+    }
+
+    // ======== dispatching ========
+
+    private static int inTransit(WorldSnapshot w, UUID to, String key) {
+        int n = 0;
+        for (Freight f : w.freight) if (!f.returning && f.to.equals(to)) n += f.cargo.getOrDefault(key, 0);
+        return n;
+    }
+
+    private static int inTransitAll(WorldSnapshot w, UUID to) {
+        int n = 0;
+        for (Freight f : w.freight) if (!f.returning && f.to.equals(to)) n += f.items();
+        return n;
+    }
+
+    private static void dispatch(MinecraftServer server) {
+        WorldSnapshot w = OctoWorldData.get(server).state;
+        TownData towns = TownData.get(server);
+        OctoWorld world = OctoWorld.get(server);
+        long day = server.overworld().getGameTime() / 24000;
+        for (SupplyLine l : w.supplyLines) {
+            String before = l.status;
+            runLine(server, w, towns, world, l, day);
+            if (!l.status.equals(before)) dirty = true;
+        }
+        for (TownRecord t : world.towns()) {
+            if (t.nation() == null) continue;
+            TownState st = towns.state(t.id());
+            if (st.autoSupply) autoRequest(server, w, towns, world, t, st);
+        }
+    }
+
+    private static void runLine(MinecraftServer server, WorldSnapshot w, TownData towns, OctoWorld world, SupplyLine l, long day) {
+        Optional<TownRecord> oa = world.town(l.from), ob = world.town(l.to);
+        if (oa.isEmpty() || ob.isEmpty()) { l.status = "A town on this line no longer exists"; return; }
+        TownRecord a = oa.get(), b = ob.get();
+        if (!l.nation.equals(a.nation()) || !l.nation.equals(b.nation())) { l.status = "A town on this line is no longer yours"; return; }
+        TownState sa = towns.state(a.id()), sb = towns.state(b.id());
+        Item item = TownState.item(l.item);
+        String name = item.getDescription().getString();
+        int want;
+        if (l.keep) {
+            want = l.amount - sb.count(item) - inTransit(w, b.id(), l.item);
+        } else {
+            if (l.day != day) {
+                l.day = day;
+                l.sentToday = 0;
+            }
+            want = l.amount - l.sentToday;
+        }
+        if (want <= 0) { l.status = l.keep ? "Stocked" : "Today's " + l.amount + " sent"; return; }
+        want = Math.min(want, sb.freeSpace() - inTransitAll(w, b.id()));
+        if (want <= 0) { l.status = b.name() + "'s storage is full"; return; }
+        int can = Math.min(want, sa.count(item));
+        if (can <= 0) { l.status = "Waiting for " + name + " in " + a.name(); return; }
+        Object pr = plan(server, w, l.nation, a, sa, b, sb, l.carrier);
+        if (pr instanceof String reason) { l.status = reason; return; }
+        Plan p = (Plan) pr;
+        int threshold = Math.min(want, Math.max(1, p.c.capacity() / 4));      // don't send near-empty vehicles
+        if (can < threshold) { l.status = "Gathering a load (" + can + "/" + threshold + ")"; return; }
+        int sent = send(server, w, p, l.nation, a, sa, b, item, can, l.id);
+        if (sent <= 0) { l.status = "Couldn't load"; return; }
+        if (!l.keep) l.sentToday += sent;
+        l.status = "Sent " + sent + " by " + p.c.name().toLowerCase();
+    }
+
+    /** supplies (id -> units) the town's construction sites still need: cost minus paid minus delivered */
+    public static Map<String, Integer> remainingNeeds(TownState st) {
+        Map<String, Integer> need = new HashMap<>();
+        for (PlacedBuilding b : st.buildings) {
+            if (b.complete) continue;
+            var e = BuildingTypes.get(b.type);
+            if (e.isEmpty()) continue;
+            e.get().type().cost().forEach((k, v) -> need.merge(k,
+                    Math.max(0, v - b.paid.getOrDefault(k, 0) - b.onSite.getOrDefault(k, 0)), Integer::sum));
+        }
+        for (PlacedRoad r : st.roads) {
+            if (r.complete || st.queuedBehind(r)) continue;
+            Defs.Road road = Defs.ROADS.server().get(r.type);
+            if (road == null) continue;
+            road.cost(r).forEach((k, v) -> need.merge(k,
+                    Math.max(0, v - r.paid.getOrDefault(k, 0) - r.onSite.getOrDefault(k, 0)), Integer::sum));
+        }
+        return need;
+    }
+
+    private static int inTransitSupply(WorldSnapshot w, UUID to, Defs.Supply s) {
+        int n = 0;
+        for (Freight f : w.freight)
+            if (!f.returning && f.to.equals(to)) for (var c : f.cargo.entrySet()) n += s.value(TownState.item(c.getKey())) * c.getValue();
+        return n;
+    }
+
+    /** asks the nation's other towns for building supplies this town's sites are short of */
+    private static void autoRequest(MinecraftServer server, WorldSnapshot w, TownData towns, OctoWorld world, TownRecord t, TownState st) {
+        Map<String, Integer> need = remainingNeeds(st);
+        for (var n : need.entrySet()) {
+            Defs.Supply s = Defs.SUPPLIES.server().get(n.getKey());
+            if (s == null) continue;
+            int shortage = n.getValue() - st.supply(s) - inTransitSupply(w, t.id(), s);
+            if (shortage < MIN_AUTO) continue;
+            List<TownRecord> sources = new ArrayList<>();
+            for (TownRecord o : world.towns()) if (!o.id().equals(t.id()) && t.nation().equals(o.nation())) sources.add(o);
+            sources.sort(Comparator.comparingDouble(o -> o.centre().distSqr(t.centre())));
+            for (TownRecord o : sources) {
+                TownState so = towns.state(o.id());
+                int surplus = so.supply(s) - remainingNeeds(so).getOrDefault(n.getKey(), 0);
+                if (surplus < MIN_AUTO) continue;
+                String bestKey = null;
+                int bestUnits = 0;
+                for (var e : so.stockpile.entrySet()) {
+                    int u = s.value(TownState.item(e.getKey())) * e.getValue();
+                    if (u > bestUnits) {
+                        bestUnits = u;
+                        bestKey = e.getKey();
+                    }
+                }
+                if (bestKey == null) continue;
+                Item item = TownState.item(bestKey);
+                int v = Math.max(1, s.value(item));
+                int items = Math.min((Math.min(shortage, surplus) + v - 1) / v, so.stockpile.getOrDefault(bestKey, 0));
+                if (items <= 0) continue;
+                Object pr = plan(server, w, t.nation(), o, so, t, st, "auto");
+                if (!(pr instanceof Plan p)) continue;
+                if (send(server, w, p, t.nation(), o, so, t, item, items, 0) > 0) break;
+            }
+        }
+    }
+
+    // ======== player requests ========
+
+    public static void handle(ServerPlayer player, Op op, String a, String b, String c, int amount, int flag) {
+        Component msg = switch (op) {
+            case ADD_LINE -> addLine(player, a, b, c, amount, flag != 0);
+            case REMOVE_LINE -> removeLine(player, amount);
+            case SET_AUTO -> setAuto(player, a, flag != 0);
+        };
+        if (msg != null) OctoNetwork.feedback(player, msg);
+    }
+
+    private static Optional<TownRecord> myTown(ServerPlayer player, Nation n, String id) {
+        try {
+            Optional<TownRecord> t = OctoWorld.get(player.server).town(UUID.fromString(id));
+            return t.filter(x -> n.id.equals(x.nation()));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static Component addLine(ServerPlayer player, String from, String to, String itemAndCarrier, int amount, boolean keep) {
+        WorldSnapshot w = OctoWorldData.get(player.server).state;
+        Nation n = w.nationOf(player.getUUID());
+        if (n == null) return Component.literal("Found or join a nation first.");
+        Optional<TownRecord> a = myTown(player, n, from), b = myTown(player, n, to);
+        if (a.isEmpty() || b.isEmpty()) return Component.literal("Pick two of your nation's towns.");
+        if (a.get().id().equals(b.get().id())) return Component.literal("Pick two different towns.");
+        String[] parts = itemAndCarrier.split("\\|", 2);
+        ResourceLocation item = ResourceLocation.tryParse(parts[0]);
+        if (item == null || !BuiltInRegistries.ITEM.containsKey(item)) return Component.literal("Unknown item.");
+        String carrier = parts.length > 1 ? parts[1] : "auto";
+        if (!carrier.equals("auto") && !Defs.CARRIERS.server().containsKey(carrier)) return Component.literal("Unknown carrier.");
+        if (amount < 1 || amount > 1_000_000) return Component.literal("Amount must be 1 to 1,000,000.");
+        if (w.supplyLines.stream().filter(l -> l.nation.equals(n.id)).count() >= MAX_LINES) return Component.literal("Too many supply lines.");
+        int id = 1;
+        for (SupplyLine l : w.supplyLines) id = Math.max(id, l.id + 1);
+        SupplyLine l = new SupplyLine(id, n.id, a.get().id(), b.get().id(), item.toString(), keep, amount, carrier);
+        l.status = "Starting";
+        w.supplyLines.add(l);
+        dirty = true;
+        return null;
+    }
+
+    private static Component removeLine(ServerPlayer player, int id) {
+        WorldSnapshot w = OctoWorldData.get(player.server).state;
+        Nation n = w.nationOf(player.getUUID());
+        if (n == null) return null;
+        w.supplyLines.removeIf(l -> l.id == id && l.nation.equals(n.id));      // freight already sent keeps going
+        dirty = true;
+        return null;
+    }
+
+    private static Component setAuto(ServerPlayer player, String town, boolean on) {
+        WorldSnapshot w = OctoWorldData.get(player.server).state;
+        Nation n = w.nationOf(player.getUUID());
+        if (n == null) return null;
+        Optional<TownRecord> t = myTown(player, n, town);
+        if (t.isEmpty()) return null;
+        TownState st = TownData.get(player.server).state(t.get().id());
+        st.autoSupply = on;
+        TownService.sync(player.server, t.get(), st);
+        return null;
+    }
+
+    /** a packed path point as block x/z (for the client) */
+    public static int[] xz(long p) { return new int[] {Route.x(p), Route.z(p)}; }
+
+    private LogisticsService() {}
+}

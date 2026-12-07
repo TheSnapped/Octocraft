@@ -494,5 +494,18 @@
   "item.octocraft.rubber": "Rubber Bale",
   "ui.octocraft.worldmap.resources": "Resources",
   "block.octocraft.oil_seep": "Oil Seep",
-  "block.octocraft.bauxite_earth": "Bauxite Earth"
+  "block.octocraft.bauxite_earth": "Bauxite Earth",
+  "ui.octocraft.worldmap.roads": "Roads & Rail",
+  "ui.octocraft.worldmap.roads.undo": "Undo",
+  "ui.octocraft.worldmap.roads.build": "Build",
+  "ui.octocraft.worldmap.roads.hint": "Click: add a point · right-click: undo · Shift+right-click a line: remove it · Esc: clear",
+  "ui.octocraft.worldmap.roads.foreign": "The red part crosses another nation's territory: route it around",
+  "ui.octocraft.logistics": "Logistics",
+  "ui.octocraft.logistics.add": "Add line",
+  "ui.octocraft.logistics.hint": "Goods travel by wagon, truck, train or ship between terminals in both towns.",
+  "ui.octocraft.logistics.lines": "Supply lines",
+  "ui.octocraft.logistics.no_lines": "None yet: add one below.",
+  "ui.octocraft.logistics.new": "New supply line",
+  "ui.octocraft.logistics.towns": "Towns: fleets (free/total) and automatic requests for building supplies",
+  "block.octocraft.track_bed": "Railway Track"
 }

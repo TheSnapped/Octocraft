@@ -51,6 +51,8 @@ public final class TownState {
     public String haulStatus = "";
     /** places in the hauling job: about the haulers the town's flows need ({@link Hauling#needed}). Not saved. */
     public int haulCapacity = 2;
+    /** logistics: ask the nation's other towns for building supplies this town's construction is short of */
+    public boolean autoSupply = true;
     private it.unimi.dsi.fastutil.longs.LongOpenHashSet roadCols;
     private int roadColsFor = -1;
 
@@ -169,6 +171,16 @@ public final class TownState {
         return got;
     }
 
+    /** true for a world-map route stretch while an earlier stretch of the same route (in this town) is unfinished */
+    public boolean queuedBehind(PlacedRoad r) {
+        if (r.route == 0) return false;
+        for (PlacedRoad o : roads) {
+            if (o == r) return false;
+            if (o.route == r.route && !o.complete) return true;
+        }
+        return false;
+    }
+
     public Optional<PlacedRoad> road(int id) {
         return roads.stream().filter(r -> r.id == id).findFirst();
     }
@@ -195,6 +207,7 @@ public final class TownState {
         t.putInt("population", population);
         t.putDouble("growth", growthTimer);
         t.putInt("nextId", nextBuildingId);
+        t.putBoolean("noAutoSupply", !autoSupply);
         CompoundTag as = new CompoundTag();
         assigned.forEach(as::putInt);
         t.put("assigned", as);
@@ -222,6 +235,7 @@ public final class TownState {
         s.population = t.getInt("population");
         s.growthTimer = t.getDouble("growth");
         s.nextBuildingId = Math.max(1, t.getInt("nextId"));
+        s.autoSupply = !t.getBoolean("noAutoSupply");
         CompoundTag as = t.getCompound("assigned");
         for (String k : as.getAllKeys()) s.assigned.put(k, as.getInt(k));
         CompoundTag ri = t.getCompound("richness");

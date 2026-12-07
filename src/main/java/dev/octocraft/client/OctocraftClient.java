@@ -37,6 +37,7 @@ public final class OctocraftClient {
         @SubscribeEvent
         static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.CITIZEN.get(), CitizenRenderer::new);
+            e.registerBlockEntityRenderer(dev.octocraft.registry.ModBlockEntities.TRACK_BED.get(), dev.octocraft.client.rail.TrackRenderer::new);
         }
     }
 
@@ -66,6 +67,8 @@ public final class OctocraftClient {
 
     @SubscribeEvent
     static void renderWorld(RenderLevelStageEvent e) {
+        dev.octocraft.client.rail.TrainRenderer.render(e);
+        dev.octocraft.client.rail.RoadVehicleRenderer.render(e);
         TopDownCamera cam = TopDownCamera.INSTANCE;
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && cam.active()) cam.mode().renderWorld(e, cam);
     }

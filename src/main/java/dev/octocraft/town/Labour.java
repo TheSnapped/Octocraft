@@ -68,7 +68,7 @@ public final class Labour {
             e.type().production().ifPresent(p -> out.add(new Job(work(b.id), name, p.workers(), Kind.WORK)));
         }
         for (PlacedRoad r : st.roads) {
-            if (r.complete) continue;
+            if (r.complete || st.queuedBehind(r)) continue;     // a route's stretches are laid one after another
             Defs.Road road = Defs.ROADS.server().get(r.type);
             out.add(new Job(build(r.id), "Lay " + (road == null ? r.type : road.name()), BUILDERS_PER_ROAD, Kind.BUILD));
         }

@@ -1,8 +1,8 @@
 {
   "name": "Railway",
   "surface": "minecraft:gravel",
-  "track": "minecraft:rail",
-  "width": 3,
+  "track": "octocraft:track_bed",
+  "width": 5,
   "national": true,
   "max_length": 256,
   "order": 4,
@@ -10,5 +10,13 @@
     "stone": 6,
     "wood": 3,
     "metal": 3
-  }
+  },
+  "bridge_deck": "minecraft:stone_bricks",
+  "bridge_pier": "minecraft:stone_bricks",
+  "bridge_railing": "minecraft:iron_bars",
+  "bridge_cost_per_10_blocks": {
+    "stone": 24,
+    "metal": 4
+  },
+  "speed": 1.0
 }
