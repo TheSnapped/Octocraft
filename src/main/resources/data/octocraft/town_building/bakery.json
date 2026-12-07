@@ -6,7 +6,7 @@
   "cost": {
     "wood": 60,
     "stone": 40,
-    "brick": 60
+    "brick": 30
   },
   "effects": {
     "happiness": 1

@@ -58,7 +58,7 @@
     "brick": 120,
     "stone": 60,
     "wood": 90,
-    "glass": 20
+    "glass": 8
   },
   "effects": {
     "housing": 24
