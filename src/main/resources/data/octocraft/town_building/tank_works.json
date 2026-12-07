@@ -2,8 +2,8 @@
   "name": "Tank Works",
   "category": "military",
   "structure": "octocraft:industry/tank_works",
+  "description": "Rolls armour plate and assembles tanks: engine, armour, a gun barrel and a machine gun each.",
   "min_tier": "city",
-  "description": "Assembly hall for armoured vehicles. Production orders still to be decided.",
   "cost": {
     "brick": 600,
     "stone": 400,
@@ -14,6 +14,56 @@
     "happiness": -4
   },
   "production": {
-    "workers": 30
+    "workers": 10,
+    "lines": [
+      "city",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "armour_plate",
+        "name": "Armour plate",
+        "cycle_seconds": 30,
+        "power": 15,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "octocraft:coke": 1
+        },
+        "outputs": {
+          "octocraft:armour_plate": 2
+        }
+      },
+      {
+        "id": "engine",
+        "name": "Engines",
+        "family": "engines",
+        "cycle_seconds": 30,
+        "power": 10,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "minecraft:copper_ingot": 1
+        },
+        "outputs": {
+          "octocraft:engine": 1
+        }
+      },
+      {
+        "id": "tank",
+        "name": "Tanks",
+        "cycle_seconds": 60,
+        "power": 10,
+        "inputs": {
+          "octocraft:engine": 1,
+          "octocraft:armour_plate": 4,
+          "octocraft:gun_barrel": 1,
+          "octocraft:machine_gun": 1,
+          "octocraft:steel_ingot": 2
+        },
+        "outputs": {
+          "octocraft:tank": 1
+        }
+      }
+    ]
   }
 }

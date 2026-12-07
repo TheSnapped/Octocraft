@@ -1,0 +1,81 @@
+{
+  "name": "Artillery Works",
+  "category": "military",
+  "structure": "octocraft:industry/artillery_works",
+  "description": "Bores gun barrels from steel forgings and assembles mortars, anti-tank guns and field guns.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 350,
+    "stone": 200,
+    "glass": 60,
+    "metal": 120
+  },
+  "effects": {
+    "happiness": -3
+  },
+  "production": {
+    "workers": 6,
+    "lines": [
+      "town",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "gun_barrel",
+        "name": "Gun barrels",
+        "family": "guns",
+        "cycle_seconds": 30,
+        "power": 10,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "octocraft:coke": 1
+        },
+        "outputs": {
+          "octocraft:gun_barrel": 1
+        }
+      },
+      {
+        "id": "mortar",
+        "name": "Mortars",
+        "family": "guns",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:gun_parts": 2,
+          "octocraft:steel_ingot": 1
+        },
+        "outputs": {
+          "octocraft:mortar": 2
+        }
+      },
+      {
+        "id": "anti_tank_gun",
+        "name": "Anti-tank guns",
+        "family": "guns",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:gun_barrel": 1,
+          "octocraft:gun_parts": 1,
+          "octocraft:steel_ingot": 2
+        },
+        "outputs": {
+          "octocraft:anti_tank_gun": 1
+        }
+      },
+      {
+        "id": "field_gun",
+        "name": "Field guns",
+        "family": "guns",
+        "cycle_seconds": 40,
+        "inputs": {
+          "octocraft:gun_barrel": 1,
+          "octocraft:gun_parts": 2,
+          "octocraft:steel_ingot": 3
+        },
+        "outputs": {
+          "octocraft:field_gun": 1
+        }
+      }
+    ]
+  }
+}

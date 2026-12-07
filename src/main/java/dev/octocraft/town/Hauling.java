@@ -175,15 +175,27 @@ public final class Hauling {
                 siteTasks(st, out, r.id, road.cost(r), r.paid, r.onSite, roadSpot(r));
             }
         }
+        // inputs some staffed factory is short of: outputs that match them are fetched first (barrels for the tank works)
+        List<ItemReq> wanted = new ArrayList<>();
+        for (PlacedBuilding b : st.buildings) {
+            if (!b.complete || b.staffed <= 0) continue;
+            var p = BuildingTypes.get(b.type).flatMap(x -> x.type().production()).orElse(null);
+            if (p == null) continue;
+            for (var in : Lines.inputs(Lines.active(b, p, st.tier)).entrySet())
+                if (binCount(b.inBin, in.getKey()) + binCount(b.outBin, in.getKey()) < in.getValue()
+                        && st.count(in.getKey()) <= 0) wanted.add(in.getKey());
+        }
         for (PlacedBuilding b : st.buildings) {
             if (!b.complete) continue;
             var e = BuildingTypes.get(b.type);
             if (e.isEmpty() || e.get().type().production().isEmpty()) continue;
             BuildingType.Production p = e.get().type().production().get();
             BlockPos at = door(st, b);
+            Map<ItemReq, Integer> ins = Lines.inputs(Lines.active(b, p, st.tier));
             if (b.staffed > 0) {
-                for (var in : p.inputs().entrySet()) {
-                    int per = in.getValue(), have = binCount(b.inBin, in.getKey()) + inTransit(st, Kind.INPUT, b.id, in.getKey());
+                for (var in : ins.entrySet()) {
+                    int per = in.getValue(), have = binCount(b.inBin, in.getKey()) + binCount(b.outBin, in.getKey())
+                            + inTransit(st, Kind.INPUT, b.id, in.getKey());
                     int target = Math.max(2 * per, Math.min(LOAD, 4 * per));
                     if (have >= target) continue;
                     String key = firstKey(st, in.getKey());
@@ -194,9 +206,18 @@ public final class Hauling {
             }
             int waiting = b.outBin.values().stream().mapToInt(Integer::intValue).sum();
             if (waiting > 0) {
-                String key = b.outBin.entrySet().stream().max(Map.Entry.comparingByValue()).get().getKey();
-                double u = waiting >= BIN / 2 ? 2.5 : waiting >= LOAD ? 1.2 : 0.3;
-                out.add(new Task(u, Kind.OUTPUT, b.id, key, waiting, at, 0));
+                // what the building's own lines use (gun parts for its rifle line) stays for them: two cycles' worth,
+                // the rest goes out to other factories (and everything once the bin fills up)
+                boolean crowded = waiting >= BIN * 3 / 4;
+                var eligible = b.outBin.entrySet().stream()
+                        .filter(o -> crowded || o.getValue() > reserve(ins, o.getKey())).toList();
+                var demanded = eligible.stream().filter(o -> isWanted(wanted, o.getKey())).max(Map.Entry.comparingByValue());
+                var pick = demanded.isPresent() ? demanded : eligible.stream().max(Map.Entry.comparingByValue());
+                if (pick.isPresent()) {
+                    double u = waiting >= BIN / 2 ? 2.5 : waiting >= LOAD ? 1.2 : 0.3;
+                    if (demanded.isPresent()) u = Math.max(u, 2.5);       // another factory is waiting for it
+                    out.add(new Task(u, Kind.OUTPUT, b.id, pick.get().getKey(), waiting, at, 0));
+                }
             }
         }
         BlockPos ground = groundsSpot(centre, reach);
@@ -207,6 +228,20 @@ public final class Hauling {
             out.add(new Task(u, Kind.PILE, 0, e.getKey(), n, ground, 0));
         }
         return out;
+    }
+
+    private static boolean isWanted(List<ItemReq> wanted, String key) {
+        Item item = TownState.item(key);
+        for (ItemReq r : wanted) if (r.matches(item)) return true;
+        return false;
+    }
+
+    /** how many of an output the building keeps for its own lines: two cycles of what they take */
+    private static int reserve(Map<ItemReq, Integer> ins, String key) {
+        Item item = TownState.item(key);
+        int n = 0;
+        for (var in : ins.entrySet()) if (in.getKey().matches(item)) n += 2 * in.getValue();
+        return n;
     }
 
     private static void siteTasks(TownState st, List<Task> out, int id, Map<String, Integer> cost, Map<String, Integer> paid,
@@ -411,10 +446,12 @@ public final class Hauling {
             }
             if (e.get().type().production().isEmpty() || b.staffed <= 0) continue;
             var p = e.get().type().production().get();
-            int items = p.inputs().values().stream().mapToInt(Integer::intValue).sum()
-                    + p.outputs().values().stream().mapToInt(Integer::intValue).sum();
+            double flow = 0;                                // items in and out per second, all running lines
+            for (Lines.Active a : Lines.active(b, p, st.tier))
+                flow += (a.recipe().inputs().values().stream().mapToInt(Integer::intValue).sum()
+                        + a.recipe().outputs().values().stream().mapToInt(Integer::intValue).sum()) / a.recipe().cycleSeconds();
             double rich = e.get().type().deposit().isPresent() ? 1.5 : 1;
-            need += items * rich / (double) p.cycleSeconds() * rt / LOAD;
+            need += flow * rich * rt / LOAD;
         }
         double grounds = 2 * seconds(st, depot(st, groundsSpot(centre, reach), centre), groundsSpot(centre, reach));
         for (Labour.Resource r : Labour.RESOURCES)

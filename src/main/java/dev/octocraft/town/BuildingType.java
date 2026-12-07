@@ -33,11 +33,22 @@ import java.util.Optional;
  *   "national": false,                   true = may be built anywhere in the nation's territory (airfields, ports)
  *   "needs_water": 0.0,                  share of the footprint that must be open water (ports: piers)
  *   "production": {                      optional: a production line run by workers
- *     "workers": 4, "cycle_seconds": 20, (no inputs/outputs = recipe not decided yet)
+ *     "workers": 4, "cycle_seconds": 20, (no inputs/outputs/recipes = recipe not decided yet)
  *     "inputs":  { "#minecraft:logs_that_burn": 4 },
  *     "outputs": { "minecraft:charcoal": 4 },
  *     "power": 0                         megawatts the line needs while running (town power: "power" effects)
  *   }
+ *   or, for a factory with selectable production lines (the player picks a product per line):
+ *   "production": {
+ *     "workers": 6,                      workers per running line
+ *     "lines": ["town", "city", "metropolis"],   one entry per line: the town level that unlocks it
+ *     "recipes": [                       the products to choose from, in menu order
+ *       { "id": "rifle", "name": "Rifles", "family": "small_arms", "cycle_seconds": 20, "power": 0,
+ *         "inputs": { "octocraft:gun_parts": 2 }, "outputs": { "octocraft:rifle": 4 } }
+ *     ]
+ *   }
+ *   Switching a line to another product retools it: output starts at 25 % and ramps up to 100 % over
+ *   production.retoolMinutes of work (a product of the same "family" keeps 60 % of the line's efficiency).
  * }
  * </pre>
  */
@@ -57,18 +68,66 @@ public record BuildingType(
         double needsWater,
         Optional<String> deposit) {
 
+    /** One product a line can make. {@code id} is unique within its building. */
+    public record Recipe(String id, String name, String family, double cycleSeconds, Map<ItemReq, Integer> inputs,
+                         Map<ItemReq, Integer> outputs, int power) {
+        public static final Codec<Recipe> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("id").forGetter(Recipe::id),
+                Codec.STRING.optionalFieldOf("name", "").forGetter(Recipe::name),
+                Codec.STRING.optionalFieldOf("family", "").forGetter(Recipe::family),
+                Codec.DOUBLE.optionalFieldOf("cycle_seconds", 20.0).forGetter(Recipe::cycleSeconds),
+                Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("inputs", Map.of()).forGetter(Recipe::inputs),
+                Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("outputs", Map.of()).forGetter(Recipe::outputs),
+                Codec.INT.optionalFieldOf("power", 0).forGetter(Recipe::power)
+        ).apply(i, Recipe::new));
+
+        /** the name to show: the given one, else the first output's item name */
+        public String label() {
+            if (!name.isEmpty()) return name;
+            return outputs.isEmpty() ? id : outputs.keySet().iterator().next().label();
+        }
+
+        /** true when switching between the two keeps part of the line's efficiency */
+        public boolean sameFamily(Recipe o) { return o != null && !family.isEmpty() && family.equals(o.family); }
+    }
+
     public record Production(int workers, double cycleSeconds, Map<ItemReq, Integer> inputs, Map<ItemReq, Integer> outputs,
-                             int power) {
+                             int power, List<SettlementTier> lines, List<Recipe> recipes) {
         public static final Codec<Production> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.optionalFieldOf("workers", 1).forGetter(Production::workers),
                 Codec.DOUBLE.optionalFieldOf("cycle_seconds", 20.0).forGetter(Production::cycleSeconds),
                 Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("inputs", Map.of()).forGetter(Production::inputs),
                 Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("outputs", Map.of()).forGetter(Production::outputs),
-                Codec.INT.optionalFieldOf("power", 0).forGetter(Production::power)
+                Codec.INT.optionalFieldOf("power", 0).forGetter(Production::power),
+                SettlementTier.CODEC.listOf().optionalFieldOf("lines", List.of()).forGetter(Production::lines),
+                Recipe.CODEC.listOf().optionalFieldOf("recipes", List.of()).forGetter(Production::recipes)
         ).apply(i, Production::new));
 
         /** True while the production chain for this building is still undecided. */
-        public boolean noRecipe() { return inputs.isEmpty() && outputs.isEmpty(); }
+        public boolean noRecipe() { return inputs.isEmpty() && outputs.isEmpty() && recipes.isEmpty(); }
+
+        /** True for a factory whose lines the player sets (a "recipes" list); false for one fixed recipe. */
+        public boolean selectable() { return !recipes.isEmpty(); }
+
+        public int lineCount() { return selectable() ? Math.max(1, lines.size()) : 1; }
+
+        /** the town level that unlocks line {@code i} */
+        public SettlementTier lineTier(int i) { return i < lines.size() ? lines.get(i) : SettlementTier.SETTLEMENT; }
+
+        /** the fixed recipe of a building without a recipes list */
+        public Recipe fixed() { return new Recipe("", "", "", cycleSeconds, inputs, outputs, power); }
+
+        /** a recipe by id ("" = the fixed recipe); null if unknown or idle */
+        public Recipe recipe(String id) {
+            if (!selectable()) return noRecipe() ? null : fixed();
+            for (Recipe r : recipes) if (r.id().equals(id)) return r;
+            return null;
+        }
+
+        public int recipeIndex(String id) {
+            for (int k = 0; k < recipes.size(); k++) if (recipes.get(k).id().equals(id)) return k;
+            return -1;
+        }
     }
 
     /** One structure id, or a list of design variants. */

@@ -2,7 +2,7 @@
   "name": "Sawmill",
   "category": "industry",
   "structure": "octocraft:industry/sawmill",
-  "description": "Turns logs into planks and beams: wood supplies.",
+  "description": "Saws logs into planks and beams: five planks a log where hand work gets four.",
   "cost": {
     "wood": 80,
     "stone": 30
@@ -11,6 +11,13 @@
     "happiness": -1
   },
   "production": {
-    "workers": 5
+    "workers": 5,
+    "cycle_seconds": 20,
+    "inputs": {
+      "#minecraft:logs_that_burn": 4
+    },
+    "outputs": {
+      "minecraft:oak_planks": 20
+    }
   }
 }

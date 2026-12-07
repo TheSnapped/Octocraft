@@ -23,6 +23,8 @@ public final class TownState {
     public final List<PlacedRoad> roads = new ArrayList<>();
     /** Architectural style (a town_style id): buildings and citizens follow it. */
     public String style = Defs.DEFAULT_STYLE;
+    /** The town's level, copied from its TownRecord every second (unlocks production lines). Synced, not saved. */
+    public dev.octocraft.world.SettlementTier tier = dev.octocraft.world.SettlementTier.SETTLEMENT;
     public int population;
     public double growthTimer;
     public int nextBuildingId = 1;
@@ -265,6 +267,7 @@ public final class TownState {
         t.put("jobs", jl);
         t.putString("gatherStatus", gatherStatus);
         t.putString("haulStatus", haulStatus);
+        t.putInt("tier", tier.ordinal());
         return t;
     }
 
@@ -279,6 +282,8 @@ public final class TownState {
         }
         s.gatherStatus = t.getString("gatherStatus");
         s.haulStatus = t.getString("haulStatus");
+        var tiers = dev.octocraft.world.SettlementTier.values();
+        s.tier = tiers[Math.min(Math.max(0, t.getInt("tier")), tiers.length - 1)];
         return s;
     }
 }

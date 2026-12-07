@@ -5,7 +5,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Rotation;
 
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** One building of a town: a construction site until {@link #complete}, then a working building. */
@@ -31,12 +36,53 @@ public final class PlacedBuilding {
     public final Map<String, Integer> inBin = new LinkedHashMap<>(), outBin = new LinkedHashMap<>();
     /** Housing: citizens living here (computed, also synced). */
     public int residents;
-    /** Production: progress of the current cycle, 0..1. */
-    public double cycle;
+    /** Production lines (one for a fixed recipe; see BuildingType.Production). */
+    public final List<Line> lines = new ArrayList<>();
     /** Workers assigned this second (computed, also synced). */
     public int staffed;
-    /** Production: the last cycle had its inputs (power stations supply power only while fuelled). Not saved. */
+    /** Production: some line's last cycle had its inputs (power stations supply power only while fuelled). Not saved. */
     public boolean running;
+
+    /** One production line: what it makes and how far along it is. */
+    public static final class Line {
+        /** recipe id ("" = idle on a selectable factory, or the fixed recipe) */
+        public String recipe = "";
+        /** progress of the current cycle, 0..1 */
+        public double cycle;
+        /** 0.25..1: output share while the line is still retooling (always 1 for fixed recipes) */
+        public double efficiency = 1;
+        /** workers on this line this second, and its status line (computed, also synced) */
+        public int staffed;
+        public String status = "";
+        /** not saved: the last cycle had its inputs */
+        public boolean running;
+
+        CompoundTag save() {
+            CompoundTag t = new CompoundTag();
+            t.putString("recipe", recipe);
+            t.putDouble("cycle", cycle);
+            t.putDouble("eff", efficiency);
+            t.putInt("staffed", staffed);
+            t.putString("status", status);
+            return t;
+        }
+
+        static Line load(CompoundTag t) {
+            Line l = new Line();
+            l.recipe = t.getString("recipe");
+            l.cycle = t.getDouble("cycle");
+            l.efficiency = t.contains("eff") ? t.getDouble("eff") : 1;
+            l.staffed = t.getInt("staffed");
+            l.status = t.getString("status");
+            return l;
+        }
+    }
+
+    /** line {@code i}, created (idle) if it doesn't exist yet */
+    public Line line(int i) {
+        while (lines.size() <= i) lines.add(new Line());
+        return lines.get(i);
+    }
     /** Short status line for the UI ("Building", "Waiting for Bricks", "Missing inputs"...). */
     public String status = "";
 
@@ -69,7 +115,9 @@ public final class PlacedBuilding {
         t.put("inBin", tagOf(inBin));
         t.put("outBin", tagOf(outBin));
         t.putInt("residents", residents);
-        t.putDouble("cycle", cycle);
+        ListTag ls = new ListTag();
+        for (Line l : lines) ls.add(l.save());
+        t.put("lines", ls);
         t.putInt("staffed", staffed);
         t.putString("status", status);
         return t;
@@ -87,7 +135,8 @@ public final class PlacedBuilding {
         readInto(b.inBin, t.getCompound("inBin"));
         readInto(b.outBin, t.getCompound("outBin"));
         b.residents = t.getInt("residents");
-        b.cycle = t.getDouble("cycle");
+        for (Tag x : t.getList("lines", Tag.TAG_COMPOUND)) b.lines.add(Line.load((CompoundTag) x));
+        if (b.lines.isEmpty() && t.contains("cycle")) b.line(0).cycle = t.getDouble("cycle");   // saves before lines
         b.staffed = t.getInt("staffed");
         b.status = t.getString("status");
         return b;

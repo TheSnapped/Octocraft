@@ -261,6 +261,7 @@ final class DevDriver {
         )));
         all.add(new Scenario("gallery", gallery()));
         all.add(new Scenario("ui", uiSteps()));
+        all.add(new Scenario("production", productionSteps()));
         all.add(new Scenario("worldgen", List.of(
                 step(0, (mc, s) -> s.execute(() -> locateCentre(s))),
                 step(200, (mc, s) -> s.execute(() -> takeOverCentre(s))),
@@ -530,6 +531,170 @@ final class DevDriver {
         }
         steps.add(step(t, (mc, s) -> org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), 1600, 900)));
         return steps;
+    }
+
+    // ---------------------------------------------------------------- production lines
+
+    private static final java.util.Map<String, Integer> prodIds = new java.util.LinkedHashMap<>();
+
+    /** what each factory's lines make in the test (line index = position) */
+    private static final String[][] PROD_LINES = {
+            {"small_arms_works", "gun_parts", "rifle", "machine_gun"},
+            {"munitions_plant", "shell_casings", "small_arms_ammo", "artillery_shells"},
+            {"explosives_works", "explosives_coal", "explosives_oil"},
+            {"artillery_works", "gun_barrel", "field_gun", "mortar"},
+            {"clothing_factory", "uniform"},
+            {"vehicle_plant", "engine", "tyres", "truck"},
+            {"tank_works", "armour_plate", "engine", "tank"},
+            {"aircraft_factory", "airframe", "aero_engine", "fighter"}};
+
+    private static List<Step> productionSteps() {
+        List<Step> steps = new ArrayList<>();
+        steps.add(step(0, (mc, s) -> s.execute(() -> {
+            foundTestTown(s, new BlockPos(640, 0, 640), "central_european", "Essenburg");
+            TownRecord town = prodTown(s);
+            OctoWorld.get(s).setTier(s, town, dev.octocraft.world.SettlementTier.METROPOLIS);
+            TownState st = TownData.get(s).state(town.id());
+            st.tier = town.tier();
+            dev.octocraft.OctoConfig.RETOOL_MINUTES.set(0.5);          // fast retooling for the test
+            for (var it : List.of(ModItems.STEEL_INGOT.get(), Items.COPPER_INGOT, Items.COAL, ModItems.COKE.get(), ModItems.FUEL.get(),
+                    ModItems.RUBBER.get(), ModItems.ALUMINIUM_INGOT.get(), Items.OAK_PLANKS, Items.WHITE_WOOL, Items.BREAD))
+                st.stockpile.merge(TownState.key(it), 600, Integer::sum);       // well under the storage limit
+            prodIds.clear();
+            List<String> types = new ArrayList<>();
+            for (int i = 0; i < 12; i++) types.add("workers_housing");
+            types.addAll(List.of("power_station", "power_station", "power_station"));
+            for (int i = 0; i < 6; i++) types.add("supply_depot");     // room for 36,000 items: haulers can unload
+            for (String[] f : PROD_LINES) types.add(f[0]);
+            int n = 0;
+            for (String t : types) {
+                int id = placeAnywhere(s, town, t);
+                if (id >= 0 && !prodIds.containsKey(t)) prodIds.put(t, id);
+                if (id >= 0) n++;
+            }
+            log("production: placed " + n + "/" + types.size() + " buildings");
+            command(s, "octocraft town finish");
+            command(s, "octocraft town population 400");
+            ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+            for (String[] f : PROD_LINES) {
+                Integer id = prodIds.get(f[0]);
+                if (id == null) continue;
+                for (int line = 0; line < f.length - 1; line++) {
+                    var err = TownService.setLine(p, town.id(), id, line, f[line + 1]);
+                    if (err != null) log("production: " + f[0] + " line " + (line + 1) + " -> " + err.getString());
+                }
+            }
+            // refusals: an unknown product and a line that doesn't exist
+            Integer arms = prodIds.get("small_arms_works");
+            if (arms != null) {
+                var e1 = TownService.setLine(p, town.id(), arms, 0, "tank");
+                var e2 = TownService.setLine(p, town.id(), arms, 5, "rifle");
+                log("production: refused 'tank' in small arms works -> " + (e1 == null ? "ACCEPTED (bug)" : e1.getString()));
+                log("production: refused line 6 -> " + (e2 == null ? "ACCEPTED (bug)" : e2.getString()));
+            }
+            logLines(s, "after setting lines");
+        })));
+        steps.add(step(60, (mc, s) -> log("open eagle view: " + OctocraftClient.openTownView(mc))));
+        steps.add(step(100, (mc, s) -> {
+            Integer id = prodIds.get("small_arms_works");
+            mode().select(dev.octocraft.Octocraft.id("artillery_works"));
+            TopDownCamera.INSTANCE.setZoom(70);
+        }));
+        steps.add(step(130, (mc, s) -> shot(mc, "oc_prod_menu")));
+        // keep the workforce up (housing caps the population every growth tick)
+        for (int t = 140; t <= 7200; t += 200)
+            steps.add(step(t, (mc, s) -> s.execute(() -> {
+                TownState st = TownData.get(s).state(prodTown(s).id());
+                st.population = 400;
+                TownService.recompute(st);
+            })));
+        steps.add(step(400, (mc, s) -> {
+            Integer id = prodIds.get("small_arms_works");
+            if (id != null) mode().inspect(id);
+        }));
+        steps.add(step(430, (mc, s) -> shot(mc, "oc_prod_lines_retooling")));
+        steps.add(step(440, (mc, s) -> s.execute(() -> logLines(s, "after 20 s"))));
+        steps.add(step(2400, (mc, s) -> s.execute(() -> logLines(s, "after 2 minutes"))));
+        steps.add(step(7200, (mc, s) -> s.execute(() -> logLines(s, "after 6 minutes"))));
+        steps.add(step(7210, (mc, s) -> {
+            Integer id = prodIds.get("tank_works");
+            if (id != null) mode().inspect(id);
+        }));
+        steps.add(step(7240, (mc, s) -> shot(mc, "oc_prod_lines_tank")));
+        steps.add(step(7250, (mc, s) -> {
+            Integer id = prodIds.get("small_arms_works");
+            if (id != null) mode().inspect(id);
+        }));
+        steps.add(step(7280, (mc, s) -> shot(mc, "oc_prod_lines_running")));
+        return steps;
+    }
+
+    private static TownRecord prodTown(MinecraftServer s) {
+        return OctoWorld.get(s).towns().stream().filter(t -> t.name().equals("Essenburg")).findFirst().orElseThrow();
+    }
+
+    /** places a building on the first spot around the town centre that passes the placement rules; its id or -1 */
+    private static int placeAnywhere(MinecraftServer s, TownRecord town, String type) {
+        ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+        ServerLevel level = s.overworld();
+        var entry = BuildingTypes.get(Octocraft.id(type)).orElse(null);
+        if (entry == null) {
+            log("production: unknown building " + type);
+            return -1;
+        }
+        TownState st = TownData.get(s).state(town.id());
+        var tpl = entry.template(st.style, 0);
+        for (int r = 1; r <= 5; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int x = town.centre().getX() + dx * 30, z = town.centre().getZ() + dz * 30;
+                    level.getChunkAt(new BlockPos(x, 0, z));
+                    int y = dev.octocraft.town.Ground.groundY(level, x, z);
+                    BlockPos origin = tpl.originCentredOn(new BlockPos(x, y, z), net.minecraft.world.level.block.Rotation.NONE);
+                    int before = st.nextBuildingId;
+                    var err = TownService.placeBuilding(p, town.id(), Octocraft.id(type), 0, origin, net.minecraft.world.level.block.Rotation.NONE);
+                    if (err == null) return before;
+                }
+        log("production: no room for " + type);
+        return -1;
+    }
+
+    private static void logLines(MinecraftServer s, String when) {
+        TownRecord town = prodTown(s);
+        TownState st = TownData.get(s).state(town.id());
+        var x = st.stats;
+        log("production " + when + ": stored " + x.stored + "/" + x.storage + (st.haulStatus.isEmpty() ? "" : " (" + st.haulStatus + ")")
+                + ", pop " + x.population + " jobs " + x.employed + "/" + x.jobs + " power " + x.powerUsed + "/" + x.power
+                + " MW, haulers " + st.workers(dev.octocraft.town.Hauling.JOB) + ", hunger " + x.hunger);
+        for (String[] f : PROD_LINES) {
+            Integer id = prodIds.get(f[0]);
+            if (id == null) continue;
+            PlacedBuilding b = st.building(id).orElse(null);
+            if (b == null) continue;
+            log("  " + f[0] + " staffed " + b.staffed + ": " + b.status);
+            for (int i = 0; i < b.lines.size(); i++) {
+                var l = b.lines.get(i);
+                log(String.format("    line %d %-16s eff %3d%% cycle %3d%% staffed %d  %s", i + 1, l.recipe.isEmpty() ? "(idle)" : l.recipe,
+                        (int) Math.round(l.efficiency * 100), (int) Math.round(l.cycle * 100), l.staffed, l.status));
+            }
+        }
+        StringBuilder made = new StringBuilder();
+        for (var it : ModItems.components()) made.append(it.getId().getPath()).append('=').append(countAll(st, it.get())).append(' ');
+        log("  components: " + made);
+        made.setLength(0);
+        for (var it : ModItems.equipment()) made.append(it.getId().getPath()).append('=').append(countAll(st, it.get())).append(' ');
+        log("  equipment: " + made);
+    }
+
+    /** stockpile + every building's bins + loads on the way */
+    private static int countAll(TownState st, net.minecraft.world.item.Item item) {
+        String key = TownState.key(item);
+        int n = st.count(item);
+        for (PlacedBuilding b : st.buildings) n += b.inBin.getOrDefault(key, 0) + b.outBin.getOrDefault(key, 0);
+        n += st.piles.getOrDefault(key, 0);
+        for (var t : st.trips) if (key.equals(t.what)) n += t.count;
+        return n;
     }
 
     private static BlockPos centrePos;

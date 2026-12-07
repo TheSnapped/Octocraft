@@ -2,8 +2,8 @@
   "name": "Aircraft Factory",
   "category": "military",
   "structure": "octocraft:industry/aircraft_factory",
-  "description": "Builds fighters and bombers in a vaulted hangar.",
-  "min_tier": "metropolis",
+  "description": "Builds airframes and aero engines from aluminium and assembles fighters and bombers.",
+  "min_tier": "city",
   "cost": {
     "stone": 500,
     "glass": 120,
@@ -14,6 +14,70 @@
     "happiness": -3
   },
   "production": {
-    "workers": 36
+    "workers": 10,
+    "lines": [
+      "city",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "airframe",
+        "name": "Airframe sections",
+        "family": "aircraft_parts",
+        "cycle_seconds": 30,
+        "power": 20,
+        "inputs": {
+          "octocraft:aluminium_ingot": 3,
+          "#minecraft:planks": 1
+        },
+        "outputs": {
+          "octocraft:airframe": 1
+        }
+      },
+      {
+        "id": "aero_engine",
+        "name": "Aero engines",
+        "family": "aircraft_parts",
+        "cycle_seconds": 40,
+        "power": 20,
+        "inputs": {
+          "octocraft:aluminium_ingot": 2,
+          "octocraft:steel_ingot": 2,
+          "minecraft:copper_ingot": 1
+        },
+        "outputs": {
+          "octocraft:aero_engine": 1
+        }
+      },
+      {
+        "id": "fighter",
+        "name": "Fighters",
+        "family": "aircraft",
+        "cycle_seconds": 60,
+        "inputs": {
+          "octocraft:airframe": 1,
+          "octocraft:aero_engine": 1,
+          "octocraft:machine_gun": 2
+        },
+        "outputs": {
+          "octocraft:fighter": 1
+        }
+      },
+      {
+        "id": "bomber",
+        "name": "Bombers",
+        "family": "aircraft",
+        "cycle_seconds": 90,
+        "inputs": {
+          "octocraft:airframe": 2,
+          "octocraft:aero_engine": 2,
+          "octocraft:machine_gun": 2
+        },
+        "outputs": {
+          "octocraft:bomber": 1
+        }
+      }
+    ]
   }
 }

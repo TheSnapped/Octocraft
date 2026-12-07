@@ -2,7 +2,7 @@
   "name": "Vehicle Plant",
   "category": "military",
   "structure": "octocraft:industry/vehicle_plant",
-  "description": "Assembles trucks and light vehicles for the front.",
+  "description": "Builds engines and tyres and assembles army trucks and armoured cars.",
   "min_tier": "city",
   "cost": {
     "brick": 400,
@@ -14,6 +14,68 @@
     "happiness": -3
   },
   "production": {
-    "workers": 24
+    "workers": 8,
+    "lines": [
+      "city",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "engine",
+        "name": "Engines",
+        "family": "engines",
+        "cycle_seconds": 30,
+        "power": 10,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "minecraft:copper_ingot": 1
+        },
+        "outputs": {
+          "octocraft:engine": 1
+        }
+      },
+      {
+        "id": "tyres",
+        "name": "Tyres",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:rubber": 2
+        },
+        "outputs": {
+          "octocraft:tyres": 2
+        }
+      },
+      {
+        "id": "truck",
+        "name": "Army trucks",
+        "family": "vehicles",
+        "cycle_seconds": 40,
+        "inputs": {
+          "octocraft:engine": 1,
+          "octocraft:tyres": 1,
+          "octocraft:steel_ingot": 3,
+          "#minecraft:planks": 2
+        },
+        "outputs": {
+          "octocraft:truck": 1
+        }
+      },
+      {
+        "id": "armoured_car",
+        "name": "Armoured cars",
+        "family": "vehicles",
+        "cycle_seconds": 40,
+        "inputs": {
+          "octocraft:engine": 1,
+          "octocraft:tyres": 1,
+          "octocraft:armour_plate": 2,
+          "octocraft:machine_gun": 1
+        },
+        "outputs": {
+          "octocraft:armoured_car": 1
+        }
+      }
+    ]
   }
 }

@@ -27,7 +27,8 @@ EUROPE = ["low_countries", "french", "central_european", "mediterranean",
           "eastern_european", "nordic", "north_african", "south_american"]
 CIVIC = ["school", "clinic", "pub", "police_station", "market", "park"]
 INDUSTRY = ["supply_depot", "motor_pool", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
-            "small_arms_works", "tank_works", "munitions_plant", "explosives_works", "vehicle_plant", "aircraft_factory"]
+            "small_arms_works", "tank_works", "munitions_plant", "explosives_works", "vehicle_plant", "aircraft_factory",
+            "artillery_works", "clothing_factory"]
 
 
 def _civic(name, style):

@@ -15,6 +15,7 @@ import dev.octocraft.town.BuildingType;
 import dev.octocraft.town.BuildingTypes;
 import dev.octocraft.town.Hauling;
 import dev.octocraft.town.Labour;
+import dev.octocraft.town.Lines;
 import dev.octocraft.town.Defs;
 import dev.octocraft.town.Ground;
 import dev.octocraft.town.ItemReq;
@@ -127,6 +128,12 @@ public class TownBuildMode implements CameraMode {
     }
 
     public void setRoadWidth(int w) { roadWidth = Math.max(PlacedRoad.MIN_WIDTH, Math.min(PlacedRoad.MAX_WIDTH, w)); }
+
+    /** Opens the info panel of a placed building (test driver). */
+    public void inspect(int buildingId) {
+        select(null);
+        inspected = buildingId;
+    }
 
     public void showLevelPanel() {
         select(null);
@@ -394,6 +401,9 @@ public class TownBuildMode implements CameraMode {
     /** clickable parts of the jobs panel, filled while drawing: rect, job key, action (-1 less, +1 more, 0 auto/fix) */
     private record JobButton(int[] rect, String job, int action) {}
     private final List<JobButton> jobButtons = new ArrayList<>();
+    /** the arrows that step a production line through its products ({@code dir} -1 / +1) */
+    private record LineButton(int[] rect, int building, int line, int dir) {}
+    private final List<LineButton> lineButtons = new ArrayList<>();
 
     private int lastLevelButtonY = -1;
 
@@ -427,6 +437,13 @@ public class TownBuildMode implements CameraMode {
                 return true;
             }
             return true;
+        }
+        if (inspected >= 0 && mx > w - RIGHT_W) {
+            for (LineButton lb : lineButtons)
+                if (inside(lb.rect(), mx, my)) {
+                    stepLine(lb.building(), lb.line(), lb.dir());
+                    return true;
+                }
         }
         if (inside(developButton(f, w), mx, my)) {
             if (inspected == LEVEL_PANEL) inspected = -1;
@@ -771,6 +788,7 @@ public class TownBuildMode implements CameraMode {
             g.fill(x0, TOP, w, h - BOTTOM, PANEL);
             g.fill(x0, TOP, x0 + 1, h - BOTTOM, EDGE);
             g.enableScissor((int) (x0 * sc), (int) (TOP * sc), (int) (w * sc), (int) ((h - BOTTOM) * sc));
+            lineButtons.clear();
             if (inspected == LEVEL_PANEL && t != null) drawLevelPanel(g, f, x0 + 6, TOP + 6, w, h, mx, my, t, st);
             else if (inspected == JOBS_PANEL) drawJobsPanel(g, f, x0 + 6, TOP + 6, mx, my, st);
             else if (selectedRoad != null) drawRoadPanel(g, f, x0 + 6, TOP + 6, st, mx, my);
@@ -1153,7 +1171,9 @@ public class TownBuildMode implements CameraMode {
             }
             y += 4;
         }
-        if (t.production().isPresent()) {
+        if (t.production().isPresent() && t.production().get().selectable()) {
+            y = drawLines(g, f, x, y, w, t.production().get(), st, placed);
+        } else if (t.production().isPresent()) {
             var p = t.production().get();
             g.drawString(f, "PRODUCTION  " + p.workers() + " workers", x, y, PAPER, false);
             y += 11;
@@ -1177,6 +1197,131 @@ public class TownBuildMode implements CameraMode {
                     y += 10;
                 }
         }
+    }
+
+    /** Production lines of a factory: per line its product (arrows to change it), inputs and outputs, status. */
+    private int drawLines(GuiGraphics g, Font f, int x, int y, int w, BuildingType.Production p, TownState st, PlacedBuilding placed) {
+        String style = placed != null ? placed.style : st.style;
+        g.drawString(f, "PRODUCTION LINES", x, y, PAPER, false);
+        y += 10;
+        g.drawString(f, p.workers() + " workers per running line", x, y, DIM, false);
+        y += 12;
+        if (placed == null) {                                   // build menu: what it can make, when lines open
+            for (int i = 0; i < p.lineCount(); i++) {
+                g.drawString(f, "Line " + (i + 1) + ": from " + p.lineTier(i).displayName(), x, y,
+                        Lines.unlocked(p, i, st.tier) ? KHAKI : DIM, false);
+                y += 10;
+            }
+            y += 3;
+            g.drawString(f, "PRODUCTS", x, y, PAPER, false);
+            y += 11;
+            for (BuildingType.Recipe r : p.recipes()) {
+                g.drawString(f, f.plainSubstrByWidth(r.label(), w), x, y, KHAKI, false);
+                y += 10;
+                String model = modelName(r, style);
+                if (model != null) {
+                    g.drawString(f, f.plainSubstrByWidth(model, w - 6), x + 6, y, DIM, false);
+                    y += 10;
+                }
+                y = drawFlow(g, f, x + 6, y, r);
+            }
+            return y + 4;
+        }
+        for (int i = 0; i < p.lineCount(); i++) {
+            if (!Lines.unlocked(p, i, st.tier)) {
+                g.drawString(f, "Line " + (i + 1) + " - opens at " + p.lineTier(i).displayName(), x, y, DIM, false);
+                y += 12;
+                continue;
+            }
+            PlacedBuilding.Line l = i < placed.lines.size() ? placed.lines.get(i) : null;
+            BuildingType.Recipe r = l == null ? null : p.recipe(l.recipe);
+            int[] prev = {x, y - 1, 10, 10}, next = {x + w - 10, y - 1, 10, 10};
+            g.fill(prev[0], prev[1], prev[0] + prev[2], prev[1] + prev[3], PANEL_LIGHT);
+            g.fill(next[0], next[1], next[0] + next[2], next[1] + next[3], PANEL_LIGHT);
+            g.drawString(f, "<", prev[0] + 2, y, PAPER, false);
+            g.drawString(f, ">", next[0] + 3, y, PAPER, false);
+            lineButtons.add(new LineButton(prev, placed.id, i, -1));
+            lineButtons.add(new LineButton(next, placed.id, i, 1));
+            String label = (i + 1) + "  " + (r == null ? "Idle" : r.label());
+            g.drawString(f, f.plainSubstrByWidth(label, w - 26), x + 13, y, r == null ? DIM : PAPER, false);
+            y += 11;
+            if (r == null) {
+                y += 3;
+                continue;
+            }
+            String model = modelName(r, style);
+            if (model != null) {
+                g.drawString(f, f.plainSubstrByWidth(model, w - 6), x + 6, y, DIM, false);
+                y += 10;
+            }
+            y = drawFlow(g, f, x + 6, y, r);
+            if (placed.complete) {
+                if (l.efficiency < 1) {                             // retooling bar
+                    int bw = w - 6;
+                    g.fill(x + 6, y + 1, x + 6 + bw, y + 4, 0xFF1A1D12);
+                    g.fill(x + 6, y + 1, x + 6 + (int) (bw * l.efficiency), y + 4, AMBER);
+                    y += 6;
+                }
+                String status = l.status.isEmpty() ? "Starting" : l.status;
+                for (var line : f.split(Component.literal(status), w - 6)) {
+                    g.drawString(f, line, x + 6, y, status.startsWith("Producing") ? KHAKI : AMBER, false);
+                    y += 10;
+                }
+            }
+            y += 4;
+        }
+        return y;
+    }
+
+    /** one row: input icons with counts, an arrow, output icons with counts (power and cycle time after) */
+    private static int drawFlow(GuiGraphics g, Font f, int x, int y, BuildingType.Recipe r) {
+        int cx = x;
+        for (var in : r.inputs().entrySet()) cx = flowItem(g, f, cx, y, in.getKey(), in.getValue());
+        g.drawString(f, ">", cx, y, DIM, false);
+        cx += 8;
+        for (var out : r.outputs().entrySet()) cx = flowItem(g, f, cx, y, out.getKey(), out.getValue());
+        String extra = (int) r.cycleSeconds() + "s" + (r.power() > 0 ? " " + r.power() + "MW" : "");
+        int right = x + RIGHT_W - 18;
+        if (cx + 4 + f.width(extra) > right) y += 10;           // a long recipe: time and power on their own row
+        g.drawString(f, extra, right - f.width(extra), y, DIM, false);
+        return y + 11;
+    }
+
+    private static int flowItem(GuiGraphics g, Font f, int x, int y, ItemReq req, int n) {
+        g.pose().pushPose();
+        g.pose().translate(x, y - 1, 0);
+        g.pose().scale(0.6f, 0.6f, 1f);
+        g.renderItem(req.icon(), 0, 0);
+        g.pose().popPose();
+        String c = String.valueOf(n);
+        g.drawString(f, c, x + 10, y, KHAKI, false);
+        return x + 12 + f.width(c);
+    }
+
+    /** the culture's real model name for a recipe's first output ("Karabiner 98k"), if the language has one */
+    private static String modelName(BuildingType.Recipe r, String style) {
+        if (r.outputs().isEmpty()) return null;
+        ItemReq out = r.outputs().keySet().iterator().next();
+        if (out.item() == null) return null;
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(out.item());
+        String key = "model." + id.getNamespace() + "." + id.getPath() + "." + style;
+        return net.minecraft.client.resources.language.I18n.exists(key) ? net.minecraft.client.resources.language.I18n.get(key) : null;
+    }
+
+    /** steps a line to the previous/next product (through "idle") and asks the server */
+    private void stepLine(int buildingId, int line, int dir) {
+        TownState st = state();
+        if (st == null) return;
+        PlacedBuilding b = st.building(buildingId).orElse(null);
+        var p = b == null ? null : types().get(b.type) == null ? null : types().get(b.type).type().production().orElse(null);
+        if (p == null || !p.selectable()) return;
+        String cur = line < b.lines.size() ? b.lines.get(line).recipe : "";
+        int n = p.recipes().size();                             // positions 0..n-1 = products, n = idle
+        int at = p.recipeIndex(cur);
+        if (at < 0) at = n;
+        int nextAt = Math.floorMod(at + dir, n + 1);
+        String id = nextAt == n ? "" : p.recipes().get(nextAt).id();
+        PacketDistributor.sendToServer(new dev.octocraft.network.SetLinePayload(townId, buildingId, line, id));
     }
 
     private static int supplyLine(GuiGraphics g, Font f, int x, int y, Defs.Supply s, String id, String amount, int color) {

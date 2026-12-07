@@ -2,8 +2,8 @@
   "name": "Small Arms Works",
   "category": "military",
   "structure": "octocraft:industry/small_arms_works",
+  "description": "Machine shops for gun parts, rifles, submachine guns and machine guns.",
   "min_tier": "town",
-  "description": "Workshops for rifles, machine guns and ammunition. Production orders still to be decided.",
   "cost": {
     "brick": 250,
     "stone": 120,
@@ -14,6 +14,63 @@
     "happiness": -2
   },
   "production": {
-    "workers": 12
+    "workers": 5,
+    "lines": [
+      "town",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "gun_parts",
+        "name": "Gun parts",
+        "family": "small_arms",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:steel_ingot": 2
+        },
+        "outputs": {
+          "octocraft:gun_parts": 4
+        }
+      },
+      {
+        "id": "rifle",
+        "name": "Rifles",
+        "family": "small_arms",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:gun_parts": 2,
+          "#minecraft:planks": 1
+        },
+        "outputs": {
+          "octocraft:rifle": 4
+        }
+      },
+      {
+        "id": "submachine_gun",
+        "name": "Submachine guns",
+        "family": "small_arms",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:gun_parts": 3
+        },
+        "outputs": {
+          "octocraft:submachine_gun": 3
+        }
+      },
+      {
+        "id": "machine_gun",
+        "name": "Machine guns",
+        "family": "small_arms",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:gun_parts": 4,
+          "octocraft:steel_ingot": 1
+        },
+        "outputs": {
+          "octocraft:machine_gun": 2
+        }
+      }
+    ]
   }
 }
