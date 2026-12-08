@@ -86,6 +86,22 @@ REFS = {
                        force=[((40, 135, 740, 440), "wood"), ((40, 100, 625, 135), "wood"), ((740, 70, 1110, 170), "wood"), ((700, 0, 830, 62), "metal")],
                        undermag=dict(px=1250, length=0.25, w=0.045, t=0.03)),
 
+    # the rifles without their telescopes (the photos are service rifles); blender_guns adds the scope and bent bolt
+    "marksman_anglo_american": dict(photo="pd/mk_aa_0.jpg", commons="File:M1903 Springfield - USA - 30-06 - Armémuseum.jpg",
+                                    crop=(0, 0, 1920, 420), length=1.097, wood="walnut", trigger=600,
+                                    erase=[(605, 40, 656, 118)], bolt=dict(px=630, bent=True),
+                                    force=[((40, 200, 440, 425), "wood"), ((1150, 158, 1255, 185), "wood"), ((1285, 158, 1630, 185), "wood")]),
+    "marksman_french": dict(photo="pd/mk_fr_3.jpg", commons="File:Lebel Model 1886-93 Rifle-NMAH-JN2016-02613.jpg",
+                            length=1.307, wood="walnut", force=[((525, 282, 605, 322), "metal")]),
+    # the Swedish Kg m/21, a Browning BAR with a pistol grip like its Belgian sibling, the FN Model 30
+    "lmg_low_countries": dict(photo="pd/r3_fm30_0.jpg", commons="File:Swedish Kg M1921 Right.jpg", length=1.15, wood="walnut",
+                              trigger=627, undermag=dict(px=715, length=0.13, w=0.06, t=0.028),
+                              force=[((50, 170, 418, 400), "wood"), ((478, 250, 566, 445), "wood"), ((902, 134, 1293, 256), "wood")]),
+    # a German D50-2 recognition drawing of the FM 24 (black and white: the wood is marked by hand)
+    "lmg_french": dict(photo="pd/r3_fm2429_2.jpg", commons="File:D50-2 Nr 115 (f) (1941-01-02) 7,5 mm leichtes Maschinengewehr 115 (f) - Fusil-mitrailleur Mle 1924 (Bild).png",
+                       length=1.007, wood="walnut", trigger=215, erase=[(520, 206, 625, 420)],
+                       force=[((25, 165, 172, 265), "wood"), ((178, 215, 205, 266), "wood")],
+                       groups_px={"m": (259, 71, 311, 165)}, group_width={"m": 0.03}),
     "marksman_nordic": dict(photo="pd/rifle_nord_0.jpg", commons="File:Gevär m-1941 m kikarsikte - 6,5x55mm - Armémuseum.jpg",
                             crop=(0, 0, 1920, 410), length=1.255, wood="walnut",
                             force=[((60, 185, 545, 412), "wood"), ((1350, 160, 1660, 192), "wood"), ((525, 137, 845, 172), "metal")],

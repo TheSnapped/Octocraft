@@ -26,15 +26,19 @@ with their finish in `tools/blender_kit.py` (`with fin("wood"):`) and coloured b
 The rifles, sub-machine guns, machine guns and snipers listed here are traced from side-on photographs on Wikimedia Commons
 (`tools/trace_gun.py`, photo notes in `tools/gun_refs.py`). Only public-domain and CC0 photos are used, so the models carry no
 licence obligations; the sources are listed as a courtesy. The photos aren't shipped; the models are built from their outlines.
-Telescopes on the Kar98k, Mosin and No. 4 snipers, bolt handles, and magazines missing from a photo are modelled in
+Telescopes on the Kar98k, Mosin, No. 4, Springfield and Lebel snipers, bolt handles, and magazines missing from a photo are modelled in
 `tools/blender_guns.py`. Guns not listed are hand-built there from published dimensions.
 
 | Model | Photo (Wikimedia Commons) | Author | Licence |
 |---|---|---|---|
 | wpn_lmg_anglo_american | [Army Heritage Museum B.A.R..jpg](https://commons.wikimedia.org/wiki/File:Army_Heritage_Museum_B.A.R..jpg) | United States Army | Public domain |
 | wpn_lmg_central_european | [Digital Museum MG 34 Right.jpg](https://commons.wikimedia.org/wiki/File:Digital_Museum_MG_34_Right.jpg) | Armémuseum (The Swedish Army Museum) | Public domain |
+| wpn_lmg_french (FM 24/29; from a German recognition drawing) | [D50-2 Nr 115 (f) (1941-01-02) 7,5 mm leichtes Maschinengewehr 115 (f) - Fusil-mitrailleur Mle 1924 (Bild).png](https://commons.wikimedia.org/wiki/File:D50-2_Nr_115_%28f%29_%281941-01-02%29_7%2C5_mm_leichtes_Maschinengewehr_115_%28f%29_-_Fusil-mitrailleur_Mle_1924_%28Bild%29.png) | Oberkommando des Heeres (D50-2, 1941) | Public domain |
+| wpn_lmg_low_countries (FN Browning FM 30; traced from its sibling, the Swedish Kg m/21) | [Swedish Kg M1921 Right.jpg](https://commons.wikimedia.org/wiki/File:Swedish_Kg_M1921_Right.jpg) | Armémuseum (The Swedish Army Museum) | Public domain |
 | wpn_lmg_nordic | [Swedish Kg M1937 Left.jpg](https://commons.wikimedia.org/wiki/File:Swedish_Kg_M1937_Left.jpg) | Armémuseum (The Swedish Army Museum) | Public domain |
 | wpn_lmg_south_american | [Madsen light machine gun 1.JPG](https://commons.wikimedia.org/wiki/File:Madsen_light_machine_gun_1.JPG) | MKFI | Public domain |
+| wpn_marksman_anglo_american (Springfield M1903A4; scope and bent bolt modelled) | [M1903 Springfield - USA - 30-06 - Armémuseum.jpg](https://commons.wikimedia.org/wiki/File:M1903_Springfield_-_USA_-_30-06_-_Arm%C3%A9museum.jpg) | Armémuseum (The Swedish Army Museum) | Public domain |
+| wpn_marksman_french (Lebel M1886/93; APX scope modelled) | [Lebel Model 1886-93 Rifle-NMAH-JN2016-02613.jpg](https://commons.wikimedia.org/wiki/File:Lebel_Model_1886-93_Rifle-NMAH-JN2016-02613.jpg) | The Smithsonian Institution | Public domain |
 | wpn_marksman_nordic (Gevär m/41 sniper) | [Gevär m-1941 m kikarsikte - 6,5x55mm - Armémuseum.jpg](https://commons.wikimedia.org/wiki/File:Gev%C3%A4r_m-1941_m_kikarsikte_-_6%2C5x55mm_-_Arm%C3%A9museum.jpg) | Armémuseum (The Swedish Army Museum) | Public domain |
 | wpn_rifle_anglo_american | [M1 Garand rifle - USA - 30-06 - Armémuseum.jpg](https://commons.wikimedia.org/wiki/File:M1_Garand_rifle_-_USA_-_30-06_-_Arm%C3%A9museum.jpg) | Armémuseum (The Swedish Army Museum) | Public domain |
 | wpn_rifle_central_european (rifle; the Kar98k ZF 39 sniper) | [Kar 98K - AM.033696.jpg](https://commons.wikimedia.org/wiki/File:Kar_98K_-_AM.033696.jpg) | Armémuseum (The Swedish Army Museum) | Public domain |

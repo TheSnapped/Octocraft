@@ -295,6 +295,8 @@ def bolt_action(name, p):
             tube(-0.07, 0.14, 0.0165, by, 0, seg=24, bevel=0.0005)
         # barrel: thicker at the chamber, tapering
         tube(0.14, muzzle, p.get("barrel_r", 0.0105), by, 0, seg=20, r1=p.get("muzzle_r", 0.0085), hollow=0.0042)
+        if p.get("jacket"):                                       # Belgian M1889: a thin steel tube around the whole barrel
+            tube(0.14, muzzle - 0.035, p["jacket"], by, 0, seg=20, bevel=0.0005)
         # the magazine floor plate / box
         if p.get("box_mag"):                                     # Lee-Enfield: a detachable box under the action
             with grp(("m", 0.02, by - 0.05, 0.08)):
@@ -332,7 +334,7 @@ def bolt_action(name, p):
             sphere((hx, hy, 0.058), p.get("knob", 0.0085), seg=14)
             # the cocking piece at the back
             cyly((-0.118, by + 0.002, 0), 0.0075, 0.016, seg=12)
-    sling_swivel(p["butt"] + 0.2, -0.105)
+    sling_swivel(p["butt"] + 0.2, -0.086 - p.get("pistol", 0.0) * 0.22)     # on the stock's belly
     sling_swivel(p.get("bands", [0.3])[-1], by - 0.03)
 
 
@@ -479,7 +481,7 @@ def garand(name, p):
         with fin("park"):
             box((0.02, by + 0.004, 0.019), (0.28, 0.008, 0.006), bevel=0.0015)   # op rod
             box((0.0, by + 0.002, 0.026), (0.012, 0.012, 0.014), bevel=0.002)    # its handle
-    sling_swivel(p["butt"] + 0.2, -0.105)
+    sling_swivel(p["butt"] + 0.2, -0.086)
 
 
 # ------------------------------------------------------------------------------------------------ submachine guns
@@ -501,6 +503,8 @@ def smg(name, p):
             box((muzzle + 0.02, by, 0), (0.045, 0.02, 0.022), bevel=0.003)
         trigger_guard(-0.03, 0.04, -0.03, 0.028)
         box((muzzle - 0.02, by + 0.016, 0), (0.01, 0.012, 0.004), bevel=0.0008)
+        if p.get("rest_bar"):                                     # MP 40: the bar under the barrel for firing from vehicle ports
+            box((p.get("rec_to", 0.16) + 0.035, by - 0.016, 0), (0.05, 0.012, 0.014), bevel=0.002)
         box((p.get("rear_x", -0.02), by + 0.022, 0), (0.016, 0.014, 0.016), bevel=0.0015)
     # magazine
     mz = p.get("mag", "stick")
@@ -540,9 +544,10 @@ def smg(name, p):
             box((p["butt"] - 0.004, -0.045, 0), (0.008, 0.12, 0.036), bevel=0.0025)
     elif stock == "folding":                                        # MP 40: steel struts folded under
         with fin("blued"):
-            box((-0.05, -0.01, 0.012), (0.26, 0.008, 0.006), bevel=0.0015)
-            box((-0.05, -0.01, -0.012), (0.26, 0.008, 0.006), bevel=0.0015)
-            box((-0.18, -0.015, 0), (0.012, 0.03, 0.05), bevel=0.002)
+            r0 = p["butt"] + p.get("rec_from", 0.14)                  # hinged at the receiver's back, folded forward
+            box((r0 + 0.11, -0.008, 0.013), (0.22, 0.007, 0.006), bevel=0.0015)
+            box((r0 + 0.11, -0.008, -0.013), (0.22, 0.007, 0.006), bevel=0.0015)
+            box((r0 + 0.225, -0.016, 0), (0.012, 0.026, 0.05), bevel=0.002)   # the butt plate, hanging under the front
         with fin(p.get("grip", "bakelite")):
             prism([(-0.035, 0.0), (0.005, 0.0), (-0.005, -0.10), (-0.05, -0.10)], -0.016, 0.016, bevel=0.004)
             box((0.12, -0.003, 0), (0.09, 0.024, 0.034), bevel=0.005)
@@ -558,7 +563,8 @@ def smg(name, p):
     if p.get("pistol_grip_wood"):
         with fin(p.get("wood", "walnut")):
             prism([(-0.04, 0.0), (0.0, 0.0), (-0.01, -0.10), (-0.055, -0.10)], -0.015, 0.015, bevel=0.006)
-    sling_swivel(p["butt"] + 0.12, -0.095)
+    if stock == "wood":
+        sling_swivel(p["butt"] + 0.12, -0.084)
 
 
 # ------------------------------------------------------------------------------------------------ light machine guns
@@ -643,19 +649,28 @@ def lmg(name, p):
 
 
 def flamethrower(name, p):
-    """the wand of a portable flamethrower (the tanks ride on the back)"""
+    """the gun of a portable flamethrower (the tanks ride on the back), after the US M2-2 and German Flammenwerfer 41:
+    a fuel valve and pistol grip at the back, the fuel tube with a fore grip, the igniter at the nozzle"""
     by = 0.02
     with fin("park"):
-        tube(-0.25, 0.55, 0.016, by, 0, seg=20)
-        tube(0.55, 0.62, 0.022, by, 0, seg=20, hollow=0.008)
-        box((0.0, by - 0.02, 0), (0.07, 0.03, 0.04), bevel=0.004)
-        trigger_guard(-0.035, 0.04, -0.03, 0.028)
-        tube(0.3, 0.5, 0.008, by + 0.028, 0, seg=10)                   # igniter
+        box((-0.13, by - 0.004, 0), (0.15, 0.05, 0.042), bevel=0.006)            # fuel valve body
+        tube(-0.2, -0.05, 0.017, by - 0.004, 0, seg=16)                        # hose coupling
+        tube(-0.05, 0.47, 0.0135, by, 0, seg=20)                               # fuel tube
+        tube(0.0, 0.47, 0.0065, by + 0.024, 0, seg=10)                          # igniter line on top
+        tube(0.40, 0.47, 0.02, by, 0, seg=20, bevel=0.002)                     # heat shield
+        tube(0.47, 0.56, 0.03, by + 0.004, 0, seg=24, bevel=0.003)             # igniter cylinder
+        for k in range(5):                                                     # its cartridge chambers
+            a = 2 * math.pi * k / 5
+            tube(0.47, 0.565, 0.006, by + 0.004 + 0.021 * math.cos(a), 0.021 * math.sin(a), seg=8)
+        tube(0.56, 0.64, 0.013, by, 0, seg=20, r1=0.011, hollow=0.006)         # nozzle
+        trigger_guard(-0.115, -0.045, by - 0.03, 0.03)
+        box((0.15, by - 0.016, 0), (0.05, 0.016, 0.03), bevel=0.003)             # fore grip clamp
+        box((0.32, by + 0.024, 0), (0.012, 0.016, 0.006), bevel=0.001)          # igniter trigger lever
     with fin("bakelite"):
-        prism([(-0.04, 0.0), (0.0, 0.0), (-0.012, -0.1), (-0.055, -0.1)], -0.016, 0.016, bevel=0.006)
-        prism([(0.25, 0.0), (0.29, 0.0), (0.28, -0.09), (0.245, -0.09)], -0.016, 0.016, bevel=0.006)
+        prism([(-0.1, by - 0.025), (-0.065, by - 0.025), (-0.08, by - 0.125), (-0.118, by - 0.12)], -0.016, 0.016, bevel=0.006)
+        prism([(0.13, by - 0.02), (0.17, by - 0.02), (0.168, by - 0.12), (0.132, by - 0.12)], -0.017, 0.017, bevel=0.007)
     with fin("rubber"):
-        tube(-0.45, -0.25, 0.012, by - 0.01, 0, seg=12)
+        tube(-0.42, -0.2, 0.013, by - 0.004, 0, seg=12)                        # the hose to the tanks
 
 
 # ------------------------------------------------------------------------------------------------ the roster
@@ -669,7 +684,8 @@ GUNS = {
                                                  label="Mosin-Nagant M91/30", bent=False, hood=True, knob=0.009)),
     "rifle_north_african": (bolt_action, dict(RIFLE, length=1.13, fore=0.56, bands=[0.42], cap=0.04, wood="walnut", label="Lee-Enfield No. 4 Mk I",
                                               box_mag=True, peep=True, bent=True, handle_x=-0.02, rear_x=-0.05)),
-    "rifle_low_countries": (bolt_action, dict(RIFLE, length=1.10, fore=0.50, bands=[0.33, 0.47], wood="walnut", label="FN Mauser M1924/30", pistol=0.02)),
+    "rifle_low_countries": (bolt_action, dict(RIFLE, length=1.275, fore=0.6, bands=[0.42], wood="walnut", label="Mauser M1889", pistol=0.0,
+                                              jacket=0.0125, box_mag=True, bent=False)),     # the barrel in a steel jacket, no handguard
     "rifle_anglo_american": (garand, dict(RIFLE, length=1.10, label="M1 Garand")),
     "rifle_mediterranean": (bolt_action, dict(RIFLE, length=1.02, fore=0.45, bands=[0.30, 0.42], wood="walnut", label="Carcano M91/38",
                                              bent=True, handle_x=-0.03, knob=0.008)),
@@ -705,8 +721,8 @@ GUNS = {
     "marksman_south_american": (marksman, dict(RIFLE, length=1.24, fore=0.62, bands=[0.40, 0.58], wood="walnut", bent=True,
                                                label="Mauser Modelo 1909 with telescope", scope=dict(x=(-0.12, 0.16)))),
     # ---- submachine guns
-    "smg_central_european": (smg, dict(length=0.83, butt=-0.25, stock="folding", mag="stick", mag_len=0.25, label="MP 40", rec_from=0.1, rec_to=0.2,
-                                       cock_z=-0.022)),
+    "smg_central_european": (smg, dict(length=0.63, butt=-0.2, stock="folding", mag="stick", mag_len=0.25, label="MP 40", rec_from=0.02, rec_to=0.22,
+                                       cock_z=-0.022, rest_bar=True)),      # 0.63 m with the stock folded under
     "smg_eastern_european": (smg, dict(length=0.84, butt=-0.38, stock="wood", wood="birch", mag="drum", shroud=0.022, holes=6, rec_from=0.26, rec_to=0.12,
                                        label="PPSh-41", mag_x=0.06)),
     "smg_anglo_american": (smg, dict(length=0.81, butt=-0.33, stock="wood", wood="walnut", mag="stick", mag_len=0.22, comp=True, foregrip=True,
@@ -722,9 +738,9 @@ GUNS = {
     "smg_nordic": (smg, dict(length=0.87, butt=-0.38, stock="wood", wood="birch", mag="drum", shroud=0.021, holes=7, label="Kpist m/37-39",
                              rec_from=0.28, rec_to=0.14)),
     "smg_low_countries": (smg, dict(length=0.81, butt=-0.36, stock="wood", wood="walnut", mag="side", mag_len=0.19, shroud=0.02, holes=7,
-                                    label="Mitraillette Mi34 (MP 28)", rec_from=0.26, rec_to=0.12)),
-    "smg_south_american": (smg, dict(length=0.81, butt=-0.33, stock="wood", wood="walnut", mag="stick", mag_len=0.22, comp=False, foregrip=False,
-                                     pistol_grip_wood=True, label="Thompson M1A1", rec_from=0.24, rec_to=0.2, fore=0.14)),
+                                    label="MP 28/II", rec_from=0.26, rec_to=0.12)),
+    "smg_south_american": (smg, dict(length=0.851, butt=-0.36, stock="wood", wood="walnut", mag="stick", mag_len=0.2, comp=True, foregrip=True,
+                                     pistol_grip_wood=True, label="Halcón M-1943", rec_from=0.26, rec_to=0.2, fore=0.1)),
     # ---- light machine guns
     "lmg_central_european": (lmg, dict(length=1.22, butt=-0.45, stock="bakelite", jacket=0.024, holes=9, rows=6, mag="drum", label="MG 34",
                                        rec=(-0.16, 0.12), mag_x=0.0, flash=True, legs=0.3)),
@@ -746,7 +762,7 @@ GUNS = {
                                     mag_x=0.04, gas=0.55, handguard=0.22, fins=10, carry=True)),
     "lmg_south_american": (lmg, dict(length=1.17, butt=-0.43, stock="wood", wood="walnut", fins=14, mag="top", label="Madsen M1935", rec=(-0.12, 0.18),
                                      mag_x=0.0, curve=1.4)),
-    "flamethrower": (flamethrower, dict(length=0.9, butt=-0.25, label="Flamethrower")),
+    "flamethrower": (flamethrower, dict(length=1.06, butt=-0.42, label="Flamethrower")),
 }
 
 
@@ -763,6 +779,7 @@ LABELS = {
     "lmg_anglo_american": "Browning M1918A2 BAR",
     "lmg_south_american": "Madsen M1935", "smg_french": "MAS-38", "lmg_nordic": "Kulsprutegevär m/37",
     "smg_central_european": "MP 40", "lmg_mediterranean": "Breda 30", "smg_nordic": "Kpist m/37-39",
+    "lmg_low_countries": "FN Browning FM 30", "lmg_french": "FM 24/29",
 }
 for _nm, _lab in LABELS.items():
     if os.path.exists(os.path.join(TRACES, _nm + ".json")):
@@ -778,7 +795,8 @@ SNIPERS = {
                                                                   rings=[-0.02, 0.08], z=-0.022, h=0.04)),
     "nordic": dict(label="Gevär m/41 with AGA scope"),                       # traced with its own telescope
 }
-SNIPERS["anglo_american"] = dict(label="Springfield M1903A4")
+SNIPERS["anglo_american"] = dict(label="Springfield M1903A4",                 # Weaver 330C on a Redfield mount
+                                 scope=dict(x=(-0.1, 0.16), r=0.0105, eye=0.015, obj=0.012, rail=True, rings=[-0.04, 0.1]))
 SNIPERS["french"] = dict(label="Lebel M1886/93 with APX scope",           # the APX Mle 1917 sat on the left of the action
                          scope=dict(x=(-0.06, 0.2), r=0.011, eye=0.016, obj=0.0145, rail=True, z=-0.024, h=0.036))
 for _c, _p in SNIPERS.items():
