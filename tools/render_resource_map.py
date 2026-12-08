@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 K = 43008 / 360
-ORDER = ["coal", "iron", "oil", "bauxite", "copper", "rubber"]
+ORDER = ["coal", "iron", "oil", "bauxite", "copper", "tungsten", "rubber"]
 REGIONS = {  # name: (lon0, lat1, lon1, lat0, zoom level, label threshold richness)
     "europe": (-12, 71, 62, 24, 3, 1.0),
     "north_america": (-130, 60, -60, 15, 3, 1.0),

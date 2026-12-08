@@ -1,0 +1,15 @@
+{
+  "name": "Flak Battery",
+  "category": "military",
+  "structure": "octocraft:military/flak_battery",
+  "description": "Four heavy anti-aircraft guns in sandbagged pits round a command post. Fires on enemy aircraft that bomb the town: each battery shoots some down on every raid.",
+  "min_tier": "settlement",
+  "cost": {
+    "stone": 160,
+    "metal": 60,
+    "wood": 40
+  },
+  "effects": {
+    "jobs": 4
+  }
+}

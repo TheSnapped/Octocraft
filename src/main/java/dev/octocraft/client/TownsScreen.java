@@ -83,6 +83,8 @@ public class TownsScreen extends Screen implements StrategicUi {
                         b -> send(SettlementService.Op.CANCEL_MOVE, "")).bounds(x + W - 108, y + 30, 100, 18).build());
             }
         }
+        addRenderableWidget(Button.builder(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
+                .bounds(x + W / 2 - 126, y + h - 24, 80, 18).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
                 .bounds(x + W / 2 - 40, y + h - 24, 80, 18).build());
     }

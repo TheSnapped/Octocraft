@@ -54,6 +54,16 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
     // view survives closing and reopening
     private static double centreX = Double.NaN, centreZ, bpp = 24;
+
+    private final dev.octocraft.client.army.ArmyMapUi.View view = new dev.octocraft.client.army.ArmyMapUi.View() {
+        @Override public float[] screen(double x, double z) { return new float[] {sx(x), sy(z)}; }
+
+        @Override public double[] world(double mx, double my) { return new double[] {toX(mx), toZ(my)}; }
+
+        @Override public float scale() { return (float) Mth.clamp(1.15 - Math.log10(Math.max(1, bpp)) * 0.3, 0.6, 1.1); }
+
+        @Override public boolean plainDragSelects() { return false; }
+    };
     /** overlay of the strategic resource deposits (coal, oil, bauxite, rubber) */
     private static boolean showResources;
     /** the roads & rail tool: the line being drawn (packed x/z waypoints), its road type and width */
@@ -72,6 +82,13 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     public static WorldMapScreen roads(Screen parent) {
         roadTool = true;
         return new WorldMapScreen(parent);
+    }
+
+    /** centre the map on a point at a scale (blocks a pixel), for tests and jumps */
+    public static void focus(double x, double z, double blocksPerPixel) {
+        centreX = x;
+        centreZ = z;
+        bpp = blocksPerPixel;
     }
 
     public WorldMapScreen(Screen parent) {
@@ -165,6 +182,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
         int rx = width - 156;
         if (mine != null) {
+            addRenderableWidget(Button.builder(Component.literal("Army"), b -> minecraft.setScreen(new dev.octocraft.client.ArmyScreen(this)))
+                    .bounds(rx - 50, 6, 48, 18).build());
             addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.laws"), b -> minecraft.setScreen(new LawScreen(this)))
                     .bounds(rx, 6, 48, 18).build());
             addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.towns"), b -> minecraft.setScreen(new TownsScreen(this)))
@@ -456,7 +475,9 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         dragged = false;
+        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.over(mx, my) && dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mx, my, button)) { dragged = true; return true; }
         if (super.mouseClicked(mx, my, button)) return true;
+        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mx, my, button)) { dragged = true; return true; }
         if (button == 0 && lassoTool() && !overPanels(mx, my)) {
             Lasso.begin(toX(mx), toZ(my));
             return true;
@@ -470,6 +491,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             Lasso.extend(toX(mx), toZ(my), bpp * 2);
             return true;
         }
+        if (dev.octocraft.client.army.ArmyMapUi.mouseDragged(mx, my, button) || dev.octocraft.client.army.ArmyMapUi.busy() && button == 0) return true;
         if (super.mouseDragged(mx, my, button, dx, dy)) return true;
         centreX -= dx * bpp;
         centreZ -= dy * bpp;
@@ -483,6 +505,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             Lasso.finish();
             return true;
         }
+        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.mouseReleased(view, mx, my, button)) return true;
         boolean handled = super.mouseReleased(mx, my, button);
         if (!handled && !dragged && roadTool && !overPanels(mx, my)) {
             if (button == 0 && roadPts.size() < RouteService.MAX_POINTS) {
@@ -528,6 +551,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             onClose();
             return true;
         }
+        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.keyPressed(key, mods)) return true;
         if (roadTool && key == GLFW.GLFW_KEY_ESCAPE && !roadPts.isEmpty()) {
             roadPts.clear();
             return true;
@@ -584,6 +608,9 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         drawPanel(g, mouseX, mouseY);
         drawNationPanel(g);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
+        dev.octocraft.client.army.ArmyMapUi.listTop = selected != null ? 30 + 68 + 64 : 50;
+        dev.octocraft.client.army.ArmyMapUi.focus = p -> { centreX = p[0]; centreZ = p[1]; };
+        dev.octocraft.client.army.ArmyMapUi.render(g, view, mouseX, mouseY, width, height);
     }
 
     /** base tiles at the level matching the zoom; a coarser tile stands in while a finer one loads */

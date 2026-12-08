@@ -202,7 +202,7 @@ def index(m, meta):
     zs = [v[2] for _, vs, _ in m.q for v in vs]
     e = {"length": round(m.length, 3), "width": round(max(zs) - min(zs), 3), "height": round(max(ys), 3)}
     for k, v in list((meta or {}).items()) + list(getattr(m, "extra", {}).items()):
-        if k in ("seat", "crew", "chimney", "hit") and v is not None:
+        if k in ("seat", "crew", "chimney", "hit", "kind", "aircraft", "span", "pitch", "engine", "engines", "tracks", "turret") and v is not None:
             e[k] = v
     idx[m.name] = e
     with open(p, "w") as f:

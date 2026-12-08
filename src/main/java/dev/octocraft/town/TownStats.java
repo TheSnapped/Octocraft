@@ -19,7 +19,8 @@ import net.minecraft.nbt.CompoundTag;
  */
 public final class TownStats {
     public static final String HOUSING = "housing", JOBS = "jobs", STORAGE = "storage",
-            QUALITY_OF_LIFE = "quality_of_life", HAPPINESS = "happiness";
+            QUALITY_OF_LIFE = "quality_of_life", HAPPINESS = "happiness",
+            SOLDIERS = "soldiers";
 
     public int population, housing, jobs, employed, storage, stored;
     /** 0..100: share of citizens covered by services. */
@@ -33,6 +34,8 @@ public final class TownStats {
     public int food, foodPerMinute, hunger;
     /** Haulers under way, and about how many the town's flows need. */
     public int haulBusy, haulNeeded;
+    /** soldiers the town's barracks house (building effect {@code soldiers}) */
+    public int barracks;
 
     /** Happiness from its parts. Tuning constants are inline on purpose: change them here. */
     public static int happiness(int population, int housing, int employed, int jobsWanted, int qol, double bonus) {
@@ -71,6 +74,7 @@ public final class TownStats {
         t.putInt("hunger", hunger);
         t.putInt("haulBusy", haulBusy);
         t.putInt("haulNeeded", haulNeeded);
+        t.putInt("barracks", barracks);
         return t;
     }
 
@@ -92,6 +96,7 @@ public final class TownStats {
         s.hunger = t.getInt("hunger");
         s.haulBusy = t.getInt("haulBusy");
         s.haulNeeded = t.getInt("haulNeeded");
+        s.barracks = t.getInt("barracks");
         return s;
     }
 }

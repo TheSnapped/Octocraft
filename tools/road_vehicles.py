@@ -165,7 +165,7 @@ def truck(culture, loaded=False):
         m.box(xc0, r + 0.15, -hw, x_cab, floor, hw, "chassis")      # engine box under the cab
 
     # cab: a shell so the driver shows through the side windows
-    y1 = s["cab_h"]
+    y1 = max(s["cab_h"], floor + 0.36 + 1.42)            # headroom for a seated player (head 1.3 over the seat)
     m.box(xc0, floor - 0.05, -hw, x_cab, floor, hw, "chassis")                       # floor
     m.box(xc0, floor, -hw, xc0 + 0.05, y1 - 0.04, hw, paint)                        # back wall
     m.box(x_cab - 0.05, floor, -hw, x_cab, belt, hw, paint)                          # firewall/front
@@ -177,6 +177,12 @@ def truck(culture, loaded=False):
         m.box(xc0, belt, z0, xc0 + 0.12, y1, z1, paint)                              # B pillar
         m.box(x_cab - 0.06, belt, sorted((zs * (hw - 0.06), zs * hw))[0], x_cab, y1 - 0.08,
               sorted((zs * (hw - 0.06), zs * hw))[1], paint)
+        # door window: the frame's top rail and a pane of (see-through) glass, so the cab reads as closed
+        m.box(xc0 + 0.12, y1 - 0.2, z0, x_cab - 0.08, y1 - 0.06, z1, paint)
+        gz0, gz1 = sorted((zs * (hw - 0.03), zs * (hw - 0.02)))
+        m.box(xc0 + 0.12, belt, gz0, x_cab - 0.08, y1 - 0.2, gz1, "glass")
+        m.box(xc0 + 0.55, belt - 0.12, z0 - 0.01 if zs < 0 else z1, xc0 + 0.7, belt - 0.09,
+              z0 if zs < 0 else z1 + 0.01, "chrome")                                   # door handle
     roof = canv if s["cab_canvas"] else paint
     if s["cab_round"] and not s["cab_canvas"]:
         m.arc_roof(xc0 - 0.02, x_cab + 0.03, hw + 0.02, y1 - 0.1, 0.12, roof, thick=0.05)

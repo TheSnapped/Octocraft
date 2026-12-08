@@ -109,6 +109,7 @@ public final class TownState {
 
     /** Removes up to {@code n} matching items; returns how many were removed. */
     public int take(ItemReq req, int n) {
+        if (n <= 0) return 0;
         int left = n;
         for (var it = stockpile.entrySet().iterator(); it.hasNext() && left > 0; ) {
             var e = it.next();
@@ -122,6 +123,7 @@ public final class TownState {
     }
 
     public int take(Item item, int n) {
+        if (n <= 0) return 0;                                  // never negative: that would add stock out of nothing
         String k = key(item);
         int have = stockpile.getOrDefault(k, 0);
         int t = Math.min(have, n);

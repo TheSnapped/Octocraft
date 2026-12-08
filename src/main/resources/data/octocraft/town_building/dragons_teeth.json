@@ -1,0 +1,11 @@
+{
+  "name": "Dragon's Teeth",
+  "category": "defence",
+  "structure": "octocraft:defence/dragons_teeth",
+  "description": "Three staggered rows of concrete teeth. Tanks can neither climb them nor squeeze between; infantry walk through. Unmanned.",
+  "min_tier": "settlement",
+  "cost": {
+    "stone": 90
+  },
+  "effects": {}
+}

@@ -25,6 +25,7 @@ public final class ModCreativeTabs {
                         ModItems.equipment().forEach(i -> output.accept(i.get()));
                         output.accept(ModItems.OIL_SEEP.get());
                         output.accept(ModItems.BAUXITE_EARTH.get());
+                        output.accept(ModItems.WOLFRAMITE_ORE.get());
                     })
                     .build());
 

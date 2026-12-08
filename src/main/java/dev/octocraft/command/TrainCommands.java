@@ -63,6 +63,54 @@ public final class TrainCommands {
                         .then(Commands.literal("clear").executes(TrainCommands::clear))));
     }
 
+    static final List<String> COMBAT = List.of("tank", "ltank", "htank", "td", "spaa", "apc", "jeep", "moto",
+            "atgun", "aagun", "fgun", "mg", "mortar", "cas", "fighter", "bomber", "recon", "transport",
+            "battleship", "cruiser", "destroyer", "carrier", "submarine", "landing", "cargoship");
+
+    /** warships are one design each (no culture); a cargo ship is the culture's own */
+    static final java.util.Set<String> WARSHIPS = java.util.Set.of("battleship", "cruiser", "destroyer", "carrier", "submarine", "landing");
+
+    /** /octocraft combat spawn <type> [culture]: a combat vehicle beside you to climb into (right-click) and drive */
+    public static void registerCombat(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> d) {
+        d.register(Commands.literal("octocraft").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("combat")
+                        .then(Commands.literal("spawn")
+                                .then(Commands.argument("type", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(COMBAT, b))
+                                        .executes(c -> combat(c, StringArgumentType.getString(c, "type"), null))
+                                        .then(Commands.argument("culture", StringArgumentType.word())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Culture.values()).map(Culture::id), b))
+                                                .executes(c -> combat(c, StringArgumentType.getString(c, "type"),
+                                                        StringArgumentType.getString(c, "culture"))))))));
+    }
+
+    private static int combat(CommandContext<CommandSourceStack> c, String type, String culture) {
+        var src = c.getSource();
+        if (src.getPlayer() == null) return 0;
+        if (!COMBAT.contains(type)) {
+            src.sendFailure(Component.literal("Unknown type " + type + ": one of " + String.join(", ", COMBAT)));
+            return 0;
+        }
+        String cul = culture != null ? Culture.byId(culture).id() : null;
+        if (cul == null) {
+            Nation mine = OctoWorldData.get(src.getServer()).state.nationOf(src.getPlayer().getUUID());
+            cul = mine != null && mine.culture != null && !mine.culture.isEmpty() ? mine.culture : "central_european";
+        }
+        String model = WARSHIPS.contains(type) ? "ship_" + type : type.equals("cargoship") ? "ship_" + cul : type + "_" + cul;
+        if (!dev.octocraft.vehicle.Convoys.testUnit(src.getPlayer(), model)) {
+            src.sendFailure(Component.literal("No model " + model));
+            return 0;
+        }
+        String what = model;
+        src.sendSuccess(() -> Component.literal("A " + what.replace('_', ' ') + " beside you: right-click to climb in and drive"
+                + (dev.octocraft.vehicle.VehicleSizes.turreted(what) ? ". WASD drives, the mouse lays the gun, left click fires, space the MG, right click the gunner's sight,"
+                        + " 1/2 AP/HE, V the driver's view, C binoculars" : "")
+                + (dev.octocraft.vehicle.VehicleSizes.aircraft(what) ? ". W opens the throttle, it flies where you look, A/D rudder, left click fires,"
+                        + " hold right click to look round (the gunners follow), space drops a bomb" : "")
+                + ". It comes with a full load of ammunition; sneak + right-click it at a town to load more."), false);
+        return 1;
+    }
+
     /** /octocraft ship spawn|drive [culture]: a test ship in to the nearest quay, or one for you to steer */
     public static void registerShips(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> d) {
         for (String op : List.of("spawn", "drive"))

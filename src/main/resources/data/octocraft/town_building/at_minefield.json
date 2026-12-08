@@ -1,0 +1,11 @@
+{
+  "name": "Anti-Tank Minefield",
+  "category": "defence",
+  "structure": "octocraft:defence/at_minefield",
+  "description": "Anti-tank mines: only a vehicle's weight sets one off, and the blast tears the tracks or wheels off and drives up through the belly. Enemy vehicles only.",
+  "min_tier": "settlement",
+  "cost": {
+    "metal": 50
+  },
+  "effects": {}
+}

@@ -75,6 +75,19 @@
         "outputs": {
           "octocraft:field_gun": 1
         }
+      },
+      {
+        "id": "aa_gun",
+        "name": "Anti-aircraft guns",
+        "cycle_seconds": 40,
+        "inputs": {
+          "octocraft:gun_barrel": 2,
+          "octocraft:gun_parts": 2,
+          "octocraft:steel_ingot": 3
+        },
+        "outputs": {
+          "octocraft:aa_gun": 1
+        }
       }
     ]
   }

@@ -11,7 +11,7 @@ import org.joml.Vector4f;
 
 /** Finds the ground block under the mouse in the strategic view (ray from the camera through the cursor). */
 public final class MapPicker {
-    private static final Matrix4f inverse = new Matrix4f();
+    private static final Matrix4f inverse = new Matrix4f(), forward = new Matrix4f();
     private static Vec3 camera = Vec3.ZERO;
     private static boolean ready;
 
@@ -23,9 +23,31 @@ public final class MapPicker {
 
     /** Called from the world render with this frame's matrices (modelView is rotation only; camera at origin). */
     public static void capture(Matrix4f projection, Matrix4f modelView, Vec3 cameraPos) {
-        inverse.set(projection).mul(modelView).invert();
+        forward.set(projection).mul(modelView);
+        inverse.set(forward).invert();
         camera = cameraPos;
         ready = true;
+    }
+
+    /** a world point on the GUI (x, y), or null when it's behind the camera or the view isn't ready */
+    @Nullable
+    public static float[] project(double x, double y, double z, int gw, int gh) {
+        if (!ready) return null;
+        Vector4f v = forward.transform(new Vector4f((float) (x - camera.x), (float) (y - camera.y), (float) (z - camera.z), 1));
+        if (v.w <= 0.01f) return null;
+        return new float[] {(v.x / v.w + 1) * 0.5f * gw, (1 - v.y / v.w) * 0.5f * gh};
+    }
+
+    /** the ground under a GUI point, without touching the hover state */
+    @Nullable
+    public static Vec3 pick(double mouseX, double mouseY, int gw, int gh) {
+        Vec3 keep = hit;
+        long kc = hoveredChunk;
+        boolean kh = hasHover;
+        update(mouseX, mouseY, gw, gh);
+        Vec3 r = hit;
+        hit = keep; hoveredChunk = kc; hasHover = kh;
+        return r;
     }
 
     /** mouse in GUI coordinates; gw/gh = GUI size */

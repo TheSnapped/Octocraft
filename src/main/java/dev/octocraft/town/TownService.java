@@ -676,6 +676,7 @@ public final class TownService {
             BuildingType t = e.get().type();
             s.housing += (int) t.effect(TownStats.HOUSING);
             s.storage += (int) t.effect(TownStats.STORAGE);
+            s.barracks += (int) t.effect(TownStats.SOLDIERS);
             otherJobs += (int) t.effect(TownStats.JOBS);
             served += t.effect(TownStats.QUALITY_OF_LIFE);
             bonus += t.effect(TownStats.HAPPINESS);

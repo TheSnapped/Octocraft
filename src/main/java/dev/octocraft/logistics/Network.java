@@ -43,15 +43,16 @@ public final class Network {
     /** the network of {@code nation} for road ({@code rail} false) or rail */
     public static Network build(MinecraftServer server, UUID nation, boolean rail) {
         List<Seg> segs = new ArrayList<>();
-        for (Route r : OctoWorldData.get(server).state.routes) {
-            if (!r.nation().equals(nation)) continue;
+        var w = OctoWorldData.get(server).state;
+        for (Route r : w.routes) {
+            if (!w.trades(nation, r.nation())) continue;                  // ours, our allies' and our trade partners' roads
             Defs.Road road = Defs.ROADS.server().get(r.type());
             if (road == null || road.track().isPresent() != rail) continue;
             for (Route.Stretch s : r.stretches()) if (s.done) segs.add(new Seg(s.ax, s.az, s.bx, s.bz, road.speed()));
         }
         TownData towns = TownData.get(server);
         for (TownRecord t : OctoWorld.get(server).towns()) {
-            if (!nation.equals(t.nation())) continue;
+            if (!w.trades(nation, t.nation())) continue;
             for (PlacedRoad pr : towns.state(t.id()).roads) {
                 if (!pr.complete || pr.route != 0) continue;
                 Defs.Road road = Defs.ROADS.server().get(pr.type);

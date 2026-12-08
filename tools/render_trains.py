@@ -95,7 +95,10 @@ def render(quads, yaw=-0.6, pitch=0.42, ppb=16, pad=30, ss=2, bg=(236, 233, 224)
     img = np.zeros((H, W, 3), np.float32)
     img[:] = np.array(bg, np.float32) / 255
     zbuf = np.full((H, W), -1e9, np.float32)
-    for mat, v, uv in quads:
+    glass = [q for q in quads if q[0].startswith("vehg_")]
+    solid = [q for q in quads if not q[0].startswith("vehg_")]
+    for gi, (mat, v, uv) in enumerate(solid + glass):
+        blend = gi >= len(solid)                     # see-through glass: drawn last, blended, no depth write
         n = np.cross(v[1] - v[0], v[2] - v[0])
         if np.linalg.norm(n) < 1e-9:
             n = np.cross(v[2] - v[0], v[3] - v[0])
@@ -141,6 +144,13 @@ def render(quads, yaw=-0.6, pitch=0.42, ppb=16, pad=30, ss=2, bg=(236, 233, 224)
                 ti = np.floor((vv % 1.0) * th).astype(int) % th
                 tj = np.floor((uu % 1.0) * tw).astype(int) % tw
             col = t[ti, tj]
+            if blend:
+                ok &= col[..., 3] > 0.02
+                a_ = col[..., 3][ok][:, None]
+                hl = 1.0 + 0.5 * max(0.0, float(n @ light)) ** 8      # a glint on the glass
+                reg = img[y0:y1 + 1, x0:x1 + 1]
+                reg[ok] = reg[ok] * (1 - a_) + col[..., :3][ok] * shade * hl * a_
+                continue
             ok &= col[..., 3] > 0.5
             zb[ok] = d[ok]
             img[y0:y1 + 1, x0:x1 + 1][ok] = col[..., :3][ok] * shade

@@ -130,6 +130,11 @@ public final class DiplomacyService {
             }
             case VASSALISE -> canBeSubject(s, t.id, n.id);
             case SUBMIT -> canBeSubject(s, n.id, t.id);
+            case PEACE -> {                                       // terms: any land either way (none: white peace)
+                giveArr = owned(s, n.id, give);
+                takeArr = owned(s, t.id, take);
+                yield r != Relation.WAR ? msg("not_at_war") : null;
+            }
             case MESSAGE -> message.isEmpty() ? msg("empty_message") : null;
         };
         if (bad != null) return bad;
@@ -223,6 +228,18 @@ public final class DiplomacyService {
                 if (bad != null) return bad;
                 add(s, AgreementType.SUBJECT, overlord, subject, now, -1);
                 s.setRelation(overlord, subject, Relation.ALLIANCE);
+            }
+            case PEACE -> {
+                if (s.relation(from.id, n.id) != Relation.WAR) return msg("not_at_war");
+                for (long c : o.give()) if (!from.id.equals(s.claims.get(c))) return msg("land_changed");
+                for (long c : o.take()) if (!n.id.equals(s.claims.get(c))) return msg("land_changed");
+                for (long c : o.give()) s.claims.put(c, n.id);
+                for (long c : o.take()) s.claims.put(c, from.id);
+                s.setRelation(from.id, n.id, Relation.NEUTRAL);
+                if (o.duration() > 0) add(s, AgreementType.NON_AGGRESSION, from.id, n.id, now, until(now, o.duration()));   // the truce
+                broadcast(server, msg("peace_signed", from.name, n.name, o.give().length, o.take().length,
+                        o.duration() > 0 ? o.duration() : 0));
+                return null;
             }
             case MESSAGE -> { return null; }
         }

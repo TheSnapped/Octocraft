@@ -59,6 +59,73 @@
         "outputs": {
           "octocraft:artillery_shells": 4
         }
+      },
+      {
+        "id": "ap_shells",
+        "name": "Armour-piercing shells",
+        "family": "munitions",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:shell_casings": 2,
+          "octocraft:explosives": 1,
+          "octocraft:steel_ingot": 2,
+          "octocraft:tungsten": 1
+        },
+        "outputs": {
+          "octocraft:ap_shells": 4
+        }
+      },
+      {
+        "id": "aerial_bombs",
+        "name": "250 kg bombs",
+        "family": "munitions",
+        "cycle_seconds": 45,
+        "inputs": {
+          "octocraft:explosives": 4,
+          "octocraft:steel_ingot": 2
+        },
+        "outputs": {
+          "octocraft:aerial_bombs": 1
+        }
+      },
+      {
+        "id": "bomb_500kg",
+        "name": "500 kg bombs",
+        "family": "munitions",
+        "cycle_seconds": 80,
+        "inputs": {
+          "octocraft:explosives": 8,
+          "octocraft:steel_ingot": 4
+        },
+        "outputs": {
+          "octocraft:bomb_500kg": 1
+        }
+      },
+      {
+        "id": "bomb_1000lb",
+        "name": "1,000 lb bombs",
+        "family": "munitions",
+        "cycle_seconds": 75,
+        "inputs": {
+          "octocraft:explosives": 7,
+          "octocraft:steel_ingot": 4
+        },
+        "outputs": {
+          "octocraft:bomb_1000lb": 1
+        }
+      },
+      {
+        "id": "bomb_2000lb",
+        "name": "2,000 lb bombs",
+        "family": "munitions",
+        "cycle_seconds": 140,
+        "inputs": {
+          "octocraft:explosives": 14,
+          "octocraft:steel_ingot": 7
+        },
+        "outputs": {
+          "octocraft:bomb_2000lb": 1
+        }
       }
     ]
   }

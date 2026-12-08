@@ -186,6 +186,9 @@ public final class LogisticsService {
                     BlockPos qa = Harbour.quay(lv, ta), qb = Harbour.quay(lv, tb);
                     if (qa == null) { reason = "The port in " + a.name() + " isn't by deep water"; continue; }
                     if (qb == null) { reason = "The port in " + b.name() + " isn't by deep water"; continue; }
+                    String bl = dev.octocraft.war.navy.Fleets.blockade(w, nation, qa, a.name());
+                    if (bl == null) bl = dev.octocraft.war.navy.Fleets.blockade(w, nation, qb, b.name());
+                    if (bl != null) { reason = bl; continue; }
                     long[] lane = Harbour.route(lv, qa, qb);
                     if (lane == null) { reason = "No sea route between the ports"; continue; }
                     double len = SeaRoutes.length(lane);
@@ -251,7 +254,7 @@ public final class LogisticsService {
             Freight f = it.next();
             if (f.driven()) continue;                             // players' own vehicles go where they're driven
             if (f.stopped()) {                                    // stopped on the way: wait, or give up
-                boolean stranded = !f.halt.equals("boarding");
+                boolean stranded = !f.halt.equals("boarding") && f.wrecked.isEmpty();   // a wreck's record stays: it lies there for good
                 if (stranded && (f.cargo.isEmpty() || now - f.haltedAt > STRANDED_TICKS)) {
                     it.remove();
                     dirty = true;
@@ -275,7 +278,7 @@ public final class LogisticsService {
                 f.loop = dev.octocraft.vehicle.RunAround.findLoop(server.overworld(), f);
                 f.dwellUntil = now + dwell(server, f);
                 Optional<TownRecord> b = OctoWorld.get(server).town(f.to);
-                if (b.isPresent() && f.nation.equals(b.get().nation())) {
+                if (b.isPresent() && w.trades(f.nation, b.get().nation())) {     // our town, or a trade partner's
                     TownState sb = towns.state(f.to);
                     for (var e = f.cargo.entrySet().iterator(); e.hasNext(); ) {
                         var c = e.next();
@@ -343,7 +346,11 @@ public final class LogisticsService {
         Optional<TownRecord> oa = world.town(l.from), ob = world.town(l.to);
         if (oa.isEmpty() || ob.isEmpty()) { l.status = "A town on this line no longer exists"; return; }
         TownRecord a = oa.get(), b = ob.get();
-        if (!l.nation.equals(a.nation()) || !l.nation.equals(b.nation())) { l.status = "A town on this line is no longer yours"; return; }
+        if (!l.nation.equals(a.nation())) { l.status = "A town on this line is no longer yours"; return; }
+        if (!l.nation.equals(b.nation())) {                               // a trade line: still allowed?
+            String why = w.tradeBlock(l.nation, b.nation());
+            if (why != null) { l.status = why; return; }
+        }
         TownState sa = towns.state(a.id()), sb = towns.state(b.id());
         Item item = TownState.item(l.item);
         String name = item.getDescription().getString();
@@ -461,7 +468,11 @@ public final class LogisticsService {
         Nation n = w.nationOf(player.getUUID());
         if (n == null) return Component.literal("Found or join a nation first.");
         Optional<TownRecord> a = myTown(player, n, from), b = myTown(player, n, to);
-        if (a.isEmpty() || b.isEmpty()) return Component.literal("Pick two of your nation's towns.");
+        if (b.isEmpty()) {                                                // a trade partner's town
+            try { b = OctoWorld.get(player.server).town(UUID.fromString(to)); } catch (IllegalArgumentException e) { b = Optional.empty(); }
+            if (b.isPresent() && !w.trades(n.id, b.get().nation())) return Component.literal(w.tradeBlock(n.id, b.get().nation()) + ".");
+        }
+        if (a.isEmpty() || b.isEmpty()) return Component.literal("Pick one of your towns, and one of yours or a trade partner's.");
         if (a.get().id().equals(b.get().id())) return Component.literal("Pick two different towns.");
         String[] parts = itemAndCarrier.split("\\|", 2);
         ResourceLocation item = ResourceLocation.tryParse(parts[0]);

@@ -52,7 +52,28 @@ def bauxite_earth():
     return px
 
 
+def wolframite_ore():
+    """white vein quartz in grey country rock, with dark bladed wolframite crystals"""
+    r = random.Random(9)
+    px = [[None] * 16 for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            v = r.uniform(0.86, 1.1)
+            px[y][x] = clamp((122 * v, 122 * v, 124 * v))
+    for y in range(16):                       # a quartz vein across the block
+        c = 6 + (y * 5) // 16
+        for x in range(c - 2, c + 3):
+            v = r.uniform(0.92, 1.05)
+            px[y][x % 16] = clamp((226 * v, 224 * v, 216 * v))
+    for _ in range(6):                        # wolframite blades in and beside the vein
+        x, y = r.randrange(16), r.randrange(15)
+        for d in range(3):
+            px[(y + d) % 16][(x + d // 2) % 16] = clamp((34, 32, 38))
+    return px
+
+
 if __name__ == "__main__":
     png(os.path.join(OUT, "oil_seep.png"), oil_seep())
     png(os.path.join(OUT, "bauxite_earth.png"), bauxite_earth())
+    png(os.path.join(OUT, "wolframite_ore.png"), wolframite_ore())
     print("block textures written")

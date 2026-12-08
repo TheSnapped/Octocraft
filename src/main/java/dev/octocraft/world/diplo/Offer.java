@@ -21,6 +21,7 @@ public record Offer(UUID id, Kind kind, UUID from, UUID to, long[] give, long[] 
         ULTIMATUM,           // hand over `take` or we declare war (declining or letting it expire means war)
         VASSALISE,           // become our subject
         SUBMIT,              // we become your subject
+        PEACE,               // end the war between us on these terms: give/take land, then a truce of `duration` days
         MESSAGE;             // a note only
 
         public Component title() {
@@ -29,12 +30,13 @@ public record Offer(UUID id, Kind kind, UUID from, UUID to, long[] give, long[] 
 
         /** agreements whose length the proposer chooses */
         public boolean hasDuration() {
-            return this == ALLIANCE || this == REQUEST_ACCESS || this == NON_AGGRESSION || this == DEFENSIVE_PACT || this == TRADE_AGREEMENT;
+            return this == ALLIANCE || this == REQUEST_ACCESS || this == NON_AGGRESSION || this == DEFENSIVE_PACT || this == TRADE_AGREEMENT
+                    || this == PEACE;
         }
 
         /** everything except these needs an embassy between the two nations first */
         public boolean needsEmbassy() {
-            return this != EMBASSY && this != MESSAGE && this != ULTIMATUM;
+            return this != EMBASSY && this != MESSAGE && this != ULTIMATUM && this != PEACE;   // enemies talk peace without one
         }
     }
 

@@ -1,6 +1,7 @@
 {
   "values": [
     "octocraft:fighter",
-    "octocraft:bomber"
+    "octocraft:bomber",
+    "octocraft:aerial_bombs"
   ]
 }

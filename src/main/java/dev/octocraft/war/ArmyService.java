@@ -1,0 +1,208 @@
+package dev.octocraft.war;
+
+import dev.octocraft.network.OctoNetwork;
+import dev.octocraft.town.TownData;
+import dev.octocraft.town.TownService;
+import dev.octocraft.town.TownState;
+import dev.octocraft.world.Nation;
+import dev.octocraft.world.OctoWorld;
+import dev.octocraft.world.OctoWorldData;
+import dev.octocraft.world.TownRecord;
+import dev.octocraft.world.WorldSnapshot;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The army: division templates (the designer), and divisions raised from them at a town with barracks.
+ *
+ * <p>Manpower is physical: every soldier is a citizen taken out of the training town's population (the town
+ * regrows into its empty homes over time) and housed in that town's barracks. The nation's army can't grow past
+ * its barracks beds. Equipment comes out of the training town's stockpile. Disbanding sends the men home and the
+ * equipment back into the stockpile; men killed are gone for good (land is never lost for it).
+ */
+public final class ArmyService {
+    public enum Op { SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, DISBAND }
+
+    /** a town keeps at least this many civilians: it can't be stripped bare for the army */
+    public static final int MIN_CIVILIANS = 10;
+    public static final int MAX_TEMPLATES = 24, NAME_MAX = 40;
+
+    private ArmyService() {}
+
+    public static void init() {
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
+            tick(e.getServer());
+            Field.tick(e.getServer());
+            dev.octocraft.war.air.AirWar.tick(e.getServer());
+            dev.octocraft.war.navy.Fleets.tick(e.getServer());
+            Fronts.tick(e.getServer());
+            Soldiers.tick(e.getServer());
+            DivisionVehicles.tick(e.getServer());
+            dev.octocraft.war.air.WingVisuals.tick(e.getServer());
+            dev.octocraft.vehicle.GunCrews.tick(e.getServer());
+            dev.octocraft.vehicle.Wrecks.tick(e.getServer());
+            dev.octocraft.vehicle.Garrisons.tick(e.getServer());
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> Soldiers.clear());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> DivisionVehicles.clear(e.getServer()));
+    }
+
+    // ---------------------------------------------------------------- manpower
+
+    /** barracks beds and the men housed in them, per town and for the nation */
+    public record Manpower(int beds, int soldiers, Map<UUID, int[]> towns) {
+        public int free() { return Math.max(0, beds - soldiers); }
+    }
+
+    public static Manpower manpower(WorldSnapshot w, java.util.Collection<TownRecord> towns, java.util.function.Function<UUID, TownState> state, UUID nation) {
+        Map<UUID, int[]> per = new LinkedHashMap<>();
+        int beds = 0, men = 0;
+        for (TownRecord t : towns) {
+            if (!nation.equals(t.nation())) continue;
+            TownState st = state.apply(t.id());
+            int b = st == null || st.stats == null ? 0 : st.stats.barracks;
+            per.put(t.id(), new int[] {b, 0});
+            beds += b;
+        }
+        for (Division d : w.divisions) {
+            if (!d.nation.equals(nation)) continue;
+            men += d.men;
+            int[] e = per.get(d.home);
+            if (e != null) e[1] += d.men;
+        }
+        return new Manpower(beds, men, per);
+    }
+
+    public static Manpower manpower(MinecraftServer server, UUID nation) {
+        return manpower(OctoWorldData.get(server).state, OctoWorld.get(server).towns(), id -> TownData.get(server).state(id), nation);
+    }
+
+    // ---------------------------------------------------------------- requests from the designer
+
+    public static void handle(ServerPlayer p, Op op, String a, String b, List<String> slots) {
+        OctoWorldData data = OctoWorldData.get(p.server);
+        WorldSnapshot w = data.state;
+        Nation n = w.nationOf(p.getUUID());
+        if (n == null) return;
+        if (!n.isLeader(p.getUUID())) { reply(p, "Only the nation's leader commands the army."); return; }
+        String err = switch (op) {
+            case SAVE_TEMPLATE -> save(w, n, a, b, slots);
+            case DELETE_TEMPLATE -> w.templates.removeIf(t -> t.nation.equals(n.id) && t.id.toString().equals(a)) ? null : "No such design.";
+            case TRAIN -> train(p.server, w, n, a, b);
+            case DISBAND -> disband(p.server, w, n, a);
+        };
+        if (err != null) { reply(p, err); return; }
+        data.setDirty();
+        OctoNetwork.syncAll(p.server);
+    }
+
+    private static String save(WorldSnapshot w, Nation n, String id, String name, List<String> slots) {
+        name = name.strip();
+        if (name.isEmpty()) return "Give the design a name.";
+        if (name.length() > NAME_MAX) name = name.substring(0, NAME_MAX);
+        DivisionTemplate t = null;
+        for (DivisionTemplate x : w.templates) if (x.nation.equals(n.id) && x.id.toString().equals(id)) t = x;
+        if (t == null) {
+            if (w.templates.stream().filter(x -> x.nation.equals(n.id)).count() >= MAX_TEMPLATES) return "Too many designs (" + MAX_TEMPLATES + ").";
+            t = new DivisionTemplate(UUID.randomUUID(), n.id, name);
+            w.templates.add(t);
+        }
+        t.name = name;
+        t.setSlots(slots);
+        return null;
+    }
+
+    /** raises a division of design {@code templateId} at town {@code townId} */
+    public static String train(MinecraftServer server, WorldSnapshot w, Nation n, String templateId, String townId) {
+        DivisionTemplate t = null;
+        for (DivisionTemplate x : w.templates) if (x.nation.equals(n.id) && x.id.toString().equals(templateId)) t = x;
+        if (t == null) return "No such design.";
+        DivisionStats d = t.stats();
+        if (d.lineUnits == 0) return "The design has no line units.";
+        TownRecord town = OctoWorld.get(server).towns().stream().filter(x -> x.id().toString().equals(townId)).findFirst().orElse(null);
+        if (town == null || !n.id.equals(town.nation())) return "Not one of your towns.";
+        TownState st = TownData.get(server).state(town.id());
+        Manpower mp = manpower(server, n.id);
+        int[] here = mp.towns().getOrDefault(town.id(), new int[] {0, 0});
+        if (here[0] == 0) return town.name() + " has no barracks.";
+        if (here[0] - here[1] < d.men)
+            return town.name() + "'s barracks have " + Math.max(0, here[0] - here[1]) + " free beds; the division needs " + d.men + ". Build more barracks.";
+        if (st.population - d.men < MIN_CIVILIANS)
+            return town.name() + " has " + st.population + " people; raising " + d.men + " men would leave fewer than " + MIN_CIVILIANS + " civilians.";
+        StringBuilder missing = new StringBuilder();
+        for (var e : d.equipment.entrySet()) {
+            int have = st.stockpile.getOrDefault(e.getKey(), 0);
+            if (have < e.getValue()) missing.append(missing.isEmpty() ? "" : ", ").append(e.getValue() - have).append(' ')
+                    .append(TownState.item(e.getKey()).getDescription().getString());
+        }
+        if (!missing.isEmpty()) return "Short in " + town.name() + "'s stockpile: " + missing + ".";
+        for (var e : d.equipment.entrySet()) st.take(TownState.item(e.getKey()), e.getValue());
+        st.population -= d.men;
+        TownService.recompute(st);
+        TownService.sync(server, town, st);
+        long now = server.overworld().getGameTime();
+        String tid = t.id.toString();
+        int number = 1 + (int) w.divisions.stream().filter(x -> x.nation.equals(n.id) && x.template.equals(tid)).count();
+        w.divisions.add(new Division(UUID.randomUUID(), n.id, town.id(), t.id.toString(), ordinal(number) + " " + t.name,
+                t.slots(), d.men, now + d.trainSeconds * 20L));
+        return null;
+    }
+
+    public static String disband(MinecraftServer server, WorldSnapshot w, Nation n, String divisionId) {
+        Division d = null;
+        for (Division x : w.divisions) if (x.nation.equals(n.id) && x.id.toString().equals(divisionId)) d = x;
+        if (d == null) return "No such division.";
+        w.divisions.remove(d);
+        var town = OctoWorld.get(server).town(d.home);
+        if (town.isPresent()) {
+            TownState st = TownData.get(server).state(d.home);
+            st.population += d.men;                                   // the men go home
+            // their kit back into store, past the storage limit if need be: it was the town's to begin with
+            // (only what survived: losses in the field are gone)
+            final double share = d.equipment;
+            d.stats().equipment.forEach((k, c) -> st.stockpile.merge(k, (int) Math.floor(c * share), Integer::sum));
+            TownService.recompute(st);
+            TownService.sync(server, town.get(), st);
+        }
+        return null;
+    }
+
+    public static String ordinal(int n) {
+        int m = n % 100;
+        String suf = m >= 11 && m <= 13 ? "th" : switch (n % 10) { case 1 -> "st"; case 2 -> "nd"; case 3 -> "rd"; default -> "th"; };
+        return n + suf;
+    }
+
+    private static void tick(MinecraftServer server) {
+        long now = server.overworld().getGameTime();
+        if (now % 20 != 0) return;
+        OctoWorldData data = OctoWorldData.get(server);
+        boolean changed = false;
+        for (Division d : data.state.divisions) {
+            if (d.readyAt <= 0 || d.readyAt > now) continue;
+            d.readyAt = 0;
+            d.xp = Math.max(d.xp, Division.TRAINED_XP);
+            changed = true;
+            Nation n = data.state.nations.get(d.nation);
+            if (n == null) continue;
+            Component msg = Component.literal("§6" + d.name + "§r has finished training and is ready (" + d.men + " men).");
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) if (n.members.contains(p.getUUID())) p.sendSystemMessage(msg);
+        }
+        if (changed) {
+            data.setDirty();
+            OctoNetwork.syncAll(server);
+        }
+    }
+
+    private static void reply(ServerPlayer p, String msg) {
+        OctoNetwork.feedback(p, Component.literal(msg));
+    }
+}

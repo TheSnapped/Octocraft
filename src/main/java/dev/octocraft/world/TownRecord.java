@@ -43,6 +43,13 @@ public final class TownRecord {
         this.tier = tier;
     }
 
+    /** a copy for a sync packet: packets are encoded on the network thread while the server may change the town */
+    public TownRecord copy() {
+        TownRecord r = new TownRecord(id, name, nation, centre, dimension, tier);
+        r.claims.addAll(claims);
+        return r;
+    }
+
     public UUID id() { return id; }
     public String name() { return name; }
     public UUID nation() { return nation; }

@@ -1,0 +1,119 @@
+package dev.octocraft.client.army;
+
+import dev.octocraft.network.OctoNetwork;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * What the client knows of the armies on the map, as the server sends it once a second (war.Live): every
+ * division it can see, battles, air wings and fleets. Positions glide between updates. Also the player's
+ * selection and control groups, shared by the strategic view and the world map.
+ */
+public final class ClientArmy {
+    private ClientArmy() {}
+
+    /** a division as the map shows it; {@code own} holds its orders and settings (null for others' divisions) */
+    public static final class Unit {
+        public UUID id, nation;
+        public String name, symbol, status;
+        public double x, z, px, pz;
+        public float facing, org, equipment;
+        public int men;
+        @Nullable public CompoundTag own;
+        long at;
+
+        public double x(float t) { return px + (x - px) * t; }
+
+        public double z(float t) { return pz + (z - pz) * t; }
+
+        public String get(String k) { return own == null ? "" : own.getString(k); }
+    }
+
+    public static final Map<UUID, Unit> UNITS = new LinkedHashMap<>();
+    /** attacker, defender, skirmish */
+    public static final List<Object[]> BATTLES = new ArrayList<>();
+    public static ListTag air = new ListTag(), navy = new ListTag(), regions = new ListTag();
+    public static final Set<UUID> SELECTED = new LinkedHashSet<>();
+    public static final Map<Integer, Set<UUID>> GROUPS = new HashMap<>();
+    private static long lastUpdate;
+
+    public static void install() {
+        OctoNetwork.clientArmyLive = p -> net.minecraft.client.Minecraft.getInstance().execute(() -> accept(p.data()));
+    }
+
+    static void accept(CompoundTag t) {
+        long now = System.currentTimeMillis();
+        lastUpdate = now;
+        Set<UUID> seen = new java.util.HashSet<>();
+        for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) {
+            CompoundTag d = (CompoundTag) x;
+            UUID id = d.getUUID("id");
+            seen.add(id);
+            Unit u = UNITS.get(id);
+            boolean fresh = u == null;
+            if (fresh) { u = new Unit(); u.id = id; UNITS.put(id, u); }
+            u.nation = d.getUUID("nation");
+            u.name = d.getString("name");
+            u.symbol = d.getString("symbol");
+            u.status = d.getString("status");
+            double nx = d.getFloat("x"), nz = d.getFloat("z");
+            if (fresh) { u.px = nx; u.pz = nz; } else { u.px = u.x(progress()); u.pz = u.z(progress()); }
+            u.x = nx; u.z = nz;
+            u.facing = d.getFloat("facing");
+            u.org = d.getFloat("org");
+            u.equipment = d.getFloat("equipment");
+            u.men = d.getInt("men");
+            u.own = d.contains("order") ? d : null;
+        }
+        UNITS.keySet().retainAll(seen);
+        SELECTED.retainAll(seen);
+        BATTLES.clear();
+        for (Tag x : t.getList("battles", Tag.TAG_COMPOUND)) {
+            CompoundTag b = (CompoundTag) x;
+            BATTLES.add(new Object[] {b.getUUID("a"), b.getUUID("d"), b.getBoolean("s")});
+        }
+        air = t.getList("air", Tag.TAG_COMPOUND);
+        navy = t.getList("navy", Tag.TAG_COMPOUND);
+        regions = t.getList("regions", Tag.TAG_COMPOUND);
+        stamp = now;
+    }
+
+    private static long stamp;
+
+    /** 0..1 through the second between two updates, for gliding positions */
+    public static float progress() {
+        return Math.min(1f, (System.currentTimeMillis() - stamp) / 1000f);
+    }
+
+    public static boolean inBattle(UUID id) {
+        for (Object[] b : BATTLES) if (id.equals(b[0]) || id.equals(b[1])) return true;
+        return false;
+    }
+
+    public static List<Unit> selectedUnits() {
+        List<Unit> l = new ArrayList<>();
+        for (UUID id : SELECTED) { Unit u = UNITS.get(id); if (u != null && u.own != null) l.add(u); }
+        return l;
+    }
+
+    public static void send(int op, List<Unit> units, List<Double> pts, String arg, boolean queue) {
+        List<String> ids = new ArrayList<>();
+        for (Unit u : units) ids.add(u.id.toString());
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new OctoNetwork.ArmyCommand(op, ids, pts, arg, queue));
+    }
+
+    public static void sendIds(int op, List<String> ids, List<Double> pts, String arg, boolean queue) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new OctoNetwork.ArmyCommand(op, ids, pts, arg, queue));
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "MG Bunker",
+  "category": "defence",
+  "structure": "octocraft:defence/mg_bunker",
+  "description": "A concrete pillbox with a long firing slit to the front and one to each side. Two machine guns and a rifleman hold it against infantry.",
+  "min_tier": "settlement",
+  "cost": {
+    "stone": 120,
+    "metal": 20
+  },
+  "effects": {}
+}

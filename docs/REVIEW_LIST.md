@@ -1,0 +1,426 @@
+# Judgement calls to review
+
+These are choices made while you were away. Each item says what was chosen and where to change it. Numbers are
+first guesses: they're meant to be tuned in the balancing pass.
+
+## Armies in the field (war/Field.java, war/Doctrine.java)
+- **Marching pace** `Field.PACE = 0.45` blocks per tick, ~9 blocks a second over open ground before terrain.
+- **Contact** at 48 blocks; **frontage** 40 blocks per division when several are given one destination.
+- **Encirclement**: a division counts as surrounded when the widest gap between enemy bearings is under 150°.
+  Surrounded and out of organisation, it surrenders; otherwise it retreats 160 blocks or to the nearest own town.
+- **Supply** is drawn straight from the nearest own town's stockpile within 320 blocks (640 with a completed
+  supply depot), every 10 s: ammunition, fuel and bread, up to 5 % equipment back each time, and up to 4 men
+  (taken from that town's population). There is no separate supply-line model for divisions yet.
+- **Default tactics**: Standard Attack and Standard Defence. Hold and Delay etc. are opt-in from the panel.
+- **NATO counters** show XX (division) although our divisions are 100–200 men, nearer a battalion. Easy to change in
+  `client/army/Draw.counter`.
+- **Attack hotkey is T** on the map (A is used by the camera pan).
+- Bombardment damage was halved after the first test (artillery shredded everything).
+
+## Artillery (vehicle/Artillery.java)
+- Maximum ranges: mortars 250 blocks, field guns 450–700 (600 default), at 45° on the top charge. Five charges
+  (45 %, 60 %, 75 %, 88 %, 100 % of the top velocity).
+- A fire mission's shells are physically fired only when a player is within 260 blocks of the target and the
+  chunk is loaded; otherwise the damage is resolved in the field model.
+
+## Hand-held weapons (war/GunItem.java, war/GunFire.java, client/gun/*)
+- The issued **Rifle, Submachine Gun, Machine Gun and Flamethrower** items are now the guns themselves.
+  Left mouse fires (held: automatic), right mouse aims, **R** reloads. A gun looks like its nation's culture's model
+  (31 models, tools/blender_guns.py), set the first time a nation member carries it.
+- Guns now **stack to 16** (were 64) so a stack in hand isn't an armoury; depots count them the same.
+- One **small arms ammo** item fills one magazine of any gun; the flamethrower refills from one **fuel**.
+- Stats (damage / rounds per second / magazine / range): rifle 11 / bolt every 1.1 s / 5 / 160; SMG 5 / 10 / 32 / 70;
+  LMG 7 / 10 / 40 / 140; flamethrower 2.5 a tick + fire / 16 blocks. Head hits do double, damage falls to half at
+  twice the range. One table, `GunItem.Spec`.
+- No hands are drawn in first person (the gun floats). Third person uses the vanilla crossbow two-hand pose.
+- Aiming zooms the view 30 % with a rifle, 15 % otherwise.
+
+## Resources
+- **Tungsten**: 28 real deposits (China dominant; Portugal, Spain, Burma, Korea, Bolivia, US, Australia, USSR;
+  later finds marked "found 1941/43/44/54"). Tungsten Mine → wolframite; Tungsten Mill (town tier, 10 MW)
+  4 wolframite + 1 coke → 2 ferro-tungsten. **Every batch of AP shells now needs 1 ferro-tungsten.** If that is too
+  hard on nations without a deposit, make it a second, cheaper AP-shell line instead of a hard input.
+
+## Territory
+- Verified by the `claims` devtest: a town's land grows 25 → 49 → 121 → 225 chunks with its tier, its nation's
+  territory follows, and the cap (400 + 2 per resident) holds.
+- **Fixed**: a growing town used to take foreign chunks into its own land list (the nation map didn't, but the town
+  did). It now stops at another nation's border.
+- **Fixed**: a disconnect ("Failed to encode packet towns_sync") when a town changed while its sync packet was being
+  sent.
+
+## Navy (war/navy/*, client/army/NavyMapUi.java, tools/blender_warships.py)
+- **One design per class, not per culture.** Submarine, destroyer, light cruiser, battleship, carrier and landing ship are generic WW2-style ships (Blender, `tools/blender_warships.py`). Per-culture variants are possible later with the same script.
+- **Naval Dockyard** (new building, city tier, needs a shore like the port): six production lines. Build times are 4 min (landing ship) to 40 min (battleship); costs are in `town_building/naval_dockyard.json`. It has its own structure: a building slip with a grey hull on the stocks, a gantry crane over it, and a fitting-out quay with a hammerhead crane (`tools/bld_infra.py naval_dockyard`). A battleship is 400 steel, 160 armour plate, 10 engines and 20 gun barrels.
+- **Ships go into the town's stock.** "Form fleet" on the navy map turns the warships at every port into a fleet; "Lay up" puts them back. They can also be launched one at a time as drivable vehicles from a port, like tanks from a depot.
+- **Fleet numbers** are all in one table, `ShipClass.java`: speed, surface/torpedo/anti-submarine/AA attack, HP, armour, piercing, visibility, detection, carrier air, divisions carried and repair steel. Ship health and armour for the drivable vehicles are in `VehicleSizes.health` and `Armour.PLATES`/`GUNS`.
+- **Missions:**
+  - Hold, Move, Return.
+  - Patrol (shift-click several points), Strike (hunts enemy fleets within 400 blocks of its points), Raid (every 30 s, chance to sink an enemy cargo ship whose route ends within 900 blocks), Escort (cuts raid chances within 400 blocks).
+  - Bombard (shells enemy divisions in battle within 220 blocks), Invasion (lands embarked divisions at 35 % organisation).
+- **Battles:** hostile fleets within 80 blocks fight once a second. Bigger ships draw more fire, and two or more destroyers screen the capital ships (0.6×). Submarines are hidden unless a fleet with anti-submarine ships is close, or they attack. A fleet below 35 % strength breaks off for home.
+- **Repair:** in its home port, 5 % HP every 5 s, paid in steel (1-14 per step depending on class).
+- **Landing ships carry 2 divisions each.** Embark needs the divisions within 120 blocks of the fleet. Embarked divisions are off the map, and they are lost if the fleet sinks.
+- **Sea test:** fleets sail on the sea mask (config/octocraft/seamask.png), or else on ocean/river biomes, and steer round land. Not tested on the real Earth map yet.
+- **Carrier air wings:** fighter, attack and recon wings can transfer onto a carrier fleet (Transfer with the area near her; heavy bombers can't). A carrier holds 36 planes (`Fleets.CARRIER_PLANES`). The wing then flies from wherever the fleet is. Its fuel and bombs come from the fleet's stores, which carriers fill in their home port from the town (300 fuel and 120 bombs per carrier). Laying the fleet up puts the stores back ashore. If the carrier is sunk, the wing makes for the nearest airfield or is lost. **Not yet tested in game.**
+- **Port blockades:** an enemy fleet at sea within 250 blocks of a port (`Fleets.BLOCKADE`) stops cargo ships of supply lines to or from it ("X is blockaded by Y's fleet"). This holds unless your own or allied fleets there are at least as strong. Ships already under way carry on. **Not yet tested in game.**
+- **Decided 2026-12-08:** carriers have no built-in strike. A carrier fights only through the wings aboard (attack wings on Naval Strike).
+- **Not done:** there are no mines and no naval supply or fuel at sea.
+
+## Air (war/air/*, client/army/AirMapUi.java)
+- **Wings** are formed on the air map ("Form wings") from the planes in stock at each airfield town: one wing per type, at most 24 planes (`AirWar.MAX_PLANES`). Merge, split and stand down (the planes go back into stock).
+- **Sorties are physical.** Each plane takes 1 fuel per sortie (bombers 3) from its airfield town's stock. Attack aircraft also take 1 bomb and bombers 2, but only on CAS, bombing and naval strikes. A wing flies to its area at cruise speed, works there for 60 s (`LOITER`), flies home and rearms for 30 s (`REARM`). With no fuel or bombs it stays grounded ("No fuel").
+- **Ranges** (blocks from the airfield): fighter 1400, attack aircraft 900, bomber 2400, recon 2000. All numbers are in `AirClass.java`.
+- **Verified (air test):** wings sortied and used fuel and bombs. CAS wore a front division from 60 to 20 organisation. The red interceptors were shot down, recon spotted the hidden red fleet, and Stand down returned every plane to stock. Planes and laid-up ships now always fit back into storage, so they are never lost to a full warehouse.
+- **Missions:**
+  - Air superiority and Intercept (intercept goes after bombers and attack aircraft first).
+  - Close air support: hits enemy divisions in battle in the area; their division AA shoots back.
+  - Strategic bombing: one raid every 30 s on the nearest enemy town. It knocks production lines back by 25 % (they ramp up again like retooling) and burns up to 8 % of the stockpile. I eased this from every 10 s and 15 % after the test: 12 bombers had halved a town's stockpile in 70 s. If the town's chunks are loaded, real explosions go off there; they damage entities but don't break blocks.
+  - Naval strike: the ships' AA shoots back; dived submarines are hard to hit.
+  - Recon: sees enemy divisions and fleets, including submarines.
+  - Transfer.
+- **Air superiority:** a side's fighters over an area weaken the other side's bombing and CAS there (to a floor of 20 %).
+- **Seeing enemy planes:** they show on your map over your land, near your divisions or fleets, or near your own airborne wings.
+- **Flak Battery** (new military building, settlement tier): four gun pits and a command post. Each battery shoots down about 0.25 planes per raid on its town.
+- **Not done:** wings are not yet flown as real aircraft near players (the AI-pilot part of the hybrid). Carrier planes are still part of the navy's "air" number.
+
+## Marines
+- **Marine squad** (new line unit): 6 rifles, 2 SMGs, 1 MG, 2 explosives. A division lands at 35 % organisation, rising to 85 % if all its line squads are marines.
+
+## Soldiers near players (war/Soldiers.java, war/SoldierEntity.java)
+- **Unpack and pack:** a division within 160 blocks of a player turns into real soldiers, one for every 4 men (at most 32). When no player is within 220 blocks they are packed away. The division's position and the battle maths stay authoritative.
+- **Formation:** soldiers stand in the division's formation (line in two ranks, column, or wedge) and facing.
+- **Weapons:** a machine gun and a sub-machine gun to every 8 men, by composition. Each army has its own uniform and helmet (`tools/gen_soldier_skins.py`).
+- **Firing:** soldiers shoot real rounds (the hand-held guns' hitscan) at enemy soldiers and at players whose nation is at war with theirs. Rules of engagement apply: Return fire only shoots back at whoever hit them; Hold fire stays silent.
+- **Casualties:** each soldier killed costs his division 4 men, a share of equipment and a little organisation. The field maths still runs as well, so a fight near a player counts both.
+- **Kneeling:** a soldier who is firing and not moving kneels, which makes him a smaller target. There is no real cover-seeking yet (moving to walls or craters).
+- **Own ranks:** soldiers' rounds pass through men of their own nation, so the back rank can fire through the front.
+- **Verified:** 11 armed soldiers a side unpacked, fought (46 men down to about 20 in 30 s) and packed away at 1200 blocks. The attacking division advanced. Fights near a player are fast and very lethal: tune `MEN_PER_SOLDIER` and the 0.8 damage factor in `SoldierEntity.fire`.
+
+## Division vehicles near players (war/DivisionVehicles.java)
+- **What shows:** a division's tanks, tank destroyers, armoured cars, SPAA and towed AT, field and AA guns, at most 6 (`MAX_VEHICLES`), scaled by its equipment. Lorries, motorcycles and mortars stay notional. They are real vehicles of the culture's design with their real load and fuel.
+- **Behaviour:** they keep station 14 blocks behind the soldiers' line and spread across the front. They lay their guns on the nearest enemy they can see within 110 blocks: armour-piercing at vehicles, HE plus the coaxial MG at men. Rules of engagement apply.
+- **Losses:** a vehicle wrecked costs the division its share of equipment and 2 organisation. The wreck stays.
+- **Taking one over:** a player of the nation can climb in and drive it, and the crew stops while he does. It vanishes when the division packs up.
+- **Choice I made:** they slide along the ground to keep station rather than path-finding, so they may clip through small obstacles. Proper driving AI is a bigger job.
+
+## Squad micro (client/army/SquadView.java)
+- **Picking squads:** with one of your divisions selected and unpacked near you, each squad of 8 shows as a numbered marker on the overhead map. Click a marker to pick a squad (shift adds).
+- **Orders:** right-click sends the picked squads to that point. Alt + right-click, or "Rejoin", puts them back in formation.
+- **Limits:** squad orders are only positions for now, and are forgotten when the division packs.
+
+## AI gun crews (vehicle/GunCrews.java)
+- **Ordering:** mark a gun target on the map ("Mark gun target"), then "Crews: fire 6 rounds" (shift: 20). Every unmanned mortar or field gun of your nation within its range of the mark (and within 720 blocks) fires at it.
+- **How the crew fires:** it swings the piece onto the bearing, picks the smallest charge that reaches and lays the elevation from the range table. It fires its real HE rounds at the gun's own rate.
+- **Ending:** the mission ends early if a player climbs on, or the gun runs out of rounds or its breech is knocked out.
+
+## Trade between nations
+- **Who can trade:** a supply line can deliver into an ally's or a trade partner's town, and convoys use each other's roads. War or an embargo (by the receiving nation) blocks it, and the line shows why.
+- **No currency:** it is goods for goods, each side running its own lines. Tariffs and trade profit are still only labels. If you want a currency or automatic barter, that is a design decision for you.
+
+## Known from tests
+- The production test ran power stations down to 0 MW; that's an economy balance question, not a bug.
+
+## Vehicles: crew and the Archer
+- **Crew hidden under armour:** players riding a tank, tank destroyer, armoured car or half-track (vehicle kind "tank" or "apc") are no longer drawn. Lorries, jeeps, motorcycles, guns, aircraft and ships still show their riders. See `OctocraftClient.hideCrew`.
+- **Archer turned round:** the real Archer's 17-pounder pointed back over the engine deck, and it fought in reverse. The game drives forward and fires a casemate gun ahead, so it drove gun-last and fired out of its back. The model is now turned 180°, so the gun leads and the exhaust is under it (`ARCHER` axes in `tools/ww2_import.py`). This affects both td_north_african and td_low_countries.
+- **M17 quad .50 (American and Brazilian SPAA):** the gun mount was cut down to 400 faces on import, which left four barrels and their mount as jagged shards. It is now allowed 2400 faces for the guns and 5000 for the mount (`gun_target`/`turret_target` in `tools/ww2_import.py`; `gun_target` is now settable per model). I checked previews of the other eight SPAA models and they look clean.
+
+## Tank rounds and the world (vehicle/Ballistics.java)
+- **AP:** armour-piercing shot breaks the block it hits.
+- **HE:** a high-explosive shell (tank guns, field guns, mortars) blows out a small, ragged-edged hole round the burst. Its radius is 1 to 2.5 blocks, scaled from the shell's blast radius.
+- **What survives:** no drops. Blocks tougher than stone (blast resistance over 6.5 for HE, over 9 for AP: obsidian, bedrock, reinforced blocks) and blocks with a block entity (chests, furnaces, town blocks) are spared. Water isn't touched.
+- **Switch:** `combat.shellBlockDamage` in the server config turns it off. Bombs keep their own `bombCraters` switch.
+- **Claims (decided 2026-12-08):** shells and bombs wreck anything, claimed land included.
+- **Heavy shells:** artillery falling from above and naval guns make a real blast crater. Its power is the shell's blast radius × 0.6 for artillery or × 0.65 for naval guns, at most 10.5 (TNT is 4). That's about 3.6 for a 105 mm, 5 for a cruiser and 10 for a battleship. The blast only breaks blocks; people and vehicles take the shell's own splash damage. A fleet on Bombard also drops real craters round the divisions it shells, when that ground is loaded: a salvo every 5 s, sized by its heaviest gun.
+- **Shell whistle:** artillery rounds fired from above play a falling whistle about 1.8 s before they land, at the spot they will hit. Big direct-fire HE (blast radius 4.5 or more, i.e. heavy naval guns) whistles once as it passes within 70 blocks of a player. Ship bombardment of the shore whistles too.
+
+## Airborne (war/air/AirWar.java, airdrop)
+- **Transport aircraft:** one per culture, built by the aircraft factory (2 airframes, 2 aero engines, 2 glass, 80 s). They form transport wings like any other aircraft. They can only transfer, stand by or carry a drop. They have no guns except the dorsal gun on the Ju 52, Li-2 and SM.82.
+
+  | Culture | Aircraft |
+  |---|---|
+  | Central European | Ju 52/3m |
+  | Nordic | Ju 52 "Tp 5" |
+  | Mediterranean | SM.82 |
+  | Anglo-American | C-47 |
+  | North African | Dakota III |
+  | Low Countries | C-47 |
+  | South American | C-47 |
+  | Eastern European | Li-2 |
+  | French | Potez 650 |
+  | East Asian | Ki-56 |
+
+- **Paratrooper squad:** a new unit type (tag AIRBORNE). It has more SMGs and explosives than line infantry and no heavy weapons, and takes 120 s to train.
+  - A division counts as **airborne** only if all its line units are paratroopers and its support companies have no vehicles.
+  - The army map shows an **Airdrop** button when every selected division is airborne.
+- **The order:**
+  1. Click Airdrop, then click the drop zone.
+  2. Each division boards a transport wing that is standing by at an airfield within 300 blocks of it. The wing needs at least one plane per 20 men (`MEN_PER_PLANE`), and the drop zone must be within the wing's range.
+  3. The wing flies there and the division comes down around the point. It lands scattered over 60 blocks (up to 3× that with enemy fighters about) at 50 % organisation.
+- **Losses:**
+  - Transports shot down on the way cost the same share of the men.
+  - A wing that is wiped out with troops aboard loses the division.
+  - Standing a loaded wing down unloads the troops at its airfield.
+  - Enemy interceptors prefer loaded transports.
+- **Tested:** 54 paratroopers boarded 8 transports, flew 550 blocks and landed 25 blocks from the point. A line infantry division was refused.
+- **To decide:** the numbers (20 men a plane, the scatter, the 50 % organisation), and whether drops should need a "jump school" building.
+
+## Ground vehicles and terrain (vehicle/Terrain.java)
+- **Surface:** what's under a driven vehicle sets its speed, as a share of road speed (wheels / tracks), and its grip.
+
+  | Surface | Wheels | Tracks |
+  |---|---|---|
+  | Road (stone, planks, path) | 100 % | 100 % |
+  | Grass and dirt | 62 % | 85 % |
+  | Gravel | 70 % | 85 % |
+  | Sand and snow | 38 % | 70 % |
+  | Mud, clay and soul sand | 18 % | 50 % |
+
+  Ice rolls freely but barely steers or brakes. Low grip also makes the vehicle slide: it keeps going the way it was moving.
+- **Slopes:**
+  - A climb takes speed off, and gravity pulls along a slope.
+  - Each type has a steepest climb: tanks 31°, heavy tanks 28°, jeeps 27°, armoured cars 24°, lorries 20°. Past it, the vehicle stalls and rolls back.
+  - Across a slope steeper than 27° (wheels) or 33° (tracks) it slides sideways.
+  - The hull pitches and leans with the ground, and other players see it too.
+  - A one-block step jolts wheels (−28 % speed) more than tracks (−10 %).
+- **Water:**
+  - Wading slows a vehicle to 35 %.
+  - Water deeper than its ford floods the engine: jeeps, motorcycles and armoured cars flood in 1 block; tanks, half-tracks and lorries in 2.
+- **Crushing:**
+  - Any driven vehicle flattens plants and crops and tramples farmland.
+  - Tanks and other tracked or armoured vehicles also go through fences, gates, glass, leaves (hedges), doors, beds, hay and signs.
+  - Anyone in the way is shoved aside and hurt by its speed and weight.
+  - Switch: `combat.vehicleCrush`. Claims are not checked, the same as shells; **you decide**.
+- **Falls:** driving off a bank faster than 0.75 blocks a tick of fall hurts the vehicle.
+- **Not yet:** AI division vehicles and convoys still move by their own simpler rules.
+
+## Soldier AI: the chain of command (war/Tactics.java)
+- **The hidden command structure:**
+  - **Battalion:** the division, which sets the mode from its field order: rest, advance, attack, defend or withdraw.
+  - **Company:** lays out the squads.
+  - **Platoon:** two squads under an officer.
+  - **Squad:** eight men under an NCO. The NCO is a real soldier, the lowest surviving number in the squad.
+- **Attack:**
+  - Two squads are the base of fire. They close by bounds to 45–60 blocks and fire.
+  - The rest go round a flank (alternating sides per division) by bounds. Then they assault, once the enemy is close or not pinning them, or straight away if they are veterans.
+  - Bounds: one squad runs about 12 blocks and goes to ground before its partner moves.
+- **Defence:**
+  - Squads hold a line in cover, and a fourth squad stays back as a reserve.
+  - A squad down to 45 % falls back 15 blocks.
+- **Withdrawal:** by bounds, one squad covering the other.
+- **Rest:** loose rings watching outward.
+- **Advance:** loose wedges, with a point squad ahead.
+- **Spotting:** whatever any man sees is reported, so the whole unit faces the enemy and knows where to seek cover. If nobody sees anything but the field model has the division in battle, the enemy division's position is used.
+- **Suppression:**
+  - Near misses (any rifle or MG round within 2.5 blocks) and shell bursts pin men.
+  - A pinned man stops, kneels, shoots wide and often doesn't shoot.
+  - A pinned squad won't bound.
+- **Losing leaders:** when an NCO is hit, his squad holds and fires for about 4.5 s (less for veterans) while the next man takes over. Losing a platoon's officer (its first squad's NCO) shakes the other squad too.
+- **Experience** (`Division.xp`, 0–1; grade in the order panel):
+
+  | Grade | xp |
+  |---|---|
+  | Green | under 0.15 |
+  | Trained | 0.15–0.35 |
+  | Regular | 0.35–0.6 |
+  | Veteran | 0.6–0.85 |
+  | Elite | 0.85 and up |
+
+  - Finishing training gives 0.2.
+  - Drilling raises it to 0.45 (Regular). That needs the division idle or dug in within 250 blocks of its home town, and takes about 30 minutes.
+  - Only fighting takes it higher: about +0.036 a minute in battle, slowing as it rises.
+  - Effects on the soldiers: aim, how far apart they spread, how far they look for cover, how fast they react, how much fire pins them, how long they're lost without an NCO, and how long their bounds are.
+  - Effects in the field model: firepower ×0.8–1.2, and casualties ×1.15–0.85.
+- **To decide:** the drill cap and rates, and whether replacements should dilute experience (they don't yet).
+
+## Destroyed vehicles and wrecks (vehicle/Wrecks.java, client/rail/VehicleRenderer.java)
+- **The explosion** (sized to the vehicle):
+  - Armour: a fireball, then its ammunition cooking off in 4–9 bursts over a few seconds. One tank in three (picked by its id, so every player sees the same) blows its turret clear: a jet of flame from the ring, and the turret flies about 7 blocks up and lands upside down 3–6 blocks away.
+  - Lorries and cars: a fireball, and half the time the fuel tank goes a moment later.
+  - Aircraft: a fireball.
+  - Guns: a smaller blast.
+  - Ships: keep their sinking.
+- **Burning:** a wreck burns with flames and a smoke column for 2 minutes, smoulders for 10, then gives off the odd wisp.
+- **Wreck look:** every vehicle model has a burnt-out version, drawn from its own mesh:
+  - patchy soot, scorched paint and rust, laid out differently for each wreck;
+  - the hull sunk and at an angle;
+  - the turret knocked askew and the gun drooping, or the turret missing (lying beside the hull) if it was blown off.
+- **Persistent:** wrecks stay where they burned, through chunk unloads and restarts. That includes a division's own vehicles and shot-down aircraft (they used to vanish).
+  - Bug fixed: logistics used to drop a destroyed vehicle's record within a second, as a "stranded shipment", so wrecks disappeared once their chunk unloaded.
+- **To decide:** wrecks never go away now. Do you want salvage (a player or an engineer squad cuts one up for scrap steel), a wreck limit per area, or a config lifetime?
+
+## Aircraft landing gear (tools/ww2_air.py, client/rail/TrainModels.java, VehicleEntity.gear)
+- **Automatic gear:**
+  - Goes up once the aircraft is climbing more than 6 blocks above the ground (or above 45 blocks).
+  - Comes down on the approach: below 24 blocks, descending, and slower than 70 % of top speed. Always down on the ground.
+  - Each client works this out from the motion it sees, so there is no new network traffic.
+- **Timing:** about 6 s for fighters and close-support aircraft, 11 s for bombers and transports.
+- **Retraction movement by type:**
+
+  | Movement | Types |
+  |---|---|
+  | Outward into the wing | Bf 109, Spitfire |
+  | Inward | Zero, Yak-9, D.520, C.202, Hurricane, P-47 |
+  | Rearward | J 22, Ba.65, and the twins into their nacelles |
+  | Rearward, wheels left half out | Il-2 |
+  | Forward, tyres left showing | B-17, C-47 / Dakota / Li-2 |
+
+  Tail wheels retract rearward. Fixed-gear types (Stuka, Storch, Ju 52, Lysander...) don't change.
+- **Not modelled:** the 90° wheel twist of the P-40/Corsair type, and separate gear-door panels (the doors move with the legs).
+- **Fixed:** four-engined types (B-17, Lancaster) had gear legs in all four nacelles. They now have them in the inboard pair only.
+- **Fixed:** parked aircraft and vehicles twitched on the ground. A parked vehicle is now pressed lightly onto the ground instead of flickering between grounded and airborne.
+
+## City defences (tools/bld_defence.py, vehicle/Garrisons.java, MineBlock, Searchlight*)
+- **Twelve works in a new "defence" build category:**
+  - Heavy Flak Position and Light Flak Position;
+  - Searchlight Post;
+  - MG Bunker and AT Bunker;
+  - Fire Trench, MG Nest and Mortar Pit;
+  - Dragon's Teeth and Barbed Wire;
+  - Anti-Personnel and Anti-Tank Minefields.
+- **Tiers:** heavy flak, the AT bunker and the searchlight need a Town. The rest need a Settlement.
+- **Garrison:** each manned work adds a job row, "Man the X", with its crew size. Workers assigned there are the garrison.
+  - With a player within 160 blocks, the men stand at their posts (loopholes, fire step, around the gun) as real soldiers and fire on any enemy at war in reach.
+  - A man killed is a townsman lost (population −1). His post is refilled after 60 s if workers are still assigned.
+- **Guns** are real pieces that persist in the world:
+
+  | Work | Gun | Crew | Fires with |
+  |---|---|---|---|
+  | Heavy flak | 8.8 cm class (every nation for now) | 6 | 4 |
+  | Light flak | The nation's own 20/37/40 mm (Germans: the 20 mm Breda model as a stand-in) | 4 | 2 |
+  | AT bunker | The nation's anti-tank gun, ±30° arc, armour-piercing | 4 | 2 |
+  | Mortar pit | Bombs any enemy its observer can see out to 400 blocks | 3 | 2 |
+
+  - Short-handed crews reload slower.
+  - Guns are topped up from the town stockpile once a minute.
+- **Flak:**
+  - A predictor leads the target, and time-fuzed shells burst among the aircraft, with splinters out to 1.4× the blast radius.
+  - A player firing an AA gun gets shells that burst when close to an aircraft (a well-set fuze), so player flak works too.
+  - At night, fuze and aim errors triple unless a searchlight holds the target.
+- **Searchlights:** a real beam, swept at night while manned. It locks onto the nearest enemy aircraft within 320 blocks.
+- **Raids** (when nobody is near): flak batteries count 1 each, heavy positions 0.5, light 0.3 (scaled by crewing). At night that is multiplied by 0.35 + 0.3 per manned searchlight, up to 1.
+- **Mines:**
+  - AP mines are set off by players and soldiers; AT mines only by vehicles, striking through the belly and knocking out the running gear.
+  - A mine checks the nation of the town whose land it lies in: that nation's people and vehicles know the lanes. On unclaimed land, mines go off for anyone.
+  - Mines can be dug up by hand without going off (mine clearance).
+- **Obstacles:** dragon's teeth stop tanks (too tall to climb, too close to pass between); infantry walk through. Wire slows men; vehicles crush it.
+- **Test result:** 33 men at their posts and 4 gun crews; the circling enemy fighter shot down in about 15 s by 12 airbursts.
+- **Bug fixed:** a gun's shell could strike its own crew standing beside the muzzle.
+- **To decide:**
+  - per-nation heavy AA models (3.7-inch, 90 mm M1, 85 mm 52-K, 90/53, Type 88);
+  - whether demolishing a work removes its gun (now it stays);
+  - whether a destroyed gun should be replaced from a gun item in stock;
+  - whether garrisons should take experience from the barracks.
+
+## Aerial bombs by size (vehicle/Bombs.java)
+- **Four bombs, no incendiaries:**
+
+  | Bomb | Item | Blast radius | Crater (TNT is 4) |
+  |---|---|---|---|
+  | 250 kg | the old "Aerial Bombs", renamed | 9 | 4.5 |
+  | 500 kg | new | 11.3 | 5.6 |
+  | 1,000 lb | new | 11 | 5.5 |
+  | 2,000 lb | new | 14 | 7 |
+
+  - The falling bomb's model scales with its weight.
+- **Loading is by weight, not count:**
+
+  | Aircraft | Lift |
+  |---|---|
+  | Close support (Ju 87 D, P-47 with two 1,000 lb) | 1,000 kg |
+  | Medium bombers | 2,000 kg |
+  | Heavy bombers | 4,000 kg |
+
+  - Any mix that fits can be loaded by hand.
+  - A depot tops up with 250 kg bombs in the room left.
+  - The heaviest bomb drops first, and the pilot sees "500 kg bomb away".
+- **Munitions plant recipes:**
+
+  | Bomb | Explosives | Steel | Time |
+  |---|---|---|---|
+  | 500 kg | 8 | 4 | 80 s |
+  | 1,000 lb | 7 | 4 | 75 s |
+  | 2,000 lb | 14 | 7 | 140 s |
+
+- **To decide:**
+  - should kg bombs be continental-only and lb bombs Anglo-American-only?
+  - should air wings on bombing missions (the map) use the heavier bombs (they still count 250 kg ones)?
+  - should the HUD list the bomb load by size (it shows the count)?
+
+## Flight model (forces, not arcade)
+- Aircraft now fly by thrust, drag, lift (from speed² and angle of attack, stall at 15°) and weight, with momentum: they bank and pull to turn, lose speed in hard turns, gain it in dives, and stall when slow. The mouse still flies: a pilot model rolls and pulls toward where you look.
+- Take-off: rotation is automatic past take-off speed (look well down to hold it on the runway); climb-out holds ~10° nose-up until 18 blocks up. Tested on a flat strip: Bf 109 lifts off ~35 blocks, B-17 ~37 blocks (just airborne at the 60-block airfield end).
+- Stall speeds lowered from 36% of top speed to 25–30% so the airfield runway suffices. Real ratios are similar (Bf 109 ~26%).
+- Bank limits by type: fighters 85°, CAS 70°, bombers 40°, transports 35°.
+- Touchdown: sink ≤ 0.3 b/t (≈6 m/s) is fine; 0.3–0.7 damages; harder, or nose-down at speed, wrecks. Not yet tested.
+- Bombers are not heavier when loaded with bombs or fuel (take-off run is the same full or empty).
+- Riders (player and NPC crew) are no longer drawn inside aircraft.
+
+## Landings (tested)
+- Touchdown sink of 0.3 b/t (6 m/s) or less is harmless; 0.3-0.7 damages; harder, or nose-down more than 15 deg at speed, wrecks. Tested: fighter and B-17 gentle landings undamaged; a 45-degree dive into the ground wrecked the fighter.
+- Landing needs the throttle shut and a flare; with throttle on, planes float a long way in ground effect (fine?).
+
+## Front lines and regions
+- Front lines: drawn on the army map ("Draw front"), divisions put on them with "To line" share it in equal stretches (nearest division to nearest stretch) and DEFEND_LINE their stretch. Adding or losing one re-shares. A stretch over 3 frontages (120 blocks) is labelled "thin". Tested: 3 then 4 divisions.
+- Objective lines: divisions ATTACK to their stretch, then DEFEND_LINE there. Tested: 2 panzer divisions advancing.
+- Any direct order (or Stop) takes a division off its line.
+- The live front (orange) is worked out on each client from visible divisions: grid cells of 24 blocks go to the nearest side; drawn as a stepped line. Only near contact (sides within 600 blocks).
+- Air zones (air map "Draw zone"): pick a mission then click inside a zone. Targets inside: CAS the battle where own division has lowest organisation; bombers the enemy town nearest the zone's middle; fighters the biggest enemy wing (intercept prefers bombers); naval strike any enemy fleet. Re-planned every 5 s. Tested: a zone over a battle, an enemy town and an enemy fighter wing; CAS went to the battle, bombers to the town, fighters followed the enemy wing as it moved; each flew home to rearm and went back.
+- Sea areas (navy map "Draw area"): patrol/raid/escort sail its corners; strike goes for the strongest enemy fleet inside; bombard sails to the corner nearest the worst-going land battle. Tested: patrol round 4 corners.
+- Priority (high/normal/low) for wings and fleets: decides who is fuelled, armed, repaired first (processing order). It doesn't reserve stock.
+- Regions can be deleted by hovering one and pressing Delete. Renaming is server-supported but has no UI yet.
+
+## Aircraft guns: tracers and strafing
+- Aircraft guns fire 2 rounds every 3 ticks (was 6 every 14: about the same weight of fire and ammunition use), from both wings, converging 150 blocks ahead. Every round is drawn as a moving tracer (a 30-block streak at 40 b/t, about what the eye smears it into, a solid core and a glow so it shows against the sky).
+- Tracer colours: Soviet green, German/Nordic yellow, Italian pale yellow, others red-orange (a simplification: practice varied by belt and year).
+- Ground strikes from aircraft: a tall spout of earth and dust (stone: chips and sparks; water: a column of spray).
+
+## Distant Horizons (bundled)
+- Distant Horizons 3.4.0 (LGPL-3.0) ships unmodified inside the Octocraft jar (jar-in-jar); see docs/THIRD_PARTY.md. The jar is 31 MB, so Octocraft's jar grows by that much.
+- Octocraft sets DH's LOD distance to 256 chunks (~4 km) and distant generation on, but only while the player's own DH setting is still DH's default. Change it in config/octocraft-client.toml (lod_chunks, 0 = leave DH alone).
+- Not done: drawing distant aircraft/wings as DH render objects beyond entity range (possible via DH's custom render objects).
+
+## Chunk pre-generation
+- `/octocraft pregen <radius> [x z]`, `stop`, `status`: generates or loads every chunk in the square, 48 at a time on the worldgen threads (fewer when ticks run long), unloading them as they finish. Progress every 30 s to operators. Does not survive a server restart.
+- Seen once in ~40 test runs: the game hung on quitting a world (black window) while Distant Horizons closed its databases. Watch for it; if players hit it, it's a DH shutdown issue to report upstream or work round.
+- Tracers seen from the chase camera are short, since they run away from the eye; from the side (other players, ground troops) they show as clear streaks. The chase camera now sits higher over aircraft so the stream is seen ahead of the nose.
+
+## AA guns: air bursts (tested)
+- A player's AA rounds are time-fuzed like the real guns: each bursts in the air at the range of the enemy aircraft nearest the line of fire (within 12 deg), so a miss shows as a dark puff beside the target and can be corrected. With no aircraft near the line, the round self-destructs after ~4 s (as light-AA tracer shells did). Garrison crews already used time fuzes.
+- Puffs: light AA a dark grey blot hanging a few seconds; the 88 a big black one. Seen from up to 400 blocks (was 32).
+- Tested: a 25 mm gun laid 7 blocks off a fighter 50 blocks up: every round burst beside it.
+
+## Wrecks (fixed)
+- A wreck a player had driven came back as an intact vehicle after its chunk reloaded (the wrecked flag wasn't saved with it). Fixed: 10 of 10 wrecks stay.
+
+## Ships: spawn command
+- `/octocraft combat spawn <battleship|cruiser|destroyer|carrier|submarine|landing|cargoship> [culture]` puts a ship beside you (stand at the water). Before, ships only appeared from fleets or sea trade.
+
+## Tanks through fences (re-tested)
+- A tank drove the course: through a fence line (3 sections crushed in its path, the hull stayed level, at most 1.5 deg), through a hedge, up four one-block steps, and stopped at a 3-high wall. The jeep run was interrupted by the test window being used, not re-run.
+
+## Infantry squad weapons (new)
+- Every 8 soldiers: 5 riflemen, 1 sub-machine gunner, 1 machine gunner, 1 marksman. Divisions heavy in MG teams give the squads a second MG; mechanised/assault infantry a second SMG.
+- Light, motorised and mechanised infantry squads are issued a marksman rifle (and light/motorised a sub-machine gun) in their equipment, so they cost one more gun to raise and refit. Decide if that's the balance you want.
+- Marksman rifle: 16 damage, 5 rounds, bolt action, 320-block range, very tight aimed spread. Aimed all the way in, it shows a scope view at 4x. Soldiers with one pick off machine gunners and enemy marksmen first.
+- Ten culture models: Kar98k + ZF 39, Mosin M91/30 + PU, Lee-Enfield No. 4 (T), FN M24/30, Springfield M1903A4, Carcano M91/41, Arisaka Type 99 sniper, Lebel M1886/93 + APX, Gevär m/41, Mauser M1908. Built by tools/blender_guns.py. The Mediterranean, Low Countries and South American scoped versions are plausible rather than famous issue rifles.
+- Made at the Small Arms Works: 3 gun parts, 1 planks, 1 glass -> 2 marksman rifles. The inventory icon reuses the rifle's.
+
+## Small arms remodelled from reference photos (in progress)
+- Guns are now traced from side-on museum photographs on Wikimedia Commons: tools/trace_gun.py cuts the gun out of the photo, levels it, scales it to the real gun's length, tells wood from steel by colour, and builds a rounded solid from the outline. tools/gun_refs.py lists each photo with any hand corrections (areas marked wood or steel, things erased, the magazine). The photos themselves stay outside the repo (`~/Desktop/octocraft_refs`, or `OCTOCRAFT_GUN_PHOTOS`); they are reference only and aren't shipped.
+- Public-domain photos only (your call): every traced gun now comes from a public-domain or CC0 photo, credited as a courtesy in docs/MODEL_CREDITS.md. Traced (17): Kar98k (+ ZF 39 sniper), Mosin M91/30 (+ PU), Lee-Enfield No. 4 (+ (T)), M1 Garand, Carcano M1891, Gevär m/38, Gevär m/41 sniper (own photo with its AGA scope), PPSh-41, Sten Mk II, Thompson M1A1, MAS-38, Beretta MAB 38A, Kpist m/37-39, MG 34, BAR, Kulsprutegevär m/37, Madsen.
+- Back to hand-built because their only clean photos were CC BY-SA / CC BY: MAS-36, Arisaka Type 99 (+ sniper), Belgian Mauser M1889, MP 40, MP 28/II, Breda 30, Springfield M1903A4, Lebel sniper. Never traced: Mauser 1909, Halcón, Type 100, DP-28, Bren, FM 24/29, Type 99 LMG, FN FM 30, Carcano 91/41, FN and Argentine snipers, flamethrower. The public-domain DP-27 and Bren photos on Commons are angled three-quarter shots, which can't be traced. The old CC BY-SA traces are kept outside the repo (Desktop/octocraft_refs/nonpd_traces).
+- Renamed to follow the new photos: Italian rifle "Carcano M1891" (the Smithsonian's long rifle; was Moschetto 91/38), US SMG "Thompson M1A1" (the photo is an M1A1), Swedish rifle "Gevär m/38" (the short rifle; was m/96). The Swedish SMG is traced from a Finnish Suomi M/31 (the Kpist m/37-39 is the Suomi built under licence; the Swedish box magazine is modelled in place of the drum). Gevär m/41 length taken as the m/96's 1255 mm: not checked.
+- Names fixed to match the guns the squads carry: Low Countries rifle "Mauser M1889" (the photo is the original M1889, not the 1889/36), US machine gun "Browning M1918A2 BAR" (the squad automatic, was M1919A4), Italian SMG "Beretta MAB 38A". Model labels fixed: Kpist m/37-39, Kulsprutegevär m/37, FN Browning FM 30, Mauser Modelo 1909. The South American SMG is named Halcón but still shaped as a Thompson until a Halcón photo is found.
+- Simplifications: holes in barrel jackets (PPSh, Beretta, MG 34) are filled solid; the BAR is carried with its bipod folded away; the MG 34's stock and grip are bakelite brown.
+- Found while testing: running tools/gen_equipment.py reset the gun items to flat icons (the guns showed as giant pixel sprites in first person). The generator now writes the 3D-model item files for the five gun items, so re-running it is safe. Retested in game: all nine test guns render in 3D, fire, reload and kill the target; the scope view is clean.
+
+## Utility item models
+- 17 supply items now show as 3D models in the inventory, in hand and on the ground (tools/blender_props.py -> train_models/item_*.json, drawn by client/gun/PropRenderer.java): 20 L jerry can, .30 ammo can, 105 mm HE shell, 75 mm AP shell, shell casings, box charge, medical chest, radio set, tyres, engine, 9-cylinder radial aero engine, gun barrel, armour plate, SC 50, SC 500, AN-M65 1000 lb and AN-M66 2000 lb bombs. Tested in game (devtest "props").
+- The medical chest has white panels but no red cross (the emblem is protected; say if you want it).
+
+## Model review against reference photos
+- Lorry cabs (all trucks, drivers, wagons) got door windows (glass), a window top rail and a door handle.
+- Checked and left alone: tanks, TDs, APCs, jeeps, towed guns, MGs, mortars, aircraft, ships, locomotives (deliberately blocky).
+- Not fixed yet, crude next to photos: Ho-Ni I shield side plates (plain rectangles, should be trapezoids), Type 98 lorry and Laffly AA lorry (simple boxes), Storch fuselage (smooth pod, no framed cabin), Crusader AA guns hard to see.

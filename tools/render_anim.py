@@ -481,7 +481,9 @@ def main(out, only=None):
         os.makedirs(d, exist_ok=True)
         n = int(secs * FPS)
         with Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
-            pool.map(_one, [(name, i, os.path.join(d, f"f{i:04d}.png")) for i in range(n)])
+            todo = [(name, i, os.path.join(d, f"f{i:04d}.png")) for i in range(n)]
+            todo = [a for a in todo if not os.path.exists(a[2]) or os.path.getsize(a[2]) == 0]   # resume
+            pool.map(_one, todo)
         mp4 = os.path.join(out, name + ".mp4")
         subprocess.run([ff, "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(d, "f%04d.png"),
                         "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", mp4],

@@ -1,0 +1,706 @@
+package dev.octocraft.war.navy;
+
+import dev.octocraft.Octocraft;
+import dev.octocraft.logistics.LogisticsService;
+import dev.octocraft.town.TownData;
+import dev.octocraft.town.TownState;
+import dev.octocraft.war.Division;
+import dev.octocraft.war.Field;
+import dev.octocraft.world.Nation;
+import dev.octocraft.world.OctoWorld;
+import dev.octocraft.world.OctoWorldData;
+import dev.octocraft.world.Relation;
+import dev.octocraft.world.SeaMask;
+import dev.octocraft.world.TownRecord;
+import dev.octocraft.world.WorldSnapshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+
+/**
+ * Fleets: warships built at a naval dockyard are formed into fleets at a port and given HOI-style missions on the
+ * commander's map (patrol, strike, raid, escort, shore bombardment, invasion, return). A fleet always has a real
+ * position and sails at its slowest ship's speed over real water (the sea mask, else ocean and river biomes). Hostile
+ * fleets that come within reach fight a naval battle each second: surface guns (piercing against armour), torpedoes,
+ * depth charges against submarines and carrier strikes against anti-air; ships are hit in proportion to how big they
+ * are, and sink at no hit points. A beaten fleet runs for home. In port a fleet repairs from the town's steel.
+ * Submarines are seen only by escorts with detection or when they strike.
+ */
+public final class Fleets {
+    private Fleets() {}
+
+    /** blocks: hostile fleets nearer than this fight */
+    public static final double ENGAGE = 80;
+    /** a carrier's aviation stores, filled in port: fuel cans and aerial bombs per carrier; planes per carrier */
+    public static int CARRIER_FUEL = 300, CARRIER_BOMBS = 120, CARRIER_PLANES = 36;
+    /** blocks: an enemy fleet this near a port blockades it (unless ours nearby are at least as strong) */
+    public static double BLOCKADE = 250;
+    /** blocks: a fleet on a bombardment mission shells enemy divisions in battle this near */
+    public static final double BOMBARD_RANGE = 220;
+    /** blocks: a fleet this near its home town's port is in port */
+    public static final double PORT_RANGE = 96;
+    /** ships' speeds are multiplied by this (blocks a tick, so ~0.7 = 14 blocks a second) */
+    public static double PACE = 1.0;
+
+    private static final Random RND = new Random();
+
+    public enum Op { CREATE, MISSION, RENAME, DISBAND, EMBARK, MERGE, LAND }
+
+    public static void tick(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        long now = level.getGameTime();
+        if (now % 20 != 0) return;
+        WorldSnapshot w = OctoWorldData.get(server).state;
+        if (w.fleets.isEmpty()) return;
+        for (Fleet f : new ArrayList<>(w.fleets)) {
+            if (f.ships.isEmpty()) {
+                w.fleets.remove(f);
+                continue;
+            }
+            f.fighting = null;
+            if (f.status == Fleet.Status.IN_BATTLE) f.status = Fleet.Status.SAILING;
+        }
+        battles(server, w);
+        landShells(server.overworld(), server.overworld().getGameTime());
+        List<Fleet> order = new ArrayList<>(w.fleets);
+        order.sort(java.util.Comparator.comparingInt(x -> x.priority));   // high priority is stored and repaired first
+        for (Fleet f : order) {
+            if (f.ships.isEmpty()) {
+                tell(server, w, f.nation, f.name + " has been lost with all hands.");
+                for (UUID d : f.embarked) w.divisions.removeIf(x -> x.id.equals(d));
+                w.fleets.remove(f);
+                continue;
+            }
+            if (f.fighting == null) move(server, level, w, f);
+            mission(server, w, f, now);
+            if (f.status == Fleet.Status.IN_PORT) repair(server, w, f);
+        }
+        OctoWorldData.get(server).setDirty();
+    }
+
+    // ---------------------------------------------------------------------------------------------- movement
+
+    /** devtest: everything west of this x is sea (NaN = off) */
+    public static double TEST_COAST = Double.NaN;
+
+    public static boolean water(ServerLevel level, double x, double z) {
+        if (!Double.isNaN(TEST_COAST)) return x < TEST_COAST;
+        Boolean sea = SeaMask.isSea((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
+        if (sea != null && sea) return true;
+        var b = level.getBiome(BlockPos.containing(x, 62, z));
+        return b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN) || b.is(BiomeTags.IS_RIVER) || b.is(BiomeTags.IS_BEACH) && sea != null && sea;
+    }
+
+    /** where the fleet is heading now, or null */
+    static double[] target(MinecraftServer server, Fleet f) {
+        switch (f.mission) {
+            case RETURN -> { return port(server, f); }
+            case HOLD -> { return null; }
+            case PATROL, RAID, ESCORT, STRIKE -> {
+                if (f.points.isEmpty()) return null;
+                if (f.mission == Fleet.Mission.PATROL || f.points.size() > 1) return f.points.get(f.leg % f.points.size());
+                return f.points.getFirst();
+            }
+            default -> { return f.points.isEmpty() ? null : f.points.getFirst(); }
+        }
+    }
+
+    static double[] port(MinecraftServer server, Fleet f) {
+        if (f.home == null) return null;
+        var t = OctoWorld.get(server).town(f.home);
+        if (t.isEmpty()) return null;
+        BlockPos p = LogisticsService.terminal(TownData.get(server).state(f.home), Octocraft.id("port"));
+        if (p == null) p = t.get().centre();
+        return new double[] {p.getX() + 0.5, p.getZ() + 0.5};
+    }
+
+    private static void move(MinecraftServer server, ServerLevel level, Fleet f) {
+        move(server, level, null, f);
+    }
+
+    private static void move(MinecraftServer server, ServerLevel level, WorldSnapshot w, Fleet f) {
+        double[] tgt = target(server, f);
+        if (strikeTarget != null && f.mission == Fleet.Mission.STRIKE) {
+            Fleet e = strikeTarget.get(f.id);
+            if (e != null) tgt = new double[] {e.x, e.z};
+        }
+        double[] home = port(server, f);
+        boolean atHome = home != null && Math.hypot(home[0] - f.x, home[1] - f.z) < PORT_RANGE;
+        if (tgt == null) {
+            f.status = atHome ? Fleet.Status.IN_PORT : Fleet.Status.ON_STATION;
+            return;
+        }
+        double dx = tgt[0] - f.x, dz = tgt[1] - f.z, dist = Math.hypot(dx, dz);
+        double step = f.speed() * PACE * 20;
+        double stop = f.mission == Fleet.Mission.RETURN ? 24 : f.mission == Fleet.Mission.INVASION || f.mission == Fleet.Mission.BOMBARD ? 40 : 12;
+        if (dist <= stop) {
+            arrived(f);
+            f.status = f.mission == Fleet.Mission.RETURN || atHome && f.mission == Fleet.Mission.HOLD ? Fleet.Status.IN_PORT : Fleet.Status.ON_STATION;
+            return;
+        }
+        f.status = f.status == Fleet.Status.RETREATING ? Fleet.Status.RETREATING : Fleet.Status.SAILING;
+        double a = Math.atan2(dz, dx);
+        step = Math.min(step, dist - stop * 0.5);
+        // steer round land: the straight course, else turn by more and more either way
+        for (double off : new double[] {0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5}) {
+            double b = a + off;
+            double nx = f.x + Math.cos(b) * step, nz = f.z + Math.sin(b) * step;
+            double hx = f.x + Math.cos(b) * step * 0.5, hz = f.z + Math.sin(b) * step * 0.5;
+            boolean nearGoal = Math.hypot(tgt[0] - nx, tgt[1] - nz) < stop + 16;      // the last stretch may be over the shore
+            if (nearGoal || water(level, nx, nz) && water(level, hx, hz)) {
+                f.x = nx;
+                f.z = nz;
+                f.heading = (float) Math.toDegrees(b);
+                return;
+            }
+        }
+        f.status = Fleet.Status.ON_STATION;                         // embayed: waits for new orders
+    }
+
+    private static void arrived(Fleet f) {
+        if ((f.mission == Fleet.Mission.PATROL || f.mission == Fleet.Mission.RAID || f.mission == Fleet.Mission.ESCORT
+                || f.mission == Fleet.Mission.STRIKE) && f.points.size() > 1) f.leg = (f.leg + 1) % f.points.size();
+    }
+
+    // ---------------------------------------------------------------------------------------------- missions
+
+    private static Map<UUID, Fleet> strikeTarget;
+
+    private static void mission(MinecraftServer server, WorldSnapshot w, Fleet f, long now) {
+        switch (f.mission) {
+            case BOMBARD -> {
+                if (f.status != Fleet.Status.ON_STATION && f.status != Fleet.Status.SAILING) return;
+                double guns = 0;
+                for (Fleet.Ship s : f.ships) guns += s.cls.surface * s.share();
+                for (Field.Contact c : Field.CONTACTS) {
+                    for (Division d : new Division[] {c.attacker(), c.defender()}) {
+                        if (w.relation(d.nation, f.nation) != Relation.WAR) continue;
+                        if (Math.hypot(d.x - f.x, d.z - f.z) > BOMBARD_RANGE) continue;
+                        Field.navalBombard(d, guns);
+                        shellsAshore(server, f, d, now);
+                    }
+                }
+            }
+            case INVASION -> {
+                if (f.embarked.isEmpty() || f.points.isEmpty()) return;
+                double[] p = f.points.getFirst();
+                if (Math.hypot(p[0] - f.x, p[1] - f.z) > 56) return;
+                land(server, w, f, p[0], p[1]);
+                f.mission = Fleet.Mission.HOLD;
+                f.points.clear();
+            }
+            case RAID -> {
+                if (f.status != Fleet.Status.ON_STATION || now - f.lastRaid < 20 * 30) return;
+                f.lastRaid = now;
+                raid(server, w, f);
+            }
+            default -> {}
+        }
+    }
+
+    /** the embarked divisions go ashore at the nearest land to the point, disorganised by the landing */
+    static void land(MinecraftServer server, WorldSnapshot w, Fleet f, double tx, double tz) {
+        ServerLevel level = server.overworld();
+        double lx = tx, lz = tz;
+        double a = Math.atan2(tz - f.z, tx - f.x);
+        for (int i = 0; i < 40; i++) {
+            double px = f.x + Math.cos(a) * i * 4, pz = f.z + Math.sin(a) * i * 4;
+            if (!water(level, px, pz)) { lx = px; lz = pz; break; }
+        }
+        int n = 0;
+        for (UUID id : f.embarked) {
+            for (Division d : w.divisions) {
+                if (!d.id.equals(id)) continue;
+                d.embarked = "";
+                d.x = lx + (n % 3 - 1) * 12;
+                d.z = lz + (n / 3) * 12;
+                d.placed = true;
+                d.org = d.orgMax() * (0.35 + 0.5 * marineShare(d));   // a landing scatters a division; marines are trained for it
+                d.order = dev.octocraft.war.Order.hold();
+                d.status = Division.Status.IDLE;
+                n++;
+            }
+        }
+        f.embarked.clear();
+        tell(server, w, f.nation, f.name + " has landed " + n + (n == 1 ? " division" : " divisions") + " at " + (int) lx + ", " + (int) lz + ".");
+    }
+
+    /** the share of the division's line squads that are marines */
+    static double marineShare(Division d) {
+        int line = 0, marines = 0;
+        for (String s : d.slots) {
+            var u = dev.octocraft.war.UnitType.ALL.get(s);
+            if (u == null || u.support()) continue;
+            line++;
+            if (u.tags().contains(dev.octocraft.war.UnitType.Tag.MARINE)) marines++;
+        }
+        return line == 0 ? 0 : (double) marines / line;
+    }
+
+    /** a raiding fleet on station sinks enemy merchant shipping on the sea lanes near it (supply lines by ship) */
+    private static void raid(MinecraftServer server, WorldSnapshot w, Fleet f) {
+        double power = 0;
+        for (Fleet.Ship s : f.ships) power += (s.cls.surface + s.cls.torpedo * 1.5) * s.share();
+        for (var fr : new ArrayList<>(w.freight)) {
+            if (fr.nation == null || w.relation(fr.nation, f.nation) != Relation.WAR) continue;
+            if (!fr.carrier.contains("ship")) continue;
+            if (!near(server, fr.from, f, 900) && !near(server, fr.to, f, 900)) continue;
+            // escorts on the lane spoil the attack
+            double escort = 0;
+            for (Fleet e : w.fleets)
+                if (e.nation.equals(fr.nation) && e.mission == Fleet.Mission.ESCORT && Math.hypot(e.x - f.x, e.z - f.z) < 400)
+                    for (Fleet.Ship s : e.ships) escort += s.cls.asw + s.cls.surface * 0.3;
+            double chance = Math.min(0.8, power / 60.0) * (1 - Math.min(0.85, escort / 40.0));
+            if (RND.nextDouble() < chance) {
+                w.freight.remove(fr);
+                tell(server, w, f.nation, f.name + " sank an enemy " + fr.carrier.replace('_', ' ') + " and its cargo.");
+                tell(server, w, fr.nation, "A " + fr.carrier.replace('_', ' ') + " of ours was sunk by enemy raiders near " + (int) f.x + ", " + (int) f.z + ".");
+                dev.octocraft.logistics.LogisticsService.changed();
+                return;
+            }
+        }
+    }
+
+    private static boolean near(MinecraftServer server, UUID town, Fleet f, double r) {
+        var t = OctoWorld.get(server).town(town);
+        return t.isPresent() && Math.hypot(t.get().centre().getX() - f.x, t.get().centre().getZ() - f.z) < r;
+    }
+
+    /** in port: each damaged ship mends 5 % every 5 s, paid in steel from the home town */
+    private static void repair(MinecraftServer server, WorldSnapshot w, Fleet f) {
+        if (server.overworld().getGameTime() % 100 != 0 || f.home == null) return;
+        TownState st = TownData.get(server).state(f.home);
+        var steel = dev.octocraft.registry.ModItems.STEEL_INGOT.get();
+        boolean any = false;
+        for (Fleet.Ship s : f.ships) {
+            if (s.hp >= s.cls.hp) continue;
+            if (st.take(steel, s.cls.repairSteel) < s.cls.repairSteel) break;
+            s.hp = Math.min(s.cls.hp, s.hp + s.cls.hp * 0.05);
+            any = true;
+        }
+        // carriers take on aviation fuel and bombs for their wings
+        int carriers = f.count(ShipClass.CARRIER);
+        if (carriers > 0) {
+            String bombs = "octocraft:aerial_bombs";
+            any |= restock(st, f, dev.octocraft.vehicle.Supply.FUEL, CARRIER_FUEL * carriers);
+            any |= restock(st, f, bombs, CARRIER_BOMBS * carriers);
+        }
+        if (any) dev.octocraft.vehicle.Supply.syncTown(server, f.home, st);
+    }
+
+    private static boolean restock(TownState st, Fleet f, String item, int cap) {
+        int have = f.stores.getOrDefault(item, 0);
+        if (have >= cap) return false;
+        int got = st.take(TownState.item(item), Math.min(cap - have, 50));
+        if (got <= 0) return false;
+        f.stores.put(item, have + got);
+        return true;
+    }
+
+    // ---------------------------------------------------------------------------------------------- battle
+
+    /** can fleet a see fleet b (b's submarines hide unless a has escorts that hunt them, or they are attacking) */
+    static boolean sees(Fleet a, Fleet b, double dist) {
+        double range = 120 + a.best(c -> c.detection) * 14 + b.best(c -> c.visibility) * 4;
+        if (dist > range) return false;
+        if (b.onlySubs()) return a.best(c -> c.asw > 0 ? c.detection : 0) * 10 > dist || b.fighting != null;
+        return true;
+    }
+
+    private static boolean aggressive(Fleet f) {
+        return switch (f.mission) { case STRIKE, PATROL, RAID, ESCORT -> f.status != Fleet.Status.RETREATING; default -> false; };
+    }
+
+    private static void battles(MinecraftServer server, WorldSnapshot w) {
+        strikeTarget = new HashMap<>();
+        List<Fleet> all = w.fleets;
+        for (int i = 0; i < all.size(); i++) {
+            for (int j = 0; j < all.size(); j++) {
+                if (i == j) continue;
+                Fleet a = all.get(i), b = all.get(j);
+                if (w.relation(a.nation, b.nation) != Relation.WAR) continue;
+                double d = Math.hypot(a.x - b.x, a.z - b.z);
+                if (a.mission == Fleet.Mission.STRIKE && sees(a, b, d) && inArea(a, b)) {
+                    Fleet cur = strikeTarget.get(a.id);
+                    if (cur == null || Math.hypot(cur.x - a.x, cur.z - a.z) > d) strikeTarget.put(a.id, b);
+                }
+                if (i > j || d > ENGAGE) continue;
+                boolean fight = aggressive(a) || aggressive(b) || d < ENGAGE * 0.5;
+                if (!fight) continue;
+                boolean aSees = sees(a, b, d), bSees = sees(b, a, d);
+                if (!aSees && !bSees) continue;
+                if (aSees && (aggressive(a) || bSees)) round(server, w, a, b, bSees);
+                if (bSees && (aggressive(b) || aSees)) round(server, w, b, a, aSees);
+                a.fighting = b.id;
+                b.fighting = a.id;
+                a.status = Fleet.Status.IN_BATTLE;
+                b.status = Fleet.Status.IN_BATTLE;
+            }
+        }
+        for (Fleet f : all) {
+            if (f.fighting != null && f.strengthShare() < 0.35 && f.mission != Fleet.Mission.RETURN) {
+                f.mission = Fleet.Mission.RETURN;
+                f.status = Fleet.Status.RETREATING;
+                tell(server, w, f.nation, f.name + " is badly damaged and breaking off for home.");
+            }
+        }
+    }
+
+    /**
+     * the reason shipping to or from the port at {@code quay} is stopped: an enemy fleet at sea within
+     * {@link #BLOCKADE} of it that our own fleets there don't match; null if the way is open
+     */
+    public static String blockade(WorldSnapshot w, UUID nation, net.minecraft.core.BlockPos quay, String port) {
+        if (nation == null || quay == null) return null;
+        double enemy = 0, ours = 0;
+        Fleet worst = null;
+        for (Fleet f : w.fleets) {
+            if (f.status == Fleet.Status.IN_PORT || f.ships.isEmpty()) continue;
+            if (Math.hypot(f.x - quay.getX(), f.z - quay.getZ()) > BLOCKADE) continue;
+            if (f.nation.equals(nation) || w.relation(nation, f.nation) == Relation.ALLIANCE) ours += f.strength();
+            else if (w.relation(nation, f.nation) == Relation.WAR) {
+                enemy += f.strength();
+                if (worst == null || f.strength() > worst.strength()) worst = f;
+            }
+        }
+        if (worst == null || ours >= enemy) return null;
+        var n = w.nations.get(worst.nation);
+        return port + " is blockaded by " + (n == null ? "an enemy" : n.name) + "'s fleet";
+    }
+
+    /**
+     * where a bombarded division stands in loaded country, the shells really land: every 5 s, a salvo of craters
+     * round it sized by the heaviest gun in the fleet (a battleship's 40 cm tears up streets)
+     */
+    private static void shellsAshore(MinecraftServer server, Fleet f, Division d, long now) {
+        if (now % 100 != 0) return;
+        ServerLevel level = server.overworld();
+        if (!level.isLoaded(net.minecraft.core.BlockPos.containing(d.x, 64, d.z))) return;
+        float best = 0;
+        int barrels = 0;
+        for (Fleet.Ship s : f.ships) {
+            var g = dev.octocraft.vehicle.Armour.gun(s.cls.item.equals("landing_ship") ? "ship_landing" : "ship_" + s.cls.item);
+            if (g == null || s.cls.surface <= 0) continue;
+            best = Math.max(best, g.heRadius());
+            barrels++;
+        }
+        if (best <= 0) return;
+        int shells = Math.min(6, 1 + barrels);
+        for (int i = 0; i < shells; i++) {
+            double x = d.x + (RND.nextDouble() - 0.5) * 60, z = d.z + (RND.nextDouble() - 0.5) * 60;
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+            level.playSound(null, x, y + 8, z, dev.octocraft.registry.ModSounds.SHELL_WHISTLE.get(), net.minecraft.sounds.SoundSource.HOSTILE, 8f,
+                    0.8f + RND.nextFloat() * 0.2f);
+            INCOMING.add(new double[] {x, y, z, best * dev.octocraft.vehicle.Ballistics.HEAVY_NAVAL, now + 32 + RND.nextInt(10)});
+        }
+    }
+
+    /** naval shells whistling in: x, y, z, power, the tick they land */
+    private static final List<double[]> INCOMING = new ArrayList<>();
+
+    private static void landShells(ServerLevel level, long now) {
+        for (var it = INCOMING.iterator(); it.hasNext(); ) {
+            double[] s = it.next();
+            if (now < s[4]) continue;
+            it.remove();
+            if (!level.isLoaded(net.minecraft.core.BlockPos.containing(s[0], s[1], s[2]))) continue;
+            dev.octocraft.vehicle.Ballistics.heavyBlast(level, s[0], s[1], s[2], (float) s[3]);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, s[0], s[1], s[2], 1, 0, 0, 0, 0);
+            level.playSound(null, s[0], s[1], s[2], dev.octocraft.registry.ModSounds.EXPLOSION.get(), net.minecraft.sounds.SoundSource.HOSTILE, 10f, 0.7f);
+        }
+    }
+
+    private static boolean inArea(Fleet a, Fleet b) {
+        if (a.points.isEmpty()) return true;
+        for (double[] p : a.points) if (Math.hypot(p[0] - b.x, p[1] - b.z) < 400) return true;
+        return false;
+    }
+
+    /** one second of fire from a at b. seen: b can see a (else a's submarines fire unseen) */
+    private static void round(MinecraftServer server, WorldSnapshot w, Fleet a, Fleet b, boolean seen) {
+        double enemyAA = 0;
+        for (Fleet.Ship s : b.ships) enemyAA += s.cls.aa * s.share();
+        double vis = 0;
+        for (Fleet.Ship s : b.ships) vis += visibility(s, b);
+        if (vis <= 0) return;
+        for (Fleet.Ship s : a.ships) {
+            if (s.hp <= 0) continue;
+            double eff = 0.4 + 0.6 * s.share();
+            Fleet.Ship t = pick(b, vis);
+            if (t == null) break;
+            double dmg;
+            if (t.cls == ShipClass.SUBMARINE) {
+                dmg = s.cls.asw * eff * (0.5 + RND.nextDouble());          // depth charges
+            } else {
+                double pen = s.cls.piercing >= t.cls.armour ? 1 : 0.15 + 0.85 * s.cls.piercing / t.cls.armour;
+                dmg = s.cls.surface * pen * eff * (0.5 + RND.nextDouble());
+                if (s.cls.torpedo > 0 && RND.nextDouble() < (s.cls == ShipClass.SUBMARINE ? 0.3 : 0.15))
+                    dmg += s.cls.torpedo * 4 * eff;                             // a torpedo hit
+            }
+            t.hp -= dmg * 0.5;
+        }
+        for (Fleet.Ship s : new ArrayList<>(b.ships)) {
+            if (s.hp > 0) continue;
+            b.ships.remove(s);
+            tell(server, w, b.nation, s.name + " (" + s.cls.item.replace('_', ' ') + ") of " + b.name + " has been sunk.");
+            tell(server, w, a.nation, a.name + " sank the enemy " + s.cls.item.replace('_', ' ') + " " + s.name + ".");
+        }
+    }
+
+    /** how likely a ship is to be the one hit: bigger ships draw fire; destroyers screen the capital ships */
+    private static double visibility(Fleet.Ship s, Fleet f) {
+        double v = s.cls.visibility;
+        if (s.cls.capital() && f.count(ShipClass.DESTROYER) >= 2) v *= 0.6;
+        return v;
+    }
+
+    private static Fleet.Ship pick(Fleet f, double total) {
+        double r = RND.nextDouble() * total;
+        for (Fleet.Ship s : f.ships) {
+            r -= visibility(s, f);
+            if (r <= 0 && s.hp > 0) return s;
+        }
+        for (Fleet.Ship s : f.ships) if (s.hp > 0) return s;
+        return null;
+    }
+
+    // ---------------------------------------------------------------------------------------------- orders
+
+    public static void command(ServerPlayer p, int op, List<String> ids, List<Double> pts, String arg, boolean queue) {
+        MinecraftServer server = p.server;
+        WorldSnapshot w = OctoWorldData.get(server).state;
+        Nation n = w.nationOf(p.getUUID());
+        if (n == null || op < 0 || op >= Op.values().length) return;
+        Op o = Op.values()[op];
+        List<Fleet> mine = new ArrayList<>();
+        for (Fleet f : w.fleets) if (f.nation.equals(n.id) && ids.contains(f.id.toString())) mine.add(f);
+        String msg = switch (o) {
+            case CREATE -> create(server, w, n, arg);
+            case MISSION -> {
+                Fleet.Mission m;
+                try { m = Fleet.Mission.valueOf(arg); } catch (IllegalArgumentException e) { yield "Unknown mission."; }
+                for (Fleet f : mine) {
+                    if (!queue) f.points.clear();
+                    for (int i = 0; i + 1 < pts.size(); i += 2) f.points.add(new double[] {pts.get(i), pts.get(i + 1)});
+                    f.mission = m;
+                    f.region = null;
+                    f.leg = 0;
+                    if (f.status == Fleet.Status.RETREATING && m != Fleet.Mission.RETURN) f.status = Fleet.Status.SAILING;
+                }
+                yield mine.isEmpty() ? "No fleet selected." : null;
+            }
+            case RENAME -> {
+                String name = arg.strip();
+                if (name.isEmpty() || name.length() > 40) yield "Names are 1-40 letters.";
+                for (Fleet f : mine) f.name = name;
+                yield null;
+            }
+            case DISBAND -> disband(server, w, mine);
+            case EMBARK -> embark(w, mine, ids);
+            case MERGE -> {
+                if (mine.size() < 2) yield "Select two fleets or more to merge.";
+                Fleet a = mine.getFirst();
+                for (Fleet b : mine.subList(1, mine.size())) {
+                    if (Math.hypot(a.x - b.x, a.z - b.z) > 120) continue;
+                    a.ships.addAll(b.ships);
+                    a.embarked.addAll(b.embarked);
+                    b.ships.clear();
+                    b.embarked.clear();
+                }
+                w.fleets.removeIf(f -> f.ships.isEmpty());
+                yield null;
+            }
+            case LAND -> {
+                for (Fleet f : mine) if (!f.embarked.isEmpty()) land(server, w, f, pts.size() >= 2 ? pts.get(0) : f.x, pts.size() >= 2 ? pts.get(1) : f.z);
+                yield null;
+            }
+        };
+        if (msg != null) p.displayClientMessage(Component.literal(msg), true);
+        OctoWorldData.get(server).setDirty();
+    }
+
+    /** a fleet from the warships in a port town's stock: arg "town id" or "town id|destroyer=2,cruiser=1" */
+    static String create(MinecraftServer server, WorldSnapshot w, Nation n, String arg) {
+        if (arg.isBlank()) {                                  // every port town of the nation with warships in stock
+            List<String> out = new ArrayList<>();
+            for (TownRecord t : new ArrayList<>(OctoWorld.get(server).towns())) {
+                if (!n.id.equals(t.nation())) continue;
+                TownState st = TownData.get(server).state(t.id());
+                if (LogisticsService.terminal(st, Octocraft.id("port")) == null) continue;
+                boolean any = false;
+                for (ShipClass c : ShipClass.values()) any |= st.count(TownState.item("octocraft:" + c.item)) > 0;
+                if (any) out.add(create(server, w, n, t.id().toString()));
+            }
+            return out.isEmpty() ? "No port of yours has warships in stock: build them at a naval dockyard." : String.join(" ", out);
+        }
+        String[] parts = arg.split("\\|", 2);
+        UUID town;
+        try { town = UUID.fromString(parts[0]); } catch (IllegalArgumentException e) { return "No such town."; }
+        var t = OctoWorld.get(server).town(town);
+        if (t.isEmpty() || !n.id.equals(t.get().nation())) return "That isn't your town.";
+        TownState st = TownData.get(server).state(town);
+        BlockPos port = LogisticsService.terminal(st, Octocraft.id("port"));
+        if (port == null) return t.get().name() + " has no port.";
+        Map<ShipClass, Integer> want = new HashMap<>();
+        if (parts.length > 1) {
+            for (String kv : parts[1].split(",")) {
+                String[] e = kv.split("=");
+                ShipClass c = ShipClass.byItem(e[0].strip());
+                if (c != null) want.put(c, e.length > 1 ? Integer.parseInt(e[1].strip()) : 1);
+            }
+        } else {
+            for (ShipClass c : ShipClass.values()) want.put(c, Integer.MAX_VALUE);
+        }
+        Fleet f = new Fleet(UUID.randomUUID(), n.id, nextName(w, n));
+        f.home = town;
+        f.x = port.getX() + 0.5;
+        f.z = port.getZ() + 0.5;
+        for (var e : want.entrySet()) {
+            var item = TownState.item("octocraft:" + e.getKey().item);
+            int have = Math.min(st.count(item), e.getValue());
+            int got = st.take(item, have);
+            for (int i = 0; i < got; i++) f.ships.add(new Fleet.Ship(e.getKey(), shipName(w, e.getKey())));
+        }
+        if (f.ships.isEmpty()) return "No warships in " + t.get().name() + "'s stock.";
+        w.fleets.add(f);
+        dev.octocraft.vehicle.Supply.syncTown(server, town, st);
+        return f.name + " formed at " + t.get().name() + " with " + f.ships.size() + (f.ships.size() == 1 ? " ship." : " ships.");
+    }
+
+    /** fleets in their home port: the ships go back into the town's stock */
+    static String disband(MinecraftServer server, WorldSnapshot w, List<Fleet> fleets) {
+        int n = 0;
+        for (Fleet f : fleets) {
+            if (f.status != Fleet.Status.IN_PORT || f.home == null || !f.embarked.isEmpty()) continue;
+            TownState st = TownData.get(server).state(f.home);
+            for (Fleet.Ship s : f.ships) st.stockpile.merge("octocraft:" + s.cls.item, 1, Integer::sum);    // laid up at the quay: always fits
+            f.stores.forEach((k, c) -> st.stockpile.merge(k, c, Integer::sum));                           // and her stores ashore
+            dev.octocraft.vehicle.Supply.syncTown(server, f.home, st);
+            w.fleets.remove(f);
+            n++;
+        }
+        return n == 0 ? "Only a fleet in its home port with nobody aboard can be laid up." : null;
+    }
+
+    /** ids: the fleet, then the divisions to take aboard (they must be within 120 blocks of it) */
+    public static String embark(WorldSnapshot w, List<Fleet> fleets, List<String> ids) {
+        if (fleets.size() != 1) return "Select one fleet and the divisions to embark.";
+        Fleet f = fleets.getFirst();
+        int room = f.capacity() - f.embarked.size(), n = 0;
+        if (room <= 0) return f.name + " has no room: landing ships carry two divisions each.";
+        for (Division d : w.divisions) {
+            if (n >= room) break;
+            if (!d.nation.equals(f.nation) || !ids.contains(d.id.toString()) || !d.embarked.isEmpty()) continue;
+            if (Math.hypot(d.x - f.x, d.z - f.z) > 120) continue;
+            d.embarked = f.id.toString();
+            d.placed = true;
+            d.order = dev.octocraft.war.Order.hold();
+            f.embarked.add(d.id);
+            n++;
+        }
+        return n == 0 ? "No division of yours within 120 blocks to embark." : f.name + " took " + n + " aboard.";
+    }
+
+    private static String nextName(WorldSnapshot w, Nation n) {
+        int k = 1;
+        for (Fleet f : w.fleets) if (f.nation.equals(n.id)) k++;
+        return dev.octocraft.war.ArmyService.ordinal(k) + " Fleet";
+    }
+
+    private static final String[] DESTROYER_NAMES = {"Arrow", "Blade", "Comet", "Dart", "Ember", "Falcon", "Gale", "Hawk", "Javelin", "Kite",
+            "Lance", "Meteor", "Needle", "Osprey", "Petrel", "Quiver", "Rapier", "Swift", "Tern", "Viper"};
+    private static final String[] BIG_NAMES = {"Resolute", "Valiant", "Sovereign", "Dauntless", "Indomitable", "Steadfast", "Vigilant",
+            "Invincible", "Formidable", "Majestic", "Tenacious", "Intrepid"};
+
+    private static String shipName(WorldSnapshot w, ShipClass c) {
+        int k = 0;
+        for (Fleet f : w.fleets) k += f.ships.size();
+        k += RND.nextInt(1000);
+        return switch (c) {
+            case SUBMARINE -> "U-" + (10 + k % 990);
+            case LANDING -> "LST-" + (100 + k % 900);
+            case DESTROYER -> DESTROYER_NAMES[k % DESTROYER_NAMES.length];
+            default -> BIG_NAMES[k % BIG_NAMES.length];
+        };
+    }
+
+    // ---------------------------------------------------------------------------------------------- the map
+
+    /** what the nation's map shows: its own fleets, and enemy fleets it can see */
+    public static ListTag live(MinecraftServer server, WorldSnapshot w, UUID nation) {
+        ListTag out = new ListTag();
+        for (Fleet f : w.fleets) {
+            boolean own = nation != null && (f.nation.equals(nation) || w.relation(f.nation, nation) == Relation.ALLIANCE);
+            if (!own && !visible(w, nation, f)) continue;
+            CompoundTag t = new CompoundTag();
+            t.putString("id", f.id.toString());
+            t.putUUID("nation", f.nation);
+            t.putBoolean("own", nation != null && f.nation.equals(nation));
+            t.putString("name", f.name);
+            t.putDouble("x", f.x);
+            t.putDouble("z", f.z);
+            t.putFloat("h", f.heading);
+            t.putString("symbol", f.symbol());
+            t.putString("mission", f.mission.name());
+            t.putString("status", f.status.name());
+            t.putFloat("strength", (float) f.strengthShare());
+            t.putInt("embarked", f.embarked.size());
+            t.putInt("capacity", f.capacity());
+            t.putInt("priority", f.priority);
+            if (f.region != null) t.putString("region", f.region.toString());
+            if (f.fighting != null) t.putString("fighting", f.fighting.toString());
+            StringBuilder sb = new StringBuilder();
+            for (ShipClass c : ShipClass.values()) {
+                int k = f.count(c);
+                if (k > 0) sb.append(sb.isEmpty() ? "" : ", ").append(k).append(' ').append(c.item.replace('_', ' ')).append(k > 1 ? "s" : "");
+            }
+            t.putString("ships", sb.toString());
+            if (t.getBoolean("own")) {
+                ListTag pts = new ListTag();
+                for (double[] p : f.points) {
+                    CompoundTag pt = new CompoundTag();
+                    pt.putDouble("x", p[0]);
+                    pt.putDouble("z", p[1]);
+                    pts.add(pt);
+                }
+                t.put("points", pts);
+            }
+            out.add(t);
+        }
+        return out;
+    }
+
+    static boolean visible(WorldSnapshot w, UUID nation, Fleet f) {
+        if (nation == null) return false;
+        for (Fleet o : w.fleets) {
+            if (!o.nation.equals(nation) && w.relation(o.nation, nation) != Relation.ALLIANCE) continue;
+            if (sees(o, f, Math.hypot(o.x - f.x, o.z - f.z))) return true;
+        }
+        if (dev.octocraft.war.air.AirWar.spotted(nation, f)) return true;              // air recon over the sea
+        if (f.onlySubs() && f.fighting == null) return false;
+        Nation owner = w.owner(net.minecraft.world.level.ChunkPos.asLong((int) Math.floor(f.x) >> 4, (int) Math.floor(f.z) >> 4));
+        if (owner != null && (owner.id.equals(nation) || w.relation(owner.id, nation) == Relation.ALLIANCE)) return true;
+        for (Division d : w.divisions)
+            if ((d.nation.equals(nation)) && d.embarked.isEmpty() && Math.hypot(d.x - f.x, d.z - f.z) < 160) return true;
+        return false;
+    }
+
+    private static void tell(MinecraftServer server, WorldSnapshot w, UUID nation, String msg) {
+        Nation n = w.nations.get(nation);
+        if (n == null) return;
+        Component c = Component.literal(msg);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (n.members.contains(p.getUUID())) p.sendSystemMessage(c);
+    }
+}

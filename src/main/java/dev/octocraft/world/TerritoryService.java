@@ -18,12 +18,12 @@ import net.minecraft.world.level.Level;
  *  - one nation per player; only the leader claims, unclaims and does diplomacy;
  *  - claims are overworld chunks that nobody owns and that are not open sea (see {@link Seas}); territory need not
  *    be connected, so overseas colonies are allowed; the client sends whole lassoed regions;
- *  - claim cap = BASE_CLAIMS + PER_MEMBER_CLAIMS per extra member.
+ *  - claim cap = BASE_CLAIMS + CLAIMS_PER_RESIDENT for every resident of the nation's towns.
  */
 public final class TerritoryService {
     // sized for the 1:500 map (a chunk is 8 x 8 km): 400 chunks ~ 25,600 km2, the same land the old 100 covered at 1:1000
     public static final int BASE_CLAIMS = 400;
-    public static final int PER_MEMBER_CLAIMS = 200;
+    public static final int CLAIMS_PER_RESIDENT = 2;
     public static final int MAX_BATCH = 4096;
     public static final int NAME_MIN = 3, NAME_MAX = 32;
 
@@ -32,7 +32,16 @@ public final class TerritoryService {
     private TerritoryService() {}
 
     public static int claimCap(Nation n) {
-        return BASE_CLAIMS + PER_MEMBER_CLAIMS * Math.max(0, n.members.size() - 1);
+        return BASE_CLAIMS + CLAIMS_PER_RESIDENT * Math.max(0, n.population);
+    }
+
+    /** recounts every nation's population from its towns */
+    public static void refreshPopulation(net.minecraft.server.MinecraftServer server, WorldSnapshot s) {
+        java.util.Map<java.util.UUID, Integer> pop = new java.util.HashMap<>();
+        var towns = dev.octocraft.town.TownData.get(server);
+        for (var t : OctoWorld.get(server).towns())
+            if (t.nation() != null) pop.merge(t.nation(), towns.state(t.id()).population, Integer::sum);
+        for (Nation n : s.nations.values()) n.population = pop.getOrDefault(n.id, 0);
     }
 
     public static void createNation(ServerPlayer p, String rawName, int colour, String culture) {
@@ -105,6 +114,7 @@ public final class TerritoryService {
             accepted.add(c);
         }
         // all or nothing against the cap, so a lassoed region never ends up half claimed
+        refreshPopulation(p.server, s);
         int room = claimCap(n) - s.claimCount(n.id);
         if (accepted.size() > room) {
             reply(p, Component.translatable("msg.octocraft.claimed_cap", accepted.size(), Math.max(room, 0), claimCap(n)));
@@ -136,10 +146,11 @@ public final class TerritoryService {
                 Component why = dev.octocraft.world.diplo.DiplomacyService.declareWar(p.server, s, n, t, false);
                 if (why != null) { reply(p, why); return; }
             }
-            case MAKE_PEACE -> {                    // unilateral for now; peace deals come with the war system
+            case MAKE_PEACE -> {                    // a white peace offer: the other leader has to accept it
                 if (r != Relation.WAR) return;
-                s.setRelation(n.id, t.id, Relation.NEUTRAL);
-                broadcast(p, Component.translatable("msg.octocraft.peace_made", n.name, t.name));
+                dev.octocraft.world.diplo.DiplomacyService.handle(p, dev.octocraft.world.diplo.DiplomacyService.Op.PROPOSE,
+                        t.id.toString(), "PEACE", "", List.of(), List.of(), "", 0, 48);
+                return;
             }
             case OFFER_ALLIANCE -> {                 // now an offer like the rest of diplomacy
                 dev.octocraft.world.diplo.DiplomacyService.handle(p, dev.octocraft.world.diplo.DiplomacyService.Op.PROPOSE,

@@ -54,6 +54,7 @@ public class Octocraft {
 
     public Octocraft(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, OctoConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, OctoClientConfig.SPEC);
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         dev.octocraft.registry.ModBlockEntities.BLOCK_ENTITIES.register(modBus);
@@ -72,6 +73,7 @@ public class Octocraft {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> TownService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.logistics.LogisticsService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.vehicle.Convoys.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Pregen.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(Octocraft::datapackSync);
         NeoForge.EVENT_BUS.addListener(Octocraft::login);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
@@ -79,12 +81,15 @@ public class Octocraft {
                     dev.octocraft.command.TownCommands.register(e.getDispatcher(), e.getBuildContext());
                     dev.octocraft.command.TrainCommands.register(e.getDispatcher());
                     dev.octocraft.command.TrainCommands.registerShips(e.getDispatcher());
+                    dev.octocraft.command.TrainCommands.registerCombat(e.getDispatcher());
+                    dev.octocraft.world.Pregen.register(e.getDispatcher());
                 });
 
         // nations, territory, laws, diplomacy and the strategic map
         dev.octocraft.network.OctoNetwork.init(modBus);
         dev.octocraft.world.law.LawService.init();
         dev.octocraft.world.diplo.DiplomacyService.init();
+        dev.octocraft.war.ArmyService.init();
         dev.octocraft.world.SettlementService.init();
         dev.octocraft.world.DepositMarks.init();
         if (FMLEnvironment.dist.isClient()) {

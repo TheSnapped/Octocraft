@@ -28,7 +28,7 @@ import java.util.UUID;
 /** The player's vehicles on the client: the keys while driving, the vehicle screen and the take-a-vehicle screen. */
 public final class VehicleScreens {
     private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
-    private static int lastThrottle;
+    private static int lastThrottle, fireIn;
 
     /** each client tick: hand the keys to the vehicle being driven (trains: throttle to the server) */
     public static void tick(Minecraft mc) {
@@ -42,6 +42,13 @@ public final class VehicleScreens {
             v.inDown = in.down;
             v.inLeft = in.left;
             v.inRight = in.right;
+            // the attack key fires the vehicle's weapon (the server keeps each gun's own rate of fire)
+            if (v.getFirstPassenger() == mc.player && mc.screen == null && mc.options.keyAttack.isDown()
+                    && dev.octocraft.vehicle.Gunnery.armed(v.model()) && !dev.octocraft.vehicle.VehicleSizes.aircraft(v.model())
+                    && --fireIn <= 0) {                                  // (aircraft: AirControls, by crew station)
+                fireIn = 3;
+                send(Convoys.Op.FIRE, v.getId(), "", "", 0);
+            }
         } else if (v.rail()) {
             int th = in.up ? 1 : in.down ? -1 : 0;
             if (th != lastThrottle) {
@@ -132,7 +139,21 @@ public final class VehicleScreens {
             Button park = addRenderableWidget(Button.builder(Component.literal("Park"), b -> { send(Convoys.Op.PARK, entity, "", "", 0); onClose(); })
                     .bounds(x + 200, y + 98, 92, 18).build());
             park.active = here;
-            addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x + 110, y + 122, 80, 18).build());
+            VehicleEntity v = minecraft.level != null && minecraft.level.getEntity(entity) instanceof VehicleEntity e ? e : null;
+            Freight f = f();
+            boolean lorry = v != null && v.model().startsWith("truck_");
+            Button hub = addRenderableWidget(Button.builder(Component.literal(v != null && v.hub() ? "Pack up supply hub" : "Set up supply hub"),
+                    b -> { send(Convoys.Op.HUB, entity, "", "", 0); onClose(); }).bounds(x + 8, y + 120, 140, 18).build());
+            hub.active = lorry;
+            boolean air = v != null && dev.octocraft.vehicle.VehicleSizes.aircraft(v.model());
+            Button store = addRenderableWidget(Button.builder(Component.literal(air ? "Put in the hangar" : "Put in the vehicle park"),
+                    b -> { send(Convoys.Op.STORE, entity, "", "", 0); onClose(); }).bounds(x + 152, y + 120, 140, 18).build());
+            store.active = f != null && f.carrier.startsWith(Convoys.UNIT);
+            boolean aboard = v != null && v.shipUnder() != null;
+            Button ship = addRenderableWidget(Button.builder(Component.literal(aboard ? "Hoist ashore" : "Hoist onto the ship alongside"),
+                    b -> { send(Convoys.Op.SHIP, entity, "", "", 0); onClose(); }).bounds(x + 8, y + 142, 284, 18).build());
+            ship.active = v != null && !air && !v.ship() && !v.rail() && !v.model().startsWith("horse_wagon");
+            addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x + 110, y + 166, 80, 18).build());
         }
 
         @Override
@@ -148,12 +169,14 @@ public final class VehicleScreens {
         public void render(GuiGraphics g, int mx, int my, float pt) {
             renderBackground(g, mx, my, pt);
             int x = width / 2 - 150, y = height / 2 - 70;
-            panel(g, x, y, 300, 146);
+            panel(g, x, y, 300, 190);
             Freight f = f();
             Defs.Carrier c = f == null ? null : Defs.CARRIERS.client().get(f.carrier);
             g.drawString(font, c == null ? "Vehicle" : "Your " + c.name().toLowerCase(), x + 8, y + 7, GOLD);
             int load = f == null ? 0 : f.cargo.values().stream().mapToInt(Integer::intValue).sum();
-            g.drawString(font, "Load: " + load + (c == null ? "" : " / " + c.capacity()), x + 8, y + 20, TEXT);
+            VehicleEntity ve = minecraft.level != null && minecraft.level.getEntity(entity) instanceof VehicleEntity e ? e : null;
+            String fuel = ve == null || ve.fuel() < 0 ? "" : "    Fuel: " + Math.round(ve.fuel() * 100) + "%";
+            g.drawString(font, "Load: " + load + (c == null ? "" : " / " + c.capacity()) + fuel, x + 8, y + 20, TEXT);
             String what = f == null || f.cargo.isEmpty() ? "empty" : f.cargo.entrySet().stream()
                     .map(e -> e.getValue() + " " + TownState.item(e.getKey()).getDescription().getString()).reduce((a, b) -> a + ", " + b).orElse("");
             g.drawString(font, font.plainSubstrByWidth(what, 284), x + 8, y + 32, DIM);
@@ -189,11 +212,37 @@ public final class VehicleScreens {
             return false;
         }
 
+        private static boolean hasBuilding(UUID town, String path) {
+            TownState st = ClientTowns.state(town);
+            if (st == null) return false;
+            for (PlacedBuilding b : st.buildings) if (b.complete && b.type.getPath().equals(path)) return true;
+            return false;
+        }
+
+        /** the town's own fleet (trucks, trains, ships), then military vehicles in its stock ("eq:" + item) */
         private List<String> carriers() {
             List<String> out = new ArrayList<>();
             Defs.CARRIERS.client().entrySet().stream().sorted(Comparator.comparingInt(e -> e.getValue().order()))
                     .filter(e -> has(town, e.getValue())).forEach(e -> out.add(e.getKey()));
+            TownState st = ClientTowns.state(town);
+            if (st != null)
+                for (String item : dev.octocraft.vehicle.Supply.VEHICLE_ITEMS.keySet())
+                    if (st.stockpile.getOrDefault("octocraft:" + item, 0) > 0 && hasBuilding(town, dev.octocraft.vehicle.Supply.keptAt(item)))
+                        out.add("eq:" + item);
             return out;
+        }
+
+        private String label(String key) {
+            if (key == null) return "No depot, motor pool, airfield or station";
+            if (key.startsWith("eq:")) {
+                String item = key.substring(3);
+                TownState st = ClientTowns.state(town);
+                int n = st == null ? 0 : st.stockpile.getOrDefault("octocraft:" + item, 0);
+                return TownState.item("octocraft:" + item).getDescription().getString() + " (" + n + " in "
+                        + (dev.octocraft.vehicle.Supply.keptAt(item).equals("airfield") ? "the hangar" : "the vehicle park") + ")";
+            }
+            Defs.Carrier c = Defs.CARRIERS.client().get(key);
+            return c == null ? key : c.name();
         }
 
         private List<UUID> destinations() {
@@ -212,7 +261,7 @@ public final class VehicleScreens {
             List<String> cs = carriers();
             if (carrier == null || !cs.contains(carrier)) carrier = cs.isEmpty() ? null : cs.get(0);
             Defs.Carrier c = carrier == null ? null : Defs.CARRIERS.client().get(carrier);
-            addRenderableWidget(Button.builder(Component.literal(c == null ? "No depot, motor pool or station" : c.name()),
+            addRenderableWidget(Button.builder(Component.literal(label(carrier)),
                     b -> { carrier = next(carriers(), carrier); dest = null; rebuildWidgets(); }).bounds(x + 8, y + 30, 244, 18).build());
             boolean rail = c != null && c.mode().equals("rail");
             if (rail) {
@@ -226,7 +275,7 @@ public final class VehicleScreens {
                 send(Convoys.Op.TAKE, -1, town.toString(), rail ? carrier + "|" + dest : carrier, 0);
                 minecraft.setScreen(null);
             }).bounds(x + 8, y + 76, 120, 18).build());
-            take.active = c != null && (!rail || dest != null);
+            take.active = carrier != null && (!rail || dest != null);
             addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> minecraft.setScreen(parent)).bounds(x + 132, y + 76, 120, 18).build());
         }
 
@@ -236,7 +285,9 @@ public final class VehicleScreens {
             int x = width / 2 - 130, y = height / 2 - 50;
             panel(g, x, y, 260, 102);
             g.drawString(font, "Drive from " + ClientTowns.town(town).map(TownRecord::name).orElse("?"), x + 8, y + 7, GOLD);
-            g.drawString(font, "Be at the terminal. It uses one of the town's vehicles.", x + 8, y + 18, DIM);
+            g.drawString(font, carrier != null && carrier.startsWith("eq:") ? "Be at the " + (dev.octocraft.vehicle.Supply.keptAt(carrier.substring(3))
+                    .equals("airfield") ? "airfield" : "supply depot") + ". Fuel and ammunition come from the stock."
+                    : "Be at the terminal. It uses one of the town's vehicles.", x + 8, y + 18, DIM);
             super.render(g, mx, my, pt);
         }
     }

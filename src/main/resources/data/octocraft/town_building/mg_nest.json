@@ -1,0 +1,12 @@
+{
+  "name": "MG Nest",
+  "category": "defence",
+  "structure": "octocraft:defence/mg_nest",
+  "description": "A horseshoe of sandbags with a machine gun and its number two.",
+  "min_tier": "settlement",
+  "cost": {
+    "wood": 6,
+    "stone": 10
+  },
+  "effects": {}
+}

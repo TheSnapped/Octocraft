@@ -20,7 +20,7 @@ public final class Consist {
             "minecraft:water_bucket", "minecraft:lava_bucket", "minecraft:milk_bucket");
     private static final Set<String> COAL = Set.of("minecraft:coal", "minecraft:charcoal", "minecraft:coal_block", "octocraft:coke");
     private static final Set<String> ORE = Set.of("minecraft:raw_iron", "minecraft:raw_copper", "minecraft:raw_gold", "minecraft:iron_ore",
-            "minecraft:copper_ore", "minecraft:gold_ore", "minecraft:deepslate_iron_ore", "octocraft:bauxite", "minecraft:redstone");
+            "minecraft:copper_ore", "minecraft:gold_ore", "minecraft:deepslate_iron_ore", "octocraft:bauxite", "octocraft:wolframite", "minecraft:redstone");
     private static final Set<String> STONE = Set.of("minecraft:cobblestone", "minecraft:stone", "minecraft:gravel", "minecraft:andesite",
             "minecraft:diorite", "minecraft:granite", "minecraft:deepslate", "minecraft:cobbled_deepslate", "minecraft:clay",
             "minecraft:clay_ball", "minecraft:flint");

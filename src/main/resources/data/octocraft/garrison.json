@@ -1,0 +1,357 @@
+{
+ "heavy_flak_position": {
+  "crew": 6,
+  "kind": "aa",
+  "posts": [
+   [
+    4.5,
+    1,
+    6.5,
+    180,
+    "rifle"
+   ],
+   [
+    8.5,
+    1,
+    6.5,
+    180,
+    "rifle"
+   ],
+   [
+    6.5,
+    1,
+    9.5,
+    180,
+    "rifle"
+   ],
+   [
+    5.5,
+    1,
+    9.5,
+    180,
+    "rifle"
+   ],
+   [
+    3.5,
+    1,
+    8.5,
+    180,
+    "rifle"
+   ],
+   [
+    9.5,
+    1,
+    4.5,
+    180,
+    "rifle"
+   ]
+  ],
+  "gun": {
+   "model": "heavy_aa",
+   "x": 6.5,
+   "y": 1,
+   "z": 6.5,
+   "face": 180,
+   "min": 4
+  },
+  "light": null
+ },
+ "light_flak_position": {
+  "crew": 4,
+  "kind": "aa",
+  "posts": [
+   [
+    3.5,
+    1,
+    5.5,
+    180,
+    "rifle"
+   ],
+   [
+    5.5,
+    1,
+    5.5,
+    180,
+    "rifle"
+   ],
+   [
+    2.5,
+    1,
+    4.5,
+    180,
+    "rifle"
+   ],
+   [
+    6.5,
+    1,
+    4.5,
+    180,
+    "rifle"
+   ]
+  ],
+  "gun": {
+   "model": "light_aa",
+   "x": 4.5,
+   "y": 1,
+   "z": 4.0,
+   "face": 180,
+   "min": 2
+  },
+  "light": null
+ },
+ "searchlight_post": {
+  "crew": 3,
+  "kind": "light",
+  "posts": [
+   [
+    3.5,
+    1,
+    5.5,
+    180,
+    "rifle"
+   ],
+   [
+    5.5,
+    1,
+    5.5,
+    180,
+    "rifle"
+   ],
+   [
+    4.5,
+    1,
+    6.5,
+    180,
+    "rifle"
+   ]
+  ],
+  "gun": null,
+  "light": {
+   "x": 4,
+   "y": 1,
+   "z": 4
+  }
+ },
+ "mg_bunker": {
+  "crew": 3,
+  "kind": "bunker",
+  "posts": [
+   [
+    2.5,
+    1,
+    1.5,
+    180,
+    "lmg"
+   ],
+   [
+    4.5,
+    1,
+    1.5,
+    180,
+    "lmg"
+   ],
+   [
+    5.5,
+    1,
+    2.5,
+    270,
+    "rifle"
+   ]
+  ],
+  "gun": null,
+  "light": null
+ },
+ "at_bunker": {
+  "crew": 4,
+  "kind": "at",
+  "posts": [
+   [
+    3.5,
+    1,
+    5.5,
+    180,
+    "rifle"
+   ],
+   [
+    5.5,
+    1,
+    5.5,
+    180,
+    "rifle"
+   ],
+   [
+    2.5,
+    1,
+    6.5,
+    180,
+    "rifle"
+   ],
+   [
+    6.5,
+    1,
+    6.5,
+    180,
+    "smg"
+   ]
+  ],
+  "gun": {
+   "model": "at",
+   "x": 4.5,
+   "y": 1,
+   "z": 3.2,
+   "face": 180,
+   "min": 2
+  },
+  "light": null
+ },
+ "rifle_trench": {
+  "crew": 8,
+  "kind": "infantry",
+  "posts": [
+   [
+    1.5,
+    0,
+    2.5,
+    180,
+    "rifle"
+   ],
+   [
+    3.5,
+    0,
+    2.5,
+    180,
+    "rifle"
+   ],
+   [
+    6.5,
+    0,
+    2.5,
+    180,
+    "lmg"
+   ],
+   [
+    8.5,
+    0,
+    2.5,
+    180,
+    "rifle"
+   ],
+   [
+    12.5,
+    0,
+    2.5,
+    180,
+    "rifle"
+   ],
+   [
+    13.5,
+    0,
+    2.5,
+    180,
+    "lmg"
+   ],
+   [
+    2.5,
+    0,
+    3.5,
+    180,
+    "rifle"
+   ],
+   [
+    11.5,
+    0,
+    3.5,
+    180,
+    "rifle"
+   ]
+  ],
+  "gun": null,
+  "light": null
+ },
+ "mg_nest": {
+  "crew": 2,
+  "kind": "infantry",
+  "posts": [
+   [
+    2.5,
+    1,
+    1.5,
+    180,
+    "lmg"
+   ],
+   [
+    2.5,
+    1,
+    2.5,
+    180,
+    "rifle"
+   ]
+  ],
+  "gun": null,
+  "light": null
+ },
+ "mortar_pit": {
+  "crew": 3,
+  "kind": "mortar",
+  "posts": [
+   [
+    2.5,
+    1,
+    4.5,
+    180,
+    "rifle"
+   ],
+   [
+    4.5,
+    1,
+    4.5,
+    180,
+    "rifle"
+   ],
+   [
+    3.5,
+    1,
+    5.5,
+    180,
+    "rifle"
+   ]
+  ],
+  "gun": {
+   "model": "mortar",
+   "x": 3.5,
+   "y": 1,
+   "z": 3.0,
+   "face": 180,
+   "min": 2
+  },
+  "light": null
+ },
+ "dragons_teeth": {
+  "crew": 0,
+  "kind": "obstacle",
+  "posts": [],
+  "gun": null,
+  "light": null
+ },
+ "barbed_wire": {
+  "crew": 0,
+  "kind": "obstacle",
+  "posts": [],
+  "gun": null,
+  "light": null
+ },
+ "ap_minefield": {
+  "crew": 0,
+  "kind": "obstacle",
+  "posts": [],
+  "gun": null,
+  "light": null
+ },
+ "at_minefield": {
+  "crew": 0,
+  "kind": "obstacle",
+  "posts": [],
+  "gun": null,
+  "light": null
+ }
+}

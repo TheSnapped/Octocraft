@@ -13,5 +13,8 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TrackBedBlockEntity>> TRACK_BED = BLOCK_ENTITIES.register("track_bed",
             () -> BlockEntityType.Builder.of(TrackBedBlockEntity::new, ModBlocks.TRACK_BED.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.octocraft.vehicle.SearchlightBlockEntity>> SEARCHLIGHT = BLOCK_ENTITIES.register("searchlight",
+            () -> BlockEntityType.Builder.of(dev.octocraft.vehicle.SearchlightBlockEntity::new, ModBlocks.SEARCHLIGHT.get()).build(null));
+
     private ModBlockEntities() {}
 }

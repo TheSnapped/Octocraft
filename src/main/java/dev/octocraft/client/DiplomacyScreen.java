@@ -224,6 +224,11 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         ex.setMessage(Component.translatable("ui.octocraft.diplo.land_exchange", give, take));
         if (give + take == 0) ex.active = false;
         buttons.add(ex);
+        if (rel == Relation.WAR) {                  // terms: the marked land either way, a truce of the chosen length
+            Button pc = offer(Kind.PEACE, t, null);
+            pc.setMessage(Component.translatable("ui.octocraft.diplo.peace", give, take));
+            buttons.add(pc);
+        }
         if (rel != Relation.WAR) {
             Button ul = offer(Kind.ULTIMATUM, t, null);
             ul.setMessage(Component.translatable("ui.octocraft.diplo.ultimatum", take));
@@ -285,10 +290,10 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             Nation mine = ClientState.myNation();
             if (mine == null) return;
             List<Long> give = new ArrayList<>(), take = new ArrayList<>();
-            if (kind == Kind.LAND_EXCHANGE || kind == Kind.ULTIMATUM) {
+            if (kind == Kind.LAND_EXCHANGE || kind == Kind.ULTIMATUM || kind == Kind.PEACE) {
                 for (long c : StrategicMapScreen.marked) {
                     UUID o = s.claims.get(c);
-                    if (mine.id.equals(o) && kind == Kind.LAND_EXCHANGE) give.add(c);
+                    if (mine.id.equals(o) && kind != Kind.ULTIMATUM) give.add(c);
                     else if (t.id.equals(o)) take.add(c);
                 }
             }
@@ -296,7 +301,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.PROPOSE.ordinal(), t.id.toString(), kind.name(),
                     subject == null ? "" : subject.toString(), give, take, msg, durationDays,
                     kind == Kind.ULTIMATUM ? ultimatumHours : replyHours));
-            if (kind == Kind.LAND_EXCHANGE || kind == Kind.ULTIMATUM) StrategicMapScreen.marked.clear();
+            if (kind == Kind.LAND_EXCHANGE || kind == Kind.ULTIMATUM || kind == Kind.PEACE) StrategicMapScreen.marked.clear();
             draft = "";
             if (message != null) message.setValue("");
         }).build();

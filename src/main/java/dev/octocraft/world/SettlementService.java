@@ -265,11 +265,15 @@ public final class SettlementService {
         WorldSnapshot s = OctoWorldData.get(server).state;
         if (!s.nations.containsKey(t.nation())) return;
         boolean any = false;
-        for (ChunkPos c : t.claims()) {
-            long k = c.toLong();
-            if (!s.claims.containsKey(k)) {
+        var it = t.claims().iterator();
+        while (it.hasNext()) {
+            long k = it.next().toLong();
+            UUID owner = s.claims.get(k);
+            if (owner == null || !s.nations.containsKey(owner)) {      // free, or left by a nation that is gone
                 s.claims.put(k, t.nation());
                 any = true;
+            } else if (!owner.equals(t.nation())) {
+                it.remove();                     // a growing town stops at another nation's border
             }
         }
         if (any) changed(server);

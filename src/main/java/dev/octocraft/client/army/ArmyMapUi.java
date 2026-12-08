@@ -1,0 +1,717 @@
+package dev.octocraft.client.army;
+
+import dev.octocraft.client.ClientState;
+import dev.octocraft.client.MapOverlayRenderer;
+import dev.octocraft.client.army.ClientArmy.Unit;
+import dev.octocraft.war.Command;
+import dev.octocraft.war.Doctrine;
+import dev.octocraft.war.Order;
+import dev.octocraft.world.Nation;
+import dev.octocraft.world.Relation;
+import dev.octocraft.world.WorldSnapshot;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import org.lwjgl.glfw.GLFW;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * The commander's layer over a map (the strategic view or the world map): NATO counters for every division in
+ * sight, battles, the selected divisions' orders drawn as routes and arrows, box and click selection, control
+ * groups, and the order panel (orders, formation, stance, tactics, rules of engagement, army group). The air
+ * and naval layers plug in beside it (tabs at the top right).
+ *
+ * <p>Mouse: left click a counter to select it (shift adds), drag a box to select several; right click the ground
+ * to move there (ctrl: attack, alt: fall back, shift: add to the route), right click an enemy to attack it.
+ * Keys with divisions selected: H hold, V move, T attack, F fall back, L defend line, P patrol, R redeploy,
+ * G fire mission, X stop; ctrl+1-9 makes a control group, shift+1-9 selects it.
+ */
+public final class ArmyMapUi {
+    /** what the map projects through */
+    public interface View {
+        @Nullable float[] screen(double x, double z);
+
+        @Nullable double[] world(double mx, double my);
+
+        /** counter size */
+        float scale();
+
+        /** box-select on a plain left drag (the world map pans with that, so it needs ctrl) */
+        boolean plainDragSelects();
+    }
+
+    public enum Layer { ARMY, AIR, NAVY }
+
+    public static Layer layer = Layer.ARMY;
+
+    /** an order waiting for its place on the map */
+    private static Order.Type pending;
+    /** waiting for a click on the line to put the selected divisions on */
+    private static boolean pendingFront;
+    /** waiting for the drop zone click of an airdrop order */
+    private static boolean pendingDrop;
+    private static boolean pendingGunMark;
+    private static final List<double[]> pendingPts = new ArrayList<>();
+    private static double boxX = Double.NaN, boxY, boxX1, boxY1, rightX = Double.NaN, rightY;
+    private static int fireRounds = 20, fireSpread = 25;
+
+    private record Btn(int x, int y, int w, int h, String label, String tip, Runnable act, boolean on) {}
+
+    private static final List<Btn> BUTTONS = new ArrayList<>();
+    private static int panelTop = Integer.MAX_VALUE, panelX0, panelX1;
+    /** where the division list starts (below the screen's own right-hand panel) */
+    public static int listTop = 50;
+
+    private static final int BG = 0xF0101418, EDGE = 0xFF6B5A3A, GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
+
+    private ArmyMapUi() {}
+
+    // ------------------------------------------------------------------------------------------------ drawing
+
+    public static void render(GuiGraphics g, View v, int mouseX, int mouseY, int width, int height) {
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);                  // over the screen's own panels and widgets
+        try {
+            draw(g, v, mouseX, mouseY, width, height);
+        } finally {
+            g.flush();
+            g.pose().popPose();
+        }
+    }
+
+    private static void draw(GuiGraphics g, View v, int mouseX, int mouseY, int width, int height) {
+        Minecraft mc = Minecraft.getInstance();
+        Font font = mc.font;
+        BUTTONS.clear();
+        panelTop = Integer.MAX_VALUE;
+        layerTabs(g, font, width);
+        switch (layer) {
+            case AIR -> { RegionTools.render(g, font, v, mouseX, mouseY, List.of(dev.octocraft.war.Region.Kind.AIR)); AirMapUi.render(g, v, mouseX, mouseY, width, height, o -> BUTTONS.add((Btn) o)); hits(g, font, mouseX, mouseY); return; }
+            case NAVY -> { RegionTools.render(g, font, v, mouseX, mouseY, List.of(dev.octocraft.war.Region.Kind.SEA)); NavyMapUi.render(g, v, mouseX, mouseY, width, height, o -> BUTTONS.add((Btn) o)); hits(g, font, mouseX, mouseY); return; }
+            default -> { }
+        }
+        WorldSnapshot s = ClientState.snapshot;
+        Nation mine = ClientState.myNation();
+        float t = ClientArmy.progress();
+        float sc = v.scale();
+
+        // the front where it stands, and the lines drawn by the commanders
+        RegionTools.liveFront(g, v);
+        RegionTools.render(g, font, v, mouseX, mouseY, List.of(dev.octocraft.war.Region.Kind.FRONT, dev.octocraft.war.Region.Kind.OBJECTIVE));
+        // battles: a red line between the two sides, dashed for skirmishes
+        for (Object[] b : ClientArmy.BATTLES) {
+            Unit a = ClientArmy.UNITS.get((UUID) b[0]), d = ClientArmy.UNITS.get((UUID) b[1]);
+            if (a == null || d == null) continue;
+            float[] pa = v.screen(a.x(t), a.z(t)), pd = v.screen(d.x(t), d.z(t));
+            if (pa == null || pd == null) continue;
+            if ((Boolean) b[2]) Draw.dashed(g, pa[0], pa[1], pd[0], pd[1], 1.5f, 3, 0xC0E03020);
+            else Draw.arrow(g, pa[0], pa[1], pa[0] + (pd[0] - pa[0]) * 0.8f, pa[1] + (pd[1] - pa[1]) * 0.8f, 2.2f, 0xE0E03020);
+        }
+        // the selected divisions' orders
+        for (Unit u : ClientArmy.selectedUnits()) drawOrder(g, v, u, t);
+        // pending multi-point order
+        if (pending != null && !pendingPts.isEmpty()) {
+            float[] prev = null;
+            for (double[] p : pendingPts) {
+                float[] q = v.screen(p[0], p[1]);
+                if (q == null) continue;
+                if (prev != null) Draw.line(g, prev[0], prev[1], q[0], q[1], 2, 0xC0FFE060);
+                Draw.disc(g, q[0], q[1], 2.5f, 0xFFFFE060);
+                prev = q;
+            }
+            if (prev != null) Draw.dashed(g, prev[0], prev[1], mouseX, mouseY, 1.2f, 3, 0x90FFE060);
+        }
+        // counters
+        Unit hover = null;
+        for (Unit u : ClientArmy.UNITS.values()) {
+            float[] p = v.screen(u.x(t), u.z(t));
+            if (p == null || p[0] < -40 || p[1] < -40 || p[0] > width + 40 || p[1] > height + 40) continue;
+            Nation n = s.nations.get(u.nation);
+            int frame = n == null ? 0xFFD23B2E : 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, n);
+            Draw.counter(g, p[0], p[1], sc, u.symbol, "XX", n == null ? 0x808080 : n.colour, frame, u.org, u.equipment,
+                    ClientArmy.SELECTED.contains(u.id), ClientArmy.inBattle(u.id), u.status);
+            if (sc >= 0.9f) {
+                String label = u.name.length() > 18 ? u.name.substring(0, 17) + "…" : u.name;
+                g.drawString(font, label, (int) (p[0] - font.width(label) / 2f), (int) (p[1] + 13 * sc + 3), 0xFFFFFFFF, true);
+            }
+            if (Math.abs(mouseX - p[0]) < 14 * sc && Math.abs(mouseY - p[1]) < 10 * sc) hover = u;
+        }
+        SquadView.render(g, font, v);
+        // box
+        if (!Double.isNaN(boxX)) {
+            Draw.rect(g, (float) Math.min(boxX, boxX1), (float) Math.min(boxY, boxY1), (float) Math.max(boxX, boxX1), (float) Math.max(boxY, boxY1), 0x30FFE060);
+            g.renderOutline((int) Math.min(boxX, boxX1), (int) Math.min(boxY, boxY1), (int) Math.abs(boxX1 - boxX), (int) Math.abs(boxY1 - boxY), 0xFFFFE060);
+        }
+        g.flush();
+        panel(g, font, width, height);
+        String rp = RegionTools.prompt() != null ? RegionTools.prompt() : pendingFront ? "Click the front or objective line to put the selected divisions on (Esc cancels)" : null;
+        if (rp != null) {
+            int w = font.width(rp) + 10;
+            g.fill(width / 2 - w / 2, 46, width / 2 + w / 2, 60, BG);
+            g.drawCenteredString(font, rp, width / 2, 49, GOLD);
+        } else if (pending != null || pendingGunMark || pendingDrop) {
+            String msg = pendingGunMark ? "Click the target for the guns you crew (lay data shows in the sight)"
+                    : pendingDrop ? "Airdrop: click the drop zone (Esc cancels)"
+                    : pending == Order.Type.DEFEND_LINE || pending == Order.Type.PATROL
+                    ? pending.title + ": click points along it, right click to finish (Esc cancels)"
+                    : pending.title + ": click the place on the map (Esc cancels)";
+            int w = font.width(msg) + 10;
+            g.fill(width / 2 - w / 2, 46, width / 2 + w / 2, 60, BG);
+            g.drawCenteredString(font, msg, width / 2, 49, GOLD);
+        }
+        if (hover != null && panelTop > mouseY) tooltip(g, font, hover, mouseX, mouseY, s, mine);
+        hits(g, font, mouseX, mouseY);
+    }
+
+    private static void layerTabs(GuiGraphics g, Font font, int width) {
+        int x = width - 3 * 52 - 6, y = 30;
+        for (Layer l : Layer.values()) {
+            String label = switch (l) { case ARMY -> "Army"; case AIR -> "Air"; case NAVY -> "Navy"; };
+            BUTTONS.add(new Btn(x, y, 50, 14, label, "Show and command your " + label.toLowerCase() + " on the map", () -> {
+                layer = l;
+                pending = null;
+                pendingPts.clear();
+            }, layer == l));
+            x += 52;
+        }
+    }
+
+    private static void drawOrder(GuiGraphics g, View v, Unit u, float t) {
+        if (u.own == null) return;
+        Order o = Order.fromTag(u.own.getCompound("order"));
+        float[] from = v.screen(u.x(t), u.z(t));
+        if (from == null) return;
+        int col = switch (o.type) {
+            case ATTACK -> 0xE0E04030;
+            case FALL_BACK -> 0xE0E0C020;
+            case DEFEND_LINE, HOLD -> 0xE040A0F0;
+            case FIRE_MISSION -> 0xE0FF8000;
+            case REDEPLOY -> 0xE0A0A0A0;
+            default -> 0xE060E060;
+        };
+        float[] prev = from;
+        List<Order> chain = new ArrayList<>();
+        chain.add(o);
+        chain.addAll(o.then);
+        for (Order step : chain) {
+            for (int i = step == o ? o.at : 0; i < step.points.size(); i++) {
+                double[] p = step.points.get(i);
+                float[] q = v.screen(p[0], p[1]);
+                if (q == null) continue;
+                if (step.type == Order.Type.FIRE_MISSION) {
+                    Draw.dashed(g, prev[0], prev[1], q[0], q[1], 1.5f, 4, col);
+                    float r = (float) Math.max(4, step.spread * v.scale() / 4);
+                    Draw.ring(g, q[0], q[1], r, r, 1.5f, col);
+                    Draw.line(g, q[0] - r, q[1], q[0] + r, q[1], 1, col);
+                    Draw.line(g, q[0], q[1] - r, q[0], q[1] + r, 1, col);
+                } else if (i == step.points.size() - 1) Draw.arrow(g, prev[0], prev[1], q[0], q[1], step.type == Order.Type.ATTACK ? 3 : 2, col);
+                else Draw.line(g, prev[0], prev[1], q[0], q[1], 2, col);
+                prev = q;
+            }
+        }
+        // its fire range
+        float range = u.own.getFloat("range");
+        if (range > 0) {
+            float[] e = v.screen(u.x(t) + range, u.z(t)), n = v.screen(u.x(t), u.z(t) + range);
+            if (e != null && n != null) Draw.ring(g, from[0], from[1], Math.abs(e[0] - from[0]), Math.abs(n[1] - from[1]), 1, 0x50FF8000);
+        }
+    }
+
+    private static void tooltip(GuiGraphics g, Font font, Unit u, int mx, int my, WorldSnapshot s, Nation mine) {
+        Nation n = s.nations.get(u.nation);
+        List<String> lines = new ArrayList<>();
+        lines.add(u.name + (n == null ? "" : "  (" + n.name + ")"));
+        lines.add(u.men + " men   organisation " + Math.round(u.org * 100) + "%   equipment " + Math.round(u.equipment * 100) + "%");
+        lines.add(pretty(u.status));
+        if (u.own != null) {
+            Order o = Order.fromTag(u.own.getCompound("order"));
+            lines.add("Order: " + o.type.title + (o.then.isEmpty() ? "" : " (+" + o.then.size() + " queued)"));
+            lines.add("Dug in " + Math.round(u.own.getFloat("entrench") * 100) + "%   supplies " + Math.round(u.own.getFloat("supply") * 100) + "%");
+        }
+        int w = 0;
+        for (String l : lines) w = Math.max(w, font.width(l));
+        int x = mx + 12, y = my + 8;
+        g.fill(x - 3, y - 3, x + w + 3, y + lines.size() * 10 + 1, BG);
+        g.renderOutline(x - 3, y - 3, w + 6, lines.size() * 10 + 4, EDGE);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, y + i * 10, i == 0 ? GOLD : TEXT);
+    }
+
+    private static String pretty(String status) {
+        return switch (status) {
+            case "IDLE" -> "Waiting for orders";
+            case "MOVING" -> "On the march";
+            case "ATTACKING" -> "Attacking";
+            case "DEFENDING" -> "Defending";
+            case "RETREATING" -> "Falling back";
+            case "ROUTED" -> "Routed";
+            case "DUG_IN" -> "Dug in";
+            case "FIRING" -> "Firing";
+            case "TRAINING" -> "Training";
+            default -> status;
+        };
+    }
+
+    // ------------------------------------------------------------------------------------------------ the order panel
+
+    private static void panel(GuiGraphics g, Font font, int width, int height) {
+        List<Unit> sel = ClientArmy.selectedUnits();
+        // the division list down the right: every own division, by army group
+        list(g, font, width, height);
+        if (ClientState.myNation() != null) {
+            BUTTONS.add(new Btn(170, height - 52, 74, 14, "Draw front", "Draw a line to hold: divisions you put on it share it out and dig in along it."
+                    + " Draw it with the enemy on your left as you go (the teeth point at them)", () -> RegionTools.start(dev.octocraft.war.Region.Kind.FRONT),
+                    RegionTools.drawing == dev.octocraft.war.Region.Kind.FRONT));
+            BUTTONS.add(new Btn(246, height - 52, 74, 14, "Draw objective", "Draw a line to take: divisions you put on it attack to their stretch of it, then dig in there",
+                    () -> RegionTools.start(dev.octocraft.war.Region.Kind.OBJECTIVE), RegionTools.drawing == dev.octocraft.war.Region.Kind.OBJECTIVE));
+            BUTTONS.add(new Btn(322, height - 52, 74, 14, "Front: " + (RegionTools.showFront ? "shown" : "hidden"),
+                    "The front as it stands (orange): where your divisions and the enemy's you can see meet", () -> RegionTools.showFront = !RegionTools.showFront, RegionTools.showFront));
+        }
+        if (sel.isEmpty()) {
+            if (ClientState.myNation() != null)
+                BUTTONS.add(new Btn(width - 160, height - 34, 150, 14, "Mark gun target", "Pick a target for guns and mortars you crew yourself:"
+                        + " the sight shows its bearing, range and the elevation to lay", () -> { pendingGunMark = true; pending = null; }, pendingGunMark));
+            double[] mark = dev.octocraft.client.rail.TankControls.gunTarget;
+            if (ClientState.myNation() != null && mark != null) {
+                BUTTONS.add(new Btn(width - 160, height - 52, 150, 14, "Crews: fire 6 rounds", "Your unmanned mortars and field guns in range of the marked target"
+                        + " fire 6 rounds each at it (shift: 20); their crews lay the guns themselves", () ->
+                        ClientArmy.sendIds(300, List.of(), List.of(mark[0], mark[1]), Screen.hasShiftDown() ? "20" : "6", false), false));
+            }
+            return;
+        }
+        int pw = Math.min(560, width - 12), x0 = (width - pw) / 2, y0 = height - 118;
+        panelTop = y0;
+        panelX0 = x0;
+        panelX1 = x0 + pw;
+        g.fill(x0, y0, x0 + pw, height - 18, BG);
+        g.renderOutline(x0, y0, pw, height - 18 - y0, EDGE);
+        Unit first = sel.getFirst();
+        int men = 0;
+        float org = 0, eq = 0;
+        for (Unit u : sel) { men += u.men; org += u.org; eq += u.equipment; }
+        String head = sel.size() == 1 ? first.name + " — " + pretty(first.status) + (first.own.contains("grade") ? " — " + first.own.getString("grade") : "")
+                : sel.size() + " divisions, " + men + " men";
+        g.drawString(font, head, x0 + 6, y0 + 5, GOLD);
+        String sub = String.format("Organisation %d%%   Equipment %d%%   Supplies %d%%   Dug in %d%%",
+                Math.round(org / sel.size() * 100), Math.round(eq / sel.size() * 100),
+                Math.round(avg(sel, "supply") * 100), Math.round(avg(sel, "entrench") * 100));
+        g.drawString(font, sub, x0 + 6, y0 + 16, TEXT);
+
+        // orders
+        int bx = x0 + 6, by = y0 + 28, bw = (pw - 12 - 38) / Order.Type.values().length - 2;
+        Order.Type cur = sel.size() == 1 ? Order.fromTag(first.own.getCompound("order")).type : null;
+        for (Order.Type ty : Order.Type.values()) {
+            String label = switch (ty) {
+                case DEFEND_LINE -> "Line"; case FALL_BACK -> "Back"; case FIRE_MISSION -> "Fire"; case SUPPORT -> "Support";
+                case REDEPLOY -> "Redepl."; default -> ty.title;
+            };
+            final Order.Type type = ty;
+            BUTTONS.add(new Btn(bx, by, bw, 14, label, ty.title + ": " + ty.help, () -> choose(type, sel), cur == ty || pending == ty));
+            bx += bw + 2;
+        }
+        BUTTONS.add(new Btn(bx, by, 36, 14, "Stop", "Cancel all orders and hold where they stand", () -> ClientArmy.send(Command.Op.STOP.ordinal(), sel, List.of(), "", false), false));
+        if (sel.stream().allMatch(u -> u.own.getBoolean("airborne")))
+            BUTTONS.add(new Btn(x0 + pw - 122, y0 + 6, 58, 14, "Airdrop", "Board transport wings standing by at an airfield within "
+                    + (int) dev.octocraft.war.air.AirWar.BOARD_RANGE + " blocks and drop on the point you click ("
+                    + dev.octocraft.war.air.AirWar.MEN_PER_PLANE + " men a plane; planes shot down on the way take their men with them)",
+                    () -> { pendingDrop = true; pending = null; }, pendingDrop));
+        if (sel.size() == 1 && SquadView.any())
+            BUTTONS.add(new Btn(x0 + pw - 60, y0 + 6, 54, 14, "Rejoin", "Squads: click a numbered marker to pick a squad, right-click to send it; this puts every squad back in the division's formation",
+                    SquadView::rejoinAll, false));
+
+        // doctrine
+        by += 18;
+        bx = x0 + 6;
+        int dw = (pw - 12) / 5 - 2;
+        bx = cycle(bx, by, dw, "Formation", Doctrine.Formation.values(), first.get("formation"), sel, Command.Op.FORMATION,
+                f -> f.title, f -> f.effect);
+        bx = cycle(bx, by, dw, "Stance", Doctrine.Stance.values(), first.get("stance"), sel, Command.Op.STANCE, f -> f.title, f -> f.effect);
+        bx = cycle(bx, by, dw, "Attack", java.util.Arrays.stream(Doctrine.Tactic.values()).filter(x -> x.attack).toArray(Doctrine.Tactic[]::new),
+                first.get("attackTactic"), sel, Command.Op.ATTACK_TACTIC, f -> f.title, f -> f.effect);
+        bx = cycle(bx, by, dw, "Defend", java.util.Arrays.stream(Doctrine.Tactic.values()).filter(x -> !x.attack).toArray(Doctrine.Tactic[]::new),
+                first.get("defenceTactic"), sel, Command.Op.DEFENCE_TACTIC, f -> f.title, f -> f.effect);
+        cycle(bx, by, dw, "Fire", Doctrine.Roe.values(), first.get("roe"), sel, Command.Op.ROE, f -> f.title, f -> f.effect);
+
+        // fire mission settings and army group
+        by += 18;
+        bx = x0 + 6;
+        int fw = (pw - 12) / 4 - 2;
+        BUTTONS.add(new Btn(bx, by, fw, 14, "Rounds: " + fireRounds, "Rounds each gun fires on a fire mission (click to change)",
+                () -> fireRounds = fireRounds >= 60 ? 5 : fireRounds + 5, false));
+        bx += fw + 2;
+        BUTTONS.add(new Btn(bx, by, fw, 14, "Spread: " + fireSpread, "How wide the shells fall around the target, blocks (click to change)",
+                () -> fireSpread = fireSpread >= 60 ? 10 : fireSpread + 10, false));
+        bx += fw + 2;
+        String group = first.get("group");
+        BUTTONS.add(new Btn(bx, by, fw, 14, "Group: " + (group.isEmpty() ? "none" : group),
+                "Put the selected divisions in an army group (they're listed together on the right)", () -> nameGroup(sel), false));
+        bx += fw + 2;
+        if (sel.size() == 1)
+            BUTTONS.add(new Btn(bx, by, fw, 14, "Rename", "Rename the division", () -> rename(first), false));
+        BUTTONS.add(new Btn(x0 + pw - 186, y0 + 6, 60, 14, "To line", "Put them on a front or objective line you click: they share it out and take their orders from it",
+                () -> { pendingFront = true; pending = null; }, pendingFront));
+        if (sel.stream().anyMatch(u -> u.own.hasUUID("front")))
+            BUTTONS.add(new Btn(x0 + pw - 248, y0 + 6, 60, 14, "Off line", "Take them off their line: they hold where they are, under your direct orders",
+                    () -> RegionTools.release(sel.stream().map(u -> u.id.toString()).toList()), false));
+        String help = "Right click: move  ctrl: attack  alt: fall back  shift: queue  ctrl+1-9: group  keys V T H F L P R G X";
+        while (font.width(help) > pw - 12) help = help.substring(0, help.lastIndexOf("  "));
+        g.drawString(font, help, x0 + 6, height - 30, DIM);
+    }
+
+    private static double avg(List<Unit> sel, String key) {
+        double s = 0;
+        for (Unit u : sel) s += u.own == null ? 0 : u.own.getFloat(key);
+        return sel.isEmpty() ? 0 : s / sel.size();
+    }
+
+    private static <E extends Enum<E>> int cycle(int x, int y, int w, String name, E[] values, String current, List<Unit> sel, Command.Op op,
+                                                 java.util.function.Function<E, String> title, java.util.function.Function<E, String> effect) {
+        E cur = values[0];
+        for (E e : values) if (e.name().equals(current)) cur = e;
+        E next = values[(java.util.Arrays.asList(values).indexOf(cur) + 1) % values.length];
+        StringBuilder tip = new StringBuilder(name + ": " + title.apply(cur) + " — " + effect.apply(cur) + "\nClick for " + title.apply(next)
+                + " — " + effect.apply(next));
+        BUTTONS.add(new Btn(x, y, w, 14, title.apply(cur), tip.toString(), () -> ClientArmy.send(op.ordinal(), sel, List.of(), next.name(), false), false));
+        return x + w + 2;
+    }
+
+    private static void list(GuiGraphics g, Font font, int width, int height) {
+        List<Unit> own = new ArrayList<>();
+        for (Unit u : ClientArmy.UNITS.values()) if (u.own != null) own.add(u);
+        if (own.isEmpty()) return;
+        own.sort((a, b) -> a.get("group").equals(b.get("group")) ? a.name.compareTo(b.name) : a.get("group").compareTo(b.get("group")));
+        int x = width - 150, y = listTop, rows = Math.max(0, Math.min(own.size(), (height - listTop - 150) / 12));
+        g.fill(x - 4, y - 4, width - 4, y + rows * 12 + 14, BG);
+        g.drawString(font, "Divisions (" + own.size() + ")", x, y - 1, GOLD);
+        y += 11;
+        String lastGroup = null;
+        int shown = 0;
+        for (Unit u : own) {
+            if (shown >= rows) break;
+            String gname = u.get("group");
+            if (!gname.equals(lastGroup) && !gname.isEmpty()) {
+                final String gg = gname;
+                BUTTONS.add(new Btn(x, y, 142, 11, "§6" + gname, "Select the whole army group", () -> {
+                    if (!Screen.hasShiftDown()) ClientArmy.SELECTED.clear();
+                    for (Unit w : ClientArmy.UNITS.values()) if (w.own != null && gg.equals(w.get("group"))) ClientArmy.SELECTED.add(w.id);
+                }, false));
+                y += 12;
+                shown++;
+            }
+            lastGroup = gname;
+            String label = (ClientArmy.inBattle(u.id) ? "§c" : "") + (u.name.length() > 20 ? u.name.substring(0, 19) + "…" : u.name);
+            final Unit uu = u;
+            BUTTONS.add(new Btn(x, y, 142, 11, label, uu.men + " men, " + Math.round(uu.org * 100) + "% organisation. Double-click to find it", () -> {
+                if (!Screen.hasShiftDown()) ClientArmy.SELECTED.clear();
+                ClientArmy.SELECTED.add(uu.id);
+                long now = System.currentTimeMillis();
+                if (uu.id.equals(lastListClick) && now - lastListAt < 400) focus.accept(new double[] {uu.x, uu.z});
+                lastListClick = uu.id;
+                lastListAt = now;
+            }, ClientArmy.SELECTED.contains(u.id)));
+            y += 12;
+            shown++;
+        }
+    }
+
+    private static UUID lastListClick;
+    private static long lastListAt;
+    /** set by the screen: centre the view on a point */
+    public static Consumer<double[]> focus = p -> {};
+
+    private static void hits(GuiGraphics g, Font font, int mx, int my) {
+        String tip = null;
+        for (Btn b : BUTTONS) {
+            boolean over = mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h;
+            g.fill(b.x, b.y, b.x + b.w, b.y + b.h, b.on ? 0xE0806020 : over ? 0xE0404850 : 0xE0283038);
+            g.renderOutline(b.x, b.y, b.w, b.h, 0xFF5A5040);
+            String l = b.label;
+            while (font.width(l) > b.w - 4 && l.length() > 2) l = l.substring(0, l.length() - 1);
+            g.drawCenteredString(font, l, b.x + b.w / 2, b.y + (b.h - 8) / 2, TEXT);
+            if (over) tip = b.tip;
+        }
+        if (tip != null && !tip.isEmpty()) {
+            List<String> lines = new ArrayList<>();
+            for (String part : tip.split("\n")) lines.addAll(wrap(font, part, 260));
+            int w = 0;
+            for (String l : lines) w = Math.max(w, font.width(l));
+            int x = Math.min(mx + 10, Minecraft.getInstance().getWindow().getGuiScaledWidth() - w - 8), y = my - 12 - lines.size() * 10;
+            g.fill(x - 3, y - 3, x + w + 3, y + lines.size() * 10 + 1, 0xF0101418);
+            g.renderOutline(x - 3, y - 3, w + 6, lines.size() * 10 + 4, EDGE);
+            for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, y + i * 10, TEXT);
+        }
+    }
+
+    static List<String> wrap(Font font, String s, int w) {
+        List<String> out = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : s.split(" ")) {
+            if (!line.isEmpty() && font.width(line + " " + word) > w) { out.add(line.toString()); line.setLength(0); }
+            if (!line.isEmpty()) line.append(' ');
+            line.append(word);
+        }
+        if (!line.isEmpty()) out.add(line.toString());
+        return out;
+    }
+
+    private static void choose(Order.Type type, List<Unit> sel) {
+        if (!type.moves() && type != Order.Type.FIRE_MISSION) {
+            ClientArmy.send(Command.Op.ORDER.ordinal(), sel, List.of(), type.name(), Screen.hasShiftDown());
+            return;
+        }
+        pending = type;
+        pendingGunMark = false;
+        pendingPts.clear();
+    }
+
+    private static void nameGroup(List<Unit> sel) {
+        Minecraft mc = Minecraft.getInstance();
+        Screen back = mc.screen;
+        mc.setScreen(new dev.octocraft.client.NamePromptScreen(back, net.minecraft.network.chat.Component.literal("Army group"),
+                net.minecraft.network.chat.Component.literal("Name of the army group (empty: none)"), name -> {
+            ClientArmy.send(Command.Op.GROUP.ordinal(), sel, List.of(), name, false);
+            mc.setScreen(back);
+        }));
+    }
+
+    private static void rename(Unit u) {
+        Minecraft mc = Minecraft.getInstance();
+        Screen back = mc.screen;
+        mc.setScreen(new dev.octocraft.client.NamePromptScreen(back, net.minecraft.network.chat.Component.literal("Rename division"),
+                net.minecraft.network.chat.Component.literal(u.name), name -> {
+            ClientArmy.send(Command.Op.RENAME.ordinal(), List.of(u), List.of(), name, false);
+            mc.setScreen(back);
+        }));
+    }
+
+    // ------------------------------------------------------------------------------------------------ input
+
+    /** true if the click was the army layer's */
+    public static boolean mouseClicked(View v, double mx, double my, int button) {
+        for (Btn b : BUTTONS)
+            if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) {
+                if (button == 0) b.act.run();
+                return true;
+            }
+        if (RegionTools.click(v, mx, my, button)) return true;
+        if (layer == Layer.AIR) return AirMapUi.mouseClicked(v, mx, my, button);
+        if (layer == Layer.NAVY) return NavyMapUi.mouseClicked(v, mx, my, button);
+        if (my >= panelTop && mx >= panelX0 && mx <= panelX1) return true;
+        if (pendingFront) {
+            if (button == 0) {
+                String r = RegionTools.pick(v, mx, my, List.of(dev.octocraft.war.Region.Kind.FRONT, dev.octocraft.war.Region.Kind.OBJECTIVE));
+                if (r == null) return true;                     // keep waiting for a line
+                RegionTools.assign(r, ClientArmy.selectedUnits().stream().map(u -> u.id.toString()).toList(), "");
+            }
+            pendingFront = false;
+            return true;
+        }
+        if (button == 0) {
+            if (pendingGunMark) {
+                double[] w = v.world(mx, my);
+                if (w != null) {
+                    dev.octocraft.client.rail.TankControls.gunTarget = w;
+                    ClientState.message(net.minecraft.network.chat.Component.literal(String.format("Gun target marked at %d, %d", Math.round(w[0]), Math.round(w[1]))));
+                }
+                pendingGunMark = false;
+                return true;
+            }
+            if (pendingDrop) {
+                double[] w = v.world(mx, my);
+                if (w != null) {
+                    List<String> ids = new java.util.ArrayList<>();
+                    for (Unit u : ClientArmy.selectedUnits()) ids.add(u.id.toString());
+                    ClientArmy.sendIds(100 + dev.octocraft.war.air.AirWar.Op.AIRDROP.ordinal(), ids, List.of(w[0], w[1]), "", false);
+                }
+                pendingDrop = false;
+                return true;
+            }
+            if (pending != null) {
+                double[] w = v.world(mx, my);
+                if (w == null) return true;
+                pendingPts.add(w);
+                if (pending != Order.Type.DEFEND_LINE && pending != Order.Type.PATROL) issue(pending, Screen.hasShiftDown());
+                return true;
+            }
+            if (SquadView.click(v, mx, my)) return true;
+            Unit hit = unitAt(v, mx, my);
+            if (hit != null) {
+                if (hit.own == null) return true;
+                if (Screen.hasShiftDown()) { if (!ClientArmy.SELECTED.remove(hit.id)) ClientArmy.SELECTED.add(hit.id); }
+                else { ClientArmy.SELECTED.clear(); ClientArmy.SELECTED.add(hit.id); }
+                return true;
+            }
+            if (v.plainDragSelects() || Screen.hasControlDown()) {
+                boxX = boxX1 = mx;
+                boxY = boxY1 = my;
+                return !ClientArmy.SELECTED.isEmpty() || v.plainDragSelects() && hasOwn();
+            }
+            return false;
+        }
+        if (button == 1) {
+            if (pending != null && (pending == Order.Type.DEFEND_LINE || pending == Order.Type.PATROL)) {
+                if (pendingPts.size() >= (pending == Order.Type.DEFEND_LINE ? 2 : 1)) issue(pending, Screen.hasShiftDown());
+                else { pending = null; pendingPts.clear(); }
+                return true;
+            }
+            if (!ClientArmy.selectedUnits().isEmpty()) {
+                rightX = mx;
+                rightY = my;
+                return false;                                   // let the screen rotate the camera if this becomes a drag
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasOwn() {
+        for (Unit u : ClientArmy.UNITS.values()) if (u.own != null) return true;
+        return false;
+    }
+
+    public static boolean mouseDragged(double mx, double my, int button) {
+        if (button == 0 && !Double.isNaN(boxX)) {
+            boxX1 = mx;
+            boxY1 = my;
+            return Math.abs(boxX1 - boxX) + Math.abs(boxY1 - boxY) > 4;
+        }
+        if (button == 1 && !Double.isNaN(rightX) && Math.abs(mx - rightX) + Math.abs(my - rightY) > 5) rightX = Double.NaN;
+        return false;
+    }
+
+    public static boolean mouseReleased(View v, double mx, double my, int button) {
+        if (layer != Layer.ARMY) return false;
+        if (button == 0 && !Double.isNaN(boxX)) {
+            boolean box = Math.abs(boxX1 - boxX) + Math.abs(boxY1 - boxY) > 4;
+            if (box) {
+                if (!Screen.hasShiftDown()) ClientArmy.SELECTED.clear();
+                double x0 = Math.min(boxX, boxX1), x1 = Math.max(boxX, boxX1), y0 = Math.min(boxY, boxY1), y1 = Math.max(boxY, boxY1);
+                float t = ClientArmy.progress();
+                for (Unit u : ClientArmy.UNITS.values()) {
+                    if (u.own == null) continue;
+                    float[] p = v.screen(u.x(t), u.z(t));
+                    if (p != null && p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) ClientArmy.SELECTED.add(u.id);
+                }
+            } else if (!Screen.hasShiftDown() && unitAt(v, mx, my) == null && pending == null) ClientArmy.SELECTED.clear();
+            boxX = Double.NaN;
+            return box;
+        }
+        if (button == 1 && !Double.isNaN(rightX)) {
+            rightX = Double.NaN;
+            List<Unit> sel = ClientArmy.selectedUnits();
+            if (sel.isEmpty()) return false;
+            if (SquadView.order(v, mx, my)) return true;              // picked squads move on their own
+            Unit target = unitAt(v, mx, my);
+            double[] w = target != null ? new double[] {target.x, target.z} : v.world(mx, my);
+            if (w == null) return true;
+            boolean enemy = target != null && target.own == null && hostile(target);
+            Order.Type type = enemy || Screen.hasControlDown() ? Order.Type.ATTACK : Screen.hasAltDown() ? Order.Type.FALL_BACK : Order.Type.MOVE;
+            pendingPts.clear();
+            pendingPts.add(w);
+            issue(type, Screen.hasShiftDown());
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean hostile(Unit u) {
+        Nation mine = ClientState.myNation();
+        return mine != null && ClientState.snapshot.relation(mine.id, u.nation) == Relation.WAR;
+    }
+
+    private static void issue(Order.Type type, boolean queue) {
+        List<Unit> sel = ClientArmy.selectedUnits();
+        List<Double> pts = new ArrayList<>();
+        for (double[] p : pendingPts) { pts.add(p[0]); pts.add(p[1]); }
+        String arg = type == Order.Type.FIRE_MISSION ? type.name() + "|" + fireRounds + "|" + fireSpread : type.name();
+        if (!sel.isEmpty() && !pts.isEmpty()) ClientArmy.send(Command.Op.ORDER.ordinal(), sel, pts, arg, queue);
+        pending = null;
+        pendingPts.clear();
+    }
+
+    @Nullable
+    private static Unit unitAt(View v, double mx, double my) {
+        float t = ClientArmy.progress(), sc = v.scale();
+        Unit best = null;
+        double bd = Double.MAX_VALUE;
+        for (Unit u : ClientArmy.UNITS.values()) {
+            float[] p = v.screen(u.x(t), u.z(t));
+            if (p == null) continue;
+            double dx = Math.abs(mx - p[0]), dy = Math.abs(my - p[1]);
+            if (dx < 14 * sc && dy < 12 * sc && dx + dy < bd) { bd = dx + dy; best = u; }
+        }
+        return best;
+    }
+
+    /** true if the key was the army layer's */
+    public static boolean keyPressed(int key, int mods) {
+        boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0, shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
+        if (RegionTools.key(key)) return true;
+        if (key == GLFW.GLFW_KEY_ESCAPE && pendingFront) { pendingFront = false; return true; }
+        if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark || pendingDrop)) {
+            pending = null;
+            pendingDrop = false;
+            pendingGunMark = false;
+            pendingPts.clear();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ENTER && pending != null && pendingPts.size() >= 1) { issue(pending, shift); return true; }
+        if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_9 && (ctrl || shift)) {
+            int n = key - GLFW.GLFW_KEY_0;
+            if (ctrl) { ClientArmy.GROUPS.put(n, new HashSet<>(ClientArmy.SELECTED)); return true; }
+            Set<UUID> gset = ClientArmy.GROUPS.get(n);
+            if (gset != null) { ClientArmy.SELECTED.clear(); ClientArmy.SELECTED.addAll(gset); }
+            return true;
+        }
+        if (layer != Layer.ARMY) return false;
+        List<Unit> sel = ClientArmy.selectedUnits();
+        if (sel.isEmpty()) return false;
+        Order.Type t = switch (key) {
+            case GLFW.GLFW_KEY_H -> Order.Type.HOLD;
+            case GLFW.GLFW_KEY_V -> Order.Type.MOVE;
+            case GLFW.GLFW_KEY_T -> Order.Type.ATTACK;
+            case GLFW.GLFW_KEY_F -> Order.Type.FALL_BACK;
+            case GLFW.GLFW_KEY_L -> Order.Type.DEFEND_LINE;
+            case GLFW.GLFW_KEY_P -> Order.Type.PATROL;
+            case GLFW.GLFW_KEY_R -> Order.Type.REDEPLOY;
+            case GLFW.GLFW_KEY_G -> Order.Type.FIRE_MISSION;
+            default -> null;
+        };
+        if (key == GLFW.GLFW_KEY_X) { ClientArmy.send(Command.Op.STOP.ordinal(), sel, List.of(), "", false); return true; }
+        if (key == GLFW.GLFW_KEY_A && ctrl) {
+            for (Unit u : ClientArmy.UNITS.values()) if (u.own != null) ClientArmy.SELECTED.add(u.id);
+            return true;
+        }
+        if (t == null) return false;
+        choose(t, sel);
+        return true;
+    }
+
+    /** is the mouse over the layer's own panels (so the map shouldn't take the click) */
+    public static boolean over(double mx, double my) {
+        for (Btn b : BUTTONS) if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) return true;
+        return my >= panelTop && mx >= panelX0 && mx <= panelX1;
+    }
+
+    /** a button added by the air and naval layers */
+    public static void button(Consumer<Object> add, int x, int y, int w, int h, String label, String tip, Runnable act, boolean on) {
+        add.accept(new Btn(x, y, w, h, label, tip, act, on));
+    }
+
+    static void addButton(Consumer<Object> add, int x, int y, int w, String label, String tip, Runnable act, boolean on) {
+        add.accept(new Btn(x, y, w, 14, label, tip, act, on));
+    }
+
+    public static boolean busy() { return pendingFront || RegionTools.busy() || pending != null || pendingGunMark || pendingDrop || !Double.isNaN(boxX) || NavyMapUi.busy() || AirMapUi.busy(); }
+
+    static CompoundTag tag(Tag t) { return (CompoundTag) t; }
+}

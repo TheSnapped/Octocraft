@@ -57,11 +57,29 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         return out;
     }
 
+    /** own towns, then the towns of nations we may trade with (a trade line delivers into their stock) */
+    private List<TownRecord> destinations() {
+        List<TownRecord> out = new ArrayList<>(myTowns());
+        Nation n = ClientState.myNation();
+        if (n == null) return out;
+        List<TownRecord> foreign = new ArrayList<>();
+        for (TownRecord t : ClientTowns.towns())
+            if (t.nation() != null && !n.id.equals(t.nation()) && ClientState.snapshot.trades(n.id, t.nation())) foreign.add(t);
+        foreign.sort(Comparator.comparing(TownRecord::name));
+        out.addAll(foreign);
+        return out;
+    }
+
     private List<SupplyLine> myLines() {
         Nation n = ClientState.myNation();
         List<SupplyLine> out = new ArrayList<>();
         if (n != null) for (SupplyLine l : ClientState.snapshot.supplyLines) if (l.nation.equals(n.id)) out.add(l);
         return out;
+    }
+
+    private static boolean foreign(UUID town) {
+        Nation n = ClientState.myNation();
+        return town != null && n != null && ClientTowns.town(town).map(t -> !n.id.equals(t.nation())).orElse(false);
     }
 
     private static String townName(UUID id) {
@@ -103,8 +121,9 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         lineRows = Math.min(lines.size(), Math.max(1, (budget - townRows * TROW) / ROW));
         int x = left(), y = top();
         if (from == null || towns.stream().noneMatch(t -> t.id().equals(from))) from = towns.isEmpty() ? null : towns.get(0).id();
-        if (to == null || towns.stream().noneMatch(t -> t.id().equals(to)) || to.equals(from))
-            to = towns.stream().map(TownRecord::id).filter(id -> !id.equals(from)).findFirst().orElse(null);
+        List<TownRecord> dests = destinations();
+        if (to == null || dests.stream().noneMatch(t -> t.id().equals(to)) || to.equals(from))
+            to = dests.stream().map(TownRecord::id).filter(id -> !id.equals(from)).findFirst().orElse(null);
         List<String> stock = items(from);
         if (item == null || !stock.contains(item)) item = stock.isEmpty() ? null : stock.get(0);
 
@@ -123,9 +142,10 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             item = null;
             rebuildWidgets();
         }).bounds(x + 8, fy, 140, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("To: " + townName(to)), b -> {
-            to = next(ids, to);
-            if (to != null && to.equals(from)) to = next(ids, to);
+        List<UUID> destIds = dests.stream().map(TownRecord::id).toList();
+        addRenderableWidget(Button.builder(Component.literal("To: " + townName(to) + (foreign(to) ? " (trade)" : "")), b -> {
+            to = next(destIds, to);
+            if (to != null && to.equals(from)) to = next(destIds, to);
             rebuildWidgets();
         }).bounds(x + 152, fy, 140, 18).build());
         addRenderableWidget(Button.builder(Component.literal(keep ? "Keep stocked at" : "Send per day"), b -> {

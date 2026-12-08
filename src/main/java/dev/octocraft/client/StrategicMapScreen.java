@@ -41,6 +41,26 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
 
     @Nullable private static UUID selected;
 
+    /** the commander's layer (divisions, air wings, fleets) projected through the strategic camera */
+    private final dev.octocraft.client.army.ArmyMapUi.View view = new dev.octocraft.client.army.ArmyMapUi.View() {
+        @Override public float[] screen(double x, double z) {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z);
+            double y = mc.level != null && mc.level.hasChunk(bx >> 4, bz >> 4)
+                    ? mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx, bz) + 2 : 66;
+            return MapPicker.project(x, y, z, width, height);
+        }
+
+        @Override public double[] world(double mx, double my) {
+            var p = MapPicker.pick(mx, my, width, height);
+            return p == null ? null : new double[] {p.x, p.z};
+        }
+
+        @Override public float scale() { return 1f; }
+
+        @Override public boolean plainDragSelects() { return tool == Tool.SELECT || !ClientState.amLeader(); }
+    };
+
     /** select a nation (shared with the world map) */
     public static void select(@Nullable UUID nation) {
         selected = nation;
@@ -119,6 +139,9 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
                     b -> minecraft.setScreen(dev.octocraft.client.worldmap.WorldMapScreen.roads(this))).bounds(px, row, half, 18).build());
             addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.logistics"),
                     b -> minecraft.setScreen(new LogisticsScreen(this))).bounds(px + half + gap, row, half, 18).build());
+            row += 20;
+            addRenderableWidget(Button.builder(Component.literal("Army"), b -> minecraft.setScreen(new ArmyScreen(this)))
+                    .bounds(px, row, half, 18).build());
         }
 
         // selected foreign nation: diplomacy buttons (leaders only)
@@ -218,6 +241,9 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         }
 
         super.render(g, mouseX, mouseY, partialTick);   // widgets
+        dev.octocraft.client.army.ArmyMapUi.listTop = sel != null ? 34 + 52 + 21 * 3 + 24 : 50;
+        dev.octocraft.client.army.ArmyMapUi.focus = p -> StrategicCamera.lookAt(p[0], p[1]);
+        dev.octocraft.client.army.ArmyMapUi.render(g, view, mouseX, mouseY, width, height);
 
         // bottom: hover info + help
         if (MapPicker.hasHover && minecraft.level != null) {
@@ -252,7 +278,10 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
     // ---- input --------------------------------------------------------------------------------------
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // the commander's panels sit over the map's own: they take the click first
+        if (dev.octocraft.client.army.ArmyMapUi.over(mouseX, mouseY) && dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mouseX, mouseY, button)) return true;
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        if (dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mouseX, mouseY, button)) return true;
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !MapPicker.hasHover) return false;
         if (tool == Tool.SELECT || !ClientState.amLeader()) {
             Nation owner = ClientState.snapshot.owner(MapPicker.hoveredChunk);
@@ -270,6 +299,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (dev.octocraft.client.army.ArmyMapUi.mouseReleased(view, mouseX, mouseY, button)) return true;
         if (brushing && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             brushing = false;
             Lasso.finish();
@@ -286,6 +316,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (dev.octocraft.client.army.ArmyMapUi.mouseDragged(mouseX, mouseY, button)) return true;
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT || button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
             StrategicCamera.rotate(dragX, dragY);
             return true;
@@ -299,6 +330,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             onClose();
             return true;
         }
+        if (dev.octocraft.client.army.ArmyMapUi.keyPressed(keyCode, modifiers)) return true;
         // number keys switch map modes
         if (keyCode >= GLFW.GLFW_KEY_1 && keyCode < GLFW.GLFW_KEY_1 + MapMode.values().length) {
             mode = MapMode.values()[keyCode - GLFW.GLFW_KEY_1];

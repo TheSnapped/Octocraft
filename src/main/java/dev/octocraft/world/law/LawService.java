@@ -136,6 +136,7 @@ public final class LawService {
         OctoWorldData data = OctoWorldData.get(server);
         WorldSnapshot s = data.state;
         if (s.nations.isEmpty() && s.offers.isEmpty()) return;
+        dev.octocraft.world.TerritoryService.refreshPopulation(server, s);   // the land a nation may claim grows with it
         for (Nation n : s.nations.values()) {
             n.politicalPower = Math.min(MAX_PP, n.politicalPower + ppPerDay(s, n) * TICK_EVERY / DAY);
             finish(server, s, n.pending, n.laws, n);

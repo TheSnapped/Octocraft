@@ -69,6 +69,8 @@ public final class Labour {
                 int cap = Lines.capacity(b, p, st.tier);
                 if (cap > 0) out.add(new Job(work(b.id), name, cap, Kind.WORK));
             });
+            int crew = dev.octocraft.vehicle.Garrisons.crew(b.type);           // a defence work's garrison
+            if (crew > 0) out.add(new Job(work(b.id), "Man the " + name, crew, Kind.WORK));
         }
         for (PlacedRoad r : st.roads) {
             if (r.complete || st.queuedBehind(r)) continue;     // a route's stretches are laid one after another

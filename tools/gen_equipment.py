@@ -262,6 +262,32 @@ ICONS = {
         "...BbbB..BbbB...",
         "...BbbB..BbbB...",
         "...BBBB..BBBB..."])),
+    "ap_shells": lambda: mask(pad([
+        "....SS....SS....",
+        "...SssS..SssS...",
+        "...SssS..SssS...",
+        "...kkkk..kkkk...",
+        "...oooo..oooo...",
+        "...BbbB..BbbB...",
+        "...BbbB..BbbB...",
+        "...BbbB..BbbB...",
+        "...BbbB..BbbB...",
+        "...BbbB..BbbB...",
+        "...BBBB..BBBB..."])),
+    "aerial_bombs": lambda: mask(pad([
+        "......GGGG......",
+        ".....GggggG.....",
+        "....GggggggG....",
+        "....GggggggG....",
+        "....GggggggG....",
+        "....oooooooo....",
+        "....GggggggG....",
+        "....GggggggG....",
+        ".....GggggG.....",
+        "......GGGG......",
+        ".....kk..kk.....",
+        "....kKk..kKk....",
+        "....kkkkkkkk...."])),
     "truck": lambda: mask(pad([
         ".....GGGGGGGGGG.",
         "..GG.GggggggggG.",
@@ -290,6 +316,147 @@ ICONS = {
         ".kkkkkkkkkkkkkk.",
         "kKSKKSKKSKKSKKk.",
         ".kkkkkkkkkkkkkk."])),
+    "light_tank": lambda: mask(pad([
+        "......GGG.......",
+        ".....GgggGSSSS..",
+        "....GGGGGG......",
+        "...GggggggggG...",
+        "..GGGGGGGGGGGG..",
+        "..kkkkkkkkkkk...",
+        ".kKSKKSKKSKKSk..",
+        "..kkkkkkkkkkk..."])),
+    "heavy_tank": lambda: mask(pad([
+        "....GGGGGG......",
+        "...GggggggGSSSSS",
+        "...GGGGGGGGSSSSh",
+        ".GGGGGGGGGGGGGG.",
+        "GggggggggggggggG",
+        "GGGGGGGGGGGGGGGG",
+        "kkkkkkkkkkkkkkkk",
+        "kKSKKSKKSKKSKKSk",
+        ".kkkkkkkkkkkkkk."])),
+    "tank_destroyer": lambda: mask(pad([
+        "................",
+        "....GGGGGGSSSSSh",
+        "...GggggggG.....",
+        "..GGGGGGGGGGGG..",
+        ".GggggggggggggG.",
+        ".kkkkkkkkkkkkkk.",
+        "kKSKKSKKSKKSKKk.",
+        ".kkkkkkkkkkkkkk."])),
+    "half_track": lambda: mask(pad([
+        "................",
+        "..GGGGGGGGG.....",
+        ".GgggggggggGGG..",
+        ".GggggggggggggG.",
+        ".GGGGGGGGGGGGGG.",
+        ".kkkkkkkk..kkk..",
+        "kKSKKSKKk.kKSKk.",
+        ".kkkkkkkk..kkk.."])),
+    "spaa": lambda: mask(pad([
+        "......S..S......",
+        ".......SS.......",
+        "......GSSG......",
+        ".GGGGGGGGGGGG...",
+        ".GgggggggggggGG.",
+        ".GGGGGGGGGGGGGG.",
+        ".kkkkkkkk..kkk..",
+        "kKSKKSKKk.kKSKk.",
+        ".kkkkkkkk..kkk.."])),
+    "aa_gun": lambda: mask([
+        "..............h.",
+        ".............S..",
+        "............S...",
+        "...........S....",
+        "..........S.....",
+        ".........SS.....",
+        "........SSS.....",
+        ".......SSSG.....",
+        "......GgggG.....",
+        ".....GggggG.....",
+        "....GGGGGGGG....",
+        "...S..SGGS..S...",
+        "..S...S..S...S..",
+        ".S...S....S...S.",
+        "kk..kk....kk..kk",
+        "................"]),
+    "motorcycle": lambda: mask(pad([
+        "....SS..........",
+        ".....GG.........",
+        "...GGGGGGG.GGG..",
+        "..GgggggggGgggG.",
+        ".kkk.SSS..kkk...",
+        "kK.Kk...kkK.Kk..",
+        "kKSKk...kKSKk...",
+        ".kkk.....kkk...."])),
+    "cavalry_horse": lambda: mask([
+        "................",
+        "..........ww....",
+        ".........wwww...",
+        "........wwwWw...",
+        ".......wwW..W...",
+        "..wwwwwwwW......",
+        ".wwwwwwwww......",
+        "wWwccccwww......",
+        "w.wcCCcwww......",
+        "..wwwwwwww......",
+        "..wW...wW.......",
+        "..w....w........",
+        "..w....w........",
+        "..W....W........",
+        "................",
+        "................"]),
+    "radio_set": lambda: mask([
+        "................",
+        "...........S....",
+        "...........S....",
+        "...........S....",
+        "...........S....",
+        "..GGGGGGGGGSGG..",
+        "..GggggggggggG..",
+        "..GgkkkgbgbggG..",
+        "..GgkekgggggG...",
+        "..GgkkkgyyygG...",
+        "..GggggggggggG..",
+        "..GgSSgSSgSSgG..",
+        "..GggggggggggG..",
+        "..GGGGGGGGGGGG..",
+        "................",
+        "................"]),
+    "medical_supplies": lambda: mask([
+        "................",
+        "................",
+        ".....nnnnnn.....",
+        ".....n....n.....",
+        "..nnnnnnnnnnnn..",
+        "..nAAAAAAAAAAn..",
+        "..nAAAArrAAAAn..",
+        "..nAAAArrAAAAn..",
+        "..nAArrrrrrAAn..",
+        "..nAArrrrrrAAn..",
+        "..nAAAArrAAAAn..",
+        "..nAAAArrAAAAn..",
+        "..nAAAAAAAAAAn..",
+        "..nnnnnnnnnnnn..",
+        "................",
+        "................"]),
+    "flamethrower": lambda: mask([
+        "................",
+        "..ss..ss........",
+        ".sSSssSSs.......",
+        ".sSSssSSs.......",
+        ".sSSssSSs.......",
+        ".sSSssSSs.......",
+        ".sSSssSSs.......",
+        ".sSSssSSs.......",
+        "..ss..ss........",
+        "...k..k.........",
+        "....kkkkkkkS....",
+        "......wwwSSSSSo.",
+        "......w...SS..yo",
+        ".......w........",
+        "................",
+        "................"]),
     "fighter": lambda: mask([
         "................",
         ".......gg.......",
@@ -328,21 +495,35 @@ ICONS = {
 
 COMPONENTS = ["gun_parts", "gun_barrel", "explosives", "shell_casings", "engine", "tyres", "armour_plate", "airframe",
               "aero_engine"]
+ICONS["marksman_rifle"] = ICONS["rifle"]          # drawn in the hand by its model; the flat icon is the rifle's
+
+# the marksman rifle of each culture (its model: wpn_marksman_<culture>, tools/blender_guns.py)
+MARKSMAN = {"central_european": "Karabiner 98k with ZF 39", "eastern_european": "Mosin-Nagant M91/30 with PU",
+            "north_african": "Lee-Enfield No. 4 Mk I (T)", "low_countries": "FN Mauser M1924/30 with telescope",
+            "anglo_american": "Springfield M1903A4", "mediterranean": "Carcano M91/41 with telescope",
+            "east_asian": "Arisaka Type 99 sniper", "french": "Lebel M1886/93 with APX scope", "nordic": "Gevär m/41",
+            "south_american": "Mauser Modelo 1909 with telescope"}
+
 EQUIPMENT = {
-    "infantry": ["rifle", "submachine_gun", "machine_gun", "small_arms_ammo", "uniform"],
-    "artillery": ["mortar", "field_gun", "anti_tank_gun", "artillery_shells"],
-    "vehicle": ["truck", "armoured_car", "tank"],
-    "aircraft": ["fighter", "bomber"],
+    "infantry": ["rifle", "submachine_gun", "machine_gun", "marksman_rifle", "small_arms_ammo", "uniform", "flamethrower", "radio_set",
+                 "medical_supplies", "cavalry_horse"],
+    "artillery": ["mortar", "field_gun", "anti_tank_gun", "aa_gun", "artillery_shells", "ap_shells"],
+    "vehicle": ["truck", "armoured_car", "tank", "light_tank", "heavy_tank", "tank_destroyer", "half_track", "spaa", "motorcycle"],
+    "aircraft": ["fighter", "bomber", "aerial_bombs"],
 }
 
 NAMES = {
     "gun_parts": "Gun Parts", "gun_barrel": "Gun Barrel", "explosives": "Explosives (TNT)",
     "shell_casings": "Brass Shell Casings", "engine": "Engine", "tyres": "Set of Tyres", "armour_plate": "Armour Plate",
     "airframe": "Airframe Section", "aero_engine": "Aero Engine",
-    "rifle": "Infantry Rifle", "submachine_gun": "Submachine Gun", "machine_gun": "Machine Gun",
+    "rifle": "Infantry Rifle", "submachine_gun": "Submachine Gun", "machine_gun": "Machine Gun", "marksman_rifle": "Marksman Rifle",
     "small_arms_ammo": "Small Arms Ammunition", "uniform": "Uniform and Field Kit", "mortar": "Mortar",
-    "field_gun": "Field Gun", "anti_tank_gun": "Anti-Tank Gun", "artillery_shells": "Artillery Shells",
+    "field_gun": "Field Gun", "anti_tank_gun": "Anti-Tank Gun", "artillery_shells": "Artillery Shells", "ap_shells": "Armour-Piercing Shells", "aerial_bombs": "Aerial Bombs",
     "truck": "Army Truck", "armoured_car": "Armoured Car", "tank": "Tank", "fighter": "Fighter", "bomber": "Bomber",
+    "light_tank": "Light Tank", "heavy_tank": "Heavy Tank", "tank_destroyer": "Tank Destroyer", "half_track": "Half-Track",
+    "spaa": "Self-Propelled AA Gun", "aa_gun": "Anti-Aircraft Gun", "motorcycle": "Motorcycle and Sidecar",
+    "cavalry_horse": "Cavalry Remount", "radio_set": "Field Radio Set", "medical_supplies": "Medical Supplies",
+    "flamethrower": "Flamethrower",
 }
 CLASSES = {"infantry": "Infantry equipment", "artillery": "Artillery", "vehicle": "Vehicle", "aircraft": "Aircraft"}
 
@@ -359,19 +540,19 @@ MODELS_BY_CULTURE = {
     "french": ["MAS-36", "MAS-38", "FM 24/29", "7.5×54mm MAS", "Brandt Mle 27/31", "Canon de 75 mle 1897",
                "Canon de 47 mm SA 37", "75 mm shells", "Renault AHN", "Panhard 178", "SOMUA S35", "Dewoitine D.520",
                "LeO 451"],
-    "low_countries": ["Mauser M1889/36", "MP 28/II", "FN Browning FM 30", "7.65×53mm Mauser", None,
+    "low_countries": ["Mauser M1889", "MP 28/II", "FN Browning FM 30", "7.65×53mm Mauser", None,
                       "7-Veld (Krupp 7.5 cm)", "47 mm FRC", "75 mm shells", "FN 63C", "DAF M39", "T-13 B3",
                       "Fokker D.XXI", "Fokker T.V"],
-    "mediterranean": ["Carcano M91/38", "Beretta MAB 38", "Breda M30", "6.5×52mm Carcano", "Mortaio da 81/14",
+    "mediterranean": ["Carcano M1891", "Beretta MAB 38A", "Breda M30", "6.5×52mm Carcano", "Mortaio da 81/14",
                       "Obice da 75/18", "Cannone da 47/32", "75 mm shells", "Fiat 626 NLM", "AB 41", "Fiat M13/40",
                       "Macchi C.202", "Savoia-Marchetti SM.79"],
-    "anglo_american": ["M1 Garand", "Thompson M1A1", "Browning M1919A4", ".30-06 Springfield", "M1 81 mm mortar",
+    "anglo_american": ["M1 Garand", "Thompson M1A1", "Browning M1918A2 BAR", ".30-06 Springfield", "M1 81 mm mortar",
                        "M2A1 105 mm howitzer", "37 mm M3", "105 mm shells", "Ford G8T", "M8 Greyhound", "M4 Sherman",
                        "P-51 Mustang", "Boeing B-17"],
     "east_asian": ["Arisaka Type 99", "Type 100", "Type 99 light MG", "7.7×58mm Arisaka", "Type 97 81 mm mortar",
                    "Type 90 75 mm field gun", "Type 1 47 mm AT gun", "75 mm shells", "Isuzu Type 94", None,
                    "Type 97 Chi-Ha", "Mitsubishi A6M Zero", "Mitsubishi G4M"],
-    "nordic": ["Gevär m/96", "Kpist m/37-39", "Kulsprutegevär m/37", "6.5×55mm", "8 cm granatkastare m/29", None,
+    "nordic": ["Gevär m/38", "Kpist m/37-39", "Kulsprutegevär m/37", "6.5×55mm", "8 cm granatkastare m/29", None,
                "Bofors 37 mm", None, "Volvo LV", "Landsverk Lynx", "Stridsvagn m/42", "FFVS J 22", "Saab B 18"],
     "north_african": ["Lee-Enfield No. 4", "Sten Mk II", "Bren", ".303 British", "ML 3-inch mortar", "QF 25-pounder",
                       "QF 6-pounder", "25-pounder shells", "Bedford OY", "Humber armoured car", "Crusader",
@@ -379,6 +560,21 @@ MODELS_BY_CULTURE = {
     "south_american": ["Mauser Modelo 1909", "Halcón M-1943", "Madsen", "7.65×53mm Argentine", None, None,
                        "Bofors 37 mm", None, "Chevrolet 1½-ton", None, "Nahuel DL 43", "Curtiss Hawk 75",
                        "Martin 139"],
+}
+
+# the new kinds, same rule (None where we aren't sure)
+_ORDER2 = ["light_tank", "heavy_tank", "tank_destroyer", "half_track", "spaa", "aa_gun", "motorcycle"]
+MODELS_BY_CULTURE_2 = {
+    "central_european": ["Panzer II", "Tiger I", "Marder III", "Sd.Kfz. 251", "Sd.Kfz. 7/1 Flakvierling", "8.8 cm Flak 36", "BMW R75"],
+    "eastern_european": ["T-60", "KV-1", "SU-85", None, None, "37 mm 61-K", "M-72"],
+    "french": ["Renault R35", "Char B1 bis", "Laffly W15 TCC", "Unic P107", None, "Hotchkiss 25 mm", "Gnome-Rhône AX2"],
+    "low_countries": ["T-15", None, None, None, None, "Bofors 40 mm", "FN M86"],
+    "mediterranean": ["L6/40", "P26/40", "Semovente da 75/18", None, None, "Breda 20/65", "Moto Guzzi Alce"],
+    "anglo_american": ["M5 Stuart", "M26 Pershing", "M10 Wolverine", "M3 half-track", "M16 MGMC", "Bofors 40 mm M1", "Harley-Davidson WLA"],
+    "east_asian": ["Type 95 Ha-Go", None, "Type 1 Ho-Ni I", "Type 1 Ho-Ha", None, "Type 98 20 mm", "Rikuo Type 97"],
+    "nordic": ["Stridsvagn m/38", None, "Pvkv m/43", None, "Lvkv fm/43", "Bofors 40 mm", "Husqvarna m/42"],
+    "north_african": ["Light Tank Mk VI", "Churchill", "Archer", None, "Crusader AA", "Bofors 40 mm", "BSA M20"],
+    "south_american": ["M3 Stuart", None, None, "M3 half-track", None, "Bofors 40 mm", "Harley-Davidson WLA"],
 }
 
 
@@ -389,13 +585,51 @@ def write_json(path, data):
         f.write("\n")
 
 
+# items with a 3D model (tools/blender_guns.py) instead of a flat icon in the hand: name -> the texture for particles
+GUNS = {"rifle": "rifle", "submachine_gun": "submachine_gun", "machine_gun": "machine_gun",
+        "marksman_rifle": "rifle", "flamethrower": "flamethrower"}
+
+
+# items drawn as 3D models by client/gun/PropRenderer (tools/blender_props.py); fuel and the named bombs are
+# registered elsewhere (gen_item_textures.py / the bomb items) but their item models are written here too
+PROPS = ["fuel", "small_arms_ammo", "artillery_shells", "ap_shells", "shell_casings", "explosives", "medical_supplies",
+         "radio_set", "tyres", "engine", "aero_engine", "gun_barrel", "armour_plate", "aerial_bombs", "bomb_500kg",
+         "bomb_1000lb", "bomb_2000lb"]
+# block-style display: a three-quarter view in the slot, held like a block in the hands
+PROP_DISPLAY = {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.3, 0.3, 0.3]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.6, 0.6, 0.6]},
+    "head": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.6, 0.6, 0.6]},
+    "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.42, 0.42, 0.42]},
+    "thirdperson_lefthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.42, 0.42, 0.42]},
+    "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 0, 0], "scale": [0.45, 0.45, 0.45]},
+    "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 0, 0], "scale": [0.45, 0.45, 0.45]},
+}
+
+
+def prop_model(name):
+    return {"parent": "minecraft:builtin/entity", "gui_light": "front", "display": PROP_DISPLAY,
+            "textures": {"particle": "octocraft:item/" + name}}
+
+
 def main():
     items = COMPONENTS + [i for c in EQUIPMENT.values() for i in c]
     assert set(items) == set(ICONS), set(items) ^ set(ICONS)
     for name in items:
         png(os.path.join(TEX, name + ".png"), ICONS[name]())
-        write_json(os.path.join(MODELS, name + ".json"),
-                   {"parent": "minecraft:item/generated", "textures": {"layer0": "octocraft:item/" + name}})
+        if name in GUNS:                                  # drawn as a 3D model by client/gun/GunRenderer
+            write_json(os.path.join(MODELS, name + ".json"),
+                       {"parent": "minecraft:builtin/entity", "gui_light": "front",
+                        "textures": {"particle": "octocraft:item/" + GUNS[name]}})
+        elif name in PROPS:
+            write_json(os.path.join(MODELS, name + ".json"), prop_model(name))
+        else:
+            write_json(os.path.join(MODELS, name + ".json"),
+                       {"parent": "minecraft:item/generated", "textures": {"layer0": "octocraft:item/" + name}})
+    for name in PROPS:
+        if name not in items:
+            write_json(os.path.join(MODELS, name + ".json"), prop_model(name))
     with open(LANG, encoding="utf-8") as f:
         lang = json.load(f)
     for name in items:
@@ -410,6 +644,16 @@ def main():
                 lang[key] = model
             else:
                 lang.pop(key, None)
+    for culture, names in MODELS_BY_CULTURE_2.items():
+        assert len(names) == len(_ORDER2), culture
+        for item, model in zip(_ORDER2, names):
+            key = f"model.octocraft.{item}.{culture}"
+            if model:
+                lang[key] = model
+            else:
+                lang.pop(key, None)
+    for culture, model in MARKSMAN.items():
+        lang[f"model.octocraft.marksman_rifle.{culture}"] = model
     write_json(LANG, lang)
     write_json(os.path.join(TAGS, "components.json"), {"values": ["octocraft:" + i for i in COMPONENTS]})
     write_json(os.path.join(TAGS, "equipment.json"), {"values": ["#octocraft:equipment/" + c for c in EQUIPMENT]})

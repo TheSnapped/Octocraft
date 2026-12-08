@@ -89,11 +89,11 @@ public final class OctoWorld extends SavedData {
 
     private void changed(MinecraftServer server) {
         setDirty();
-        PacketDistributor.sendToAllPlayers(new TownsSyncPayload(new ArrayList<>(towns.values())));
+        PacketDistributor.sendToAllPlayers(new TownsSyncPayload(towns.values().stream().map(TownRecord::copy).toList()));
     }
 
     public void syncTo(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new TownsSyncPayload(new ArrayList<>(towns.values())));
+        PacketDistributor.sendToPlayer(player, new TownsSyncPayload(towns.values().stream().map(TownRecord::copy).toList()));
     }
 
     // ---- save ----

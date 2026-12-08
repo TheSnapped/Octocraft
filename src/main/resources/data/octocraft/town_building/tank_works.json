@@ -63,6 +63,53 @@
         "outputs": {
           "octocraft:tank": 1
         }
+      },
+      {
+        "id": "light_tank",
+        "name": "Light tanks",
+        "cycle_seconds": 45,
+        "power": 10,
+        "inputs": {
+          "octocraft:engine": 1,
+          "octocraft:armour_plate": 2,
+          "octocraft:gun_barrel": 1,
+          "octocraft:machine_gun": 1,
+          "octocraft:steel_ingot": 1
+        },
+        "outputs": {
+          "octocraft:light_tank": 1
+        }
+      },
+      {
+        "id": "heavy_tank",
+        "name": "Heavy tanks",
+        "cycle_seconds": 90,
+        "power": 15,
+        "inputs": {
+          "octocraft:engine": 2,
+          "octocraft:armour_plate": 8,
+          "octocraft:gun_barrel": 1,
+          "octocraft:machine_gun": 1,
+          "octocraft:steel_ingot": 4
+        },
+        "outputs": {
+          "octocraft:heavy_tank": 1
+        }
+      },
+      {
+        "id": "tank_destroyer",
+        "name": "Tank destroyers",
+        "cycle_seconds": 60,
+        "power": 10,
+        "inputs": {
+          "octocraft:engine": 1,
+          "octocraft:armour_plate": 4,
+          "octocraft:gun_barrel": 1,
+          "octocraft:steel_ingot": 2
+        },
+        "outputs": {
+          "octocraft:tank_destroyer": 1
+        }
       }
     ]
   }

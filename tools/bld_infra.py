@@ -73,6 +73,72 @@ def port():
     return b
 
 
+def naval_dockyard():
+    """A naval dockyard on the shore: a building slip running down into the water with a grey hull on the stocks
+    (keel blocks, shores along her sides), a tall travelling gantry crane over the slip, a fitting-out quay to the
+    east with a hammerhead crane, and a plate shop and drawing office on land (north). Front (the slip) = south."""
+    b = B(48, 22, 40)
+    b.open_air = True
+    b.open_foundation = True
+    b.fill(0, 0, 0, 47, 0, 15, "stone_bricks")                     # yard apron
+    b.fill(0, 0, 15, 47, 0, 15, "polished_andesite")               # quay edge
+    for x in range(30, 47, 4):
+        b.set(x, 1, 15, "stone_brick_wall")                        # bollards on the fitting-out quay
+    # plate shop and drawing office
+    hall(b, 2, 17, 1, 10, 6, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="stone_brick")
+    gate(b, 8, 11, 10, 4)
+    hall(b, 33, 44, 2, 9, 4, wall="bricks", pier="bricks", roof="flat", window_y=(2,))
+    gate(b, 38, 39, 9, 2, lintel="bricks")
+    # the slip: a concrete ramp from the yard down into the water, between two walls
+    for z in range(12, 40):
+        y = 0 if z < 18 else -1
+        b.fill(19, y, z, 29, y, z, "smooth_stone")
+        b.set(18, y + 1, z, "stone_brick_wall")
+        b.set(30, y + 1, z, "stone_brick_wall")
+    # the hull on the stocks: keel blocks, a grey hull with a raked bow toward the sea, shores on her sides
+    for z in range(8, 30, 3):
+        b.set(24, 1, z, "spruce_planks")                            # keel blocks
+    for z in range(8, 30):
+        half = 3 if z < 26 else max(0, 3 - (z - 25))               # the bow narrows to the stem
+        for x in range(24 - half, 24 + half + 1):
+            b.set(x, 2, z, "gray_concrete")
+            if abs(x - 24) == half:
+                b.set(x, 3, z, "gray_concrete")
+                b.set(x, 4, z, "gray_concrete")
+        b.set(24, 2, z, "black_concrete")                           # the keel line, below the waterline paint
+        if z % 3 == 0 and half >= 3:
+            b.set(24 - half - 1, 1, z, "stripped_spruce_log")       # shores
+            b.set(24 + half + 1, 1, z, "stripped_spruce_log")
+        if half > 0:
+            b.fill(24 - half + 1, 3, z, 24 + half - 1, 3, z, "air")
+            b.fill(24 - half + 1, 4, z, 24 + half - 1, 4, z, "air")
+    for x in range(21, 28):
+        b.set(x, 5, 8, "light_gray_concrete")                        # the stern's half-plated deck
+    # gantry crane over the slip: legs on both walls, a girder across, a hoist hanging
+    for z in (10, 20):
+        for x in (18, 30):
+            b.fill(x, 2, z, x, 16, z, "iron_bars")
+            b.set(x, 1, z, "polished_andesite")
+        b.fill(18, 17, z, 30, 17, z, "dark_oak_planks")
+    b.fill(24, 17, 10, 24, 17, 20, "dark_oak_planks")
+    for y in range(9, 17):
+        b.set(24, y, 15, "chain")
+    b.set(24, 8, 15, "anvil", facing="east")
+    # hammerhead crane on the fitting-out quay
+    b.fill(40, 1, 13, 40, 18, 13, "iron_bars")
+    b.set(40, 0, 13, "polished_andesite")
+    b.fill(34, 19, 13, 46, 19, 13, "dark_oak_planks")
+    for y in range(14, 19):
+        b.set(45, y, 13, "chain")
+    b.set(45, 13, 13, "anvil", facing="north")
+    # plate stacks and lamp posts
+    for x, z in ((20, 3), (21, 3), (26, 3), (27, 3)):
+        b.fill(x, 1, z, x, 2, z, "iron_block")
+    for x in (1, 16, 32, 46):
+        lamp_post(b, x, 1, 13)
+    return b
+
+
 def timber_cottages():
     """Starter housing a new settlement can build from gathered wood and stone alone: two log cabins on a
     stone footing, shuttered (no glass), sharing a yard. Front = south."""

@@ -18,7 +18,15 @@ Every phase ends playable in game before the next one starts. Everything is serv
 (towns, citizens, economy and armies live on the server and sync to clients), so single-player and
 multiplayer work the same way.
 
-## Phase 1: Nations, territory and the strategic map (Mayo19x)  ← current
+## Status (December 2026)
+Phases 1–3 are built and playable. Phase 5's diplomacy is built early. Phase 4 has its vehicles, gunnery and
+supply side; its army core (enlisting, divisions, RTS orders) is next.
+
+Design rules: everything is physical and simulated (goods move in real convoys, trains and ships, never as
+number transfers); multiplayer first; no AI nations, no opinion scores, no war score. Peace is negotiated by
+the players. A nation never loses land because its population falls.
+
+## Phase 1: Nations, territory and the strategic map (Mayo19x)  ✔ done
 - **Town Charter** founds a settlement: a town centre, a name, an owning nation, claimed chunks.
 - **Nations**: one per player (or team), with a name and colour; towns belong to nations.
 - **Territory** stored per world (SavedData), synced to clients, grows with the town's size.
@@ -27,8 +35,9 @@ multiplayer work the same way.
   - nation borders drawn on the terrain, town labels, hover/click info on chunks and towns;
   - zoomed far out it switches to a flat map mode (terrain colours + borders), HOI4-style.
 - Map modes: political (borders), terrain, later resources / supply / diplomacy.
+- Done since: claim cap of 400 chunks plus 2 per resident of the nation's towns.
 
-## Phase 2: Citizens and construction (TheSnapped)
+## Phase 2: Citizens and construction (TheSnapped)  ✔ done
 - Custom citizen entity (not vanilla villagers) with needs, a home and a job.
 - Jobs: builder, woodcutter, miner, farmer, hauler; resources go to the town stockpile.
 - **Culture groups** = the town styles (Low Countries, French, Central European, Eastern European, Nordic,
@@ -40,27 +49,66 @@ multiplayer work the same way.
   block by block.
 - Settlement tiers: camp → village → town → city, unlocking buildings and claim radius.
 
-## Phase 3: Economy and industry (industry: TheSnapped; economy: together)
+## Phase 3: Economy and industry (industry: TheSnapped; economy: together)  ✔ done (trade between nations open)
 - Town stockpiles, production chains and factories (citizens work shifts).
 - Custom resources: steel, coal, rubber, aluminium, chromium, tungsten, later **oil** (wells,
   refineries, fuel).
 - Civilian vs military factories, construction queues, trade between towns and nations.
 - Logistics: roads and rail improve supply; map mode for resources and supply. Done: roads and railways drawn
-  on the world map, built by the nearest towns, bridging water (see docs/TOWN_BUILDING.md). Next: vehicles
-  and trains using them.
+  on the world map, built by the nearest towns, bridging water (see docs/TOWN_BUILDING.md). Lorries, trains
+  and cargo ships carry supply lines between a nation's towns along them.
+- Done: a nation-wide **Bottlenecks** list (Towns screen) of every line held up, grouped by cause.
+- Done: **trade between nations**. A supply line can deliver into an ally's or a trade partner's town, over
+  each other's roads and railways; war or an embargo stops it ("At war with X", "X embargoes us"). It is goods
+  for goods: each side runs its own lines. Still open: there is no currency, and tariffs and trade profit are labels.
 
-## Phase 4: Military (Mayo19x)
-- Citizens enlist; barracks train them into battalions.
-- **Division designer** (HOI4-like): a template of battalion slots by type (infantry, artillery,
-  armour, motorised, support companies like engineers/recon/AA). Stats come from the composition.
-- Equipment is produced by military factories and consumed by divisions (rifles, MGs, artillery,
-  tanks, trucks).
-- RTS control from the strategic view: box-select divisions, move/attack/hold orders, front lines.
-- Combat resolution between divisions, with soldiers visible in the world near the player.
+## Phase 4: Military (Mayo19x)  ← current
+Built:
+- Drivable vehicles: lorries, cars, APCs, tanks, aircraft, cargo ships; armour, gunnery, modules knocked out,
+  wrecks; passenger seats (lorries and APCs carry a squad of 8; riders on the T-34's deck).
+- Fuel: every engine burns jerry cans (ships coal). Supply depots refuel and rearm ground vehicles, airfields
+  refuel, rearm, repair and hangar aircraft, ports coal ships. Vehicles are taken out of and put back into
+  the town stockpile there. A lorry carrying fuel and ammunition can be set up as a forward **supply hub**.
+- Cargo ships hoist ground vehicles onto the deck and ashore.
+- Barracks (small 32 / barracks 96 / large 192 beds) cap the army; recruits are citizens taken out of the
+  training town's population. **Division designer** (Army screen): 16 line slots, 4 support companies, live
+  stats, equipment cost, combination bonuses and penalties; divisions trained at a barracks town from its
+  stockpile, disbanded back into it. 16 line units, 12 support companies, 11 new equipment items with recipes.
+
+- Divisions in the field: real positions, HOI-style orders, formations, tactics, battles and fire missions.
+  Near a player a division unpacks into real **soldiers** in its army's uniform with its rifles, SMGs and MGs, who
+  fire real rounds; far away it's packed again. **Squad micro**: pick a squad of 8 on the map and send it.
+- Hand-held weapons per culture (rifle, SMG, MG, flamethrower) with aiming, recoil and reloading.
+- Indirect fire: mortars and field guns laid by players, or by **AI crews** given a fire mission from the map.
+- **Navy**: submarines, destroyers, cruisers, battleships, carriers and landing ships (naval dockyard); fleets with
+  patrol, strike, raid, escort, bombardment and invasion missions; naval battles; **marine** squads land better.
+- **Air**: fighter, attack, bomber and recon wings at airfields flying real sorties (fuel and bombs from stock):
+  air superiority, intercept, close air support, strategic bombing, naval strike, recon, transfer. Flak batteries.
+- A division's **tanks and guns** unpack with it as real vehicles with AI crews; wings in the air near a player
+  show as real aircraft overhead (they can be shot down).
+- **Soldier AI with a hidden chain of command** (battalion → company → platoon → squad NCO → private): base of
+  fire and flanking by bounds in the attack, a line in cover with a reserve in defence, bounding withdrawal,
+  shared spotting, suppression, leaders lost and replaced. **Experience** (Green to Elite) from drill and from
+  battle sharpens both the soldiers and the field maths.
+- **Airborne**: transport aircraft for every culture, paratrooper squads, and airdrop orders from the army map.
+- **Terrain driving**: surface (road, field, sand, mud, ice), slopes and climb limits, wading and flooding,
+  hulls that pitch and lean, tanks that crush fences and hedges, hard landings.
+
+Next:
+- Soldiers using buildings (windows, doorways) and grenades; lorries unpacked with the soldiers; vehicles that
+  path-find instead of keeping station, and AI vehicles under the same terrain rules.
+- Done: carrier air wings (fighters, attack and recon transfer aboard; stores filled in port).
+- Aircraft near players that dogfight and strafe as entities (now they fly the wing's track; the fighting is
+  the air war's maths).
+- Squads ride in lorries and APCs as a division moves; logistics companies deploy supply hubs.
+- Remote airfields and depots stocked by convoy (they now draw on their own town's stockpile).
+- Mines and naval supply (fuel at sea). Done: port blockades by enemy fleets.
 
 ## Phase 5: Diplomacy and the wider world (Mayo19x)
-- Diplomacy screen in the strategic view: war, peace, alliances/factions, trade deals, borders.
-- AI nations that found towns, expand and fight.
+- ✔ Diplomacy screen: embassies, war, negotiated peace (land terms and a truce), alliances and factions,
+  pacts, guarantees, military access, embargoes, subjects, ultimatums, land exchange; national and faction
+  laws.
+- ~~AI nations~~: dropped, the world is player nations only.
 - WW2 aesthetic pass: weapons, vehicles, uniforms, buildings, UI theme.
 
 ## Backlog (later, not scheduled)

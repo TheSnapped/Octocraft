@@ -1,0 +1,12 @@
+{
+  "name": "Barbed Wire",
+  "category": "defence",
+  "structure": "octocraft:defence/barbed_wire",
+  "description": "Two belts of wire on pickets. Men are slowed to a crawl in it under fire; any vehicle drives it flat. Unmanned.",
+  "min_tier": "settlement",
+  "cost": {
+    "metal": 12,
+    "wood": 6
+  },
+  "effects": {}
+}

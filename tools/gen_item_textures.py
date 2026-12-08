@@ -142,6 +142,8 @@ ITEMS = {
     "fuel": jerrycan,
     "latex": bucket_latex,
     "rubber": rubber_bale,
+    "wolframite": lambda: lumps((52, 50, 56), 11, spots=(214, 210, 200, 255)),
+    "tungsten": lambda: ingot((96, 98, 110), (168, 170, 184, 255)),
 }
 
 if __name__ == "__main__":

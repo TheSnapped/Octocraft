@@ -1,0 +1,18 @@
+{
+  "name": "Large Barracks",
+  "category": "military",
+  "structure": "octocraft:military/large_barracks",
+  "description": "A garrison of two barrack blocks, an armoury and a large parade ground. Houses 192 soldiers.",
+  "min_tier": "city",
+  "cost": {
+    "brick": 700,
+    "stone": 360,
+    "wood": 240,
+    "glass": 80,
+    "metal": 60
+  },
+  "effects": {
+    "soldiers": 192,
+    "jobs": 4
+  }
+}

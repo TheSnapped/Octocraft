@@ -25,12 +25,31 @@ import org.lwjgl.glfw.GLFW;
 public final class OctocraftClient {
     public static final KeyMapping EAGLE_VIEW = new KeyMapping("key.octocraft.eagle_view", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_B, "key.categories.octocraft");
+    /** in a fighting vehicle: the next view (tanks: orbit / driver; aircraft: pilot / gunner / bomb aimer) and the binoculars */
+    public static final KeyMapping CREW_VIEW = new KeyMapping("key.octocraft.crew_view", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_V, "key.categories.octocraft");
+    public static final KeyMapping BINOCULARS = new KeyMapping("key.octocraft.binoculars", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_C, "key.categories.octocraft");
+
+    /** crew inside an armoured vehicle (tanks, tank destroyers, armoured cars, half-tracks) or an aircraft isn't drawn: they're under armour or the canopy */
+    @SubscribeEvent
+    public static void hideCrew(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
+        net.minecraft.world.entity.Entity ride = e.getEntity().getVehicle();
+        if (ride instanceof dev.octocraft.vehicle.VehiclePart part) ride = part.getParent();
+        if (ride instanceof dev.octocraft.vehicle.VehicleEntity v) {
+            String kind = dev.octocraft.vehicle.VehicleSizes.kind(v.model());
+            if (kind.equals("tank") || kind.equals("apc") || dev.octocraft.vehicle.VehicleSizes.aircraft(v.model())) e.setCanceled(true);
+        }
+    }
 
     @EventBusSubscriber(modid = Octocraft.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class ModEvents {
         @SubscribeEvent
         static void keys(RegisterKeyMappingsEvent e) {
             e.register(EAGLE_VIEW);
+            e.register(CREW_VIEW);
+            e.register(BINOCULARS);
+            e.register(dev.octocraft.client.gun.GunClient.RELOAD);
             DevDriver.init();
             // equipment tooltips: the real model of the player's culture ("Karabiner 98k")
             dev.octocraft.war.EquipmentItem.clientModel = path -> {
@@ -42,10 +61,29 @@ public final class OctocraftClient {
         }
 
         @SubscribeEvent
+        static void itemExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) {
+            dev.octocraft.client.gun.GunRenderer.register(e);
+            dev.octocraft.client.gun.PropRenderer.register(e);
+        }
+
+        @SubscribeEvent
         static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.CITIZEN.get(), CitizenRenderer::new);
+            e.registerEntityRenderer(dev.octocraft.registry.ModEntities.SOLDIER.get(), SoldierRenderer::new);
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.VEHICLE.get(), dev.octocraft.client.rail.VehicleRenderer::new);
             e.registerBlockEntityRenderer(dev.octocraft.registry.ModBlockEntities.TRACK_BED.get(), dev.octocraft.client.rail.TrackRenderer::new);
+            e.registerBlockEntityRenderer(dev.octocraft.registry.ModBlockEntities.SEARCHLIGHT.get(), dev.octocraft.client.rail.SearchlightRenderer::new);
+        }
+    }
+
+    /** in an armed vehicle the attack key is the trigger: no punching your own hull or breaking blocks */
+    @SubscribeEvent
+    static void trigger(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (e.isAttack() && mc.player != null && mc.player.getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity v
+                && v.driven() && dev.octocraft.vehicle.Gunnery.armed(v.model())) {
+            e.setCanceled(true);
+            e.setSwingHand(false);
         }
     }
 

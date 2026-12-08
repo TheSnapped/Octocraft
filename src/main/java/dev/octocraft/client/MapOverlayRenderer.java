@@ -174,7 +174,7 @@ public final class MapOverlayRenderer {
 
     // ---- colours -------------------------------------------------------------------------------------
     public static int relationColour(WorldSnapshot s, Nation mine, Nation other) {
-        if (mine == null) return NEUTRAL;
+        if (mine == null || other == null) return NEUTRAL;
         if (mine.id.equals(other.id)) return OWN;
         Relation r = s.relation(mine.id, other.id);
         return r == Relation.ALLIANCE ? ALLY : r == Relation.WAR ? ENEMY : NEUTRAL;

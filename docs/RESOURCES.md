@@ -1,6 +1,6 @@
 # Strategic resources and heavy industry
 
-Coal, oil, bauxite (aluminium) and natural rubber come from **real 1939 deposits** on the Earth map; steel, fuel,
+Coal, oil, bauxite (aluminium), tungsten and natural rubber come from **real 1939 deposits** on the Earth map; steel, fuel,
 aluminium and rubber are made from them by heavy industry. The five basic materials (timber, stone, clay, sand,
 iron ore) can still be gathered anywhere (see TOWN_BUILDING.md, Jobs), so a first settlement never needs these.
 
@@ -17,6 +17,7 @@ the map with the same projection as the map pipeline (`map.scale` in the common 
 | Oil | 95 | Baku, Grozny, Ploiesti, Texas, Maracaibo, Khuzestan, Kirkuk, Burgan, Ghawar, Volga-Urals, Palembang |
 | Bauxite | 41 | Provence, Bakony, Dalmatia, the Guianas, Jamaica, Guinea, Weipa, Darling Range |
 | Copper | 43 | Katanga, Northern Rhodesia, Chuquicamata, El Teniente, Arizona, Butte, Sudbury, Rio Tinto, Urals |
+| Tungsten | 28 | Jiangxi, Hunan, Mawchi, Tavoy, Sangdong, Panasqueira, Galicia, Quimsa Cruz, Pine Creek, King Island, Tyrnyauz |
 | Natural rubber | 27 | Malaya, Sumatra, Java, Ceylon, Indochina, Liberia, Congo, Amazonia; guayule, kok-saghyz |
 
 Deposits are **real geology**: those worked by 1939, and those found later (`"discovered": 1948`, shown on the
@@ -55,6 +56,7 @@ saved data `octocraft_deposit_marks`):
 | Natural rubber | extra jungle trees |
 | Iron ore | outcrops of iron ore ringed with rust-red ground |
 | Copper | outcrops of copper ore |
+| Tungsten | white quartz outcrops with dark **Wolframite Ore** |
 
 Textures: `tools/gen_block_textures.py`. Preview: `tools/preview_deposits.py <out dir>`.
 
@@ -68,6 +70,8 @@ Textures: `tools/gen_block_textures.py`. Preview: `tools/preview_deposits.py <ou
 | Copper | Copper Smelter | 3 raw copper + 1 coal/charcoal -> 3 copper | | settlement |
 | Extract | Oil Well | -> 2 crude oil (20 s, 4) | | settlement |
 | Extract | Bauxite Mine | -> 4 bauxite (20 s, 6) | | settlement |
+| Extract | Tungsten Mine | -> 3 wolframite (20 s, 8) | | settlement |
+| Tungsten | Tungsten Mill | 4 wolframite + 1 coke -> 2 ferro-tungsten (30 s) | 10 MW | town |
 | Extract | Rubber Plantation | -> 3 latex (30 s, 10) | | settlement |
 | Coke | Coke Ovens | 4 coal -> 3 coke | | settlement |
 | Steel | Steelworks | 3 raw iron + 2 coke -> 3 steel | 5 MW | town |
@@ -82,7 +86,9 @@ Textures: `tools/gen_block_textures.py`. Preview: `tools/preview_deposits.py <ou
 
 Coke ovens and the synthetic plants need **mined coal** (`minecraft:coal`): charcoal still fuels kilns, foundries
 and power stations, but a nation without a coalfield cannot make steel or synthetics without importing coal.
-Aluminium has no substitute: bauxite must be owned or traded.
+Aluminium has no substitute: bauxite must be owned or traded. Neither has tungsten: every batch of
+armour-piercing shells takes one ferro-tungsten (the hard core of the shot). China held most of the world's 1939
+wolfram; in Europe only Portugal and Spain had much, so a European war economy has to trade or capture it.
 
 ## Power
 

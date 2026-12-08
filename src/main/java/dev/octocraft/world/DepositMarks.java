@@ -34,7 +34,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>bauxite: patches of red bauxite earth</li>
  *   <li>coal: bare-rock exposures with coal seams, an outcrop standing proud of the turf</li>
  *   <li>rubber: extra jungle trees (wild rubber)</li>
- *   <li>iron: rust-red ground around outcrops of iron ore; copper: outcrops of copper ore</li>
+ *   <li>iron: rust-red ground around outcrops of iron ore; copper: outcrops of copper ore; tungsten: wolframite in white quartz</li>
  * </ul>
  * Only natural ground with open air above is touched, never player builds. Chunks are done once (remembered in
  * the world's saved data), a few per tick, never inside the chunk-load event itself. Overworld only.
@@ -72,8 +72,9 @@ public final class DepositMarks extends SavedData {
             double cx = c.getMiddleBlockX(), cz = c.getMiddleBlockZ();
             double oil = Deposits.richness("oil", cx, cz, false), baux = Deposits.richness("bauxite", cx, cz, false),
                     coal = Deposits.richness("coal", cx, cz, false), rubber = Deposits.richness("rubber", cx, cz, false),
-                    iron = Deposits.richness("iron", cx, cz, false), copper = Deposits.richness("copper", cx, cz, false);
-            if (oil + baux + coal + rubber + iron + copper <= 0) continue;   // not in a deposit: never needs marks
+                    iron = Deposits.richness("iron", cx, cz, false), copper = Deposits.richness("copper", cx, cz, false),
+                    tungsten = Deposits.richness("tungsten", cx, cz, false);
+            if (oil + baux + coal + rubber + iron + copper + tungsten <= 0) continue;   // not in a deposit: never needs marks
             LevelChunk chunk = level.getChunkSource().getChunkNow(c.x, c.z);
             if (chunk == null) continue;                                // unloaded again: done when it next loads
             RandomSource r = RandomSource.create(k * 0x9E3779B97F4A7C15L);
@@ -82,6 +83,7 @@ public final class DepositMarks extends SavedData {
             if (coal > 0) outcrop(level, c, r, count(r, coal), Blocks.COAL_ORE, Blocks.STONE, Blocks.GRAVEL);
             if (iron > 0) outcrop(level, c, r, count(r, iron), Blocks.IRON_ORE, Blocks.STONE, Blocks.RED_SAND);
             if (copper > 0) outcrop(level, c, r, count(r, copper), Blocks.COPPER_ORE, Blocks.STONE, Blocks.GRAVEL);
+            if (tungsten > 0) outcrop(level, c, r, count(r, tungsten), dev.octocraft.registry.ModBlocks.WOLFRAMITE_ORE.get(), Blocks.CALCITE, Blocks.GRAVEL);
             if (rubber > 0) rubber(level, c, r, count(r, rubber));
             data.done.add(k);
             data.setDirty();

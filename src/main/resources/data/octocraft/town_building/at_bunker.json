@@ -1,0 +1,12 @@
+{
+  "name": "AT Bunker",
+  "category": "defence",
+  "structure": "octocraft:defence/at_bunker",
+  "description": "A concrete anti-tank casemate. The town's anti-tank gun inside, laid across the approach, fires armour-piercing rounds at enemy vehicles in its arc. Crew of four; fires with two.",
+  "min_tier": "town",
+  "cost": {
+    "stone": 180,
+    "metal": 40
+  },
+  "effects": {}
+}

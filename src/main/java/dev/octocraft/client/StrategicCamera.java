@@ -142,6 +142,12 @@ public final class StrategicCamera {
         eye.setXRot(pitch); eye.xRotO = pitch;
     }
 
+    /** centre the view on a point */
+    public static void lookAt(double x, double z) {
+        focusX = x;
+        focusZ = z;
+    }
+
     public static void zoom(double scroll) {
         targetDistance = Mth.clamp(targetDistance * Math.pow(0.88, scroll), MIN_DISTANCE, MAX_DISTANCE);
     }

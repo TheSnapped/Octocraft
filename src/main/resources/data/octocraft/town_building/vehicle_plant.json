@@ -75,6 +75,62 @@
         "outputs": {
           "octocraft:armoured_car": 1
         }
+      },
+      {
+        "id": "half_track",
+        "name": "Half-tracks",
+        "cycle_seconds": 40,
+        "inputs": {
+          "octocraft:engine": 1,
+          "octocraft:tyres": 1,
+          "octocraft:armour_plate": 2,
+          "octocraft:steel_ingot": 2
+        },
+        "outputs": {
+          "octocraft:half_track": 1
+        }
+      },
+      {
+        "id": "spaa",
+        "name": "Self-propelled AA",
+        "cycle_seconds": 50,
+        "inputs": {
+          "octocraft:engine": 1,
+          "octocraft:tyres": 1,
+          "octocraft:armour_plate": 1,
+          "octocraft:gun_barrel": 2,
+          "octocraft:gun_parts": 2
+        },
+        "outputs": {
+          "octocraft:spaa": 1
+        }
+      },
+      {
+        "id": "motorcycle",
+        "name": "Motorcycles",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:engine": 1,
+          "octocraft:tyres": 1,
+          "octocraft:steel_ingot": 1
+        },
+        "outputs": {
+          "octocraft:motorcycle": 2
+        }
+      },
+      {
+        "id": "radio_set",
+        "name": "Field radio sets",
+        "cycle_seconds": 30,
+        "power": 5,
+        "inputs": {
+          "minecraft:copper_ingot": 3,
+          "minecraft:glass": 1,
+          "octocraft:steel_ingot": 1
+        },
+        "outputs": {
+          "octocraft:radio_set": 1
+        }
       }
     ]
   }

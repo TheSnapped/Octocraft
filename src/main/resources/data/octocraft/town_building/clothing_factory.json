@@ -30,6 +30,30 @@
         "outputs": {
           "octocraft:uniform": 4
         }
+      },
+      {
+        "id": "medical_supplies",
+        "name": "Medical supplies",
+        "cycle_seconds": 20,
+        "inputs": {
+          "#octocraft:cloth": 2,
+          "minecraft:glass": 1
+        },
+        "outputs": {
+          "octocraft:medical_supplies": 4
+        }
+      },
+      {
+        "id": "cavalry_horse",
+        "name": "Cavalry remounts (horses broken to the saddle, with tack)",
+        "cycle_seconds": 60,
+        "inputs": {
+          "minecraft:wheat": 8,
+          "minecraft:leather": 2
+        },
+        "outputs": {
+          "octocraft:cavalry_horse": 1
+        }
       }
     ]
   }

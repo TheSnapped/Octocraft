@@ -1,0 +1,124 @@
+{
+  "name": "Naval Dockyard",
+  "category": "military",
+  "structure": "octocraft:infra/naval_dockyard",
+  "description": "Slipways and fitting-out quays: builds warships from steel, armour plate, engines and guns. Place it on the shore like a port; ships are launched from a port.",
+  "min_tier": "city",
+  "national": true,
+  "needs_water": 0.35,
+  "cost": {
+    "brick": 700,
+    "stone": 900,
+    "metal": 500,
+    "wood": 300
+  },
+  "effects": {
+    "happiness": -4,
+    "jobs": 0
+  },
+  "production": {
+    "workers": 16,
+    "lines": [
+      "city",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "landing_ship",
+        "name": "Landing ships",
+        "cycle_seconds": 240,
+        "power": 10,
+        "inputs": {
+          "octocraft:steel_ingot": 40,
+          "octocraft:engine": 2,
+          "octocraft:machine_gun": 4
+        },
+        "outputs": {
+          "octocraft:landing_ship": 1
+        }
+      },
+      {
+        "id": "submarine",
+        "name": "Submarines",
+        "cycle_seconds": 360,
+        "power": 15,
+        "inputs": {
+          "octocraft:steel_ingot": 50,
+          "octocraft:engine": 2,
+          "octocraft:gun_barrel": 1,
+          "octocraft:explosives": 12,
+          "minecraft:copper_ingot": 20
+        },
+        "outputs": {
+          "octocraft:submarine": 1
+        }
+      },
+      {
+        "id": "destroyer",
+        "name": "Destroyers",
+        "cycle_seconds": 480,
+        "power": 15,
+        "inputs": {
+          "octocraft:steel_ingot": 80,
+          "octocraft:engine": 4,
+          "octocraft:gun_barrel": 4,
+          "octocraft:explosives": 10,
+          "octocraft:machine_gun": 4
+        },
+        "outputs": {
+          "octocraft:destroyer": 1
+        }
+      },
+      {
+        "id": "cruiser",
+        "name": "Light cruisers",
+        "cycle_seconds": 900,
+        "power": 20,
+        "inputs": {
+          "octocraft:steel_ingot": 160,
+          "octocraft:armour_plate": 30,
+          "octocraft:engine": 6,
+          "octocraft:gun_barrel": 12,
+          "octocraft:machine_gun": 8
+        },
+        "outputs": {
+          "octocraft:cruiser": 1
+        }
+      },
+      {
+        "id": "battleship",
+        "name": "Battleships",
+        "cycle_seconds": 2400,
+        "power": 30,
+        "inputs": {
+          "octocraft:steel_ingot": 400,
+          "octocraft:armour_plate": 160,
+          "octocraft:engine": 10,
+          "octocraft:gun_barrel": 20,
+          "octocraft:machine_gun": 16
+        },
+        "outputs": {
+          "octocraft:battleship": 1
+        }
+      },
+      {
+        "id": "carrier",
+        "name": "Aircraft carriers",
+        "cycle_seconds": 2000,
+        "power": 30,
+        "inputs": {
+          "octocraft:steel_ingot": 320,
+          "octocraft:armour_plate": 40,
+          "octocraft:engine": 10,
+          "octocraft:gun_barrel": 8,
+          "octocraft:machine_gun": 16,
+          "octocraft:aluminium_ingot": 20
+        },
+        "outputs": {
+          "octocraft:carrier": 1
+        }
+      }
+    ]
+  }
+}

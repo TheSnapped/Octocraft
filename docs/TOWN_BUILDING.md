@@ -122,6 +122,7 @@ They act on the town you stand in, else the nearest town.
 | `/octocraft convoy spawn <wagon\|truck> [culture]` | a test convoy of 4 down the nearest road |
 | `/octocraft ship spawn [culture]` | a test ship in from the open sea to the nearest quay; turns round and leaves |
 | `/octocraft ship drive [culture]` | a ship of your own at the nearest deep water, to steer |
+| `/octocraft combat spawn <tank\|apc\|jeep\|cas\|fighter\|bomber\|recon> [culture]` | a combat vehicle beside you: right-click to climb in and drive; tanks and armoured cars aim their turret where you look |
 | `/octocraft train clear` / `convoy clear` | remove test trains and convoys |
 
 ## Buildings
@@ -266,6 +267,27 @@ Code: `vehicle/` (`VehicleEntity`, `VehiclePart`, `VehicleSizes`, `Convoys`, `Ru
 `tools/gen_train_textures.py`; sounds `tools/gen_sounds.py`. Sample clips: `python tools/render_anim.py <out dir>
 [clip ...]` (needs ffmpeg).
 
+## Combat vehicles
+
+Each culture has a tank, an armoured personnel carrier (half-track, tracked carrier or armoured car), a light
+car, a close air support plane, a fighter, a bomber and a reconnaissance plane, each modelled on its region's
+type of the war years (labels in `tools/combat.py`: Panzer IV, T-34/76, SOMUA S35, Sherman, Chi-Ha, Crusader,
+Sd.Kfz. 251, M3 half-track, Universal Carrier, Willys MB, Kübelwagen, Ju 87, Il-2, P-47, Bf 109, Spitfire,
+Zero, He 111, B-17, Lancaster, SM.79, Storch, Lysander, Po-2 ...). Models `<type>_<culture>` at real scale.
+
+- **Animations.** Road wheels, sprockets and idlers turn with travel and the track texture runs round the
+  track loop; the turret traverses towards where the driver looks (1.6 degrees a tick for tanks) and the gun
+  elevates with the view (-8 to +20 degrees); propellers run up while someone is at the controls; tail-draggers
+  sit back on their tail wheel; retractable landing gear is its own group (hidden with the gear up, for
+  flight).
+- **Sound** (`tools/gen_combat_sounds.py`, `octocraft:combat.*`): tank engine and track clatter loops, the
+  turret motor while it traverses, half-track and light car engines, radial and inline aero engines and the
+  drone of the multi-engined. Also made, for combat when it comes: tank and light guns, machine-gun and
+  aircraft cannon bursts, a dive siren, a falling bomb and explosions.
+- **Driving.** Tanks reach ~30 km/h and turn on the spot; light cars ~70 km/h; aircraft taxi only.
+- Health: tank 900, APC 300, bomber 320, CAS 180, fighter 110, recon 60, light car 45.
+- Previews: `python tools/render_combat.py <out dir>` (sheets per type, aircraft in flight, animated parts).
+
 ## Code map
 
 | Package | What |
@@ -324,5 +346,7 @@ Screenshots go to `run-devtest/screenshots/oc_*.png`, results to the log (`DEVTE
   out at sea, where the lane crosses land at chunk scale, they keep to the sea level. Railway beds follow the terrain block by
   block (no levelling). Railways built before the track bed keep vanilla rails until rebuilt.
 - Model files are JSON (~7 MB); a binary format would shrink them.
+- Combat vehicles drive and aim but don't fire yet (the gun, machine-gun and bomb sounds are ready), and
+  aircraft only taxi: flight, weapons and damage between units are the next step.
 - World-map lines are straight between waypoints (no auto-routing) and can't cross foreign land yet (no
   transit agreements).

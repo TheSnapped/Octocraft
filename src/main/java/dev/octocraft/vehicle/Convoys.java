@@ -100,6 +100,7 @@ public final class Convoys {
 
     /** the models of a shipment's vehicles or cars, front first */
     public static List<String> units(Freight f, Nation n) {
+        if (f.carrier.startsWith(UNIT)) return List.of(f.carrier.substring(UNIT.length()));   // a combat vehicle: its own model
         String culture = !f.culture.isEmpty() ? f.culture : n == null ? "central_european" : n.culture;
         List<String> out = new ArrayList<>();
         Defs.Carrier c = Defs.CARRIERS.server().get(f.carrier);
@@ -419,13 +420,24 @@ public final class Convoys {
         v.discard();
     }
 
-    private static Freight freight(MinecraftServer server, UUID id) {
+    public static Freight freight(MinecraftServer server, UUID id) {
         if (id == null) return null;
         for (Freight f : OctoWorldData.get(server).state.freight) if (f.id.equals(id)) return f;
         return null;
     }
 
     // ======== attacks ========
+
+    /** destroy it outright (devtest) */
+    public static void destroy(ServerLevel level, VehicleEntity v) {
+        hurt(level, v, level.damageSources().explosion(null, null), VehicleSizes.health(v.model()) * 10);
+    }
+
+    /** damage a vehicle has taken so far (0 if none or unknown) */
+    public static float damageOf(ServerLevel level, VehicleEntity v) {
+        Freight f = freight(level.getServer(), v.freight);
+        return f == null ? 0 : f.damage.getOrDefault(v.unit, 0f);
+    }
 
     static boolean hurt(ServerLevel level, VehicleEntity v, DamageSource source, float amount) {
         Freight f = freight(level.getServer(), v.freight);
@@ -434,7 +446,10 @@ public final class Convoys {
         float d = f.damage.merge(v.unit, amount, Float::sum);
         if (d >= VehicleSizes.health(v.model())) {
             f.wrecked.add(v.unit);
+            v.markDestroyed(level.getGameTime());
             v.setWrecked(true);
+            f.shown = false;                                     // a stand-in's wreck stays on the field like any other
+            Wrecks.destroyed(level, v);
             for (Entity p : new ArrayList<>(v.getPassengers())) p.stopRiding();    // the crew bail out
             if (f.driven()) wreckDriven(level, f, v);
             // half the load is lost with the vehicle
@@ -536,7 +551,7 @@ public final class Convoys {
 
     private static void warn(MinecraftServer server, Freight f, Entity attacker, double x, double z) {
         long now = server.overworld().getGameTime();
-        if (now - f.warned < 600) return;
+        if (now - f.warned < 600 || f.shown) return;            // a division's own vehicles: its battle report says it
         f.warned = now;
         WorldSnapshot w = OctoWorldData.get(server).state;
         Nation n = w.nations.get(f.nation);
@@ -562,11 +577,15 @@ public final class Convoys {
         WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
         Nation mine = w.nationOf(player.getUUID());
         if (f.driven()) {
+            if (!player.isShiftKeyDown() && mayRide(w, f, mine, player)
+                    && Supply.pour(sp, v, f, player.getMainHandItem())) return InteractionResult.CONSUME;   // jerry cans, shells
             if (player.isShiftKeyDown()) {                       // load, unload, park
                 if (mine == null || !mine.id.equals(f.nation)) {
                     player.displayClientMessage(Component.literal("Not yours: climb in and drive it off to take it."), true);
                     return InteractionResult.CONSUME;
                 }
+                if (VehicleSizes.emplaced(v.model()) && player.getMainHandItem().isEmpty())   // pack up, or hitch to a tow
+                    return Emplacements.sneakUse(level, v, f, sp);
                 TownRecord t = terminalTown(level, f, v);
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
                         new dev.octocraft.network.OctoNetwork.OpenVehicle(v.getId(), t == null ? "" : t.id().toString()));
@@ -576,7 +595,24 @@ public final class Convoys {
                 player.displayClientMessage(Component.literal("Drive the train from the engine."), true);
                 return InteractionResult.CONSUME;
             }
-            if (!v.getPassengers().isEmpty()) return InteractionResult.PASS;
+            if (!player.isShiftKeyDown() && v.shipUnder() != null) {   // deck cargo: lashed down until hoisted ashore
+                player.displayClientMessage(Component.literal("Lashed down on deck: sneak + right click it to hoist it ashore when she's alongside land."), true);
+                return InteractionResult.CONSUME;
+            }
+            if (!v.getPassengers().isEmpty()) {                  // someone's driving: climb aboard as a passenger
+                if (v.ship() || v.getPassengers().size() >= v.size().seats().length) {
+                    if (!v.ship()) player.displayClientMessage(Component.literal("No room aboard."), true);
+                    return InteractionResult.PASS;
+                }
+                if (!mayRide(w, f, mine, player)) {
+                    player.displayClientMessage(Component.literal("They won't let you aboard."), true);
+                    return InteractionResult.CONSUME;
+                }
+                player.startRiding(v);
+                return InteractionResult.CONSUME;
+            }
+            Component no = refuseCapture(w, f, mine, player);
+            if (no != null) { player.displayClientMessage(no, true); return InteractionResult.CONSUME; }
             if (mine != null && !mine.id.equals(f.nation)) capture(level, f, mine, player);
             player.startRiding(v);
             return InteractionResult.CONSUME;
@@ -589,10 +625,8 @@ public final class Convoys {
         }
         // a truck or wagon left on the road (crew killed): climb in and it's yours, load and all
         if (!player.isShiftKeyDown() && !v.wrecked() && !isRail(f) && f.line == Freight.ABANDONED && v.getPassengers().isEmpty()) {
-            if (mine == null) {
-                player.displayClientMessage(Component.literal("Found or join a nation to take vehicles."), true);
-                return InteractionResult.CONSUME;
-            }
+            Component no = refuseCapture(w, f, mine, player);
+            if (no != null) { player.displayClientMessage(no, true); return InteractionResult.CONSUME; }
             capture(level, f, mine, player);
             player.startRiding(v);
             return InteractionResult.CONSUME;
@@ -643,7 +677,7 @@ public final class Convoys {
 
     // ======== players' vehicles ========
 
-    public enum Op { TAKE, LOAD, UNLOAD, PARK, CHEST, THROTTLE }
+    public enum Op { TAKE, LOAD, UNLOAD, PARK, CHEST, THROTTLE, FIRE, AIM, SHELL, HUB, STORE, SHIP }
 
     public static boolean exists(MinecraftServer server, UUID id) { return server != null && freight(server, id) != null; }
 
@@ -701,6 +735,31 @@ public final class Convoys {
         return null;
     }
 
+    /**
+     * why this player may not take the vehicle, or null: your own nation's are yours to drive; another nation's
+     * only at war with it (or once that nation is gone), never from friends, and never without a nation
+     */
+    static Component refuseCapture(WorldSnapshot w, Freight f, Nation mine, Player player) {
+        Nation owner = w.nations.get(f.nation);
+        if (f.nation.equals(player.getUUID()) || (mine != null && mine.id.equals(f.nation))) return null;   // a personal one, or the nation's
+        if (mine == null) return Component.literal(owner == null ? "Found or join a nation to take vehicles." : "That belongs to " + owner.name + ".");
+        if (owner == null) return null;
+        if (w.relation(mine.id, owner.id) != dev.octocraft.world.Relation.WAR)
+            return Component.literal("That belongs to " + owner.name + ": you can only seize it at war.");
+        return null;
+    }
+
+    /** passengers: the owner's people, its allies and faction mates (a personal vehicle: anyone the owner is with) */
+    static boolean mayRide(WorldSnapshot w, Freight f, Nation mine, Player player) {
+        if (f.nation.equals(player.getUUID()) || (mine != null && mine.id.equals(f.nation))) return true;
+        Nation owner = w.nations.get(f.nation);
+        if (owner == null) return true;                                  // a personal vehicle or a fallen nation's
+        if (mine == null) return false;
+        if (w.relation(mine.id, owner.id) == dev.octocraft.world.Relation.ALLIANCE) return true;
+        var fa = w.factionOf(mine.id);
+        return fa != null && fa.members.contains(owner.id);
+    }
+
     private static void capture(ServerLevel level, Freight f, Nation by, Player player) {
         Nation was = OctoWorldData.get(level.getServer()).state.nations.get(f.nation);
         if (!f.driven()) {                                       // from a convoy: the vehicle drives itself no more
@@ -744,9 +803,27 @@ public final class Convoys {
         MinecraftServer server = level.getServer();
         WorldSnapshot w = OctoWorldData.get(server).state;
         Nation mine = w.nationOf(player.getUUID());
+        if (op == Op.FIRE) {                                     // whoever is at the controls may shoot
+            if (level.getEntity(entity) instanceof VehicleEntity v) Gunnery.trigger(level, v, player, amount);
+            return;
+        }
+        if (op == Op.SHELL) {                                    // the loader's next round: armour-piercing or high-explosive
+            if (level.getEntity(entity) instanceof VehicleEntity v) {
+                if (amount >= 10) Gunnery.charge(v, player, amount - 11);   // 10: direct fire, 11+: charges
+                else Gunnery.select(level, v, player, amount);
+            }
+            return;
+        }
+        if (op == Op.AIM) {                                      // where the gunner's sight is laid (world yaw, pitch)
+            if (level.getEntity(entity) instanceof VehicleEntity v && v.getControllingPassenger() == player)
+                v.layOn(VehicleEntity.unpackAim(amount), level.getGameTime());
+            return;
+        }
         if (mine == null) return;
         if (op == Op.TAKE) {
-            take(player, mine, a, b);
+            if (b.startsWith("eq:")) {                           // a vehicle out of the stockpile (airfield, supply depot)
+                try { Supply.deploy(player, mine, UUID.fromString(a), b.substring(3)); } catch (IllegalArgumentException ignored) {}
+            } else take(player, mine, a, b);
             return;
         }
         if (!(level.getEntity(entity) instanceof VehicleEntity v)) return;
@@ -757,6 +834,9 @@ public final class Convoys {
             return;
         }
         if (player.distanceTo(v) > 12) return;
+        if (op == Op.HUB) { player.displayClientMessage(Supply.toggleHub(player, v, f), true); return; }
+        if (op == Op.STORE) { player.displayClientMessage(Supply.store(player, v, f), true); return; }
+        if (op == Op.SHIP) { player.displayClientMessage(Supply.hoist(player, v), true); return; }
         TownRecord t = terminalTown(level, f, v);
         Defs.Carrier c = Defs.CARRIERS.server().get(f.carrier);
         boolean standing = isRail(f) ? Math.abs(f.driveSpeed) < 1e-3 : v.getDeltaMovement().horizontalDistance() < 0.05;
@@ -808,6 +888,50 @@ public final class Convoys {
     }
 
     /** /octocraft ship drive: a ship for the player at a quay, outside any town's fleet */
+    /** the carrier of a combat vehicle's record: "unit:" + its model */
+    public static final String UNIT = "unit:";
+
+    /** a combat vehicle of the given model, parked beside the player, theirs to climb into and drive */
+    public static boolean testUnit(ServerPlayer player, String model) {
+        if (!VehicleSizes.has(model)) return false;
+        ServerLevel level = player.serverLevel();
+        WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
+        Nation mine = w.nationOf(player.getUUID());
+        double[] look = {-Math.sin(Math.toRadians(player.getYRot())), Math.cos(Math.toRadians(player.getYRot()))};
+        float L = VehicleSizes.get(model).length();
+        double dist = L / 2 + 3;
+        double x = player.getX() + look[0] * dist, z = player.getZ() + look[1] * dist;
+        Supply.Tank tank = Supply.tank(model);
+        return spawnUnit(level, mine == null ? player.getUUID() : mine.id, UUID.randomUUID(), model, x, z, player.getYRot() + 90,
+                new LinkedHashMap<>(Gunnery.issue(model)), tank == null ? -1 : tank.cans()) != null;   // side-on to the player
+    }
+
+    /**
+     * a single vehicle for a player to drive (a "unit": tank, aircraft, armoured car, lorry) standing on the ground at
+     * (x, z), its load and fuel (jerry cans, -1 none) as given; owned by {@code owner} (a nation, or a player without one)
+     */
+    public static VehicleEntity spawnUnit(ServerLevel level, UUID owner, UUID home, String model, double x, double z, float yaw,
+                                   Map<String, Integer> cargo, double fuel) {
+        long now = level.getGameTime(), p = dev.octocraft.world.Route.pack((int) Math.floor(x), (int) Math.floor(z));
+        Freight f = new Freight(UUID.randomUUID(), owner, home, home, UNIT + model, 1, Freight.PLAYER, new LinkedHashMap<>(cargo),
+                new long[] {p, p}, now, now + 1, false);
+        f.frozen = 0;
+        f.boarded = true;
+        f.fuel = fuel;
+        VehicleEntity v = ModEntities.VEHICLE.get().create(level);
+        if (v == null) return null;
+        OctoWorldData.get(level.getServer()).state.freight.add(f);
+        v.setModel(model);
+        v.link(f.id, 0);
+        v.setDriven(true);
+        v.refreshAmmo(f);
+        int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        v.moveTo(x, top, z, yaw, 0);
+        level.addFreshEntity(v);
+        LogisticsService.changed();
+        return v;
+    }
+
     public static void testShip(ServerPlayer player, BlockPos quay, String culture) {
         ServerLevel level = player.serverLevel();
         WorldSnapshot w = OctoWorldData.get(level.getServer()).state;

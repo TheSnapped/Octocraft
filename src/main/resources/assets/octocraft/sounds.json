@@ -86,5 +86,320 @@
         "stream": false
       }
     ]
+  },
+  "combat.tank_engine": {
+    "subtitle": "subtitles.octocraft.combat.tank_engine",
+    "sounds": [
+      {
+        "name": "octocraft:combat/tank_engine",
+        "stream": false
+      }
+    ]
+  },
+  "combat.tank_tracks": {
+    "subtitle": "subtitles.octocraft.combat.tank_tracks",
+    "sounds": [
+      {
+        "name": "octocraft:combat/tank_tracks",
+        "stream": false
+      }
+    ]
+  },
+  "combat.turret": {
+    "subtitle": "subtitles.octocraft.combat.turret",
+    "sounds": [
+      {
+        "name": "octocraft:combat/turret",
+        "stream": false
+      }
+    ]
+  },
+  "combat.tank_gun": {
+    "subtitle": "subtitles.octocraft.combat.tank_gun",
+    "sounds": [
+      {
+        "name": "octocraft:combat/tank_gun1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/tank_gun2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.small_gun": {
+    "subtitle": "subtitles.octocraft.combat.small_gun",
+    "sounds": [
+      {
+        "name": "octocraft:combat/small_gun1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/small_gun2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.mg": {
+    "subtitle": "subtitles.octocraft.combat.mg",
+    "sounds": [
+      {
+        "name": "octocraft:combat/mg1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/mg2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.cannon": {
+    "subtitle": "subtitles.octocraft.combat.cannon",
+    "sounds": [
+      {
+        "name": "octocraft:combat/cannon1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/cannon2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.jeep_engine": {
+    "subtitle": "subtitles.octocraft.combat.jeep_engine",
+    "sounds": [
+      {
+        "name": "octocraft:combat/jeep_engine",
+        "stream": false
+      }
+    ]
+  },
+  "combat.apc_engine": {
+    "subtitle": "subtitles.octocraft.combat.apc_engine",
+    "sounds": [
+      {
+        "name": "octocraft:combat/apc_engine",
+        "stream": false
+      }
+    ]
+  },
+  "combat.radial_engine": {
+    "subtitle": "subtitles.octocraft.combat.radial_engine",
+    "sounds": [
+      {
+        "name": "octocraft:combat/radial_engine",
+        "stream": false
+      }
+    ]
+  },
+  "combat.inline_engine": {
+    "subtitle": "subtitles.octocraft.combat.inline_engine",
+    "sounds": [
+      {
+        "name": "octocraft:combat/inline_engine",
+        "stream": false
+      }
+    ]
+  },
+  "combat.bomber_drone": {
+    "subtitle": "subtitles.octocraft.combat.bomber_drone",
+    "sounds": [
+      {
+        "name": "octocraft:combat/bomber_drone",
+        "stream": false
+      }
+    ]
+  },
+  "combat.dive_siren": {
+    "subtitle": "subtitles.octocraft.combat.dive_siren",
+    "sounds": [
+      {
+        "name": "octocraft:combat/dive_siren",
+        "stream": false
+      }
+    ]
+  },
+  "combat.bomb_whistle": {
+    "subtitle": "subtitles.octocraft.combat.bomb_whistle",
+    "sounds": [
+      {
+        "name": "octocraft:combat/bomb_whistle",
+        "stream": false
+      }
+    ]
+  },
+  "combat.explosion": {
+    "subtitle": "subtitles.octocraft.combat.explosion",
+    "sounds": [
+      {
+        "name": "octocraft:combat/explosion1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/explosion2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.reload": {
+    "subtitle": "subtitles.octocraft.combat.reload",
+    "sounds": [
+      {
+        "name": "octocraft:combat/reload1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/reload2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.ricochet": {
+    "subtitle": "subtitles.octocraft.combat.ricochet",
+    "sounds": [
+      {
+        "name": "octocraft:combat/ricochet1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/ricochet2",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/ricochet3",
+        "stream": false
+      }
+    ]
+  },
+  "combat.engine_start": {
+    "subtitle": "subtitles.octocraft.combat.engine_start",
+    "sounds": [
+      {
+        "name": "octocraft:combat/engine_start1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/engine_start2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.rifle": {
+    "subtitle": "subtitles.octocraft.combat.rifle",
+    "sounds": [
+      {
+        "name": "octocraft:combat/rifle1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/rifle2",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/rifle3",
+        "stream": false
+      }
+    ]
+  },
+  "combat.smg": {
+    "subtitle": "subtitles.octocraft.combat.smg",
+    "sounds": [
+      {
+        "name": "octocraft:combat/smg1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/smg2",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/smg3",
+        "stream": false
+      }
+    ]
+  },
+  "combat.lmg": {
+    "subtitle": "subtitles.octocraft.combat.lmg",
+    "sounds": [
+      {
+        "name": "octocraft:combat/lmg1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/lmg2",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/lmg3",
+        "stream": false
+      }
+    ]
+  },
+  "combat.bolt": {
+    "subtitle": "subtitles.octocraft.combat.bolt",
+    "sounds": [
+      {
+        "name": "octocraft:combat/bolt1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/bolt2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.mag_out": {
+    "subtitle": "subtitles.octocraft.combat.mag_out",
+    "sounds": [
+      {
+        "name": "octocraft:combat/mag_out",
+        "stream": false
+      }
+    ]
+  },
+  "combat.mag_in": {
+    "subtitle": "subtitles.octocraft.combat.mag_in",
+    "sounds": [
+      {
+        "name": "octocraft:combat/mag_in",
+        "stream": false
+      }
+    ]
+  },
+  "combat.dry_fire": {
+    "subtitle": "subtitles.octocraft.combat.dry_fire",
+    "sounds": [
+      {
+        "name": "octocraft:combat/dry_fire",
+        "stream": false
+      }
+    ]
+  },
+  "combat.flame": {
+    "subtitle": "subtitles.octocraft.combat.flame",
+    "sounds": [
+      {
+        "name": "octocraft:combat/flame",
+        "stream": false
+      }
+    ]
+  },
+  "combat.shell_whistle": {
+    "subtitle": "subtitles.octocraft.combat.shell_whistle",
+    "sounds": [
+      {
+        "name": "octocraft:combat/shell_whistle1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/shell_whistle2",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/shell_whistle3",
+        "stream": false
+      }
+    ]
   }
 }

@@ -514,7 +514,8 @@ for _c, (_h, _ho, _f, _b) in SHIP_PAINT.items():
 # materials whose UVs cover a whole disc face instead of tiling per block
 DISC = {"driver_wheel", "small_wheel", "wagon_wheel", "smokebox_door", "buffer_head", "tank_end", "driver_wheel_black",
         "small_wheel_black", "driver_wheel_green", "smokebox_door_star", "log_end", "lamp", "spoke_wheel_big",
-        "spoke_wheel_small"} | {"truck_wheel_" + c for c in TRUCK_PAINT}
+        "spoke_wheel_small"} | {"truck_wheel_" + c for c in TRUCK_PAINT} \
+    | {"road_wheel_" + c for c in TRUCK_PAINT} | {"sprocket", "radial_face"}     # combat vehicles (gen_combat_textures.py)
 
 
 def build():

@@ -1,0 +1,10 @@
+{
+  "values": [
+    "octocraft:submarine",
+    "octocraft:destroyer",
+    "octocraft:cruiser",
+    "octocraft:battleship",
+    "octocraft:carrier",
+    "octocraft:landing_ship"
+  ]
+}

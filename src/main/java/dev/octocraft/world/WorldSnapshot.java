@@ -38,6 +38,15 @@ public final class WorldSnapshot {
     /** goods on the move between towns, and the standing orders that send them */
     public final List<Freight> freight = new ArrayList<>();
     public final List<SupplyLine> supplyLines = new ArrayList<>();
+    /** the nations' division designs and the divisions raised from them */
+    public final List<dev.octocraft.war.DivisionTemplate> templates = new ArrayList<>();
+    public final List<dev.octocraft.war.Division> divisions = new ArrayList<>();
+    /** the nations' fleets (war.navy) */
+    public final List<dev.octocraft.war.navy.Fleet> fleets = new ArrayList<>();
+    /** the nations' air wings (war.air) */
+    public final List<dev.octocraft.war.air.Wing> wings = new ArrayList<>();
+    /** front and objective lines, air zones and sea areas the nations' commanders have drawn (war.Region) */
+    public final List<dev.octocraft.war.Region> regions = new ArrayList<>();
 
     @Nullable
     public Route route(int id) {
@@ -53,6 +62,28 @@ public final class WorldSnapshot {
             if (type.mutual ? g.between(x, y) : (g.a().equals(x) && g.b().equals(y))) return g;
         }
         return null;
+    }
+
+    /**
+     * may x's convoys deliver to y's towns (and use y's roads)? the same nation, allies, or a trade agreement; never
+     * at war, and not if y embargoes x
+     */
+    public boolean trades(UUID x, UUID y) {
+        if (x == null || y == null) return false;
+        if (x.equals(y)) return true;
+        if (relation(x, y) == Relation.WAR) return false;
+        if (agreement(AgreementType.EMBARGO, y, x) != null) return false;
+        return relation(x, y) == Relation.ALLIANCE || agreement(AgreementType.TRADE_AGREEMENT, x, y) != null;
+    }
+
+    /** why x can't trade with y (null if it can) */
+    public String tradeBlock(UUID x, UUID y) {
+        if (trades(x, y)) return null;
+        Nation n = nations.get(y);
+        String name = n == null ? "them" : n.name;
+        if (relation(x, y) == Relation.WAR) return "At war with " + name;
+        if (agreement(AgreementType.EMBARGO, y, x) != null) return name + " embargoes us";
+        return "No trade agreement with " + name;
     }
 
     public boolean hasEmbassy(UUID x, UUID y) {
@@ -157,6 +188,21 @@ public final class WorldSnapshot {
         ListTag sl = new ListTag();
         supplyLines.forEach(l -> sl.add(l.toTag()));
         t.put("supplyLines", sl);
+        ListTag tp = new ListTag();
+        templates.forEach(x -> tp.add(x.toTag()));
+        t.put("templates", tp);
+        ListTag dv = new ListTag();
+        divisions.forEach(x -> dv.add(x.toTag()));
+        t.put("divisions", dv);
+        ListTag fl = new ListTag();
+        fleets.forEach(x -> fl.add(x.toTag()));
+        t.put("fleets", fl);
+        ListTag wl = new ListTag();
+        wings.forEach(x -> wl.add(x.toTag()));
+        t.put("wings", wl);
+        ListTag rl = new ListTag();
+        regions.forEach(x -> rl.add(x.toTag()));
+        t.put("regions", rl);
         return t;
     }
 
@@ -190,6 +236,11 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("routes", Tag.TAG_COMPOUND)) s.routes.add(Route.fromTag((CompoundTag) x));
         for (Tag x : t.getList("freight", Tag.TAG_COMPOUND)) s.freight.add(Freight.fromTag((CompoundTag) x));
         for (Tag x : t.getList("supplyLines", Tag.TAG_COMPOUND)) s.supplyLines.add(SupplyLine.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("templates", Tag.TAG_COMPOUND)) s.templates.add(dev.octocraft.war.DivisionTemplate.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) s.divisions.add(dev.octocraft.war.Division.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("fleets", Tag.TAG_COMPOUND)) s.fleets.add(dev.octocraft.war.navy.Fleet.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("wings", Tag.TAG_COMPOUND)) s.wings.add(dev.octocraft.war.air.Wing.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("regions", Tag.TAG_COMPOUND)) s.regions.add(dev.octocraft.war.Region.fromTag((CompoundTag) x));
         return s;
     }
 }

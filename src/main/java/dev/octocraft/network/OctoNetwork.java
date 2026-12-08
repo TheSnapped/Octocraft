@@ -138,6 +138,28 @@ public final class OctoNetwork {
     }
 
     /** every diplomacy request; see DiplomacyService.Op. target = nation, offer or agreement id */
+    /** the division designer and army screen: save/delete a design, train or disband a division */
+    public record ArmyRequest(int op, String a, String b, List<String> slots) implements CustomPacketPayload {
+        public static final Type<ArmyRequest> TYPE = new Type<>(id("army_request"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ArmyRequest> CODEC = StreamCodec.of((buf, r) -> {
+            buf.writeVarInt(r.op);
+            buf.writeUtf(r.a, 40);
+            buf.writeUtf(r.b, 160);
+            int n = Math.min(r.slots.size(), 20);
+            buf.writeVarInt(n);
+            for (int i = 0; i < n; i++) buf.writeUtf(r.slots.get(i), 40);
+        }, buf -> {
+            int op = buf.readVarInt();
+            String a = buf.readUtf(40), b = buf.readUtf(160);
+            int n = Math.min(buf.readVarInt(), 20);
+            List<String> s = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) s.add(buf.readUtf(40));
+            return new ArmyRequest(op, a, b, s);
+        });
+
+        @Override public Type<ArmyRequest> type() { return TYPE; }
+    }
+
     public record DiploRequest(int op, String target, String kind, String subject, List<Long> give, List<Long> take,
                                String message, int duration, int replyHours) implements CustomPacketPayload {
         public static final Type<DiploRequest> TYPE = new Type<>(id("diplo_request"));
@@ -175,6 +197,67 @@ public final class OctoNetwork {
         @Override public Type<DiploRequest> type() { return TYPE; }
     }
 
+    /** tracer rounds in flight: per round from x, y, z, direction x, y, z, length flown, colour (RGB as a float's bits) */
+    public record Tracers(float[] data) implements CustomPacketPayload {
+        public static final Type<Tracers> TYPE = new Type<>(id("tracers"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Tracers> CODEC = StreamCodec.of((buf, r) -> {
+            buf.writeVarInt(r.data.length);
+            for (float f : r.data) buf.writeFloat(f);
+        }, buf -> {
+            int n = Math.min(buf.readVarInt(), 4096);
+            float[] d = new float[n];
+            for (int i = 0; i < n; i++) d[i] = buf.readFloat();
+            return new Tracers(d);
+        });
+        @Override public Type<Tracers> type() { return TYPE; }
+    }
+
+    public static Consumer<Tracers> clientTracers = p -> {};
+
+    /** once a second: the divisions, air wings and fleets the player's map shows (see war.Live) */
+    public record ArmyLive(CompoundTag data) implements CustomPacketPayload {
+        public static final Type<ArmyLive> TYPE = new Type<>(id("army_live"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ArmyLive> CODEC =
+                StreamCodec.composite(ByteBufCodecs.TRUSTED_COMPOUND_TAG, ArmyLive::data, ArmyLive::new);
+        @Override public Type<ArmyLive> type() { return TYPE; }
+    }
+
+    /** an order from the map: op (war.Command.Op, or air/navy ops offset by 100/200), units, points, argument */
+    public record ArmyCommand(int op, List<String> ids, List<Double> points, String arg, boolean queue) implements CustomPacketPayload {
+        public static final Type<ArmyCommand> TYPE = new Type<>(id("army_command"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ArmyCommand> CODEC = StreamCodec.of((buf, r) -> {
+            buf.writeVarInt(r.op);
+            int n = Math.min(r.ids.size(), 64);
+            buf.writeVarInt(n);
+            for (int i = 0; i < n; i++) buf.writeUtf(r.ids.get(i), 64);
+            int m = Math.min(r.points.size(), 256);
+            buf.writeVarInt(m);
+            for (int i = 0; i < m; i++) buf.writeDouble(r.points.get(i));
+            buf.writeUtf(r.arg, 120);
+            buf.writeBoolean(r.queue);
+        }, buf -> {
+            int op = buf.readVarInt();
+            int n = Math.min(buf.readVarInt(), 64);
+            List<String> ids = new ArrayList<>();
+            for (int i = 0; i < n; i++) ids.add(buf.readUtf(64));
+            int m = Math.min(buf.readVarInt(), 256);
+            List<Double> pts = new ArrayList<>();
+            for (int i = 0; i < m; i++) pts.add(buf.readDouble());
+            return new ArmyCommand(op, ids, pts, buf.readUtf(120), buf.readBoolean());
+        });
+        @Override public Type<ArmyCommand> type() { return TYPE; }
+    }
+
+    /** a hand-held weapon: war.GunFire.FIRE (arg 1: aimed) or RELOAD */
+    public record GunAction(int op, int arg) implements CustomPacketPayload {
+        public static final Type<GunAction> TYPE = new Type<>(id("gun_action"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, GunAction> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, GunAction::op, ByteBufCodecs.VAR_INT, GunAction::arg, GunAction::new);
+        @Override public Type<GunAction> type() { return TYPE; }
+    }
+
+    public static Consumer<ArmyLive> clientArmyLive = p -> {};
+
     // set by the client at startup
     public static Consumer<SyncState> clientSync = p -> {};
     public static Consumer<Feedback> clientFeedback = p -> {};
@@ -192,6 +275,27 @@ public final class OctoNetwork {
         r.playToClient(SyncState.TYPE, SyncState.CODEC, (p, ctx) -> clientSync.accept(p));
         r.playToClient(Feedback.TYPE, Feedback.CODEC, (p, ctx) -> clientFeedback.accept(p));
         r.playToClient(OpenVehicle.TYPE, OpenVehicle.CODEC, (p, ctx) -> clientOpenVehicle.accept(p));
+        r.playToClient(ArmyLive.TYPE, ArmyLive.CODEC, (p, ctx) -> clientArmyLive.accept(p));
+        r.playToClient(Tracers.TYPE, Tracers.CODEC, (p, ctx) -> clientTracers.accept(p));
+        r.playToServer(GunAction.TYPE, GunAction.CODEC, (p, ctx) ->
+                dev.octocraft.war.GunFire.handle((ServerPlayer) ctx.player(), p.op(), p.arg()));
+        r.playToServer(ArmyCommand.TYPE, ArmyCommand.CODEC, (p, ctx) -> {
+            ServerPlayer sp = (ServerPlayer) ctx.player();
+            if (p.op() == 300) {                                            // AI gun crews: a fire mission on the marked point
+                if (p.points().size() >= 2) {
+                    int rounds;
+                    try { rounds = Integer.parseInt(p.arg()); } catch (NumberFormatException ex) { rounds = 6; }
+                    sp.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            dev.octocraft.vehicle.GunCrews.order(sp, p.points().get(0), p.points().get(1), rounds)), false);
+                }
+            } else if (p.op() >= dev.octocraft.war.Fronts.OP) dev.octocraft.war.Fronts.command(sp, p.op() - dev.octocraft.war.Fronts.OP, p.ids(), p.points(), p.arg());
+            else if (p.op() >= 200) dev.octocraft.war.navy.Fleets.command(sp, p.op() - 200, p.ids(), p.points(), p.arg(), p.queue());
+            else if (p.op() >= 100) dev.octocraft.war.air.AirWar.command(sp, p.op() - 100, p.ids(), p.points(), p.arg(), p.queue());
+            else {
+                var ops = dev.octocraft.war.Command.Op.values();
+                if (p.op() >= 0 && p.op() < ops.length) dev.octocraft.war.Command.handle(sp, ops[p.op()], p.ids(), p.points(), p.arg(), p.queue());
+            }
+        });
         r.playToServer(VehicleAction.TYPE, VehicleAction.CODEC, (p, ctx) -> {
             var ops = dev.octocraft.vehicle.Convoys.Op.values();
             if (p.op() >= 0 && p.op() < ops.length) dev.octocraft.vehicle.Convoys.handle(
@@ -199,6 +303,11 @@ public final class OctoNetwork {
         });
         r.playToServer(CreateNation.TYPE, CreateNation.CODEC, (p, ctx) ->
                 TerritoryService.createNation((ServerPlayer) ctx.player(), p.name(), p.colour(), p.culture()));
+        r.playToServer(ArmyRequest.TYPE, ArmyRequest.CODEC, (p, ctx) -> {
+            var ops = dev.octocraft.war.ArmyService.Op.values();
+            if (p.op() >= 0 && p.op() < ops.length)
+                dev.octocraft.war.ArmyService.handle((ServerPlayer) ctx.player(), ops[p.op()], p.a(), p.b(), p.slots());
+        });
         r.playToServer(DiploRequest.TYPE, DiploRequest.CODEC, (p, ctx) -> {
             DiplomacyService.Op[] ops = DiplomacyService.Op.values();
             if (p.op() >= 0 && p.op() < ops.length) DiplomacyService.handle((ServerPlayer) ctx.player(), ops[p.op()],

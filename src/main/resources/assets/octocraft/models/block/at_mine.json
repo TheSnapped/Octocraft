@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "minecraft:block/coarse_dirt", "earth": "minecraft:block/coarse_dirt", "fuze": "minecraft:block/iron_block"},
+  "elements": [
+    {"from": [2, 0, 2], "to": [14, 0.5, 14], "faces": {"up": {"texture": "#earth"}, "north": {"texture": "#earth"}, "south": {"texture": "#earth"}, "east": {"texture": "#earth"}, "west": {"texture": "#earth"}}},
+    {"from": [7.5, 0.5, 7.5], "to": [8.5, 0.8, 8.5], "faces": {"up": {"texture": "#fuze"}, "north": {"texture": "#fuze"}, "south": {"texture": "#fuze"}, "east": {"texture": "#fuze"}, "west": {"texture": "#fuze"}}}
+  ]
+}

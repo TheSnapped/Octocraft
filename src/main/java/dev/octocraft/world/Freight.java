@@ -70,6 +70,12 @@ public final class Freight {
     public int ramp;
     /** at the destination: unloading until this game time, then back (0: not there yet) */
     public long dwellUntil;
+    /** fuel in the tank, in jerry cans (-1: not yet filled, a vehicle from before fuel; see {@link dev.octocraft.vehicle.Supply}) */
+    public double fuel = -1;
+    /** a supply truck set up as a forward supply hub: vehicles round it fill up from its load */
+    public boolean hub;
+    /** a stand-in shown near a player (a division's vehicle, a wing's plane): removed when it packs up or the server starts */
+    public boolean shown;
 
     public Freight(UUID id, UUID nation, UUID from, UUID to, String carrier, int vehicles, int line,
                    Map<String, Integer> cargo, long[] path, long departed, long arrives, boolean returning) {
@@ -181,6 +187,9 @@ public final class Freight {
         t.putDouble("drivePos", drivePos);
         t.putDouble("driveSpeed", driveSpeed);
         t.putLong("dwellUntil", dwellUntil);
+        t.putDouble("fuel", fuel);
+        t.putBoolean("hub", hub);
+        t.putBoolean("shown", shown);
         CompoundTag d = new CompoundTag();
         damage.forEach((k, v) -> d.putFloat(Integer.toString(k), v));
         t.put("damage", d);
@@ -209,6 +218,9 @@ public final class Freight {
         f.drivePos = t.getDouble("drivePos");
         f.driveSpeed = t.getDouble("driveSpeed");
         f.dwellUntil = t.getLong("dwellUntil");
+        f.fuel = t.contains("fuel") ? t.getDouble("fuel") : -1;
+        f.hub = t.getBoolean("hub");
+        f.shown = t.getBoolean("shown");
         CompoundTag d = t.getCompound("damage");
         for (String k : d.getAllKeys()) f.damage.put(Integer.parseInt(k), d.getFloat(k));
         for (int i : t.getIntArray("wrecked")) f.wrecked.add(i);

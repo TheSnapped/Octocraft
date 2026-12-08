@@ -1,0 +1,206 @@
+{
+  "name": "Tungsten",
+  "color": "#6E6A8E",
+  "deposits": [
+    {
+      "name": "Jiangxi wolfram district (Dayu, Xihuashan)",
+      "lon": 114.4,
+      "lat": 25.4,
+      "radius_km": 60,
+      "richness": 2.6
+    },
+    {
+      "name": "Hunan (Yaogangxian)",
+      "lon": 113.3,
+      "lat": 25.7,
+      "radius_km": 30,
+      "richness": 1.2
+    },
+    {
+      "name": "Guangxi (Hezhou)",
+      "lon": 111.6,
+      "lat": 24.4,
+      "radius_km": 25,
+      "richness": 0.6
+    },
+    {
+      "name": "Mawchi",
+      "lon": 96.65,
+      "lat": 18.82,
+      "radius_km": 15,
+      "richness": 1.0
+    },
+    {
+      "name": "Tavoy",
+      "lon": 98.3,
+      "lat": 14.1,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Sangdong",
+      "lon": 128.85,
+      "lat": 37.15,
+      "radius_km": 10,
+      "richness": 1.0
+    },
+    {
+      "name": "Panasqueira",
+      "lon": -7.75,
+      "lat": 40.15,
+      "radius_km": 12,
+      "richness": 1.0
+    },
+    {
+      "name": "Borralha",
+      "lon": -7.95,
+      "lat": 41.65,
+      "radius_km": 8,
+      "richness": 0.5
+    },
+    {
+      "name": "Galicia (Santa Comba)",
+      "lon": -8.8,
+      "lat": 43.0,
+      "radius_km": 15,
+      "richness": 0.5
+    },
+    {
+      "name": "Quimsa Cruz",
+      "lon": -67.5,
+      "lat": -16.9,
+      "radius_km": 25,
+      "richness": 0.8
+    },
+    {
+      "name": "Chojlla",
+      "lon": -67.8,
+      "lat": -16.4,
+      "radius_km": 12,
+      "richness": 0.5
+    },
+    {
+      "name": "Pine Creek",
+      "lon": -118.7,
+      "lat": 37.35,
+      "radius_km": 8,
+      "richness": 0.8
+    },
+    {
+      "name": "Mill City",
+      "lon": -117.8,
+      "lat": 40.7,
+      "radius_km": 10,
+      "richness": 0.5
+    },
+    {
+      "name": "Boulder County",
+      "lon": -105.4,
+      "lat": 40.0,
+      "radius_km": 10,
+      "richness": 0.3
+    },
+    {
+      "name": "King Island",
+      "lon": 144.0,
+      "lat": -39.95,
+      "radius_km": 6,
+      "richness": 0.6
+    },
+    {
+      "name": "Hatches Creek",
+      "lon": 135.2,
+      "lat": -20.9,
+      "radius_km": 10,
+      "richness": 0.2
+    },
+    {
+      "name": "Mount Carbine",
+      "lon": 145.1,
+      "lat": -16.55,
+      "radius_km": 6,
+      "richness": 0.2
+    },
+    {
+      "name": "Yxsjöberg",
+      "lon": 14.8,
+      "lat": 60.05,
+      "radius_km": 5,
+      "richness": 0.3
+    },
+    {
+      "name": "Cornwall (Castle-an-Dinas)",
+      "lon": -4.95,
+      "lat": 50.4,
+      "radius_km": 8,
+      "richness": 0.2
+    },
+    {
+      "name": "Erzgebirge (Zinnwald)",
+      "lon": 13.75,
+      "lat": 50.73,
+      "radius_km": 10,
+      "richness": 0.3
+    },
+    {
+      "name": "Tyrnyauz",
+      "lon": 42.9,
+      "lat": 43.4,
+      "radius_km": 10,
+      "richness": 1.0
+    },
+    {
+      "name": "Pasto Bueno",
+      "lon": -77.8,
+      "lat": -8.15,
+      "radius_km": 8,
+      "richness": 0.3
+    },
+    {
+      "name": "San Luis (Los Cóndores)",
+      "lon": -65.3,
+      "lat": -32.4,
+      "radius_km": 8,
+      "richness": 0.2
+    },
+    {
+      "name": "Otani",
+      "lon": 135.6,
+      "lat": 35.1,
+      "radius_km": 5,
+      "richness": 0.2
+    },
+    {
+      "name": "Akchatau",
+      "lon": 74.0,
+      "lat": 47.95,
+      "radius_km": 10,
+      "richness": 0.6,
+      "discovered": 1941
+    },
+    {
+      "name": "Dzhida",
+      "lon": 103.45,
+      "lat": 50.4,
+      "radius_km": 10,
+      "richness": 0.5,
+      "discovered": 1944
+    },
+    {
+      "name": "Brejuí",
+      "lon": -36.6,
+      "lat": -6.35,
+      "radius_km": 10,
+      "richness": 0.4,
+      "discovered": 1943
+    },
+    {
+      "name": "Cantung",
+      "lon": -128.2,
+      "lat": 61.98,
+      "radius_km": 6,
+      "richness": 0.9,
+      "discovered": 1954
+    }
+  ]
+}

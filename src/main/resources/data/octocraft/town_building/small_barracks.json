@@ -1,0 +1,15 @@
+{
+  "name": "Small Barracks",
+  "category": "military",
+  "structure": "octocraft:military/small_barracks",
+  "description": "A timber hut with bunks and a parade yard. Houses 32 soldiers: raise them at the Army screen. Recruits come out of the town's population.",
+  "min_tier": "settlement",
+  "cost": {
+    "wood": 180,
+    "stone": 60
+  },
+  "effects": {
+    "soldiers": 32,
+    "jobs": 1
+  }
+}

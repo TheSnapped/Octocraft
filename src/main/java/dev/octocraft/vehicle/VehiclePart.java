@@ -41,6 +41,10 @@ public class VehiclePart extends PartEntity<VehicleEntity> {
     @Override
     public boolean isPickable() { return true; }
 
+    /** solid like the vehicle itself (a ship's deck, a parked truck), so people can stand on it */
+    @Override
+    public boolean canBeCollidedWith() { return getParent().solid(); }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         return !isInvulnerableTo(source) && getParent().hurt(source, amount);

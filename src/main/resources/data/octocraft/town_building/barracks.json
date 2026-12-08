@@ -1,0 +1,17 @@
+{
+  "name": "Barracks",
+  "category": "military",
+  "structure": "octocraft:military/barracks",
+  "description": "A brick barrack block: mess below, dormitories above, a parade ground. Houses 96 soldiers.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 320,
+    "stone": 160,
+    "wood": 120,
+    "glass": 40
+  },
+  "effects": {
+    "soldiers": 96,
+    "jobs": 2
+  }
+}

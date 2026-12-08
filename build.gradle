@@ -65,7 +65,18 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+repositories {
+    // Modrinth's maven, for Distant Horizons only
+    exclusiveContent {
+        forRepository { maven { url = "https://api.modrinth.com/maven" } }
+        filter { includeGroup "maven.modrinth" }
+    }
+}
+
 dependencies {
+    // Distant Horizons (LGPL-3.0-only, https://gitlab.com/distant-horizons-team/distant-horizons): far terrain as LODs.
+    // Shipped unmodified inside the Octocraft jar (jar-in-jar); a newer copy in the mods folder replaces it.
+    jarJar(implementation("maven.modrinth:distanthorizons:${distant_horizons_version}"))
 }
 
 // Fills ${...} placeholders in src/main/templates (mod metadata) from gradle.properties.

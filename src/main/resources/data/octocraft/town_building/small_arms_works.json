@@ -70,6 +70,33 @@
         "outputs": {
           "octocraft:machine_gun": 2
         }
+      },
+      {
+        "id": "marksman_rifle",
+        "name": "Marksman rifles",
+        "family": "small_arms",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:gun_parts": 3,
+          "#minecraft:planks": 1,
+          "minecraft:glass": 1
+        },
+        "outputs": {
+          "octocraft:marksman_rifle": 2
+        }
+      },
+      {
+        "id": "flamethrower",
+        "name": "Flamethrowers",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:gun_parts": 2,
+          "octocraft:steel_ingot": 2,
+          "octocraft:fuel": 2
+        },
+        "outputs": {
+          "octocraft:flamethrower": 2
+        }
       }
     ]
   }

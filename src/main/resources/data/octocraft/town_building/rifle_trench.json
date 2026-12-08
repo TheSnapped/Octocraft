@@ -1,0 +1,12 @@
+{
+  "name": "Fire Trench",
+  "category": "defence",
+  "structure": "octocraft:defence/rifle_trench",
+  "description": "A fire trench with a sandbag parapet and traverses, held by a section: six riflemen and two light machine guns.",
+  "min_tier": "settlement",
+  "cost": {
+    "wood": 20,
+    "stone": 10
+  },
+  "effects": {}
+}

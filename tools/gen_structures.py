@@ -18,6 +18,8 @@ import bld_europe
 import bld_food
 import bld_industry
 import bld_infra
+import bld_military
+import bld_defence
 import bld_resources
 import civic
 import kits
@@ -62,8 +64,13 @@ for n in INDUSTRY:
     BUILDINGS[f"industry/{n}"] = getattr(bld_industry, n)
 BUILDINGS["infra/airfield"] = bld_infra.airfield
 BUILDINGS["infra/port"] = bld_infra.port
+BUILDINGS["infra/naval_dockyard"] = bld_infra.naval_dockyard
 BUILDINGS["infra/railway_station"] = bld_infra.railway_station
 BUILDINGS["infra/timber_cottages"] = bld_infra.timber_cottages
+for n in bld_military.ALL:
+    BUILDINGS[f"military/{n}"] = getattr(bld_military, n)
+for n in bld_defence.ALL:
+    BUILDINGS[f"defence/{n}"] = getattr(bld_defence, n)
 for n in bld_resources.ALL:
     BUILDINGS[f"resources/{n}"] = getattr(bld_resources, n)
 for n in bld_food.ALL:
@@ -76,6 +83,7 @@ if __name__ == "__main__":
     for path, fn in BUILDINGS.items():
         if not only or any(o in path for o in only):
             fn().save(path)
+    bld_defence.write_garrison(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources"))
     if structlib.PROBLEMS:
         print()
         print("STRUCTURE CHECK FAILED")

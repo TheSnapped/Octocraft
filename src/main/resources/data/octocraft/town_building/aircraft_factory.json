@@ -65,6 +65,49 @@
         }
       },
       {
+        "id": "attack_aircraft",
+        "name": "Ground-attack aircraft",
+        "family": "aircraft",
+        "cycle_seconds": 75,
+        "inputs": {
+          "octocraft:airframe": 1,
+          "octocraft:aero_engine": 1,
+          "octocraft:machine_gun": 2,
+          "octocraft:armour_plate": 1
+        },
+        "outputs": {
+          "octocraft:attack_aircraft": 1
+        }
+      },
+      {
+        "id": "recon_aircraft",
+        "name": "Reconnaissance aircraft",
+        "family": "aircraft",
+        "cycle_seconds": 50,
+        "inputs": {
+          "octocraft:airframe": 1,
+          "octocraft:aero_engine": 1,
+          "minecraft:glass": 2
+        },
+        "outputs": {
+          "octocraft:recon_aircraft": 1
+        }
+      },
+      {
+        "id": "transport_aircraft",
+        "name": "Transport aircraft",
+        "family": "aircraft",
+        "cycle_seconds": 80,
+        "inputs": {
+          "octocraft:airframe": 2,
+          "octocraft:aero_engine": 2,
+          "minecraft:glass": 2
+        },
+        "outputs": {
+          "octocraft:transport_aircraft": 1
+        }
+      },
+      {
         "id": "bomber",
         "name": "Bombers",
         "family": "aircraft",

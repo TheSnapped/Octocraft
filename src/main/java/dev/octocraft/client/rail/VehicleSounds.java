@@ -27,8 +27,10 @@ public final class VehicleSounds {
         double chuffAt = Double.NaN, clackAt = Double.NaN, hoofAt = Double.NaN;
         boolean stopped, braking, seen;
         double speed;
-        int creakIn = 60;
-        Loop loop;
+        int creakIn = 60, whineIn;
+        float turret = Float.NaN;
+        boolean crewed;
+        Loop loop, tracks;
     }
 
     private static final Map<Integer, State> states = new HashMap<>();
@@ -77,6 +79,7 @@ public final class VehicleSounds {
         states.entrySet().removeIf(e -> {
             if (here.contains(e.getKey())) return false;
             if (e.getValue().loop != null) mc.getSoundManager().stop(e.getValue().loop);
+            if (e.getValue().tracks != null) mc.getSoundManager().stop(e.getValue().tracks);
             return true;
         });
     }
@@ -124,6 +127,7 @@ public final class VehicleSounds {
                 play(mc, v, ModSounds.CREAK.get(), 0.5f, 0.85f + v.getRandom().nextFloat() * 0.3f);
             }
         }
+        combat(mc, v, s, m, speed);
         boolean truck = m.startsWith("truck_"), ship = v.ship();
         if (truck || ship) {
             if (s.loop == null || s.loop.done()) {
@@ -141,6 +145,54 @@ public final class VehicleSounds {
         }
         s.stopped = stopped;
         s.speed = speed;
+    }
+
+    /**
+     * tanks: a deep engine loop and, on the move, the clank of the tracks; the turret motor whines while it
+     * traverses. Half-tracks and carriers add the tracks to their engine; light cars run a small engine;
+     * aircraft drone with radial or inline engines (a formation's drone for the multi-engined), louder and
+     * higher as they gather speed
+     */
+    private static void combat(Minecraft mc, VehicleEntity v, State s, String m, double speed) {
+        TrainModels.Model model = TrainModels.get(m);
+        String engine = model.engine();
+        if (engine == null || engine.equals("gun")) return;           // towed guns, machine guns, mortars: no engine
+        boolean running = v.getFirstPassenger() != null || speed > 0.01;
+        boolean crewed = v.getFirstPassenger() != null;
+        if (crewed && !s.crewed) play(mc, v, ModSounds.ENGINE_START.get(), model.aircraft() ? 2.5f : 1.5f,
+                m.startsWith("moto_") ? 1.45f : engine.equals("jeep") ? 1.15f : m.startsWith("htank_") ? 0.65f : engine.equals("tank") ? 0.8f : 1f);   // the starter, then the engine catches
+        s.crewed = crewed;
+        SoundEvent e = switch (engine) {
+            case "tank" -> ModSounds.TANK_ENGINE.get();
+            case "apc" -> ModSounds.APC_ENGINE.get();
+            case "jeep" -> ModSounds.JEEP_ENGINE.get();
+            case "radial" -> model.engines() > 1 ? ModSounds.BOMBER_DRONE.get() : ModSounds.RADIAL_ENGINE.get();
+            default -> model.engines() > 1 ? ModSounds.BOMBER_DRONE.get() : ModSounds.INLINE_ENGINE.get();
+        };
+        if (s.loop == null || s.loop.done()) {
+            s.loop = new Loop(v, e);
+            mc.getSoundManager().play(s.loop);
+        }
+        boolean air = model.aircraft();
+        s.loop.wantVolume = !running ? 0.0f : (float) ((air ? 2.0 : engine.equals("tank") ? 1.2 : 0.7) + Math.min(air ? 2.0 : 0.6, speed * 3));
+        s.loop.wantPitch = (float) ((air ? 0.75 : m.startsWith("moto_") ? 1.15 : m.startsWith("htank_") ? 0.55 : 0.7)
+                + Math.min(air ? 0.6 : 0.7, speed * (air ? 1.5 : 2.2)));
+        if (model.tracks()) {
+            if (s.tracks == null || s.tracks.done()) {
+                s.tracks = new Loop(v, ModSounds.TANK_TRACKS.get());
+                mc.getSoundManager().play(s.tracks);
+            }
+            s.tracks.wantVolume = (float) Math.min(1.4, speed * 4);
+            s.tracks.wantPitch = (float) (0.6 + Math.min(0.8, speed * 2));
+        }
+        if (model.turret() != null) {                     // the traverse motor while the turret swings
+            float t = v.turret();
+            if (!Float.isNaN(s.turret) && Math.abs(net.minecraft.util.Mth.wrapDegrees(t - s.turret)) > 0.3f && --s.whineIn <= 0) {
+                s.whineIn = 18;
+                play(mc, v, ModSounds.TURRET.get(), 0.6f, dev.octocraft.vehicle.VehicleSizes.armoured(m) ? 1f : 1.3f);
+            }
+            s.turret = t;
+        }
     }
 
     private VehicleSounds() {}

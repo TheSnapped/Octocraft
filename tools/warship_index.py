@@ -1,0 +1,46 @@
+"""Adds the warships (tools/blender_warships.py) to train_models/index.json: size, hitbox height, crew stations,
+funnel, the first turret and its muzzle (the battery the captain lays), and the walkable deck stations.
+
+    python tools/warship_index.py
+"""
+import json, os
+import numpy as np
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "octocraft", "train_models")
+CLASSES = ["submarine", "destroyer", "cruiser", "battleship", "carrier", "landing"]
+DECKS = ("nav_deck_teak", "nav_deck_steel", "nav_deck_flight")
+N = 16
+
+ip = os.path.join(ROOT, "index.json")
+idx = json.load(open(ip))
+for c in CLASSES:
+    d = json.load(open(os.path.join(ROOT, "ship_" + c + ".json")))
+    V = [(q["m"], np.array(q["v"]).reshape(4, 3), q.get("g")) for q in d["quads"]]
+    allv = np.concatenate([v for _, v, _ in V])
+    L = d["length"]
+    e = {"length": L, "width": round(float(np.ptp(allv[:, 2])), 2), "height": round(float(allv[:, 1].max()), 2),
+         "hit": d["hit"], "crew": d["crew"], "warship": c, "kind": "ship"}
+    if "chimney" in d: e["chimney"] = d["chimney"]
+    if "turret" in d:
+        e["turret"] = d["turret"]
+        tx = d["turret"][0]
+        guns = [v for _, v, g in V if g and g[0] in ("n", "a") and abs(g[3] - tx) < 0.01]
+        g = np.concatenate(guns)
+        far = g[np.argmax(np.abs(g[:, 0] - tx))]
+        e["muzzle"] = [round(float(far[0]), 2), round(float(far[1]), 2)]
+    hullz = np.concatenate([v for m, v, _ in V if m in ("nav_hull", "nav_hull_dark", "nav_boot")])
+    decks = [v for m, v, _ in V if (m in DECKS or (c == "submarine" and m == "nav_hull_dark")) and np.ptp(v[:, 1]) < 0.4]
+    st = []
+    for i in range(N):
+        x0 = -L / 2 + L * i / N; x1 = x0 + L / N; xc = (x0 + x1) / 2
+        ys = [v[:, 1].mean() for v in decks if v[:, 0].min() <= xc <= v[:, 0].max() and v[:, 2].min() <= 0.1 and v[:, 2].max() >= -0.1]
+        near = hullz[(hullz[:, 0] >= x0) & (hullz[:, 0] <= x1)]
+        half = float(np.abs(near[:, 2]).max()) if len(near) else 0.0
+        if c == "carrier":                                   # the flight deck overhangs the hull
+            half = 17.0 if -125 <= xc <= 120 else half
+        y = float(max(ys)) if ys else (st[-1][0] if st else 0.0)
+        st.append([round(y, 2), round(half, 2)])
+    e["deck"] = st
+    idx["ship_" + c] = e
+    print(c, e.get("turret"), e.get("muzzle"), [s[0] for s in st])
+json.dump(idx, open(ip, "w", encoding="utf-8", newline=chr(10)), indent=1, sort_keys=True)
