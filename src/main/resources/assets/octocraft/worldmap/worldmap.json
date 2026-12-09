@@ -1,0 +1,10 @@
+{
+  "tile": 512,
+  "levels": 7,
+  "x0": -21504,
+  "z0": -10752,
+  "x1": 21504,
+  "z1": 10752,
+  "scale": 1000,
+  "source": "earth_1-1000_1-12_mods_with_features.png"
+}

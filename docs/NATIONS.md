@@ -202,9 +202,9 @@ Towns are TheSnapped's city builder (`docs/TOWN_BUILDING.md`); this is the natio
 **N**, or *World Map* on the strategic map: the whole Earth in one zoomable map, Dynmap style.
 
 - Base layer: a tile pyramid of the Earth map (level z: 1 px = 2^z blocks; a level-0 tile is one region) with
-  today's roads and borders painted out. It is read from `config/octocraft/worldmap/`, made by the map pipeline
-  (`export_worldmap.py`). It isn't bundled with the mod: it's derived from the Earth map, and we haven't checked
-  whether we may redistribute it.
+  today's roads and borders painted out. It ships in the mod (`assets/octocraft/worldmap/`, 256 colours), made by the map pipeline
+  (`export_worldmap.py`); a copy in `config/octocraft/worldmap/` overrides it. Bundled at your call (2026-12-09);
+  it's derived from the Earth map, whose redistribution terms we haven't checked.
 - On top:
   - territory with borders (political or diplomacy colours);
   - nation names sized to their land;

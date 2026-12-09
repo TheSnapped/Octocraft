@@ -334,6 +334,16 @@ final class DevDriver {
         all.add(new Scenario("beachfight", beachSteps("beachfight", 540000, "opposed")));
         all.add(new Scenario("beachcliff", beachSteps("beachcliff", 560000, "cliff")));
         all.add(new Scenario("paradrop", paraSteps()));
+        all.add(new Scenario("worldmap", List.of(                // the Earth tiles bundled in the mod draw (no config copy)
+                step(20, (mc, s) -> {
+                    dev.octocraft.client.worldmap.WorldMapScreen.focus(3500, 2000, 12);
+                    mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+                }),
+                step(140, (mc, s) -> {
+                    log("worldmap: tiles present " + dev.octocraft.client.worldmap.MapTiles.present + ", levels " + dev.octocraft.client.worldmap.MapTiles.levels);
+                    shot(mc, "oc_worldmap_bundled");
+                }),
+                step(150, (mc, s) -> mc.setScreen(null)))));
         all.add(new Scenario("remote", remoteSteps()));
         all.add(new Scenario("houses", houseSteps()));
         all.add(new Scenario("pathing", pathingSteps()));

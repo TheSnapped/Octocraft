@@ -19,8 +19,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.loading.FMLPaths;
 
 /**
- * The world map's base layer: a Dynmap-style tile pyramid on disk (config/octocraft/worldmap, made by the map
- * pipeline's export_worldmap.py). Level z: 1 px = 2^z blocks, 512 px tiles; a level-0 tile is one region.
+ * The world map's base layer: a Dynmap-style tile pyramid shipped in the mod (assets/octocraft/worldmap, made by the
+ * map pipeline's export_worldmap.py and reduced to 256 colours); a copy in config/octocraft/worldmap overrides it. Level z: 1 px = 2^z blocks, 512 px tiles; a level-0 tile is one region.
  * Tiles load in the background and are kept in a small LRU of GPU textures.
  */
 public final class MapTiles {
@@ -31,6 +31,8 @@ public final class MapTiles {
     public static int levels, x0, z0, x1, z1, scale = 1000;
     private static boolean loadedInfo;
     private static Path dir;
+    /** reading the tiles bundled in the mod rather than a config folder copy */
+    private static boolean bundled;
 
     private static final Map<Long, ResourceLocation> ready = new LinkedHashMap<>(64, 0.75f, true);
     private static final Set<Long> loading = new HashSet<>();
@@ -43,9 +45,21 @@ public final class MapTiles {
         loadedInfo = true;
         dir = FMLPaths.CONFIGDIR.get().resolve("octocraft").resolve("worldmap");
         Path info = dir.resolve("worldmap.json");
-        if (!Files.exists(info)) return;
+        String json = null;
         try {
-            JsonObject o = JsonParser.parseString(Files.readString(info)).getAsJsonObject();
+            if (Files.exists(info)) json = Files.readString(info);
+            else {
+                var res = Minecraft.getInstance().getResourceManager().getResource(Octocraft.id("worldmap/worldmap.json"));
+                if (res.isEmpty()) return;
+                try (var r = res.get().openAsReader()) { json = com.google.common.io.CharStreams.toString(r); }
+                bundled = true;
+            }
+        } catch (Exception e) {
+            Octocraft.LOGGER.warn("World map tiles: can't read worldmap.json: {}", e.toString());
+            return;
+        }
+        try {
+            JsonObject o = JsonParser.parseString(json).getAsJsonObject();
             levels = o.get("levels").getAsInt();
             x0 = o.get("x0").getAsInt();
             z0 = o.get("z0").getAsInt();
@@ -67,14 +81,25 @@ public final class MapTiles {
         long k = key(level, x, z);
         ResourceLocation r = ready.get(k);
         if (r != null || missing.contains(k) || loading.contains(k)) return r;
-        Path p = dir.resolve("z" + level).resolve(x + "_" + z + ".png");
-        if (!Files.exists(p)) {
-            missing.add(k);
-            return null;
+        java.util.concurrent.Callable<InputStream> open;
+        if (bundled) {
+            var res = Minecraft.getInstance().getResourceManager().getResource(Octocraft.id("worldmap/z" + level + "/" + x + "_" + z + ".png"));
+            if (res.isEmpty()) {
+                missing.add(k);
+                return null;
+            }
+            open = res.get()::open;
+        } else {
+            Path p = dir.resolve("z" + level).resolve(x + "_" + z + ".png");
+            if (!Files.exists(p)) {
+                missing.add(k);
+                return null;
+            }
+            open = () -> Files.newInputStream(p);
         }
         loading.add(k);
         CompletableFuture.supplyAsync(() -> {
-            try (InputStream in = Files.newInputStream(p)) {
+            try (InputStream in = open.call()) {
                 return NativeImage.read(in);
             } catch (Exception e) {
                 return null;
