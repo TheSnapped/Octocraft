@@ -135,6 +135,14 @@ public final class ArmyService {
         if (here[0] == 0) return town.name() + " has no barracks.";
         if (here[0] - here[1] < d.men)
             return town.name() + "'s barracks have " + Math.max(0, here[0] - here[1]) + " free beds; the division needs " + d.men + ". Build more barracks.";
+        // conscription law: the share of all the nation's people (at home and under arms) that may be in uniform
+        int civilians = 0;
+        for (TownRecord x : OctoWorld.get(server).towns()) if (n.id.equals(x.nation())) civilians += TownData.get(server).state(x.id()).population;
+        double share = dev.octocraft.world.law.LawService.modifier(w, n, dev.octocraft.world.law.Mod.RECRUITABLE);
+        int cap = (int) Math.floor(share * (civilians + mp.soldiers()));
+        if (mp.soldiers() + d.men > cap)
+            return "Conscription allows " + cap + " men under arms (" + Math.round(share * 100) + "% of " + (civilians + mp.soldiers())
+                    + " people); you have " + mp.soldiers() + " and the division needs " + d.men + ". Change the conscription law or grow the towns.";
         if (st.population - d.men < MIN_CIVILIANS)
             return town.name() + " has " + st.population + " people; raising " + d.men + " men would leave fewer than " + MIN_CIVILIANS + " civilians.";
         StringBuilder missing = new StringBuilder();
@@ -151,8 +159,9 @@ public final class ArmyService {
         long now = server.overworld().getGameTime();
         String tid = t.id.toString();
         int number = 1 + (int) w.divisions.stream().filter(x -> x.nation.equals(n.id) && x.template.equals(tid)).count();
+        double speed = Math.max(0.3, 1 + dev.octocraft.world.law.LawService.modifier(w, n, dev.octocraft.world.law.Mod.TRAINING_SPEED));
         w.divisions.add(new Division(UUID.randomUUID(), n.id, town.id(), t.id.toString(), ordinal(number) + " " + t.name,
-                t.slots(), d.men, now + d.trainSeconds * 20L));
+                t.slots(), d.men, now + Math.round(d.trainSeconds * 20L / speed)));
         return null;
     }
 
@@ -186,12 +195,21 @@ public final class ArmyService {
         if (now % 20 != 0) return;
         OctoWorldData data = OctoWorldData.get(server);
         boolean changed = false;
+        for (Division d : data.state.divisions) {                       // the nation's laws, as the field reads them
+            Nation n = data.state.nations.get(d.nation);
+            if (n == null) continue;
+            d.lawOrg = dev.octocraft.world.law.LawService.modifier(data.state, n, dev.octocraft.world.law.Mod.ORGANISATION);
+            d.lawQuality = dev.octocraft.world.law.LawService.modifier(data.state, n, dev.octocraft.world.law.Mod.UNIT_QUALITY);
+            d.lawSupply = dev.octocraft.world.law.LawService.modifier(data.state, n, dev.octocraft.world.law.Mod.SUPPLY);
+            d.lawUpkeep = dev.octocraft.world.law.LawService.modifier(data.state, n, dev.octocraft.world.law.Mod.EQUIPMENT_UPKEEP);
+        }
         for (Division d : data.state.divisions) {
             if (d.readyAt <= 0 || d.readyAt > now) continue;
             d.readyAt = 0;
-            d.xp = Math.max(d.xp, Division.TRAINED_XP);
             changed = true;
             Nation n = data.state.nations.get(d.nation);
+            double drill = n == null ? 0 : dev.octocraft.world.law.LawService.modifier(data.state, n, dev.octocraft.world.law.Mod.UNIT_EXPERIENCE);
+            d.xp = Math.max(d.xp, Math.min(Division.DRILL_CAP, Division.TRAINED_XP * Math.max(0, 1 + drill * 2.5)));
             if (n == null) continue;
             Component msg = Component.literal("§6" + d.name + "§r has finished training and is ready (" + d.men + " men).");
             for (ServerPlayer p : server.getPlayerList().getPlayers()) if (n.members.contains(p.getUUID())) p.sendSystemMessage(msg);

@@ -101,7 +101,7 @@ public final class Logistics {
             Map<String, Integer> take = new LinkedHashMap<>();
             boolean all = true;
             for (var e : d.stats().equipment.entrySet()) {
-                int n = (int) Math.ceil(e.getValue() * Math.min(0.05, 1 - d.equipment));
+                int n = (int) Math.ceil(e.getValue() * Math.min(0.05, 1 - d.equipment) * Math.max(0.3, 1 + d.lawUpkeep));
                 if (n <= 0) continue;
                 take.put(e.getKey(), n);
                 if (st.stockpile.getOrDefault(e.getKey(), 0) < n) { all = false; break; }
@@ -151,7 +151,7 @@ public final class Logistics {
             Map<String, Integer> take = new LinkedHashMap<>();
             boolean all = true;
             for (var e : d.stats().equipment.entrySet()) {
-                int n = (int) Math.ceil(e.getValue() * Math.min(0.05, 1 - d.equipment));
+                int n = (int) Math.ceil(e.getValue() * Math.min(0.05, 1 - d.equipment) * Math.max(0.3, 1 + d.lawUpkeep));
                 if (n <= 0) continue;
                 take.put(e.getKey(), n);
                 if (r.b().store.getOrDefault(e.getKey(), 0) < n) { all = false; break; }

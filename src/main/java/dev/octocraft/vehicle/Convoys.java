@@ -959,6 +959,10 @@ public final class Convoys {
      * a single vehicle for a player to drive (a "unit": tank, aircraft, armoured car, lorry) standing on the ground at
      * (x, z), its load and fuel (jerry cans, -1 none) as given; owned by {@code owner} (a nation, or a player without one)
      */
+    /** the warship classes drawn in each culture's own design (tools/blender_warships.py CULTURES) */
+    private static final java.util.Set<String> NAVY_DESIGNS =
+            java.util.Set.of("ship_battleship", "ship_cruiser", "ship_destroyer", "ship_carrier", "ship_submarine");
+
     public static VehicleEntity spawnUnit(ServerLevel level, UUID owner, UUID home, String model, double x, double z, float yaw,
                                    Map<String, Integer> cargo, double fuel) {
         long now = level.getGameTime(), p = dev.octocraft.world.Route.pack((int) Math.floor(x), (int) Math.floor(z));
@@ -969,8 +973,13 @@ public final class Convoys {
         f.fuel = fuel;
         VehicleEntity v = ModEntities.VEHICLE.get().create(level);
         if (v == null) return null;
-        OctoWorldData.get(level.getServer()).state.freight.add(f);
+        WorldSnapshot ws = OctoWorldData.get(level.getServer()).state;
+        ws.freight.add(f);
         v.setModel(model);
+        if (NAVY_DESIGNS.contains(model)) {                     // a warship in her own navy's design
+            Nation n = ws.nations.containsKey(owner) ? ws.nations.get(owner) : ws.nationOf(owner);
+            if (n != null) v.setSkin(n.culture);
+        }
         v.link(f.id, 0);
         v.setDriven(true);
         v.refreshAmmo(f);

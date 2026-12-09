@@ -77,6 +77,20 @@ public final class AiDriver {
             path.clear();
             return;
         }
+        if (v.ship()) {                                           // a boat's coxswain: straight for the goal over open water
+            if (v.beached()) return;                              // aground with the ramp down: she waits
+            float want = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+            float off = Mth.wrapDegrees(want - v.getYRot());
+            if (Math.abs(off) > 100) {                            // the goal is astern (off the beach): back out straight
+                if (speed > -pace * 0.6) v.inDown = true;
+                return;
+            }
+            if (off > 3) v.inRight = true;
+            else if (off < -3) v.inLeft = true;
+            if (Math.abs(off) < 60 && speed < pace) v.inUp = true;
+            else if (speed > pace + 0.02) v.inDown = true;
+            return;
+        }
         // reversing out of a jam: back up with the wheel over the other way
         if (now < reverseUntil) {
             v.inDown = true;

@@ -96,7 +96,7 @@ public final class NavyMapUi {
         }
         // the panel
         int pw = Math.min(560, width - 12), x0 = (width - pw) / 2, y0 = height - 60;
-        g.fill(x0, y0, x0 + pw, height - 4, 0xC0101418);
+        dev.octocraft.client.Theme.panel(g, x0, y0, x0 + pw, height - 4, 0xD8262B1A);
         List<String> sel = new ArrayList<>(SELECTED);
         String head = sel.isEmpty() ? "Navy: click a fleet to select it (shift adds), or form fleets from the warships in your ports"
                 : sel.size() == 1 ? fleets.stream().filter(f -> f.getString("id").equals(sel.getFirst())).map(f -> f.getString("name") + ": " + f.getString("ships")).findFirst().orElse("")

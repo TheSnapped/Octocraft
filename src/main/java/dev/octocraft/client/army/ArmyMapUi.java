@@ -72,7 +72,8 @@ public final class ArmyMapUi {
     /** where the division list starts (below the screen's own right-hand panel) */
     public static int listTop = 50;
 
-    private static final int BG = 0xF0101418, EDGE = 0xFF6B5A3A, GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
+    private static final int BG = dev.octocraft.client.Theme.PANEL_DEEP, EDGE = dev.octocraft.client.Theme.EDGE, GOLD = 0xFFE0C060,
+            TEXT = dev.octocraft.client.Theme.KHAKI, DIM = dev.octocraft.client.Theme.DIM;
 
     private ArmyMapUi() {}
 
@@ -446,7 +447,7 @@ public final class ArmyMapUi {
             int w = 0;
             for (String l : lines) w = Math.max(w, font.width(l));
             int x = Math.min(mx + 10, Minecraft.getInstance().getWindow().getGuiScaledWidth() - w - 8), y = my - 12 - lines.size() * 10;
-            g.fill(x - 3, y - 3, x + w + 3, y + lines.size() * 10 + 1, 0xF0101418);
+            g.fill(x - 3, y - 3, x + w + 3, y + lines.size() * 10 + 1, BG);
             g.renderOutline(x - 3, y - 3, w + 6, lines.size() * 10 + 4, EDGE);
             for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, y + i * 10, TEXT);
         }

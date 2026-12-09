@@ -171,6 +171,7 @@ public final class Field {
         for (Division d : w.divisions) {
             if (d.training()) { d.status = Status.TRAINING; continue; }
             if (!d.embarked.isEmpty()) continue;                       // at sea aboard a fleet
+            if (d.afloat()) { dev.octocraft.war.navy.Landings.step(server, w, d, now); continue; }   // in the landing craft
             if (!d.placed) place(d, towns);
             if (d.org < 0) d.org = d.orgMax();
             field.add(d);
@@ -309,6 +310,7 @@ public final class Field {
             // supplies
             double use = 0.0006 + (inCombat ? 0.003 : 0) + (motorised(d) && d.order.next() != null ? 0.0008 : 0);
             if (has(d, "supply_company")) use *= 0.67;
+            use *= Math.max(0.3, 1 - d.lawSupply);                    // logistics laws: less spilt and wasted on the way
             d.supply = Math.max(0, d.supply - use);
             if (!inCombat && now % 200 == 0) Logistics.resupply(server, w, d, towns);
             if (inCombat) d.status = foes.isEmpty() ? Status.DEFENDING : attacking(d) ? Status.ATTACKING : Status.DEFENDING;
@@ -351,7 +353,8 @@ public final class Field {
     private static void hit(Division a, Division b, boolean attack, Terrain t, List<Division> flank, long now, double rate, Map<Division, double[]> dmg) {
         if (a.status == Status.ROUTED) return;
         DivisionStats sa = a.stats(), sb = b.stats();
-        double eff = (0.8 + 0.4 * a.xp) * a.equipment * (0.4 + 0.6 * a.orgShare()) * (0.5 + 0.5 * Math.min(1, a.supply * 4)) * a.stance.attack;
+        double eff = (0.8 + 0.4 * a.xp) * a.equipment * (0.4 + 0.6 * a.orgShare()) * (0.5 + 0.5 * Math.min(1, a.supply * 4)) * a.stance.attack
+                * Math.max(0.3, 1 + a.lawQuality);
         double atk = (sa.soft * (1 - sb.hardness) + sa.hard * sb.hardness) * eff * a.formation.attack;
         double casualties = 1, orgMul = 1;
         if (attack) {

@@ -73,15 +73,15 @@ public class StylePickerScreen extends Screen {
         addRenderableWidget(name);
         for (int i = 0; i < styles.size() && !fixed(); i++) {
             String id = styles.get(i).getKey();
-            addRenderableWidget(Button.builder(Component.literal(styles.get(i).getValue().name()), b -> selected = id)
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(styles.get(i).getValue().name()), b -> selected = id)
                     .bounds(bx(i), by(i), BW, 20).build());
         }
         int y = top + panelH() - 30;
-        addRenderableWidget(Button.builder(Component.literal("Found town"), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Found town"), b -> {
             PacketDistributor.sendToServer(new FoundTownPayload(ground, facing.get2DDataValue(), selected, name.getValue()));
             onClose();
         }).bounds(cx - 100, y, 98, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose()).bounds(cx + 2, y, 98, 20).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Cancel"), b -> onClose()).bounds(cx + 2, y, 98, 20).build());
     }
 
     @Override

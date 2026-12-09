@@ -74,7 +74,7 @@ public final class VehicleScreens {
     }
 
     private static void panel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, 0xE8101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + w, y + h);
         g.renderOutline(x, y, w, h, 0xFF6B5A3A);
     }
 
@@ -116,7 +116,7 @@ public final class VehicleScreens {
             List<String> stock = stock();
             if (item == null || !stock.contains(item)) item = stock.isEmpty() ? null : stock.get(0);
             boolean here = town != null;
-            Button it = addRenderableWidget(Button.builder(Component.literal(item == null ? "Nothing in stock" : TownState.item(item).getDescription().getString()),
+            Button it = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(item == null ? "Nothing in stock" : TownState.item(item).getDescription().getString()),
                     b -> { item = next(stock(), item); rebuildWidgets(); }).bounds(x + 8, y + 76, 150, 18).build());
             it.active = here;
             amount = new EditBox(font, x + 162, y + 76, 50, 18, Component.literal("amount"));
@@ -125,35 +125,35 @@ public final class VehicleScreens {
             amount.setResponder(s -> amountText = s);
             amount.active = here;
             addRenderableWidget(amount);
-            Button load = addRenderableWidget(Button.builder(Component.literal("Load"), b -> {
+            Button load = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Load"), b -> {
                 int n;
                 try { n = Integer.parseInt(amountText); } catch (NumberFormatException e) { return; }
                 if (item != null) send(Convoys.Op.LOAD, entity, item, "", n);
             }).bounds(x + 216, y + 76, 76, 18).build());
             load.active = here && item != null;
-            Button unload = addRenderableWidget(Button.builder(Component.literal("Unload all"), b -> send(Convoys.Op.UNLOAD, entity, "", "", 0))
+            Button unload = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Unload all"), b -> send(Convoys.Op.UNLOAD, entity, "", "", 0))
                     .bounds(x + 8, y + 98, 92, 18).build());
             unload.active = here;
-            addRenderableWidget(Button.builder(Component.literal("Open load"), b -> send(Convoys.Op.CHEST, entity, "", "", 0))
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Open load"), b -> send(Convoys.Op.CHEST, entity, "", "", 0))
                     .bounds(x + 104, y + 98, 92, 18).build());
-            Button park = addRenderableWidget(Button.builder(Component.literal("Park"), b -> { send(Convoys.Op.PARK, entity, "", "", 0); onClose(); })
+            Button park = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Park"), b -> { send(Convoys.Op.PARK, entity, "", "", 0); onClose(); })
                     .bounds(x + 200, y + 98, 92, 18).build());
             park.active = here;
             VehicleEntity v = minecraft.level != null && minecraft.level.getEntity(entity) instanceof VehicleEntity e ? e : null;
             Freight f = f();
             boolean lorry = v != null && v.model().startsWith("truck_");
-            Button hub = addRenderableWidget(Button.builder(Component.literal(v != null && v.hub() ? "Pack up supply hub" : "Set up supply hub"),
+            Button hub = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(v != null && v.hub() ? "Pack up supply hub" : "Set up supply hub"),
                     b -> { send(Convoys.Op.HUB, entity, "", "", 0); onClose(); }).bounds(x + 8, y + 120, 140, 18).build());
             hub.active = lorry;
             boolean air = v != null && dev.octocraft.vehicle.VehicleSizes.aircraft(v.model());
-            Button store = addRenderableWidget(Button.builder(Component.literal(air ? "Put in the hangar" : "Put in the vehicle park"),
+            Button store = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(air ? "Put in the hangar" : "Put in the vehicle park"),
                     b -> { send(Convoys.Op.STORE, entity, "", "", 0); onClose(); }).bounds(x + 152, y + 120, 140, 18).build());
             store.active = f != null && f.carrier.startsWith(Convoys.UNIT);
             boolean aboard = v != null && v.shipUnder() != null;
-            Button ship = addRenderableWidget(Button.builder(Component.literal(aboard ? "Hoist ashore" : "Hoist onto the ship alongside"),
+            Button ship = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(aboard ? "Hoist ashore" : "Hoist onto the ship alongside"),
                     b -> { send(Convoys.Op.SHIP, entity, "", "", 0); onClose(); }).bounds(x + 8, y + 142, 284, 18).build());
             ship.active = v != null && !air && !v.ship() && !v.rail() && !v.model().startsWith("horse_wagon");
-            addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x + 110, y + 166, 80, 18).build());
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.done"), b -> onClose()).bounds(x + 110, y + 166, 80, 18).build());
         }
 
         @Override
@@ -261,22 +261,22 @@ public final class VehicleScreens {
             List<String> cs = carriers();
             if (carrier == null || !cs.contains(carrier)) carrier = cs.isEmpty() ? null : cs.get(0);
             Defs.Carrier c = carrier == null ? null : Defs.CARRIERS.client().get(carrier);
-            addRenderableWidget(Button.builder(Component.literal(label(carrier)),
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(label(carrier)),
                     b -> { carrier = next(carriers(), carrier); dest = null; rebuildWidgets(); }).bounds(x + 8, y + 30, 244, 18).build());
             boolean rail = c != null && c.mode().equals("rail");
             if (rail) {
                 List<UUID> ds = destinations();
                 if (dest == null || !ds.contains(dest)) dest = ds.isEmpty() ? null : ds.get(0);
-                addRenderableWidget(Button.builder(Component.literal("To: " + (dest == null ? "no other station"
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("To: " + (dest == null ? "no other station"
                         : ClientTowns.town(dest).map(TownRecord::name).orElse("?"))), b -> { dest = next(destinations(), dest); rebuildWidgets(); })
                         .bounds(x + 8, y + 52, 244, 18).build());
             }
-            Button take = addRenderableWidget(Button.builder(Component.literal("Take it"), b -> {
+            Button take = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Take it"), b -> {
                 send(Convoys.Op.TAKE, -1, town.toString(), rail ? carrier + "|" + dest : carrier, 0);
                 minecraft.setScreen(null);
             }).bounds(x + 8, y + 76, 120, 18).build());
             take.active = carrier != null && (!rail || dest != null);
-            addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> minecraft.setScreen(parent)).bounds(x + 132, y + 76, 120, 18).build());
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> minecraft.setScreen(parent)).bounds(x + 132, y + 76, 120, 18).build());
         }
 
         @Override

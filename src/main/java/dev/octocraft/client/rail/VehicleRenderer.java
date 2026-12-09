@@ -20,7 +20,7 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
 
     @Override
     public void render(VehicleEntity v, float entityYaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        TrainModels.Model m = TrainModels.get(v.model());
+        TrainModels.Model m = TrainModels.of(v);
         if (m.parts().isEmpty()) return;
         float yaw = Mth.rotLerp(partial, v.yRotO, v.getYRot());
         float pitch = Mth.lerp(partial, v.xRotO, v.getXRot());

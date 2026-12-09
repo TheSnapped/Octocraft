@@ -74,7 +74,30 @@ TEX = {
     "bronze": lambda: flat((170, 128, 64), 29),
     "plane": lambda: flat((108, 120, 128), 31),
     "olive": lambda: flat((92, 98, 62), 33),
+    # the cultures' paint (blender_warships.CULTURES): deck blue, linoleum (brass-stripped), buff funnels, stripes
+    "deck_blue": lambda: tread((62, 70, 86), 35),
+    "deck_lino": lambda: planks((128, 86, 60), 37, n=8),
+    "buff": lambda: flat((198, 162, 100), 39),
+    "red": lambda: flat((172, 42, 36), 41, 0.03),
+    "hull_dark_anglo_american": lambda: plating((44, 50, 62), 43, seam=0.88),
 }
+
+# hull sides and superstructure per culture: (hull, superstructure)
+CULTURE_PAINT = {
+    "anglo_american": ((64, 74, 94), (72, 84, 104)),           # Measure 21: navy blue
+    "central_european": ((152, 155, 155), (172, 175, 175)),    # Hellgrau 50 and 51
+    "east_asian": ((92, 96, 96), (108, 112, 112)),             # Kure grey
+    "french": ((124, 136, 150), (148, 158, 170)),              # gris-bleu
+    "mediterranean": ((150, 153, 158), (178, 180, 184)),       # grigio chiaro
+    "eastern_european": ((106, 116, 108), (126, 136, 128)),    # grey-green
+    "nordic": ((162, 168, 172), (186, 190, 192)),              # pale grey
+    "low_countries": ((116, 124, 132), (140, 146, 152)),
+    "north_african": ((206, 202, 190), (224, 222, 212)),       # colonial white
+    "south_american": ((134, 137, 135), (156, 159, 157)),
+}
+for i, (c, (h, l)) in enumerate(CULTURE_PAINT.items()):
+    TEX["hull_" + c] = (lambda h=h, i=i: plating(h, 101 + i * 2))
+    TEX["hull_light_" + c] = (lambda l=l, i=i: plating(l, 102 + i * 2, seam=0.88))
 
 if __name__ == "__main__":
     for k, fn in TEX.items():

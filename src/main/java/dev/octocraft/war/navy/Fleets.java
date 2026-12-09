@@ -223,21 +223,26 @@ public final class Fleets {
             if (!water(level, px, pz)) { lx = px; lz = pz; break; }
         }
         int n = 0;
+        // the landing craft go in from where the fleet lies (or from 70 blocks out, if she lies further off)
+        double off = Math.hypot(lx - f.x, lz - f.z), from = Math.max(40, Math.min(off, 70));
+        double ux = off < 1 ? 0 : (f.x - lx) / off, uz = off < 1 ? 0 : (f.z - lz) / off;
+        long now = level.getGameTime();
+        int count = f.embarked.size();
         for (UUID id : f.embarked) {
             for (Division d : w.divisions) {
                 if (!d.id.equals(id)) continue;
-                d.embarked = "";
-                d.x = lx + (n % 3 - 1) * 12;
-                d.z = lz + (n / 3) * 12;
-                d.placed = true;
-                d.org = d.orgMax() * (0.35 + 0.5 * marineShare(d));   // a landing scatters a division; marines are trained for it
-                d.order = dev.octocraft.war.Order.hold();
-                d.status = Division.Status.IDLE;
+                double across = (n - (count - 1) / 2.0) * 40.0;      // each division its own stretch of beach
+                // its place: well up from the waterline (the craft run in to the sand below it; its vehicles and
+                // transports park behind its line, and that should still be dry land)
+                double bx = lx - uz * across - ux * 24, bz = lz + ux * across - uz * 24;
+                double wx = lx - uz * across, wz = lz + ux * across;  // its stretch of the waterline
+                Landings.start(d, wx + ux * from, wz + uz * from, bx, bz, now);
                 n++;
             }
         }
         f.embarked.clear();
-        tell(server, w, f.nation, f.name + " has landed " + n + (n == 1 ? " division" : " divisions") + " at " + (int) lx + ", " + (int) lz + ".");
+        tell(server, w, f.nation, f.name + " is putting " + n + (n == 1 ? " division" : " divisions") + " ashore at " + (int) lx + ", " + (int) lz
+                + ": the landing craft are going in.");
     }
 
     /** the share of the division's line squads that are marines */

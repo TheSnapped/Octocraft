@@ -51,8 +51,8 @@ the players. A nation never loses land because its population falls.
 
 ## Phase 3: Economy and industry (industry: TheSnapped; economy: together)  ✔ done (trade between nations open)
 - Town stockpiles, production chains and factories (citizens work shifts).
-- Custom resources: steel, coal, rubber, aluminium, chromium, tungsten, later **oil** (wells,
-  refineries, fuel).
+- Custom resources: steel, coal, rubber, aluminium, chromium, tungsten and **oil**: wells on the real oil fields,
+  refineries (and synthetic fuel plants) making the fuel every engine burns (devtest `oil`).
 - Civilian vs military factories, construction queues, trade between towns and nations.
 - Logistics: roads and rail improve supply; map mode for resources and supply. Done: roads and railways drawn
   on the world map, built by the nearest towns, bridging water (see docs/TOWN_BUILDING.md). Lorries, trains
@@ -60,7 +60,8 @@ the players. A nation never loses land because its population falls.
 - Done: a nation-wide **Bottlenecks** list (Towns screen) of every line held up, grouped by cause.
 - Done: **trade between nations**. A supply line can deliver into an ally's or a trade partner's town, over
   each other's roads and railways; war or an embargo stops it ("At war with X", "X embargoes us"). It is goods
-  for goods: each side runs its own lines. Still open: there is no currency, and tariffs and trade profit are labels.
+  for goods: each side runs its own lines. A simple currency (2026-12-09): a nation treasury fed by taxes and paying upkeep, with a coin item; trade
+  between nations stays goods for goods.
 
 ## Phase 4: Military (Mayo19x)  ← current
 Built:
@@ -90,7 +91,10 @@ Built:
   fire and flanking by bounds in the attack, a line in cover with a reserve in defence, bounding withdrawal,
   shared spotting, suppression, leaders lost and replaced. **Experience** (Green to Elite) from drill and from
   battle sharpens both the soldiers and the field maths.
-- **Airborne**: transport aircraft for every culture, paratrooper squads, and airdrop orders from the army map.
+- **Airborne**: transport aircraft for every culture, paratrooper squads, and airdrop orders from the army map: near a player the
+  stick is seen coming down under parachutes.
+- **Landing craft**: LCVPs and LCTs run invasions onto the beach, drop their ramps and put men and tanks ashore.
+- **Laws** all live (output, workforce, recruitment, training, organisation, supply) and a simple **treasury**.
 - **Terrain driving**: surface (road, field, sand, mud, ice), slopes and climb limits, wading and flooding,
   hulls that pitch and lean, tanks that crush fences and hedges, hard landings.
 
@@ -103,7 +107,9 @@ Next:
 - Done: **AI vehicles drive like players**. A division's tanks, cars, lorries and half-tracks are driven by an AI
   crew working the same throttle, brake and steering as a player, so slopes, mud, ice, fords and steps hold for
   them; they find a way round walls, buildings, trees and deep water over a 2-block grid, back off when stuck,
-  crush what tanks crush, and only catch up out of sight when 60 blocks behind. Towed guns are still placed.
+  crush what tanks crush, and only catch up out of sight when 60 blocks behind. Done: **towed guns** go with a
+  prime-mover lorry each: limbered up and towed on the march, unhitched and manhandled into their firing place when the
+  division halts (devtest `towing`).
 - Done: carrier air wings (fighters, attack and recon transfer aboard; stores filled in port).
 - Done: **aircraft fight for real near players**. Shown fighters chase enemy aircraft (the AI's or a player's),
   get on their tail and fire their own guns; attack aircraft on close support dive on men and vehicles, strafe,
@@ -129,7 +135,9 @@ Next:
   pacts, guarantees, military access, embargoes, subjects, ultimatums, land exchange; national and faction
   laws.
 - ~~AI nations~~: dropped, the world is player nations only.
-- WW2 aesthetic pass: weapons, vehicles, uniforms, buildings, UI theme.
+- ✔ WW2 aesthetic pass: weapons traced from period photographs, vehicles from scale-model meshes, uniforms and gear
+  per culture, buildings in each culture's style, and one field-manual UI theme (olive drab, khaki, brass) across every
+  Octocraft screen (client/Theme.java).
 
 ## Backlog (later, not scheduled)
 - ~~Custom religions~~: dropped (decided 2026-12-08).
@@ -141,6 +149,8 @@ Next:
   the AI read the same state.
 
 ## Queued from the review (2026-12-09)
-- Per-culture warship designs (each culture's own destroyer, cruiser, battleship look).
+- ✔ Per-culture warship designs: every culture's own battleship, cruiser, destroyer, carrier and submarine (after Iowa,
+  Bismarck, Yamato, Richelieu, Littorio, Marat, Sverige, the Dutch 1047, an old colonial battleship and Rivadavia, and
+  their cruisers and destroyers) in its navy's paint. Drawn only: the class's numbers are the same for every navy.
 - ✔ Per-nation heavy AA guns for the heavy flak position (3.7-inch, 52-K, 90/53, Type 88).
-- Distant aircraft and wings drawn as Distant Horizons render objects (raids seen coming from far off).
+- ✔ Distant aircraft and wings drawn as Distant Horizons render objects (raids seen coming from far off; devtest `faraircraft`).

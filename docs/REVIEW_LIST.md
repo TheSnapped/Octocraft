@@ -225,7 +225,7 @@ first guesses: they're meant to be tuned in the balancing pass.
   - Anyone in the way is shoved aside and hurt by its speed and weight.
   - Switch: `combat.vehicleCrush`. Claims are not checked, the same as shells; **you decide**.
 - **Falls:** driving off a bank faster than 0.75 blocks a tick of fall hurts the vehicle.
-- **Not yet:** AI division vehicles and convoys still move by their own simpler rules.
+- AI division vehicles and convoys drive by the same rules (see "AI vehicles drive themselves").
 
 - **Decided 2026-12-09:** vehicle crushing ignores claims, like shells (`combat.vehicleCrush` stays as the server switch).
 
@@ -404,7 +404,8 @@ first guesses: they're meant to be tuned in the balancing pass.
 - Take-off: rotation is automatic past take-off speed (look well down to hold it on the runway); climb-out holds ~10° nose-up until 18 blocks up. Tested on a flat strip: Bf 109 lifts off ~35 blocks, B-17 ~37 blocks (just airborne at the 60-block airfield end).
 - Stall speeds lowered from 36% of top speed to 25–30% so the airfield runway suffices. Real ratios are similar (Bf 109 ~26%).
 - Bank limits by type: fighters 85°, CAS 70°, bombers 40°, transports 35°.
-- Touchdown: sink ≤ 0.3 b/t (≈6 m/s) is fine; 0.3–0.7 damages; harder, or nose-down at speed, wrecks. Not yet tested.
+- Touchdown: sink ≤ 0.3 b/t (≈6 m/s) is fine; 0.3–0.7 damages; harder, or nose-down at speed, wrecks. Tested: see
+  "Landings (tested)" below.
 - Bombers are not heavier when loaded with bombs or fuel (take-off run is the same full or empty).
 - Riders (player and NPC crew) are no longer drawn inside aircraft.
 
@@ -469,7 +470,7 @@ first guesses: they're meant to be tuned in the balancing pass.
 
 - **Decided 2026-12-09:** keep the marksman (and SMG) in every squad, paid for.
 
-## Small arms remodelled from reference photos (in progress)
+## Small arms remodelled from reference photos
 - Guns are now traced from side-on museum photographs on Wikimedia Commons: tools/trace_gun.py cuts the gun out of the photo, levels it, scales it to the real gun's length, tells wood from steel by colour, and builds a rounded solid from the outline. tools/gun_refs.py lists each photo with any hand corrections (areas marked wood or steel, things erased, the magazine). The photos themselves stay outside the repo (`~/Desktop/octocraft_refs`, or `OCTOCRAFT_GUN_PHOTOS`); they are reference only and aren't shipped.
 - Public-domain photos only (your call): every traced gun now comes from a public-domain or CC0 photo, credited as a courtesy in docs/MODEL_CREDITS.md. Traced (21): FM 24/29 (from a 1941 German recognition drawing, black and white, so the wood is marked by hand), FN FM 30 (traced from the Swedish Kg m/21, its near-identical BAR sibling: say if that's too loose), Springfield M1903A4 and Lebel sniper (Armémuseum and Smithsonian photos), Kar98k (+ ZF 39 sniper), Mosin M91/30 (+ PU), Lee-Enfield No. 4 (+ (T)), M1 Garand, Carcano M1891, Gevär m/38, Gevär m/41 sniper (own photo with its AGA scope), PPSh-41, Sten Mk II, Thompson M1A1, MAS-38, Beretta MAB 38A, Kpist m/37-39, MG 34, BAR, Kulsprutegevär m/37, Madsen.
 - Back to hand-built because their only clean photos were CC BY-SA / CC BY: MAS-36, Arisaka Type 99 (+ sniper), Belgian Mauser M1889, MP 40, MP 28/II, Breda 30. Hand-built fixes: the MP 40 is now its folded length (0.63 m, stock struts under the receiver, resting bar), the Mauser M1889 has its barrel jacket and protruding magazine, the South American SMG is the Halcón M-1943 (fore grip and compensator; shape from descriptions, not photos), the flamethrower gun is rebuilt (valve body, fore grip, five-shot igniter cylinder at the nozzle), and sling swivels no longer float under the stocks. Never traced: Mauser 1909, Halcón, Type 100, DP-28, Bren, Type 99 LMG, Carcano 91/41, FN and Argentine snipers, flamethrower. The public-domain DP-27 and Bren photos on Commons are angled three-quarter shots, which can't be traced. The old CC BY-SA traces are kept outside the repo (Desktop/octocraft_refs/nonpd_traces).
@@ -487,7 +488,7 @@ first guesses: they're meant to be tuned in the balancing pass.
 - Simplifications: holes in barrel jackets (PPSh, Beretta, MG 34) are filled solid; the BAR is carried with its bipod folded away; the MG 34's stock and grip are bakelite brown.
 - Found while testing: running tools/gen_equipment.py reset the gun items to flat icons (the guns showed as giant pixel sprites in first person). The generator now writes the 3D-model item files for the five gun items, so re-running it is safe. Retested in game: all nine test guns render in 3D, fire, reload and kill the target; the scope view is clean.
 
-## Soldiers: 3D helmets and kit (in progress)
+## Soldiers: 3D helmets and kit
 - Your call: the soldier skins get the "3D skin" treatment. Helmets, belts, pouches, braces, packs, water
   bottles, bread bags and boots/puttees/gaiters are extra pixel-art cuboids on the player model (made by
   tools/gen_soldier_gear.py, drawn by SoldierRenderer), one set per army: Stahlhelm (Germany), m/37 (Nordic), M1
@@ -669,3 +670,48 @@ Everything decided in the 2026-12-09 review was run in game:
 - Haulers no longer pick up gatherers' piles when the stockpile is full: before, they could sit forever holding a load
   they couldn't unload, which stalled every delivery in the town.
 - Test `repair`: a raid on a munitions plant knocks out ~140 blocks; all are rebuilt in about a minute. PASS.
+
+## Per-culture warships and towed guns (2026-12-09)
+- Every culture has its own battleship, cruiser, destroyer, carrier and submarine design and paint
+  (tools/blender_warships.py CULTURES, textures from tools/gen_naval_textures.py). Only the look changes: a warship
+  keeps its class's numbers, hitbox, crew stations and armour. A warship launched from a port takes its nation's
+  culture (VehicleEntity skin, synced and saved); ships without a nation keep the generic design. Devtest `navylooks`.
+- Navies that never built a class get a plausible design in their style (e.g. a Swedish coastal battleship for the
+  Nordic battleship, a converted-liner carrier for Italy, an old colonial white-and-buff fleet for North Africa).
+- A division's towed guns (anti-tank, field, AA) each get a prime-mover lorry when shown near a player. The lorry
+  hitches its gun for any move over 16 blocks and keeps it limbered while the division moves; guns can't fire while
+  limbered. Shorter shifts are manhandled by the crew at 1 block a second. A gun whose lorry is knocked out is
+  manhandled only. The lorry stands for the "truck" already in the gun units' equipment (no extra cost, share 0).
+- Oil was already in: oil wells (only on an oil field, output by its richness), the refinery (crude to fuel, needs
+  power) and the synthetic fuel plant. New devtest `oil`: a town on the Baku field pumps crude and refines fuel. PASS.
+- UI theme: every Octocraft screen now uses the town build mode's field-manual palette (client/Theme.java):
+  olive-drab panels with a brass edge and corner rivets, olive plate buttons that light brass when hovered, khaki
+  text. Vanilla menus are untouched. The gunsight masks keep their black.
+- Currency: first dropped, then wanted after all but kept simple (your call, 2026-12-09). See "Laws live and a simple
+  treasury" below; trade between nations stays goods for goods.
+
+## Laws live, a simple treasury, landing craft and parachutes (2026-12-09)
+- **Every law modifier now does something in game** (docs/LAWS.md has the table): construction speed, civilian,
+  military and resource output, factory retooling, workforce share, worker skill, growth, happiness, recruitment
+  cap, training speed, starting experience, division organisation, combat quality, supply use and equipment upkeep.
+  Towns and divisions refresh them once a second from the nation's and its faction's laws.
+- **Recruitment cap** is now a share of all the nation's people (civilians plus men under arms): 10 % disarmed up to
+  65 % total mobilisation. Training refuses past it ("Conscription allows N men under arms").
+- **Treasury (simple currency):** each nation has a treasury (starts at 100 coins). Taxes: 1 coin a resident a day,
+  raised or lowered by the tax laws; spending: the budget laws' daily cost plus 0.5 coin a soldier a day. If it
+  can't pay, stability -10 % and every town -10 happiness until it can. Shown on the Laws screen. The physical form
+  is the coin item: `/treasury withdraw <n>` (leader, standing on the capital) and `/treasury deposit` (on any own
+  town). No prices, markets or trade in coins: deliberately simple.
+- **Landing craft (D-Day style):** an LCVP (Higgins boat, 37 men, bow ramp) and an LCT (two tanks on deck) per
+  landing, modelled in tools/blender_warships.py at full scale. An invasion order sends the craft in from 40-70
+  blocks off the beach; they run up onto the sand (beached), drop the ramp, the men run off and spread up the beach
+  and the tanks drive off; then the craft back off and leave. Far from players it stays abstract (5 blocks/s).
+  Marines lose less organisation going ashore. A beached craft refloats by going astern. Devtest `beachhead`:
+  15 of 15 men and 2 light tanks ashore. PASS.
+- **Parachutes:** an airdrop seen by a player now shows the stick coming down: the men appear 38-70 blocks up over
+  the zone under olive canopies, come down at about 4 m/s steering toward their places, and land unhurt. Devtest
+  `paradrop`: 6 transports, 38 paratroopers dropped 57 blocks from the point, 10 of 10 shown men down, none hurt.
+  PASS.
+- Devtest `laws`: every modifier checked against a town and a division, plus the treasury, unpaid bills and the
+  coin commands. PASS.
+

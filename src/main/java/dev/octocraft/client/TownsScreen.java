@@ -72,20 +72,20 @@ public class TownsScreen extends Screen implements StrategicUi {
             for (int i = 0; i < Math.min(towns.size(), MAX_ROWS); i++, ry += ROW) {
                 TownRecord t = towns.get(i);
                 if (t.id().equals(n.capital)) continue;
-                Button b = addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.towns.make_capital"),
+                Button b = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns.make_capital"),
                         x2 -> send(SettlementService.Op.MOVE_CAPITAL, t.id().toString())).bounds(x + W - 108, ry, 100, 18).build());
                 b.active = n.capitalMove == null && n.politicalPower >= SettlementService.MOVE_CAPITAL_PP;
                 b.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.towns.make_capital_tip",
                         (int) SettlementService.MOVE_CAPITAL_PP, SettlementService.MOVE_CAPITAL_DAYS)));
             }
             if (n.capitalMove != null) {
-                addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.towns.cancel_move"),
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns.cancel_move"),
                         b -> send(SettlementService.Op.CANCEL_MOVE, "")).bounds(x + W - 108, y + 30, 100, 18).build());
             }
         }
-        addRenderableWidget(Button.builder(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
                 .bounds(x + W / 2 - 126, y + h - 24, 80, 18).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
                 .bounds(x + W / 2 - 40, y + h - 24, 80, 18).build());
     }
 
@@ -108,7 +108,7 @@ public class TownsScreen extends Screen implements StrategicUi {
         long now = minecraft.level != null ? minecraft.level.getGameTime() : s.gameTime;
         int h = height(towns, convoys);
         int x = left(), y = top(h);
-        g.fill(x, y, x + W, y + h, 0xE8101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + W, y + h);
         g.renderOutline(x, y, W, h, 0xFF6B5A3A);
         g.drawString(font, title, x + 8, y + 7, GOLD);
         if (n == null) {

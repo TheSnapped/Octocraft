@@ -27,3 +27,12 @@ An RTS and town builder inside Minecraft. (Early skeleton.)
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
+
+# Distant Horizons: optional (far terrain and far aircraft as LODs); used only when installed
+[[dependencies.${mod_id}]]
+    modId="distanthorizons"
+    type="optional"
+    versionRange="[3.4.0,)"
+    ordering="NONE"
+    side="CLIENT"
+

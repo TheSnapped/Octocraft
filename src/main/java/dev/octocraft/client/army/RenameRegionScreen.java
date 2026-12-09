@@ -32,8 +32,8 @@ public final class RenameRegionScreen extends Screen {
         box.setValue(old);
         addRenderableWidget(box);
         setInitialFocus(box);
-        addRenderableWidget(Button.builder(Component.literal("Rename"), b -> done()).bounds(x, y + 26, 98, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> onClose()).bounds(x + 102, y + 26, 98, 20).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Rename"), b -> done()).bounds(x, y + 26, 98, 20).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Cancel"), b -> onClose()).bounds(x + 102, y + 26, 98, 20).build());
     }
 
     private void done() {

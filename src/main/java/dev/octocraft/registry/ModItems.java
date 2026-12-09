@@ -30,6 +30,8 @@ public final class ModItems {
     public static final DeferredItem<Item> TUNGSTEN = ITEMS.registerSimpleItem("tungsten", new Item.Properties());
     public static final DeferredItem<Item> CRUDE_OIL = ITEMS.registerSimpleItem("crude_oil", new Item.Properties());
     public static final DeferredItem<Item> FUEL = ITEMS.registerSimpleItem("fuel", new Item.Properties());
+    /** money: what a nation's treasury pays out as and takes back (see world/law/Treasury) */
+    public static final DeferredItem<Item> COIN = ITEMS.registerSimpleItem("coin", new Item.Properties().stacksTo(64));
     public static final DeferredItem<Item> LATEX = ITEMS.registerSimpleItem("latex", new Item.Properties());
     public static final DeferredItem<Item> RUBBER = ITEMS.registerSimpleItem("rubber", new Item.Properties());
 
@@ -110,7 +112,7 @@ public final class ModItems {
 
     /** the strategic materials, in chain order (creative tab, docs) */
     public static java.util.List<DeferredItem<Item>> materials() {
-        return java.util.List.of(COKE, STEEL_INGOT, CRUDE_OIL, FUEL, BAUXITE, ALUMINA, ALUMINIUM_INGOT, LATEX, RUBBER, WOLFRAMITE, TUNGSTEN);
+        return java.util.List.of(COKE, STEEL_INGOT, CRUDE_OIL, FUEL, BAUXITE, ALUMINA, ALUMINIUM_INGOT, LATEX, RUBBER, WOLFRAMITE, TUNGSTEN, COIN);
     }
 
     private ModItems() {}

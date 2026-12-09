@@ -7,9 +7,10 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 /**
- * Every law and level. Numbers are first-pass balance values (see docs/NATIONS.md); most modifiers take effect once
- * the systems that read them exist (economy, factories, divisions). Political power, war support and stability are
- * live now.
+ * Every law and level. Numbers are first-pass balance values (see docs/NATIONS.md). Every modifier is live: towns read
+ * theirs through TownState.law, divisions through Division.law*, the treasury through Treasury, and political power,
+ * war support and stability through LawService. RECRUITABLE is the share of all the nation's people (civilians and
+ * soldiers) that may be in uniform: towns are small next to real nations, so the shares are larger than history's.
  */
 public final class Laws {
     private Laws() {}
@@ -29,19 +30,19 @@ public final class Laws {
                     .mod(CIV_OUTPUT, -0.10).mod(STABILITY, -0.10));
 
     public static final LawCategory CONSCRIPTION = new LawCategory("conscription", Scope.NATION, false, "limited", 1,
-            l("disarmed").cost(25).peace().mod(RECRUITABLE, 0.005).mod(WORKFORCE, 0.10).mod(STABILITY, 0.05),
-            l("volunteer").cost(25).mod(RECRUITABLE, 0.015).mod(WORKFORCE, 0.05).mod(UNIT_EXPERIENCE, 0.10),
-            l("limited").cost(25).mod(RECRUITABLE, 0.03),
-            l("naval_levy").culture("low_countries").cost(50).mod(RECRUITABLE, 0.045).mod(WORKFORCE, -0.02)
+            l("disarmed").cost(25).peace().mod(RECRUITABLE, 0.1).mod(WORKFORCE, 0.10).mod(STABILITY, 0.05),
+            l("volunteer").cost(25).mod(RECRUITABLE, 0.2).mod(WORKFORCE, 0.05).mod(UNIT_EXPERIENCE, 0.10),
+            l("limited").cost(25).mod(RECRUITABLE, 0.35),
+            l("naval_levy").culture("low_countries").cost(50).mod(RECRUITABLE, 0.4).mod(WORKFORCE, -0.02)
                     .mod(ORGANISATION, 0.05),
-            l("reserve_army").culture("central_european").cost(50).mod(RECRUITABLE, 0.08).mod(WORKFORCE, -0.05)
+            l("reserve_army").culture("central_european").cost(50).mod(RECRUITABLE, 0.45).mod(WORKFORCE, -0.05)
                     .mod(TRAINING_SPEED, 0.10),
-            l("mass_levy").culture("eastern_european").cost(75).mod(RECRUITABLE, 0.15).mod(WORKFORCE, -0.10)
+            l("mass_levy").culture("eastern_european").cost(75).mod(RECRUITABLE, 0.55).mod(WORKFORCE, -0.10)
                     .mod(UNIT_QUALITY, -0.10),
-            l("extensive").cost(50).warSupport(0.4).mod(RECRUITABLE, 0.06).mod(WORKFORCE, -0.05),
-            l("service_by_requirement").cost(75).warSupport(0.6).mod(RECRUITABLE, 0.12).mod(WORKFORCE, -0.15)
+            l("extensive").cost(50).warSupport(0.4).mod(RECRUITABLE, 0.42).mod(WORKFORCE, -0.05),
+            l("service_by_requirement").cost(75).warSupport(0.6).mod(RECRUITABLE, 0.5).mod(WORKFORCE, -0.15)
                     .mod(STABILITY, -0.05),
-            l("total_mobilisation").cost(100).war().warSupport(0.8).mod(RECRUITABLE, 0.25).mod(WORKFORCE, -0.35)
+            l("total_mobilisation").cost(100).war().warSupport(0.8).mod(RECRUITABLE, 0.65).mod(WORKFORCE, -0.35)
                     .mod(UNIT_QUALITY, -0.20).mod(STABILITY, -0.10));
 
     public static final LawCategory MILITARY_SPENDING = new LawCategory("military_spending", Scope.NATION, true, "standard", 1,

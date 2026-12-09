@@ -131,24 +131,24 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         int ry = y + 40;
         for (int i = 0; i < lineRows; i++, ry += ROW) {
             SupplyLine l = lines.get(i);
-            addRenderableWidget(Button.builder(Component.literal("×"), b -> send(LogisticsService.Op.REMOVE_LINE, "", "", "", l.id, 0))
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("×"), b -> send(LogisticsService.Op.REMOVE_LINE, "", "", "", l.id, 0))
                     .bounds(x + W - 18, ry - 1, 12, 12).build());
         }
         // new line form
         int fy = y + 40 + Math.max(1, lineRows) * ROW + 14;
         List<UUID> ids = towns.stream().map(TownRecord::id).toList();
-        addRenderableWidget(Button.builder(Component.literal("From: " + townName(from)), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("From: " + townName(from)), b -> {
             from = next(ids, from);
             item = null;
             rebuildWidgets();
         }).bounds(x + 8, fy, 140, 18).build());
         List<UUID> destIds = dests.stream().map(TownRecord::id).toList();
-        addRenderableWidget(Button.builder(Component.literal("To: " + townName(to) + (foreign(to) ? " (trade)" : "")), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("To: " + townName(to) + (foreign(to) ? " (trade)" : "")), b -> {
             to = next(destIds, to);
             if (to != null && to.equals(from)) to = next(destIds, to);
             rebuildWidgets();
         }).bounds(x + 152, fy, 140, 18).build());
-        addRenderableWidget(Button.builder(Component.literal(keep ? "Keep stocked at" : "Send per day"), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(keep ? "Keep stocked at" : "Send per day"), b -> {
             keep = !keep;
             rebuildWidgets();
         }).bounds(x + 296, fy, 100, 18).build());
@@ -158,18 +158,18 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         amount.setResponder(s -> amountText = s);
         addRenderableWidget(amount);
         int fy2 = fy + 22;
-        addRenderableWidget(Button.builder(Component.literal("Item: " + (item == null ? "nothing in stock" : itemName(item))), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Item: " + (item == null ? "nothing in stock" : itemName(item))), b -> {
             item = next(items(from), item);
             rebuildWidgets();
         }).bounds(x + 8, fy2, 200, 18).build());
         List<String> carriers = new ArrayList<>(List.of("auto"));
         Defs.CARRIERS.client().entrySet().stream().sorted(Comparator.comparingInt(e -> e.getValue().order())).forEach(e -> carriers.add(e.getKey()));
         Defs.Carrier cc = Defs.CARRIERS.client().get(carrier);
-        addRenderableWidget(Button.builder(Component.literal("By: " + (cc == null ? "fastest available" : cc.name())), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("By: " + (cc == null ? "fastest available" : cc.name())), b -> {
             carrier = next(carriers, carrier);
             rebuildWidgets();
         }).bounds(x + 212, fy2, 160, 18).build());
-        Button add = Button.builder(Component.translatable("ui.octocraft.logistics.add"), b -> {
+        Button add = dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.logistics.add"), b -> {
             int n;
             try { n = Integer.parseInt(amountText); } catch (NumberFormatException e) { return; }
             send(LogisticsService.Op.ADD_LINE, from.toString(), to.toString(), item + "|" + carrier, n, keep ? 1 : 0);
@@ -183,12 +183,12 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             TownRecord t = towns.get(i);
             TownState st = ClientTowns.state(t.id());
             boolean on = st == null || st.autoSupply;
-            addRenderableWidget(Button.builder(Component.literal(on ? "Auto-supply: on" : "Auto-supply: off"),
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(on ? "Auto-supply: on" : "Auto-supply: off"),
                     b -> send(LogisticsService.Op.SET_AUTO, t.id().toString(), "", "", 0, on ? 0 : 1)).bounds(x + W - 106, ty, 98, 18).build());
-            addRenderableWidget(Button.builder(Component.literal("Drive"), b -> minecraft.setScreen(
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Drive"), b -> minecraft.setScreen(
                     new dev.octocraft.client.rail.VehicleScreens.DriveScreen(this, t.id()))).bounds(x + W - 156, ty, 46, 18).build());
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
                 .bounds(x + W / 2 - 40, y + heightPx() - 24, 80, 18).build());
     }
 
@@ -225,7 +225,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         int x = left(), y = top(), h = heightPx();
-        g.fill(x, y, x + W, y + h, 0xE8101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + W, y + h);
         g.renderOutline(x, y, W, h, 0xFF6B5A3A);
         g.drawString(font, title, x + 8, y + 7, GOLD);
         if (ClientState.myNation() == null) {

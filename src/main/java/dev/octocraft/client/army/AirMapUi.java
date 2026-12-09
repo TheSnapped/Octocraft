@@ -86,7 +86,7 @@ public final class AirMapUi {
         }
         // the panel
         int pw = Math.min(600, width - 12), x0 = (width - pw) / 2, y0 = height - 60;
-        g.fill(x0, y0, x0 + pw, height - 4, 0xC0101418);
+        dev.octocraft.client.Theme.panel(g, x0, y0, x0 + pw, height - 4, 0xD8262B1A);
         List<String> sel = new ArrayList<>(SELECTED);
         String head = sel.isEmpty() ? "Air: click a wing to select it (shift adds), or form wings from the aircraft at your airfields"
                 : sel.size() == 1 ? wings.stream().filter(f -> f.getString("id").equals(sel.getFirst()))

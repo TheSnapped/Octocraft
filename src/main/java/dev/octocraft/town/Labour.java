@@ -91,7 +91,7 @@ public final class Labour {
     public static void allocate(TownState st, List<Job> jobs) {
         Map<String, Integer> w = new LinkedHashMap<>();
         st.assigned.keySet().removeIf(k -> jobs.stream().noneMatch(j -> j.key.equals(k)));   // finished sites
-        int free = st.population;
+        int free = workforce(st);
         for (Job j : jobs) {
             Integer fixed = st.assigned.get(j.key);
             if (fixed == null) continue;
@@ -115,10 +115,19 @@ public final class Labour {
         st.workers = w;
     }
 
+    /** share of the people who take a job: the young, the old and (under heavy conscription) the families of the
+     *  called-up stay home. Conscription laws move it. */
+    public static double WORKFORCE_BASE = 0.9;
+
+    public static int workforce(TownState st) {
+        double share = Math.max(0.4, Math.min(1, WORKFORCE_BASE + st.law(dev.octocraft.world.law.Mod.WORKFORCE)));
+        return (int) Math.round(st.population * share);
+    }
+
     /** gatherers' output for one second: it piles up at the gathering grounds until haulers take it in */
     public static void gather(TownState st) {
         st.gatherStatus = "";
-        double pace = Food.workFactor(st);
+        double pace = Food.workFactor(st) * Math.max(0.2, 1 + st.law(dev.octocraft.world.law.Mod.RESOURCE_OUTPUT));
         for (Resource r : RESOURCES) {
             double perSecond = st.workers(r.key()) * r.perMinute() * st.richness.getOrDefault(r.key(), 1.0) * pace / 60;
             st.gatherAcc.put(r.key(), gatherOne(st, st.gatherAcc.getOrDefault(r.key(), 0.0), perSecond, r.item()));

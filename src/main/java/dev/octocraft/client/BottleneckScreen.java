@@ -80,7 +80,7 @@ public class BottleneckScreen extends Screen implements StrategicUi {
     @Override
     protected void init() {
         int x = (width - W) / 2, y = (height - h()) / 2;
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 - 40, y + h() - 24, 80, 18).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 - 40, y + h() - 24, 80, 18).build());
     }
 
     @Override
@@ -93,7 +93,7 @@ public class BottleneckScreen extends Screen implements StrategicUi {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         int h = h(), x = (width - W) / 2, y = (height - h) / 2;
-        g.fill(x, y, x + W, y + h, 0xE8101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + W, y + h);
         g.renderOutline(x, y, W, h, 0xFF6B5A3A);
         g.drawString(font, title, x + 8, y + 7, GOLD);
         List<Object[]> rows = new ArrayList<>();                       // {text, colour, indent}

@@ -52,7 +52,7 @@ public final class LawService {
 
     /** PLACEHOLDER base 60% plus law modifiers; towns' happiness will feed in later. */
     public static double stability(WorldSnapshot s, Nation n) {
-        return Mth.clamp(0.60 + modifier(s, n, Mod.STABILITY), 0, 1);
+        return Mth.clamp(0.60 + modifier(s, n, Mod.STABILITY) - (n.unpaid ? Treasury.UNPAID_STABILITY : 0), 0, 1);
     }
 
     /** political power is made in the capital: none without one */
@@ -139,6 +139,7 @@ public final class LawService {
         dev.octocraft.world.TerritoryService.refreshPopulation(server, s);   // the land a nation may claim grows with it
         for (Nation n : s.nations.values()) {
             n.politicalPower = Math.min(MAX_PP, n.politicalPower + ppPerDay(s, n) * TICK_EVERY / DAY);
+            Treasury.tick(server, s, n, TICK_EVERY / (double) DAY);
             finish(server, s, n.pending, n.laws, n);
         }
         for (Faction f : s.factions.values()) finish(server, s, f.pending, f.laws, null);

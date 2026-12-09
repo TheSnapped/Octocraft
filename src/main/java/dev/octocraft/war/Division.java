@@ -69,6 +69,15 @@ public final class Division {
 
     /** riding its lorries and half-tracks on the march (set by the field model each tick; not saved) */
     public boolean mounted;
+    /** going ashore in landing craft (see war/navy/Landings): {beach x, beach z, game time the craft set off}; null
+     *  otherwise. Saved. */
+    public double[] landing;
+
+    public boolean afloat() { return landing != null; }
+
+    /** game time it last came down by parachute (0 = never): shown near a player just after, its men are still in the
+     *  air (Soldiers). Saved. */
+    public long droppedAt;
     /**
      * experience, 0..1: drill raises it to {@link #DRILL_CAP}, only fighting takes it past; it sharpens the men's
      * shooting, use of ground and nerve under fire (war.Tactics) and their weight in the battle maths (Field)
@@ -91,7 +100,11 @@ public final class Division {
 
     public enum Status { IDLE, MOVING, ATTACKING, DEFENDING, RETREATING, ROUTED, DUG_IN, FIRING, TRAINING }
 
-    public double orgMax() { return stats().org; }
+    public double orgMax() { return stats().org * Math.max(0.3, 1 + lawOrg); }
+
+    /** the nation's law modifiers (organisation, unit quality, supply use, equipment upkeep), refreshed every second
+     *  by ArmyService. Not saved. */
+    public double lawOrg, lawQuality, lawSupply, lawUpkeep;
 
     public double orgShare() { return org < 0 ? 1 : orgMax() <= 0 ? 0 : Math.max(0, Math.min(1, org / orgMax())); }
 
@@ -163,6 +176,12 @@ public final class Division {
         }
         t.putString("group", group);
         t.putString("embarked", embarked);
+        if (droppedAt > 0) t.putLong("droppedAt", droppedAt);
+        if (landing != null) {
+            t.putDouble("landX", landing[0]);
+            t.putDouble("landZ", landing[1]);
+            t.putDouble("landAt", landing[2]);
+        }
         t.putString("status", status.name());
         t.putBoolean("deployed", deployed);
         t.putInt("menRaised", menRaised);
@@ -188,6 +207,8 @@ public final class Division {
         if (t.contains("order")) d.order = Order.fromTag(t.getCompound("order"));
         d.formation = Doctrine.parse(Doctrine.Formation.class, t.getString("formation"), Doctrine.Formation.LINE);
         d.embarked = t.getString("embarked");
+        d.droppedAt = t.getLong("droppedAt");
+        if (t.contains("landX")) d.landing = new double[] {t.getDouble("landX"), t.getDouble("landZ"), t.getDouble("landAt")};
         d.stance = Doctrine.parse(Doctrine.Stance.class, t.getString("stance"), Doctrine.Stance.BALANCED);
         d.attackTactic = Doctrine.parse(Doctrine.Tactic.class, t.getString("attackTactic"), Doctrine.Tactic.STANDARD_ATTACK);
         d.defenceTactic = Doctrine.parse(Doctrine.Tactic.class, t.getString("defenceTactic"), Doctrine.Tactic.STANDARD_DEFENCE);

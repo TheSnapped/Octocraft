@@ -88,6 +88,7 @@ public class Octocraft {
                     dev.octocraft.command.TrainCommands.registerShips(e.getDispatcher());
                     dev.octocraft.command.TrainCommands.registerCombat(e.getDispatcher());
                     dev.octocraft.world.Pregen.register(e.getDispatcher());
+                    dev.octocraft.world.law.Treasury.register(e.getDispatcher());
                 });
 
         // nations, territory, laws, diplomacy and the strategic map

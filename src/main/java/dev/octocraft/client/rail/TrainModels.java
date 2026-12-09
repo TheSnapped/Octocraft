@@ -64,7 +64,22 @@ public final class TrainModels {
         return cache.computeIfAbsent(name, TrainModels::load);
     }
 
-    public static void clear() { cache.clear(); }
+    public static void clear() { cache.clear(); HAS.clear(); }
+
+    private static final Map<String, Boolean> HAS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** whether a model exists (without the warning a missing one logs) */
+    public static boolean has(String name) {
+        return HAS.computeIfAbsent(name, n -> Minecraft.getInstance().getResourceManager()
+                .getResource(Octocraft.id("train_models/" + n + ".json")).isPresent());
+    }
+
+    /** a vehicle's mesh: its skin's design when there is one, else its model's */
+    public static Model of(dev.octocraft.vehicle.VehicleEntity v) {
+        if (v.beached() && has(v.model() + "_open")) return get(v.model() + "_open");   // a landing craft, ramp down
+        String look = v.look();
+        return look.equals(v.model()) || !has(look) ? get(v.model()) : get(look);
+    }
 
     private static Model load(String name) {
         ResourceLocation rl = Octocraft.id("train_models/" + name + ".json");
@@ -75,7 +90,8 @@ public final class TrainModels {
         }
         try (var reader = new InputStreamReader(res.get().open(), StandardCharsets.UTF_8)) {
             JsonObject o = JsonParser.parseReader(reader).getAsJsonObject();
-            float sk = name.startsWith("ship_") ? dev.octocraft.vehicle.VehicleSizes.SHIP_SCALE : 1f;   // ships at half size
+            float sk = o.has("scale") ? o.get("scale").getAsFloat()                        // landing craft at full size
+                    : name.startsWith("ship_") ? dev.octocraft.vehicle.VehicleSizes.SHIP_SCALE : 1f;   // ships at half size
             Map<String, List<float[]>> byMat = new LinkedHashMap<>();
             for (var qe : o.getAsJsonArray("quads")) {
                 JsonObject q = qe.getAsJsonObject();

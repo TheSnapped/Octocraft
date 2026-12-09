@@ -78,16 +78,16 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             return;
         }
         long incoming = s.offers.stream().filter(o -> o.to().equals(mine.id)).count();
-        addRenderableWidget(Button.builder(tab(Component.translatable("ui.octocraft.diplo.nations"), !inbox),
+        addRenderableWidget(dev.octocraft.client.Theme.button(tab(Component.translatable("ui.octocraft.diplo.nations"), !inbox),
                 b -> { inbox = false; rebuild(); }).bounds(x + 8, y + 20, 80, 16).build());
-        addRenderableWidget(Button.builder(tab(Component.translatable("ui.octocraft.diplo.inbox", incoming), inbox),
+        addRenderableWidget(dev.octocraft.client.Theme.button(tab(Component.translatable("ui.octocraft.diplo.inbox", incoming), inbox),
                 b -> { inbox = true; rebuild(); }).bounds(x + 92, y + 20, 80, 16).build());
         if (inbox) initInbox(s, mine); else initNations(s, mine);
         back();
     }
 
     private void back() {
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
                 .bounds(left() + W - 58, top() + H - 22, 50, 16).build());
     }
 
@@ -112,7 +112,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             if (ly > top() + H - 40) break;
             Component label = Component.literal(n.id.equals(target) ? "» " + n.name : n.name)
                     .withStyle(s.relation(mine.id, n.id) == Relation.WAR ? ChatFormatting.RED : ChatFormatting.WHITE);
-            addRenderableWidget(Button.builder(label, b -> { target = n.id; rebuild(); }).bounds(x + 8, ly, LIST_W - 8, 16).build());
+            addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { target = n.id; rebuild(); }).bounds(x + 8, ly, LIST_W - 8, 16).build());
             ly += 18;
         }
         Nation t = target == null ? null : s.nations.get(target);
@@ -155,7 +155,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             lines.add(new Line(txt, rx, ry + 4, TEXT));
             Component endLabel = endLabel(g, mine);
             if (endLabel != null && leader) {
-                Button end = addRenderableWidget(Button.builder(endLabel, btn -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(
+                Button end = addRenderableWidget(dev.octocraft.client.Theme.button(endLabel, btn -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(
                                 Op.END_AGREEMENT.ordinal(), g.id().toString(), "", "", List.of(), List.of(), "", noticeDays, 0)))
                         .bounds(x + W - 78, ry, 70, 14).build());
                 end.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.end_hint")));
@@ -211,7 +211,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             Button b = offer(Kind.CALL_TO_ARMS, t, enemy.id);
             b.setMessage(Component.translatable("ui.octocraft.diplo.call_to_arms", enemy.name));
             buttons.add(b);
-            if (enemies.size() > 1) buttons.add(Button.builder(Component.translatable("ui.octocraft.diplo.next_enemy"),
+            if (enemies.size() > 1) buttons.add(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.next_enemy"),
                     btn -> { enemyIndex++; rebuild(); }).build());
         }
         int give = 0, take = 0;
@@ -237,7 +237,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         }
         Faction myF = s.factionOf(mine.id);
         if (myF != null && myF.leader.equals(mine.id) && tf == null && rel == Relation.ALLIANCE && !myF.invites.contains(t.id)) {
-            Button inv = Button.builder(Component.translatable("ui.octocraft.invite_faction"), btn -> PacketDistributor.sendToServer(
+            Button inv = dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.invite_faction"), btn -> PacketDistributor.sendToServer(
                     new OctoNetwork.FactionAction(dev.octocraft.world.FactionService.Action.INVITE.ordinal(), t.id + "|" + durationDays))).build();
             inv.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.invite_faction.desc")));
             buttons.add(inv);
@@ -285,7 +285,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
 
     /** a proposal button: sends the offer with the marked land and the typed message */
     private Button offer(Kind kind, Nation t, @Nullable UUID subject) {
-        Button b = Button.builder(kind.title(), btn -> {
+        Button b = dev.octocraft.client.Theme.button(kind.title(), btn -> {
             WorldSnapshot s = ClientState.snapshot;
             Nation mine = ClientState.myNation();
             if (mine == null) return;
@@ -314,7 +314,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     }
 
     private Button act(Op op, Nation t, String key, boolean needsEmbassy) {
-        Button b = Button.builder(Component.translatable("ui.octocraft.diplo." + key), btn -> PacketDistributor.sendToServer(
+        Button b = dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo." + key), btn -> PacketDistributor.sendToServer(
                 new OctoNetwork.DiploRequest(op.ordinal(), t.id.toString(), "", "", List.of(), List.of(), "", durationDays, replyHours))).build();
         b.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo." + key + ".desc")));
         if (needsEmbassy && !ClientState.snapshot.hasEmbassy(ClientState.myNation().id, t.id)) b.active = false;
@@ -338,11 +338,11 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             Nation from = s.nations.get(o.from());
             lines.add(new Line(describe(s, o, from == null ? "?" : from.name), x, y + 3, TEXT));
             if (o.kind() != Kind.MESSAGE) {
-                Button a = addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.offer.accept"),
+                Button a = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.offer.accept"),
                         b -> send(Op.ACCEPT, o.id().toString())).bounds(left() + W - 128, y, 58, 14).build());
                 a.active = leader;
             }
-            Button d = addRenderableWidget(Button.builder(Component.translatable(o.kind() == Kind.MESSAGE ? "ui.octocraft.offer.dismiss" : "ui.octocraft.offer.decline"),
+            Button d = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable(o.kind() == Kind.MESSAGE ? "ui.octocraft.offer.dismiss" : "ui.octocraft.offer.decline"),
                     b -> send(Op.DECLINE, o.id().toString())).bounds(left() + W - 66, y, 58, 14).build());
             d.active = leader;
             y += 16;
@@ -362,7 +362,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             Nation to = s.nations.get(o.to());
             lines.add(new Line(Component.translatable("ui.octocraft.diplo.outgoing_line", o.kind().title(), to == null ? "?" : to.name,
                     String.format("%.1f", Math.max(0, (o.expires() - s.gameTime) / (double) LawService.DAY))), x, y + 3, TEXT));
-            Button c = addRenderableWidget(Button.builder(Component.translatable("gui.cancel"),
+            Button c = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.cancel"),
                     b -> send(Op.CANCEL_OFFER, o.id().toString())).bounds(left() + W - 66, y, 58, 14).build());
             c.active = leader;
             y += 16;
@@ -403,7 +403,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
-        g.fill(x, y, x + W, y + H, 0xE8101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + W, y + H);
         g.renderOutline(x, y, W, H, 0xFF6B5A3A);
         g.drawString(font, title, x + 8, y + 7, GOLD);
         if (!inbox) g.fill(x + LIST_W + 4, y + 40, x + LIST_W + 5, y + H - 26, 0xFF6B5A3A);

@@ -40,6 +40,8 @@ public class SoldierEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DIVISION = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> SLOT = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+    /** coming down under a parachute (an airdrop) */
+    private static final EntityDataAccessor<Boolean> CHUTE = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN);
 
     UUID division, nation;
     int slot;
@@ -80,6 +82,28 @@ public class SoldierEntity extends PathfinderMob {
         b.define(SKIN, 0);
         b.define(DIVISION, "");
         b.define(SLOT, 0);
+        b.define(CHUTE, false);
+    }
+
+    public boolean chute() { return entityData.get(CHUTE); }
+
+    public void setChute(boolean c) { entityData.set(CHUTE, c); }
+
+    /** a parachute: down at about 5 m/s, drifting toward his place; the canopy collapses when he touches down */
+    private boolean underCanopy(Division d) {
+        if (!chute()) return false;
+        if (onGround() || isInWater() || isPassenger()) { setChute(false); return false; }
+        fallDistance = 0;
+        getNavigation().stop();
+        Vec3 v = getDeltaMovement();
+        double[] place = Soldiers.placeOf(d, slot, Soldiers.count(division));
+        double dx = 0, dz = 0;
+        if (place != null) {                                      // he steers his risers toward the rally point
+            double ex = place[0] - getX(), ez = place[1] - getZ(), e = Math.hypot(ex, ez);
+            if (e > 1) { dx = ex / e * 0.04; dz = ez / e * 0.04; }
+        }
+        setDeltaMovement(v.x * 0.8 + dx, Math.max(v.y, -0.22), v.z * 0.8 + dz);
+        return true;
     }
 
     public void setup(UUID division, UUID nation, int slot, String culture, GunItem.Spec weapon, ItemStack gun) {
@@ -204,6 +228,7 @@ public class SoldierEntity extends PathfinderMob {
         long now = level.getGameTime();
         Division d = Soldiers.division(level.getServer(), division);
         if (d == null) { discard(); return; }
+        if (underCanopy(d)) return;
         if (embus(level, d, now)) return;
         suppression = Math.max(0, suppression - 0.0025f);         // about 20 s to shake off being pinned
         double xp = d.xp;
@@ -482,7 +507,7 @@ public class SoldierEntity extends PathfinderMob {
             if (!startRiding(ride)) return false;                 // no room left: he marches with the rest
             return true;
         }
-        if (dist > 48) {                                          // left far behind: he catches up out of sight
+        if (dist > 48 || d.afloat()) {                            // left far behind (or put aboard his landing craft)
             teleportTo(ride.getX(), ride.getY(), ride.getZ());
             startRiding(ride);
         } else if (now % 10 == slot % 10) getNavigation().moveTo(ride, 1.3);

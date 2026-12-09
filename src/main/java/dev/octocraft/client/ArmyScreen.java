@@ -125,11 +125,11 @@ public class ArmyScreen extends Screen implements StrategicUi {
         seenVersion = ClientState.version;
         int x = left(), y = top();
         boolean leader = ClientState.amLeader();
-        addRenderableWidget(Button.builder(Component.literal("Designs"), b -> { divisionsTab = false; rebuildWidgets(); })
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Designs"), b -> { divisionsTab = false; rebuildWidgets(); })
                 .bounds(x + W - 172, y + 4, 80, 16).build()).active = divisionsTab;
-        addRenderableWidget(Button.builder(Component.literal("Divisions"), b -> { divisionsTab = true; rebuildWidgets(); })
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Divisions"), b -> { divisionsTab = true; rebuildWidgets(); })
                 .bounds(x + W - 88, y + 4, 80, 16).build()).active = !divisionsTab;
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose()).bounds(x + 8, y + H - 24, 60, 18).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + 8, y + H - 24, 60, 18).build());
         if (divisionsTab) initDivisions(x, y, leader);
         else initDesigns(x, y, leader);
     }
@@ -139,12 +139,12 @@ public class ArmyScreen extends Screen implements StrategicUi {
         int ry = y + 34;
         for (DivisionTemplate t : designs()) {
             if (ry > y + H - 70) break;
-            Button b = addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(t.name, 104)), x2 -> { load(t); rebuildWidgets(); })
+            Button b = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(font.plainSubstrByWidth(t.name, 104)), x2 -> { load(t); rebuildWidgets(); })
                     .bounds(x + 6, ry, 112, 18).build());
             b.active = !t.id.toString().equals(editId);
             ry += 20;
         }
-        addRenderableWidget(Button.builder(Component.literal("+ New design"), b -> { load(null); rebuildWidgets(); })
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("+ New design"), b -> { load(null); rebuildWidgets(); })
                 .bounds(x + 6, ry + 4, 112, 18).build());
         // name
         int cx = x + 124;
@@ -158,20 +158,20 @@ public class ArmyScreen extends Screen implements StrategicUi {
         for (int i = 0; i < DivisionTemplate.LINE; i++) slotButton(i, cx + (i % 4) * STEP, y + 96 + (i / 4) * 21, false);
         // save, delete, train
         int by = y + H - 24;
-        Button save = addRenderableWidget(Button.builder(Component.literal(editId.isEmpty() ? "Save design" : "Save changes"),
+        Button save = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(editId.isEmpty() ? "Save design" : "Save changes"),
                 b -> send(ArmyService.Op.SAVE_TEMPLATE, editId, editName, Arrays.asList(slots))).bounds(x + 76, by, 90, 18).build());
         save.active = leader;
-        Button del = addRenderableWidget(Button.builder(Component.literal("Delete"), b -> {
+        Button del = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Delete"), b -> {
             send(ArmyService.Op.DELETE_TEMPLATE, editId, "", List.of());
             load(null);
         }).bounds(x + 170, by, 60, 18).build());
         del.active = leader && !editId.isEmpty();
         TownRecord town = trainTown();
-        Button where = addRenderableWidget(Button.builder(Component.literal(town == null ? "No barracks" : "At: " + town.name()),
+        Button where = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(town == null ? "No barracks" : "At: " + town.name()),
                 b -> { townIndex++; rebuildWidgets(); }).bounds(x + W - 238, by, 130, 18).build());
         where.active = barracksTowns().size() > 1;
         where.setTooltip(Tooltip.create(Component.literal("The town whose barracks house the division and whose stockpile equips it. Click for the next one.")));
-        Button train = addRenderableWidget(Button.builder(Component.literal("Train division"),
+        Button train = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Train division"),
                 b -> send(ArmyService.Op.TRAIN, editId, trainTown().id().toString(), List.of())).bounds(x + W - 104, by, 96, 18).build());
         train.active = leader && town != null && !editId.isEmpty() && stats().lineUnits > 0;
         if (editId.isEmpty()) train.setTooltip(Tooltip.create(Component.literal("Save the design first.")));
@@ -180,7 +180,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
     private void slotButton(int i, int bx, int by, boolean support) {
         String id = slots[i];
         UnitType u = UnitType.get(id);
-        Button b = addRenderableWidget(Button.builder(Component.literal(u == null ? "+" : shortName(id)),
+        Button b = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(u == null ? "+" : shortName(id)),
                 x2 -> minecraft.setScreen(new Picker(this, support, pick -> { slots[i] = pick; minecraft.setScreen(this); }))).bounds(bx, by, SLOT, 19).build());
         if (u != null) b.setTooltip(Tooltip.create(Component.literal(u.name() + " — " + u.men() + " men\n" + u.description())));
     }
@@ -189,7 +189,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
         int ry = y + 62 - scroll * 22;
         for (Division d : divisions()) {
             if (ry >= y + 58 && ry < y + H - 48) {
-                Button b = addRenderableWidget(Button.builder(Component.literal("Disband"),
+                Button b = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Disband"),
                         x2 -> send(ArmyService.Op.DISBAND, d.id.toString(), "", List.of())).bounds(x + W - 76, ry, 68, 18).build());
                 b.active = leader;
                 b.setTooltip(Tooltip.create(Component.literal("The men go home to their town and the equipment back into its stockpile.")));
@@ -226,7 +226,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
         mouseYAt = mouseY;
         hoverText = null;
         int x = left(), y = top();
-        g.fill(x, y, x + W, y + H, 0xE8101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + W, y + H);
         g.renderOutline(x, y, W, h(), 0xFF6B5A3A);
         Nation n = ClientState.myNation();
         ArmyService.Manpower mp = manpower();
@@ -371,7 +371,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
             for (int i = 0; i <= us.size(); i++) {
                 UnitType u = i < us.size() ? us.get(i) : null;
                 Component label = Component.literal(u == null ? "(empty slot)" : u.name() + "  · " + u.men() + " men");
-                Button b = addRenderableWidget(Button.builder(label, x2 -> done.accept(u == null ? "" : u.id()))
+                Button b = addRenderableWidget(dev.octocraft.client.Theme.button(label, x2 -> done.accept(u == null ? "" : u.id()))
                         .bounds(x + (i % cols) * (bw + 4), y + (i / cols) * 22, bw, 20).build());
                 if (u != null) {
                     StringBuilder eq = new StringBuilder();

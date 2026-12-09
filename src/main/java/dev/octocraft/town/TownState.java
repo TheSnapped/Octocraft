@@ -26,6 +26,13 @@ public final class TownState {
     /** The town's level, copied from its TownRecord every second (unlocks production lines). Synced, not saved. */
     public dev.octocraft.world.SettlementTier tier = dev.octocraft.world.SettlementTier.SETTLEMENT;
     public int population;
+    /** The owning nation's law modifiers (see world/law/Mod), refreshed every second by TownService. Not saved. */
+    public final double[] law = new double[dev.octocraft.world.law.Mod.values().length];
+
+    public double law(dev.octocraft.world.law.Mod m) { return law[m.ordinal()]; }
+
+    /** the nation's treasury is empty and its budget laws went unpaid today. Not saved. */
+    public boolean unpaid;
     public double growthTimer;
     public int nextBuildingId = 1;
     /** Derived numbers; recomputed every second, synced, not saved. */

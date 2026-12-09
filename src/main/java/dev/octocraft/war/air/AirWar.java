@@ -702,6 +702,7 @@ public final class AirWar {
             d.z = wg.az + Math.sin(a) * r;
             d.org = (d.org < 0 ? d.orgMax() : d.org) * DROP_ORG;
             d.embarked = "";
+            d.droppedAt = server.overworld().getGameTime();       // near a player, the men are seen coming down
             d.order = Order.hold();
             d.status = Division.Status.IDLE;
             if (d.men <= 0) {

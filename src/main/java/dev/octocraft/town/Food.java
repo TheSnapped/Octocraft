@@ -35,7 +35,8 @@ public final class Food {
 
     /** speed of all work (building, gathering, production, hauling): 1 fed, 0.5 starving */
     public static double workFactor(TownState st) {
-        return 1 - 0.5 * st.hunger;
+        // hungry people work slower; public services (schools, clinics) make them more skilled
+        return (1 - 0.5 * st.hunger) * Math.max(0.5, 1 + st.law(dev.octocraft.world.law.Mod.WORKER_SKILL));
     }
 
     /** food units eaten per minute */

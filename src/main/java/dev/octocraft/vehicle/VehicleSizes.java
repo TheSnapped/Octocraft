@@ -24,7 +24,8 @@ public final class VehicleSizes {
     /** the model's kind from the index ("tank", "apc", "jeep", "gun", ...) and which run on tracks */
     private static final Map<String, String> kinds = new HashMap<>();
     private static final java.util.Set<String> tracks = new java.util.HashSet<>();
-    private static final java.util.Set<String> covered = new java.util.HashSet<>();
+    private static final java.util.Set<String> covered = new java.util.HashSet<>(), beach = new java.util.HashSet<>();
+    private static final Map<String, Float> scales = new HashMap<>();
     /** ships are drawn and sized at this fraction of their real size (full size dwarfed everything else) */
     public static final float SHIP_SCALE = 0.5f;
     /** a ship's walkable deck: per station from stern to bow, {deck height, half beam} (game metres) */
@@ -48,7 +49,9 @@ public final class VehicleSizes {
             JsonObject o = JsonParser.parseString(Files.readString(file.findResource("assets", Octocraft.MOD_ID, "train_models", "index.json"))).getAsJsonObject();
             for (var e : o.entrySet()) {
                 JsonObject m = e.getValue().getAsJsonObject();
-                float k = e.getKey().startsWith("ship_") ? SHIP_SCALE : 1f;
+                float k = m.has("scale") ? m.get("scale").getAsFloat() : e.getKey().startsWith("ship_") ? SHIP_SCALE : 1f;
+                scales.put(e.getKey(), k);
+                if (m.has("beach")) beach.add(e.getKey());
                 float[][] seats;
                 if (m.has("crew")) {
                     var a = m.getAsJsonArray("crew");
@@ -88,6 +91,18 @@ public final class VehicleSizes {
         } catch (Exception e) {
             Octocraft.LOGGER.error("Vehicle sizes unreadable", e);
         }
+    }
+
+    /** the scale the model is drawn and sized at (ships half size, landing craft full size) */
+    public static synchronized float scale(String model) {
+        if (sizes == null) load();
+        return scales.getOrDefault(model, model.startsWith("ship_") ? SHIP_SCALE : 1f);
+    }
+
+    /** a landing craft: runs up the beach and drops her ramp */
+    public static synchronized boolean beach(String model) {
+        if (sizes == null) load();
+        return beach.contains(model);
     }
 
     /** a lorry with a canvas tilt over its bed: the men riding on the benches can't be seen */

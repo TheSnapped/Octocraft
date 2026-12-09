@@ -28,6 +28,43 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
         addLayer(new GearLayer(this));
     }
 
+    private static final ResourceLocation CANOPY = Octocraft.id("textures/entity/parachute.png");
+
+    /**
+     * an open parachute over the man: a shallow dome of twelve gores (alternate panels, from the texture's two halves)
+     * and the rigging lines down to his shoulders; it breathes a little as it comes down
+     */
+    private static void canopy(PoseStack pose, MultiBufferSource buf, int light, float t) {
+        var vc = buf.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(CANOPY));
+        int overlay = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+        pose.pushPose();
+        float breathe = 1 + 0.03f * net.minecraft.util.Mth.sin(t * 0.25f);
+        var m = pose.last();
+        int n = 12;
+        float rimR = 3.1f * breathe, midR = 2.3f * breathe, rimY = 6.4f, midY = 7.4f, apex = 7.85f;
+        for (int i = 0; i < n; i++) {
+            double a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
+            float u0 = i % 2 == 0 ? 0f : 0.5f, u1 = u0 + 0.5f;
+            float x0 = (float) Math.cos(a0), z0 = (float) Math.sin(a0), x1 = (float) Math.cos(a1), z1 = (float) Math.sin(a1);
+            quad(vc, m, light, overlay, x0 * rimR, rimY, z0 * rimR, x1 * rimR, rimY, z1 * rimR, x1 * midR, midY, z1 * midR, x0 * midR, midY, z0 * midR, u0, u1, 0.5f, 0f);
+            quad(vc, m, light, overlay, x0 * midR, midY, z0 * midR, x1 * midR, midY, z1 * midR, 0, apex, 0, 0, apex, 0, u0, u1, 0.5f, 0f);
+            // a rigging line from the rim to his shoulders
+            float sx = x0 * 0.25f, sz = z0 * 0.25f;
+            quad(vc, m, light, overlay, x0 * rimR, rimY, z0 * rimR, x0 * rimR + 0.03f, rimY, z0 * rimR + 0.03f, sx + 0.03f, 1.45f, sz + 0.03f, sx, 1.45f, sz,
+                    0f, 0.06f, 1f, 0.94f);
+        }
+        pose.popPose();
+    }
+
+    private static void quad(com.mojang.blaze3d.vertex.VertexConsumer vc, PoseStack.Pose m, int light, int overlay,
+                             float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz,
+                             float u0, float u1, float v0, float v1) {
+        vc.addVertex(m, ax, ay, az).setColor(255, 255, 255, 255).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(m, 0, -1, 0);
+        vc.addVertex(m, bx, by, bz).setColor(255, 255, 255, 255).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(m, 0, -1, 0);
+        vc.addVertex(m, cx, cy, cz).setColor(255, 255, 255, 255).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(m, 0, -1, 0);
+        vc.addVertex(m, dx, dy, dz).setColor(255, 255, 255, 255).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(m, 0, -1, 0);
+    }
+
     /**
      * the army's steel helmet, field kit and boots or puttees as extra cuboids on the model, in the skin's pixel
      * style (assets/octocraft/gear/{culture}.json and textures/entity/soldier_gear/{culture}.png, from
@@ -142,5 +179,6 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
         getModel().rightArmPose = gun ? HumanoidModel.ArmPose.CROSSBOW_HOLD : HumanoidModel.ArmPose.EMPTY;
         getModel().leftArmPose = gun ? HumanoidModel.ArmPose.CROSSBOW_HOLD : HumanoidModel.ArmPose.EMPTY;
         super.render(e, yaw, pt, pose, buf, light);
+        if (e.chute()) canopy(pose, buf, light, e.tickCount + pt);   // coming down by parachute
     }
 }

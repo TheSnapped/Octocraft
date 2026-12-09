@@ -27,8 +27,8 @@ the city-builder and economy side. **All numbers are first-pass balance values**
 - **Requirements:** harsher levels need conditions, e.g. high war support, being at war, a certain government
   or a certain culture. The Laws screen shows on hover why a level is locked.
 - **Policy laws vs budget laws:** most laws are policies. **Military Spending** and **Public Services** are
-  *budget laws*: their level sets a share of the nation's daily income that is spent on them.
-- **Trade laws never restrict players.** They change profit, tariffs and domestic output only; any nation can
+  *budget laws*: their level sets the share of the day's taxes spent on them (see Money below).
+- **Trade laws never restrict players.** They change domestic output only (trade is goods for goods); any nation can
   always trade with any other.
 - **War support and stability** (for now): war support = 25% (+30% while at war) + law modifiers; stability =
   60% + law modifiers. Events, war score and town happiness will feed in later.
@@ -39,23 +39,30 @@ Laws produce **national modifiers**. Your systems ask for a nation's total and a
 towns or factories directly. In code: `LawService.modifier(snapshot, nation, Mod.X)` returns the summed value
 (+0.10 = +10%), including the nation's faction laws.
 
-| Modifier | Suggested use on your side |
+| Modifier | What it does in game |
 |---|---|
-| Recruitable population | share of a town's adult villagers who can be pulled into the military |
-| Workforce | share of villagers available for jobs (factories, gathering, building) |
-| Military / Civilian factory output | production speed of each factory type |
-| Factory conversion speed | how fast a factory switches between civilian and military |
-| Construction speed | builders' speed on new buildings |
-| Resource extraction | farms, forests, mines, oil wells |
-| Trade profit / Tariff income | earnings from trade with other nations |
-| Tax income | money from towns |
-| Budget (share of daily income) | money taken each day by budget laws |
-| Population growth | how fast towns gain villagers |
-| Citizen happiness | town happiness (should feed back into stability) |
-| Worker skill gain | how fast villagers improve at their jobs |
+| Recruitable population | share of all the nation's people (civilians and soldiers) that may be in uniform; training a division past it is refused |
+| Workforce | share of townspeople who take a job: 90% plus the modifier (40% to 100%) |
+| Military / Civilian factory output | production speed of military/defence buildings, and of every other factory |
+| Factory conversion speed | how fast a production line retools to a new product |
+| Construction speed | builders' speed on new buildings and repairs |
+| Resource extraction | gatherers, and buildings on deposits (mines, oil wells) |
+| Tax income | taxes: each resident pays 1 coin a day, times (1 + modifier) |
+| Budget (share of daily income) | the share of the taxes budget laws cost each day |
+| Population growth | how fast newcomers move into free housing |
+| Citizen happiness | town happiness, +10 points per +10% |
+| Worker skill | work speed of every job (building, gathering, production) |
+| Division training speed / experience | how long a division trains; the experience it finishes with |
+| Organisation / Unit quality | divisions' maximum organisation; their combat effectiveness |
+| Supply | divisions' supply use (higher = less used) |
+| Equipment upkeep | the equipment a division draws from stock to make good its wear (lower = cheaper) |
 
-Live now: political power, war support, stability and recruitable population. Everything else is a number
-waiting for its system.
+All modifiers are live. **Money** is kept simple: one treasury per nation. Taxes come in every day, budget laws
+cost their share of them and every soldier draws half a coin a day in pay. If the treasury runs dry the bills go
+unpaid: stability -10% and every town -10 happiness until it is in credit again. The treasury shows at the top
+right of the law screen. Coins are the physical form: `/treasury` shows the balance, the leader draws coins with
+`/treasury withdraw <n>` standing on the capital's land, and any member pays them back in with `/treasury deposit`
+on any of the nation's towns. Players hand coins to each other (or to another nation) in person.
 
 **Culture** is chosen when a nation is founded. Each culture unlocks one unique law, and the idea is that
 culture is the **town style** the nation's towns are built in (same ids). Cultures: Low Countries, French,
@@ -74,9 +81,9 @@ Default: **Constitutional Monarchy** · takes effect 3 in-game days after enacti
 
 | Level | PP | Effects | Requires |
 |---|---|---|---|
-| **Democracy** | 150 | Stability +15%; Citizen happiness +10%; Trade profit +10%; Political power gain -25%; War support -10% | – |
+| **Democracy** | 150 | Stability +15%; Citizen happiness +10%; Political power gain -25%; War support -10% | – |
 | **Constitutional Monarchy** | 150 | Stability +10% | – |
-| **Communist State** | 150 | Construction speed +15%; Resource extraction +10%; Political power gain +25%; Trade profit -10%; Citizen happiness -5% | – |
+| **Communist State** | 150 | Construction speed +15%; Resource extraction +10%; Political power gain +25%; Citizen happiness -5% | – |
 | **Single-Party State** | 150 | Political power gain +50%; War support +10%; Stability -5% | – |
 | **Military Junta** | 150 | Division organisation +10%; New division experience +10%; War support +15%; Civilian factory output -10%; Stability -10% | – |
 
@@ -87,15 +94,15 @@ Default: **Limited Conscription** · takes effect 1 in-game day after enacting
 
 | Level | PP | Effects | Requires |
 |---|---|---|---|
-| **Disarmed Nation** | 25 | Recruitable population 0.5%; Workforce +10%; Stability +5% | at peace |
-| **Volunteer Only** | 25 | Recruitable population 1.5%; Workforce +5%; New division experience +10% | – |
-| **Limited Conscription** | 25 | Recruitable population 3% | – |
-| **Naval Levy** | 50 | Recruitable population 4.5%; Workforce -2%; Division organisation +5% | ★ Low Countries culture |
-| **Reserve Army** | 50 | Recruitable population 8%; Workforce -5%; Division training speed +10% | ★ Central European culture |
-| **Mass Levy** | 75 | Recruitable population 15%; Workforce -10%; Division quality -10% | ★ Eastern European culture |
-| **Extensive Conscription** | 50 | Recruitable population 6%; Workforce -5% | 40% war support |
-| **Service by Requirement** | 75 | Recruitable population 12%; Workforce -15%; Stability -5% | 60% war support |
-| **Total Mobilisation** | 100 | Recruitable population 25%; Workforce -35%; Division quality -20%; Stability -10% | 80% war support, at war |
+| **Disarmed Nation** | 25 | Recruitable population 10%; Workforce +10%; Stability +5% | at peace |
+| **Volunteer Only** | 25 | Recruitable population 20%; Workforce +5%; New division experience +10% | – |
+| **Limited Conscription** | 25 | Recruitable population 35% | – |
+| **Naval Levy** | 50 | Recruitable population 40%; Workforce -2%; Division organisation +5% | ★ Low Countries culture |
+| **Reserve Army** | 50 | Recruitable population 45%; Workforce -5%; Division training speed +10% | ★ Central European culture |
+| **Mass Levy** | 75 | Recruitable population 55%; Workforce -10%; Division quality -10% | ★ Eastern European culture |
+| **Extensive Conscription** | 50 | Recruitable population 42%; Workforce -5% | 40% war support |
+| **Service by Requirement** | 75 | Recruitable population 50%; Workforce -15%; Stability -5% | 60% war support |
+| **Total Mobilisation** | 100 | Recruitable population 65%; Workforce -35%; Division quality -20%; Stability -10% | 80% war support, at war |
 
 ### Military Spending
 
@@ -120,7 +127,7 @@ Default: **Early Mobilisation** · takes effect 1 in-game day after enacting
 | **Civilian Economy** | 25 | Military factory output -30%; Civilian factory output +20%; Citizen happiness +5% | – |
 | **Early Mobilisation** | 25 | – | – |
 | **Partial Mobilisation** | 50 | Military factory output +15%; Civilian factory output -10%; Factory conversion speed +10% | 30% war support |
-| **Import Substitution** | 50 | Civilian factory output +15%; Construction speed +10%; Trade profit -10% | ★ South American culture |
+| **Import Substitution** | 50 | Civilian factory output +15%; Construction speed +10% | ★ South American culture |
 | **Five-Year Plan** | 75 | Military factory output +10%; Civilian factory output +10%; Construction speed +20%; Citizen happiness -10% | Communist State |
 | **War Economy** | 75 | Military factory output +30%; Civilian factory output -25%; Factory conversion speed +25% | 50% war support |
 | **Total War** | 100 | Military factory output +50%; Civilian factory output -40%; Factory conversion speed +50%; Stability -10%; Citizen happiness -10% | at war |
@@ -132,11 +139,11 @@ Default: **Export Focus** · takes effect 1 in-game day after enacting
 
 | Level | PP | Effects | Requires |
 |---|---|---|---|
-| **Free Trade** | 50 | Trade profit +20%; Construction speed +10%; Resource extraction -5% | – |
-| **Export Focus** | 25 | Trade profit +10%; Construction speed +5% | – |
-| **Merchant Fleet** | 50 | Trade profit +25%; Tariff income +5%; Supply +5% | ★ Mediterranean culture |
-| **Protectionism** | 25 | Tariff income +10%; Trade profit -10%; Resource extraction +5% | – |
-| **Autarky** | 50 | Resource extraction +15%; Trade profit -25%; Construction speed -10% | – |
+| **Free Trade** | 50 | Construction speed +10%; Resource extraction -5% | – |
+| **Export Focus** | 25 | Construction speed +5% | – |
+| **Merchant Fleet** | 50 | Supply +5% | ★ Mediterranean culture |
+| **Protectionism** | 25 | Resource extraction +5% | – |
+| **Autarky** | 50 | Resource extraction +15%; Construction speed -10% | – |
 
 ### Taxation
 
@@ -234,8 +241,8 @@ Default: **Separate Markets** · takes effect 1 in-game day after enacting
 | Level | PP | Effects | Requires |
 |---|---|---|---|
 | **Separate Markets** | 25 | – | – |
-| **Preferential Trade** | 50 | Trade profit +10% | 2+ members |
-| **Common Market** | 100 | Trade profit +20%; Construction speed +5%; Resource extraction -5% | 3+ members |
+| **Preferential Trade** | 50 | – | 2+ members |
+| **Common Market** | 100 | Construction speed +5%; Resource extraction -5% | 3+ members |
 
 ## Planned later
 

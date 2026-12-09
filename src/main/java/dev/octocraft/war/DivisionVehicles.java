@@ -1,6 +1,7 @@
 package dev.octocraft.war;
 
 import dev.octocraft.vehicle.Convoys;
+import dev.octocraft.vehicle.Emplacements;
 import dev.octocraft.vehicle.Gunnery;
 import dev.octocraft.vehicle.Supply;
 import dev.octocraft.vehicle.VehicleEntity;
@@ -49,10 +50,17 @@ public final class DivisionVehicles {
      * transport: a lorry or half-track the soldiers ride in on the march (slot counts the transports alone); load: for
      * the supply company's lorry, the fuel, ammunition and shells it set out with (0 for the rest)
      */
-    private record Live(VehicleEntity v, UUID freight, int slot, double share, boolean transport, int load) {
-        Live(VehicleEntity v, UUID freight, int slot, double share, boolean transport) { this(v, freight, slot, share, transport, 0); }
+    private record Live(VehicleEntity v, UUID freight, int slot, double share, boolean transport, int load, VehicleEntity tows) {
+        Live(VehicleEntity v, UUID freight, int slot, double share, boolean transport) { this(v, freight, slot, share, transport, 0, null); }
+        Live(VehicleEntity v, UUID freight, int slot, double share, boolean transport, int load) { this(v, freight, slot, share, transport, load, null); }
         boolean hub() { return load > 0; }
+        boolean tractor() { return tows != null; }
     }
+
+    /** blocks a gun's crew manhandles it; further than this it waits for its lorry to hitch up and tow it */
+    public static double MANHANDLE = 16;
+    /** blocks a second the crew shifts a gun by hand */
+    public static double HAND_SPEED = 1.0;
 
     /** what a supply hub hands out from the division's load */
     private static final List<String> HUB_ITEMS = List.of(Supply.FUEL, "octocraft:small_arms_ammo", "octocraft:artillery_shells");
@@ -84,6 +92,7 @@ public final class DivisionVehicles {
         int show = Math.min(MAX_VEHICLES, (int) Math.round(kinds.size() * Math.max(0, d.equipment)));
         // each shown vehicle stands for this share of the division's whole equipment (rifles, lorries and all)
         double share = show <= 0 ? 1.0 / Math.max(1, total) : (double) kinds.size() / show / Math.max(1, total);
+        if (d.afloat()) { unpackAfloat(level, d, culture, kinds, show, share, out); return; }
         for (int i = 0; i < show; i++) {
             String item = kinds.get(i);
             String model = Supply.modelFor(Supply.VEHICLE_ITEMS.get(item), culture);
@@ -96,6 +105,7 @@ public final class DivisionVehicles {
             Freight f = Convoys.freight(level.getServer(), v.freightId());
             if (f != null) f.shown = true;
             out.add(new Live(v, v.freightId(), i, share, false));
+            if (Emplacements.towed(model)) tractor(level, d, culture, v, i, out);
         }
         // lorries and half-tracks for the soldiers shown: one a squad, as many as its line units have
         int squads = (Soldiers.count(d) + Soldiers.SQUAD - 1) / Soldiers.SQUAD;
@@ -136,6 +146,246 @@ public final class DivisionVehicles {
                 }
             }
         }
+    }
+
+    // ------------------------------------------------------------------ landing craft (see war/navy/Landings)
+
+    public static String LCVP = "ship_lcvp", LCT = "ship_lct";
+    /** blocks apart the craft go in, abreast */
+    public static double LANE = 14;
+    /** craft that have landed their division and are pulling off: discarded at the given game time */
+    private static final Map<VehicleEntity, Long> RETIRING = new HashMap<>();
+
+    /**
+     * a division going ashore: its men in LCVPs (36 a boat) abreast in the first wave, its armour aboard LCTs in the
+     * second, all from where the division is now (the water off the beach)
+     */
+    private static void unpackAfloat(ServerLevel level, Division d, String culture, List<String> kinds, int show, double share, List<Live> out) {
+        if (!VehicleSizes.has(LCVP)) return;
+        double bx = d.landing[0], bz = d.landing[1];
+        double dx = bx - d.x, dz = bz - d.z, len = Math.max(1, Math.hypot(dx, dz));
+        double ux = dx / len, uz = dz / len;                         // toward the beach
+        float yaw = (float) Math.toDegrees(Math.atan2(uz, ux)) - 90;
+        // they set off from open water: back from where the division has got to until there is sea under them
+        for (int k = 0; k < 40 && !sea(level, d.x - ux * 6, d.z - uz * 6); k++) { d.x -= ux * 3; d.z -= uz * 3; }
+        d.x -= ux * 6;
+        d.z -= uz * 6;
+        int men = Soldiers.count(d);
+        int seats = VehicleSizes.get(LCVP).seats().length;
+        int boats = Math.max(1, Math.min(MAX_TRANSPORTS, (men + seats - 1) / seats));
+        for (int t = 0; t < boats; t++) {
+            double across = (t - (boats - 1) / 2.0) * LANE;
+            VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, LCVP, d.x - uz * across, d.z + ux * across, yaw, new LinkedHashMap<>(), -1);
+            if (v == null) continue;
+            Freight f = Convoys.freight(level.getServer(), v.freightId());
+            if (f != null) f.shown = true;
+            out.add(new Live(v, v.freightId(), t, 0, true));
+        }
+        // the armour: two vehicles an LCT, the craft 30 blocks astern of the boats
+        int lcts = VehicleSizes.has(LCT) ? Math.min(2, (show + 1) / 2) : 0;
+        for (int c = 0; c < lcts; c++) {
+            double across = (c - (lcts - 1) / 2.0) * LANE * 1.6;
+            double cx = d.x - ux * 30 - uz * across, cz = d.z - uz * 30 + ux * across;
+            VehicleEntity craft = Convoys.spawnUnit(level, d.nation, d.home, LCT, cx, cz, yaw, new LinkedHashMap<>(), -1);
+            if (craft == null) continue;
+            Freight f = Convoys.freight(level.getServer(), craft.freightId());
+            if (f != null) f.shown = true;
+            out.add(new Live(craft, craft.freightId(), boats + c, 0, false));
+            double deck = craft.getY() + 1.2;                         // dropped onto her tank deck
+            for (int k = 0; k < 2 && c * 2 + k < show; k++) {
+                int i = c * 2 + k;
+                String model = Supply.modelFor(Supply.VEHICLE_ITEMS.get(kinds.get(i)), culture);
+                if (model == null || !VehicleSizes.has(model)) continue;
+                double along = k == 0 ? 10 : 1;                       // forward of the wheelhouse, one behind the other
+                Supply.Tank tank = Supply.tank(model);
+                VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, model, cx + ux * along, cz + uz * along, yaw,
+                        new LinkedHashMap<>(Gunnery.issue(model)), tank == null ? -1 : tank.cans());
+                if (v == null) continue;
+                v.moveTo(cx + ux * along, deck, cz + uz * along, yaw, 0);
+                Freight vf = Convoys.freight(level.getServer(), v.freightId());
+                if (vf != null) vf.shown = true;
+                out.add(new Live(v, v.freightId(), i, share, false));
+            }
+        }
+    }
+
+    private static boolean sea(ServerLevel level, double x, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz) - 1;
+        return level.getFluidState(new net.minecraft.core.BlockPos(bx, y, bz)).is(net.minecraft.tags.FluidTags.WATER);
+    }
+
+    /** the craft's way in: steer each for its stretch of the beach; the armour drives off an LCT once she is aground */
+    private static void craftStation(Division d, Live x, List<Live> all) {
+        VehicleEntity v = x.v;
+        double bx = d.landing[0], bz = d.landing[1];
+        double ux = bx - d.x, uz = bz - d.z, len = Math.hypot(ux, uz);
+        float yaw = (float) Math.toRadians(d.facing);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);               // the way in (the division faces the beach)
+        if (len > 1) { fx = ux / len; fz = uz / len; }
+        if (v.beachCraft()) {
+            if (v.beached()) return;
+            int boats = 0, lcts = 0, mine = 0;
+            for (Live o : all) {
+                if (!o.v.beachCraft()) continue;
+                boolean lct = o.v.model().equals(LCT);
+                if (o == x) mine = lct ? lcts : boats;
+                if (lct) lcts++; else boats++;
+            }
+            boolean lct = v.model().equals(LCT);
+            int n = lct ? lcts : boats;
+            double across = (mine - (n - 1) / 2.0) * LANE * (lct ? 1.6 : 1);
+            // a point well up the beach: she runs on until her forefoot takes the sand
+            v.ai().goal(bx - fz * across + fx * 30, bz + fx * across + fz * 30, 0.26);
+            return;
+        }
+        // a vehicle aboard an LCT: it sits still until she is aground, then drives off up the beach
+        VehicleEntity ship = v.shipUnder();
+        if (ship != null && !ship.beached()) { v.ai().release(); return; }
+        double up = 14 + x.slot % 2 * 8;
+        v.ai().goal(v.getX() + fx * up, v.getZ() + fz * up, STATION_SPEED / 20);
+    }
+
+    /**
+     * where a landing division is: the craft's centre while they are all afloat, the beach once the first is aground;
+     * [2] is 1 when every LCVP is aground and empty (the landing is done), else 0. Null with no craft.
+     */
+    public static double[] landingProgress(Division d) {
+        List<Live> l = LIVE.get(d.id);
+        if (l == null) return null;
+        double sx = 0, sz = 0;
+        int n = 0, done = 0;
+        boolean aground = false;
+        for (Live x : l) {
+            if (!x.v.beachCraft() || x.v.isRemoved()) continue;
+            sx += x.v.getX(); sz += x.v.getZ(); n++;
+            if (x.v.beached()) aground = true;
+            // unloaded: aground with nobody in her well and no vehicle left on her deck (or knocked out)
+            boolean cargo = false;
+            for (Live o : l) if (!o.v.beachCraft() && !o.v.isRemoved() && o.v.shipUnder() == x.v) cargo = true;
+            if (x.v.wrecked() || x.v.beached() && x.v.getPassengers().isEmpty() && !cargo) done++;
+        }
+        if (n == 0) return null;
+        if (aground) return new double[] {d.landing[0], d.landing[1], done == n ? 1 : 0};
+        return new double[] {sx / n, sz / n, 0};
+    }
+
+    /** the division is ashore: its craft back off the beach and go (the armour they brought stays with it) */
+    public static void landed(MinecraftServer server, Division d) {
+        List<Live> l = LIVE.get(d.id);
+        if (l == null) return;
+        long now = server.overworld().getGameTime();
+        for (Iterator<Live> it = l.iterator(); it.hasNext(); ) {
+            Live x = it.next();
+            if (!x.v.beachCraft()) continue;
+            it.remove();
+            if (x.v.isRemoved() || x.v.wrecked()) continue;
+            if (!x.v.beached() && x.v.level() instanceof ServerLevel level) {
+                // the craft never found a beach (a cliff, rocks): the men climb up the shore with ropes and ladders
+                // rather than being left in the sea; they come up at their places, a little scattered
+                for (var e : new ArrayList<>(x.v.getPassengers())) {
+                    if (!(e instanceof SoldierEntity se)) continue;
+                    se.stopRiding();
+                    double[] at = Soldiers.placeOf(d, se.slot, Soldiers.count(d.id));
+                    int y = Soldiers.standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
+                    se.teleportTo(at[0], y, at[1]);
+                }
+            }
+            x.v.ejectPassengers();
+            x.v.setBeached(false);
+            double yaw = Math.toRadians(x.v.getYRot());
+            x.v.ai().goal(x.v.getX() + Math.sin(yaw) * 80, x.v.getZ() - Math.cos(yaw) * 80, 0.2);   // astern, back out to sea
+            RETIRING.put(x.v, now + 20 * 25);
+        }
+    }
+
+    /** retiring craft go astern off the beach, turn and are gone */
+    private static void retire(long now) {
+        for (var it = RETIRING.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            VehicleEntity v = e.getKey();
+            if (v.isRemoved()) { it.remove(); continue; }
+            if (now >= e.getValue()) {
+                v.ejectPassengers();
+                v.discard();
+                UUID fid = v.freightId();
+                if (fid != null && v.getServer() != null) OctoWorldData.get(v.getServer()).state.freight.removeIf(f -> f.id.equals(fid));
+                it.remove();
+            }
+        }
+    }
+
+    /** a towed gun's lorry (its prime mover): parked behind the gun, or hitched to it already on the march */
+    private static void tractor(ServerLevel level, Division d, String culture, VehicleEntity gun, int slot, List<Live> out) {
+        String model = "truck_" + culture;
+        if (!VehicleSizes.has(model)) return;
+        double yaw = Math.toRadians(d.facing), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        double ahead = d.mounted ? VehicleSizes.get(model).length() / 2 + gun.size().length() + 0.3 : -12;
+        Supply.Tank tank = Supply.tank(model);
+        VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, model, gun.getX() + fx * ahead, gun.getZ() + fz * ahead, d.facing,
+                new LinkedHashMap<>(), tank == null ? -1 : tank.cans());
+        if (v == null) return;
+        Freight f = Convoys.freight(level.getServer(), v.freightId());
+        if (f != null) f.shown = true;
+        if (d.mounted) gun.towedBy = v.getUUID();                      // limbered up for the march
+        out.add(new Live(v, v.freightId(), slot, 0, false, 0, gun));
+    }
+
+    /**
+     * a gun's lorry: when its gun has to go further than the crew can manhandle it, it drives up, hitches the gun and
+     * tows it to its new place (the gun trailing behind, Emplacements.tow), unhitches near it and parks behind
+     */
+    private static void tractorStation(ServerLevel level, Division d, Live x, List<Live> all) {
+        VehicleEntity v = x.v, gun = x.tows;
+        double yaw = Math.toRadians(d.facing), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        int n = 0;
+        for (Live o : all) if (!o.transport && !o.tractor() && !o.hub()) n++;
+        double[] gs = station(d, x.slot, Math.max(n, x.slot + 1));
+        boolean hitched = gun != null && v.getUUID().equals(gun.towedBy);
+        if (gun == null || gun.isRemoved() || gun.wrecked()) {         // nothing to tow: it waits well back
+            if (hitched) gun.towedBy = null;
+            drive(v, gs[0] - fx * 30, gs[1] - fz * 30, d);
+            return;
+        }
+        double gd = Math.hypot(gs[0] - gun.getX(), gs[1] - gun.getZ());
+        boolean march = d.status == Division.Status.MOVING || d.status == Division.Status.RETREATING;
+        if (gd > 60 && (hitched || Math.hypot(gun.getX() - v.getX(), gun.getZ() - v.getZ()) > 60)) {
+            // fallen far behind: gun and lorry catch up together, out of sight, limbered up
+            double ahead = v.size().length() / 2 + gun.size().length() / 2 + 0.3;
+            int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(gs[0]), (int) Math.floor(gs[1]));
+            int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(gs[0] + fx * ahead), (int) Math.floor(gs[1] + fz * ahead));
+            gun.moveTo(gs[0], gy, gs[1], d.facing, 0);
+            v.moveTo(gs[0] + fx * ahead, ty, gs[1] + fz * ahead, d.facing, 0);
+            v.ai().release();
+            gun.towedBy = v.getUUID();
+            return;
+        }
+        if (hitched) {
+            if (gd < MANHANDLE * 0.6 && !march) {                         // halted near its place: unhitch, the crew does the rest
+                gun.towedBy = null;
+                v.ai().halt();
+            } else drive(v, gs[0], gs[1], d);
+            return;
+        }
+        if (gd > MANHANDLE || march && gd > 8) {                          // the gun must move: go and hitch it
+            double hd = Math.hypot(gun.getX() - v.getX(), gun.getZ() - v.getZ());
+            if (hd < v.size().length() / 2 + gun.size().length() + 3) {
+                gun.towedBy = v.getUUID();
+                v.ai().halt();
+            } else drive(v, gun.getX(), gun.getZ(), d);
+            return;
+        }
+        drive(v, gun.getX() - fx * 12, gun.getZ() - fz * 12, d);         // parked behind its gun
+    }
+
+    private static void drive(VehicleEntity v, double x, double z, Division d) {
+        double dist = Math.hypot(x - v.getX(), z - v.getZ());
+        boolean moving = v.getPersistentData().getBoolean("oc_moving");
+        boolean there = dist < (moving ? 3 : 5);
+        v.getPersistentData().putBoolean("oc_moving", !there);
+        double speed = d.mounted ? Math.max(STATION_SPEED, Field.speed(d, Field.Terrain.PLAINS) * 1.4) : STATION_SPEED;
+        if (there) v.ai().halt();
+        else v.ai().goal(x, z, speed / 20);
     }
 
     private static boolean has(Division d, String unit) {
@@ -179,6 +429,7 @@ public final class DivisionVehicles {
 
     /** the men a transport carries: a squad, or fewer if it hasn't the seats */
     private static int capacity(VehicleEntity v) {
+        if (v.beachCraft()) return v.size().seats().length;       // a landing craft: a platoon in her well
         return Math.min(Soldiers.SQUAD, v.size().seats().length);
     }
 
@@ -193,7 +444,7 @@ public final class DivisionVehicles {
         for (Live x : l) {
             if (!x.transport || x.v.isRemoved() || x.v.wrecked() || x.v.getControllingPassenger() instanceof ServerPlayer) continue;
             int cap = capacity(x.v);
-            if (slot >= from && slot < from + cap) return x.v;
+            if (slot >= from && slot < from + cap) return x.v.beachCraft() && x.v.beached() ? null : x.v;   // aground: down the ramp
             from += cap;
         }
         return null;
@@ -235,6 +486,7 @@ public final class DivisionVehicles {
     }
 
     public static void tick(MinecraftServer server) {
+        if (!RETIRING.isEmpty()) retire(server.overworld().getGameTime());
         if (LIVE.isEmpty()) return;
         ServerLevel level = server.overworld();
         long now = level.getGameTime();
@@ -263,8 +515,11 @@ public final class DivisionVehicles {
                     continue;
                 }
                 if (v.getControllingPassenger() instanceof ServerPlayer) continue;      // a player has her
+                if (d.afloat()) { craftStation(d, x, e.getValue()); continue; }         // going ashore
+                if (v.beachCraft()) continue;
                 keepStation(level, d, x, e.getValue());
                 if (Gunnery.weapon(v.model()) == null) continue;                        // a lorry: no gun
+                if (v.towedBy != null) continue;                                         // limbered up: it can't fire
                 if (now % 10 == 3) TARGET.put(v.getId(), target(level, w, d, v));
                 Entity t = TARGET.get(v.getId());
                 if (t == null || !t.isAlive() || d.roe == Doctrine.Roe.HOLD_FIRE) continue;
@@ -276,8 +531,9 @@ public final class DivisionVehicles {
 
     private static void keepStation(ServerLevel level, Division d, Live x, List<Live> all) {
         VehicleEntity v = x.v;
+        if (x.tractor()) { tractorStation(level, d, x, all); return; }
         int n = 0;
-        for (Live o : all) if (o.transport == x.transport) n++;
+        for (Live o : all) if (o.transport == x.transport && !o.tractor() && (x.transport || !o.hub())) n++;
         int lorries = 0;
         for (Live o : all) if (o.transport) lorries++;
         double[] at = x.hub() ? hubStation(d, lorries)
@@ -286,7 +542,9 @@ public final class DivisionVehicles {
         Freight hf = x.hub() ? Convoys.freight(level.getServer(), x.freight) : null;
         // on the march they keep up with the division (its road speed, with some in hand to close up)
         double speed = d.mounted ? Math.max(STATION_SPEED, Field.speed(d, Field.Terrain.PLAINS) * 1.4) : STATION_SPEED;
-        if (dist > 60) {                                              // fallen far behind: it catches up out of sight
+        boolean lorry = false;                                        // a towed gun's lorry is alive: it goes with it
+        for (Live o : all) if (o.tows == v && !o.v.isRemoved() && !o.v.wrecked()) lorry = true;
+        if (dist > 60 && !lorry) {                                    // fallen far behind: it catches up out of sight
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
             v.moveTo(at[0], y, at[1], v.getYRot(), 0);
             v.ai().release();
@@ -294,10 +552,12 @@ public final class DivisionVehicles {
         }
         boolean there = dist < (v.getPersistentData().getBoolean("oc_moving") ? 2.5 : 4);   // a little slack, so it doesn't creep
         if (hf != null) Supply.setHub(v, hf, there && !d.mounted && !hf.cargo.isEmpty());   // halted: the hub is set up
-        if (VehicleSizes.emplaced(v.model())) {                       // a gun: towed or manhandled into place (no driving of its own)
+        if (VehicleSizes.emplaced(v.model())) {                       // a gun: towed by its lorry, or manhandled into place
+            if (v.towedBy != null) return;                              // limbered up: the lorry has it (Emplacements.tow)
             if (there) { v.getPersistentData().putBoolean("oc_moving", false); return; }
+            if (lorry && dist > MANHANDLE) return;                     // too far to push: it waits for its lorry
             v.getPersistentData().putBoolean("oc_moving", true);
-            double step = Math.min(dist, Math.min(STATION_SPEED, 2) / 20);
+            double step = Math.min(dist, HAND_SPEED / 20);
             double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
             v.moveTo(nx, y, nz, v.getYRot(), 0);

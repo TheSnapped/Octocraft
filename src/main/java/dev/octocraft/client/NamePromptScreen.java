@@ -34,14 +34,14 @@ public class NamePromptScreen extends Screen implements StrategicUi {
         box.setMaxLength(TerritoryService.NAME_MAX);
         box.setHint(hint);
         setInitialFocus(box);
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.done"), b -> {
             String v = box.getValue().strip();
             if (v.length() >= TerritoryService.NAME_MIN) {
                 done.accept(v);
                 onClose();
             }
         }).bounds(x + 10, y + 52, 96, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose()).bounds(x + 114, y + 52, 96, 20).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + 114, y + 52, 96, 20).build());
     }
 
     @Override
@@ -53,7 +53,7 @@ public class NamePromptScreen extends Screen implements StrategicUi {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         int x = width / 2 - 110, y = height / 2 - 40;
-        g.fill(x, y, x + 220, y + 80, 0xE0101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + 220, y + 80);
         g.renderOutline(x, y, 220, 80, 0xFF6B5A3A);
         g.drawString(font, title, x + 10, y + 9, 0xFFE0C060);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);

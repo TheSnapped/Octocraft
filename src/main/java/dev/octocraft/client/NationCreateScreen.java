@@ -51,14 +51,14 @@ public class NationCreateScreen extends Screen implements StrategicUi {
         name.setHint(Component.translatable("ui.octocraft.nation_name_hint"));
         addRenderableWidget(name);
         setInitialFocus(name);
-        addRenderableWidget(Button.builder(cultureLabel(), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(cultureLabel(), b -> {
             culture = Culture.values()[(culture.ordinal() + 1) % Culture.values().length];
             b.setMessage(cultureLabel());
         }).bounds(left() + 10, top() + 154, 200, 18)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ui.octocraft.culture_hint"))).build());
-        addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.found"), b -> found())
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.found"), b -> found())
                 .bounds(left() + 10, top() + 182, 96, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
                 .bounds(left() + 114, top() + 182, 96, 20).build());
     }
 
@@ -85,7 +85,7 @@ public class NationCreateScreen extends Screen implements StrategicUi {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
-        g.fill(x, y, x + 220, y + 212, 0xE0101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + 220, y + 212);
         g.renderOutline(x, y, 220, 212, 0xFF6B5A3A);
         g.drawString(font, title, x + 10, y + 10, 0xFFE0C060);
         g.drawString(font, Component.translatable("ui.octocraft.nation_name"), x + 10, y + 23, 0xFFD8D8D8);

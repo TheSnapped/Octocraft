@@ -24,6 +24,12 @@ public final class Nation {
     /** law changes being enacted */
     public final Map<String, Pending> pending = new LinkedHashMap<>();
     public double politicalPower = 50;
+    /** money in the national treasury (see world/law/Treasury) */
+    public double treasury = 100;
+    /** the last day's taxes and spending, per day (synced for the law screen) */
+    public double income, spending;
+    /** the treasury ran dry and the bills went unpaid */
+    public boolean unpaid;
     /** residents of all the nation's towns (kept by the server, synced: it sets how much land may be claimed) */
     public int population;
     /** the capital town (TownRecord id), null until the first town is founded or after it is lost */
@@ -63,6 +69,10 @@ public final class Nation {
         t.put("allianceOffers", o);
         t.putString("culture", culture);
         t.putDouble("pp", politicalPower);
+        t.putDouble("treasury", treasury);
+        t.putDouble("income", income);
+        t.putDouble("spending", spending);
+        t.putBoolean("unpaid", unpaid);
         t.putInt("population", population);
         t.put("laws", lawsTag(laws, pending));
         if (capital != null) t.putUUID("capital", capital);
@@ -80,6 +90,10 @@ public final class Nation {
         for (Tag u : t.getList("allianceOffers", Tag.TAG_INT_ARRAY)) n.allianceOffers.add(NbtUtils.loadUUID(u));
         if (t.contains("culture")) n.culture = Culture.byId(t.getString("culture")).id();
         if (t.contains("pp")) n.politicalPower = t.getDouble("pp");
+        if (t.contains("treasury")) n.treasury = t.getDouble("treasury");
+        n.income = t.getDouble("income");
+        n.spending = t.getDouble("spending");
+        n.unpaid = t.getBoolean("unpaid");
         n.population = t.getInt("population");
         readLaws(t.getCompound("laws"), n.laws, n.pending);
         if (t.hasUUID("capital")) n.capital = t.getUUID("capital");

@@ -117,8 +117,13 @@ public final class Lines {
 
     /** one second of work on a retooling line: efficiency climbs from START to 1 over production.retoolMinutes */
     public static void retool(PlacedBuilding.Line l, double staffShare) {
+        retool(l, staffShare, 0);
+    }
+
+    /** {@code conversion}: the nation's factory-conversion modifier (+0.5 = retools half again as fast) */
+    public static void retool(PlacedBuilding.Line l, double staffShare, double conversion) {
         if (l.efficiency >= 1) return;
-        double seconds = OctoConfig.RETOOL_MINUTES.get() * 60;
+        double seconds = OctoConfig.RETOOL_MINUTES.get() * 60 / Math.max(0.2, 1 + conversion);
         l.efficiency = seconds <= 0 ? 1 : Math.min(1, l.efficiency + (1 - START) / seconds * staffShare);
     }
 

@@ -150,6 +150,10 @@ public final class Soldiers {
         return top;
     }
 
+    /** seconds after an airdrop in which a division shown near a player is still coming down under its canopies */
+    public static int DROP_SECONDS = 20;
+    private static final java.util.Random RND = new java.util.Random();
+
     static void unpack(ServerLevel level, WorldSnapshot w, Division d) {
         int n = count(d);
         Nation nation = w.nations.get(d.nation);
@@ -171,6 +175,13 @@ public final class Soldiers {
             s.setup(d.id, d.nation, i, culture, spec == GunItem.Spec.FLAME ? GunItem.Spec.SMG : spec, gun);
             double[] at = place(d, i, n);
             int y = standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
+            boolean jumping = d.droppedAt > 0 && level.getGameTime() - d.droppedAt < DROP_SECONDS * 20L;
+            if (jumping) {                                        // just jumped: a stick of men coming down over the zone
+                at[0] += (RND.nextDouble() - 0.5) * 24;
+                at[1] += (RND.nextDouble() - 0.5) * 24;
+                y = standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1])) + 38 + (i % 8) * 4 + RND.nextInt(3);
+                s.setChute(true);
+            }
             s.moveTo(at[0], y, at[1], d.facing, 0);
             s.setCustomName(null);
             level.addFreshEntity(s);

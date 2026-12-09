@@ -430,6 +430,7 @@ public final class TownService {
             ServerLevel level = server.getLevel(town.dimension());
             if (level == null) continue;
             TownState st = data.state(town.id());
+            if (second || ticks == 1) lawsOf(server, town, st);
             if (buildTick) construct(level, st);
             if (second) inspect(level, st);
             if (second) {
@@ -450,6 +451,17 @@ public final class TownService {
         }
     }
 
+    /** copies the owning nation's (and its faction's) law modifiers into the town state */
+    public static void lawsOf(MinecraftServer server, TownRecord town, TownState st) {
+        java.util.Arrays.fill(st.law, 0);
+        if (town.nation() == null) return;
+        var w = dev.octocraft.world.OctoWorldData.get(server).state;
+        var n = w.nations.get(town.nation());
+        if (n == null) return;
+        for (var m : dev.octocraft.world.law.Mod.values()) st.law[m.ordinal()] = dev.octocraft.world.law.LawService.modifier(w, n, m);
+        st.unpaid = n.unpaid;
+    }
+
     /**
      * Construction: each site advances by its builders (Labour.BUILDERS_PER_SITE builders = one block per build
      * tick). Sites with nobody assigned wait. Returns the steps due now, or -1 with no builders.
@@ -457,7 +469,8 @@ public final class TownService {
     private static int builderSteps(TownState st, int siteId, int fullCrew) {
         int n = st.workers(Labour.build(siteId));
         if (n <= 0) return -1;
-        double acc = st.buildAcc.getOrDefault(siteId, 0.0) + n / (double) fullCrew * Food.workFactor(st);
+        double acc = st.buildAcc.getOrDefault(siteId, 0.0) + n / (double) fullCrew * Food.workFactor(st)
+                * Math.max(0.2, 1 + st.law(dev.octocraft.world.law.Mod.CONSTRUCTION));
         int steps = (int) acc;
         st.buildAcc.put(siteId, acc - steps);
         return steps;
@@ -838,6 +851,8 @@ public final class TownService {
         for (int n : st.workers.values()) s.employed += n;
         s.stored = st.total();
         s.qualityOfLife = TownStats.qualityOfLife(st.population, served);
+        bonus += 100 * st.law(dev.octocraft.world.law.Mod.HAPPINESS);                 // laws: services, taxes, government
+        if (st.unpaid) bonus -= 10;                                                  // the state can't pay its bills
         s.happiness = TownStats.happiness(st.population, s.housing, s.employed, s.jobs, s.qualityOfLife, bonus);
         s.happiness = Math.max(0, s.happiness - (int) Math.round(30 * st.hunger));     // hungry people are unhappy
         Defs.Supply food = Defs.SUPPLIES.server().get(Food.SUPPLY);
@@ -937,8 +952,8 @@ public final class TownService {
         double share = l.staffed / (double) p.workers();
         double eff = p.selectable() ? l.efficiency : 1;
         if (l.cycle < 1.0) {
-            l.cycle = Math.min(1.0, l.cycle + rich * intact * Food.workFactor(st) * share * eff / r.cycleSeconds());
-            if (p.selectable()) Lines.retool(l, share);
+            l.cycle = Math.min(1.0, l.cycle + rich * intact * Food.workFactor(st) * share * eff * lawOutput(st, b, p) / r.cycleSeconds());
+            if (p.selectable()) Lines.retool(l, share, st.law(dev.octocraft.world.law.Mod.CONVERSION));
         }
         if (l.cycle < 1.0) {
             String how = "Producing";
@@ -978,6 +993,19 @@ public final class TownService {
         return null;
     }
 
+    /** industrial policy: military plants, civilian plants and mines/wells/farms each answer to their own modifier */
+    public static double lawOutput(TownState st, PlacedBuilding b, BuildingType.Production p) {
+        var e = BuildingTypes.get(b.type);
+        if (e.isEmpty()) return 1;
+        BuildingType t = e.get().type();
+        double m;
+        if (t.deposit().isPresent() || t.category().equals("resources") || t.category().equals("food"))
+            m = st.law(dev.octocraft.world.law.Mod.RESOURCE_OUTPUT);                 // mines, wells, farms, fisheries
+        else if (t.category().equals("military") || t.category().equals("defence")) m = st.law(dev.octocraft.world.law.Mod.MIL_OUTPUT);
+        else m = st.law(dev.octocraft.world.law.Mod.CIV_OUTPUT);
+        return Math.max(0.2, 1 + m);
+    }
+
     /** Population moves toward housing when people are happy, and leaves when they aren't. */
     private static void grow(TownState st) {
         st.growthTimer += 1;
@@ -987,7 +1015,8 @@ public final class TownService {
         if (st.population > s.housing) st.population = s.housing;                    // homeless leave
         else if (st.hunger > 0.1) { /* hungry towns don't attract newcomers */ }
         else if (s.happiness >= 50 && st.population < s.housing)
-            st.population += Math.max(1, (s.housing - st.population) / 5);           // newcomers
+            st.population += Math.max(1, (int) Math.round((s.housing - st.population) / 5.0
+                    * Math.max(0.2, 1 + st.law(dev.octocraft.world.law.Mod.GROWTH))));    // newcomers
         else if (s.happiness < 30 && st.population > 0) st.population -= 1;          // people leave
         recompute(st);
     }

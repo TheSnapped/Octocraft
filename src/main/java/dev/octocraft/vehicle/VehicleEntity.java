@@ -34,10 +34,14 @@ import java.util.UUID;
 public class VehicleEntity extends Entity {
     public static final int PARTS = 16;
     private static final EntityDataAccessor<String> MODEL = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
+    /** the culture whose design is drawn (a warship's own navy's look); the game's numbers stay the model's */
+    private static final EntityDataAccessor<String> SKIN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> WRECK = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     /** game time it was destroyed (1: a wreck from long ago, 0: not a wreck): how long it has been burning */
     private static final EntityDataAccessor<Long> WRECK_AT = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> STOPPED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
+    /** a landing craft run up on the beach with her ramp down */
+    private static final EntityDataAccessor<Boolean> BEACHED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     /** a road vehicle a player drives (free driving, saved with the world) */
     private static final EntityDataAccessor<Boolean> DRIVEN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     /** sideways lean (degrees, + = the right-hand side higher) */
@@ -103,9 +107,11 @@ public class VehicleEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(MODEL, "truck_central_european");
+        b.define(SKIN, "");
         b.define(WRECK, false);
         b.define(WRECK_AT, 0L);
         b.define(STOPPED, false);
+        b.define(BEACHED, false);
         b.define(DRIVEN, false);
         b.define(FREIGHT, "");
         b.define(ROLL, 0f);
@@ -323,6 +329,16 @@ public class VehicleEntity extends Entity {
 
     public String model() { return entityData.get(MODEL); }
 
+    public String skin() { return entityData.get(SKIN); }
+
+    public void setSkin(String culture) { entityData.set(SKIN, culture == null ? "" : culture); }
+
+    /** the mesh to draw: the skin's design of this model ("ship_cruiser" + "_french") when there is one */
+    public String look() {
+        String s = skin();
+        return s.isEmpty() ? model() : model() + "_" + s;
+    }
+
     public void setModel(String model) {
         entityData.set(MODEL, model);
         resize();
@@ -343,6 +359,14 @@ public class VehicleEntity extends Entity {
     public void markDestroyed(long now) { entityData.set(WRECK_AT, Math.max(2, now)); }
 
     public boolean stoppedHere() { return entityData.get(STOPPED); }
+
+    /** a landing craft (LCVP, LCT): runs her bow up onto the beach and drops her ramp */
+    public boolean beachCraft() { return VehicleSizes.beach(model()); }
+
+    /** aground on the beach, ramp down */
+    public boolean beached() { return entityData.get(BEACHED); }
+
+    public void setBeached(boolean b) { if (b != beached()) entityData.set(BEACHED, b); }
 
     public void setStopped(boolean s) { entityData.set(STOPPED, s); }
 
@@ -395,7 +419,8 @@ public class VehicleEntity extends Entity {
 
     /** a ship at the helm: slow to gather way and to stop, turns slowly (long ships slower), can't sail onto land */
     private void steer() {
-        float real = size().length(), len = real / VehicleSizes.SHIP_SCALE;   // handling by her real length
+        float real = size().length(), len = real / VehicleSizes.scale(model());   // handling by her real length
+        boolean craft = beachCraft();
         double max = len < 70 ? 0.3 : 0.36, accel = len < 70 ? 0.002 : 0.0012;
         if (inUp && !dry()) speed = Math.min(max, speed + accel);
         else if (inDown && !dry()) speed = Math.max(-max * 0.3, speed - accel * (speed > 0 ? 1.6 : 0.8));
@@ -411,9 +436,15 @@ public class VehicleEntity extends Entity {
             }
         }
         double[] f = forward();
+        if (craft && beached()) {                              // aground: only going astern takes her off
+            if (inDown) setBeached(false);
+            else { speed = 0; return; }
+        }
         double nx = getX() + f[0] * speed, nz = getZ() + f[1] * speed;
-        double end = (real / 2 + 2) * Math.signum(speed);
+        // a landing craft runs her bow right up the sand (her forefoot draws almost nothing); a ship keeps off
+        double end = craft && speed > 0 ? real / 2 - 0.4 : (real / 2 + 2) * Math.signum(speed);
         if (speed != 0 && Double.isNaN(waterAt(nx + f[0] * end, nz + f[1] * end))) {   // the bow (or stern) would ground
+            if (craft && speed > 0 && !level().isClientSide) setBeached(true);          // aground on the beach: ramp down
             speed = 0;
             return;
         }
@@ -1008,6 +1039,10 @@ public class VehicleEntity extends Entity {
             ai.tick((ServerLevel) level());                    // an AI crew at the controls: the same driving as a player's
             drive();
         }
+        else if (driven() && ship() && !level().isClientSide && aiDriving()) {
+            ai.tick((ServerLevel) level());                    // an AI coxswain (landing craft): straight for the goal
+            steer();
+        }
         else if (driven() && ship() && !level().isClientSide && getControllingPassenger() == null) {
             speed = 0;                                         // a ship lying idle floats where she is
             double y = waterAt(getX(), getZ());
@@ -1264,7 +1299,8 @@ public class VehicleEntity extends Entity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return getPassengers().size() < (ship() ? 1 : size().seats().length);   // a ship's people walk her decks
+        // a ship's people walk her decks; a landing craft's troops ride in her well
+        return getPassengers().size() < (ship() && !beachCraft() ? 1 : size().seats().length);
     }
 
     @Override
@@ -1288,6 +1324,14 @@ public class VehicleEntity extends Entity {
 
     @Override
     public Vec3 getDismountLocationForPassenger(net.minecraft.world.entity.LivingEntity passenger) {
+        if (beachCraft() && beached()) {                       // down the ramp and up the beach
+            double[] f = forward();
+            int i = Math.floorMod(passenger.getId(), 12);             // (he has already left his seat): spread them out
+            double ahead = size().length() / 2 + 2.5 + (i % 4), across = (i / 4 - 1) * 1.3;
+            double x = getX() + f[0] * ahead - f[1] * across, z = getZ() + f[1] * ahead + f[0] * across;
+            int y = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+            return new Vec3(x, y + 0.05, z);
+        }
         if (ship()) {                                          // off the helm onto the deck beside it
             VehiclePart best = null;
             for (VehiclePart p : parts) if (best == null || p.distanceToSqr(passenger) < best.distanceToSqr(passenger)) best = p;
@@ -1315,6 +1359,7 @@ public class VehicleEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(CompoundTag t) {
         setModel(t.getString("model"));
+        setSkin(t.getString("skin"));
         setDriven(t.getBoolean("driven"));
         if (t.hasUUID("freight")) link(t.getUUID("freight"), t.getInt("unit"));
         if (t.hasUUID("towedBy")) towedBy = t.getUUID("towedBy");
@@ -1330,6 +1375,7 @@ public class VehicleEntity extends Entity {
     @Override
     protected void addAdditionalSaveData(CompoundTag t) {
         t.putString("model", model());
+        if (!skin().isEmpty()) t.putString("skin", skin());
         t.putBoolean("driven", driven());
         if (freight != null) {
             t.putUUID("freight", freight);

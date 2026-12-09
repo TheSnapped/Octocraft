@@ -1,4 +1,4 @@
-"""Adds the warships (tools/blender_warships.py) to train_models/index.json: size, hitbox height, crew stations,
+"""Adds the warships and landing craft (tools/blender_warships.py) to train_models/index.json: size, hitbox height, crew stations,
 funnel, the first turret and its muzzle (the battery the captain lays), and the walkable deck stations.
 
     python tools/warship_index.py
@@ -7,7 +7,7 @@ import json, os
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "octocraft", "train_models")
-CLASSES = ["submarine", "destroyer", "cruiser", "battleship", "carrier", "landing"]
+CLASSES = ["submarine", "destroyer", "cruiser", "battleship", "carrier", "landing", "lcvp", "lct"]
 DECKS = ("nav_deck_teak", "nav_deck_steel", "nav_deck_flight")
 N = 16
 
@@ -21,6 +21,8 @@ for c in CLASSES:
     e = {"length": L, "width": round(float(np.ptp(allv[:, 2])), 2), "height": round(float(allv[:, 1].max()), 2),
          "hit": d["hit"], "crew": d["crew"], "warship": c, "kind": "ship"}
     if "chimney" in d: e["chimney"] = d["chimney"]
+    for k in ("beach", "scale", "ramp"):                      # landing craft: run up the beach, drawn full size
+        if k in d: e[k] = d[k]
     if "turret" in d:
         e["turret"] = d["turret"]
         tx = d["turret"][0]

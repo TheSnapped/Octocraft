@@ -238,7 +238,7 @@
   "ui.octocraft.laws.summary": "Political power: %s (+%s/day)   Stability: %s%%   War support: %s%%",
   "ui.octocraft.laws.summary2": "%s · %s culture · Recruitable: %s%% of population",
   "ui.octocraft.laws.enacting": "Enacting %s: %s days left",
-  "ui.octocraft.laws.budget": "Budget law: costs a share of daily income",
+  "ui.octocraft.laws.budget": "Budget law: costs a share of the taxes every day",
   "ui.octocraft.laws.faction_info": "%s · %s members · led by %s",
   "ui.octocraft.pp": "Political power: %s",
   "ui.octocraft.no_faction": "No faction",
@@ -829,5 +829,8 @@
   "model.octocraft.marksman_rifle.nordic": "Gevär m/41",
   "model.octocraft.marksman_rifle.south_american": "Mauser Modelo 1909 with telescope",
   "item.octocraft.hand_grenade": "Hand Grenade",
-  "entity.octocraft.grenade": "Hand Grenade"
+  "entity.octocraft.grenade": "Hand Grenade",
+  "item.octocraft.coin": "Coin",
+  "ui.octocraft.laws.treasury": "Treasury %s coins: taxes %s, spending %s a day",
+  "ui.octocraft.laws.unpaid": "Bills unpaid: stability -10%%, towns unhappy"
 }

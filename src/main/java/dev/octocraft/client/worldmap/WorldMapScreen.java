@@ -115,16 +115,16 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         int bx = 6;
         for (MapMode m : new MapMode[] {MapMode.POLITICAL, MapMode.DIPLOMACY, MapMode.TERRAIN}) {
             Component label = m == mode() ? Component.literal("» ").append(m.title()) : m.title();
-            addRenderableWidget(Button.builder(label, b -> { StrategicMapScreen.mode = m; rebuildWidgets(); }).bounds(bx, 6, bw, 18).build());
+            addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { StrategicMapScreen.mode = m; rebuildWidgets(); }).bounds(bx, 6, bw, 18).build());
             bx += bw + 4;
         }
         bx -= 8;
-        addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.worldmap.me"), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.worldmap.me"), b -> {
             centreX = minecraft.player.getX();
             centreZ = minecraft.player.getZ();
         }).bounds(bx + 8, 6, bw, 18).build());
         Component res = Component.translatable("ui.octocraft.worldmap.resources");
-        addRenderableWidget(Button.builder(showResources ? Component.literal("» ").append(res) : res, b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(showResources ? Component.literal("» ").append(res) : res, b -> {
             showResources = !showResources;
             rebuildWidgets();
         }).bounds(bx + 12 + bw, 6, bw, 18).build());
@@ -134,23 +134,23 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         // left: my nation, territory tools (leaders), faction
         int lx = LP_X + 4, lw = LP_W - 8, half = (lw - 2) / 2;
         if (mine == null) {
-            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.found_nation"),
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.found_nation"),
                     b -> minecraft.setScreen(new dev.octocraft.client.NationCreateScreen(this))).bounds(lx, LP_Y + 30, lw, 18).build());
         } else if (ClientState.amLeader()) {
             for (StrategicMapScreen.Tool t : StrategicMapScreen.Tool.values()) {
                 Component label = Component.translatable("ui.octocraft.tool." + t.name().toLowerCase());
                 if (t == StrategicMapScreen.tool) label = Component.literal("» ").append(label);
-                addRenderableWidget(Button.builder(label, b -> { StrategicMapScreen.tool = t; Lasso.cancel(); rebuildWidgets(); })
+                addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { StrategicMapScreen.tool = t; Lasso.cancel(); rebuildWidgets(); })
                         .bounds(lx + (t.ordinal() % 2) * (half + 2), LP_Y + 48 + (t.ordinal() / 2) * 20, half, 18).build());
             }
             var myF = snap.factionOf(mine.id);
             if (myF == null) {
-                addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.found_faction"), b -> minecraft.setScreen(
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.found_faction"), b -> minecraft.setScreen(
                         new dev.octocraft.client.NamePromptScreen(this, Component.translatable("ui.octocraft.found_faction"),
                                 Component.translatable("ui.octocraft.faction_name_hint"),
                                 name -> faction(dev.octocraft.world.FactionService.Action.CREATE, name)))).bounds(lx, LP_Y + 102, lw, 18).build());
             } else {
-                addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.leave_faction"),
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.leave_faction"),
                         b -> faction(dev.octocraft.world.FactionService.Action.LEAVE, "")).bounds(lx, LP_Y + 102, lw, 18).build());
             }
         }
@@ -170,10 +170,10 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                 dy = diplo(dx, dy, sel.allianceOffers.contains(mine.id) ? "accept_alliance" : "offer_alliance",
                         dev.octocraft.world.TerritoryService.DiploAction.OFFER_ALLIANCE, sel.id);
             if (myF != null && myF.leader.equals(mine.id) && selF == null && r == Relation.ALLIANCE && !myF.invites.contains(sel.id)) {
-                addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.invite_faction"),
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.invite_faction"),
                         b -> faction(dev.octocraft.world.FactionService.Action.INVITE, sel.id + "|0")).bounds(dx, dy, 150, 18).build());
             } else if (myF == null && selF != null && selF.invites.contains(mine.id)) {
-                addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.join_faction", selF.name),
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.join_faction", selF.name),
                         b -> faction(dev.octocraft.world.FactionService.Action.JOIN, selF.id.toString())).bounds(dx, dy, 150, 18).build());
             }
         }
@@ -182,13 +182,13 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
         int rx = width - 156;
         if (mine != null) {
-            addRenderableWidget(Button.builder(Component.literal("Army"), b -> minecraft.setScreen(new dev.octocraft.client.ArmyScreen(this)))
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Army"), b -> minecraft.setScreen(new dev.octocraft.client.ArmyScreen(this)))
                     .bounds(rx - 50, 6, 48, 18).build());
-            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.laws"), b -> minecraft.setScreen(new LawScreen(this)))
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.laws"), b -> minecraft.setScreen(new LawScreen(this)))
                     .bounds(rx, 6, 48, 18).build());
-            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.towns"), b -> minecraft.setScreen(new TownsScreen(this)))
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns"), b -> minecraft.setScreen(new TownsScreen(this)))
                     .bounds(rx + 50, 6, 48, 18).build());
-            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.diplomacy"),
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplomacy"),
                     b -> minecraft.setScreen(new DiplomacyScreen(this, selected))).bounds(rx + 100, 6, 50, 18).build());
         }
     }
@@ -208,7 +208,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     private void roadButtons() {
         int by = barY();
         Component label = Component.translatable("ui.octocraft.worldmap.roads");
-        addRenderableWidget(Button.builder(roadTool ? Component.literal("» ").append(label) : label, b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(roadTool ? Component.literal("» ").append(label) : label, b -> {
             roadTool = !roadTool;
             roadPts.clear();
             Lasso.cancel();
@@ -217,7 +217,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         roadBarEnd = 104;
         widthLabelX = -1;
         if (!roadTool) {
-            addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.logistics"),
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.logistics"),
                     b -> minecraft.setScreen(new dev.octocraft.client.LogisticsScreen(this))).bounds(106, by, 80, 18).build());
             roadBarEnd = 188;
             return;
@@ -227,7 +227,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         if (roadType == null || !Defs.ROADS.client().containsKey(roadType)) roadType = types.get(0).getKey();
         Defs.Road road = Defs.ROADS.client().get(roadType);
         int x = 106;
-        addRenderableWidget(Button.builder(Component.literal(road.name() + " ▸"), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(road.name() + " ▸"), b -> {
             int i = 0;
             for (int k = 0; k < types.size(); k++) if (types.get(k).getKey().equals(roadType)) i = k;
             roadType = types.get((i + 1) % types.size()).getKey();
@@ -235,18 +235,18 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         }).bounds(x, by, 100, 18).build());
         x += 104;
         if (road.width().isEmpty()) {
-            addRenderableWidget(Button.builder(Component.literal("-"), b -> roadWidth = Math.max(PlacedRoad.MIN_WIDTH, roadWidth - 1))
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("-"), b -> roadWidth = Math.max(PlacedRoad.MIN_WIDTH, roadWidth - 1))
                     .bounds(x, by, 14, 18).build());
             widthLabelX = x + 16;
-            addRenderableWidget(Button.builder(Component.literal("+"), b -> roadWidth = Math.min(PlacedRoad.MAX_WIDTH, roadWidth + 1))
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("+"), b -> roadWidth = Math.min(PlacedRoad.MAX_WIDTH, roadWidth + 1))
                     .bounds(x + 54, by, 14, 18).build());
             x += 72;
         }
-        addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.worldmap.roads.undo"), b -> {
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.worldmap.roads.undo"), b -> {
             if (!roadPts.isEmpty()) roadPts.remove(roadPts.size() - 1);
         }).bounds(x, by, 40, 18).build());
         x += 44;
-        Button build = Button.builder(Component.translatable("ui.octocraft.worldmap.roads.build"), b -> {
+        Button build = dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.worldmap.roads.build"), b -> {
             if (roadPts.size() < 2) return;
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new OctoNetwork.RouteRequest(
                     RouteService.Op.BUILD.ordinal(), roadType, roadWidth, new ArrayList<>(roadPts), 0));
@@ -430,7 +430,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     }
 
     private int diplo(int x, int y, String key, dev.octocraft.world.TerritoryService.DiploAction a, UUID target) {
-        addRenderableWidget(Button.builder(Component.translatable("ui.octocraft.diplo." + key),
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo." + key),
                 b -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(
                         new dev.octocraft.network.OctoNetwork.Diplomacy(target.toString(), a.ordinal()))).bounds(x, y, 150, 18).build());
         return y + 20;
@@ -739,7 +739,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         Nation mine = ClientState.myNation();
         WorldSnapshot s = ClientState.snapshot;
         int h = mine == null ? 52 : ClientState.amLeader() ? LP_H : 50;
-        g.fill(LP_X, LP_Y, LP_X + LP_W, LP_Y + h, 0xD0101418);
+        dev.octocraft.client.Theme.panel(g, LP_X, LP_Y, LP_X + LP_W, LP_Y + h, 0xD8262B1A);
         g.renderOutline(LP_X, LP_Y, LP_W, h, 0xFF6B5A3A);
         int x = LP_X + 5, y = LP_Y + 5;
         if (mine == null) {
@@ -853,7 +853,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         if (sel == null) return;
         Nation mine = ClientState.myNation();
         int x = width - 156, y = 30, w = 150;
-        g.fill(x, y, x + w, y + 64, 0xD0101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + w, y + 64, 0xD8262B1A);
         g.renderOutline(x, y, w, 64, 0xFF6B5A3A);
         g.fill(x + 6, y + 6, x + 16, y + 16, 0xFF000000 | sel.colour);
         g.drawString(font, sel.name, x + 20, y + 7, GOLD);

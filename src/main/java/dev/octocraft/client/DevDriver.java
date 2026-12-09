@@ -295,6 +295,7 @@ final class DevDriver {
         all.add(new Scenario("claims", claimSteps()));
         all.add(new Scenario("field", fieldSteps()));
         all.add(new Scenario("navy", navySteps()));
+        all.add(new Scenario("navylooks", navyLookSteps()));
         all.add(new Scenario("air", airSteps()));
         all.add(new Scenario("airzones", airZoneSteps()));
         all.add(new Scenario("shells", shellSteps()));
@@ -326,6 +327,13 @@ final class DevDriver {
                 })))));
         all.add(new Scenario("soldiers", soldierSteps()));
         all.add(new Scenario("mounted", mountedSteps()));
+        all.add(new Scenario("towing", towingSteps()));
+        all.add(new Scenario("oil", oilSteps()));
+        all.add(new Scenario("laws", lawsSteps()));
+        all.add(new Scenario("beachhead", beachSteps("beachhead", 480000, "")));
+        all.add(new Scenario("beachfight", beachSteps("beachfight", 540000, "opposed")));
+        all.add(new Scenario("beachcliff", beachSteps("beachcliff", 560000, "cliff")));
+        all.add(new Scenario("paradrop", paraSteps()));
         all.add(new Scenario("remote", remoteSteps()));
         all.add(new Scenario("houses", houseSteps()));
         all.add(new Scenario("pathing", pathingSteps()));
@@ -2039,6 +2047,68 @@ final class DevDriver {
 
     /** one soldier of every army standing in a row, helmet and kit, seen from the front, the side and behind */
     /** a building hit by a raid is put back by the town's builders, its materials hauled from the stock */
+    // ---------------------------------------------------------------- navylooks: each navy's own warship designs
+    private static List<Step> navyLookSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 310000, Z = 0;
+        String[][] rows = {
+                {"ship_battleship", "anglo_american", "central_european", "east_asian", "french", "south_american"},
+                {"ship_cruiser", "mediterranean", "eastern_european", "nordic", "north_african", "east_asian"},
+                {"ship_destroyer", "anglo_american", "central_european", "east_asian", "north_african", "mediterranean"}};
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            command(s, "weather clear");
+            player(s).teleportTo(s.overworld(), X, -40, Z - 60, 0, 20);
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            for (int x = X - 220; x < X + 260; x += 64)
+                for (int z = Z - 40; z < Z + 200; z += 64)
+                    command(s, "fill " + x + " -63 " + z + " " + (x + 63) + " -61 " + (z + 63) + " water");
+        })));
+        st.add(step(120, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            for (int r = 0; r < rows.length; r++) {
+                String m = rows[r][0];
+                float L = dev.octocraft.vehicle.VehicleSizes.get(m).length();
+                for (int c = 1; c < rows[r].length; c++) {
+                    double x = X - 200 + (c - 1) * (L + 8), z = Z + 10 + r * 55;
+                    p.teleportTo(s.overworld(), x, -55, z - 20, 0, 0);
+                    dev.octocraft.vehicle.Convoys.testUnit(p, m);
+                    var v = newest(p.serverLevel(), m);
+                    if (v == null) { log("navylooks: FAIL no " + m); continue; }
+                    v.setSkin(rows[r][c]);
+                    v.moveTo(x, v.getY(), z, 90, 0);
+                }
+            }
+            // a ship launched for the player's own nation takes the nation's culture
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var mine = w.nationOf(p.getUUID());
+            if (mine == null) {                                  // the test player founds a (French) nation
+                mine = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Navy Test", 0x3355AA, p.getUUID());
+                w.nations.put(mine.id, mine);
+            }
+            mine.culture = "french";
+            p.teleportTo(s.overworld(), X + 200, -55, Z + 150, 0, 0);
+            log("navylooks: own destroyer launched " + dev.octocraft.vehicle.Convoys.testUnit(p, "ship_destroyer"));
+        })));
+        st.add(step(200, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            dev.octocraft.vehicle.VehicleEntity own = null;
+            for (var e : p.serverLevel().getAllEntities())
+                if (e instanceof dev.octocraft.vehicle.VehicleEntity v && v.model().equals("ship_destroyer")
+                        && (own == null || v.distanceToSqr(p) < own.distanceToSqr(p))) own = v;
+            pass("navylooks", own != null && own.skin().equals("french"), "own destroyer skin '" + (own == null ? "none" : own.skin())
+                    + "' (nation culture 'french') at " + (own == null ? "" : own.blockPosition()));
+            p.teleportTo(s.overworld(), X - 120, -38, Z - 50, -20, 22);
+        })));
+        st.add(step(260, (mc, s) -> shot(mc, "oc_navylooks_a")));
+        st.add(step(270, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), X + 60, -45, Z + 165, 160, 18))));
+        st.add(step(340, (mc, s) -> shot(mc, "oc_navylooks_b")));
+        st.add(step(350, (mc, s) -> {}));
+        return st;
+    }
+
     private static List<Step> repairSteps() {
         List<Step> st = new ArrayList<>();
         BlockPos at = new BlockPos(230000, -60, 230000);
@@ -4295,6 +4365,525 @@ final class DevDriver {
         })));
         st.add(step(1400, (mc, s) -> s.execute(() -> mountedLog(s, "holding"))));
         st.add(step(1410, (mc, s) -> shot(mc, "oc_mounted_hub")));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- oil: a well on Baku's field, a refinery, fuel in jerry cans
+
+    // ---------------------------------------------------------------- paradrop: transports drop a division; the men come down under canopies
+
+    private static List<Step> paraSteps() {
+        List<Step> st = new ArrayList<>();
+        final BlockPos at = new BlockPos(500000, 0, 0);
+        final double DX = at.getX() + 220, DZ = at.getZ();
+        int[] seen = {0, 0, 0, 0};                                 // most men under canopies at once, men shown, landed, hurt
+        java.util.UUID[] para = new java.util.UUID[1];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Skyland", 0x5E7A3A, "anglo_american");
+            TownRecord t = testCity(s, at, "Jumpfield", false, "airfield", "workers_housing");
+            TownState ts = TownData.get(s).state(t.id());
+            ts.stockpile.merge("octocraft:transport_aircraft", 6, Integer::sum);
+            ts.stockpile.merge("octocraft:fuel", 3000, Integer::sum);
+            TownService.recompute(ts);
+            command(s, "forceload add " + (int) (DX - 80) + " " + (int) (DZ - 80) + " " + (int) (DX + 80) + " " + (int) (DZ + 80));
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(p.getUUID());
+            log("paradrop: transports " + dev.octocraft.war.air.AirWar.create(s, w, n, ""));
+            var pd = fieldDiv(s, n.id, "101st Airborne", at.getX() + 20, at.getZ() + 30, "paratroopers", "paratroopers", "paratroopers",
+                    "paratroopers", "+hq");
+            para[0] = pd.id;
+            log("paradrop: airborne " + dev.octocraft.war.air.AirWar.airborne(pd) + ", " + pd.men + " men; order -> "
+                    + dev.octocraft.war.air.AirWar.airdrop(s, w, n, List.of(pd.id.toString()), List.of(DX, DZ)));
+            log("paradrop: embarked '" + pd.embarked + "'");
+            // watch over the drop zone, hovering
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            int g = s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) DX, (int) DZ);
+            p.teleportTo(s.overworld(), DX - 45, g + 18, DZ - 45, -45, -8);
+        })));
+        for (int t = 80; t <= 2400; t += 20) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                var d = w.divisions.stream().filter(x -> x.id.equals(para[0])).findFirst().orElse(null);
+                int men = 0, chutes = 0, down = 0, hurt = 0;
+                double maxH = 0;
+                for (var e : s.overworld().getAllEntities())
+                    if (e instanceof dev.octocraft.war.SoldierEntity se && se.isAlive() && para[0].equals(se.division())) {
+                        men++;
+                        if (se.chute()) {
+                            chutes++;
+                            maxH = Math.max(maxH, se.getY() - s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) se.getX(), (int) se.getZ()));
+                        } else if (se.onGround()) down++;
+                        if (se.getHealth() < se.getMaxHealth()) hurt++;
+                    }
+                if (seen[0] == 0 && chutes > 0 && d != null) {           // the first canopies open: the camera goes to them
+                    ServerPlayer p = player(s);
+                    int g = s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) d.x, (int) d.z);
+                    double cx = d.x - 30, cz = d.z - 30;
+                    float yaw = (float) Math.toDegrees(Math.atan2(-(d.x - cx), d.z - cz));
+                    p.teleportTo(s.overworld(), cx, g + 10, cz, yaw, -32);
+                }
+                seen[0] = Math.max(seen[0], chutes);
+                seen[1] = Math.max(seen[1], men);
+                seen[2] = down;
+                seen[3] = Math.max(seen[3], hurt);
+                if (tt % 100 == 0 || chutes > 0) {
+                    StringBuilder b = new StringBuilder(String.format("paradrop: %d s: ", (tt - 60) / 20));
+                    for (var wg : w.wings) if (wg.cls == dev.octocraft.war.air.AirClass.TRANSPORT)
+                        b.append(String.format("[%s %d/%d %s/%s at %.0f,%.0f cargo %d] ", wg.name, wg.planes, wg.loaded, wg.mission, wg.status, wg.x, wg.z, wg.cargo.size()));
+                    b.append(d == null ? "division gone" : String.format("%s at %.0f,%.0f %s embarked '%s' org %.0f", d.name, d.x, d.z, d.status, d.embarked, d.org));
+                    b.append(String.format(" | men %d: under canopies %d (highest %.0f up), down %d, hurt %d", men, chutes, maxH, down, hurt));
+                    log(b.toString());
+                }
+            })));
+        }
+        int[] shots = {0, -999};                                    // pictures while men are in the air: three, 3 s apart
+        for (int t = 90; t <= 2400; t += 20) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> {
+                if (seen[0] > 0 && seen[2] < seen[1] && shots[0] < 3 && tt - shots[1] >= 60) {
+                    shot(mc, "oc_para_" + shots[0]++);
+                    shots[1] = tt;
+                }
+            }));
+        }
+        st.add(step(2410, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var d = w.divisions.stream().filter(x -> x.id.equals(para[0])).findFirst().orElse(null);
+            boolean ok = d != null && d.embarked.isEmpty() && Math.hypot(d.x - DX, d.z - DZ) < 200 && seen[0] > 0 && seen[2] >= seen[1] * 0.9 && seen[3] == 0;
+            pass("paradrop", ok, "dropped: division " + (d == null ? "gone" : String.format("at %.0f,%.0f (%.0f from the point)", d.x, d.z, Math.hypot(d.x - DX, d.z - DZ)))
+                    + ", up to " + seen[0] + " men under canopies at once, " + seen[2] + " of " + seen[1] + " down at the end, " + seen[3] + " hurt");
+        })));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- beachhead: a division goes ashore in LCVPs and LCTs
+
+    private static java.util.UUID beachDiv;
+
+    private static String beachName = "beachhead";
+
+    private static void beachLog(MinecraftServer s, double coast, String when) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        var d = w.divisions.stream().filter(x -> x.id.equals(beachDiv)).findFirst().orElse(null);
+        if (d == null) { log(beachName + ": " + when + ": division gone"); return; }
+        StringBuilder b = new StringBuilder(String.format(beachName + ": %s: %s at %.0f,%.0f %s afloat %s mounted %s org %.0f/%.0f embarked '%s';",
+                when, d.name, d.x, d.z, d.status, d.afloat(), d.mounted, d.org, d.orgMax(), d.embarked));
+        int ashore = 0, riding = 0, wet = 0, men = 0, foes = 0;
+        for (var e : s.overworld().getAllEntities()) {
+            if (e instanceof dev.octocraft.war.SoldierEntity se && se.isAlive() && !beachDiv.equals(se.division())) foes++;
+            else if (e instanceof dev.octocraft.war.SoldierEntity se && se.isAlive()) {
+                men++;
+                if (se.isPassenger()) riding++;
+                else if (se.getX() >= coast) ashore++;
+                else wet++;
+            } else if (e instanceof dev.octocraft.vehicle.VehicleEntity v && !v.isRemoved()) {
+                b.append(String.format(" [%s %.0f,%.0f%s%s riders %d]", v.model(), v.getX(), v.getZ(), v.beached() ? " AGROUND" : "",
+                        v.shipUnder() != null ? " on " + v.shipUnder().model() : "", v.getPassengers().size()));
+            }
+        }
+        log(b + String.format(" | men %d: riding %d, ashore %d, in the water %d; defenders %d", men, riding, ashore, wet, foes));
+        BEACH.put(when, new int[] {men, riding, ashore, wet, foes});
+    }
+
+    private static final java.util.Map<String, int[]> BEACH = new java.util.HashMap<>();
+
+    /**
+     * a division goes ashore at the coast x = X. variant "": an open sand beach; "opposed": a Redland company holds the
+     * dunes 40 blocks inland; "cliff": a sheer stone cliff where the craft can't beach (the landing times out)
+     */
+    private static List<Step> beachSteps(String name, double X, String variant) {
+        List<Step> st = new ArrayList<>();
+        final double Z = 0;
+        java.util.UUID[] foe = new java.util.UUID[1];
+        int[] start = {0, 0};
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            beachName = name;
+            BEACH.clear();
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            command(s, "gamerule doDaylightCycle false");
+            command(s, "forceload add " + (int) (X - 220) + " " + (int) (Z - 90) + " " + (int) (X + 120) + " " + (int) (Z + 90));
+            player(s).teleportTo(s.overworld(), X - 30, -45, Z - 55, -10, 22);
+        })));
+        st.add(step(40, (mc, s) -> s.execute(() -> {
+            for (int x = (int) X - 200; x < X; x += 50)                // the sea west of the coast, three blocks deep
+                command(s, "fill " + x + " -63 " + (int) (Z - 70) + " " + Math.min((int) X - 1, x + 49) + " -61 " + (int) (Z + 70) + " water");
+            if (variant.equals("cliff")) {                           // a sheer cliff out of the water, 8 high
+                command(s, "fill " + (int) X + " -63 " + (int) (Z - 70) + " " + (int) (X + 30) + " -53 " + (int) (Z + 70) + " stone");
+                command(s, "fill " + (int) X + " -52 " + (int) (Z - 70) + " " + (int) (X + 30) + " -52 " + (int) (Z + 70) + " grass_block");
+                return;
+            }
+            command(s, "fill " + (int) X + " -61 " + (int) (Z - 70) + " " + (int) (X + 30) + " -61 " + (int) (Z + 70) + " sand");
+            command(s, "fill " + (int) (X + 4) + " -60 " + (int) (Z - 70) + " " + (int) (X + 30) + " -60 " + (int) (Z + 70) + " sand");   // the beach rises
+            command(s, "fill " + (int) (X + 1) + " -60 " + (int) (Z - 70) + " " + (int) (X + 3) + " -60 " + (int) (Z + 70) + " sand_slab");
+        })));
+        st.add(step(80, (mc, s) -> s.execute(() -> {
+            dev.octocraft.war.navy.Fleets.TEST_COAST = X;
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Blueland", 0x3B6FD9, "anglo_american");
+            var blue = w.nationOf(p.getUUID());
+            var LS = dev.octocraft.war.navy.ShipClass.LANDING;
+            var lands = navyFleet(s, blue.id, "Force O", X - 60, Z, LS, LS, dev.octocraft.war.navy.ShipClass.DESTROYER);
+            var d = fieldDiv(s, blue.id, "1st Marines", X - 62, Z, "marines", "marines", "marines", "marines", "light_infantry", "light_infantry",
+                    "light_tank", "light_tank", "+hq");
+            beachDiv = d.id;
+            if (variant.equals("opposed")) {                        // the defenders: a company dug in on the dunes
+                var red = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Coastland", 0xC03030, java.util.UUID.randomUUID());
+                red.culture = "central_european";
+                w.nations.put(red.id, red);
+                w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+                var def = fieldDiv(s, red.id, "Kuestenwache", X + 45, Z, "light_infantry", "light_infantry", "mg_team");
+                def.facing = 90;                                    // facing the sea (west)
+                foe[0] = def.id;
+                start[0] = def.men;
+                start[1] = d.men;
+            }
+            log(name + ": embark -> " + dev.octocraft.war.navy.Fleets.embark(w, List.of(lands), List.of(lands.id.toString(), d.id.toString())));
+            dev.octocraft.war.navy.Fleets.command(p, dev.octocraft.war.navy.Fleets.Op.MISSION.ordinal(), List.of(lands.id.toString()),
+                    List.of(X + 30, Z), "INVASION", false);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        for (int t = 100; t <= 2400; t += t < 800 ? 20 : 60) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> beachLog(s, X, (tt - 80) / 20 + " s"))));
+        }
+        st.add(step(110, (mc, s) -> s.execute(() -> {            // a spectator's camera over the water, looking at the beach
+            ServerPlayer p = player(s);
+            p.getAbilities().flying = true;                        // creative, hovering (a spectator unpacks nothing)
+            p.onUpdateAbilities();
+            p.teleportTo(s.overworld(), X - 28, -54, Z - 30, -42, 14);
+        })));
+        int[] shots = {240, 330, 400, 470, 560, 700};
+        for (int k = 0; k < shots.length; k++) {
+            final int kk = k;
+            st.add(step(shots[k], (mc, s) -> shot(mc, "oc_" + name + "_" + kk)));
+        }
+        st.add(step(2410, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var d = w.divisions.stream().filter(x -> x.id.equals(beachDiv)).findFirst().orElse(null);
+            int[] last = BEACH.getOrDefault((2360 - 80) / 20 + " s", new int[4]);
+            boolean craft = BEACH.entrySet().stream().anyMatch(e -> e.getValue()[1] > 0);   // men rode the craft at some point
+            int tanksAshore = 0;
+            for (var e : s.overworld().getAllEntities())
+                if (e instanceof dev.octocraft.vehicle.VehicleEntity v && !v.isRemoved() && v.model().startsWith("ltank") && v.getX() > X + 2) tanksAshore++;
+            int craftLeft = 0;
+            for (var e : s.overworld().getAllEntities())
+                if (e instanceof dev.octocraft.vehicle.VehicleEntity v && !v.isRemoved() && v.beachCraft()) craftLeft++;
+            boolean ok;
+            String extra = ", craft left " + craftLeft;
+            if (variant.equals("cliff")) {                          // no beach: the landing gives up in time, nobody left aboard or adrift
+                ok = d != null && !d.afloat() && d.embarked.isEmpty() && craft && last[1] == 0 && craftLeft == 0;
+            } else if (variant.equals("opposed")) {                 // a fight on the beach: both sides take losses, the landing completes
+                var def = w.divisions.stream().filter(x -> x.id.equals(foe[0])).findFirst().orElse(null);
+                int defLost = start[0] - (def == null ? 0 : def.men), ownLost = d == null ? start[1] : start[1] - d.men;
+                extra += ", defenders lost " + defLost + " of " + start[0] + ", attackers lost " + ownLost + " of " + start[1];
+                ok = d != null && !d.afloat() && d.embarked.isEmpty() && craft && defLost > 0 && craftLeft == 0;
+            } else ok = d != null && !d.afloat() && d.embarked.isEmpty() && craft && last[2] >= Math.max(1, last[0] * 0.8) && tanksAshore > 0
+                    && craftLeft == 0;
+            pass(name, ok, "ashore: division " + (d == null ? "gone" : d.status + " afloat " + d.afloat()) + ", men " + last[2] + " of " + last[0]
+                    + " on the sand, rode the craft " + craft + ", light tanks ashore " + tanksAshore + extra);
+            dev.octocraft.war.navy.Fleets.TEST_COAST = Double.NaN;
+        })));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- laws: every modifier reaches its system; the treasury
+
+    private static List<Step> lawsSteps() {
+        List<Step> st = new ArrayList<>();
+        java.util.UUID[] town = new java.util.UUID[1];
+        double[] base = new double[8];
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("laws: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            BlockPos at = new BlockPos(420000, 0, 0);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            var n = w.nationOf(p.getUUID());
+            if (n == null) {                                     // a nation first, so the test town is handed to it
+                n = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Law Test", 0x55AA33, p.getUUID());
+                w.nations.put(n.id, n);
+            }
+            TownRecord t = testCity(s, at, "Lawton", false, "sawmill", "small_arms_works", "brickworks", "barracks",
+                    "workers_housing", "workers_housing", "workers_housing", "wheat_farm");
+            town[0] = t.id();
+            if (!n.id.equals(t.nation())) log("laws: WARNING Lawton belongs to " + t.nation() + " not " + n.id);
+            n.capital = t.id();
+            n.laws.clear();
+            n.pending.clear();
+            TownState ts = TownData.get(s).state(t.id());
+            ts.population = 100;
+            TownService.recompute(ts);
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            TownRecord t = townNamed(s, "Lawton");
+            TownState ts = TownData.get(s).state(t.id());
+            TownService.lawsOf(s, t, ts);
+            dev.octocraft.world.TerritoryService.refreshPopulation(s, w);
+            base[0] = dev.octocraft.town.Labour.workforce(ts);
+            for (PlacedBuilding b : ts.buildings) {
+                var e = BuildingTypes.get(b.type);
+                if (e.isEmpty() || e.get().type().production().isEmpty()) continue;
+                double o = TownService.lawOutput(ts, b, e.get().type().production().get());
+                log("laws: default laws: " + b.type.getPath() + " output x" + o);
+                check.accept(Math.abs(o - 1) < 1e-6, "default output of " + b.type.getPath() + " = " + o);
+            }
+            base[1] = ts.stats.happiness;
+            base[2] = dev.octocraft.world.law.Treasury.incomePerDay(w, n);
+            base[3] = dev.octocraft.world.law.LawService.stability(w, n);
+            log("laws: default: workforce " + base[0] + " of " + ts.population + ", happiness " + base[1] + ", taxes " + base[2] + "/day, stability " + base[3]
+                    + ", treasury " + n.treasury + ", nation population " + n.population);
+            check.accept(base[0] == 90, "default workforce is 90% of 100 people (" + base[0] + ")");
+        })));
+        st.add(step(80, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            n.laws.put("industrial_policy", "total_war");
+            n.laws.put("conscription", "total_mobilisation");
+            n.laws.put("taxation", "very_high_taxes");
+            n.laws.put("public_services", "universal_services");
+            n.laws.put("government", "communist_state");
+            n.laws.put("military_spending", "wartime");
+            n.laws.put("military_training", "elite_training");
+            n.laws.put("trade", "autarky");
+        })));
+        st.add(step(130, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            TownRecord t = townNamed(s, "Lawton");
+            TownState ts = TownData.get(s).state(t.id());
+            for (var m : dev.octocraft.world.law.Mod.values()) log("laws: town reads " + m + " = " + String.format("%.3f", ts.law(m)));
+            check.accept(Math.abs(ts.law(dev.octocraft.world.law.Mod.MIL_OUTPUT) - 0.5) < 1e-6, "total war: military output +50%");
+            int wf = dev.octocraft.town.Labour.workforce(ts);
+            check.accept(wf == 55, "total mobilisation: workforce 90%-35% = 55 of 100 (" + wf + ")");
+            for (PlacedBuilding b : ts.buildings) {
+                var e = BuildingTypes.get(b.type);
+                if (e.isEmpty() || e.get().type().production().isEmpty()) continue;
+                double o = TownService.lawOutput(ts, b, e.get().type().production().get());
+                String id = b.type.getPath();
+                double want = id.equals("small_arms_works") ? 1.5 : id.equals("wheat_farm") ? 1 + 0.10 + 0.15 : 1 - 0.40;
+                check.accept(Math.abs(o - want) < 1e-6, id + " output x" + String.format("%.2f", o) + " (want " + want + ")");
+            }
+            check.accept(Math.abs(ts.law(dev.octocraft.world.law.Mod.HAPPINESS) + 0.20) < 1e-6,
+                    "happiness -20 points (universal services +15, very high taxes -20, total war -10, communist -5): " + ts.law(dev.octocraft.world.law.Mod.HAPPINESS));
+            double inc = dev.octocraft.world.law.Treasury.incomePerDay(w, n);
+            check.accept(base[2] > 0 && Math.abs(inc - base[2] * 1.35) < 0.01, "very high taxes: taxes " + base[2] + " -> " + inc + " a day");
+            double sp = dev.octocraft.world.law.Treasury.spendingPerDay(w, n);
+            log("laws: spending " + sp + " a day (wartime 15% + universal services 12% + elite training 3% of taxes, plus soldiers' pay)");
+            // construction speed: a site's builder steps with communist state (+15%) and autarky (-10%): +5%
+            check.accept(Math.abs(ts.law(dev.octocraft.world.law.Mod.CONSTRUCTION) - 0.05) < 1e-6, "construction +5% (communist +15%, autarky -10%)");
+        })));
+        // recruitment: total mobilisation trains; disarmed refuses
+        st.add(step(150, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(p.getUUID());
+            TownRecord t = townNamed(s, "Lawton");
+            TownState ts = TownData.get(s).state(t.id());
+            List<String> inf = new ArrayList<>(java.util.Collections.nCopies(20, ""));
+            for (int i = 0; i < 3; i++) inf.set(i, "light_infantry");
+            dev.octocraft.war.ArmyService.handle(p, dev.octocraft.war.ArmyService.Op.SAVE_TEMPLATE, "", "Law Rifles", inf);
+            var tpl = w.templates.stream().filter(x -> x.name.equals("Law Rifles")).findFirst().orElseThrow();
+            tpl.stats().equipment.forEach((k, c) -> ts.stockpile.merge(k, c * 4, Integer::sum));
+            ts.population = 300;
+            TownService.recompute(ts);
+            int men = tpl.stats().men;
+            w.divisions.removeIf(d -> d.nation.equals(n.id) && d.home.equals(t.id()));
+            n.laws.put("conscription", "disarmed");
+            int civ = 0;
+            for (TownRecord x : OctoWorld.get(s).towns()) if (n.id.equals(x.nation())) civ += TownData.get(s).state(x.id()).population;
+            int soldiers = 0;
+            for (var d : w.divisions) if (d.nation.equals(n.id)) soldiers += d.men;
+            log("laws: " + men + "-man division; nation has " + civ + " civilians and " + soldiers + " soldiers");
+            String err = null;
+            for (int i = 0; i < 8 && err == null; i++) err = dev.octocraft.war.ArmyService.train(s, w, n, tpl.id.toString(), t.id().toString());
+            check.accept(err != null && err.startsWith("Conscription allows"), "disarmed: training past 10% refused: " + err);
+            int under = 0;
+            for (var d : w.divisions) if (d.nation.equals(n.id)) under += d.men;
+            n.laws.put("conscription", "total_mobilisation");
+            String err2 = dev.octocraft.war.ArmyService.train(s, w, n, tpl.id.toString(), t.id().toString());
+            check.accept(err2 == null || !err2.startsWith("Conscription"), "total mobilisation: the next division may train (" + err2 + ")");
+            // training time: elite training -30%, wartime +20%: 0.9 x speed
+            var last = w.divisions.getLast();
+            long dur = last.readyAt - s.overworld().getGameTime();
+            long want = Math.round(tpl.stats().trainSeconds * 20L / 0.9);
+            check.accept(Math.abs(dur - want) <= 2, "training takes " + dur + " ticks (base " + tpl.stats().trainSeconds * 20 + ", want " + want + ")");
+            log("laws: " + under + " men under arms after disarmed refused");
+        })));
+        st.add(step(180, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            var d = w.divisions.getLast();
+            double org = d.stats().org;
+            check.accept(Math.abs(d.orgMax() - org * 1.10) < 1e-6, "wartime: organisation +10%: " + org + " -> " + d.orgMax());
+            check.accept(Math.abs(d.lawQuality - (-0.20 + 0.05)) < 1e-6, "total mobilisation -20% + elite training +5% quality: " + d.lawQuality);
+            check.accept(Math.abs(d.lawSupply - 0.05) < 1e-6 && Math.abs(d.lawUpkeep + 0.20) < 1e-6, "wartime: supply +5%, upkeep -20%: " + d.lawSupply + ", " + d.lawUpkeep);
+            // the treasury: broke, then paid back in coins
+            n.treasury = 1;
+            for (var x : w.divisions) if (x.nation.equals(n.id)) x.men = Math.max(x.men, 2000);      // a huge army's pay
+            dev.octocraft.world.law.Treasury.tick(s, w, n, 0.1);
+            check.accept(n.unpaid && n.treasury == 0, "a huge army's pay empties the treasury: unpaid " + n.unpaid + ", spending " + Math.round(n.spending));
+            double stab = dev.octocraft.world.law.LawService.stability(w, n);
+            log("laws: stability unpaid " + stab);
+            TownRecord t = townNamed(s, "Lawton");
+            TownState ts = TownData.get(s).state(t.id());
+            TownService.lawsOf(s, t, ts);
+            check.accept(ts.unpaid, "the towns know the bills are unpaid");
+            w.divisions.removeIf(x -> x.nation.equals(n.id) && x.home.equals(t.id()));
+            n.treasury = 500;
+            dev.octocraft.world.law.Treasury.tick(s, w, n, 0.01);
+            check.accept(!n.unpaid, "back in credit: bills paid again");
+            command(s, "treasury withdraw 100");
+        })));
+        st.add(step(200, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var n = dev.octocraft.world.OctoWorldData.get(s).state.nationOf(p.getUUID());
+            int coins = p.getInventory().countItem(dev.octocraft.registry.ModItems.COIN.get());
+            check.accept(coins == 100, "withdrew 100 coins at the capital (" + coins + " carried, treasury " + Math.round(n.treasury) + ")");
+            base[4] = n.treasury;
+            command(s, "treasury deposit");
+        })));
+        st.add(step(220, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var n = dev.octocraft.world.OctoWorldData.get(s).state.nationOf(p.getUUID());
+            int coins = p.getInventory().countItem(dev.octocraft.registry.ModItems.COIN.get());
+            check.accept(coins == 0 && Math.abs(n.treasury - base[4] - 100) < 1, "paid the coins back in (" + coins + " carried, treasury " + Math.round(n.treasury) + ")");
+        })));
+        st.add(step(230, (mc, s) -> mc.setScreen(new dev.octocraft.client.LawScreen(null))));
+        st.add(step(260, (mc, s) -> shot(mc, "oc_laws")));
+        st.add(step(265, (mc, s) -> {
+            mc.setScreen(null);
+            pass("laws", ok[0], "every checked law modifier reached its system and the treasury works");
+        }));
+        return st;
+    }
+
+    private static List<Step> oilSteps() {
+        List<Step> st = new ArrayList<>();
+        java.util.UUID[] town = new java.util.UUID[1];
+        BlockPos[] at = new BlockPos[1];
+        int[] fuel0 = new int[1];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var baku = dev.octocraft.town.Deposits.DEFS.side(false).get("oil").deposits().stream()
+                    .filter(d -> d.name().equals("Baku")).findFirst().orElseThrow();
+            at[0] = new BlockPos((int) baku.x(), -60, (int) baku.z());
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            player(s).teleportTo(s.overworld(), at[0].getX() - 30, -45, at[0].getZ() - 30, -45, 25);
+            log("oil: Baku field at " + at[0] + " richness " + dev.octocraft.town.Deposits.richness("oil", at[0].getX(), at[0].getZ(), false));
+        })));
+        st.add(step(80, (mc, s) -> s.execute(() -> {
+            TownRecord t = testCity(s, at[0], "Bakuville", false, "oil_well", "oil_well", "oil_refinery", "power_station",
+                    "workers_housing", "workers_housing", "workers_housing");
+            town[0] = t.id();
+            TownState ts = TownData.get(s).state(t.id());
+            ts.population = 30;
+            ts.stockpile.clear();                                // room for the wells' crude (a test city starts overfull)
+            ts.stockpile.put("minecraft:coal", 300);
+            ts.stockpile.put("minecraft:bread", 300);
+            fuel0[0] = ts.stockpile.getOrDefault("octocraft:fuel", 0);
+            TownService.recompute(ts);
+        })));
+        for (int t = 400; t <= 2800; t += 400) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                TownState ts = TownData.get(s).state(town[0]);
+                StringBuilder b = new StringBuilder("oil: " + tt / 20 + " s crude " + ts.stockpile.getOrDefault("octocraft:crude_oil", 0)
+                        + " fuel " + ts.stockpile.getOrDefault("octocraft:fuel", 0) + " (from " + fuel0[0] + ")");
+                for (PlacedBuilding b2 : ts.buildings)
+                    if (b2.type.getPath().matches("oil_well|oil_refinery|power_station")) b.append(" | ").append(b2.type.getPath()).append(": ")
+                            .append(b2.status).append(" in ").append(b2.inBin).append(" out ").append(b2.outBin);
+                b.append(" | trips ").append(ts.trips.stream().map(x -> x.kind + ":" + x.what + "x" + x.count).toList())
+                        .append(" haulers ").append(ts.workers(dev.octocraft.town.Hauling.JOB));
+                log(b.toString());
+                if (tt == 2800) {
+                    int made = ts.stockpile.getOrDefault("octocraft:fuel", 0) - fuel0[0];
+                    for (PlacedBuilding b2 : ts.buildings) made += b2.outBin.getOrDefault("octocraft:fuel", 0);
+                    pass("oil", made > 0, "the refinery made " + made + " fuel (stockpile and its bin) from the wells' crude");
+                }
+            })));
+        }
+        st.add(step(2810, (mc, s) -> shot(mc, "oc_oil")));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- towing: a division's guns limbered up and towed by their lorries
+
+    private static java.util.UUID towDiv;
+
+    private static void towLog(MinecraftServer s, String when) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        var d = w.divisions.stream().filter(x -> x.id.equals(towDiv)).findFirst().orElse(null);
+        if (d == null) { log("towing: " + when + ": division gone"); return; }
+        StringBuilder b = new StringBuilder(String.format("towing: %s: division at %.0f,%.0f %s;", when, d.x, d.z, d.status));
+        int guns = 0, hitched = 0, lorries = 0;
+        for (var e : s.overworld().getAllEntities()) {
+            if (!(e instanceof dev.octocraft.vehicle.VehicleEntity v) || v.isRemoved()) continue;
+            if (Math.hypot(v.getX() - d.x, v.getZ() - d.z) > 150) continue;   // only this division's (other tests leave guns about)
+            if (dev.octocraft.vehicle.Emplacements.towed(v.model())) {
+                guns++;
+                if (v.towedBy != null) hitched++;
+                b.append(String.format(" [%s %.0f,%.0f %s]", v.model(), v.getX(), v.getZ(), v.towedBy != null ? "towed" : "unlimbered"));
+            } else if (v.model().startsWith("truck_")) lorries++;
+        }
+        log(b + " | guns " + guns + " hitched " + hitched + " lorries " + lorries);
+        TOW_HITCHED.put(when, hitched);
+        TOW_GUNS.put(when, guns);
+    }
+
+    private static final java.util.Map<String, Integer> TOW_HITCHED = new java.util.HashMap<>(), TOW_GUNS = new java.util.HashMap<>();
+
+    private static List<Step> towingSteps() {
+        List<Step> st = new ArrayList<>();
+        double X = 96000, Z = 96000;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            player(s).teleportTo(s.overworld(), X - 30, -45, Z - 50, -30, 25);
+        })));
+        st.add(step(40, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Tow Blue", 0x3B6FD9, "central_european");
+            var blue = w.nationOf(p.getUUID());
+            var d = fieldDiv(s, blue.id, "Tow Blue Inf", X, Z, "light_infantry", "light_infantry", "artillery", "artillery", "at_gun");
+            d.facing = -90;
+            towDiv = d.id;
+        })));
+        st.add(step(160, (mc, s) -> s.execute(() -> towLog(s, "deployed"))));
+        st.add(step(165, (mc, s) -> shot(mc, "oc_towing_deployed")));
+        st.add(step(170, (mc, s) -> s.execute(() ->
+                dev.octocraft.war.Command.handle(player(s), dev.octocraft.war.Command.Op.ORDER, List.of(towDiv.toString()), List.of(X + 90, Z), "MOVE", false))));
+        for (int t = 260; t <= 3200; t += 240) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                towLog(s, (tt - 170) / 20 + " s");
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                for (var d : w.divisions) if (d.id.equals(towDiv)) player(s).teleportTo(s.overworld(), d.x - 20, -42, d.z - 45, -20, 25);
+            })));
+            if (t == 740) st.add(step(t + 10, (mc, s) -> shot(mc, "oc_towing_march")));
+        }
+        st.add(step(3300, (mc, s) -> s.execute(() -> {
+            towLog(s, "arrived");
+            boolean towed = TOW_HITCHED.entrySet().stream().anyMatch(e -> e.getValue() > 0);
+            int gunsAtEnd = TOW_GUNS.getOrDefault("arrived", 0);
+            pass("towing", towed && gunsAtEnd > 0 && TOW_HITCHED.getOrDefault("arrived", 1) == 0,
+                    "guns towed on the march and unlimbered on arrival (" + gunsAtEnd + " guns)");
+        })));
+        st.add(step(3310, (mc, s) -> shot(mc, "oc_towing_arrived")));
         return st;
     }
 

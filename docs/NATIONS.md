@@ -160,7 +160,7 @@ War ends every agreement between the two except embassies and embargoes.
 AI-driven trucks (later trains and ships) are loaded at the sender's supply depot, drive the route to the
 receiving nation's depot, and can be ambushed, captured or destroyed on the way. These wait for depots and
 vehicles:
-- **Resource deal:** a standing order (e.g. 50 coal/day for 20 money/day). Each delivery is a real convoy from one
+- **Resource deal:** a standing order (e.g. 50 coal/day for 40 iron/day). Each delivery is a real convoy from one
   supply depot to the other and can be intercepted.
 - **Lend-lease:** equipment or resources sent as convoys, free or on credit.
 - **Loans:** repayments delivered by convoy.

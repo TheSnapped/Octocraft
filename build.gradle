@@ -41,7 +41,11 @@ neoForge {
         }
         server {
             server()
+            gameDirectory = project.file('run-server')         // its own world and config, apart from the client's run/
             programArgument '--nogui'
+            // ./gradlew runServer -PforceUpgrade: convert every chunk of an old world (e.g. the 1.12 Earth map) up front
+            if (project.hasProperty('forceUpgrade')) programArgument '--forceUpgrade'
+            jvmArgument '-Xmx10G'
         }
         data {
             data()
@@ -82,8 +86,10 @@ repositories {
 
 dependencies {
     // Distant Horizons (LGPL-3.0-only, https://gitlab.com/distant-horizons-team/distant-horizons): far terrain as LODs.
-    // Shipped unmodified inside the Octocraft jar (jar-in-jar); a newer copy in the mods folder replaces it.
-    jarJar(implementation("uCdwusMi:${distant_horizons_file}:${distant_horizons_version}"))
+    // An optional dependency, not shipped in the Octocraft jar: players install it themselves (CurseForge lists it).
+    // Compiled against, and loaded in the dev runs (runClient, runDevtest) only.
+    compileOnly("uCdwusMi:${distant_horizons_file}:${distant_horizons_version}")
+    localRuntime("uCdwusMi:${distant_horizons_file}:${distant_horizons_version}")
 }
 
 // Fills ${...} placeholders in src/main/templates (mod metadata) from gradle.properties.

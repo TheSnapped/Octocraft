@@ -60,8 +60,10 @@ import java.util.UUID;
  */
 public class TownBuildMode implements CameraMode {
     // WW2 field-manual palette
-    static final int PANEL = 0xE0262B1A, PANEL_LIGHT = 0xE0353B24, EDGE = 0xFF6B6F3A, KHAKI = 0xFFD9CBA0,
-            PAPER = 0xFFEDE3C4, RED = 0xFFD0503C, GREEN = 0xFF8FC07A, DIM = 0xFF8A8670, AMBER = 0xFFE0A040, OLIVE = 0xFF4B5320;
+    static final int PANEL = 0xE0262B1A, PANEL_LIGHT = dev.octocraft.client.Theme.PANEL_LIGHT, EDGE = dev.octocraft.client.Theme.EDGE,
+            KHAKI = dev.octocraft.client.Theme.KHAKI, PAPER = dev.octocraft.client.Theme.PAPER, RED = dev.octocraft.client.Theme.RED,
+            GREEN = dev.octocraft.client.Theme.GREEN, DIM = dev.octocraft.client.Theme.DIM, AMBER = dev.octocraft.client.Theme.AMBER,
+            OLIVE = dev.octocraft.client.Theme.OLIVE;
     static final int TOP = 20, LEFT_W = 124, RIGHT_W = 160, BOTTOM = 26, ROW = 13, STOCK_X = 46, STOCK_STEP = 26;
     /** Category order in the build menu; unknown categories follow. Roads always come last. */
     static final List<String> CATEGORY_ORDER = List.of("civic", "housing", "services", "food", "industry", "resources", "heavy_industry", "power", "military", "defence", "logistics", "infrastructure");

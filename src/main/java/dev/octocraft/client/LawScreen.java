@@ -59,9 +59,9 @@ public class LawScreen extends Screen implements StrategicUi {
         if (f == null) factionTab = false;
         int x = left(), y = top();
 
-        addRenderableWidget(Button.builder(tab("ui.octocraft.laws.national", !factionTab), b -> { factionTab = false; pickFirst(); rebuildWidgets(); })
+        addRenderableWidget(dev.octocraft.client.Theme.button(tab("ui.octocraft.laws.national", !factionTab), b -> { factionTab = false; pickFirst(); rebuildWidgets(); })
                 .bounds(x + 8, y + 40, 90, 16).build());
-        Button ft = addRenderableWidget(Button.builder(tab("ui.octocraft.laws.faction", factionTab), b -> { factionTab = true; pickFirst(); rebuildWidgets(); })
+        Button ft = addRenderableWidget(dev.octocraft.client.Theme.button(tab("ui.octocraft.laws.faction", factionTab), b -> { factionTab = true; pickFirst(); rebuildWidgets(); })
                 .bounds(x + 102, y + 40, 90, 16).build());
         ft.active = f != null;
         if (f == null) ft.setTooltip(Tooltip.create(Component.translatable("law.octocraft.req.no_faction")));
@@ -71,7 +71,7 @@ public class LawScreen extends Screen implements StrategicUi {
         int cy = y + 62;
         for (LawCategory c : cats) {
             Component label = c.id.equals(selected) ? Component.literal("» ").append(c.title()) : c.title();
-            addRenderableWidget(Button.builder(label, b -> { selected = c.id; rebuildWidgets(); })
+            addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { selected = c.id; rebuildWidgets(); })
                     .bounds(x + 8, cy, 120, 18).tooltip(Tooltip.create(c.description())).build());
             cy += 21;
         }
@@ -93,14 +93,14 @@ public class LawScreen extends Screen implements StrategicUi {
             if (l.culture != null || l.government != null) label.append(Component.literal(" ★").withStyle(ChatFormatting.GOLD));
             if (l != cur) label.append(Component.literal("  " + l.cost + " PP").withStyle(ChatFormatting.GRAY));
             Component why = LawService.blocker(s, n, l);
-            Button b = addRenderableWidget(Button.builder(label,
+            Button b = addRenderableWidget(dev.octocraft.client.Theme.button(label,
                             btn -> PacketDistributor.sendToServer(new OctoNetwork.SetLaw(cat.id, l.id)))
                     .bounds(x + 140, ly, W - 148, 18).tooltip(Tooltip.create(details(l, why))).build());
             b.active = canAct && why == null;
             ly += 20;
         }
 
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
                 .bounds(x + W - 68, y + H - 24, 60, 18).build());
     }
 
@@ -146,7 +146,7 @@ public class LawScreen extends Screen implements StrategicUi {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
-        g.fill(x, y, x + W, y + H, 0xE8101418);
+        dev.octocraft.client.Theme.panel(g, x, y, x + W, y + H);
         g.renderOutline(x, y, W, H, 0xFF6B5A3A);
         Nation n = ClientState.myNation();
         if (n == null) {
@@ -156,6 +156,13 @@ public class LawScreen extends Screen implements StrategicUi {
         }
         WorldSnapshot s = ClientState.snapshot;
         g.drawString(font, title, x + 8, y + 7, GOLD);
+        // the treasury (top right): coins, taxes and spending a day; red when the bills go unpaid
+        Component tr = Component.translatable("ui.octocraft.laws.treasury", (int) n.treasury, Math.round(n.income), Math.round(n.spending));
+        g.drawString(font, tr, x + W - 8 - font.width(tr), y + 7, n.unpaid ? 0xFFD0503C : TEXT);
+        if (n.unpaid) {
+            Component up = Component.translatable("ui.octocraft.laws.unpaid");
+            g.drawString(font, up, x + W - 8 - font.width(up), y + 19, 0xFFD0503C);
+        }
         // national summary
         String gov = Component.translatable("law.octocraft." + LawService.governmentId(n)).getString();
         g.drawString(font, Component.translatable("ui.octocraft.laws.summary",
