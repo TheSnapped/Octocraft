@@ -143,7 +143,8 @@ def main():
         for n, (skin, hair) in enumerate(faces):
             s = Skin(hash((culture, n)) & 0xFFFF)
             head(s, skin, hair, "short")
-            helmet(s, u["shape"], u["helmet"])
+            # the helmet is a 3D model now (tools/blender_gear.py), drawn over the bare head; helmet() is kept for
+            # the painted look should it ever be wanted again
             uniform(s, u)
             arms(s, u["cloth"], skin, False, None)
             legs_for(s, u, skin)

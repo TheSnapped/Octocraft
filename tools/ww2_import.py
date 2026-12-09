@@ -956,6 +956,7 @@ ZUP_X = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]       # assault pack guns: length x, 
 ZDN_X = [[1, 0, 0], [0, 0, -1], [0, 1, 0]]
 BACK = [[-1, 0, 0], [0, 1, 0], [0, 0, -1]]       # y-up pack guns whose muzzle points -x       # the same, printed upside down (45 mm, Pak 36)
 ZUP_Y = [[0, 1, 0], [0, 0, 1], [1, 0, 0]]        # the 8.8: barrel along y, up z
+ZUP_NX = [[-1, 0, 0], [0, 0, 1], [0, 1, 0]]      # barrel along -x, up z (TigerAce's Italian and Japanese packs)
 STATIC = dict(tracks=False, wheels=[], insignia=False)
 
 
@@ -1001,6 +1002,18 @@ SPECS.update({
                             crew=((-0.25, 0.7, -0.36), (-1.0, 0.0, 0.8))),
     "aagun_nordic": gun("aagun_nordic", "40 mm luftvärnsautomatkanon m/36 (Sweden)", **BOFORS),
     "aagun_south_american": gun("aagun_south_american", "40 mm gun M1, Bofors " + BR, **BOFORS),
+    # heavy flak (the heavy flak position), TigerAce1945's packs (thing:1972117, 7257211, 5759284) at 1:100
+    "haa_eastern_european": gun("haa_eastern_european", "85 mm air defense gun M1939 (52-K) (USSR)",
+                                pack=("heavy_aa_eastern_european", ["85mm/85mm_bottom.stl"], ["85mm/85mm_top_shield.stl"]),
+                                axes=ZUP_Y, turret_at=(0.0, 0.0), turret_sit="base", seat=(-1.2, 0.3, 0.9), crew=((-1.2, 0.3, -0.9), (-2.5, 0.0, 0.0))),
+    "haa_mediterranean": gun("haa_mediterranean", "Cannone da 90/53 (Italy)",
+                             pack=("heavy_aa_mediterranean", ["Cannone da 90-53/90_53_Base.stl"], ["Cannone da 90-53/90_53_Gun.stl"]),
+                             axes=ZUP_NX, turret_at=(0.0, 0.0), turret_sit="base", seat=(-1.2, 0.3, 0.9), crew=((-1.2, 0.3, -0.9), (-2.5, 0.0, 0.0))),
+    "haa_north_african": gun("haa_north_african", "QF 3.7-inch AA gun Mk I (Britain)", turret=True, gun_cut=0.14,
+                             seat=(-0.55, 1.7, 0.75), crew=((-0.55, 1.7, -0.75), (-0.9, 0.0, 1.6), (-2.0, 0.0, 0.0))),
+    "haa_east_asian": gun("haa_east_asian", "Type 88 75 mm AA gun (Japan)",
+                          pack=("heavy_aa_east_asian", ["Type_88_75mm/Type_88_75mm_Center_Complete .stl"], ["Type_88_75mm/Type_88_75mm_Gun.stl"]),
+                          axes=ZUP_NX, turret_at=(0.0, 0.0), turret_sit="base", seat=(-1.0, 0.3, 0.8), crew=((-1.0, 0.3, -0.8), (-2.2, 0.0, 0.0))),
     # field guns
     "fgun_central_european": gun("fgun_central_european", "7,5 cm leIG 18 infantry gun (Germany)", pack=("fgun_central_european", ["ig75mm.stl"]), axes=BACK),
     "fgun_eastern_european": gun("fgun_eastern_european", "76 mm divisional gun M1939 (USV) (USSR)", pack=("fgun_eastern_european", ["m1939_usv.stl"]), axes=BACK),

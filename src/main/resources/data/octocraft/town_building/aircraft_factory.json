@@ -26,7 +26,7 @@
         "name": "Airframe sections",
         "family": "aircraft_parts",
         "cycle_seconds": 30,
-        "power": 20,
+        "power": 15,
         "inputs": {
           "octocraft:aluminium_ingot": 3,
           "#minecraft:planks": 1
@@ -40,7 +40,7 @@
         "name": "Aero engines",
         "family": "aircraft_parts",
         "cycle_seconds": 40,
-        "power": 20,
+        "power": 15,
         "inputs": {
           "octocraft:aluminium_ingot": 2,
           "octocraft:steel_ingot": 2,

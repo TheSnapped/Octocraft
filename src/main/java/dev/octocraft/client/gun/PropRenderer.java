@@ -45,7 +45,7 @@ public final class PropRenderer extends BlockEntityWithoutLevelRenderer {
                 ModItems.SHELL_CASINGS.get(), ModItems.EXPLOSIVES.get(), ModItems.MEDICAL_SUPPLIES.get(), ModItems.RADIO_SET.get(),
                 ModItems.TYRES.get(), ModItems.ENGINE.get(), ModItems.AERO_ENGINE.get(), ModItems.GUN_BARREL.get(),
                 ModItems.ARMOUR_PLATE.get(), ModItems.AERIAL_BOMBS.get(), ModItems.BOMB_500KG.get(), ModItems.BOMB_1000LB.get(),
-                ModItems.BOMB_2000LB.get());
+                ModItems.BOMB_2000LB.get(), ModItems.HAND_GRENADE.get());
     }
 
     private static float[] bounds(String name) {
@@ -67,9 +67,31 @@ public final class PropRenderer extends BlockEntityWithoutLevelRenderer {
 
     public static void clearCache() { BOUNDS.clear(); }
 
+    /**
+     * the grenade an army used: the stick grenade (German, Finnish/Swedish), the Mk 2 "pineapple" (US, Brazil), the
+     * Mills bomb (British, Belgian/Dutch in exile), the F-1 (Soviet, French F1), the red SRCM 35 (Italian), the
+     * Type 97 (Japanese). The stack's culture (a soldier's throw), else the player's own nation's
+     */
+    static String grenade(ItemStack stack) {
+        String c = dev.octocraft.war.GunItem.culture(stack);
+        if (c.isEmpty()) {
+            var n = dev.octocraft.client.ClientState.myNation();
+            c = n != null ? n.culture : "";
+        }
+        return switch (c) {
+            case "anglo_american", "south_american" -> "mk2";
+            case "north_african", "low_countries" -> "mills";
+            case "eastern_european", "french" -> "f1";
+            case "mediterranean" -> "srcm";
+            case "east_asian" -> "type97";
+            default -> "stick";
+        };
+    }
+
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         String name = "item_" + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        if (stack.is(ModItems.HAND_GRENADE.get())) name = "item_hand_grenade_" + grenade(stack);
         TrainModels.Model model = TrainModels.get(name);
         if (model == null) return;
         float[] b = bounds(name);

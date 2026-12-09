@@ -78,6 +78,9 @@ public final class AirWar {
         if (now % 20 != 0) return;
         WorldSnapshot w = OctoWorldData.get(server).state;
         SEEN.clear();
+        wasAfloat = afloat;                                     // last second's carriers: one gone since went down
+        afloat = new HashSet<>();
+        for (Fleet f : w.fleets) if (f.count(dev.octocraft.war.navy.ShipClass.CARRIER) > 0) afloat.add(f.id);
         if (w.wings.isEmpty()) return;
         List<Wing> order = new ArrayList<>(w.wings);
         order.sort(java.util.Comparator.comparingInt(x -> x.priority));    // high priority fuels and takes off first
@@ -97,6 +100,9 @@ public final class AirWar {
     }
 
     // ---------------------------------------------------------------------------------------------- sorties
+
+    /** the fleets with a carrier this second and the last (a wing's base that was one and is gone was sunk) */
+    private static Set<UUID> afloat = new HashSet<>(), wasAfloat = new HashSet<>();
 
     /** the carrier fleet with this id (a wing's base may be one), or null */
     public static dev.octocraft.war.navy.Fleet carrier(MinecraftServer server, UUID id) {
@@ -124,16 +130,30 @@ public final class AirWar {
     private static void fly(MinecraftServer server, WorldSnapshot w, Wing wg, long now) {
         double[] home = airfield(server, wg.base);
         if (home == null) {                                     // the airfield is gone: to the nearest other one
+            if (!wg.airborne() && wasAfloat.contains(wg.base) && !afloat.contains(wg.base)) {   // parked aboard a carrier that sank
+                tell(server, w, wg.nation, wg.name + " went down with its carrier.");
+                wg.planes = 0;
+                return;
+            }
             UUID other = nearestAirfield(server, wg.nation, wg.x, wg.z, null);
-            if (other == null) {
+            double[] to = other == null ? null : airfield(server, other);
+            // in the air: only an airfield within its fuel's reach will do
+            if (to == null || wg.airborne() && Math.hypot(to[0] - wg.x, to[1] - wg.z) > wg.cls.range) {
                 if (wg.airborne()) {
-                    tell(server, w, wg.nation, wg.name + " had no airfield to land at and was lost.");
+                    tell(server, w, wg.nation, wg.name + " had no airfield within reach to land at and was lost.");
                     wg.planes = 0;
                 }
                 return;
             }
+            if (wg.airborne()) {                                // breaks off and lands there
+                wg.mission = Wing.Mission.STANDBY;
+                wg.status = Wing.Status.RETURNING;
+                tell(server, w, wg.nation, wg.name + " has lost its base and is making for "
+                    + (carrier(server, other) != null ? "the carrier fleet " + carrier(server, other).name
+                    : OctoWorld.get(server).town(other).map(TownRecord::name).orElse("the nearest airfield")) + ".");
+            }
             wg.base = other;
-            home = airfield(server, other);
+            home = to;
             if (wg.status == Wing.Status.GROUNDED || wg.status == Wing.Status.REARMING) { wg.x = home[0]; wg.z = home[1]; }
         }
         switch (wg.status) {
@@ -197,6 +217,7 @@ public final class AirWar {
 
     /** fuel (and bombs) for a sortie of every plane, from the airfield town's stock */
     private static boolean load(MinecraftServer server, Wing wg) {
+        wg.bombPower = 1;
         var cv = carrier(server, wg.base);
         if (cv != null) {                                         // from the carrier's own stores
             String bombs = "octocraft:aerial_bombs";
@@ -205,6 +226,28 @@ public final class AirWar {
                     || needBombs > 0 && cv.stores.getOrDefault(bombs, 0) < needBombs) return false;
             cv.stores.merge(dev.octocraft.vehicle.Supply.FUEL, -needFuel, Integer::sum);
             if (needBombs > 0) cv.stores.merge(bombs, -needBombs, Integer::sum);
+            return true;
+        }
+        if (wg.mission == Wing.Mission.STRATEGIC_BOMBING) {         // bombers load the heaviest bombs the field has
+            var far0 = dev.octocraft.logistics.Sites.find(server, wg.base);
+            TownState st0 = far0 == null ? TownData.get(server).state(wg.base) : null;
+            java.util.function.ToIntFunction<net.minecraft.world.item.Item> count = it -> far0 != null ? dev.octocraft.logistics.Sites.count(far0.b(), it) : st0.count(it);
+            var fuel0 = TownState.item(dev.octocraft.vehicle.Supply.FUEL);
+            int needFuel0 = wg.cls.fuel * wg.planes;
+            Map<dev.octocraft.vehicle.Bombs, Integer> plan = heavyLoad(wg, b -> count.applyAsInt(TownState.item(b.item)));
+            if (plan == null || count.applyAsInt(fuel0) < needFuel0) return false;
+            if (far0 != null) {
+                dev.octocraft.logistics.Sites.take(far0.b(), fuel0, needFuel0);
+                plan.forEach((b, n) -> dev.octocraft.logistics.Sites.take(far0.b(), TownState.item(b.item), n));
+                dev.octocraft.vehicle.Supply.syncTown(server, far0.town().id(), TownData.get(server).state(far0.town().id()));
+            } else {
+                st0.take(fuel0, needFuel0);
+                plan.forEach((b, n) -> st0.take(TownState.item(b.item), n));
+                dev.octocraft.vehicle.Supply.syncTown(server, wg.base, st0);
+            }
+            double power = 0;
+            for (var e : plan.entrySet()) power += e.getValue() * bombEffect(e.getKey());
+            wg.bombPower = power / (bombsFor(wg) * wg.planes * bombEffect(dev.octocraft.vehicle.Bombs.KG250));
             return true;
         }
         var fuel = TownState.item(dev.octocraft.vehicle.Supply.FUEL);
@@ -226,6 +269,30 @@ public final class AirWar {
         if (needBombs > 0) st.take(bombs, needBombs);
         dev.octocraft.vehicle.Supply.syncTown(server, wg.base, st);
         return true;
+    }
+
+    /** a bomb's effect on buildings: rises a little faster than its weight (a big bomb brings down what small ones only damage) */
+    static double bombEffect(dev.octocraft.vehicle.Bombs b) { return Math.pow(b.kg, 1.15); }
+
+    /**
+     * every plane's bomb load for a raid, heaviest bombs first, filling the weight its 250 kg load stands for; null when
+     * the stock can't fill every plane
+     */
+    static Map<dev.octocraft.vehicle.Bombs, Integer> heavyLoad(Wing wg, java.util.function.ToIntFunction<dev.octocraft.vehicle.Bombs> have) {
+        int weight = bombsFor(wg) * 250;
+        Map<dev.octocraft.vehicle.Bombs, Integer> plan = new java.util.LinkedHashMap<>();
+        dev.octocraft.vehicle.Bombs[] order = dev.octocraft.vehicle.Bombs.values().clone();
+        java.util.Arrays.sort(order, (a, b) -> b.kg - a.kg);
+        int left = weight;
+        for (dev.octocraft.vehicle.Bombs b : order) {
+            int per = left / b.kg;
+            if (b == dev.octocraft.vehicle.Bombs.KG250) per = (left + b.kg - 1) / b.kg;      // the last gap is filled with 250s
+            per = Math.min(per, have.applyAsInt(b) / Math.max(1, wg.planes));
+            if (per <= 0) continue;
+            plan.put(b, per * wg.planes);
+            left -= per * b.kg;
+        }
+        return left > 0 && weight > 0 ? null : plan;
     }
 
     /** bombs a plane carries on this mission (fighters and recon none; dogfights need none) */
@@ -347,6 +414,7 @@ public final class AirWar {
         double superiority = enemyFighters <= 0 ? 1 : Math.max(0.2, Math.min(1, 0.5 + (ownCover - enemyFighters) / (2 * (ownCover + enemyFighters))));
         switch (wg.mission) {
             case CLOSE_AIR_SUPPORT -> {
+                if (Pilots.engaged(wg.id, now)) return;                  // its planes are attacking for real near a player
                 double attack = wg.planes * wg.cls.ground * superiority;
                 for (Field.Contact c : Field.CONTACTS)
                     for (Division d : new Division[] {c.attacker(), c.defender()}) {
@@ -360,7 +428,7 @@ public final class AirWar {
                 if (now % 600 != 0) return;                              // a raid every 30 s on station
                 TownRecord t = nearestEnemyTown(server, w, wg);
                 if (t == null) return;
-                bomb(server, level, w, wg, t, wg.planes * wg.cls.strategic * superiority);
+                bomb(server, level, w, wg, t, wg.planes * wg.cls.strategic * superiority * wg.bombPower);
             }
             case NAVAL_STRIKE -> {
                 for (Fleet f : w.fleets) {
@@ -400,6 +468,17 @@ public final class AirWar {
         return best;
     }
 
+    /** a stick of bombs across a building: real craters and wrecked walls (decided 2026-12-09), unless the server
+     *  turns bomb craters off */
+    public static void stick(ServerLevel level, BlockPos origin) {
+        boolean craters = dev.octocraft.OctoConfig.BOMB_CRATERS.get();
+        for (int k = 0; k < 3; k++) {
+            BlockPos p = origin.offset(RND.nextInt(12) - 2, 2, RND.nextInt(12) - 2);
+            level.explode(null, p.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()),
+                    p.getZ(), craters ? 4.5f : 3f, craters ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
+        }
+    }
+
     /**
      * a raid on a town: its production lines are knocked back (they ramp up again like a retooled line), a share of
      * its stock burns, and if anyone is near to see it the bombs really fall (explosions that don't break blocks)
@@ -418,13 +497,7 @@ public final class AirWar {
             PlacedBuilding b = works.get(RND.nextInt(works.size()));
             for (PlacedBuilding.Line l : b.lines) l.efficiency = Math.max(0.1, l.efficiency - 0.25);
             if (what.indexOf(b.type.getPath()) < 0) what.append(what.isEmpty() ? "" : ", ").append(b.type.getPath().replace('_', ' '));
-            if (level.isLoaded(b.origin)) {
-                for (int k = 0; k < 3; k++) {
-                    BlockPos p = b.origin.offset(RND.nextInt(12) - 2, 2, RND.nextInt(12) - 2);
-                    level.explode(null, p.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()),
-                            p.getZ(), 3f, Level.ExplosionInteraction.NONE);
-                }
-            }
+            if (level.isLoaded(b.origin)) stick(level, b.origin);
         }
         // stock burns: a share of every pile, by the power of the raid
         double burn = Math.min(0.08, power * 0.001);

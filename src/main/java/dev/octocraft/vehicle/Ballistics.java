@@ -82,7 +82,7 @@ public final class Ballistics {
     public static void shell(ServerLevel level, VehicleEntity from, Entity shooter, Vec3 muzzle, Vec3 dir, Armour.Gun g, boolean he) {
         Round r = new Round(muzzle, dir.scale(speed(g, he)), from, shooter, g, he, false);
         // an AA gun's high explosive: its fuze set to burst among the aircraft (a player's rounds burst when close to one)
-        r.aa = he && from != null && (from.model().startsWith("aagun_") || from.model().startsWith("spaa_"));
+        r.aa = he && from != null && (from.model().startsWith("aagun_") || from.model().startsWith("haa_") || from.model().startsWith("spaa_"));
         if (r.aa) r.fuze = fuzeFor(level, from, muzzle, dir, speed(g, he));
         ROUNDS.computeIfAbsent(level, k -> new ArrayList<>()).add(r);
     }

@@ -19,8 +19,10 @@ import java.util.UUID;
 /**
  * Squad micro on the commander's map: when one of your divisions is selected and unpacked near you (its soldiers are
  * in the world), each of its squads of 8 shows as a numbered marker at the men's centre, with a dot per man. Click a
- * marker to pick that squad (shift adds), right-click the map to send the picked squads there; alt + right-click (or
- * "Rejoin") puts them back in the division's formation.
+ * marker to pick that squad (shift adds), right-click the map to send the picked squads there to hold it in cover
+ * (ctrl + right-click: to assault it); alt + right-click (or "Rejoin") puts them back in the division's formation. With
+ * squads picked, F / R / H set their own rules of engagement (fire at will, return fire, hold fire), D gives them back
+ * the division's. Orders are kept on the division (saved) until it moves on.
  */
 public final class SquadView {
     private SquadView() {}
@@ -101,7 +103,27 @@ public final class SquadView {
         }
         double[] w = v.world(mx, my);
         if (w == null) return true;
-        ClientArmy.sendIds(Command.Op.SQUAD.ordinal(), List.of(div.toString()), List.of(w[0], w[1]), String.join(",", squads), false);
+        // a plain right-click: go there and hold it in cover; with ctrl: assault it
+        ClientArmy.sendIds(Command.Op.SQUAD.ordinal(), List.of(div.toString()), List.of(w[0], w[1]),
+                String.join(",", squads) + (Screen.hasControlDown() ? "|ASSAULT" : ""), false);
+        return true;
+    }
+
+    /** with squads picked: F fire at will, R return fire, H hold fire, D back to the division's rules; true if taken */
+    static boolean key(int key) {
+        UUID div = current();
+        if (div == null || PICKED.isEmpty()) return false;
+        String roe = switch (key) {
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_F -> "FIRE_AT_WILL";
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_R -> "RETURN_FIRE";
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_H -> "HOLD_FIRE";
+            case org.lwjgl.glfw.GLFW.GLFW_KEY_D -> "";
+            default -> null;
+        };
+        if (roe == null) return false;
+        List<String> squads = new ArrayList<>();
+        for (int s : PICKED) squads.add(String.valueOf(s));
+        ClientArmy.sendIds(Command.Op.SQUAD.ordinal(), List.of(div.toString()), List.of(), String.join(",", squads) + "|ROE:" + roe, false);
         return true;
     }
 

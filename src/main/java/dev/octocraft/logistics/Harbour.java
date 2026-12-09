@@ -21,6 +21,13 @@ import java.util.Map;
 public final class Harbour {
     private static final int QUAY_REACH = 40, CHANNEL_REACH = 120, OPEN = 80, STEP = 2;
     private static final Map<Long, long[]> channels = new HashMap<>();
+    /** quays found, by their port's terminal (ports don't move) */
+    private static final Map<Long, BlockPos> quays = new HashMap<>();
+
+    /** the chunk holding this column, loaded if it isn't (a heightmap of an unloaded chunk reads as the world's floor) */
+    private static void load(ServerLevel level, int x, int z) {
+        if (!level.hasChunk(x >> 4, z >> 4)) level.getChunk(x >> 4, z >> 4);
+    }
 
     /** the surface y of a column of water at least 2 deep, or Integer.MIN_VALUE */
     public static int water(ServerLevel level, int x, int z) {
@@ -31,8 +38,21 @@ public final class Harbour {
     }
 
     /** the quay for a port: the nearest deep water within reach of the port's terminal, or null */
-    public static BlockPos quay(ServerLevel level, BlockPos terminal) {
+    public static synchronized BlockPos quay(ServerLevel level, BlockPos terminal) {
         if (terminal == null) return null;
+        long key = Route.pack(terminal.getX(), terminal.getZ());
+        BlockPos known = quays.get(key);
+        if (known != null) return known;
+        BlockPos q = findQuay(level, terminal);
+        if (q != null) quays.put(key, q);
+        return q;
+    }
+
+    private static BlockPos findQuay(ServerLevel level, BlockPos terminal) {
+        // the port may lie where no player is: its chunks must be in memory to see the water
+        int reach = QUAY_REACH + 3;
+        for (int cx = (terminal.getX() - reach) >> 4; cx <= (terminal.getX() + reach) >> 4; cx++)
+            for (int cz = (terminal.getZ() - reach) >> 4; cz <= (terminal.getZ() + reach) >> 4; cz++) load(level, cx << 4, cz << 4);
         for (int r = 0; r <= QUAY_REACH; r++)
             for (int dx = -r; dx <= r; dx++)
                 for (int dz = -r; dz <= r; dz++) {
@@ -75,6 +95,7 @@ public final class Harbour {
                     int nx = c[0] + dx, nz = c[1] + dz;
                     long k = Route.pack(nx, nz);
                     if (prev.containsKey(k) || Math.hypot(nx - qx, nz - qz) > CHANNEL_REACH) continue;
+                    load(level, nx, nz);
                     if (water(level, nx, nz) == Integer.MIN_VALUE) continue;
                     prev.put(k, Route.pack(c[0], c[1]));
                     open.add(new int[] {nx, nz});

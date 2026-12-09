@@ -34,31 +34,53 @@ public final class Soldiers {
     public static int MEN_PER_SOLDIER = 4, MAX_SOLDIERS = 32;
 
     private static final Map<UUID, List<SoldierEntity>> LIVE = new HashMap<>();
-    /** squads sent somewhere of their own (division -> squad -> point); the rest keep the division's formation */
-    private static final Map<UUID, Map<Integer, double[]>> SQUAD_AT = new HashMap<>();
     public static final int SQUAD = 8;
 
-    public static void orderSquads(UUID division, List<Integer> squads, double[] at) {
-        if (squads == null) { SQUAD_AT.remove(division); return; }    // everyone back in formation
-        Map<Integer, double[]> m = SQUAD_AT.computeIfAbsent(division, k -> new HashMap<>());
+    /** blocks: a squad's own position lapses once its division has moved this far from where it was ordered */
+    public static double SQUAD_ORDER_LAPSE = 150;
+
+    /**
+     * a player's order to some of a division's squads: at a point to hold (in cover) or assault; at null back into
+     * the division's formation (squads null: all of them, rules of engagement included)
+     */
+    public static void orderSquads(Division d, List<Integer> squads, double[] at, boolean assault) {
+        if (squads == null) { d.squads.clear(); return; }
         for (int s : squads) {
-            if (at == null) m.remove(s);
-            else m.put(s, at.clone());
+            Division.SquadOrder o = d.squads.get(s);
+            Doctrine.Roe roe = o == null ? null : o.roe();
+            if (at == null && roe == null) d.squads.remove(s);
+            else d.squads.put(s, new Division.SquadOrder(at == null ? Double.NaN : at[0], at == null ? Double.NaN : at[1], assault, roe, d.x, d.z));
         }
-        if (m.isEmpty()) SQUAD_AT.remove(division);
     }
 
-    /** a player's own order to one squad, or null */
-    static double[] squadOrder(UUID division, int squad) {
-        Map<Integer, double[]> m = SQUAD_AT.get(division);
-        return m == null ? null : m.get(squad);
+    /** a squad's own rules of engagement (null: back to the division's) */
+    public static void squadRoe(Division d, List<Integer> squads, Doctrine.Roe roe) {
+        for (int s : squads) {
+            Division.SquadOrder o = d.squads.get(s);
+            if (o == null && roe == null) continue;
+            Division.SquadOrder n = o == null ? new Division.SquadOrder(Double.NaN, Double.NaN, false, roe, d.x, d.z)
+                    : new Division.SquadOrder(o.x(), o.z(), o.assault(), roe, o.ox(), o.oz());
+            if (!n.placed() && roe == null) d.squads.remove(s); else d.squads.put(s, n);
+        }
+    }
+
+    /** a squad's own standing order to a point, or null (lapsed once the division has moved on) */
+    static Division.SquadOrder squadOrder(Division d, int squad) {
+        Division.SquadOrder o = d.squads.get(squad);
+        if (o == null || !o.placed()) return null;
+        if (Math.hypot(d.x - o.ox(), d.z - o.oz()) > SQUAD_ORDER_LAPSE) {
+            if (o.roe() == null) d.squads.remove(squad);
+            else d.squads.put(squad, new Division.SquadOrder(Double.NaN, Double.NaN, false, o.roe(), o.ox(), o.oz()));
+            return null;
+        }
+        return o;
     }
 
     /** soldier i's place, with his squad's own orders taken into account */
     static double[] placeOf(Division d, int i, int n) {
-        Map<Integer, double[]> m = SQUAD_AT.get(d.id);
-        double[] at = m == null ? null : m.get(i / SQUAD);
-        if (at == null) return place(d, i, n);
+        Division.SquadOrder o = squadOrder(d, i / SQUAD);
+        if (o == null) return place(d, i, n);
+        double[] at = {o.x(), o.z()};
         int k = i % SQUAD;                                        // a squad's own little line, 2 m apart, facing the division's way
         double yaw = Math.toRadians(d.facing), rx = -Math.cos(yaw), rz = -Math.sin(yaw);
         double across = (k % 4 - 1.5) * 2.0, back = (k / 4) * 2.0;
@@ -91,7 +113,6 @@ public final class Soldiers {
                 for (SoldierEntity s : e.getValue()) s.discard();
                 DivisionVehicles.pack(server, e.getKey());
                 if (d != null) d.deployed = false;
-                SQUAD_AT.remove(e.getKey());
                 Tactics.forget(e.getKey());
                 it.remove();
             }
@@ -254,5 +275,5 @@ public final class Soldiers {
     }
 
     /** a server stop or a world change: forget everything (the entities aren't saved) */
-    public static void clear() { LIVE.clear(); SQUAD_AT.clear(); Tactics.clear(); dev.octocraft.vehicle.Wrecks.clear(); dev.octocraft.vehicle.Garrisons.clear(); DivisionVehicles.clear(null); dev.octocraft.war.air.WingVisuals.clear(); }
+    public static void clear() { LIVE.clear(); Tactics.clear(); dev.octocraft.vehicle.Wrecks.clear(); dev.octocraft.vehicle.Garrisons.clear(); DivisionVehicles.clear(null); dev.octocraft.war.air.WingVisuals.clear(); }
 }

@@ -48,10 +48,10 @@ public final class Field {
     public static final double CONTACT = 48;
     /** blocks: a mounted division gets down from its lorries when an enemy division is this close */
     public static final double DISMOUNT = CONTACT * 1.6;
-    /** blocks a second per km/h of the division's road speed (foot 4 km/h: 1.8 blocks a second) */
-    public static final double PACE = 0.45;
+    /** blocks a second per km/h of the division's road speed (foot 4 km/h: 1 block a second) */
+    public static final double PACE = 0.25;
     /** blocks: a town this close supplies and reinforces a division */
-    public static final double SUPPLY_RANGE = 320;
+    public static final double SUPPLY_RANGE = 480;
     /** blocks: frontage one division holds when spread along a line */
     public static final double FRONTAGE = 40;
     /** ranges of indirect fire, blocks */

@@ -108,10 +108,19 @@ public final class Sites {
         return null;
     }
 
-    /** the stock a remote site is kept at */
-    public static Map<String, Integer> targets(Remote r) {
+    /** the stock a remote site is kept at: the defaults, as changed by its owner */
+    public static Map<String, Integer> targets(Remote r) { return targets(r.b()); }
+
+    public static Map<String, Integer> targets(PlacedBuilding b) {
+        Map<String, Integer> m = defaults(b);
+        m.replaceAll((k, v) -> b.levels.getOrDefault(k, v));
+        return m;
+    }
+
+    /** the standing levels a new remote site starts with */
+    public static Map<String, Integer> defaults(PlacedBuilding b) {
         Map<String, Integer> m = new LinkedHashMap<>();
-        if (r.airfield()) {
+        if (b.type.equals(AIRFIELD)) {
             m.put("octocraft:fuel", 192);
             m.put("octocraft:aerial_bombs", 64);
             m.put("octocraft:small_arms_ammo", 32);

@@ -20,7 +20,7 @@ import java.util.UUID;
 /**
  * Front and objective lines (army layer), air zones (air layer) and sea areas (navy layer) on the commander's
  * map: drawing them point by point, showing them with what is given to them, picking one to hand formations to,
- * deleting one (hover it and press Delete). On the army layer also the front as it stands: where own and enemy
+ * deleting one (hover it and press Delete) or renaming it (R). On the army layer also the front as it stands: where own and enemy
  * divisions in sight meet, worked out from who is nearest each patch of ground.
  */
 public final class RegionTools {
@@ -108,7 +108,7 @@ public final class RegionTools {
                 float[] a = v.screen(r.points.get(i - 1)[0], r.points.get(i - 1)[1]), b = v.screen(r.points.get(i % r.points.size())[0], r.points.get(i % r.points.size())[1]);
                 if (a != null && b != null) Draw.line(g, a[0], a[1], b[0], b[1], 1f, 0xFFFFFFFF);
             }
-            String tip = r.kind.label + ": " + r.name + "  (Delete removes it)";
+            String tip = r.kind.label + ": " + r.name + "  (R renames, Delete removes it)";
             g.drawString(font, tip, mx + 12, my - 14, 0xFF000000 | col, true);
         }
         if (drawing != null) {
@@ -202,6 +202,11 @@ public final class RegionTools {
             if (key == GLFW.GLFW_KEY_ESCAPE) { drawing = null; PTS.clear(); return true; }
             if (key == GLFW.GLFW_KEY_ENTER) { finish(); return true; }
             if (key == GLFW.GLFW_KEY_BACKSPACE && !PTS.isEmpty()) { PTS.removeLast(); return true; }
+        }
+        if (key == GLFW.GLFW_KEY_R && hover != null && hover.contains("name")) {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            mc.setScreen(new RenameRegionScreen(mc.screen, hover.getUUID("id").toString(), hover.getString("name")));
+            return true;
         }
         if ((key == GLFW.GLFW_KEY_DELETE) && hover != null) {
             ClientArmy.sendIds(Fronts.OP + Fronts.Op.DELETE.ordinal(), List.of(hover.getUUID("id").toString()), List.of(), "", false);

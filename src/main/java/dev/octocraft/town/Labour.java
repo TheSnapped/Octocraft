@@ -64,6 +64,7 @@ public final class Labour {
                 continue;
             }
             if (e == null) continue;
+            if (b.damaged()) out.add(new Job(build(b.id), "Repair " + name, BUILDERS_PER_SITE, Kind.BUILD));
             services += (int) e.type().effect(TownStats.JOBS);
             e.type().production().ifPresent(p -> {
                 int cap = Lines.capacity(b, p, st.tier);

@@ -13,7 +13,7 @@ public enum AgreementType {
     NON_AGGRESSION(true),     // no war between them while it lasts; either side may end it at will
     GUARANTEE(false),         // a joins any war declared on b
     DEFENSIVE_PACT(true),     // each joins a war declared on the other
-    TRADE_AGREEMENT(true),    // each side's convoys may use the other's depots and markets, tariff-free (logistics)
+    TRADE_AGREEMENT(true),    // each side's convoys may use the other's depots and markets (logistics)
     EMBARGO(false),           // a refuses b's convoys at its depots and borders (logistics)
     SUBJECT(false);           // a is overlord of b
 

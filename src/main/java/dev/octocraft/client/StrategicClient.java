@@ -26,6 +26,7 @@ public final class StrategicClient {
 
     public static void init(IEventBus modBus) {
         dev.octocraft.client.compat.DistantView.init();
+        dev.octocraft.client.compat.FarAircraft.init();
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> {
             e.register(STRATEGIC_MAP_KEY);
             e.register(WORLD_MAP_KEY);

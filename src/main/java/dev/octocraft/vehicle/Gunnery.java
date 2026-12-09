@@ -69,7 +69,7 @@ public final class Gunnery {
         if (VehicleSizes.aircraft(model)) return model.startsWith("bomber_") || model.startsWith("transport_") ? null : Weapon.AIR_GUNS;
         if (MG_ONLY.contains(model)) return Weapon.MG;
         if (AUTOCANNON.contains(model)) return Weapon.AUTOCANNON;
-        if (HEAVY_AA.contains(model)) return Weapon.MAIN;              // the 88: one heavy shell at a time, hand-loaded
+        if (heavyAa(model)) return Weapon.MAIN;              // the 88: one heavy shell at a time, hand-loaded
         if (model.startsWith("ship_") && VehicleSizes.turreted(model)) return Weapon.MAIN;    // a warship's main battery
         return switch (VehicleSizes.type(model)) {
             case "tank", "ltank", "htank", "td", "atgun", "fgun", "mortar" -> Weapon.MAIN;
@@ -89,6 +89,9 @@ public final class Gunnery {
     private static final java.util.Set<String> AUTOCANNON = java.util.Set.of("ltank_central_european", "ltank_eastern_european");
     /** heavy AA guns: one big shell at a time (the 88) */
     private static final java.util.Set<String> HEAVY_AA = java.util.Set.of("aagun_central_european");
+
+    /** a heavy flak gun: the 8.8 cm, or a nation's own (haa_*: 3.7-inch, 52-K, 90/53, Type 88) */
+    public static boolean heavyAa(String model) { return HEAVY_AA.contains(model) || model.startsWith("haa_"); }
 
     /** a mortar: high-explosive bombs only, lobbed at 45 to 85 degrees */
     public static boolean mortar(String model) { return model.startsWith("mortar_"); }
@@ -125,7 +128,7 @@ public final class Gunnery {
         boolean coax = VehicleSizes.turreted(model) && !VehicleSizes.emplaced(model);
         switch (w) {
             case MAIN -> {
-                if (HEAVY_AA.contains(model)) { m.put(Ammo.AP.item, 10); m.put(Ammo.HE.item, 30); return m; }
+                if (heavyAa(model)) { m.put(Ammo.AP.item, 10); m.put(Ammo.HE.item, 30); return m; }
                 if (mortar(model)) m.put(Ammo.HE.item, 24);
                 else if (k.equals("fgun")) { m.put(Ammo.AP.item, 6); m.put(Ammo.HE.item, 24); }
                 else if (VehicleSizes.emplaced(model)) { m.put(Ammo.AP.item, 24); m.put(Ammo.HE.item, 8); }
@@ -134,7 +137,7 @@ public final class Gunnery {
                 if (!VehicleSizes.emplaced(model)) m.put(Ammo.MG.item, 30);
             }
             case AUTOCANNON -> {
-                if (HEAVY_AA.contains(model)) { m.put(Ammo.AP.item, 10); m.put(Ammo.HE.item, 30); return m; }
+                if (heavyAa(model)) { m.put(Ammo.AP.item, 10); m.put(Ammo.HE.item, 30); return m; }
                 m.put(Ammo.AP.item, 20); m.put(Ammo.HE.item, k.equals("spaa") || k.equals("aagun") ? 30 : 12);
                 if (coax || k.equals("apc")) m.put(Ammo.MG.item, 30);
             }

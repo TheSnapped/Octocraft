@@ -121,11 +121,14 @@ public class SoldierEntity extends PathfinderMob {
         setDropChance(EquipmentSlot.MAINHAND, 0);
     }
 
+    /** a garrison's steadiness: drilled militia, or trained men where the town has barracks (set by Garrisons) */
+    public double garrisonXp = 0.2;
+
     public boolean garrisoned() { return garrison != null; }
 
     /** how steady the men are: a division's experience; town garrisons are drilled militia */
     private double xp() {
-        if (garrison != null) return 0.3;
+        if (garrison != null) return garrisonXp;
         Division d = division == null ? null : Soldiers.division(level().getServer(), division);
         return d == null ? 0.2 : d.xp;
     }
@@ -269,7 +272,7 @@ public class SoldierEntity extends PathfinderMob {
         // find someone to shoot (veterans pick targets up sooner)
         if (now >= nextLook) {
             nextLook = now + 12 + (long) ((1 - xp) * 20) + random.nextInt(10);
-            target = holdFire || d.roe == Doctrine.Roe.HOLD_FIRE ? null : findTarget(level, d);
+            target = holdFire || d.roe(slot / Soldiers.SQUAD) == Doctrine.Roe.HOLD_FIRE ? null : findTarget(level, d);
             if (target != null) {
                 Tactics.report(division, target, now);
                 coverUntil = now + 200;
@@ -281,9 +284,13 @@ public class SoldierEntity extends PathfinderMob {
         // at a window he stands to see over the sill (and ducks below it when the fire gets heavy)
         boolean kneel = window != null && !moving ? suppression > 0.6
                 : (target != null || suppression > 0.3 || post != null && post.act() == Tactics.Act.FIRE) && !moving;
-        if (kneel != isShiftKeyDown()) {
+        // pinned in the open with nothing to get behind: flat on the ground, a much smaller target
+        boolean prone = kneel && cover == null && window == null && suppression > 0.65 && !isInWater();
+        var want = prone ? net.minecraft.world.entity.Pose.SWIMMING : kneel ? net.minecraft.world.entity.Pose.CROUCHING
+                : net.minecraft.world.entity.Pose.STANDING;
+        if (kneel != isShiftKeyDown() || getPose() != want) {
             setShiftKeyDown(kneel);
-            setPose(kneel ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING);
+            setPose(want);
         }
         if (target != null) {
             getLookControl().setLookAt(target, 60, 60);
@@ -323,7 +330,10 @@ public class SoldierEntity extends PathfinderMob {
                 x -> x != this && nation != null && nation.equals(x.nation)).isEmpty()) return;    // our own men there
         GrenadeEntity g = new GrenadeEntity(level, this);
         g.setPos(getX(), getEyeY() - 0.1, getZ());
-        g.setItem(new ItemStack(dev.octocraft.registry.ModItems.HAND_GRENADE.get()));
+        ItemStack nade = new ItemStack(dev.octocraft.registry.ModItems.HAND_GRENADE.get());
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, nade,
+                t -> t.putString("culture", culture()));                       // drawn as his army's grenade
+        g.setItem(nade);
         g.lob(g.position(), at);
         level.addFreshEntity(g);
         d.grenades--;
@@ -480,7 +490,7 @@ public class SoldierEntity extends PathfinderMob {
     }
 
     /** blocks a soldier will go from his place in the line to get behind something */
-    public static int COVER_SEARCH = 5;
+    public static int COVER_SEARCH = 8;
 
     /**
      * the nearest spot within {@link #COVER_SEARCH} of {@code place} where a man kneeling has a solid block between
@@ -512,7 +522,7 @@ public class SoldierEntity extends PathfinderMob {
 
     private LivingEntity findTarget(ServerLevel level, Division d) {
         WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
-        if (d != null && d.roe == Doctrine.Roe.RETURN_FIRE) {                          // only at whoever shot at us
+        if (d != null && d.roe(slot / Soldiers.SQUAD) == Doctrine.Roe.RETURN_FIRE) {                          // only at whoever shot at us
             LivingEntity by = getLastHurtByMob();
             return by != null && by.isAlive() && by.distanceTo(this) < weapon.range ? by : null;
         }
@@ -561,6 +571,8 @@ public class SoldierEntity extends PathfinderMob {
     @Override
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
         var d = super.getDefaultDimensions(pose);
+        if (pose == net.minecraft.world.entity.Pose.SWIMMING)                          // lying prone
+            return net.minecraft.world.entity.EntityDimensions.scalable(0.6f, 0.6f).withEyeHeight(0.4f);
         return pose == net.minecraft.world.entity.Pose.CROUCHING ? net.minecraft.world.entity.EntityDimensions.scalable(0.6f, 1.3f).withEyeHeight(1.15f) : d;
     }
 

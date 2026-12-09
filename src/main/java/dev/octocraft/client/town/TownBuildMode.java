@@ -403,6 +403,8 @@ public class TownBuildMode implements CameraMode {
     private final List<JobButton> jobButtons = new ArrayList<>();
     /** the arrows that step a production line through its products ({@code dir} -1 / +1) */
     private record LineButton(int[] rect, int building, int line, int dir) {}
+    private record LevelButton(int[] rect, int building, String item, int level) {}
+    private final List<LevelButton> levelButtons = new ArrayList<>();
     private final List<LineButton> lineButtons = new ArrayList<>();
 
     private int lastLevelButtonY = -1;
@@ -442,6 +444,11 @@ public class TownBuildMode implements CameraMode {
             for (LineButton lb : lineButtons)
                 if (inside(lb.rect(), mx, my)) {
                     stepLine(lb.building(), lb.line(), lb.dir());
+                    return true;
+                }
+            for (LevelButton lb : levelButtons)
+                if (inside(lb.rect(), mx, my)) {
+                    PacketDistributor.sendToServer(new dev.octocraft.network.SetSiteLevelPayload(townId, lb.building(), lb.item(), lb.level()));
                     return true;
                 }
         }
@@ -789,6 +796,7 @@ public class TownBuildMode implements CameraMode {
             g.fill(x0, TOP, x0 + 1, h - BOTTOM, EDGE);
             g.enableScissor((int) (x0 * sc), (int) (TOP * sc), (int) (w * sc), (int) ((h - BOTTOM) * sc));
             lineButtons.clear();
+            levelButtons.clear();
             if (inspected == LEVEL_PANEL && t != null) drawLevelPanel(g, f, x0 + 6, TOP + 6, w, h, mx, my, t, st);
             else if (inspected == JOBS_PANEL) drawJobsPanel(g, f, x0 + 6, TOP + 6, mx, my, st);
             else if (selectedRoad != null) drawRoadPanel(g, f, x0 + 6, TOP + 6, st, mx, my);
@@ -1148,6 +1156,27 @@ public class TownBuildMode implements CameraMode {
                     y += 10;
                 }
             }
+            if (placed.complete && dev.octocraft.logistics.Sites.kind(placed) && placed.status.startsWith("Remote")) {
+                y += 3;                                         // the standing levels the town's lorries keep it at
+                g.drawString(f, "STOCK LEVELS (lorries keep it at)", x, y, PAPER, false);
+                y += 11;
+                for (var lv : dev.octocraft.logistics.Sites.targets(placed).entrySet()) {
+                    String name = lv.getKey().replaceAll(".*:", "").replace('_', ' ');
+                    int lvl = lv.getValue(), step = 16;
+                    int[] minus = {x + w - 46, y - 1, 10, 10}, plus = {x + w - 10, y - 1, 10, 10};
+                    g.fill(minus[0], minus[1], minus[0] + 10, minus[1] + 10, PANEL_LIGHT);
+                    g.fill(plus[0], plus[1], plus[0] + 10, plus[1] + 10, PANEL_LIGHT);
+                    g.drawString(f, "-", minus[0] + 3, y, PAPER, false);
+                    g.drawString(f, "+", plus[0] + 2, y, PAPER, false);
+                    levelButtons.add(new LevelButton(minus, placed.id, lv.getKey(), Math.max(0, lvl - step)));
+                    levelButtons.add(new LevelButton(plus, placed.id, lv.getKey(), lvl + step));
+                    int have = placed.store.getOrDefault(lv.getKey(), 0);
+                    g.drawString(f, f.plainSubstrByWidth(name, w - 80), x, y, KHAKI, false);
+                    String v = String.valueOf(lvl);
+                    g.drawString(f, v, x + w - 23 - f.width(v) / 2, y, have >= lvl ? GREEN : AMBER, false);
+                    y += 11;
+                }
+            }
             y += 4;
         }
         if (!t.cost().isEmpty() && (placed == null || !placed.complete)) {
@@ -1319,7 +1348,11 @@ public class TownBuildMode implements CameraMode {
         int n = p.recipes().size();                             // positions 0..n-1 = products, n = idle
         int at = p.recipeIndex(cur);
         if (at < 0) at = n;
+        var mine = dev.octocraft.client.ClientState.myNation();
+        String culture = mine == null ? null : mine.culture;
         int nextAt = Math.floorMod(at + dir, n + 1);
+        for (int k = 0; k < n && nextAt != n && !dev.octocraft.town.Lines.allowed(p.recipes().get(nextAt).id(), culture); k++)
+            nextAt = Math.floorMod(nextAt + dir, n + 1);                // past products this nation doesn't make
         String id = nextAt == n ? "" : p.recipes().get(nextAt).id();
         PacketDistributor.sendToServer(new dev.octocraft.network.SetLinePayload(townId, buildingId, line, id));
     }

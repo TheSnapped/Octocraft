@@ -67,6 +67,20 @@ public final class Lines {
         return out;
     }
 
+    /** armies that used imperial (lb) bombs; everyone else built metric (kg) ones */
+    private static final java.util.Set<String> IMPERIAL = java.util.Set.of("anglo_american", "north_african", "low_countries", "south_american");
+
+    /** whether a nation of this culture makes the product: aerial bombs follow the sizes its air force used */
+    public static boolean allowed(String recipeId, String culture) {
+        if (culture == null) return true;
+        boolean imperial = IMPERIAL.contains(culture);
+        return switch (recipeId) {
+            case "bomb_1000lb", "bomb_2000lb" -> imperial;
+            case "bomb_500kg" -> !imperial;
+            default -> true;
+        };
+    }
+
     /** a new factory: its first line makes the first product (retooling from the start) */
     public static void init(PlacedBuilding b, BuildingType.Production p) {
         if (!p.selectable()) return;
@@ -80,11 +94,16 @@ public final class Lines {
      * A new product restarts the cycle at {@link #START} efficiency; one of the same family keeps 60 %.
      */
     public static String set(PlacedBuilding b, BuildingType.Production p, int i, String recipeId, SettlementTier tier) {
+        return set(b, p, i, recipeId, tier, null);
+    }
+
+    public static String set(PlacedBuilding b, BuildingType.Production p, int i, String recipeId, SettlementTier tier, String culture) {
         if (!p.selectable()) return "This building makes one product only.";
         if (i < 0 || i >= p.lineCount()) return "No such production line.";
         if (!unlocked(p, i, tier)) return "Line " + (i + 1) + " opens when the town is a " + p.lineTier(i).getSerializedName() + ".";
         BuildingType.Recipe next = recipeId.isEmpty() ? null : p.recipe(recipeId);
         if (!recipeId.isEmpty() && next == null) return "This factory can't make " + recipeId + ".";
+        if (!recipeId.isEmpty() && !allowed(recipeId, culture)) return "Your air force doesn't use bombs of that size.";
         PlacedBuilding.Line l = b.line(i);
         if (l.recipe.equals(recipeId)) return null;
         BuildingType.Recipe old = p.recipe(l.recipe);

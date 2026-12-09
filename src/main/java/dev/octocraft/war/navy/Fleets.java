@@ -344,6 +344,7 @@ public final class Fleets {
     /** at sea: coaling from the fleet's own holds or a friendly fleet alongside, and turning for home when short */
     private static void bunkers(MinecraftServer server, WorldSnapshot w, Fleet f) {
         COALING.remove(f.id);
+        if (f.fighting == null && f.status != Fleet.Status.SAILING && f.coalShare() < 0.97 && foreignPort(server, w, f)) return;
         if (f.fighting == null) {
             for (Fleet.Ship s : f.ships) {
                 if (s.coalShare() > 0.6) continue;
@@ -377,6 +378,28 @@ public final class Fleets {
         tell(server, w, f.nation, f.name + (wasDead ? " is out of coal and lying stopped at " + (int) f.x + ", " + (int) f.z
                 + ": send a fleet with landing ships carrying coal alongside." : " is running short of coal (" + Math.round(f.coalShare() * 100)
                 + " %) and turning for home to coal."));
+    }
+
+    /**
+     * lying off a port of our own or an ally's that isn't the fleet's home: coal there, paid from that town's stock,
+     * holding station until the bunkers are full. True if a port was found (coaling or not).
+     */
+    private static boolean foreignPort(MinecraftServer server, WorldSnapshot w, Fleet f) {
+        for (var t : OctoWorld.get(server).towns()) {
+            if (t.id().equals(f.home) || t.nation() == null) continue;
+            if (!t.nation().equals(f.nation) && w.relation(t.nation(), f.nation) != Relation.ALLIANCE) continue;
+            TownState st = TownData.get(server).state(t.id());
+            BlockPos p = LogisticsService.terminal(st, Octocraft.id("port"));
+            if (p == null || Math.hypot(p.getX() + 0.5 - f.x, p.getZ() + 0.5 - f.z) > PORT_RANGE) continue;
+            COALING.add(f.id);
+            if (server.overworld().getGameTime() % 100 == 0) {
+                boolean any = coalShips(st, f, 100);
+                any |= coalHolds(st, f, 200);
+                if (any) dev.octocraft.vehicle.Supply.syncTown(server, t.id(), st);
+            }
+            return true;
+        }
+        return false;
     }
 
     /** port: fill the ships' bunkers from the town's coal, at most {@code max} a ship; true if any went aboard */
@@ -472,10 +495,11 @@ public final class Fleets {
         double enemy = 0, ours = 0;
         Fleet worst = null;
         for (Fleet f : w.fleets) {
-            if (f.status == Fleet.Status.IN_PORT || f.ships.isEmpty()) continue;
+            if (f.ships.isEmpty()) continue;
             if (Math.hypot(f.x - quay.getX(), f.z - quay.getZ()) > BLOCKADE) continue;
+            // ours count lying in the harbour too; the enemy's only at sea
             if (f.nation.equals(nation) || w.relation(nation, f.nation) == Relation.ALLIANCE) ours += f.strength();
-            else if (w.relation(nation, f.nation) == Relation.WAR) {
+            else if (f.status != Fleet.Status.IN_PORT && w.relation(nation, f.nation) == Relation.WAR) {
                 enemy += f.strength();
                 if (worst == null || f.strength() > worst.strength()) worst = f;
             }
@@ -621,6 +645,7 @@ public final class Fleets {
                 for (Fleet b : mine.subList(1, mine.size())) {
                     if (Math.hypot(a.x - b.x, a.z - b.z) > 120) continue;
                     a.ships.addAll(b.ships);
+                    for (var wg : w.wings) if (b.id.equals(wg.base)) wg.base = a.id;          // b's carrier wings go with her
                     a.embarked.addAll(b.embarked);
                     b.stores.forEach((k, c) -> a.stores.merge(k, c, Integer::sum));
                     b.stores.clear();
@@ -696,6 +721,11 @@ public final class Fleets {
         int n = 0;
         for (Fleet f : fleets) {
             if (f.status != Fleet.Status.IN_PORT || f.home == null || !f.embarked.isEmpty()) continue;
+            // her wings go ashore first (stood down into the port's stock); one still in the air keeps her at sea
+            List<dev.octocraft.war.air.Wing> aboard = new ArrayList<>();
+            for (var wg : w.wings) if (f.id.equals(wg.base)) aboard.add(wg);
+            if (aboard.stream().anyMatch(dev.octocraft.war.air.Wing::airborne)) continue;
+            if (!aboard.isEmpty()) dev.octocraft.war.air.AirWar.disband(server, w, aboard);
             TownState st = TownData.get(server).state(f.home);
             for (Fleet.Ship s : f.ships) st.stockpile.merge("octocraft:" + s.cls.item, 1, Integer::sum);    // laid up at the quay: always fits
             f.stores.forEach((k, c) -> st.stockpile.merge(k, c, Integer::sum));                           // and her stores ashore

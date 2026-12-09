@@ -228,6 +228,20 @@ public final class TownService {
         return null;
     }
 
+    /** Sets the standing level of one item at a remote airfield or supply depot (0 - the site's capacity). */
+    public static Component setSiteLevel(ServerPlayer player, UUID townId, int buildingId, String item, int level) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        PlacedBuilding b = m.state.building(buildingId).orElse(null);
+        if (b == null || !dev.octocraft.logistics.Sites.kind(b)) return Component.literal("Only airfields and supply depots keep stock levels.");
+        Integer def = dev.octocraft.logistics.Sites.defaults(b).get(item);
+        if (def == null) return Component.literal("This site doesn't stock that.");
+        int v = Math.max(0, Math.min(dev.octocraft.logistics.Sites.CAPACITY, level));
+        if (v == def) b.levels.remove(item); else b.levels.put(item, v);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
     /** Sets what production line {@code line} of a factory makes ({@code recipe} "" = idle). */
     public static Component setLine(ServerPlayer player, UUID townId, int buildingId, int line, String recipe) {
         Managed m = managed(player, townId);
@@ -237,7 +251,8 @@ public final class TownService {
         if (b == null) return Component.literal("No such building.");
         var p = BuildingTypes.get(b.type).flatMap(e -> e.type().production()).orElse(null);
         if (p == null) return Component.literal("That building has no production lines.");
-        String err = Lines.set(b, p, line, recipe, m.state.tier);
+        var nation = m.town.nation() == null ? null : dev.octocraft.world.OctoWorldData.get(player.server).state.nations.get(m.town.nation());
+        String err = Lines.set(b, p, line, recipe, m.state.tier, nation == null ? null : nation.culture);
         if (err != null) return Component.literal(err);
         recompute(m.state);
         sync(player.server, m.town, m.state);
@@ -296,6 +311,7 @@ public final class TownService {
                 if (!want.isAir() && m.level.getBlockState(p).is(want.getBlock())) m.level.setBlock(p, Blocks.AIR.defaultBlockState(), BUILD_FLAGS);
             }
         }
+        if (m.level != null && b.complete) dev.octocraft.vehicle.Garrisons.demolished(m.level, m.town, st, b);
         if (!b.complete) {
             refund(st, b.paid);
             refund(st, b.onSite);
@@ -415,6 +431,7 @@ public final class TownService {
             if (level == null) continue;
             TownState st = data.state(town.id());
             if (buildTick) construct(level, st);
+            if (second) inspect(level, st);
             if (second) {
                 st.tier = town.tier();
                 int reach = (town.tier().claimRadius + 1) * 16;
@@ -446,8 +463,122 @@ public final class TownService {
         return steps;
     }
 
+    // ======== damage and repair ========
+
+    /** seconds between the slow sweep's looks at one building of a town (explosions get a look at once) */
+    public static int SWEEP_SECONDS = 20;
+
+    /** a template block counts as knocked out when air, water or fire stands where it was */
+    private static boolean gone(BlockState have) {
+        return have.isAir() || !have.getFluidState().isEmpty() || have.is(BlockTags.FIRE);
+    }
+
+    /** the building's blocks knocked out now (0 if its area isn't loaded) */
+    public static int missing(ServerLevel level, PlacedBuilding b, BuildingTypes.Entry entry) {
+        if (!level.isLoaded(b.origin)) return 0;
+        BuildingTemplate tpl = b.template(entry);
+        int n = 0;
+        for (int i = 0; i < tpl.steps(); i++) {
+            BlockState want = tpl.worldState(i, b.rotation);
+            if (!want.isAir() && gone(level.getBlockState(tpl.worldPos(i, b.origin, b.rotation)))) n++;
+        }
+        return n;
+    }
+
+    /** an explosion: the finished buildings within reach are looked over at the next second */
+    public static void exploded(MinecraftServer server, ServerLevel level, net.minecraft.world.phys.Vec3 at, double reach) {
+        TownData data = TownData.get(server);
+        for (TownRecord town : OctoWorld.get(server).towns()) {
+            if (server.getLevel(town.dimension()) != level) continue;
+            if (town.centre().distSqr(BlockPos.containing(at)) > 400.0 * 400.0) continue;
+            for (PlacedBuilding b : data.state(town.id()).buildings)
+                if (b.complete && b.origin.distToCenterSqr(at) < (reach + 32) * (reach + 32)) b.checkDamage = true;
+        }
+    }
+
+    /** once a second: buildings an explosion went off by, and one building of the slow sweep, are looked over */
+    private static void inspect(ServerLevel level, TownState st) {
+        if (st.buildings.isEmpty()) return;
+        long sweep = ticks / 20 / SWEEP_SECONDS;
+        PlacedBuilding swept = (ticks / 20) % SWEEP_SECONDS == 0 ? st.buildings.get((int) (sweep % st.buildings.size())) : null;
+        for (PlacedBuilding b : st.buildings) {
+            if (!b.complete || !(b.checkDamage || b == swept)) continue;
+            b.checkDamage = false;
+            var entry = BuildingTypes.get(b.type);
+            if (entry.isEmpty() || !level.isLoaded(b.origin)) continue;
+            int gone = missing(level, b, entry.get());
+            if (gone > 0 && b.damage == 0) {                  // fresh damage: a repair is opened
+                b.damage = gone;
+                b.repairStep = 0;
+                b.repaired = 0;
+                b.repairPaid.clear();
+                repairNote(b, "Damaged: " + gone + " blocks knocked out");
+            } else if (b.damage > 0) {
+                b.damage = Math.max(b.damage, b.repaired + gone);   // hit again while being repaired
+            }
+        }
+    }
+
+    /** the repair's state: shown in front of a factory's own status (see produce), as the status of anything else */
+    private static void repairNote(PlacedBuilding b, String note) {
+        b.repairNote = note;
+        boolean makes = BuildingTypes.get(b.type).map(e -> e.type().production().isPresent()).orElse(false);
+        if (!makes) b.status = note;
+    }
+
+    /** a builder's step on a damaged building: the next knocked-out block put back, paid for from the site */
+    public static void repairStep(ServerLevel level, TownState st, PlacedBuilding b, BuildingTypes.Entry entry) {
+        BuildingTemplate tpl = b.template(entry);
+        while (b.repairStep < tpl.steps()) {
+            BlockPos p = tpl.worldPos(b.repairStep, b.origin, b.rotation);
+            BlockState want = tpl.worldState(b.repairStep, b.rotation);
+            if (want.isAir() || !gone(level.getBlockState(p))) {
+                b.repairStep++;
+                continue;
+            }
+            if (OctoConfig.REQUIRE_MATERIALS.get()) {
+                String missing = pay(b.onSite, b.repairPaid, b.repairCost(entry.type().cost(), tpl.solidCount),
+                        Math.min(b.repaired + 1, b.damage), b.damage);
+                if (missing != null) {
+                    repairNote(b, "Repair waiting for " + missing + " to be hauled here");
+                    return;
+                }
+            }
+            level.setBlock(p, want, BUILD_FLAGS);
+            b.repairStep++;
+            b.repaired++;
+            repairNote(b, "Repairing (" + b.repaired + " of " + b.damage + " blocks)");
+            return;
+        }
+        int still = missing(level, b, entry);                   // the end of the plan: anything knocked out since?
+        if (still > 0) {
+            b.damage = b.repaired + still;
+            b.repairStep = 0;
+            return;
+        }
+        b.onSite.forEach((k, n) -> st.stockpile.merge(k, n, Integer::sum));   // what's left over goes back
+        b.onSite.clear();
+        b.repairPaid.clear();
+        b.damage = 0;
+        b.repaired = 0;
+        b.repairStep = 0;
+        b.repairNote = null;
+        b.status = "Complete";
+    }
+
     private static void construct(ServerLevel level, TownState st) {
         for (PlacedBuilding b : st.buildings) {
+            if (b.damaged()) {
+                int steps = builderSteps(st, b.id, Labour.BUILDERS_PER_SITE);
+                if (steps < 0) {
+                    repairNote(b, "Damaged: " + (b.damage - b.repaired) + " blocks knocked out, no builders assigned");
+                    continue;
+                }
+                var entry = BuildingTypes.get(b.type);
+                if (steps == 0 || entry.isEmpty() || !level.isLoaded(b.origin)) continue;
+                for (int i = 0; i < steps && b.damaged(); i++) repairStep(level, st, b, entry.get());
+                continue;
+            }
             if (b.complete) continue;
             int steps = builderSteps(st, b.id, Labour.BUILDERS_PER_SITE);
             if (steps < 0) {
@@ -764,10 +895,13 @@ public final class TownService {
                 b.status = "Staffed " + b.staffed + "/" + p.workers() + ", awaiting production orders (no recipe yet)";
                 continue;
             }
+            // knocked-out blocks cost output in proportion: a plant with a fifth of it gone runs at four fifths
+            double intact = b.damage <= 0 ? 1
+                    : Math.max(0, 1 - (b.damage - b.repaired) / (double) Math.max(1, b.template(e.get()).solidCount));
             int producing = 0;
             String problem = null;
             for (Lines.Active a : act) {
-                String why = runLine(st, b, p, a, rich, free);
+                String why = runLine(st, b, p, a, rich, intact, free);
                 if (why == null) {
                     producing++;
                     free -= a.recipe().power();
@@ -777,6 +911,8 @@ public final class TownService {
             if (act.size() == 1) b.status = act.getFirst().line().status;
             else b.status = producing + " of " + act.size() + " lines producing" + (problem == null ? "" : "; " + problem);
         }
+        for (PlacedBuilding b : st.buildings)                  // a repair under way stays in sight over the factory's own status
+            if (b.damaged() && b.repairNote != null && !b.status.startsWith(b.repairNote)) b.status = b.repairNote + "; " + b.status;
         st.stats.power = power;
         st.stats.powerUsed = power - free;
     }
@@ -785,7 +921,7 @@ public final class TownService {
      * One second of one production line. Returns null while the line works (it then uses its power), else the
      * reason it is stopped (also its status). Lines of one building share its input and output bins.
      */
-    private static String runLine(TownState st, PlacedBuilding b, BuildingType.Production p, Lines.Active a, double rich, int freePower) {
+    private static String runLine(TownState st, PlacedBuilding b, BuildingType.Production p, Lines.Active a, double rich, double intact, int freePower) {
         PlacedBuilding.Line l = a.line();
         BuildingType.Recipe r = a.recipe();
         String name = p.selectable() ? r.label() + ": " : "";
@@ -801,7 +937,7 @@ public final class TownService {
         double share = l.staffed / (double) p.workers();
         double eff = p.selectable() ? l.efficiency : 1;
         if (l.cycle < 1.0) {
-            l.cycle = Math.min(1.0, l.cycle + rich * Food.workFactor(st) * share * eff / r.cycleSeconds());
+            l.cycle = Math.min(1.0, l.cycle + rich * intact * Food.workFactor(st) * share * eff / r.cycleSeconds());
             if (p.selectable()) Lines.retool(l, share);
         }
         if (l.cycle < 1.0) {
@@ -809,6 +945,7 @@ public final class TownService {
             if (l.staffed < p.workers()) how += " (" + l.staffed + "/" + p.workers() + " workers)";
             if (eff < 1) how += String.format(" - retooling %d%%", (int) Math.round(eff * 100));
             if (rich != 1) how += String.format(" - deposit %.1fx", rich);
+            if (intact < 1) how += String.format(" - damaged, %d%% output", (int) Math.round(intact * 100));
             l.status = how;
             return null;
         }

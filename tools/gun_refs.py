@@ -106,4 +106,39 @@ REFS = {
                             crop=(0, 0, 1920, 410), length=1.255, wood="walnut",
                             force=[((60, 185, 545, 412), "wood"), ((1350, 160, 1660, 192), "wood"), ((525, 137, 845, 172), "metal")],
                             fillpoly=[([(285, 290), (565, 200), (565, 240), (285, 318)], "wood")]),   # a shadow line across the wrist
+    # ---- traced from public-domain / CC0 photographs added later
+    "smg_central_european": dict(photo="pd/smg_ce_glenbow.jpg", commons="File:Maschinen Pistole 40, Germany, c. 1940 - Glenbow Museum - DSC00835.JPG",
+                                 crop=(110, 270, 1880, 1100), length=0.630, wood="bakelite", wood_sat=9, flip=True,
+                                 bg_hue=(110, 300, 0.05), rotate=0, trigger=304,
+                                 erase=[(1105, 225, 1700, 610),                                          # the label card
+                                        (0, 0, 95, 132), (0, 132, 62, 172), (0, 172, 40, 212), (0, 212, 22, 262),   # the next card
+                                        (252, 358, 368, 418),                                            # in the trigger guard
+                                        (410, 345, 915, 380), (1028, 200, 1075, 345), (1022, 345, 1045, 830),   # shadows
+                                        (1085, 215, 1106, 330), (1560, 215, 1582, 236)],
+                                 bore=107, groups_px={"m": (915, 348, 1025, 830)},
+                                 force=[((30, 360, 240, 640), "wood")]),                                 # the bakelite grip
+    # a German D50-1 recognition photograph (black and white: the wood is marked by hand)
+    "rifle_low_countries": dict(photo="pd/rifle_lc_d50.png",
+                                commons="File:D50-1 Nr 261 (b) (1941-12-01) Gewehr 261 (b) - Fusil Mauser Model 1889 (Bild).png",
+                                length=1.275, wood="walnut", wood_sat=9, flip=False, bolt=dict(px=470, bent=False),
+                                force=[((30, 150, 446, 380), "wood"), ((440, 176, 512, 226), "wood"),   # butt and wrist
+                                       ((640, 176, 1560, 215), "wood"),                                  # the fore-end under the barrel jacket
+                                       ((1085, 150, 1110, 240), "metal")]),                              # the lower band
+    # a small US Army photograph of the Type 99, bipod and bayonet fitted (both erased), standing on a dark floor
+    "lmg_east_asian": dict(photo="pd/lmg_ea_type99.jpg", commons="File:Type99LMG.JPG", crop=(0, 0, 520, 176), length=1.181,
+                           wood="walnut", wood_sat=9, flip=True, rotate=0, bore=102, trigger=135,
+                           erase=[(322, 120, 520, 137), (345, 126, 405, 176),             # bayonet, bipod legs
+                                  (0, 162, 101, 176), (127, 162, 520, 176)],             # the floor (not the grip)
+                           force=[((0, 112, 90, 176), "wood"), ((100, 140, 128, 176), "wood")],
+                           groups_px={"m": (158, 5, 212, 92)}, group_width={"m": 0.03}),
+    # the Type I, the Italian-built Type 38 Arisaka (same outline), lying on a light carpet
+    "rifle_east_asian": dict(photo="pd/rifle_ea_typei.jpg", commons="File:Type I Rifle.jpg", length=1.276,
+                             wood="walnut", flip=False, bg_tol=55,
+                             fill=[((950, 292, 1150, 336), "wood")],                                     # glare on the stock
+                             force=[((60, 280, 1640, 570), "wood"), ((935, 228, 1610, 290), "wood"),      # stock, handguard
+                                    ((1660, 258, 2125, 325), "wood"),                                    # the fore-end
+                                    ((655, 190, 945, 290), "metal"), ((665, 352, 805, 432), "metal"),    # action, guard
+                                    ((345, 448, 398, 488), "metal"), ((1600, 228, 1662, 340), "metal"),  # swivel, band
+                                    ((1060, 218, 1205, 252), "metal"),                                   # rear sight
+                                    ((1660, 222, 2340, 258), "metal"), ((2125, 222, 2340, 335), "metal")]),   # barrel, nose cap
 }

@@ -122,7 +122,7 @@ Next:
   spare coal in their holds and the fleet coals from them at sea, or from a friendly fleet lying alongside. A fleet
   that can no longer reach home turns back on its own, coals, and goes back to its mission; one that runs dry lies
   stopped until a fleet with coal comes alongside. Laid-up ships put their coal ashore.
-- Mines at sea (skipped for now). Done: port blockades by enemy fleets.
+- ~~Mines at sea~~: dropped (decided 2026-12-09). Done: port blockades by enemy fleets.
 
 ## Phase 5: Diplomacy and the wider world (Mayo19x)
 - ✔ Diplomacy screen: embassies, war, negotiated peace (land terms and a truce), alliances and factions,
@@ -132,11 +132,15 @@ Next:
 - WW2 aesthetic pass: weapons, vehicles, uniforms, buildings, UI theme.
 
 ## Backlog (later, not scheduled)
-- **Custom religions** with their own map mode: player-defined faiths spreading between towns, shown on the
-  strategic map like the other modes.
+- ~~Custom religions~~: dropped (decided 2026-12-08).
 
 ## Technical notes
 - Minecraft 1.21.1, NeoForge 21.1, Java 21. Package `dev.octocraft`.
 - Strategic camera is client-only rendering; all orders go to the server as packets and are validated.
 - Data first: towns/nations/claims are plain data classes with save/load + network sync, so the UI and
   the AI read the same state.
+
+## Queued from the review (2026-12-09)
+- Per-culture warship designs (each culture's own destroyer, cruiser, battleship look).
+- ✔ Per-nation heavy AA guns for the heavy flak position (3.7-inch, 52-K, 90/53, Type 88).
+- Distant aircraft and wings drawn as Distant Horizons render objects (raids seen coming from far off).

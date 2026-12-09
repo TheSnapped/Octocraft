@@ -44,6 +44,10 @@ public final class Network {
             ServerPlayer pl = (ServerPlayer) ctx.player();
             reply(pl, TownService.setLine(pl, p.town(), p.building(), p.line(), p.recipe()));
         });
+        r.playToServer(SetSiteLevelPayload.TYPE, SetSiteLevelPayload.STREAM_CODEC, (p, ctx) -> {
+            ServerPlayer pl = (ServerPlayer) ctx.player();
+            reply(pl, TownService.setSiteLevel(pl, p.town(), p.building(), p.item(), p.level()));
+        });
         r.playToServer(DevelopPayload.TYPE, DevelopPayload.STREAM_CODEC, (p, ctx) -> {
             ServerPlayer pl = (ServerPlayer) ctx.player();
             reply(pl, TownService.develop(pl, p.town()));

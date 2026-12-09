@@ -480,9 +480,14 @@ public final class LogisticsService {
     public static Map<String, Integer> remainingNeeds(TownState st) {
         Map<String, Integer> need = new HashMap<>();
         for (PlacedBuilding b : st.buildings) {
-            if (b.complete) continue;
+            if (b.complete && !b.damaged()) continue;
             var e = BuildingTypes.get(b.type);
             if (e.isEmpty()) continue;
+            if (b.damaged()) {
+                b.repairCost(e.get().type().cost(), b.template(e.get()).solidCount).forEach((k, v) -> need.merge(k,
+                        Math.max(0, v - b.repairPaid.getOrDefault(k, 0) - b.onSite.getOrDefault(k, 0)), Integer::sum));
+                continue;
+            }
             e.get().type().cost().forEach((k, v) -> need.merge(k,
                     Math.max(0, v - b.paid.getOrDefault(k, 0) - b.onSite.getOrDefault(k, 0)), Integer::sum));
         }

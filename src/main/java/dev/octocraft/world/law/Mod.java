@@ -13,7 +13,7 @@ import net.minecraft.network.chat.MutableComponent;
 public enum Mod {
     RECRUITABLE(false), WORKFORCE(false), STABILITY(false), WAR_SUPPORT(false), PP_GAIN(false),
     INCOME(false), DAILY_COST(true), MIL_OUTPUT(false), CIV_OUTPUT(false), CONVERSION(false),
-    CONSTRUCTION(false), TRADE_PROFIT(false), TARIFF_INCOME(false), RESOURCE_OUTPUT(false),
+    CONSTRUCTION(false), RESOURCE_OUTPUT(false),
     TRAINING_SPEED(false), UNIT_EXPERIENCE(false), UNIT_QUALITY(false), ORGANISATION(false), SUPPLY(false),
     EQUIPMENT_UPKEEP(true), GROWTH(false), HAPPINESS(false), WORKER_SKILL(false);
 

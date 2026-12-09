@@ -40,6 +40,22 @@ public final class Division {
     public Doctrine.Stance stance = Doctrine.Stance.BALANCED;
     public Doctrine.Tactic attackTactic = Doctrine.Tactic.STANDARD_ATTACK, defenceTactic = Doctrine.Tactic.STANDARD_DEFENCE;
     public Doctrine.Roe roe = Doctrine.Roe.FIRE_AT_WILL;
+
+    /**
+     * a player's own orders to single squads (squad number -> order), kept across packing and unpacking: a point to
+     * go to (NaN: none) as a hold-and-take-cover or an assault, the squad's own rules of engagement (null: the
+     * division's), and where the division stood when it was given (it lapses once the division has moved on)
+     */
+    public record SquadOrder(double x, double z, boolean assault, Doctrine.Roe roe, double ox, double oz) {
+        public boolean placed() { return !Double.isNaN(x); }
+    }
+    public final java.util.Map<Integer, SquadOrder> squads = new java.util.TreeMap<>();
+
+    /** the rules of engagement squad {@code s} works to */
+    public Doctrine.Roe roe(int s) {
+        SquadOrder o = squads.get(s);
+        return o != null && o.roe() != null ? o.roe() : roe;
+    }
     /** the army group it belongs to ("" none) */
     public String group = "";
     /** the fleet carrying it ("" = ashore): an embarked division is off the map until it lands */
@@ -132,6 +148,19 @@ public final class Division {
         t.putString("attackTactic", attackTactic.name());
         t.putString("defenceTactic", defenceTactic.name());
         t.putString("roe", roe.name());
+        if (!squads.isEmpty()) {
+            var l = new net.minecraft.nbt.ListTag();
+            squads.forEach((k, o) -> {
+                CompoundTag q = new CompoundTag();
+                q.putInt("s", k);
+                q.putDouble("x", o.x()); q.putDouble("z", o.z());
+                q.putBoolean("assault", o.assault());
+                if (o.roe() != null) q.putString("roe", o.roe().name());
+                q.putDouble("ox", o.ox()); q.putDouble("oz", o.oz());
+                l.add(q);
+            });
+            t.put("squads", l);
+        }
         t.putString("group", group);
         t.putString("embarked", embarked);
         t.putString("status", status.name());
@@ -163,6 +192,11 @@ public final class Division {
         d.attackTactic = Doctrine.parse(Doctrine.Tactic.class, t.getString("attackTactic"), Doctrine.Tactic.STANDARD_ATTACK);
         d.defenceTactic = Doctrine.parse(Doctrine.Tactic.class, t.getString("defenceTactic"), Doctrine.Tactic.STANDARD_DEFENCE);
         d.roe = Doctrine.parse(Doctrine.Roe.class, t.getString("roe"), Doctrine.Roe.FIRE_AT_WILL);
+        for (var e : t.getList("squads", 10)) {
+            CompoundTag q = (CompoundTag) e;
+            d.squads.put(q.getInt("s"), new SquadOrder(q.getDouble("x"), q.getDouble("z"), q.getBoolean("assault"),
+                    q.contains("roe") ? Doctrine.parse(Doctrine.Roe.class, q.getString("roe"), null) : null, q.getDouble("ox"), q.getDouble("oz")));
+        }
         d.group = t.getString("group");
         d.status = Doctrine.parse(Status.class, t.getString("status"), Status.IDLE);
         d.deployed = t.getBoolean("deployed");

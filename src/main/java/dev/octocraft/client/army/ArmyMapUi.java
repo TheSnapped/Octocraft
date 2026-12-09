@@ -326,7 +326,7 @@ public final class ArmyMapUi {
                     + dev.octocraft.war.air.AirWar.MEN_PER_PLANE + " men a plane; planes shot down on the way take their men with them)",
                     () -> { pendingDrop = true; pending = null; }, pendingDrop));
         if (sel.size() == 1 && SquadView.any())
-            BUTTONS.add(new Btn(x0 + pw - 60, y0 + 6, 54, 14, "Rejoin", "Squads: click a numbered marker to pick a squad, right-click to send it; this puts every squad back in the division's formation",
+            BUTTONS.add(new Btn(x0 + pw - 60, y0 + 6, 54, 14, "Rejoin", "Squads: click a numbered marker to pick a squad (shift adds). Right-click: hold that spot in cover; ctrl + right-click: assault it; alt + right-click: rejoin. With squads picked, F fire at will, R return fire, H hold fire, D the division's rules. This button puts every squad back in the division's formation",
                     SquadView::rejoinAll, false));
 
         // doctrine
@@ -655,6 +655,7 @@ public final class ArmyMapUi {
     /** true if the key was the army layer's */
     public static boolean keyPressed(int key, int mods) {
         boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0, shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
+        if (layer == Layer.ARMY && SquadView.key(key)) return true;
         if (RegionTools.key(key)) return true;
         if (key == GLFW.GLFW_KEY_ESCAPE && pendingFront) { pendingFront = false; return true; }
         if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark || pendingDrop)) {

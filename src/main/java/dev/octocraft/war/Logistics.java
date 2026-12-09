@@ -20,6 +20,9 @@ import java.util.Map;
  * is short the division stays short.
  */
 public final class Logistics {
+    /** the experience a replacement brings: fresh from training */
+    static final double REPLACEMENT_XP = 0.2;
+
     private Logistics() {}
 
     public static final String GRENADES = "octocraft:hand_grenade";
@@ -119,6 +122,8 @@ public final class Logistics {
         if (short_ > 0 && st.population - 4 >= ArmyService.MIN_CIVILIANS) {
             int n = Math.min(4, short_);
             st.population -= n;
+            // replacements come straight from training: they water the division's experience down in proportion
+            if (d.xp > REPLACEMENT_XP && d.men + n > 0) d.xp = (d.xp * d.men + REPLACEMENT_XP * n) / (d.men + n);
             d.men += n;
             changed = true;
         }

@@ -247,6 +247,9 @@ public final class Garrisons {
         Vec3 at = world(tp, b, p.x(), p.y(), p.z());
         float face = face(b, p.face());
         s.garrison(t.nation(), key, at, face, culture, spec, gun);
+        // the town's barracks drill its garrison: trained men (0.35) where there are barracks, militia (0.2) without
+        TownState st = dev.octocraft.town.TownData.get(level.getServer()).state(t.id());
+        s.garrisonXp = st != null && st.stats != null && st.stats.barracks > 0 ? 0.35 : 0.2;
         s.moveTo(at.x, at.y, at.z, face, 0);
         level.addFreshEntity(s);
         return s;
@@ -272,16 +275,55 @@ public final class Garrisons {
 
     // ---------------------------------------------------------------- the guns
 
-    /** the piece a work mounts: the 8.8 cm class for heavy flak; the town's own light flak, anti-tank gun or mortar */
+    /** the piece a work mounts: the nation's own heavy flak (the 8.8 cm until its model is in), light flak, anti-tank
+     *  gun or mortar */
     static String model(String kind, String culture) {
         String m = switch (kind) {
-            case "heavy_aa" -> "aagun_central_european";
+            case "heavy_aa" -> heavyAa(culture);
             case "light_aa" -> culture.equals("central_european") ? "aagun_mediterranean" : "aagun_" + culture;
             case "at" -> "atgun_" + culture;
             case "mortar" -> "mortar_" + culture;
             default -> kind;
         };
         return VehicleSizes.has(m) ? m : kind.equals("at") ? "atgun_central_european" : kind.equals("mortar") ? "mortar_central_european" : "aagun_french";
+    }
+
+    /** the nation's heavy flak: its own gun, else the one it fielded (British 3.7-inch for the Allies), else the 8.8 cm */
+    static String heavyAa(String culture) {
+        if (VehicleSizes.has("haa_" + culture)) return "haa_" + culture;
+        return switch (culture) {
+            case "anglo_american", "south_american", "low_countries", "french" ->
+                    VehicleSizes.has("haa_north_african") ? "haa_north_african" : "aagun_central_european";
+            default -> "aagun_central_european";
+        };
+    }
+
+    /** the stock item a work's piece is: the AA gun for both flak positions, the AT gun, the mortar */
+    static String stockItem(String kind) {
+        return switch (kind) {
+            case "at" -> "octocraft:anti_tank_gun";
+            case "mortar" -> "octocraft:mortar";
+            default -> "octocraft:aa_gun";
+        };
+    }
+
+    /** a work pulled down: its gun goes back into the town's stock (a wreck is just cleared away) */
+    public static void demolished(ServerLevel level, TownRecord t, TownState st, PlacedBuilding b) {
+        Def d = def(b.type);
+        if (d == null || d.gun() == null) return;
+        UUID home = gunHome(t, b);
+        var w = dev.octocraft.world.OctoWorldData.get(level.getServer()).state;
+        for (Freight f : new java.util.ArrayList<>(w.freight)) {
+            if (!home.equals(f.from)) continue;
+            boolean whole = true;
+            for (VehicleEntity v : level.getEntitiesOfClass(VehicleEntity.class, new AABB(b.origin).inflate(48), x -> f.id.equals(x.freight))) {
+                whole = !v.wrecked();
+                v.discard();
+            }
+            w.freight.remove(f);
+            if (whole) st.stockpile.merge(stockItem(d.gun().model()), 1, Integer::sum);
+        }
+        dev.octocraft.logistics.LogisticsService.changed();
     }
 
     private static UUID gunHome(TownRecord t, PlacedBuilding b) {
@@ -292,11 +334,24 @@ public final class Garrisons {
     private static VehicleEntity gun(ServerLevel level, WorldSnapshot w, TownRecord t, TownState st, PlacedBuilding b,
                                      BuildingTemplate tp, GunSpot g, String culture, long now) {
         UUID home = gunHome(t, b);
+        boolean fresh = false;
         Freight f = null;
         for (Freight x : w.freight) if (home.equals(x.from)) { f = x; break; }
         Vec3 at = world(tp, b, g.x(), g.y(), g.z());
         float yaw = face(b, g.face());
+        if (f != null) {                                   // a destroyed gun is cleared away and replaced from stock
+            Freight ff0 = f;
+            List<VehicleEntity> old = level.getEntitiesOfClass(VehicleEntity.class, new AABB(at, at).inflate(16), x -> ff0.id.equals(x.freight));
+            if (!old.isEmpty() && old.get(0).wrecked() && now % 200 == 11 && st.take(TownState.item(stockItem(g.model())), 1) > 0) {
+                old.get(0).discard();
+                w.freight.remove(f);
+                f = null;
+                fresh = true;
+            }
+        }
         if (f == null) {
+            // the piece comes out of the town's stock (no gun in stock: the work stands empty until one is made)
+            if (!fresh && st.take(TownState.item(stockItem(g.model())), 1) <= 0) return null;
             String model = model(g.model(), culture);
             VehicleEntity v = Convoys.spawnUnit(level, t.nation(), home, model, at.x, at.z, yaw, new LinkedHashMap<>(Gunnery.issue(model)), -1);
             if (v != null) v.moveTo(at.x, at.y, at.z, yaw, 0);
@@ -350,7 +405,7 @@ public final class Garrisons {
     /** heavy or light flak: the predictor leads the raider, the fuze is set for where it will be */
     private static void antiAir(ServerLevel level, Crew c, long now) {
         VehicleEntity v = c.v;
-        boolean heavy = v.model().equals("aagun_central_european");
+        boolean heavy = Gunnery.heavyAa(v.model());
         double reach = heavy ? HEAVY_REACH : LIGHT_REACH;
         if (c.target == null || (now + v.getId()) % 10 == 0) {
             VehicleEntity best = null;

@@ -41,12 +41,23 @@ public final class Command {
                 if (err != null) { reply(p, err); return; }
             }
             case STOP -> sel.forEach(d -> d.order = Order.hold());
-            case SQUAD -> {                                        // arg: squad numbers "0,2" or "all"; no points = back in formation
+            case SQUAD -> {
+                // arg: squad numbers "0,2" or "all", then optionally "|ASSAULT" (with a point) or "|ROE:<roe>"
+                // ("|ROE:" alone: back to the division's); a plain point is hold-and-take-cover, no point = rejoin
+                String[] parts = arg.split("\\|", 2);
+                String mod = parts.length > 1 ? parts[1] : "";
                 for (Division d : sel) {
+                    if (parts[0].equals("all")) { Soldiers.orderSquads(d, null, null, false); continue; }
                     List<Integer> squads = new ArrayList<>();
-                    if (arg.equals("all")) { Soldiers.orderSquads(d.id, null, null); continue; }
-                    else for (String x : arg.split(",")) try { squads.add(Integer.parseInt(x.strip())); } catch (NumberFormatException ignored) {}
-                    Soldiers.orderSquads(d.id, squads, points.isEmpty() ? null : points.getFirst());
+                    for (String x : parts[0].split(",")) try { squads.add(Integer.parseInt(x.strip())); } catch (NumberFormatException ignored) {}
+                    if (mod.startsWith("ROE:")) {
+                        Doctrine.Roe roe = Doctrine.parse(Doctrine.Roe.class, mod.substring(4), null);
+                        Soldiers.squadRoe(d, squads, roe);
+                        reply(p, "Squad" + (squads.size() > 1 ? "s " : " ") + squads.stream().map(x -> String.valueOf(x + 1))
+                                .collect(java.util.stream.Collectors.joining(", ")) + ": " + (roe == null ? "the division's rules of engagement" : roe.title));
+                        continue;
+                    }
+                    Soldiers.orderSquads(d, squads, points.isEmpty() ? null : points.getFirst(), mod.equals("ASSAULT"));
                 }
             }
             case FORMATION -> sel.forEach(d -> d.formation = Doctrine.parse(Doctrine.Formation.class, arg, d.formation));

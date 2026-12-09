@@ -235,6 +235,12 @@ def trace(name):
     h, w = lab.shape
     x0p, x1p, bore_py, tx = landmarks(lab, ref)
     scale = ref["length"] / (x1p - x0p)
+    # wood and steel as areas, not speckle: each foreground pixel takes the material most of its ~4 mm neighbourhood is
+    k = max(3, int(round(ref.get("material_mm", 4) / 1000 / scale)) | 1)
+    fgm = lab != BG
+    wood_d = ndimage.uniform_filter((lab == WOOD).astype(np.float32), k)
+    metal_d = ndimage.uniform_filter((lab == METAL).astype(np.float32), k)
+    lab = np.where(fgm, np.where(wood_d > metal_d, WOOD, METAL), BG).astype(lab.dtype)
     by = ref.get("bore_y", 0.022)
 
     def X(px): return (px - tx) * scale
@@ -244,7 +250,8 @@ def trace(name):
     for g, (gx0, gy0, gx1, gy1) in ref.get("groups_px", {}).items():   # moving parts marked on the photo
         groups[g] = [X(gx0), Y(gy1), X(gx1), Y(gy0)]
     widths = ref.get("widths", [])
-    exps = {WOOD: ref.get("wood_ex", 2.4), METAL: ref.get("metal_ex", 3.0)}
+    # section shapes: steel is machined (flat sides, small radius corners), wood is shaped (fuller, still flat-sided)
+    exps = {WOOD: ref.get("wood_ex", 4.0), METAL: ref.get("metal_ex", 7.0)}
 
     def group_of(xm, ym):
         for g, (gx0, gy0, gx1, gy1) in groups.items():
@@ -304,18 +311,37 @@ def trace(name):
             if x0p <= nx <= x1p and fg[int(y0):int(y1), nx].any():
                 (cs.insert(0, [nx, y0, y1, cls]) if end == 0 else cs.append([nx, y0, y1, cls]))
 
-    # 2. smooth each chain's edges along the gun (the photo's pixel steps and noise), keep its ends where they are
-    win = ref.get("smooth", 2)
+    # 2. each chain's top and bottom edges as straight runs between corners (Douglas-Peucker on the photo's
+    #    outline, after a light median against pixel noise): machined and shaped parts read as flats and edges,
+    #    not as the photo's wobble; the ends stay where they are
+    win = ref.get("smooth", 1)
+    tol = ref.get("straight_mm", 1.2) / 1000 / scale
+
+    def dp(xv, yv, i0, i1, keep):
+        if i1 <= i0 + 1: return
+        x0, y0, x1, y1 = xv[i0], yv[i0], xv[i1], yv[i1]
+        seg = yv[i0:i1 + 1] - (y0 + (y1 - y0) * (xv[i0:i1 + 1] - x0) / max(1e-9, x1 - x0))
+        j = int(np.argmax(np.abs(seg)))
+        if abs(seg[j]) > tol:
+            keep.add(i0 + j)
+            dp(xv, yv, i0, i0 + j, keep)
+            dp(xv, yv, i0 + j, i1, keep)
+
     for c in chains:
         cs = c["cols"]
         if len(cs) < 3: continue
+        xv = np.array([float(q[0]) for q in cs])
         for k in (1, 2):
             v = np.array([q[k] for q in cs])
             sm = v.copy()
             for i in range(1, len(v) - 1):
                 a, b = max(0, i - win), min(len(v), i + win + 1)
-                sm[i] = np.median(v[a:b]) * 0.5 + v[a:b].mean() * 0.5
-            for i, q in enumerate(cs): q[k] = sm[i]
+                sm[i] = np.median(v[a:b])
+            keep = {0, len(sm) - 1}
+            dp(xv, sm, 0, len(sm) - 1, keep)
+            ks = sorted(keep)
+            lin = np.interp(xv, xv[ks], sm[ks])
+            for i, q in enumerate(cs): q[k] = float(lin[i])
 
     # 3. rings and faces; each face is wood or steel as the photo is where it lies
     parts = {}

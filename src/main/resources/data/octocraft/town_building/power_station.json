@@ -2,7 +2,7 @@
   "name": "Power Station",
   "category": "power",
   "structure": "octocraft:resources/power_station",
-  "description": "Coal-fired: supplies 40 MW to the town while it has coal and a crew.",
+  "description": "Coal-fired: supplies 60 MW to the town while it has coal and a crew.",
   "min_tier": "town",
   "cost": {
     "brick": 350,
@@ -11,7 +11,7 @@
     "glass": 30
   },
   "effects": {
-    "power": 40,
+    "power": 60,
     "happiness": -2
   },
   "production": {

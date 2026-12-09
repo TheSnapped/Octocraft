@@ -771,7 +771,7 @@ GUNS = {
 LABELS = {
     "rifle_central_european": "Karabiner 98k", "rifle_eastern_european": "Mosin-Nagant M91/30",
     "rifle_north_african": "Lee-Enfield No. 4 Mk I", "rifle_anglo_american": "M1 Garand", "rifle_french": "MAS-36",
-    "rifle_east_asian": "Arisaka Type 99", "rifle_nordic": "Gevär m/38",
+    "rifle_east_asian": "Arisaka Type 38", "rifle_nordic": "Gevär m/38",
     "rifle_low_countries": "Mauser M1889",
     "rifle_mediterranean": "Carcano M1891",
     "smg_eastern_european": "PPSh-41", "smg_north_african": "Sten Mk II", "smg_anglo_american": "Thompson M1A1",
@@ -780,6 +780,7 @@ LABELS = {
     "lmg_south_american": "Madsen M1935", "smg_french": "MAS-38", "lmg_nordic": "Kulsprutegevär m/37",
     "smg_central_european": "MP 40", "lmg_mediterranean": "Breda 30", "smg_nordic": "Kpist m/37-39",
     "lmg_low_countries": "FN Browning FM 30", "lmg_french": "FM 24/29",
+    "lmg_east_asian": "Type 99 LMG", "smg_east_asian": "Type 100", "lmg_north_african": "Bren Mk I",
 }
 for _nm, _lab in LABELS.items():
     if os.path.exists(os.path.join(TRACES, _nm + ".json")):
@@ -791,7 +792,7 @@ SNIPERS = {
                              scope=dict(x=(-0.005, 0.165), r=0.0115, eye=0.016, obj=0.0135, rail=True, rings=[0.04, 0.12])),
     "north_african": dict(label="Lee-Enfield No. 4 Mk I (T)", cheek=True, wood="walnut",
                           scope=dict(x=(-0.12, 0.17), r=0.013, obj=0.019, rail=True, rings=[-0.05, 0.1], h=0.05)),
-    "east_asian": dict(label="Arisaka Type 99 sniper", scope=dict(x=(-0.07, 0.13), r=0.012, eye=0.017, obj=0.016, rail=True,
+    "east_asian": dict(label="Arisaka Type 97 sniper", scope=dict(x=(-0.07, 0.13), r=0.012, eye=0.017, obj=0.016, rail=True,
                                                                   rings=[-0.02, 0.08], z=-0.022, h=0.04)),
     "nordic": dict(label="Gevär m/41 with AGA scope"),                       # traced with its own telescope
 }

@@ -20,11 +20,10 @@ public final class Laws {
 
     // ---- national laws --------------------------------------------------------------------------------
     public static final LawCategory GOVERNMENT = new LawCategory("government", Scope.NATION, false, "constitutional_monarchy", 3,
-            l("democracy").cost(150).mod(STABILITY, 0.15).mod(HAPPINESS, 0.10).mod(TRADE_PROFIT, 0.10)
+            l("democracy").cost(150).mod(STABILITY, 0.15).mod(HAPPINESS, 0.10)
                     .mod(PP_GAIN, -0.25).mod(WAR_SUPPORT, -0.10),
             l("constitutional_monarchy").cost(150).mod(STABILITY, 0.10),
-            l("communist_state").cost(150).mod(CONSTRUCTION, 0.15).mod(RESOURCE_OUTPUT, 0.10).mod(PP_GAIN, 0.25)
-                    .mod(TRADE_PROFIT, -0.10).mod(HAPPINESS, -0.05),
+            l("communist_state").cost(150).mod(CONSTRUCTION, 0.15).mod(RESOURCE_OUTPUT, 0.10).mod(PP_GAIN, 0.25).mod(HAPPINESS, -0.05),
             l("single_party_state").cost(150).mod(PP_GAIN, 0.50).mod(WAR_SUPPORT, 0.10).mod(STABILITY, -0.05),
             l("military_junta").cost(150).mod(ORGANISATION, 0.10).mod(UNIT_EXPERIENCE, 0.10).mod(WAR_SUPPORT, 0.15)
                     .mod(CIV_OUTPUT, -0.10).mod(STABILITY, -0.10));
@@ -59,22 +58,21 @@ public final class Laws {
             l("early_mobilisation").cost(25),
             l("partial_mobilisation").cost(50).warSupport(0.3).mod(MIL_OUTPUT, 0.15).mod(CIV_OUTPUT, -0.10)
                     .mod(CONVERSION, 0.10),
-            l("import_substitution").culture("south_american").cost(50).mod(CIV_OUTPUT, 0.15).mod(CONSTRUCTION, 0.10)
-                    .mod(TRADE_PROFIT, -0.10),
+            l("import_substitution").culture("south_american").cost(50).mod(CIV_OUTPUT, 0.15).mod(CONSTRUCTION, 0.10),
             l("five_year_plan").government("communist_state").cost(75).mod(MIL_OUTPUT, 0.10).mod(CIV_OUTPUT, 0.10)
                     .mod(CONSTRUCTION, 0.20).mod(HAPPINESS, -0.10),
             l("war_economy").cost(75).warSupport(0.5).mod(MIL_OUTPUT, 0.30).mod(CIV_OUTPUT, -0.25).mod(CONVERSION, 0.25),
             l("total_war").cost(100).war().mod(MIL_OUTPUT, 0.50).mod(CIV_OUTPUT, -0.40).mod(CONVERSION, 0.50)
                     .mod(STABILITY, -0.10).mod(HAPPINESS, -0.10));
 
-    /** Trade laws are soft: they change profits and tariffs, never who you may trade with. */
+    /** Trade laws are soft: they never change who you may trade with (trade is goods for goods, no money). */
     public static final LawCategory TRADE = new LawCategory("trade", Scope.NATION, false, "export_focus", 1,
-            l("free_trade").cost(50).mod(TRADE_PROFIT, 0.20).mod(CONSTRUCTION, 0.10).mod(RESOURCE_OUTPUT, -0.05),
-            l("export_focus").cost(25).mod(TRADE_PROFIT, 0.10).mod(CONSTRUCTION, 0.05),
-            l("merchant_fleet").culture("mediterranean").cost(50).mod(TRADE_PROFIT, 0.25).mod(TARIFF_INCOME, 0.05)
+            l("free_trade").cost(50).mod(CONSTRUCTION, 0.10).mod(RESOURCE_OUTPUT, -0.05),
+            l("export_focus").cost(25).mod(CONSTRUCTION, 0.05),
+            l("merchant_fleet").culture("mediterranean").cost(50)
                     .mod(SUPPLY, 0.05),
-            l("protectionism").cost(25).mod(TARIFF_INCOME, 0.10).mod(TRADE_PROFIT, -0.10).mod(RESOURCE_OUTPUT, 0.05),
-            l("autarky").cost(50).mod(RESOURCE_OUTPUT, 0.15).mod(TRADE_PROFIT, -0.25).mod(CONSTRUCTION, -0.10));
+            l("protectionism").cost(25).mod(RESOURCE_OUTPUT, 0.05),
+            l("autarky").cost(50).mod(RESOURCE_OUTPUT, 0.15).mod(CONSTRUCTION, -0.10));
 
     public static final LawCategory TAXATION = new LawCategory("taxation", Scope.NATION, false, "medium_taxes", 1,
             l("low_taxes").cost(25).mod(INCOME, -0.20).mod(HAPPINESS, 0.10).mod(GROWTH, 0.10),
@@ -120,8 +118,8 @@ public final class Laws {
 
     public static final LawCategory MARKET = new LawCategory("faction_market", Scope.FACTION, false, "separate_markets", 1,
             l("separate_markets").cost(25),
-            l("preferential_trade").cost(50).members(2).mod(TRADE_PROFIT, 0.10),
-            l("common_market").cost(100).members(3).mod(TRADE_PROFIT, 0.20).mod(CONSTRUCTION, 0.05)
+            l("preferential_trade").cost(50).members(2),
+            l("common_market").cost(100).members(3).mod(CONSTRUCTION, 0.05)
                     .mod(RESOURCE_OUTPUT, -0.05));
 
     public static final List<LawCategory> NATIONAL = List.of(GOVERNMENT, CONSCRIPTION, MILITARY_SPENDING, INDUSTRY,

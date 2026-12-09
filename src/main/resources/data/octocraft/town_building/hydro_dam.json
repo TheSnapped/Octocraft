@@ -2,7 +2,7 @@
   "name": "Hydroelectric Plant",
   "category": "power",
   "structure": "octocraft:resources/hydro_dam",
-  "description": "Weir and powerhouse on a river: 60 MW, no fuel. Place it with the weir (front) across the water.",
+  "description": "Weir and powerhouse on a river: 90 MW, no fuel. Place it with the weir (front) across the water.",
   "needs_water": 0.25,
   "min_tier": "town",
   "cost": {
@@ -11,7 +11,7 @@
     "metal": 200
   },
   "effects": {
-    "power": 60,
+    "power": 90,
     "jobs": 4
   }
 }

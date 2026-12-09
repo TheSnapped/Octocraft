@@ -118,6 +118,56 @@ public final class GunRenderer extends BlockEntityWithoutLevelRenderer {
 
     public static void clearCache() { META.clear(); }
 
+    /** where the shoulders are in camera space (x right, y up, -z ahead): the arms reach from them to the gun */
+    public static float SHOULDER_X = 0.24f, SHOULDER_Y = -0.42f, SHOULDER_Z = 0.12f;
+    /** a Minecraft arm is 25 cm thick; the guns are real size, so the arms are drawn at a forearm's 10 cm */
+    public static float ARM_SCALE = 0.4f;
+
+    /**
+     * first person: the player's own arms (skin and sleeves) holding the gun, the right hand on the grip behind the
+     * trigger and the left under the fore-end. The pose stack is in the gun's frame here; the shoulders are fixed in
+     * camera space, so the arms follow the gun from the hip to the aim.
+     */
+    private static void arms(PoseStack pose, MultiBufferSource buffers, int light, float[] m) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.player instanceof net.minecraft.client.player.AbstractClientPlayer pl) || pl.isInvisible()) return;
+        if (!(mc.getEntityRenderDispatcher().getRenderer(pl) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer pr)) return;
+        var model = pr.getModel();
+        var skin = pl.getSkin().texture();
+        float len = Math.max(0.3f, m[3] - m[4]);
+        org.joml.Matrix4f toGun = new org.joml.Matrix4f(pose.last().pose()).invert();
+        float[][] hands = {
+                {m[4] + len * (len < 0.8f ? 0.42f : 0.33f), -0.075f, 0.01f},              // right: the grip / wrist of the stock
+                {m[4] + len * (len < 0.8f ? 0.68f : 0.6f), -0.045f, -0.01f}};              // left: under the fore-end
+        for (int i = 0; i < 2; i++) {
+            boolean right = i == 0;
+            org.joml.Vector3f sh = toGun.transformPosition(new org.joml.Vector3f(right ? SHOULDER_X : -SHOULDER_X, SHOULDER_Y, SHOULDER_Z));
+            org.joml.Vector3f h = new org.joml.Vector3f(hands[i][0], hands[i][1], hands[i][2]);
+            org.joml.Vector3f d = new org.joml.Vector3f(sh).sub(h);
+            if (d.lengthSquared() < 1e-6f) continue;
+            d.normalize();
+            var arm = right ? model.rightArm : model.leftArm;
+            var sleeve = right ? model.rightSleeve : model.leftSleeve;
+            pose.pushPose();
+            pose.translate(h.x, h.y, h.z);
+            pose.mulPose(new org.joml.Quaternionf().rotationTo(0, -1, 0, d.x, d.y, d.z));
+            pose.mulPose(Axis.YP.rotationDegrees(right ? 90 : -90));                       // palm in towards the gun
+            pose.scale(ARM_SCALE, ARM_SCALE, ARM_SCALE);                                   // a real arm next to a real-size gun
+            pose.translate((right ? 1 : -1) / 16f, -10 / 16f, 0);                        // the hand's tip on the point
+            for (var part : new net.minecraft.client.model.geom.ModelPart[] {arm, sleeve}) {
+                var saved = part.storePose();
+                part.resetPose();
+                part.x = part.y = part.z = 0;
+                part.xRot = part.yRot = part.zRot = 0;
+                part.visible = true;
+                part.render(pose, buffers.getBuffer(part == arm ? net.minecraft.client.renderer.RenderType.entitySolid(skin)
+                        : net.minecraft.client.renderer.RenderType.entityTranslucent(skin)), light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                part.loadPose(saved);
+            }
+            pose.popPose();
+        }
+    }
+
     /** first person, in camera space (x right, y up, looking down -z): from the hip to the eye as the aim comes in */
     private static void handTransform(PoseStack pose, HumanoidArm arm, ItemStack stack, float pt, float equip) {
         float[] m = meta(modelOf(stack));
@@ -169,6 +219,7 @@ public final class GunRenderer extends BlockEntityWithoutLevelRenderer {
                 return;
             }
         }
+        if (firstPerson) arms(pose, buffers, light, m);
         float bolt = firstPerson ? GunClient.bolt(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) : 0;
         float mag = firstPerson ? GunClient.magazine(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) : 0;
         for (TrainModels.Part part : model.parts()) {

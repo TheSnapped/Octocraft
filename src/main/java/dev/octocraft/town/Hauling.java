@@ -112,7 +112,7 @@ public final class Hauling {
     private static boolean drop(TownState st, Trip t) {
         if (t.kind == Kind.SITE) {
             var b = st.building(t.target);
-            if (b.isPresent() && !b.get().complete) {
+            if (b.isPresent() && (!b.get().complete || b.get().damaged())) {      // a site, or a repair
                 b.get().onSite.merge(t.what, t.count, Integer::sum);
                 return true;
             }
@@ -168,6 +168,13 @@ public final class Hauling {
                 if (e.isEmpty()) continue;
                 siteTasks(st, out, b.id, e.get().type().cost(), b.paid, b.onSite, siteSpot(st, b));
             }
+            for (PlacedBuilding b : st.buildings) {            // damaged buildings being repaired
+                if (!b.damaged() || st.workers(Labour.build(b.id)) <= 0) continue;
+                var e = BuildingTypes.get(b.type);
+                if (e.isEmpty()) continue;
+                siteTasks(st, out, b.id, b.repairCost(e.get().type().cost(), b.template(e.get()).solidCount), b.repairPaid, b.onSite,
+                        siteSpot(st, b));
+            }
             for (PlacedRoad r : st.roads) {
                 if (r.complete || st.queuedBehind(r) || st.workers(Labour.build(r.id)) <= 0) continue;
                 Defs.Road road = Defs.ROADS.server().get(r.type);
@@ -221,9 +228,10 @@ public final class Hauling {
             }
         }
         BlockPos ground = groundsSpot(centre, reach);
+        int room = st.freeSpace() - st.trips.stream().filter(x -> x.kind == Kind.PILE).mapToInt(x -> x.count).sum();
         for (var e : st.piles.entrySet()) {
             int n = e.getValue();
-            if (n <= 0) continue;
+            if (n <= 0 || room <= 0) continue;                 // a full stockpile: piles wait rather than tie up haulers
             double u = n >= PILE / 2 ? 2 : n >= LOAD ? 1 : 0.3;
             out.add(new Task(u, Kind.PILE, 0, e.getKey(), n, ground, 0));
         }
@@ -436,6 +444,12 @@ public final class Hauling {
             if (e.isEmpty()) continue;
             BlockPos at = door(st, b);
             double rt = 2 * seconds(st, depot(st, at, centre), at);
+            if (b.damaged() && st.workers(Labour.build(b.id)) > 0) {      // a repair's materials
+                var tpl = b.template(e.get());
+                int units = b.repairCost(e.get().type().cost(), tpl.solidCount).values().stream().mapToInt(Integer::intValue).sum();
+                double blocksPerSec = 20.0 / OctoConfig.TICKS_PER_BLOCK.get();
+                need += blocksPerSec * units / Math.max(1, b.damage) * rt / LOAD_UNITS;
+            }
             if (!b.complete && st.workers(Labour.build(b.id)) <= 0) continue;
             if (!b.complete) {
                 var tpl = b.template(e.get());

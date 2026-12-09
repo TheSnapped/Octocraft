@@ -1,0 +1,508 @@
+"""Soldiers' helmets and field kit as extra cuboids on the player model, in the skin's own pixel style (the "3D skin"
+look: boxes a pixel or two proud of the head and body, painted pixel by pixel), one set per army.
+
+    python tools/gen_soldier_gear.py
+
+Writes
+  assets/octocraft/gear/<culture>.json                 the cubes, per body part (head, body, right_leg, left_leg)
+  assets/octocraft/textures/entity/soldier_gear/<culture>.png   their texture (128 x 128, box UV like a skin)
+
+client/SoldierRenderer draws them on the soldier, each set following its part as it turns and swings.
+
+Units and axes are the player model's: pixels, y down, the face looking to -z, +x the soldier's LEFT. The head
+spans x -4..4, y -8..0, z -4..4 about the neck; the body x -4..4, y 0..12, z -2..2 from the neck down; each leg
+x -2..2, y 0..12, z -2..2 from the hip. Shapes follow the reference photographs in octocraft_refs/soldiers.
+"""
+import json
+import os
+import random
+
+from gen_skins import rgb, shade
+from gen_soldier_skins import UNIFORMS
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "octocraft")
+TW = TH = 128
+
+
+class Cube:
+    def __init__(self, part, o, s, mat, grow=(0, 0, 0), detail=None, rot=None, pivot=None):
+        self.part, self.o, self.s, self.mat = part, o, s, mat
+        self.grow = grow if isinstance(grow, (tuple, list)) else (grow, grow, grow)
+        self.detail, self.rot, self.pivot = detail, rot, pivot
+        self.uv = None
+
+
+def C(part, o, s, mat, grow=0, **kw):
+    return Cube(part, o, s, mat, grow, **kw)
+
+
+# ------------------------------------------------------------------------------------------------ helmets
+
+def vents(face, x, y, w, h):
+    """the Stahlhelm's ventilation lug high on each side of the shell, and the army eagle decal on the left"""
+    if face in ("left", "right") and y == 1 and x == w // 2 + 1:
+        return "dark"
+    if face == "left" and y == 1 and x in (w // 2 - 2, w // 2 - 1):
+        return "decal"
+
+
+def m33_side(face, x, y, w, h):
+    """the M33's vent hole halfway up each side, and the branch badge stencilled in black on the front"""
+    if face in ("left", "right") and y == 1 and x == w // 2:
+        return "dark"
+    if face == "front" and y in (0, 1) and x in (w // 2 - 1, w // 2):
+        return "dark"
+
+
+def rivet_front(face, x, y, w, h):
+    if face == "front" and y == h - 1 and x == w // 2:
+        return "dark"
+
+
+def star(face, x, y, w, h):
+    cx = w // 2 - 1                      # a five-pixel star: a plus on the front of the shell
+    if face == "front" and (x, y) in ((cx, 0), (cx - 1, 1), (cx, 1), (cx + 1, 1), (cx, 2)):
+        return "badge"
+
+
+def rim_line(face, x, y, w, h):
+    """a rolled edge: the bottom row of the side faces a shade darker"""
+    if face in ("front", "back", "left", "right") and y == h - 1:
+        return "edge"
+
+
+def both(*fs):
+    def f(*a):
+        for g in fs:
+            r = g(*a)
+            if r: return r
+    return f
+
+
+def stahlhelm(swedish=False):
+    """M35/M40: a deep stepped dome, a short visor over the brows, the skirt flared out over the ears and down
+    the neck. The Swedish m/37 has the same outline without the step and the flare."""
+    H = "head"
+    cs = [C(H, (-3, -9, -3), (6, 1, 6), "helm", 0.35),                       # the crown
+          C(H, (-4, -8, -4), (8, 3, 8), "helm", 0.55, detail=None if swedish else vents),   # the shell
+          C(H, (-4, -5, -5.4), (8, 1, 1), "helm", (0.4, 0, 0), detail=rim_line),            # the visor
+          C(H, (-5.3, -5, -3), (1, 4, 8), "helm", detail=rim_line),             # skirt over the right ear
+          C(H, (4.3, -5, -3), (1, 4, 8), "helm", detail=rim_line),              # and the left
+          C(H, (-5.3, -5, 4.3), (11, 4, 1), "helm", (0.2, 0, 0), detail=rim_line)]  # down the neck
+    if not swedish:
+        cs += [C(H, (-6, -2, -2), (1, 1, 6), "helm", (0, 0, 0)),               # the flared lip
+               C(H, (5, -2, -2), (1, 1, 6), "helm", (0, 0, 0)),
+               C(H, (-5, -2, 5), (10, 1, 1), "helm")]
+    return cs
+
+
+def m37():
+    """Swedish m/37: a smooth round dome with a short, even outward flare all round, a touch longer at the back"""
+    H = "head"
+    return [C(H, (-3, -9, -3), (6, 1, 6), "helm", 0.4),
+            C(H, (-4, -8, -4), (8, 3, 8), "helm", 0.6, detail=rivet_front),
+            C(H, (-4, -5, -5.1), (8, 1, 1), "helm", (0.6, -0.1, 0), detail=rim_line),
+            C(H, (-5.1, -5, -3), (1, 3, 8), "helm", (0, 0, 0.1)),
+            C(H, (4.1, -5, -3), (1, 3, 8), "helm", (0, 0, 0.1)),
+            C(H, (-5, -5, 4.1), (10, 3, 1), "helm", (0.1, 0, 0)),
+            C(H, (-5.5, -2.4, -3), (1, 1, 8), "helm", (0, -0.25, 0)),
+            C(H, (4.5, -2.4, -3), (1, 1, 8), "helm", (0, -0.25, 0)),
+            C(H, (-5, -2, 4.6), (10, 1, 1), "helm", (0.5, -0.2, 0.1))]
+
+
+def brodie():
+    """British Mk II: a shallow bowl on the crown and a wide flat brim all round"""
+    H = "head"
+    return [C(H, (-3, -10, -3), (6, 1, 6), "helm", 0.3),
+            C(H, (-4, -9, -4), (8, 1, 8), "helm", 0.5),
+            C(H, (-6, -8, -6), (12, 1, 12), "helm", (0.4, -0.25, 0.4), detail=rim_line)]
+
+
+def m1():
+    """US M1: a deep round dome, the rim level at the brows, lower over the ears and the neck"""
+    H = "head"
+    return [C(H, (-3, -9, -3), (6, 1, 6), "helm", 0.4),
+            C(H, (-4, -8, -4), (8, 3, 8), "helm", 0.6),
+            C(H, (-4, -5, -5.3), (8, 1, 1), "helm", (0.5, -0.1, 0), detail=rim_line),
+            C(H, (-5.1, -5, -3), (1, 3, 8), "helm", (0, 0, 0.1), detail=rim_line),
+            C(H, (4.1, -5, -3), (1, 3, 8), "helm", (0, 0, 0.1), detail=rim_line),
+            C(H, (-5, -5, 4.1), (10, 3, 1), "helm", (0.1, 0, 0), detail=rim_line)]
+
+
+def ssh40():
+    """Soviet SSh-40: a round dome, a short brow, the sides well down past the ears, a small flare all round"""
+    H = "head"
+    return [C(H, (-3, -9, -3), (6, 1, 6), "helm", 0.4),
+            C(H, (-4, -8, -4), (8, 3, 8), "helm", 0.6),
+            C(H, (-4, -5, -5.2), (8, 1, 1), "helm", (0.6, 0, 0), detail=rim_line),
+            C(H, (-5.1, -5, -3), (1, 4, 8), "helm", (0, 0, 0.1)),
+            C(H, (4.1, -5, -3), (1, 4, 8), "helm", (0, 0, 0.1)),
+            C(H, (-5, -5, 4.1), (10, 4, 1), "helm", (0.1, 0, 0)),
+            C(H, (-5.6, -1.6, -3), (1, 1, 8), "helm", (0, -0.2, 0)),
+            C(H, (4.6, -1.6, -3), (1, 1, 8), "helm", (0, -0.2, 0)),
+            C(H, (-5, -1.6, 4.6), (10, 1, 1), "helm", (0.4, -0.2, 0))]
+
+
+def adrian(badge=True, wide=0.0):
+    """French M26 / Belgian M31 Adrian: a round crown with the comb along the top, and a riveted brim with a long
+    peak in front and behind and a narrow one at the sides"""
+    H = "head"
+    cs = [C(H, (-3, -9, -3), (6, 1, 6), "helm", 0.35),
+          C(H, (-4, -8, -4), (8, 3, 8), "helm", 0.5),
+          C(H, (-0.5, -10.5, -3.5), (1, 2, 7), "helm", (0, 0, 0), detail=rim_line),       # the comb
+          C(H, (-4.5, -5.6, -7), (9, 1, 3), "helm", (wide, -0.25, wide), detail=rim_line),       # the front peak
+          C(H, (-4.5, -5.6, 4), (9, 1, 3), "helm", (wide, -0.25, wide), detail=rim_line),        # the back peak
+          C(H, (-5.5, -5.6, -4), (1, 1, 8), "helm", (wide, -0.25, 0), detail=rim_line),
+          C(H, (4.5, -5.6, -4), (1, 1, 8), "helm", (wide, -0.25, 0), detail=rim_line)]
+    if badge:
+        cs.append(C(H, (-0.5, -7.2, -4.75), (1, 2, 1), "badge", (-0.1, -0.2, -0.35)))   # the grenade badge
+    return cs
+
+
+def m33():
+    """Italian M33: a smooth round dome, low over the sides and the neck, with a slight flare and no brim"""
+    H = "head"
+    return [C(H, (-3, -9, -3), (6, 1, 6), "helm", 0.4),
+            C(H, (-4, -8, -4), (8, 3, 8), "helm", 0.6, detail=m33_side),
+            C(H, (-4, -5, -5.1), (8, 1, 1), "helm", (0.6, -0.2, 0), detail=rim_line),
+            C(H, (-5.1, -5, -2), (1, 4, 7), "helm", (0, 0, 0.1), detail=rim_line),
+            C(H, (4.1, -5, -2), (1, 4, 7), "helm", (0, 0, 0.1), detail=rim_line),
+            C(H, (-5, -5, 4.1), (10, 5, 1), "helm", (0.1, 0, 0), detail=rim_line)]
+
+
+def type90():
+    """Japanese Type 90: a round dome with a narrow brim turned out all round and the star on the front"""
+    H = "head"
+    return [C(H, (-3, -9, -3), (6, 1, 6), "helm", 0.4),
+            C(H, (-4, -8, -4), (8, 3, 8), "helm", 0.6, detail=star),
+            C(H, (-5, -5, -5.6), (10, 1, 1), "helm", (0.2, -0.25, 0)),
+            C(H, (-5, -4.5, 4.6), (10, 1, 1), "helm", (0.2, -0.25, 0)),
+            C(H, (-5.6, -4.8, -5), (1, 1, 10), "helm", (0, -0.25, 0.2)),
+            C(H, (4.6, -4.8, -5), (1, 1, 10), "helm", (0, -0.25, 0.2))]
+
+
+HELMETS = {
+    "central_european": stahlhelm,
+    "nordic": m37,
+    "anglo_american": m1,
+    "north_african": brodie,
+    "eastern_european": ssh40,
+    "french": adrian,
+    "low_countries": lambda: adrian(badge=True, wide=0.4),
+    "mediterranean": m33,
+    "east_asian": type90,
+    "south_american": stahlhelm,           # the Argentine Army's Stahlhelm-pattern helmet (fibre, olive)
+}
+
+
+# ------------------------------------------------------------------------------------------------ field kit
+
+B = "body"
+R, L = -1, 1          # the soldier's right is -x, his left +x
+
+
+def flap(face, x, y, w, h):
+    """a pouch: the lid over the top third with a dark line under it and a stud"""
+    if face == "front":
+        if y == max(1, h // 3): return "edge"
+        if y < max(1, h // 3): return "light"
+        if x == w // 2 and y == max(1, h // 3) + 1: return "metal"
+
+
+def buckle(face, x, y, w, h):
+    if face == "front" and 0 < x < w - 1: return "metal"
+
+
+def belt(mat="web", y=8, metal_buckle=True):
+    return [C(B, (-4, y, -2), (8, 1, 4), mat, (0.35, 0.15, 0.35)),
+            C(B, (-1, y - 0.25, -2.9), (2, 1, 1), "metal" if metal_buckle else mat, (0, 0.25, -0.3))]
+
+
+def pouches(n, x0, step, y=8, w=2, h=2, mat="web", z=-3.0, d=1):
+    """n pouches along the belt at the front from x0, step apart"""
+    return [C(B, (x0 + i * step, y - 0.3, z), (w, h, d), mat, (0, 0, 0.05), detail=flap) for i in range(n)]
+
+
+def strap(x, mat="web", front=True, back=True, top=0):
+    """a brace from the belt up over the shoulder and down the back"""
+    cs = []
+    if front: cs.append(C(B, (x, top, -2.4), (1, 8 - top, 1), mat, (0, 0, -0.3)))
+    cs.append(C(B, (x, -0.4, -2), (1, 1, 4), mat, (0, -0.3, 0.3)))
+    if back: cs.append(C(B, (x, top, 1.4), (1, 8 - top, 1), mat, (0, 0, -0.3)))
+    return cs
+
+
+def pack(x, y, w, h, d, mat, roll=None):
+    cs = [C(B, (x, y, 2.2), (w, h, d), mat, 0.1, detail=flap)]
+    if roll:
+        cs.append(C(B, (x - 0.5, y - 2, 2.4), (w + 1, 2, 2), roll, 0.1))
+    return cs
+
+
+def canteen(side, mat="felt", z=1.4):
+    return [C(B, (side * 4.6 - 1, 8.5, z), (2, 3, 2), mat, (-0.1, 0, -0.2)),
+            C(B, (side * 4.6 - 0.5, 7.6, z + 0.5), (1, 1, 1), "metal", -0.1)]
+
+
+def side_bag(side, mat, y=8.5):
+    return [C(B, (side * 4.3 - (1.5 if side > 0 else 1.5), y, 0.6), (3, 3, 2), mat, (0, 0, 0.1), detail=flap)]
+
+
+def german():
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(2, -3.9, 1.45, w=1, h=2) + pouches(2, 2.4, 1.45, w=1, h=2)
+    # the Y-straps: over both shoulders to the pouches, meeting at a ring on the back, one strap down the spine
+    cs += strap(-2.6, back=False) + strap(1.6, back=False)
+    cs += [C(B, (-2.6, 0, 1.4), (1, 3, 1), "web", (0, 0, -0.3), rot=(0, 0, -0.5), pivot=(-2.1, 0, 1.9)),
+           C(B, (1.6, 0, 1.4), (1, 3, 1), "web", (0, 0, -0.3), rot=(0, 0, 0.5), pivot=(2.1, 0, 1.9)),
+           C(B, (-0.5, 2.5, 1.4), (1, 6, 1), "web", (0, 0, -0.3)),
+           C(B, (-0.5, 2.2, 1.6), (1, 1, 1), "metal", -0.2)]
+    cs += [C(B, (-1.5, 1.2, 2.2), (3, 2, 1), "messtin", 0.1)]                                   # the mess tin, high
+    cs += [C(B, (-4.1, 9.0, 1.5), (3, 3, 2), "canvas", 0.1, detail=flap)]                     # the bread bag, right rear
+    cs += canteen(R, "felt", z=2.6)
+    cs += [C(B, (-3.0, 6.6, 2.3), (6, 2, 2), "can", 0,                                         # the gas-mask canister
+             detail=lambda f, x, y, w, h: "edge" if f in ("front", "back", "top", "bottom") and x in (1, 4) else None)]
+    cs += [C(B, (2.8, 8.8, 1.0), (1, 3, 2), "web", 0.1),                                       # the shovel, left rear
+           C(B, (2.8, 11.8, 1.5), (1, 2, 1), "wood", -0.2)]
+    cs += bayonet(L)
+    return cs
+
+
+def bayonet(side, z=0.4):
+    """the bayonet in its frog on the hip, hilt up"""
+    x = side * 4.3 - 0.5
+    return [C(B, (x, 8.6, z), (1, 4, 1), "blade", (0, 0, -0.2)), C(B, (x, 8.0, z), (1, 1, 1), "wood", (0, 0, -0.1))]
+
+
+def british():
+    cs = belt("web", metal_buckle=False)
+    cs += [C(B, (-3.8, 3, -3.4), (3, 3, 1), "web", (0, 0, 0.2), detail=flap),                  # the basic pouches
+           C(B, (0.8, 3, -3.4), (3, 3, 1), "web", (0, 0, 0.2), detail=flap)]
+    cs += strap(-2.8, front=True, back=True, top=0) + strap(1.8, front=True, back=True, top=0)
+    cs += pack(-3, 1, 6, 5, 2, "web")
+    cs += canteen(R, "felt", z=1.6)
+    cs += bayonet(L)
+    return cs
+
+
+def american():
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(3, -4.1, 1.1, w=1, h=2, d=1, z=-2.9) + pouches(3, 1.9, 1.1, w=1, h=2, d=1, z=-2.9)
+    cs += strap(-2.6) + strap(1.6)
+    cs += pack(-2.5, 1, 5, 7, 2, "web", roll="wool")                                         # the M1928 haversack
+    cs += [C(B, (-1, 8.5, 4.3), (2, 3, 1), "metal", -0.1)]                                     # the shovel on it
+    cs += canteen(R, "felt", z=1.0)
+    return cs
+
+
+def soviet():
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(1, -3.6, 0, w=2, h=2) + pouches(1, 1.6, 0, w=2, h=2)
+    cs += [C(B, (-3, 4, 2.2), (6, 4, 2), "canvas", 0.2,                                       # the veshmeshok
+             detail=lambda f, x, y, w, h: "edge" if y == 0 and f != "top" else None)]
+    # the greatcoat roll (skatka) over the left shoulder, across the chest and the back to the right hip
+    cs += [C(B, (2.2, -0.3, -3.6), (2, 13, 2), "greatcoat", 0.2, rot=(0, 0, 0.55), pivot=(3.2, -0.3, -2.6)),
+           C(B, (2.2, -0.3, 1.6), (2, 13, 2), "greatcoat", 0.2, rot=(0, 0, 0.55), pivot=(3.2, -0.3, 2.6)),
+           C(B, (2.2, -1.4, -2.2), (2, 2, 5), "greatcoat", (0.2, 0.2, 0.3))]
+    cs += canteen(R, "canvas", z=1.2)
+    cs += side_bag(L, "canvas")
+    return cs
+
+
+def french():
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(1, -3.8, 0, w=2, h=2) + pouches(1, 1.8, 0, w=2, h=2)
+    cs += [C(B, (-1.5, 7.7, 2.2), (3, 2, 1), "web", 0.05, detail=flap)]                        # the rear pouch
+    cs += strap(-3) + strap(2)
+    cs += [C(B, (-4.5, 9, 0.2), (2, 3, 3), "canvas", 0.1, detail=flap),                       # the musettes
+           C(B, (2.5, 9, 0.2), (2, 3, 3), "canvas", 0.1, detail=flap)]
+    cs += [C(B, (-5.2, 7.6, 1.8), (1, 3, 3), "felt", 0.1)]                                     # the round bidon
+    cs += pack(-3, 1, 6, 5, 2, "canvas", roll="roll")
+    return cs
+
+
+def italian():
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(2, -3.9, 1.5, w=1, h=2, d=1) + pouches(2, 2.4, 1.5, w=1, h=2, d=1)
+    cs += strap(-2.6) + strap(1.6)
+    cs += side_bag(L, "canvas")
+    cs += canteen(R, "felt", z=1.4)
+    cs += bayonet(L, z=1.8)
+    return cs
+
+
+def belgian():
+    """Belgian 1940: brown leather belt and two front pouches, haversack and water bottle on the right, bayonet left"""
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(1, -3.7, 0, w=2, h=2) + pouches(1, 1.7, 0, w=2, h=2)
+    cs += strap(-2.6) + strap(1.6)
+    cs += side_bag(R, "canvas")
+    cs += canteen(R, "felt", z=2.3)
+    cs += bayonet(L)
+    return cs
+
+
+def japanese():
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(1, -3.6, 0, w=2, h=2) + pouches(1, 1.6, 0, w=2, h=2)
+    cs += [C(B, (-1.5, 7.7, 2.2), (3, 2, 1), "web", 0.1, detail=flap)]                        # the reserve pouch
+    # no Y-straps: the haversack's sling over the right shoulder and the canteen's over the left cross on the chest
+    cs += [C(B, (-3.1, -0.2, -2.8), (1, 11, 1), "canvas", (0, 0, -0.3), rot=(0, 0, -0.62), pivot=(-2.6, -0.2, -2.3)),
+           C(B, (2.1, -0.2, -2.8), (1, 11, 1), "canvas", (0, 0, -0.3), rot=(0, 0, 0.62), pivot=(2.6, -0.2, -2.3))]
+    cs += side_bag(L, "canvas")
+    cs += canteen(R, "felt", z=1.0)
+    cs += pack(-3, 1.5, 6, 5, 2, "canvas", roll="roll")
+    cs += bayonet(L, z=1.8)
+    return cs
+
+
+def swedish():
+    """Swedish m/39: brown leather belt and front pouches, haversack and water bottle on the right, bayonet left"""
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(2, -3.9, 1.5, w=1, h=2, d=1) + pouches(2, 2.4, 1.5, w=1, h=2, d=1)
+    cs += strap(-2.6) + strap(1.6)
+    cs += side_bag(R, "canvas")
+    cs += canteen(R, "felt", z=2.3)
+    cs += bayonet(L)
+    return cs
+
+
+def argentine():
+    """Argentine: brown leather belt and front pouches for the Mauser's clips, water bottle right, bayonet left"""
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(2, -3.9, 1.5, w=1, h=2, d=1) + pouches(2, 2.4, 1.5, w=1, h=2, d=1)
+    cs += strap(-2.6) + strap(1.6)
+    cs += canteen(R, "felt", z=1.6)
+    cs += bayonet(L)
+    return cs
+
+
+def plain(roll="roll"):
+    cs = belt("web", metal_buckle=True)
+    cs += pouches(2, -3.9, 1.5, w=1, h=2, d=1) + pouches(2, 2.4, 1.5, w=1, h=2, d=1)
+    cs += strap(-2.6) + strap(1.6)
+    cs += pack(-3, 1.5, 6, 5, 2, "canvas", roll=roll)
+    cs += canteen(R, "felt", z=1.6)
+    return cs
+
+
+KITS = {
+    "central_european": german,
+    "nordic": swedish,
+    "anglo_american": american,
+    "north_african": british,
+    "eastern_european": soviet,
+    "french": french,
+    "low_countries": belgian,
+    "mediterranean": italian,
+    "east_asian": japanese,
+    "south_american": argentine,
+}
+
+
+def legs(kind):
+    """boots, puttees or gaiters as a skin-tight sleeve round the lower leg, a turn-down or a rolled top"""
+    cs = []
+    for part in ("right_leg", "left_leg"):
+        if kind == "boots":                    # marching boots to mid-calf
+            cs += [C(part, (-2, 7, -2), (4, 5, 4), "boot", 0.3), C(part, (-2, 11, -3), (4, 1, 1), "boot", (0.3, 0.3, 0))]
+        elif kind == "gaiters":                # canvas leggings laced up the side
+            cs += [C(part, (-2, 7, -2), (4, 4, 4), "gaiter", 0.25, detail=lambda f, x, y, w, h: "edge" if f in ("left", "right") and x == w // 2 else None),
+                   C(part, (-2, 11, -2), (4, 1, 4), "boot", 0.3)]
+        else:                                  # puttees wound round the shin
+            cs += [C(part, (-2, 7, -2), (4, 4, 4), "puttee", 0.2,
+                     detail=lambda f, x, y, w, h: "edge" if (x + y) % 3 == 0 and f != "top" else None),
+                   C(part, (-2, 11, -2), (4, 1, 4), "boot", 0.3)]
+    return cs
+
+
+# ------------------------------------------------------------------------------------------------ texture
+
+# colours from the reference notes (octocraft_refs/soldiers/NOTES.md): helmet paint and webbing per army
+HELM = {"central_european": "#4f5450", "anglo_american": "#4a4c33", "eastern_european": "#4e5634", "french": "#5e5c40",
+        "low_countries": "#5c5a3e", "mediterranean": "#5b5f4c", "east_asian": "#5b5a3a", "nordic": "#4d5145",
+        "north_african": "#b59d6a", "south_american": "#6b6a4a"}
+WEB = {"central_european": "#1c1a18", "anglo_american": "#9a8a60", "eastern_european": "#5c3a20", "french": "#6b4426",
+       "low_countries": "#5e3e22", "mediterranean": "#5d5a45", "east_asian": "#6b4a2b", "nordic": "#5e3e22",
+       "north_african": "#c9bc93", "south_american": "#5e3e22"}
+
+
+def palette(u, culture):
+    helm = rgb(HELM.get(culture, u["helmet"]))
+    web = rgb(WEB.get(culture, u["web"]))
+    cloth = rgb(u["cloth"])
+    canvas = {"central_european": "#6e6e55", "mediterranean": "#6e6e55", "french": "#9c8b62", "eastern_european": "#8b7c55",
+              "east_asian": "#8f8160", "north_african": "#c9bc93", "low_countries": "#7a7356"}.get(culture, "#8e8560")
+    felt = {"central_european": "#6b5940", "french": "#6c7680", "eastern_european": "#7a6c48"}.get(culture, "#7c6c48")
+    boot = "#2a211b" if culture in ("central_european", "nordic", "eastern_european") else "#4a3424"
+    return {"helm": helm, "web": web, "canvas": rgb(canvas), "felt": rgb(felt), "metal": rgb("#6e6e6a"),
+            "can": rgb("#4e5546"), "wood": rgb("#7a5634"), "wool": rgb("#5e5a40"),
+            "roll": shade(cloth, 0.85), "greatcoat": rgb("#6b5e4c"), "messtin": rgb("#4e5341"), "blade": rgb("#1e1e1e"),
+            "decal": rgb("#b8b8b0"), "badge": rgb("#c8a040" if culture != "eastern_european" else "#b02020"),
+            "boot": rgb(boot), "gaiter": rgb("#9a8a62"), "puttee": shade(cloth, 0.92)}
+
+
+def paint(img, cube, pal, rnd):
+    dx, dy, dz = cube.s
+    u, v = cube.uv
+    faces = {"top": (u + dz, v, dx, dz), "bottom": (u + dz + dx, v, dx, dz), "right": (u, v + dz, dz, dy),
+             "front": (u + dz, v + dz, dx, dy), "left": (u + dz + dx, v + dz, dz, dy),
+             "back": (u + 2 * dz + dx, v + dz, dx, dy)}
+    base = pal[cube.mat]
+    for face, (x0, y0, w, h) in faces.items():
+        f = {"top": 1.12, "bottom": 0.7, "front": 1.0, "back": 0.86, "left": 0.92, "right": 0.92}[face]
+        for y in range(h):
+            for x in range(w):
+                c = shade(base, f * rnd.uniform(0.93, 1.06))
+                k = cube.detail(face, x, y, w, h) if cube.detail else None
+                if k == "dark": c = shade(base, 0.55)
+                elif k == "edge": c = shade(base, f * 0.75)
+                elif k == "light": c = shade(base, f * 1.1)
+                elif k == "metal": c = pal["metal"]
+                elif k == "badge": c = pal["badge"]
+                elif k == "decal": c = pal["decal"]
+                img[int(y0 + y)][int(x0 + x)] = c
+
+
+def pack_uv(cubes):
+    """shelf-pack each cube's box-UV rectangle (2(dx+dz) wide, dz+dy tall) into the texture"""
+    x = y = row = 0
+    for c in sorted(cubes, key=lambda c: -(c.s[2] + c.s[1])):
+        dx, dy, dz = c.s
+        w, h = 2 * (dx + dz), dz + dy
+        if x + w > TW:
+            x, y, row = 0, y + row, 0
+        c.uv = (x, y)
+        x += w
+        row = max(row, h)
+    if y + row > TH:
+        raise SystemExit("gear texture overflow")
+
+
+def main():
+    from gen_textures import png
+    os.makedirs(os.path.join(ROOT, "gear"), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, "textures", "entity", "soldier_gear"), exist_ok=True)
+    for culture, u in UNIFORMS.items():
+        cubes = HELMETS[culture]() + KITS[culture]() + legs(u["leg"])
+        for c in cubes:
+            c.s = tuple(int(v) for v in c.s)
+        pack_uv(cubes)
+        img = [[(0, 0, 0, 0) for _ in range(TW)] for _ in range(TH)]
+        rnd = random.Random(culture)
+        pal = palette(u, culture)
+        for c in cubes:
+            paint(img, c, pal, rnd)
+        png(os.path.join(ROOT, "textures", "entity", "soldier_gear", culture + ".png"), img)
+        parts = {}
+        for c in cubes:
+            e = {"o": [round(v, 3) for v in c.o], "s": list(c.s), "uv": list(c.uv), "g": [round(v, 3) for v in c.grow]}
+            if c.rot: e["rot"], e["pivot"] = list(c.rot), list(c.pivot)
+            parts.setdefault(c.part, []).append(e)
+        with open(os.path.join(ROOT, "gear", culture + ".json"), "w") as fh:
+            json.dump({"tw": TW, "th": TH, "parts": parts}, fh, indent=1)
+        print(culture, len(cubes), "cubes")
+
+
+if __name__ == "__main__":
+    main()

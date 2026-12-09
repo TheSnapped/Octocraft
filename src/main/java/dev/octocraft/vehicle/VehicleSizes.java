@@ -125,7 +125,7 @@ public final class VehicleSizes {
         return switch (type(model)) {
             case "ltank", "htank", "td", "tank" -> "tank";
             case "moto" -> "jeep";
-            case "atgun", "aagun", "fgun", "mg", "mortar" -> "gun";
+            case "atgun", "aagun", "haa", "fgun", "mg", "mortar" -> "gun";
             default -> type(model);
         };
     }
@@ -193,7 +193,7 @@ public final class VehicleSizes {
         if (model.startsWith("jeep_")) return 45;
         if (model.startsWith("moto_")) return 25;
         if (model.startsWith("mg_") || model.startsWith("mortar_")) return 40;
-        if (model.startsWith("atgun_") || model.startsWith("aagun_") || model.startsWith("fgun_")) return 150;
+        if (model.startsWith("atgun_") || model.startsWith("aagun_") || model.startsWith("haa_") || model.startsWith("fgun_")) return 150;
         if (model.startsWith("bomber_")) return 320;
         if (model.startsWith("cas_")) return 180;
         if (model.startsWith("fighter_")) return 110;

@@ -245,6 +245,55 @@ def aagun_east_asian():
     autocannon(0.0, 0.3, 1.3, mag="top", shield=(0.7, 0.5), elev=20)
 
 
+def haa_north_african():
+    """QF 3.7-inch AA gun Mk I on its four-wheel mobile carriage, deployed: side outriggers out on their jacks, levelling
+    jacks down at the corners, the gun on its pedestal (from the Duxford museum gun and wartime photographs)"""
+    box((0, 0.62, 0), (5.2, 0.34, 0.8), 0.03)                                # the carriage girders
+    box((0, 0.86, 0), (1.9, 0.16, 1.2), 0.02)                                # the pedestal seating
+    for x in (2.05, -2.05):
+        for sg in (1, -1):
+            wheel((x, 0.55, sg * 1.0), 0.55, 0.3, out=sg, lugs=10)
+            fender(x, 0.55, 0.66, sg * 1.0, 0.36, 12, 168)
+    for sg in (1, -1):                                                       # side outriggers swung out
+        rod((0.25, 0.6, sg * 0.4), (0.25, 0.14, sg * 2.6), 0.07)
+        rod((-0.25, 0.6, sg * 0.4), (-0.25, 0.14, sg * 2.6), 0.07)
+        box((0, 0.1, sg * 2.65), (0.7, 0.08, 0.5), 0.01)                      # the foot
+        cyl((0, 0.5, sg * 2.6), 0.05, 0.8, "y", seg=8)                       # its jack
+    for x in (2.75, -2.75):                                                  # levelling jacks at each end
+        for sg in (1, -1):
+            box((x, 1.0, sg * 0.42), (0.16, 1.5, 0.16), 0.01)                # the tall jack columns
+            with fin("black"):
+                rod((x, 1.7, sg * 0.5), (x, 1.7, sg * 1.15), 0.035)          # their screws, handles outboard
+                rod((x, 1.55, sg * 1.15), (x, 1.85, sg * 1.15), 0.02)
+            cyl((x, 0.08, sg * 0.42), 0.2, 0.06, "y", seg=12)
+    box((3.25, 0.55, 0), (0.6, 0.08, 0.08), 0.008)                           # draw bar
+    part("turret")
+    P, F = 0.0, 0.94
+    cyl((P, F + 0.15, 0), 0.62, 0.3, "y", seg=24)                            # the traversing ring
+    box((P - 0.15, F + 0.55, 0), (1.3, 0.5, 0.95), 0.03)                     # the upper carriage body
+    for z in (0.5, -0.5):                                                    # trunnion side frames, tapering up
+        box((P + 0.05, F + 0.95, z), (0.75, 1.0, 0.1), 0.015)
+        box((P + 0.15, F + 1.55, z), (0.42, 0.4, 0.1), 0.012)
+    for z in (0.75, -0.75):                                                  # layers' seats and handwheels
+        box((P - 0.55, F + 0.75, z), (0.35, 0.06, 0.3), 0.01)
+        with fin("black"):
+            cyl((P - 0.15, F + 1.2, z * 0.9), 0.17, 0.03, "z", seg=16)
+        box((P - 0.1, F + 1.45, z * 0.85), (0.3, 0.25, 0.12), 0.01)          # dials
+    box((P - 0.9, F + 0.65, 0.7), (0.45, 0.6, 0.35), 0.015)                   # fuze setter, left rear
+    e = deg(22.0)
+    d = Vector((math.cos(e), math.sin(e), 0))
+    up = Vector((-math.sin(e), math.cos(e), 0))
+    o = Vector((P + 0.16, F + 1.65, 0))
+    box(o - d * 0.35, (1.2, 0.46, 0.5), 0.02, rz=e)                          # breech ring and loading tray
+    box(o + d * 0.55, (1.5, 0.4, 0.42), 0.02, rz=e)                          # cradle
+    for z in (0.13, -0.13):
+        cyl(o + d * 0.85 + up * 0.32 + Vector((0, 0, z)), 0.09, 1.9, tuple(d), seg=12)         # recuperator / buffer above the barrel
+    with fin("aa_barrel"):
+        cyl(o + d * 1.45, 0.12, 0.25, tuple(d), seg=16)                        # the collar
+        cyl(o + d * 3.35, 0.085, 3.6, tuple(d), seg=16, r2=0.07)              # the barrel, 4.7 m from the breech
+        cyl(o + d * 5.18, 0.08, 0.08, tuple(d), seg=16)
+
+
 # ---------------------------------------------------------------- machine guns (ground mounts)
 
 def tripod(*a, **k):
@@ -888,7 +937,7 @@ VEHICLES = {f.__name__: f for f in (
     mortar_north_african, mortar_mediterranean, mortar_anglo_american, mortar_east_asian, mortar_nordic,
     moto_central_european, moto_eastern_european, moto_french, moto_low_countries, moto_mediterranean, moto_anglo_american,
     moto_north_african, moto_east_asian, moto_nordic, ltank_east_asian, ltank_nordic, htank_nordic, td_nordic, td_east_asian,
-    spaa_nordic, spaa_east_asian, spaa_french)}
+    spaa_nordic, spaa_east_asian, spaa_french, haa_north_african)}
 
 
 if __name__ == "__main__":

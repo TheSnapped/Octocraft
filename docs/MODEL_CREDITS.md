@@ -12,10 +12,13 @@ The converted models in `assets/octocraft/train_models/` and their textures are 
 | TigerAce1945 | Assault Pack | thing:2808057 | T-34/76, BA-10; Pz II F, KV-1, GAZ-AAA, 8.8 cm Flak 36, PaK 38, 45 mm 53-K, Pak 36 (also the M3 37 mm stand-in), leIG 18, 76 mm USV |
 | TigerAce1945 | Fan Suggestion Pack 1 | thing:2454657 | AB 41 (hull, turret, wheels assembled), BL 5.5-inch gun |
 | TigerAce1945 | Fan Suggestion Pack 2 | thing:2746934 | AMR 35 |
+| TigerAce1945 | Heavy Flak Pack | thing:1972117 | 85 mm 52-K (USSR heavy flak) |
+| TigerAce1945 | Italian Artillery Pack | thing:7257211 | Cannone da 90/53 (Italian heavy flak) |
+| TigerAce1945 | Japanese Artillery Pack | thing:5759284 | Type 88 75 mm AA gun (Japanese heavy flak) |
 
 The Lynx, Ho-Ha, Fiat 508 CM, Kurogane, Volvo TPV, Austin Tilly, AS42 Sahariana and the GAZ-AAA's quad Maxim mount are original meshes built by
 `tools/blender_model.py`; the Ha-Go, Ho-Ni I, Strv m/38, m/42, Pvkv m/43, Lvkv fm/43, the Type 98 and Laffly AA lorries, all motorcycles,
-machine guns and mortars, the Bofors 40 mm, Type 98 20 mm and the French, Japanese, Swedish, Italian and US towed guns by `tools/blender_kit.py`.
+machine guns and mortars, the Bofors 40 mm, Type 98 20 mm, the QF 3.7-inch AA gun (from public-domain photographs) and the French, Japanese, Swedish, Italian and US towed guns by `tools/blender_kit.py`.
 Aircraft are procedural (`tools/ww2_air.py`) and not covered by this file.
 
 Paint and finish colours (camouflage, gun metal, wood, leather, rubber per army) follow `docs/FINISH_REFERENCE.md`; parts are tagged
@@ -52,3 +55,7 @@ Telescopes on the Kar98k, Mosin, No. 4, Springfield and Lebel snipers, bolt hand
 | wpn_smg_mediterranean | [Beretta 38.jpg](https://commons.wikimedia.org/wiki/File:Beretta_38.jpg) | Gerd 72 (talk) | Public domain |
 | wpn_smg_nordic (a Finnish Suomi M/31, of which the Kpist m/37-39 is the licence-built version) | [Suomi M31 Rajamuseo.JPG](https://commons.wikimedia.org/wiki/File:Suomi_M31_Rajamuseo.JPG) | MKFI | Public domain |
 | wpn_smg_north_african | [STEN MK II submachinegun.png](https://commons.wikimedia.org/wiki/File:STEN_MK_II_submachinegun.png) | U.S. Bureau of Alcohol, Tobacco, Firearms and Explosives | Public domain |
+| wpn_smg_central_european (MP 40, stock folded) | [Maschinen Pistole 40, Germany, c. 1940 - Glenbow Museum - DSC00835.JPG](https://commons.wikimedia.org/wiki/File:Maschinen_Pistole_40%2C_Germany%2C_c._1940_-_Glenbow_Museum_-_DSC00835.JPG) | Daderot (Glenbow Museum) | CC0 |
+| wpn_rifle_low_countries (Mauser M1889; from a German recognition sheet) | [D50-1 Nr 261 (b) (1941-12-01) Gewehr 261 (b) - Fusil Mauser Model 1889 (Bild).png](https://commons.wikimedia.org/wiki/File:D50-1_Nr_261_%28b%29_%281941-12-01%29_Gewehr_261_%28b%29_-_Fusil_Mauser_Model_1889_%28Bild%29.png) | Heereswaffenamt (D50-1, 1941) | Public domain |
+| wpn_lmg_east_asian (Type 99 LMG) | [Type99LMG.JPG](https://commons.wikimedia.org/wiki/File:Type99LMG.JPG) | US War Department | Public domain |
+| wpn_rifle_east_asian, wpn_marksman_east_asian (Arisaka Type 38 pattern; the photo is the Italian-built Type I) | [Type I Rifle.jpg](https://commons.wikimedia.org/wiki/File:Type_I_Rifle.jpg) | Jrm wa (English Wikipedia) | Public domain |

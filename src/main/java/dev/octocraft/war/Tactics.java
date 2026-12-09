@@ -198,9 +198,9 @@ public final class Tactics {
             }
             double hx = d.x + rx * across - fx * back, hz = d.z + rz * across - fz * back;    // its place in the company's layout
             if (Double.isNaN(s.ax)) { s.ax = hx; s.az = hz; s.tx = hx; s.tz = hz; s.since = now; }
-            double[] ordered = Soldiers.squadOrder(d.id, s.index);
+            Division.SquadOrder ordered = Soldiers.squadOrder(d, s.index);
             if (ordered != null) {                              // a player's own order to this squad comes first
-                set(s, ordered[0], ordered[1], face, Act.HOLD, now);
+                set(s, ordered.x(), ordered.z(), face, ordered.assault() ? Act.ASSAULT : Act.HOLD, now);
                 continue;
             }
             switch (b.mode) {

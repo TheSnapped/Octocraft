@@ -28,6 +28,26 @@ public final class PlacedBuilding {
     /** Solid blocks placed so far (progress = placed / template.solidCount). */
     public int placed;
     public boolean complete;
+    /** a finished building's blocks knocked out (by bombs, shells, tanks): template blocks that are now air or water.
+     *  Above 0 the town's builders repair it, paying the missing share of its cost (TownService.repairStep). */
+    public int damage;
+    /** repair progress: the template step reached, the blocks put back so far, what the repair has used */
+    public int repairStep, repaired;
+    public final Map<String, Integer> repairPaid = new LinkedHashMap<>();
+    /** an explosion went off nearby: look it over at the next second (not saved) */
+    public boolean checkDamage;
+    /** what the repair is doing, kept apart from the production status that's rewritten each second (not saved) */
+    public String repairNote;
+
+    /** being (or waiting to be) repaired */
+    public boolean damaged() { return complete && damage > 0; }
+
+    /** the materials the repair needs: the building's cost in proportion to the blocks knocked out */
+    public Map<String, Integer> repairCost(Map<String, Integer> cost, int solid) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        cost.forEach((k, v) -> m.put(k, (int) Math.ceil(v * (double) damage / Math.max(1, solid))));
+        return m;
+    }
     /** Materials already delivered to the site, by item id string ("minecraft:bricks"). */
     public final Map<String, Integer> paid = new LinkedHashMap<>();
     /** Supplies haulers have brought to the site and builders haven't used yet (supply id -> units). */
@@ -36,6 +56,8 @@ public final class PlacedBuilding {
     public final Map<String, Integer> inBin = new LinkedHashMap<>(), outBin = new LinkedHashMap<>();
     /** A remote airfield or supply depot's own store, filled by convoy from its town ({@link dev.octocraft.logistics.Sites}). */
     public final Map<String, Integer> store = new LinkedHashMap<>();
+    /** a remote site's standing levels set by its owner (item key -> count); missing items keep the default */
+    public final Map<String, Integer> levels = new LinkedHashMap<>();
     /** Housing: citizens living here (computed, also synced). */
     public int residents;
     /** Production lines (one for a fixed recipe; see BuildingType.Production). */
@@ -110,6 +132,10 @@ public final class PlacedBuilding {
         t.putInt("step", step);
         t.putInt("placed", placed);
         t.putBoolean("complete", complete);
+        t.putInt("damage", damage);
+        t.putInt("repairStep", repairStep);
+        t.putInt("repaired", repaired);
+        t.put("repairPaid", tagOf(repairPaid));
         CompoundTag p = new CompoundTag();
         paid.forEach(p::putInt);
         t.put("paid", p);
@@ -117,6 +143,7 @@ public final class PlacedBuilding {
         t.put("inBin", tagOf(inBin));
         t.put("outBin", tagOf(outBin));
         t.put("store", tagOf(store));
+        t.put("levels", tagOf(levels));
         t.putInt("residents", residents);
         ListTag ls = new ListTag();
         for (Line l : lines) ls.add(l.save());
@@ -132,12 +159,17 @@ public final class PlacedBuilding {
         b.step = t.getInt("step");
         b.placed = t.getInt("placed");
         b.complete = t.getBoolean("complete");
+        b.damage = t.getInt("damage");
+        b.repairStep = t.getInt("repairStep");
+        b.repaired = t.getInt("repaired");
+        readInto(b.repairPaid, t.getCompound("repairPaid"));
         CompoundTag p = t.getCompound("paid");
         for (String k : p.getAllKeys()) b.paid.put(k, p.getInt(k));
         readInto(b.onSite, t.getCompound("onSite"));
         readInto(b.inBin, t.getCompound("inBin"));
         readInto(b.outBin, t.getCompound("outBin"));
         readInto(b.store, t.getCompound("store"));
+        readInto(b.levels, t.getCompound("levels"));
         b.residents = t.getInt("residents");
         for (Tag x : t.getList("lines", Tag.TAG_COMPOUND)) b.lines.add(Line.load((CompoundTag) x));
         if (b.lines.isEmpty() && t.contains("cycle")) b.line(0).cycle = t.getDouble("cycle");   // saves before lines

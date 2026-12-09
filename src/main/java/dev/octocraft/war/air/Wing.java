@@ -46,6 +46,8 @@ public final class Wing {
     /** transports: the divisions aboard, and how many planes took off with them (losses on the way cost men) */
     public final java.util.List<UUID> cargo = new java.util.ArrayList<>();
     public int loaded;
+    /** a bombing sortie's bomb effect against the 250 kg load it stands for (heavier bombs knock down more), 1 = all 250 kg */
+    public double bombPower = 1;
     /** the air zone it works over (null: the point and radius it was sent to) and its call on fuel and bombs (1 high - 3 low) */
     public UUID region;
     public int priority = 2;
@@ -68,6 +70,7 @@ public final class Wing {
         t.putString("cls", cls.name());
         t.putInt("planes", planes);
         t.putDouble("damage", damage);
+        t.putDouble("bomb_power", bombPower);
         if (base != null) t.putUUID("base", base);
         t.putString("mission", mission.name());
         t.putDouble("ax", ax);
@@ -93,6 +96,7 @@ public final class Wing {
         try { c = AirClass.valueOf(t.getString("cls")); } catch (IllegalArgumentException e) { c = AirClass.FIGHTER; }
         Wing w = new Wing(t.getUUID("id"), t.getUUID("nation"), t.getString("name"), c, t.getInt("planes"));
         w.damage = t.getDouble("damage");
+        w.bombPower = t.contains("bomb_power") ? t.getDouble("bomb_power") : 1;
         if (t.hasUUID("base")) w.base = t.getUUID("base");
         try { w.mission = Mission.valueOf(t.getString("mission")); } catch (IllegalArgumentException ignored) {}
         w.ax = t.getDouble("ax");

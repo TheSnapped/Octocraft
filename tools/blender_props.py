@@ -379,9 +379,127 @@ def bomb_2000lb():
     bomb(2.3, 0.59, 0.5, 0.85, 0.8, ring=True, paint="olive", band="white")
 
 
+# ------------------------------------------------------------------------------------------------ hand grenades
+
+def lathe(profile, seg=20, x=0.0, z=0.0, ribs=0, rib_depth=0.0):
+    """a round body turned about the upright axis: profile [(radius, y)] bottom to top; ribs cut it into segments
+    (the pineapple and the Mills bomb) by pulling the surface in along the rib lines"""
+    rings = []
+    for r, y in profile:
+        ring = []
+        for i in range(seg):
+            a = TAU * i / seg
+            rr = r
+            if ribs and rib_depth and i % (seg // ribs) == 0:
+                rr = r - rib_depth
+            ring.append((x + rr * math.cos(a), y, z + rr * math.sin(a)))
+        rings.append(ring)
+    return G.loft(rings)
+
+
+def lever(y0, y1, r, colour="olive"):
+    """the striker lever (spoon) down one side, and the pin's ring"""
+    with fin(colour):
+        box((r + 0.004, (y0 + y1) / 2, 0), (0.004, y1 - y0, 0.016), bevel=0.001)
+    with fin("bright"):
+        cylz((0, y1 - 0.004, -0.018), 0.011, 0.002, seg=16)        # the pull ring
+
+
+def fuze_head(y, r=0.009, h=0.022, colour="olive"):
+    with fin(colour):
+        cyly((0, y + h / 2, 0), r, h, seg=14)
+
+
+def grenade_stick():
+    """Stielhandgranate 24: a can-shaped head on a long wooden handle with a screw cap at the end"""
+    with fin("fieldgrey"):
+        cyly((0, 0.3275, 0), 0.035, 0.075, seg=24, bevel=0.002)
+    with fin("walnut"):
+        cyly((0, 0.145, 0), 0.0125, 0.29, seg=14)
+    with fin("bright"):
+        cyly((0, -0.005, 0), 0.014, 0.012, seg=14)                 # the cap over the pull cord
+        cyly((0, 0.292, 0), 0.016, 0.006, seg=14)                  # the ferrule under the head
+
+
+def pineapple(body="olive", ribs=6, rows=(0.03, 0.045, 0.06)):
+    """US Mk 2: the segmented 'pineapple', its fuze and lever on top"""
+    prof = [(0.004, 0.0), (0.02, 0.006), (0.027, 0.02), (0.029, 0.045), (0.027, 0.07), (0.02, 0.084), (0.011, 0.089)]
+    with fin(body):
+        lathe(prof, seg=24, ribs=ribs, rib_depth=0.004)
+    with fin("black"):
+        for y in rows:
+            cyly((0, y, 0), 0.0285, 0.0026, seg=24)
+    fuze_head(0.088)
+    lever(0.05, 0.11, 0.009, "olive")
+
+
+def mills():
+    """British No. 36 Mills bomb: an oval cast-iron body cut into squares, the lever along one side, the base plug"""
+    prof = [(0.012, 0.0), (0.024, 0.008), (0.03, 0.03), (0.0305, 0.05), (0.028, 0.07), (0.02, 0.088), (0.01, 0.095)]
+    with fin("olive"):
+        lathe(prof, seg=24, ribs=8, rib_depth=0.004)
+    with fin("black"):
+        for y in (0.022, 0.04, 0.058, 0.076):
+            cyly((0, y, 0), 0.0302, 0.0026, seg=24)
+    with fin("red"):
+        cyly((0, 0.05, 0), 0.031, 0.004, seg=24)                   # the filled band
+    with fin("brass"):
+        cyly((0, -0.003, 0), 0.012, 0.008, seg=14)                 # the base plug
+    lever(0.01, 0.1, 0.03, "olive")
+
+
+def f1():
+    """Soviet F-1 / French F1: a ribbed egg with a tall fuze and lever"""
+    prof = [(0.008, 0.0), (0.02, 0.006), (0.027, 0.022), (0.0275, 0.045), (0.023, 0.065), (0.014, 0.076), (0.009, 0.078)]
+    with fin("olive"):
+        lathe(prof, seg=24, ribs=8, rib_depth=0.0035)
+    with fin("black"):
+        for y in (0.02, 0.036, 0.052):
+            cyly((0, y, 0), 0.0275, 0.0026, seg=24)
+    fuze_head(0.078, 0.008, 0.03, "bright")
+    lever(0.045, 0.106, 0.008, "bright")
+
+
+def srcm():
+    """Italian SRCM Mod. 35: the small red 'red devil', a rounded can with its safety cap and strap"""
+    with fin("red"):
+        lathe([(0.004, 0.0), (0.02, 0.004), (0.0255, 0.015), (0.0255, 0.05), (0.022, 0.06), (0.014, 0.064)], seg=22)
+    with fin("bright"):
+        cyly((0, 0.07, 0), 0.016, 0.014, seg=18)                   # the safety cap
+    with fin("leather"):
+        box((0.0, 0.04, -0.026), (0.012, 0.05, 0.003), bevel=0.0005)  # the safety strap
+
+
+def type97():
+    """Japanese Type 97: a short ribbed cylinder with the striker cap on top"""
+    with fin("black"):
+        lathe([(0.004, 0.0), (0.024, 0.003), (0.025, 0.01), (0.025, 0.06), (0.022, 0.066), (0.01, 0.068)], seg=22,
+              ribs=11, rib_depth=0.003)
+    with fin("black"):
+        for y in (0.02, 0.035, 0.05):
+            cyly((0, y, 0), 0.0255, 0.0026, seg=22)
+    with fin("brass"):
+        cyly((0, 0.08, 0), 0.009, 0.026, seg=14)
+
+
+def hand_grenade_stick(): grenade_stick()
+def hand_grenade_mk2(): pineapple()
+def hand_grenade_mills(): mills()
+def hand_grenade_f1(): f1()
+def hand_grenade_srcm(): srcm()
+def hand_grenade_type97(): type97()
+hand_grenade_stick.__doc__ = "Stielhandgranate 24"
+hand_grenade_mk2.__doc__ = "Mk 2 fragmentation grenade"
+hand_grenade_mills.__doc__ = "No. 36 Mills bomb"
+hand_grenade_f1.__doc__ = "F-1 grenade"
+hand_grenade_srcm.__doc__ = "SRCM Mod. 35"
+hand_grenade_type97.__doc__ = "Type 97 grenade"
+
+
 PROPS = {f.__name__: f for f in (fuel, small_arms_ammo, artillery_shells, ap_shells, shell_casings, explosives,
                                  medical_supplies, radio_set, tyres, engine, aero_engine, gun_barrel, armour_plate,
-                                 aerial_bombs, bomb_500kg, bomb_1000lb, bomb_2000lb)}
+                                 aerial_bombs, bomb_500kg, bomb_1000lb, bomb_2000lb, hand_grenade_stick,
+                                 hand_grenade_mk2, hand_grenade_mills, hand_grenade_f1, hand_grenade_srcm, hand_grenade_type97)}
 
 
 def export(name, fn):

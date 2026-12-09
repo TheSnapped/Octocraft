@@ -66,17 +66,24 @@ configurations {
 }
 
 repositories {
-    // Modrinth's maven, for Distant Horizons only
+    // Distant Horizons straight from Modrinth's CDN, one pinned file (group = project id, version = version id). Modrinth's
+    // maven shim began serving its jar under a different file name than Gradle asks for, which broke the classpath.
     exclusiveContent {
-        forRepository { maven { url = "https://api.modrinth.com/maven" } }
-        filter { includeGroup "maven.modrinth" }
+        forRepository {
+            ivy {
+                url = "https://cdn.modrinth.com/data/"
+                patternLayout { artifact "[organisation]/versions/[revision]/[module].[ext]" }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup "uCdwusMi" }
     }
 }
 
 dependencies {
     // Distant Horizons (LGPL-3.0-only, https://gitlab.com/distant-horizons-team/distant-horizons): far terrain as LODs.
     // Shipped unmodified inside the Octocraft jar (jar-in-jar); a newer copy in the mods folder replaces it.
-    jarJar(implementation("maven.modrinth:distanthorizons:${distant_horizons_version}"))
+    jarJar(implementation("uCdwusMi:${distant_horizons_file}:${distant_horizons_version}"))
 }
 
 // Fills ${...} placeholders in src/main/templates (mod metadata) from gradle.properties.

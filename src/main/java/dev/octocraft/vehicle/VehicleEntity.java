@@ -287,7 +287,7 @@ public class VehicleEntity extends Entity {
     public float elevationRate() { return antiAir(model()) ? 2.5f : VehicleSizes.armoured(model()) ? 0.6f : 1.0f; }
 
     /** anti-aircraft guns, towed or self-propelled: they elevate to near the vertical */
-    public static boolean antiAir(String m) { return m.startsWith("spaa_") || m.startsWith("aagun_"); }
+    public static boolean antiAir(String m) { return m.startsWith("spaa_") || m.startsWith("aagun_") || m.startsWith("haa_"); }
 
     /**
      * the turret traverses towards where the gunner's sight is laid (stabilised: the hull can turn under it),

@@ -110,15 +110,12 @@ public final class Artillery {
     private static final Armour.Gun HOWITZER = new Armour.Gun("105 mm shell", 0, 0, 14, 130, 6, 0);
 
     /**
-     * one second of a division's fire mission: when a player is near the target, its guns' shells really come down
-     * there (the damage to divisions far from any player is done by Field's maths, not here)
+     * one second of a division's fire mission: wherever the target's chunks are loaded, its guns' shells really come
+     * down there (the damage to divisions far from any player is done by Field's maths, not here)
      */
     public static void missionSalvo(ServerLevel level, Division g, double[] tgt, double spread) {
         BlockPos at = BlockPos.containing(tgt[0], 64, tgt[1]);
-        if (!level.isLoaded(at)) return;
-        boolean watched = false;
-        for (ServerPlayer p : level.players()) if (p.distanceToSqr(tgt[0], p.getY(), tgt[1]) < 260 * 260) { watched = true; break; }
-        if (!watched) return;
+        if (!level.isLoaded(at) || !level.isPositionEntityTicking(at)) return;
         int guns = 0, mortars = 0;
         for (String id : g.slots) {
             if (id.equals("artillery") || id.equals("artillery_company")) guns++;

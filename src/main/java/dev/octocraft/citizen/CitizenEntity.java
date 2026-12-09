@@ -127,9 +127,11 @@ public class CitizenEntity extends PathfinderMob {
                     return;
                 }
                 mob.getLookControl().setLookAt(v);
-                double reach = v instanceof dev.octocraft.vehicle.VehicleEntity ve && ve.ship() ? ve.size().width() / 2 + 6 : 3.2;
+                boolean ship = v instanceof dev.octocraft.vehicle.VehicleEntity ve && ve.ship();
+                double reach = ship ? ((dev.octocraft.vehicle.VehicleEntity) v).size().width() / 2 + 6 : 3.2;
                 double hx = mob.getX() - v.getX(), hz = mob.getZ() - v.getZ();
-                if (hx * hx + hz * hz < reach * reach) {
+                // off the quay into the water: the ship's boat picks them up (else they drown walking out to her)
+                if (hx * hx + hz * hz < reach * reach || ship && mob.isInWater()) {
                     mob.getNavigation().stop();
                     mob.boardTarget = null;
                     mob.startRiding(v, true);

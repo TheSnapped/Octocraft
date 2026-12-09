@@ -594,7 +594,7 @@ GUNS = {"rifle": "rifle", "submachine_gun": "submachine_gun", "machine_gun": "ma
 # registered elsewhere (gen_item_textures.py / the bomb items) but their item models are written here too
 PROPS = ["fuel", "small_arms_ammo", "artillery_shells", "ap_shells", "shell_casings", "explosives", "medical_supplies",
          "radio_set", "tyres", "engine", "aero_engine", "gun_barrel", "armour_plate", "aerial_bombs", "bomb_500kg",
-         "bomb_1000lb", "bomb_2000lb"]
+         "bomb_1000lb", "bomb_2000lb", "hand_grenade"]
 # block-style display: a three-quarter view in the slot, held like a block in the hands
 PROP_DISPLAY = {
     "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},

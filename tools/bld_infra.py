@@ -5,16 +5,16 @@ from bld_industry import hall, gate
 
 
 def airfield():
-    """A 1940s grass-and-gravel field: one 60x5 runway along X, an apron, a hangar and a watch office.
-    Runway side is north (z 1..7), buildings south."""
-    b = B(66, 11, 24)
+    """A 1940s grass-and-gravel field: one 96x5 runway along X (long enough for a loaded bomber to land from a
+    shallow approach), an apron, a hangar and a watch office. Runway side is north (z 1..7), buildings south."""
+    b = B(100, 11, 24)
     b.open_air = True
-    b.fill(0, 0, 0, 65, 0, 23, "grass_block")
+    b.fill(0, 0, 0, 99, 0, 23, "grass_block")
     # runway: packed gravel with a smooth-stone centre line and threshold bars at both ends
-    b.fill(2, 0, 2, 63, 0, 6, "gravel")
-    for x in range(6, 60, 6):
+    b.fill(2, 0, 2, 97, 0, 6, "gravel")
+    for x in range(6, 94, 6):
         b.fill(x, 0, 4, x + 2, 0, 4, "smooth_stone")
-    for x in (2, 3, 62, 63):
+    for x in (2, 3, 96, 97):
         for z in (2, 4, 6):
             b.set(x, 0, z, "white_concrete")
     # taxiway and apron
