@@ -34,6 +34,8 @@ public final class PlacedBuilding {
     public final Map<String, Integer> onSite = new LinkedHashMap<>();
     /** Production: inputs delivered and waiting, outputs made and waiting for haulers (item key -> count). */
     public final Map<String, Integer> inBin = new LinkedHashMap<>(), outBin = new LinkedHashMap<>();
+    /** A remote airfield or supply depot's own store, filled by convoy from its town ({@link dev.octocraft.logistics.Sites}). */
+    public final Map<String, Integer> store = new LinkedHashMap<>();
     /** Housing: citizens living here (computed, also synced). */
     public int residents;
     /** Production lines (one for a fixed recipe; see BuildingType.Production). */
@@ -114,6 +116,7 @@ public final class PlacedBuilding {
         t.put("onSite", tagOf(onSite));
         t.put("inBin", tagOf(inBin));
         t.put("outBin", tagOf(outBin));
+        t.put("store", tagOf(store));
         t.putInt("residents", residents);
         ListTag ls = new ListTag();
         for (Line l : lines) ls.add(l.save());
@@ -134,6 +137,7 @@ public final class PlacedBuilding {
         readInto(b.onSite, t.getCompound("onSite"));
         readInto(b.inBin, t.getCompound("inBin"));
         readInto(b.outBin, t.getCompound("outBin"));
+        readInto(b.store, t.getCompound("store"));
         b.residents = t.getInt("residents");
         for (Tag x : t.getList("lines", Tag.TAG_COMPOUND)) b.lines.add(Line.load((CompoundTag) x));
         if (b.lines.isEmpty() && t.contains("cycle")) b.line(0).cycle = t.getDouble("cycle");   // saves before lines

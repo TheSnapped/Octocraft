@@ -388,6 +388,12 @@ public final class TownService {
     /** Puts items into the stockpile of the town that owns {@code pos}; returns how many fit. */
     public static int deposit(Level level, BlockPos pos, ItemStack stack, boolean simulate) {
         if (!(level instanceof ServerLevel sl) || stack.isEmpty()) return 0;
+        var site = dev.octocraft.logistics.Sites.near(sl.getServer(), pos, 32);      // a crate at a remote airfield or depot: its own store
+        if (site != null) {
+            int fit = Math.min(stack.getCount(), dev.octocraft.logistics.Sites.CAPACITY - dev.octocraft.logistics.Sites.total(site.b()));
+            if (!simulate && fit > 0) dev.octocraft.logistics.Sites.add(site.b(), TownState.key(stack.getItem()), fit);
+            return fit;
+        }
         Optional<TownRecord> town = OctoWorld.get(sl.getServer()).townAt(level.dimension(), pos);
         if (town.isEmpty()) return 0;
         TownState st = TownData.get(sl.getServer()).state(town.get().id());
@@ -675,7 +681,7 @@ public final class TownService {
             if (e.isEmpty()) continue;
             BuildingType t = e.get().type();
             s.housing += (int) t.effect(TownStats.HOUSING);
-            s.storage += (int) t.effect(TownStats.STORAGE);
+            if (!dev.octocraft.logistics.Sites.remote(st.town, b)) s.storage += (int) t.effect(TownStats.STORAGE);   // a depot out in the country stores for itself
             s.barracks += (int) t.effect(TownStats.SOLDIERS);
             otherJobs += (int) t.effect(TownStats.JOBS);
             served += t.effect(TownStats.QUALITY_OF_LIFE);

@@ -23,6 +23,14 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
         return Octocraft.id("textures/entity/soldier/" + e.culture() + "_" + e.skin() + ".png");
     }
 
+    /** men on the benches of a lorry under canvas are out of sight (their heads would stand through the tilt) */
+    @Override
+    public boolean shouldRender(SoldierEntity e, net.minecraft.client.renderer.culling.Frustum f, double x, double y, double z) {
+        if (e.getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity v && dev.octocraft.vehicle.VehicleSizes.covered(v.model())
+                && v.getPassengers().indexOf(e) >= 2) return false;
+        return super.shouldRender(e, f, x, y, z);
+    }
+
     @Override
     public void render(SoldierEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
         boolean gun = e.getMainHandItem().getItem() instanceof GunItem;

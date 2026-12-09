@@ -378,7 +378,7 @@ first guesses: they're meant to be tuned in the balancing pass.
 
 ## Distant Horizons (bundled)
 - Distant Horizons 3.4.0 (LGPL-3.0) ships unmodified inside the Octocraft jar (jar-in-jar); see docs/THIRD_PARTY.md. The jar is 31 MB, so Octocraft's jar grows by that much.
-- Octocraft sets DH's LOD distance to 256 chunks (~4 km) and distant generation on, but only while the player's own DH setting is still DH's default. Change it in config/octocraft-client.toml (lod_chunks, 0 = leave DH alone).
+- Octocraft turns DH rendering on (its master switch and the default renderer) at every start, and on the first run sets the LOD distance to 256 chunks (~4 km) and distant generation on even over an existing DH config (marker file config/octocraft/distant_view_applied). After that it only fills in values still at DH's default, so a player's own choice stands. Change it in config/octocraft-client.toml (lod_chunks, 0 = leave DH alone).
 - Not done: drawing distant aircraft/wings as DH render objects beyond entity range (possible via DH's custom render objects).
 
 ## Chunk pre-generation
@@ -423,4 +423,116 @@ first guesses: they're meant to be tuned in the balancing pass.
 ## Model review against reference photos
 - Lorry cabs (all trucks, drivers, wagons) got door windows (glass), a window top rail and a door handle.
 - Checked and left alone: tanks, TDs, APCs, jeeps, towed guns, MGs, mortars, aircraft, ships, locomotives (deliberately blocky).
-- Not fixed yet, crude next to photos: Ho-Ni I shield side plates (plain rectangles, should be trapezoids), Type 98 lorry and Laffly AA lorry (simple boxes), Storch fuselage (smooth pod, no framed cabin), Crusader AA guns hard to see.
+- Fixed since: Ho-Ni I side shields are trapezoids (front edge raked to the front plate, rear edge cut back). The Type 98 and
+  Laffly AA lorries got cab door and back windows, a split windscreen with a pillar, a roof and visor, door seams and
+  handles (Type 94), seats, steering wheel and folded hood (Laffly's open cab), a sub-frame under the bed, planked sides
+  with stakes, a flat wing and mud flaps over the Type 94's tandem and a tool locker. Storch (both): the cabin glazing bulges
+  out past the fuselage so its frames show, the nose reaches the propeller (there was a gap), and the fuselage tapers
+  sooner behind the cabin. Crusader AA: the turret keeps more faces and the twin Oerlikons and breeches are gun metal.
+  Still not checked against photos: the Laffly is modelled 4x4 with ditch wheels; the S20TL was a 6x6.
+
+## Mounted infantry and the supply company's hub (new, devtest `mounted`)
+- A division rides when it is MOVING, motorised (or mechanised/armour), has fuel and line-unit lorries or
+  half-tracks, and no enemy division is within 77 blocks (1.6x contact). It shows one transport per squad of 8,
+  at most 4, never more than its lift (line units' lorries + half-tracks, times its equipment share).
+- Half-tracks are used only when the culture's APC model seats 6 or more; otherwise lorries.
+- Lorries now have benches and 10 seats (driver, mate, 8 in the bed). Men on the benches of a lorry under a
+  canvas tilt are not drawn (their heads stood through the canvas); the driver and mate show in the cab.
+- The supply company's lorry carries the division's fuel, small arms ammunition and shells (its full load times
+  its supply level) and is set up as a hub whenever it is halted. What vehicles draw from it comes off the
+  division's supply when it packs up; if it is wrecked the whole load is lost to the division.
+- Soldiers take the driver's and mate's seats too (the lorry has no separate AI driver). Check this reads right.
+
+## Remote airfields and forward depots (new, devtest `remote`)
+- "Remote" = an airfield or supply depot more than 192 blocks from its town's centre. Ports are not included
+  yet: a far port still unloads into the town stockpile.
+- Supply depots are now national (buildable anywhere in the territory). A remote one doesn't add to the town's
+  storage; crates within 32 blocks of a remote site deliver into its store.
+- Standing levels are fixed for now: airfield fuel 192, bombs 64, small arms 32; depot fuel 128, small arms 96,
+  shells 64, AP 32, bread 64. Store capacity 1500. Should these be set per site in the UI?
+- Lorries (or wagons) go from the town's motor pool by road, or straight across country if there is no road.
+- A division uses a forward depot when it is nearer than any town that can supply it and its store isn't empty;
+  it gets no recruits from a depot. Wings reach a remote airfield by a transfer order.
+
+## Houses, windows and grenades (new, devtest `houses`)
+- Men whose squad is holding or firing look for a window within 9 blocks (5-9 by experience), on any floor from
+  8 below to 9 above them: indoors (no sky above), a solid sill toward the enemy, glass or an opening above it
+  with a lintel, and a clear view out. They knock the pane out when they get there, stand at the sill, and duck
+  below it under heavy fire. A window is given up if there's no way in.
+- Doors: men open closed wooden doors on their path and leave them open. Iron doors stay shut.
+- Rounds that hit glass or panes shatter them, players' shots included: town windows get shot out in battles.
+- Men placed (or caught up) where a roof is are put on the floor under it instead of on the roof.
+- Grenades: a new item (munitions plant: 1 explosives + 1 steel -> 6). A division carries one per two men,
+  topped up 16 at a time from a supplying town or forward depot. Rifle and SMG men throw at 7-30 blocks when the
+  target is hidden from them, crouched or indoors, or when assaulting; once per 15-30 s each; not where any of
+  their own men are within 5 blocks of the aim point. Fuse 4 s, explosion power 2.2, no block damage. Players can
+  throw them too (right click).
+- The grenade item is a flat sprite (own pixel art), not a 3D model like the other equipment. One generic
+  design for every culture (no stick grenade/Mills bomb variants yet).
+
+## AI vehicles drive themselves (new, devtest `pathing`)
+- A division's vehicles (not towed guns) are now driven by an AI crew through the player driving code: throttle,
+  brake and steering inputs, so the terrain rules (slope limits, surface speed and grip, fords, steps) apply.
+- Route finding: A* over 2-block cells; a cell is passable when nothing within 2 blocks of it stands more than a
+  step above its ground (heavy vehicles count crushable blocks as ground) and water is no deeper than the vehicle
+  fords; steps of more than one block between cells are not taken. Cost = distance / surface speed + climbing.
+  The search swings out up to 96 blocks; budget 9000 cells. With no way found it heads for the nearest point.
+- Stuck for 2 s: reverses for 1.5 s with opposite lock, then plans again. Still teleports when more than 60 blocks
+  behind its station (out of a player's sight, usually).
+- Turretless vehicles (tank destroyers, assault guns) halt to lay their gun.
+- AI vehicles shove men aside but don't hurt them. They don't burn fuel (the division's supply covers it).
+- Town convoys (lorries on supply lines) still follow their road paths, not this.
+
+## Aircraft fighting as entities (new, devtest `dogfight`)
+- Shown aircraft (up to 4 a wing) are flown by pilots: fighters (and any wing on air superiority / intercept)
+  chase enemy aircraft within 420 blocks, lead them, fire when the guns bear within 5° and 180 blocks, break off
+  inside 22 blocks. Attack aircraft on close support pick enemy vehicles (first) or men in the mission area, run
+  in, dive, strafe and drop bombs, pull out at about 20 blocks and come round. Bombers' gunners fire at enemy
+  aircraft within 200 blocks.
+- Handling by class (simple model, not the player flight model): fighter 2.7 b/t, 4.5°/t; attack 2.3, 3.2°/t;
+  bomber 2.0, 1.4°/t. They don't chase beyond 230 blocks from the wing's area, so the fight stays in view.
+- Shown planes carry their standard load of ammunition and bombs (the wing armed at its field).
+- Each shown plane shot down costs the wing one plane; shown slots are refilled from the wing while it has planes.
+  The air war's abstract dogfight is skipped between two wings that are both fighting as entities.
+- Ground strikes by close-support wings still also apply the air war's abstract damage to divisions (not changed).
+- Shot-down aircraft (AI or player) keep their velocity and fall: drag, gravity, nose following the path, a spin,
+  and an explosion (no block damage) where they hit.
+
+## Clearing wrecks
+- A player breaks up any wreck (not ships or trains) by hitting it: about 6 blows for a lorry, 8 an aircraft, 14
+  armour (heavier hits count more; creative: one). Explosions count too, except the one that wrecked it.
+  It leaves steel ingots (armour 4, others 2, guns 1). Is that the right reward, or should it be nothing/more?
+
+## Take-off and landing on the field runway
+- The placeable airfield's runway is 66 blocks. Stall speeds lowered (flaps) and multi-engine thrust raised so a
+  loaded bomber lifts off in about 20 blocks, a fighter about 27; closing the throttle on the ground now brakes
+  hard enough to stop in 10-15 blocks. Bombers and transports climb a little faster as a result.
+- Landing flaps: with the throttle shut below 15 blocks over the ground, drag rises (x3.5 of the clean value) so
+  the aircraft slows to the stall and settles instead of floating the runway's length.
+- Measured (devtests `flightbomber`, `landing`): bomber lifts off 34 blocks from a standstill (throttle run-up
+  included), 4 blocks up at 66. From 3 blocks over the threshold: fighter down and stopped in about 65-85 blocks
+  with the test's shallow flare (rollout ~19), bomber ~77 (rollout ~12). A steeper approach fits the 66-block
+  runway; a shallow one may want the grass beyond it. Should the airfield structure get a longer runway?
+
+## Licence note in the README
+- README now says the code is GPL-3.0-or-later except the Thingiverse-derived vehicle models (CC BY-NC-SA 4.0), and
+  that a build containing them can't be sold. Not legal advice: GPL code shipped in one jar with NC-SA assets is
+  usually read as two separately licensed works bundled together, but if the mod is ever put on CurseForge/Modrinth
+  with monetisation (CurseForge rewards points), check whether that counts as commercial use for the NC models.
+
+## Fuel at sea: warships burn coal (new, devtest `coal`)
+- Bunkers (coal) and burn per 1000 blocks: submarine 200 / 12, destroyer 300 / 30, cruiser 600 / 40, battleship
+  1200 / 80, carrier 1000 / 70, landing ship 250 / 20. So a destroyer steams about 10,000 blocks on full bunkers, a
+  battleship or cruiser 15,000. Landing ships also carry 1,500 spare coal each for the fleet. Are those ranges right
+  for the map sizes you play on?
+- Coal is the `#minecraft:coals` tag (coal or charcoal) from the home town's stock; in port each ship takes up to 100
+  every 5 s and the holds 200. A newly formed fleet coals at once from what the town has; if short it says so.
+- Lying still at sea burns as if steaming at 15 % of best speed; in battle, full speed.
+- A fleet turns home when its range (shortest-legged ship plus the spare coal) is under 1.3x the straight distance
+  home + 150 blocks; it tells the owner, coals to 97 %, then takes up its old mission again. Damage retreats don't
+  resume. A fleet with an empty bunker in any ship can't move: send landing ships with coal alongside (40 blocks);
+  it lies there until each ship is over 60 %.
+- The map's fleet tooltip shows coal % and range (own fleets only).
+- Merging fleets now also merges their stores (it dropped them before: carrier fuel and bombs were lost).
+- Not done: coaling at an allied or other friendly port (only the home port), and no separate oiler/collier class
+  (landing ships double as colliers, there's no model for a collier).

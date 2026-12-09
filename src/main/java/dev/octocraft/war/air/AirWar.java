@@ -106,13 +106,16 @@ public final class AirWar {
         return null;
     }
 
-    /** a base's position: a town's airfield, or a carrier wherever she is */
+    /** a base's position: a town's airfield, a remote airfield out in the country, or a carrier wherever she is */
     static double[] airfield(MinecraftServer server, UUID town) {
         if (town == null) return null;
         var cv = carrier(server, town);
         if (cv != null) return new double[] {cv.x, cv.z};
         var t = OctoWorld.get(server).town(town);
-        if (t.isEmpty()) return null;
+        if (t.isEmpty()) {
+            var r = dev.octocraft.logistics.Sites.find(server, town);
+            return r == null || !r.airfield() ? null : new double[] {r.door().getX() + 0.5, r.door().getZ() + 0.5};
+        }
         BlockPos p = LogisticsService.terminal(TownData.get(server).state(town), Octocraft.id("airfield"));
         if (p == null) return null;
         return new double[] {p.getX() + 0.5, p.getZ() + 0.5};
@@ -204,11 +207,20 @@ public final class AirWar {
             if (needBombs > 0) cv.stores.merge(bombs, -needBombs, Integer::sum);
             return true;
         }
-        TownState st = TownData.get(server).state(wg.base);
         var fuel = TownState.item(dev.octocraft.vehicle.Supply.FUEL);
         var bombs = dev.octocraft.registry.ModItems.AERIAL_BOMBS.get();
         int needFuel = wg.cls.fuel * wg.planes;
         int needBombs = bombsFor(wg) * wg.planes;
+        var far = dev.octocraft.logistics.Sites.find(server, wg.base);
+        if (far != null) {                                        // a remote airfield: from what the lorries have brought out
+            if (dev.octocraft.logistics.Sites.count(far.b(), fuel) < needFuel
+                    || needBombs > 0 && dev.octocraft.logistics.Sites.count(far.b(), bombs) < needBombs) return false;
+            dev.octocraft.logistics.Sites.take(far.b(), fuel, needFuel);
+            if (needBombs > 0) dev.octocraft.logistics.Sites.take(far.b(), bombs, needBombs);
+            dev.octocraft.vehicle.Supply.syncTown(server, far.town().id(), TownData.get(server).state(far.town().id()));
+            return true;
+        }
+        TownState st = TownData.get(server).state(wg.base);
         if (st.count(fuel) < needFuel || needBombs > 0 && st.count(bombs) < needBombs) return false;
         st.take(fuel, needFuel);
         if (needBombs > 0) st.take(bombs, needBombs);
@@ -257,7 +269,8 @@ public final class AirWar {
         wg.transferTo = null;
         wg.mission = Wing.Mission.STANDBY;
         wg.status = Wing.Status.RETURNING;                    // flies to the new base and lands there
-        tell(server, w, wg.nation, wg.name + " is moving to " + (cv != null ? "the carrier fleet " + cv.name
+        var far = dev.octocraft.logistics.Sites.find(server, to);
+        tell(server, w, wg.nation, wg.name + " is moving to " + (cv != null ? "the carrier fleet " + cv.name : far != null ? "the " + far.title()
                 : OctoWorld.get(server).town(to).map(TownRecord::name).orElse("its new airfield")) + ".");
     }
 
@@ -270,6 +283,11 @@ public final class AirWar {
             if (a == null) continue;
             double d = Math.hypot(a[0] - x, a[1] - z);
             if (d < bd) { bd = d; best = t.id(); }
+        }
+        for (var r : dev.octocraft.logistics.Sites.remotes(server, nation)) {   // our airfields out in the country
+            if (!r.airfield() || r.key().equals(except)) continue;
+            double d = Math.hypot(r.door().getX() - x, r.door().getZ() - z);
+            if (d < bd) { bd = d; best = r.key(); }
         }
         for (var f : OctoWorldData.get(server).state.fleets) {      // and our carriers at sea
             if (!nation.equals(f.nation) || f.id.equals(except) || f.count(dev.octocraft.war.navy.ShipClass.CARRIER) == 0) continue;
@@ -299,6 +317,8 @@ public final class AirWar {
                 if (d < best) { best = d; target = b; }
             }
             if (target == null) continue;
+            // both sides' aircraft are up near a player and fighting for real: the shots there decide it
+            if (Pilots.engaged(a.id, server.overworld().getGameTime()) && Pilots.engaged(target.id, server.overworld().getGameTime())) continue;
             // fighters only fight when their mission is to, or they're jumped; others just defend themselves
             boolean hunts = a.mission == Wing.Mission.AIR_SUPERIORITY || a.mission == Wing.Mission.INTERCEPT;
             if (!hunts && a.cls != AirClass.FIGHTER) continue;
@@ -699,6 +719,15 @@ public final class AirWar {
             if (cv != null) {                                      // aboard a carrier: only ashore in her home port
                 if (cv.status != dev.octocraft.war.navy.Fleet.Status.IN_PORT || cv.home == null) continue;
                 town = cv.home;
+            }
+            var far = dev.octocraft.logistics.Sites.find(server, town);
+            if (far != null) {                                     // into the remote airfield's hangar (its store)
+                if (dev.octocraft.logistics.Sites.add(far.b(), "octocraft:" + wg.cls.item, wg.planes) < wg.planes) continue;
+                town = far.town().id();
+                dev.octocraft.vehicle.Supply.syncTown(server, town, TownData.get(server).state(town));
+                w.wings.remove(wg);
+                n++;
+                continue;
             }
             TownState st = TownData.get(server).state(town);
             st.stockpile.merge("octocraft:" + wg.cls.item, wg.planes, Integer::sum);     // parked at the airfield: always fits

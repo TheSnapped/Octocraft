@@ -24,6 +24,7 @@ public final class VehicleSizes {
     /** the model's kind from the index ("tank", "apc", "jeep", "gun", ...) and which run on tracks */
     private static final Map<String, String> kinds = new HashMap<>();
     private static final java.util.Set<String> tracks = new java.util.HashSet<>();
+    private static final java.util.Set<String> covered = new java.util.HashSet<>();
     /** ships are drawn and sized at this fraction of their real size (full size dwarfed everything else) */
     public static final float SHIP_SCALE = 0.5f;
     /** a ship's walkable deck: per station from stern to bow, {deck height, half beam} (game metres) */
@@ -76,6 +77,7 @@ public final class VehicleSizes {
                 if (m.has("aircraft")) aircraft.add(e.getKey());
                 if (m.has("kind")) kinds.put(e.getKey(), m.get("kind").getAsString());
                 if (m.has("tracks")) tracks.add(e.getKey());
+                if (m.has("covered")) covered.add(e.getKey());
                 // aircraft: the hitbox is the fuselage, not the wingspan
                 if (m.has("aircraft")) {
                     sizes.put(e.getKey(), new Size(m.get("length").getAsFloat(), 2.4f, Math.min(h, 4.5f), seats, ch));
@@ -86,6 +88,12 @@ public final class VehicleSizes {
         } catch (Exception e) {
             Octocraft.LOGGER.error("Vehicle sizes unreadable", e);
         }
+    }
+
+    /** a lorry with a canvas tilt over its bed: the men riding on the benches can't be seen */
+    public static synchronized boolean covered(String model) {
+        if (sizes == null) load();
+        return covered.contains(model);
     }
 
     /** a model with a turret that the driver aims by looking round */

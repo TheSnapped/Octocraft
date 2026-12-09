@@ -42,5 +42,32 @@ public enum ShipClass {
         return null;
     }
 
+    /** coal its bunkers hold */
+    public int bunker() {
+        return switch (this) {
+            case SUBMARINE -> 200;
+            case DESTROYER -> 300;
+            case CRUISER -> 600;
+            case BATTLESHIP -> 1200;
+            case CARRIER -> 1000;
+            case LANDING -> 250;
+        };
+    }
+
+    /** coal burned per 1000 blocks steamed */
+    public double burn() {
+        return switch (this) {
+            case SUBMARINE -> 12;
+            case DESTROYER -> 30;
+            case CRUISER -> 40;
+            case BATTLESHIP -> 80;
+            case CARRIER -> 70;
+            case LANDING -> 20;
+        };
+    }
+
+    /** coal it carries in its holds for the rest of the fleet (coaling at sea) */
+    public int spareCoal() { return this == LANDING ? 1500 : 0; }
+
     public boolean capital() { return this == BATTLESHIP || this == CRUISER || this == CARRIER; }
 }

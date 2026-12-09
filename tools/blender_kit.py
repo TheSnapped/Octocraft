@@ -761,8 +761,11 @@ def td_east_asian():
           (-2.4, [(0.38, 0.74), (0.98, 0.76), (1.02, 1.1), (1.25, 1.08)]),
           (-2.65, [(0.48, 0.72), (0.98, 0.74), (1.02, 1.0), (1.12, 0.98)])])
     box((1.25, 1.68, 0.0), (0.04, 0.95, 1.5), 0.008, rz=0.32)               # front shield
+    # side shields: trapezoids, the front edge raked to meet the sloped front plate, the top falling a little to the
+    # rear and the rear edge cut back towards the top
+    side = [(-0.3, 1.21), (1.4, 1.21), (1.1, 2.15), (0.15, 2.04)]
     for sg in (1, -1):
-        box((0.45, 1.68, sg * 0.75), (1.5, 0.95, 0.035), 0.008)              # side shields
+        loft([[(x, y, sg * 0.767) for x, y in side], [(x, y, sg * 0.733) for x, y in side]], 0.006)
     box((0.5, 1.2, 0.0), (1.8, 0.05, 1.5), 0.006)                            # fighting floor
     cyl((0.6, 1.6, 0.0), 0.1, 1.0, "x", seg=12)                              # recoil cylinders
     box((0.05, 1.6, 0.0), (0.4, 0.22, 0.22), 0.012)                          # breech
@@ -812,16 +815,53 @@ def _truck(L=5.6, axles=((1.85,), (-1.0, -2.05)), r=0.45, bed_y=1.15, cab="close
     cx = L / 2 - 1.55
     if cab == "closed":
         hull([(cx + 0.35, [(r + 0.3, 0.9), (r + 1.4, 0.85)]), (cx - 0.5, [(r + 0.3, 0.9), (r + 1.45, 0.85)])], 0.03)
-        box((cx + 0.37, r + 1.15, 0), (0.03, 0.35, 1.5), 0.0)
+        with fin("black"):
+            for sg in (1, -1):
+                box((cx + 0.37, r + 1.15, sg * 0.39), (0.03, 0.34, 0.7), 0.0)               # split windscreen
+                box((cx - 0.02, r + 1.13, sg * 0.86), (0.5, 0.3, 0.02), 0.0)               # door windows
+            box((cx - 0.51, r + 1.17, 0), (0.02, 0.22, 0.8), 0.0)                          # back window
+        box((cx + 0.375, r + 1.15, 0), (0.035, 0.38, 0.06), 0.004)                         # windscreen pillar
+        box((cx + 0.05, r + 1.47, 0), (1.0, 0.035, 1.86), 0.008)                           # roof, a little proud
+        box((cx + 0.42, r + 1.42, 0), (0.14, 0.025, 1.6), 0.004, rz=-0.25)                  # sun visor
+        for sg in (1, -1):
+            box((cx - 0.42, r + 0.85, sg * 0.86), (0.015, 0.95, 0.02), 0.0)                 # door seams
+            box((cx + 0.28, r + 0.85, sg * 0.865), (0.015, 0.95, 0.02), 0.0)
+            box((cx - 0.3, r + 0.95, sg * 0.88), (0.12, 0.025, 0.03), 0.004)                # door handle
     else:
         tub(cx - 0.5, cx + 0.35, r + 0.3, r + 0.95, 0.9, floor=r + 0.35)
         box((cx + 0.33, r + 1.15, 0), (0.04, 0.42, 1.5), 0.006, rz=0.15)     # windscreen frame
+        with fin("seat"):
+            seat((cx - 0.25, r + 0.5, 0), 1.5)
+        with fin("black"):
+            cyl((cx + 0.05, r + 1.0, 0.4), 0.17, 0.03, "x", seg=14)                         # steering wheel
+            rod((cx + 0.05, r + 1.0, 0.4), (cx + 0.3, r + 0.45, 0.4), 0.02)
+        with fin("canvas"):
+            box((cx - 0.58, r + 1.05, 0), (0.22, 0.18, 1.7), 0.04)                          # the hood, folded down
     bx0, bx1 = -L / 2 + 0.05, cx - 0.55
     box(((bx0 + bx1) / 2, bed_y - 0.03, 0), (bx1 - bx0, 0.06, 2.0), 0.01)
+    # the bed's sub-frame: two bearers on the chassis and cross-bearers under the floor
+    sub = bed_y - 0.06 - (r + 0.27)
+    if sub > 0.02:
+        for sg in (1, -1):
+            box(((bx0 + bx1) / 2, r + 0.27 + sub / 2, sg * 0.4), (bx1 - bx0 - 0.1, sub, 0.12), 0.004)
+    k = max(2, int((bx1 - bx0) / 0.7))
+    for i in range(k + 1):
+        box((bx0 + 0.08 + i * (bx1 - bx0 - 0.16) / k, bed_y - 0.1, 0), (0.07, 0.08, 1.95), 0.004)
     for sg in (1, -1):
         box(((bx0 + bx1) / 2, bed_y + 0.12, sg * 0.99), (bx1 - bx0, 0.25, 0.03), 0.006)
-        fender(axles[1][0], r, r + 0.06, sg * 0.82, 0.3, 5, 175) if len(axles[1]) == 1 else None
+        for yy in (bed_y + 0.04, bed_y + 0.12, bed_y + 0.2):
+            box(((bx0 + bx1) / 2, yy, sg * 1.006), (bx1 - bx0 - 0.04, 0.012, 0.008), 0.0)   # plank lines
+        for i in range(4):
+            box((bx0 + 0.15 + i * (bx1 - bx0 - 0.3) / 3, bed_y + 0.1, sg * 1.012), (0.05, 0.3, 0.02), 0.003)  # stakes
+        if len(axles[1]) == 1:
+            fender(axles[1][0], r, r + 0.06, sg * 0.82, 0.3, 5, 175)
+        else:                                                                   # one flat wing over the tandem
+            a0, a1 = max(axles[1]), min(axles[1])
+            box(((a0 + a1) / 2, 2 * r + 0.1, sg * 0.82), (a0 - a1 + 2 * r + 0.2, 0.03, 0.32), 0.006)
+            with fin("black"):
+                box((a1 - r - 0.12, r + 0.25, sg * 0.82), (0.02, 0.35, 0.28), 0.0)          # mud flap
     box((bx0 + 0.02, bed_y + 0.12, 0), (0.03, 0.25, 2.0), 0.006)
+    box((bx1 - 0.6, r + 0.15, 0.62), (0.5, 0.28, 0.28), 0.008)                              # tool locker under the bed
     return (bx0 + bx1) / 2, bed_y
 
 

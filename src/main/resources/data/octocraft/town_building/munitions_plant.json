@@ -2,7 +2,7 @@
   "name": "Munitions Plant",
   "category": "military",
   "structure": "octocraft:industry/munitions_plant",
-  "description": "Draws brass casings and fills them: small arms ammunition and artillery shells.",
+  "description": "Draws brass casings and fills them: small arms ammunition, hand grenades and artillery shells.",
   "min_tier": "town",
   "cost": {
     "stone": 200,
@@ -44,6 +44,19 @@
         },
         "outputs": {
           "octocraft:small_arms_ammo": 8
+        }
+      },
+      {
+        "id": "hand_grenade",
+        "name": "Hand grenades",
+        "family": "munitions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:explosives": 1,
+          "octocraft:steel_ingot": 1
+        },
+        "outputs": {
+          "octocraft:hand_grenade": 6
         }
       },
       {

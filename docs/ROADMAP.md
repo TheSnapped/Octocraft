@@ -95,14 +95,34 @@ Built:
   hulls that pitch and lean, tanks that crush fences and hedges, hard landings.
 
 Next:
-- Soldiers using buildings (windows, doorways) and grenades; lorries unpacked with the soldiers; vehicles that
-  path-find instead of keeping station, and AI vehicles under the same terrain rules.
+- Done: **houses and grenades**. Men holding ground take up windows in nearby buildings (on any floor), knock the
+  glass out and fire over the sill; they open doors on their way; men placed where a roof is go under it. Rifle
+  and SMG men lob **hand grenades** (munitions plant, carried as a division stock, resupplied from towns and
+  forward depots) at enemies behind cover, in trenches or inside houses, and scatter from live ones. Rounds
+  shatter glass.
+- Done: **AI vehicles drive like players**. A division's tanks, cars, lorries and half-tracks are driven by an AI
+  crew working the same throttle, brake and steering as a player, so slopes, mud, ice, fords and steps hold for
+  them; they find a way round walls, buildings, trees and deep water over a 2-block grid, back off when stuck,
+  crush what tanks crush, and only catch up out of sight when 60 blocks behind. Towed guns are still placed.
 - Done: carrier air wings (fighters, attack and recon transfer aboard; stores filled in port).
-- Aircraft near players that dogfight and strafe as entities (now they fly the wing's track; the fighting is
-  the air war's maths).
-- Squads ride in lorries and APCs as a division moves; logistics companies deploy supply hubs.
-- Remote airfields and depots stocked by convoy (they now draw on their own town's stockpile).
-- Mines and naval supply (fuel at sea). Done: port blockades by enemy fleets.
+- Done: **aircraft fight for real near players**. Shown fighters chase enemy aircraft (the AI's or a player's),
+  get on their tail and fire their own guns; attack aircraft on close support dive on men and vehicles, strafe,
+  bomb and pull out; bombers' gunners fire back. Planes shot down fall along their path and crash; losses come
+  off the wing, and the air war's sums leave a duel fought in front of a player alone. Wrecks of any vehicle can
+  be broken up by players for a little steel. Every aircraft type now takes off from and lands on the 66-block
+  field runway.
+- Done: **mounted infantry**. A motorised or mechanised division on the march near a player rides its lorries or
+  half-tracks (a squad of 8 each) in a column and gets down when an enemy division comes within 77 blocks; its
+  supply company's lorry carries the division's fuel, ammunition and shells and sets up as a supply hub when halted.
+- Done: **remote airfields and forward depots**. An airfield or supply depot over 192 blocks from its town keeps
+  its own store, which the town's lorries keep stocked by road; vehicles, air wings (based there by a transfer)
+  and divisions near a forward depot draw on that store. Supply depots can now be built anywhere in the territory.
+- Done: **fuel at sea**. Every warship has coal bunkers and burns coal by the distance it steams (and a little lying
+  still with steam up, full ahead in battle). Fleets coal in their home port from the town's coal; landing ships carry
+  spare coal in their holds and the fleet coals from them at sea, or from a friendly fleet lying alongside. A fleet
+  that can no longer reach home turns back on its own, coals, and goes back to its mission; one that runs dry lies
+  stopped until a fleet with coal comes alongside. Laid-up ships put their coal ashore.
+- Mines at sea (skipped for now). Done: port blockades by enemy fleets.
 
 ## Phase 5: Diplomacy and the wider world (Mayo19x)
 - ✔ Diplomacy screen: embassies, war, negotiated peace (land terms and a truce), alliances and factions,

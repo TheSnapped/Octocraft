@@ -698,7 +698,7 @@ def canopy(p, s, ops):
         c, hw, top, bot = p.fus(d)
         yb = c + top * (0.55 if typ != "cabin" else 0.2)
         hh = (c + top - yb) + h * sh
-        rings.append(section(X(d), yb, hw * wf * sw if typ != "cabin" else hw * 0.98 * sw, hh, 0.02, n=12, e=2.4 if typ != "cabin" else 3.5))
+        rings.append(section(X(d), yb, hw * wf * sw if typ != "cabin" else hw * cs.get("bulge", 0.98) * sw, hh, 0.02, n=12, e=2.4 if typ != "cabin" else 3.5))
     every = {"bubble": None, "framed": 0.3, "greenhouse": 0.32, "cabin": 0.38}[typ]
     with k.glass():
         k.loft(rings, {"strip": glazing(every=every, at_u=(0.0, (d1 - d0) * stations[1][0]), edges=typ != "bubble"),
@@ -1542,14 +1542,14 @@ SPECS = {
 
     # ------------------------------------------------------------ reconnaissance and liaison
     "recon_central_european": dict(
-        label="Fieseler Fi 156 C-3 Storch (Germany)", culture="central_european", L=9.9, span=14.25, fw=1.0, fh=1.5, nose="inline",
+        label="Fieseler Fi 156 C-3 Storch (Germany)", culture="central_european", L=9.9, span=14.25, fw=1.0, fh=1.5, nose="inline", nose_d=0.2,
         pitch=12, exhausts=4, exh_y=-0.3, upsweep=0.35,
-        p_hw=[.55, .75, .9, 1.0, 1.0, 1.0, .9, .62, .45, .34, .26, .2, .12],
+        p_hw=[.55, .75, .9, 1.0, 1.0, .92, .7, .5, .38, .3, .24, .18, .12],
         p_top=[.4, .6, .8, 1.0, 1.0, 1.0, .85, .55, .4, .3, .24, .2, .16],
-        p_bot=[.5, .7, .88, 1.0, 1.0, .95, .8, .5, .32, .22, .16, .12, .08],
+        p_bot=[.5, .7, .88, 1.0, .95, .75, .5, .32, .22, .16, .12, .1, .08],
         wing=dict(pos="high", d=1.95, root=2.1, tip=2.0, dihedral=1, sweep=0, thick=0.13, struts=0.5, slats=(0.05, 0.95)),
         prop=dict(blades=2, r=1.3, blade="#6b4a2c", hub_only=True),
-        canopy=dict(type="cabin", d=(1.4, 3.9), h=0.1, crew=2),
+        canopy=dict(type="cabin", d=(1.4, 3.9), h=0.22, bulge=1.1, crew=2),     # the Storch's side windows bulge out
         fin=dict(h=1.2, chord=1.0, top=0.7, rake=0.2, round=0.5), tail=dict(span=4.2, chord=1.0, y_frac=0.8),
         gear=dict(type="fixed", d=1.6, track=2.9, r=0.4, h=1.15, tail_d=9.4, skid=True),
         defence=[("rear_cockpit", 3.8, dict(len=0.7, pitch=10))],
@@ -1630,14 +1630,14 @@ SPECS = {
         scheme=sch("japan", "ameiro", fus_d=6.0, tail_code="51",
                    marks=[lambda p, wings: wp.region("ija_yellow", lambda P, N: ija_le(p, wings[0], P))])),
     "recon_nordic": dict(
-        label="Fieseler S 14 Storch (Sweden)", culture="nordic", L=9.9, span=14.25, fw=1.0, fh=1.5, nose="inline", pitch=12,
+        label="Fieseler S 14 Storch (Sweden)", culture="nordic", L=9.9, span=14.25, fw=1.0, fh=1.5, nose="inline", nose_d=0.2, pitch=12,
         exhausts=4, exh_y=-0.3, upsweep=0.35,
-        p_hw=[.55, .75, .9, 1.0, 1.0, 1.0, .9, .62, .45, .34, .26, .2, .12],
+        p_hw=[.55, .75, .9, 1.0, 1.0, .92, .7, .5, .38, .3, .24, .18, .12],
         p_top=[.4, .6, .8, 1.0, 1.0, 1.0, .85, .55, .4, .3, .24, .2, .16],
-        p_bot=[.5, .7, .88, 1.0, 1.0, .95, .8, .5, .32, .22, .16, .12, .08],
+        p_bot=[.5, .7, .88, 1.0, .95, .75, .5, .32, .22, .16, .12, .1, .08],
         wing=dict(pos="high", d=1.95, root=2.1, tip=2.0, dihedral=1, sweep=0, thick=0.13, struts=0.5, slats=(0.05, 0.95)),
         prop=dict(blades=2, r=1.3, blade="#6b4a2c", hub_only=True),
-        canopy=dict(type="cabin", d=(1.4, 3.9), h=0.1, crew=2),
+        canopy=dict(type="cabin", d=(1.4, 3.9), h=0.22, bulge=1.1, crew=2),     # the Storch's side windows bulge out
         fin=dict(h=1.2, chord=1.0, top=0.7, rake=0.2, round=0.5), tail=dict(span=4.2, chord=1.0, y_frac=0.8),
         gear=dict(type="fixed", d=1.6, track=2.9, r=0.4, h=1.15, tail_d=9.4, skid=True),
         scheme=sch("sweden", "se_green", under="se_lightblue", number="3", number_col="white", fus_d=6.2)),

@@ -38,12 +38,16 @@ public final class Fleet {
         public final ShipClass cls;
         public String name;
         public double hp;            // hit points left
+        public double coal;          // coal in her bunkers
 
         public Ship(ShipClass cls, String name) {
             this.cls = cls;
             this.name = name;
             this.hp = cls.hp;
+            this.coal = cls.bunker();
         }
+
+        public double coalShare() { return Math.max(0, coal / cls.bunker()); }
 
         public double share() { return Math.max(0, hp / cls.hp); }
     }
@@ -66,6 +70,8 @@ public final class Fleet {
     /** the sea area it works in (null: its own points) and its call on fuel and stores (1 high - 3 low) */
     public UUID region;
     public int priority = 2;
+    /** the mission it left to coal in port, taken up again once its bunkers are full (null: none) */
+    public Mission resume;
 
     public Fleet(UUID id, UUID nation, String name) {
         this.id = id;
@@ -75,8 +81,40 @@ public final class Fleet {
 
     public double speed() {
         double s = Double.MAX_VALUE;
-        for (Ship sh : ships) s = Math.min(s, sh.cls.speed * (0.6 + 0.4 * sh.share()));
+        for (Ship sh : ships) s = Math.min(s, sh.coal <= 0 ? 0 : sh.cls.speed * (0.6 + 0.4 * sh.share()));
         return ships.isEmpty() ? 0 : s;
+    }
+
+    /** the spare coal in its holds */
+    public int spareCoal() { return stores.getOrDefault(COAL, 0); }
+
+    public static final String COAL = "minecraft:coal";
+
+    /** coal burned per 1000 blocks by the whole fleet */
+    public double burn() {
+        double b = 0;
+        for (Ship s : ships) b += s.cls.burn();
+        return b;
+    }
+
+    /** blocks it can still steam: its shortest-legged ship, plus the spare coal shared out among the fleet */
+    public double range() {
+        if (ships.isEmpty()) return 0;
+        double r = Double.MAX_VALUE;
+        for (Ship s : ships) r = Math.min(r, s.coal / s.cls.burn());
+        return (r + spareCoal() / burn()) * 1000;
+    }
+
+    /** the fleet's coal against what its bunkers and holds hold */
+    public double coalShare() {
+        double have = spareCoal(), cap = 0;
+        for (Ship s : ships) { have += s.coal; cap += s.cls.bunker() + s.cls.spareCoal(); }
+        return cap <= 0 ? 0 : have / cap;
+    }
+
+    public boolean deadInWater() {
+        for (Ship s : ships) if (s.coal <= 0) return true;
+        return false;
     }
 
     public double strength() {
@@ -132,6 +170,7 @@ public final class Fleet {
             st.putString("c", s.cls.name());
             st.putString("n", s.name);
             st.putDouble("hp", s.hp);
+            st.putDouble("coal", s.coal);
             sl.add(st);
         }
         t.put("ships", sl);
@@ -158,6 +197,7 @@ public final class Fleet {
         t.put("stores", sc);
         if (region != null) t.putUUID("region", region);
         t.putInt("priority", priority);
+        if (resume != null) t.putString("resume", resume.name());
         return t;
     }
 
@@ -168,6 +208,7 @@ public final class Fleet {
             try {
                 Ship s = new Ship(ShipClass.valueOf(st.getString("c")), st.getString("n"));
                 s.hp = st.getDouble("hp");
+                if (st.contains("coal")) s.coal = st.getDouble("coal");      // from before coal: full bunkers
                 f.ships.add(s);
             } catch (IllegalArgumentException ignored) {}
         }
@@ -184,6 +225,7 @@ public final class Fleet {
         for (String k : sc.getAllKeys()) f.stores.put(k, sc.getInt(k));
         if (t.hasUUID("region")) f.region = t.getUUID("region");
         f.priority = t.contains("priority") ? t.getInt("priority") : 2;
+        try { if (t.contains("resume")) f.resume = Mission.valueOf(t.getString("resume")); } catch (IllegalArgumentException ignored) {}
         return f;
     }
 }

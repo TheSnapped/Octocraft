@@ -89,6 +89,8 @@ public final class NavyMapUi {
             lines.add(hover.getString("ships"));
             lines.add(title(hover.getString("mission")) + " · " + title(hover.getString("status")) + " · " + Math.round(hover.getFloat("strength") * 100) + " %");
             if (hover.getInt("capacity") > 0) lines.add("Divisions aboard: " + hover.getInt("embarked") + " / " + hover.getInt("capacity"));
+            if (hover.contains("coal")) lines.add(hover.getBoolean("dead") ? "Out of coal: lying stopped"
+                    : "Coal: " + Math.round(hover.getFloat("coal") * 100) + " % · range " + hover.getInt("range") + " blocks");
             int y = my + 12;
             for (String l : lines) { g.drawString(font, l, mx + 12, y, 0xFFFFFFFF, true); y += 10; }
         }

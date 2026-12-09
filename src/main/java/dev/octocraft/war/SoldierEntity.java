@@ -63,6 +63,10 @@ public class SoldierEntity extends PathfinderMob {
     public SoldierEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         setPersistenceRequired();
+        if (getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation g) {
+            g.setCanOpenDoors(true);                              // in and out of houses
+            g.setCanPassDoors(true);
+        }
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -178,6 +182,7 @@ public class SoldierEntity extends PathfinderMob {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this, true));
     }
 
     @Override
@@ -196,6 +201,7 @@ public class SoldierEntity extends PathfinderMob {
         long now = level.getGameTime();
         Division d = Soldiers.division(level.getServer(), division);
         if (d == null) { discard(); return; }
+        if (embus(level, d, now)) return;
         suppression = Math.max(0, suppression - 0.0025f);         // about 20 s to shake off being pinned
         double xp = d.xp;
         // where my NCO wants me (the chain of command, war.Tactics); the plain formation before there's a plan
@@ -204,28 +210,51 @@ public class SoldierEntity extends PathfinderMob {
             double[] place = post != null ? new double[] {post.x(), post.z()} : Soldiers.placeOf(d, slot, Soldiers.count(division));
             boolean wantsCover = post == null || post.cover() || target != null && post.act() != Tactics.Act.ASSAULT && post.act() != Tactics.Act.BOUND;
             // a position behind cover near my place while there's someone to shoot; given up when the line moves on
-            if (cover != null && (Math.hypot(place[0] - coverFor[0], place[1] - coverFor[1]) > 4 || !wantsCover || target == null && now > coverUntil)) cover = null;
+            // (a window is kept while his place stays within reach of it: houses don't move with the line)
+            double drift = window != null ? WINDOW_SEARCH : 4;
+            if (cover != null && (Math.hypot(place[0] - coverFor[0], place[1] - coverFor[1]) > drift || !wantsCover
+                    || target == null && now > coverUntil && window == null)) cover = null;
             if (cover == null && wantsCover && (target != null || post != null && post.act() == Tactics.Act.FIRE)) {
                 Vec3 threat = target != null ? target.position() : Tactics.enemyNear(division);
                 if (threat != null) {
-                    cover = findCover(level, place, threat, (int) Math.round(COVER_SEARCH * (0.6 + 0.8 * xp)));
+                    // holding ground with houses about: a window upstairs or down beats a wall in the open
+                    boolean holding = post == null || post.act() == Tactics.Act.HOLD || post.act() == Tactics.Act.FIRE;
+                    if (holding && now >= windowRetry) {
+                        windowRetry = now + 60;
+                        cover = findWindow(level, place, threat, (int) Math.round(WINDOW_SEARCH * (0.6 + 0.6 * xp)));
+                    }
+                    if (cover == null) cover = findCover(level, place, threat, (int) Math.round(COVER_SEARCH * (0.6 + 0.8 * xp)));
                     coverFor = place;
                     coverUntil = now + 200;
                 }
             }
+            if (cover == null) window = null;
             double[] at = cover != null ? cover : place;
+            double atY = at.length > 2 ? at[2] : getY();
             double dx = at[0] - getX(), dz = at[1] - getZ(), dist = Math.hypot(dx, dz);
             // pinned: he stays down where he is, unless it's the assault (and green men freeze even then)
             boolean pinned = suppression > 0.45 + 0.35 * xp && (post == null || post.act() != Tactics.Act.ASSAULT || xp < 0.3);
             double speed = post != null ? post.speed() : target != null ? 0.9 : 1.0;
             if (dist > 12 && (post == null || post.act() == Tactics.Act.MOVE || post.act() == Tactics.Act.REST)) speed = Math.max(speed, 1.3);
             if (dist > 48) {                                              // fell far behind: catch up out of sight
-                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
+                int y = Soldiers.standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
+                if (at.length > 2) { cover = null; window = null; }  // not into a house out of sight: back to the line
                 teleportTo(at[0], y, at[1]);
             } else if (pinned) {
                 getNavigation().stop();
-            } else if (dist > 1.8) {
-                getNavigation().moveTo(at[0], getY(), at[1], speed);
+            } else if (dist > (window != null ? 0.6 : 1.8) || window != null && Math.abs(atY - getY()) > 1.2) {
+                // no way in (a locked house, no stairs): give the window up
+                if (!getNavigation().moveTo(at[0], atY, at[1], speed) && window != null) { cover = null; window = null; }
+            } else if (window != null) {
+                getNavigation().stop();
+                setPos(at[0], getY(), at[1]);                              // right up at the sill
+                knockOut(level);
+                Vec3 threat = target != null ? target.position() : Tactics.enemyNear(division);
+                if (target == null && threat != null) {
+                    float face = Field.yaw(threat.x - getX(), threat.z - getZ());
+                    setYRot(face);
+                    yHeadRot = face;
+                }
             } else if (target == null) {
                 getNavigation().stop();
                 float face = post != null ? post.face() : d.facing;
@@ -249,7 +278,9 @@ public class SoldierEntity extends PathfinderMob {
         if (target != null && (!target.isAlive() || target.distanceTo(this) > weapon.range * 1.2)) target = null;
         // down on one knee when firing from a position or pinned; up and running when moving
         boolean moving = getNavigation().isInProgress();
-        boolean kneel = (target != null || suppression > 0.3 || post != null && post.act() == Tactics.Act.FIRE) && !moving;
+        // at a window he stands to see over the sill (and ducks below it when the fire gets heavy)
+        boolean kneel = window != null && !moving ? suppression > 0.6
+                : (target != null || suppression > 0.3 || post != null && post.act() == Tactics.Act.FIRE) && !moving;
         if (kneel != isShiftKeyDown()) {
             setShiftKeyDown(kneel);
             setPose(kneel ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING);
@@ -261,6 +292,191 @@ public class SoldierEntity extends PathfinderMob {
             if (suppression > 0.7 && random.nextFloat() < 0.6f) mayFire = false;
             if (mayFire && now >= nextShot && hasLineOfSight(target)) fire(level, now);
         }
+        grenade(level, d, now);
+        if (now % 10 == (slot + 5) % 10) duck(level);
+        if (now % 4 == slot % 4) doors(level);
+    }
+
+    // ---------------------------------------------------------------- grenades
+
+    private long nextGrenade;
+
+    /**
+     * a rifleman or sub-machine gunner within throwing range of an enemy he can't get at with his rifle (behind a
+     * wall, down in a trench, inside a house) or on the final rush lobs a grenade at him, from the division's stock,
+     * now and then; never onto his own men
+     */
+    private void grenade(ServerLevel level, Division d, long now) {
+        if (nextGrenade == 0) { nextGrenade = now + 60 + random.nextInt(300); return; }   // not all at once
+        if (now < nextGrenade || d.grenades <= 0 || target == null || isPassenger() || holdFire) return;
+        if (weapon != GunItem.Spec.RIFLE && weapon != GunItem.Spec.SMG) return;
+        double dist = distanceTo(target);
+        if (dist < 7 || dist > GRENADE_RANGE) return;
+        boolean hidden = !hasLineOfSight(target) || target.isShiftKeyDown()
+                || !level.canSeeSky(target.blockPosition().above());
+        boolean assault = post != null && post.act() == Tactics.Act.ASSAULT;
+        if (!hidden && !assault) return;
+        nextGrenade = now + 300 + random.nextInt(300);
+        double miss = (1.3 - d.xp) * 2;
+        Vec3 at = target.position().add((random.nextDouble() - 0.5) * miss, 0, (random.nextDouble() - 0.5) * miss);
+        if (!level.getEntitiesOfClass(SoldierEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(5),
+                x -> x != this && nation != null && nation.equals(x.nation)).isEmpty()) return;    // our own men there
+        GrenadeEntity g = new GrenadeEntity(level, this);
+        g.setPos(getX(), getEyeY() - 0.1, getZ());
+        g.setItem(new ItemStack(dev.octocraft.registry.ModItems.HAND_GRENADE.get()));
+        g.lob(g.position(), at);
+        level.addFreshEntity(g);
+        d.grenades--;
+        thrown++;
+        swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        level.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.SNOWBALL_THROW, SoundSource.HOSTILE, 0.6f, 0.6f);
+    }
+
+    /** blocks a man throws a grenade (and no nearer than 7) */
+    public static double GRENADE_RANGE = 30;
+
+    /** a live grenade near him: he gets away from it (or flat, if there's no time) */
+    private void duck(ServerLevel level) {
+        for (GrenadeEntity g : level.getEntitiesOfClass(GrenadeEntity.class, getBoundingBox().inflate(5))) {
+            if (g.getOwner() == this) continue;
+            Vec3 away = position().subtract(g.position()).multiply(1, 0, 1);
+            if (away.lengthSqr() < 1e-4) away = new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
+            Vec3 to = position().add(away.normalize().scale(6));
+            getNavigation().moveTo(to.x, getY(), to.z, 1.5);
+            suppression = Math.min(1, suppression + 0.2f);
+            cover = null;
+            window = null;
+            return;
+        }
+    }
+
+    /** a closed wooden door on the next steps of his way: he opens it (and leaves it open behind him) */
+    private void doors(ServerLevel level) {
+        var path = getNavigation().getPath();
+        if (path == null || path.isDone()) return;
+        for (int i = path.getNextNodeIndex(); i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 2); i++) {
+            net.minecraft.core.BlockPos bp = path.getNode(i).asBlockPos();
+            for (net.minecraft.core.BlockPos q : new net.minecraft.core.BlockPos[] {bp, bp.above()}) {
+                var st = level.getBlockState(q);
+                if (st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock door && door.type().canOpenByHand()
+                        && !st.getValue(net.minecraft.world.level.block.DoorBlock.OPEN) && distanceToSqr(Vec3.atCenterOf(q)) < 6.25) {
+                    door.setOpen(this, level, st, q, true);
+                    return;
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- windows
+
+    /** blocks a man looks round for a window to fire from when holding ground */
+    public static int WINDOW_SEARCH = 9;
+    private net.minecraft.core.BlockPos window;
+
+    /** devtest: where he is, where he is going and why */
+    public String debug() {
+        var path = getNavigation().getPath();
+        return String.format("%.1f,%.1f,%.1f cover %s window %s path %s sup %.2f", getX(), getY(), getZ(),
+                cover == null ? "-" : String.format("%.1f,%.1f%s", cover[0], cover[1], cover.length > 2 ? "," + (int) cover[2] : ""),
+                window == null ? "-" : window.toShortString(), path == null ? "none" : (path.isDone() ? "done" : path.canReach() ? "ok" : "partial")
+                        + "->" + (path.getTarget() == null ? "" : path.getTarget().toShortString()), suppression);
+    }
+
+    /** at a window he has chosen (devtest) */
+    public boolean atWindow() { return window != null; }
+
+    /** grenades this man has thrown (devtest) */
+    public int thrown;
+    private long windowRetry;
+
+    private static boolean solid(ServerLevel level, net.minecraft.core.BlockPos p) {
+        return !level.getBlockState(p).getCollisionShape(level, p).isEmpty();
+    }
+
+    private static boolean glass(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS) || s.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_PANES);
+    }
+
+    /**
+     * a place indoors (a roof over it) within {@code search} of his place, on any floor near his own level, where he
+     * stands at a window facing the enemy: the wall in front of him to the sill, and above it glass or an opening he
+     * can see the enemy through. Returns {x, z, y} (and remembers the window), or null.
+     */
+    private double[] findWindow(ServerLevel level, double[] place, Vec3 enemy, int search) {
+        int baseY = (int) Math.floor(getY());
+        double[] best = null;
+        net.minecraft.core.BlockPos bestWin = null;
+        double bd = Double.MAX_VALUE;
+        for (int ox = -search; ox <= search; ox++)
+            for (int oz = -search; oz <= search; oz++) {
+                double dd = ox * ox + oz * oz;
+                if (dd > search * search || dd >= bd) continue;
+                int x = (int) Math.floor(place[0]) + ox, z = (int) Math.floor(place[1]) + oz;
+                double ex = enemy.x - (x + 0.5), ez = enemy.z - (z + 0.5);
+                if (ex * ex + ez * ez < 36) continue;
+                net.minecraft.core.Direction toward = Math.abs(ex) > Math.abs(ez) ? (ex > 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
+                        : (ez > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
+                for (int y = baseY - 8; y <= baseY + 9; y++) {
+                    double score = dd + Math.abs(y - baseY) * 3;
+                    if (score >= bd) continue;
+                    net.minecraft.core.BlockPos feet = new net.minecraft.core.BlockPos(x, y, z);
+                    if (!solid(level, feet.below()) || solid(level, feet) || solid(level, feet.above())) continue;
+                    if (level.canSeeSky(feet.above())) continue;                         // out of doors
+                    net.minecraft.core.BlockPos sill = feet.relative(toward), win = sill.above();
+                    if (!solid(level, sill)) continue;                                   // nothing to lean on
+                    var ws = level.getBlockState(win);
+                    if (!glass(ws) && solid(level, win)) continue;                       // a wall, not a window
+                    if (!solid(level, win.above()) && !glass(level.getBlockState(win.above()))) continue;   // a low wall in the open, not a window
+                    // he can see out toward the enemy from there
+                    Vec3 eye = new Vec3(x + 0.5, y + 1.55, z + 0.5), out = Vec3.atCenterOf(win).add(Vec3.atLowerCornerOf(toward.getNormal()).scale(0.6));
+                    var hit = level.clip(new net.minecraft.world.level.ClipContext(out, enemy.add(0, 1.2, 0),
+                            net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+                    if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && hit.getLocation().distanceTo(out) < 8) continue;
+                    bd = score;
+                    // stand a little back from the sill, square in front of the window
+                    best = new double[] {x + 0.5 + toward.getStepX() * 0.2, z + 0.5 + toward.getStepZ() * 0.2, y};
+                    bestWin = win;
+                }
+            }
+        window = bestWin;
+        return best;
+    }
+
+    /** at his window: the glass goes first */
+    private void knockOut(ServerLevel level) {
+        if (window == null) return;
+        var s = level.getBlockState(window);
+        if (glass(s)) level.destroyBlock(window, false, this);
+    }
+
+    /**
+     * on the march a motorised division's men ride: each goes to his squad's lorry or half-track and climbs in, and
+     * sits there until the division gets down (an enemy near, or the march over), when he jumps down and goes back to
+     * his place in the line. True while he is riding or on his way to board (nothing else to do then).
+     */
+    private boolean embus(ServerLevel level, Division d, long now) {
+        dev.octocraft.vehicle.VehicleEntity ride = d.mounted ? DivisionVehicles.rideFor(d.id, slot) : null;
+        if (ride == null) {
+            if (getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity) stopRiding();    // debus
+            return false;
+        }
+        if (getVehicle() == ride) {
+            getNavigation().stop();
+            target = null;
+            if (isShiftKeyDown()) { setShiftKeyDown(false); setPose(net.minecraft.world.entity.Pose.STANDING); }
+            return true;
+        }
+        if (isPassenger()) stopRiding();
+        double dist = distanceTo(ride);
+        if (dist < Math.max(4, ride.size().length() / 2 + 1.5)) {
+            if (!startRiding(ride)) return false;                 // no room left: he marches with the rest
+            return true;
+        }
+        if (dist > 48) {                                          // left far behind: he catches up out of sight
+            teleportTo(ride.getX(), ride.getY(), ride.getZ());
+            startRiding(ride);
+        } else if (now % 10 == slot % 10) getNavigation().moveTo(ride, 1.3);
+        return true;
     }
 
     /** blocks a soldier will go from his place in the line to get behind something */

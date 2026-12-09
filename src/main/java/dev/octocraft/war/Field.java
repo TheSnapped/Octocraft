@@ -46,6 +46,8 @@ import java.util.UUID;
 public final class Field {
     /** blocks: hostile divisions closer than this are in contact and fight */
     public static final double CONTACT = 48;
+    /** blocks: a mounted division gets down from its lorries when an enemy division is this close */
+    public static final double DISMOUNT = CONTACT * 1.6;
     /** blocks a second per km/h of the division's road speed (foot 4 km/h: 1.8 blocks a second) */
     public static final double PACE = 0.45;
     /** blocks: a town this close supplies and reinforces a division */
@@ -141,6 +143,17 @@ public final class Field {
             if (u != null && u.has(UnitType.Tag.ARTILLERY)) s += u.stats().soft();
         }
         return s * d.equipment;
+    }
+
+    /** the lorries and half-tracks it has to carry men in (as raised, times the equipment still in service) */
+    public static int lift(Division d) {
+        int n = 0;
+        for (String slot : d.slots) {
+            UnitType u = UnitType.get(slot.startsWith("+") ? slot.substring(1) : slot);
+            if (u == null || u.support()) continue;                   // support lorries tow guns and carry stores
+            n += u.equipment().getOrDefault("octocraft:truck", 0) + u.equipment().getOrDefault("octocraft:half_track", 0);
+        }
+        return (int) Math.floor(n * Math.max(0, d.equipment));
     }
 
     private static boolean motorised(Division d) { return count(d, UnitType.Tag.MOTORISED) + count(d, UnitType.Tag.MECHANISED) + count(d, UnitType.Tag.ARMOUR) > 0; }
@@ -303,6 +316,13 @@ public final class Field {
                 d.status = d.order.type == Order.Type.FALL_BACK ? (d.org <= 0.001 ? Status.ROUTED : Status.RETREATING)
                         : d.order.next() != null && d.order.type.moves() ? Status.MOVING
                         : d.entrench > 0.5 ? Status.DUG_IN : Status.IDLE;
+        }
+        // ---- on the march, motorised infantry ride; they get down when an enemy is near
+        for (Division d : field) {
+            boolean enemyNear = false;
+            for (Division e : field)
+                if (e != d && w.relation(d.nation, e.nation) == Relation.WAR && dist(d, e) < DISMOUNT) { enemyNear = true; break; }
+            d.mounted = d.status == Status.MOVING && !enemyNear && d.supply > 0 && motorised(d) && lift(d) > 0;
         }
         for (Division d : destroyed) {
             w.divisions.remove(d);

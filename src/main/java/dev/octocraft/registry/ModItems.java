@@ -80,6 +80,8 @@ public final class ModItems {
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> MOTORCYCLE = equipment("motorcycle", "vehicle", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> AA_GUN = equipment("aa_gun", "artillery", 16);
     public static final DeferredItem<dev.octocraft.war.GunItem> FLAMETHROWER = gun("flamethrower", dev.octocraft.war.GunItem.Spec.FLAME);
+    public static final DeferredItem<dev.octocraft.war.GrenadeItem> HAND_GRENADE =
+            ITEMS.registerItem("hand_grenade", dev.octocraft.war.GrenadeItem::new, new Item.Properties().stacksTo(16));
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> RADIO_SET = equipment("radio_set", "infantry", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> MEDICAL_SUPPLIES = equipment("medical_supplies", "infantry", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> CAVALRY_HORSE = equipment("cavalry_horse", "infantry", 16);

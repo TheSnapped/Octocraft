@@ -110,16 +110,26 @@ public final class LogisticsService {
 
     /** where vehicles stop at the town's first finished building of this type (out in front of its door), or null */
     public static BlockPos terminal(TownState st, ResourceLocation type) {
+        // the town's own building first: a remote airfield or depot out in the country isn't the town's terminal
+        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        var town = server == null ? Optional.<TownRecord>empty() : OctoWorld.get(server).town(st.town);
+        PlacedBuilding far = null;
         for (PlacedBuilding b : st.buildings) {
             if (!b.complete || !b.type.equals(type)) continue;
-            var e = dev.octocraft.town.BuildingTypes.get(b.type);
-            if (e.isEmpty()) return Hauling.door(st, b);
-            // a few blocks out from the door, so a wagon or truck has room to turn round in front of it
-            BlockPos door = dev.octocraft.citizen.CitizenEntity.frontDoor(b, b.template(e.get())), mid = Hauling.door(st, b);
-            double dx = door.getX() - mid.getX(), dz = door.getZ() - mid.getZ(), l = Math.max(1e-6, Math.hypot(dx, dz));
-            return door.offset((int) Math.round(dx / l * 3), 0, (int) Math.round(dz / l * 3));
+            if (town.isPresent() && Sites.remote(town.get(), b)) { if (far == null) far = b; continue; }
+            return terminal(st, b);
         }
-        return null;
+        return far == null || Sites.kind(far) ? null : terminal(st, far);
+    }
+
+    /** where vehicles stop at this building: a few blocks out in front of its door */
+    public static BlockPos terminal(TownState st, PlacedBuilding b) {
+        var e = dev.octocraft.town.BuildingTypes.get(b.type);
+        if (e.isEmpty()) return Hauling.door(st, b);
+        // a few blocks out from the door, so a wagon or truck has room to turn round in front of it
+        BlockPos door = dev.octocraft.citizen.CitizenEntity.frontDoor(b, b.template(e.get())), mid = Hauling.door(st, b);
+        double dx = door.getX() - mid.getX(), dz = door.getZ() - mid.getZ(), l = Math.max(1e-6, Math.hypot(dx, dz));
+        return door.offset((int) Math.round(dx / l * 3), 0, (int) Math.round(dz / l * 3));
     }
 
     public static int fleet(TownState st, Defs.Carrier c) {
@@ -278,6 +288,19 @@ public final class LogisticsService {
                 f.loop = dev.octocraft.vehicle.RunAround.findLoop(server.overworld(), f);
                 f.dwellUntil = now + dwell(server, f);
                 Optional<TownRecord> b = OctoWorld.get(server).town(f.to);
+                if (f.site >= 0) {                                 // a remote airfield or depot: into its own store
+                    PlacedBuilding site = b.isEmpty() ? null : building(towns.state(f.to), f.site);
+                    if (site != null && f.nation.equals(b.get().nation())) {
+                        for (var e = f.cargo.entrySet().iterator(); e.hasNext(); ) {
+                            var c = e.next();
+                            int added = Sites.add(site, c.getKey(), c.getValue());
+                            if (added >= c.getValue()) e.remove();
+                            else c.setValue(c.getValue() - added);
+                        }
+                        TownService.sync(server, b.get(), towns.state(f.to));
+                    }
+                    continue;
+                }
                 if (b.isPresent() && w.trades(f.nation, b.get().nation())) {     // our town, or a trade partner's
                     TownState sb = towns.state(f.to);
                     for (var e = f.cargo.entrySet().iterator(); e.hasNext(); ) {
@@ -315,13 +338,85 @@ public final class LogisticsService {
 
     private static int inTransit(WorldSnapshot w, UUID to, String key) {
         int n = 0;
-        for (Freight f : w.freight) if (!f.returning && f.to.equals(to)) n += f.cargo.getOrDefault(key, 0);
+        for (Freight f : w.freight) if (!f.returning && f.to.equals(to) && f.site < 0) n += f.cargo.getOrDefault(key, 0);
         return n;
+    }
+
+    private static PlacedBuilding building(TownState st, int id) {
+        for (PlacedBuilding b : st.buildings) if (b.id == id) return b;
+        return null;
+    }
+
+    /**
+     * keeps every remote airfield and depot stocked: whatever it is short of its standing level (less what is already on
+     * the road to it) is loaded on the town's lorries (or wagons) and driven out there by road
+     */
+    private static void stockSites(MinecraftServer server, WorldSnapshot w, TownData towns) {
+        for (Sites.Remote r : Sites.remotes(server, null)) {
+            String before = r.b().status;
+            r.b().status = Sites.summary(r) + stockSite(server, w, towns, r);
+            if (!r.b().status.equals(before)) dirty = true;
+        }
+    }
+
+    private static String stockSite(MinecraftServer server, WorldSnapshot w, TownData towns, Sites.Remote r) {
+        TownRecord a = r.town();
+        TownState sa = towns.state(a.id());
+        Map<String, Integer> short_ = new LinkedHashMap<>();
+        int room = Sites.CAPACITY - Sites.total(r.b());
+        for (Freight f : w.freight) if (!f.returning && f.site == r.b().id && f.to.equals(a.id())) room -= f.items();
+        for (var e : Sites.targets(r).entrySet()) {
+            int coming = 0;
+            for (Freight f : w.freight) if (!f.returning && f.site == r.b().id && f.to.equals(a.id())) coming += f.cargo.getOrDefault(e.getKey(), 0);
+            int want = Math.min(e.getValue() - r.b().store.getOrDefault(e.getKey(), 0) - coming, sa.count(TownState.item(e.getKey())));
+            if (want > 0) short_.put(e.getKey(), want);
+        }
+        int total = short_.values().stream().mapToInt(Integer::intValue).sum();
+        if (total <= 0) return "";
+        String reason = " (nothing to send from " + a.name() + ")";
+        List<Map.Entry<String, Defs.Carrier>> carriers = new ArrayList<>(Defs.CARRIERS.server().entrySet());
+        carriers.sort(Comparator.comparingInt(e -> e.getValue().order()));
+        for (var e : carriers) {
+            Defs.Carrier c = e.getValue();
+            if (c.mode().equals("rail") || c.mode().equals("sea")) continue;        // out to a field site: by road
+            BlockPos ta = terminal(sa, c.terminal());
+            if (ta == null) continue;
+            int free = fleet(sa, c) - busy(w, a.id(), e.getKey());
+            if (free <= 0) { reason = " (" + a.name() + "'s " + c.name().toLowerCase() + "s are all out)"; continue; }
+            if (total < Math.max(1, c.capacity() / 4)) return " (gathering a load)";
+            Network.Path p = net(server, a.nation(), false).route(ta.getX(), ta.getZ(), r.door().getX(), r.door().getZ(), c.speed(), ROAD_REACH,
+                    c.offroad() > 0 ? c.offroad() : ACCESS_SPEED, c.offroad());
+            if (p == null) { reason = " (no road out to it)"; continue; }
+            int vehicles = Math.min(free, (Math.min(total, room) + c.capacity() - 1) / c.capacity());
+            int perFuel = c.fuelFor(p.length(), 1);
+            if (c.fuel().isPresent() && perFuel > 0) vehicles = Math.min(vehicles, sa.count(c.fuel().get()) / perFuel);
+            if (vehicles <= 0) { reason = " (no fuel for the " + c.name().toLowerCase() + "s)"; continue; }
+            int space = Math.min(room, vehicles * c.capacity());
+            Map<String, Integer> cargo = new LinkedHashMap<>();
+            for (var x : short_.entrySet()) {
+                if (space <= 0) break;
+                int took = sa.take(TownState.item(x.getKey()), Math.min(space, x.getValue()));
+                if (took > 0) { cargo.put(x.getKey(), took); space -= took; }
+            }
+            if (cargo.isEmpty()) return reason;
+            if (c.fuel().isPresent()) sa.take(c.fuel().get(), c.fuelFor(p.length(), vehicles));
+            long now = server.overworld().getGameTime();
+            Freight f = new Freight(UUID.randomUUID(), a.nation(), a.id(), a.id(), e.getKey(), vehicles, 0, cargo, p.points(), now,
+                    now + Math.max(20, Math.round(p.seconds() * 20)), false);
+            f.site = r.b().id;
+            f.ramp = ramp(c);
+            f.stop(now, "boarding");
+            w.freight.add(f);
+            TownService.sync(server, a, sa);
+            dirty = true;
+            return " (" + vehicles + " " + c.name().toLowerCase() + (vehicles == 1 ? "" : "s") + " on the way)";
+        }
+        return reason;
     }
 
     private static int inTransitAll(WorldSnapshot w, UUID to) {
         int n = 0;
-        for (Freight f : w.freight) if (!f.returning && f.to.equals(to)) n += f.items();
+        for (Freight f : w.freight) if (!f.returning && f.to.equals(to) && f.site < 0) n += f.items();
         return n;
     }
 
@@ -340,6 +435,7 @@ public final class LogisticsService {
             TownState st = towns.state(t.id());
             if (st.autoSupply) autoRequest(server, w, towns, world, t, st);
         }
+        stockSites(server, w, towns);
     }
 
     private static void runLine(MinecraftServer server, WorldSnapshot w, TownData towns, OctoWorld world, SupplyLine l, long day) {
@@ -403,7 +499,7 @@ public final class LogisticsService {
     private static int inTransitSupply(WorldSnapshot w, UUID to, Defs.Supply s) {
         int n = 0;
         for (Freight f : w.freight)
-            if (!f.returning && f.to.equals(to)) for (var c : f.cargo.entrySet()) n += s.value(TownState.item(c.getKey())) * c.getValue();
+            if (!f.returning && f.to.equals(to) && f.site < 0) for (var c : f.cargo.entrySet()) n += s.value(TownState.item(c.getKey())) * c.getValue();
         return n;
     }
 

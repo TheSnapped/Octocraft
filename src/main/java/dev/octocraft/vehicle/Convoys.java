@@ -441,6 +441,7 @@ public final class Convoys {
 
     static boolean hurt(ServerLevel level, VehicleEntity v, DamageSource source, float amount) {
         Freight f = freight(level.getServer(), v.freight);
+        if (v.wrecked()) return salvage(level, v, f, source, amount);
         if (f == null || f.wrecked.contains(v.unit)) return false;
         warn(level.getServer(), f, source.getEntity(), v.getX(), v.getZ());
         float d = f.damage.merge(v.unit, amount, Float::sum);
@@ -448,6 +449,7 @@ public final class Convoys {
             f.wrecked.add(v.unit);
             v.markDestroyed(level.getGameTime());
             v.setWrecked(true);
+            v.puppet = false;                                    // a shown aircraft: no longer flown from outside, she falls
             f.shown = false;                                     // a stand-in's wreck stays on the field like any other
             Wrecks.destroyed(level, v);
             for (Entity p : new ArrayList<>(v.getPassengers())) p.stopRiding();    // the crew bail out
@@ -459,6 +461,53 @@ public final class Convoys {
             disable(level, f, v.unit, "wrecked");
         }
         LogisticsService.changed();
+        return true;
+    }
+
+    /**
+     * a wreck being broken up: players with tools (or charges) clear the field of them. Each blow counts, heavier
+     * ones more; a lorry goes in a few, a tank takes a while. It leaves some steel for the scrap.
+     */
+    private static boolean salvage(ServerLevel level, VehicleEntity v, Freight f, DamageSource source, float amount) {
+        if (v.ship() || v.rail()) return false;
+        boolean blast = source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION);
+        Player by = source.getEntity() instanceof Player p ? p : null;
+        if (by == null && !blast) return false;
+        if (blast && level.getGameTime() - v.wreckedAt() < 100) return false;          // the blast that wrecked it
+        String m = v.model();
+        boolean air = VehicleSizes.aircraft(m), armour = VehicleSizes.armoured(m) || Terrain.tracks(m), gun = VehicleSizes.emplaced(m);
+        double need = armour ? 14 : air ? 8 : gun ? 4 : 6;
+        double blow = blast ? amount / Math.max(1, VehicleSizes.health(m)) * 20 : Math.max(1, amount / 4);
+        if (by != null && by.isCreative()) blow = need;
+        double done = v.getPersistentData().getDouble("oc_salvage") + blow;
+        v.getPersistentData().putDouble("oc_salvage", done);
+        level.playSound(null, v.getX(), v.getY(), v.getZ(), net.minecraft.sounds.SoundEvents.ANVIL_PLACE,
+                net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 0.7f + level.random.nextFloat() * 0.3f);
+        if (done < need) {
+            if (by != null) by.displayClientMessage(Component.literal("Breaking up the wreck: " + Math.min(99, (int) (done / need * 100)) + "%"), true);
+            return true;
+        }
+        // broken up: a cloud of dust and smoke, some steel to carry off, and it's gone
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, v.getX(), v.getY() + 1, v.getZ(), 20, 1.2, 0.6, 1.2, 0.02);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, v.getX(), v.getY() + 0.8, v.getZ(), 30, 1.5, 0.5, 1.5, 0.05);
+        level.playSound(null, v.getX(), v.getY(), v.getZ(), net.minecraft.sounds.SoundEvents.ANVIL_DESTROY,
+                net.minecraft.sounds.SoundSource.BLOCKS, 1f, 0.6f);
+        int steel = armour ? 4 : air || !gun ? 2 : 1;
+        net.minecraft.world.entity.item.ItemEntity it = new net.minecraft.world.entity.item.ItemEntity(level, v.getX(), v.getY() + 0.5, v.getZ(),
+                new net.minecraft.world.item.ItemStack(dev.octocraft.registry.ModItems.STEEL_INGOT.get(), steel));
+        level.addFreshEntity(it);
+        if (f != null) {
+            WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
+            boolean others = false;
+            for (Entity e : level.getAllEntities())
+                if (e instanceof VehicleEntity o && o != v && f.id.equals(o.freightId()) && !o.isRemoved()) { others = true; break; }
+            if (others) f.gone.add(v.unit);                      // the rest of its column is still about
+            else w.freight.remove(f);
+            LogisticsService.changed();
+        }
+        for (Entity p : new ArrayList<>(v.getPassengers())) p.stopRiding();
+        v.discard();
+        if (by != null) by.displayClientMessage(Component.literal("Wreck cleared"), true);
         return true;
     }
 

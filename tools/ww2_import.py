@@ -809,6 +809,8 @@ SPECS.update({
 
 IDENT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
 CANVAS, GLASS = "#8a7f5c", "#262c30"
+# the twin Oerlikons: kept whole (more faces for the turret) and in gun metal, so they read as guns and not stubs
+CRUSADER_AA = dict(turret_target=5000, paint_boxes=[(1.05, 2.4, 1.62, 1.96, 0.0, 0.3, "#34363a")])
 
 
 def own(name, kind, label, turret=False, **kw):
@@ -916,9 +918,9 @@ SPECS.update({
                                tracks=True, tw=0.31, track_top=1.02, belt_depth=0.1, track_x=(-3.5, 0.6), wheels=[(2.207, 0.46)],
                                turret_target=5000, gun_target=2400),     # four .50s and their mount: 400 faces left them as shards
     "spaa_north_african": kit("spaa_north_african", "tank", "Crusader AA Mk II (Britain)", ["crusader AA mk2-1.STL"], ["crusader AA mk2 turret-1.STL"],
-                              scale=0.2, tw=0.36, top=1.02),
+                              scale=0.2, tw=0.36, top=1.02, **CRUSADER_AA),
     "spaa_low_countries": kit("spaa_low_countries", "tank", "Crusader AA Mk II (Free Belgian and Dutch brigades)", ["crusader AA mk2-1.STL"],
-                              ["crusader AA mk2 turret-1.STL"], src="spaa_north_african", scale=0.2, tw=0.36, top=1.02),
+                              ["crusader AA mk2 turret-1.STL"], src="spaa_north_african", scale=0.2, tw=0.36, top=1.02, **CRUSADER_AA),
     "spaa_south_american": kit("spaa_south_american", "apc", "M17 multiple gun motor carriage (Brazil)", ["1-100 m17-1.STL"], ["1-100 m17-turret-1.STL"],
                                src="spaa_anglo_american", tracks=True, tw=0.31, track_top=1.02, belt_depth=0.1, track_x=(-3.5, 0.6), wheels=[(2.207, 0.46)],
                                turret_target=5000, gun_target=2400),

@@ -72,6 +72,19 @@ public class VehicleEntity extends Entity {
     public double travel, travelO;
     /** the driver's keys (set on the driving client each tick) and the speed along the heading, blocks a tick */
     public boolean inUp, inDown, inLeft, inRight;
+
+    /** server: an AI crew driving it (a division's vehicle); null until one is needed */
+    private AiDriver ai;
+
+    public AiDriver ai() {
+        if (ai == null) ai = new AiDriver(this);
+        return ai;
+    }
+
+    public boolean aiDriving() { return ai != null && ai.active() && getControllingPassenger() == null; }
+
+    /** blocks a tick along its heading (negative reversing) */
+    public double speed() { return speed; }
     public double speed;
 
     public VehicleEntity(EntityType<? extends VehicleEntity> type, Level level) {
@@ -502,6 +515,52 @@ public class VehicleEntity extends Entity {
     }
 
     private double fallSpeed;
+    /** server: a shot-down aircraft's way through the air, and whether she has hit the ground */
+    private Vec3 plungeVel;
+    private boolean crashed;
+
+    /**
+     * a shot-down aircraft: no lift and no engine, she carries on along her path, drops away under gravity with the
+     * nose following it, rolling over as she goes, and hits the ground in a fireball where her path ends
+     */
+    private void plunge(ServerLevel sl) {
+        if (plungeVel == null) {
+            Vec3 m = motion.lengthSqr() > 0.01 ? motion : getDeltaMovement();
+            if (m.horizontalDistanceSqr() < 0.04) {                 // parked or crawling when hit: she just sits
+                crashed = onGround();
+                if (crashed) return;
+            }
+            plungeVel = m;
+            spin = (random.nextBoolean() ? 1 : -1) * (2f + random.nextFloat() * 5f);
+        }
+        Vec3 v = plungeVel;
+        v = new Vec3(v.x * 0.993, Math.max(-3.2, v.y - 0.035), v.z * 0.993);    // a little drag, gravity
+        plungeVel = v;
+        setDeltaMovement(v);
+        move(net.minecraft.world.entity.MoverType.SELF, v);
+        double flat = v.horizontalDistance();
+        if (flat > 0.05) setYRot((float) Math.toDegrees(Math.atan2(v.z, v.x)) - 90);
+        setXRot((float) -Math.toDegrees(Math.atan2(v.y, Math.max(0.01, flat))));  // the nose follows her path down
+        setRoll(Mth.wrapDegrees(getRoll() + spin));
+        if (onGround() || horizontalCollision || isInWater()) {
+            crashed = true;
+            double hit = v.length();
+            if (hit > 0.6)
+                sl.explode(this, getX(), getY() + 0.5, getZ(), (float) Math.min(3.5, 1.2 + hit), net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+            setXRot(Mth.clamp(getXRot(), -15, 15));
+            setDeltaMovement(Vec3.ZERO);
+            plungeVel = null;
+        }
+    }
+
+    private float spin;
+
+    /** a shot-down aircraft still on her way down (tick it from outside where her chunk isn't ticking entities) */
+    public boolean falling() { return wrecked() && VehicleSizes.aircraft(model()) && !crashed && !isRemoved(); }
+
+    public void fallFromOutside(ServerLevel sl) {
+        if (falling() && !sl.isPositionEntityTicking(blockPosition())) plunge(sl);
+    }
 
     /**
      * server: a ground vehicle against the world it drives over: it leans with the ground across, flattens what's
@@ -523,7 +582,7 @@ public class VehicleEntity extends Entity {
         }
         fallSpeed = onGround() ? 0 : Math.max(fallSpeed, -motion.y);
         double flat = Math.hypot(motion.x, motion.z);
-        if (getControllingPassenger() == null || flat < 0.05 || wrecked()) return;
+        if (getControllingPassenger() == null && !aiDriving() || flat < 0.05 || wrecked()) return;
         boolean heavy = VehicleSizes.armoured(mdl) || Terrain.tracks(mdl);
         double[] f = forward();
         double dir = Math.signum(motion.x * f[0] + motion.z * f[1]);
@@ -554,6 +613,7 @@ public class VehicleEntity extends Entity {
                 && x.getVehicle() != this && !(x instanceof VehiclePart))) {
             Vec3 push = new Vec3(e.getX() - getX(), 0, e.getZ() - getZ()).normalize().scale(0.6 + flat);
             e.push(push.x, 0.25, push.z);
+            if (aiDriving()) continue;                          // an AI crew edges past men, it doesn't run them down
             float dmg = (float) (flat * (heavy ? 40 : 22));
             e.hurt(sl.damageSources().mobAttack(getControllingPassenger() instanceof net.minecraft.world.entity.LivingEntity le ? le : null), dmg);
             if (!heavy) speed *= 0.8;                            // a car hitting a man loses way
@@ -600,7 +660,8 @@ public class VehicleEntity extends Entity {
     /** the engine's pull at full throttle (blocks a tick squared): what sets climb, acceleration and top speed */
     private double thrustMax() {
         String m = model();
-        return m.startsWith("bomber_") ? 0.011 : m.startsWith("transport_") ? 0.010 : m.startsWith("cas_") ? 0.015 : m.startsWith("recon_") ? 0.014 : 0.020;
+        // multi-engined types pull harder than their top speed suggests: enough to get a load off a field runway
+        return m.startsWith("bomber_") ? 0.014 : m.startsWith("transport_") ? 0.013 : m.startsWith("cas_") ? 0.016 : m.startsWith("recon_") ? 0.014 : 0.020;
     }
 
     /** full-deflection roll and pitch rates (degrees a tick, at speed) and the load the airframe takes (g) */
@@ -651,7 +712,9 @@ public class VehicleEntity extends Entity {
     /** the stall as a share of top speed: light-winged types fly slower for their speed (Bf 109 about 0.26, a heavy bomber 0.35) */
     private double stallShare() {
         String m = model();
-        return m.startsWith("bomber_") ? 0.30 : m.startsWith("transport_") ? 0.30 : m.startsWith("cas_") ? 0.28 : m.startsWith("recon_") ? 0.25 : 0.26;
+        // flaps down on the ground and the approach: every type gets off and back onto a 66-block field runway
+        // (a loaded bomber in about 20 blocks, a fighter in about 27, each stopping in 10 to 15)
+        return m.startsWith("bomber_") ? 0.23 : m.startsWith("transport_") ? 0.24 : m.startsWith("cas_") ? 0.24 : m.startsWith("recon_") ? 0.23 : 0.24;
     }
 
     private boolean wasAirborne;
@@ -769,6 +832,12 @@ public class VehicleEntity extends Entity {
             acc = acc.subtract(right.scale(beta * Math.min(q, 4) * G * 1.5));
             double k = thrustMax() / (top * top);
             double drag = k * v * v * (1 + 0.6 * cl * cl + (abs > stallA ? 1.5 : 0)) + (ground ? 0.0015 : 0);
+            // landing flaps: throttle shut low over the ground, they come down and the drag takes her to the stall
+            // and onto the runway instead of floating the length of it
+            if (throttle < 0.05f && !ground && v > stall) {
+                int below = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
+                if (getY() - below < 15) drag += k * v * v * 2.5;
+            }
             acc = acc.subtract(vh.scale(Math.min(drag, v)));
             gLoad = (float) (lift / G / (1 + 0.2 * entityData.get(LOAD)));
             aoa = (float) Math.toDegrees(alpha);
@@ -777,7 +846,7 @@ public class VehicleEntity extends Entity {
         if (ground) {                                               // on its wheels: no sliding sideways
             Vec3 hf = new Vec3(fwd.x, 0, fwd.z).normalize();
             double along = vel.add(acc).dot(hf);
-            if (throttle < 0.05f) along *= 0.97;                    // brakes
+            if (throttle < 0.05f) along = Math.max(0, along * 0.965 - 0.008);   // throttle closed: wheel brakes on
             double vy = Math.max(0, vel.y) + acc.y;                // once the wing carries it, it lifts off
             vel = hf.scale(Math.max(0, along)).add(0, vy < 0 ? -0.04 : vy, 0);
         } else {
@@ -935,11 +1004,17 @@ public class VehicleEntity extends Entity {
         super.tick();
         if (puppet && !level().isClientSide) { }               // flown from outside (war.air.WingVisuals)
         else if (driven() && isControlledByLocalInstance() && (level().isClientSide || getControllingPassenger() != null)) drive();
+        else if (driven() && !level().isClientSide && aiDriving() && !ship() && !VehicleSizes.aircraft(model())) {
+            ai.tick((ServerLevel) level());                    // an AI crew at the controls: the same driving as a player's
+            drive();
+        }
         else if (driven() && ship() && !level().isClientSide && getControllingPassenger() == null) {
             speed = 0;                                         // a ship lying idle floats where she is
             double y = waterAt(getX(), getZ());
             if (!Double.isNaN(y)) setPos(getX(), wrecked() ? y - 4 : y, getZ());
             setDeltaMovement(0, 0, 0);
+        } else if (driven() && !level().isClientSide && wrecked() && VehicleSizes.aircraft(model()) && !crashed) {
+            plunge((ServerLevel) level());                     // shot down: she falls on along her path into the ground
         } else if (driven() && !level().isClientSide && getControllingPassenger() == null) {
             speed = 0;                                         // parked: settle on the ground
             // pressed lightly onto the ground: a zero move would read as airborne the next tick, and it flickered

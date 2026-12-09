@@ -156,6 +156,7 @@ public final class Fronts {
                 for (Fleet f : w.fleets) {
                     if (!f.nation.equals(n.id) || !ids.contains(f.id.toString())) continue;
                     f.mission = m;
+                    f.resume = null;
                     f.region = r.id;
                     f.points.clear();
                     f.points.addAll(r.points.stream().map(double[]::clone).toList());

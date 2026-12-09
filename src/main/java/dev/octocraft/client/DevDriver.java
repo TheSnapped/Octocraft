@@ -320,6 +320,12 @@ final class DevDriver {
                     command(s, "octocraft pregen status");
                 })))));
         all.add(new Scenario("soldiers", soldierSteps()));
+        all.add(new Scenario("mounted", mountedSteps()));
+        all.add(new Scenario("remote", remoteSteps()));
+        all.add(new Scenario("houses", houseSteps()));
+        all.add(new Scenario("pathing", pathingSteps()));
+        all.add(new Scenario("coal", coalSteps()));
+        all.add(new Scenario("dogfight", dogfightSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -3262,7 +3268,7 @@ final class DevDriver {
                     else look = -4;                                           // the flare
                     mc.player.setYRot(0);
                     mc.player.setXRot(look);
-                    if ((tt - t0) % 20 == 0) flyLog(mc, "run " + run + " " + (tt - t0) / 20 + " s");
+                    if ((tt - t0) % 20 == 0 || agl < 3 && (tt - t0) % 5 == 0) flyLog(mc, "run " + run + " " + (tt - t0) / 20.0 + " s");
                 }));
             }
             st.add(step(t0 + 470, (mc, s) -> s.execute(() -> {
@@ -3923,6 +3929,525 @@ final class DevDriver {
             })));
         }
         st.add(step(2560, (mc, s) -> shot(mc, "oc_soldiers_armour")));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- mounted: motorised infantry rides its lorries, the supply lorry sets up a hub
+
+    private static java.util.UUID motBlue;
+
+    private static void mountedLog(MinecraftServer s, String when) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        for (var d : w.divisions) {
+            if (!d.id.equals(motBlue)) continue;
+            var live = dev.octocraft.war.Soldiers.of(d.id);
+            long riding = live.stream().filter(x -> x.getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity).count();
+            StringBuilder b = new StringBuilder(String.format("mounted: %s: %s at %.0f,%.0f status %s mounted %s supply %.3f soldiers %d riding %d |",
+                    when, d.name, d.x, d.z, d.status, d.mounted, d.supply, live.size(), riding));
+            for (var e : s.overworld().getAllEntities())
+                if (e instanceof dev.octocraft.vehicle.VehicleEntity v && Math.hypot(v.getX() - d.x, v.getZ() - d.z) < 200) {
+                    var f = dev.octocraft.vehicle.Convoys.freight(s, v.freightId());
+                    b.append(String.format(" [%s at %.0f,%.0f riders %d hub %s cargo %s]", v.model(), v.getX(), v.getZ(), v.getPassengers().size(),
+                            f != null && f.hub, f == null ? "-" : f.cargo));
+                }
+            log(b.toString());
+        }
+    }
+
+    private static List<Step> mountedSteps() {
+        List<Step> st = new ArrayList<>();
+        double X = 90000, Z = 90000;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            command(s, "difficulty normal");
+            player(s).teleportTo(s.overworld(), X - 30, -50, Z - 40, -30, 20);
+        })));
+        st.add(step(40, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Mot Blue", 0x3B6FD9, "central_european");
+            var blue = w.nationOf(p.getUUID());
+            var d = fieldDiv(s, blue.id, "Mot Blue Inf", X, Z, "motorised_infantry", "motorised_infantry", "motorised_infantry",
+                    "motorised_infantry", "+supply_company");
+            d.facing = -90;
+            motBlue = d.id;
+            log("mounted: lift " + dev.octocraft.war.Field.lift(d));
+        })));
+        st.add(step(120, (mc, s) -> s.execute(() -> mountedLog(s, "halted"))));
+        st.add(step(125, (mc, s) -> shot(mc, "oc_mounted_halted")));
+        st.add(step(130, (mc, s) -> s.execute(() ->
+                dev.octocraft.war.Command.handle(player(s), dev.octocraft.war.Command.Op.ORDER, List.of(motBlue.toString()), List.of(X + 600, Z), "MOVE", false))));
+        for (int t = 170; t <= 900; t += 60) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                mountedLog(s, (tt - 130) / 20 + " s into the march");
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                for (var d : w.divisions) if (d.id.equals(motBlue)) player(s).teleportTo(s.overworld(), d.x - 10, -45, d.z - 35, -20, 20);
+            })));
+        }
+        st.add(step(420, (mc, s) -> shot(mc, "oc_mounted_column")));
+        // an enemy ahead: they get down
+        st.add(step(910, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var red = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Mot Red", 0xC03030, java.util.UUID.randomUUID());
+            red.culture = "central_european";
+            w.nations.put(red.id, red);
+            w.setRelation(w.nationOf(player(s).getUUID()).id, red.id, dev.octocraft.world.Relation.WAR);
+            var d = w.divisions.stream().filter(x -> x.id.equals(motBlue)).findFirst().orElseThrow();
+            var r = fieldDiv(s, red.id, "Mot Red Inf", d.x + 70, d.z, "light_infantry", "light_infantry");
+            r.facing = 90;
+        })));
+        for (int t = 960; t <= 1200; t += 60) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> mountedLog(s, (tt - 910) / 20 + " s after the enemy appeared"))));
+        }
+        st.add(step(1210, (mc, s) -> shot(mc, "oc_mounted_debussed")));
+        // halt: the hub sets up
+        st.add(step(1220, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            w.divisions.removeIf(d -> d.name.equals("Mot Red Inf"));
+            dev.octocraft.war.Command.handle(player(s), dev.octocraft.war.Command.Op.STOP, List.of(motBlue.toString()), List.of(), "", false);
+        })));
+        st.add(step(1400, (mc, s) -> s.execute(() -> mountedLog(s, "holding"))));
+        st.add(step(1410, (mc, s) -> shot(mc, "oc_mounted_hub")));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- remote: an airfield and depot out in the country, stocked by lorry
+
+    private static java.util.UUID remoteDiv;
+
+    private static int placeAt(MinecraftServer s, TownRecord town, String type, int cx, int cz) {
+        ServerPlayer p = s.getPlayerList().getPlayers().getFirst();
+        ServerLevel level = s.overworld();
+        TownState st = TownData.get(s).state(town.id());
+        var tpl = BuildingTypes.get(Octocraft.id(type)).orElseThrow().template(st.style, 0);
+        String last = "";
+        for (int r = 0; r <= 4; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int x = cx + dx * 24, z = cz + dz * 24;
+                    level.getChunkAt(new BlockPos(x, 0, z));
+                    int y = dev.octocraft.town.Ground.groundY(level, x, z);
+                    BlockPos origin = tpl.originCentredOn(new BlockPos(x, y, z), net.minecraft.world.level.block.Rotation.NONE);
+                    int before = st.nextBuildingId;
+                    var err = TownService.placeBuilding(p, town.id(), Octocraft.id(type), 0, origin, net.minecraft.world.level.block.Rotation.NONE);
+                    if (err == null) return before;
+                    last = String.valueOf(err);
+                }
+        log("remote: no room for " + type + ": " + last);
+        return -1;
+    }
+
+    private static void remoteLog(MinecraftServer s, String when) {
+        StringBuilder b = new StringBuilder("remote: " + when + ":");
+        for (var r : dev.octocraft.logistics.Sites.remotes(s, null))
+            b.append(" [").append(r.title()).append(" status '").append(r.b().status).append("' store ").append(r.b().store).append("]");
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        for (var f : w.freight) if (f.site >= 0)
+            b.append(String.format(" {convoy to site %d: %d %s, %s, %.0f%%}", f.site, f.vehicles, f.carrier, f.cargo, 100 * f.progress(s.overworld().getGameTime())));
+        for (var d : w.divisions) if (d.id.equals(remoteDiv)) b.append(String.format(" | division supply %.3f eq %.2f", d.supply, d.equipment));
+        TownRecord t = townNamed(s, "Fernstadt");
+        if (t != null) b.append(" | town ").append(stock(s, "Fernstadt", "fuel", "aerial_bombs", "small_arms_ammo", "artillery_shells"))
+                .append("storage ").append(TownData.get(s).state(t.id()).stats.storage);
+        log(b.toString());
+    }
+
+    private static List<Step> remoteSteps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos at = new BlockPos(110000, 0, 110000);
+        int RX = at.getX() + 240, RZ = at.getZ();
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            dev.octocraft.world.TerritoryService.createNation(p, "Remote Test", 0x557733, "central_european");
+            foundTestTown(s, at, "central_european", "Fernstadt");
+            TownRecord town = townNamed(s, "Fernstadt");
+            OctoWorld.get(s).setTier(s, town, dev.octocraft.world.SettlementTier.CITY);
+            town = townNamed(s, "Fernstadt");
+            TownData.get(s).state(town.id()).tier = town.tier();
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(p.getUUID());
+            // the nation's land out where the field sites go
+            for (int cx = (RX >> 4) - 8; cx <= (RX >> 4) + 8; cx++)
+                for (int cz = (RZ >> 4) - 8; cz <= (RZ >> 4) + 8; cz++) w.claims.putIfAbsent(net.minecraft.world.level.ChunkPos.asLong(cx, cz), n.id);
+            log("remote: motor pool " + placeAnywhere(s, town, "motor_pool") + " airfield " + placeAt(s, town, "airfield", RX, RZ - 40)
+                    + " depot " + placeAt(s, town, "supply_depot", RX, RZ + 60));
+            command(s, "octocraft town finish");
+            TownState ts = TownData.get(s).state(town.id());
+            for (String[] e : new String[][]{{"fuel", "900"}, {"aerial_bombs", "120"}, {"small_arms_ammo", "300"}, {"artillery_shells", "200"},
+                    {"ap_shells", "100"}})
+                ts.stockpile.put("octocraft:" + e[0], Integer.parseInt(e[1]));
+            ts.stockpile.put("minecraft:bread", 200);
+            p.teleportTo(s.overworld(), RX - 30, 90, RZ - 60, -30, 30);
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> remoteLog(s, "placed"))));
+        for (int t = 200; t <= 3800; t += 300) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> remoteLog(s, tt / 20 + " s"))));
+        }
+        st.add(step(2400, (mc, s) -> shot(mc, "oc_remote_sites")));
+        // a division short of supplies beside the depot
+        st.add(step(3810, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var d = fieldDiv(s, w.nationOf(player(s).getUUID()).id, "Remote Inf", RX + 40, RZ + 60, "light_infantry", "light_infantry", "mg_team");
+            d.supply = 0.3;
+            remoteDiv = d.id;
+        })));
+        for (int t = 3900; t <= 4500; t += 200) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> remoteLog(s, "division " + (tt - 3810) / 20 + " s"))));
+        }
+        return st;
+    }
+
+    // ---------------------------------------------------------------- houses: men at the windows of a house, grenades
+
+    private static java.util.UUID houseBlue, houseRed;
+
+    private static void houseLog(MinecraftServer s, String when, double X, double Z) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        ServerLevel level = s.overworld();
+        StringBuilder b = new StringBuilder("houses: " + when + ":");
+        for (var d : w.divisions) {
+            if (!d.id.equals(houseBlue) && !d.id.equals(houseRed)) continue;
+            var live = dev.octocraft.war.Soldiers.of(d.id);
+            long indoors = live.stream().filter(x -> !level.canSeeSky(x.blockPosition().above())).count();
+            long windows = live.stream().filter(dev.octocraft.war.SoldierEntity::atWindow).count();
+            long roof = live.stream().filter(x -> x.getY() > -57 && Math.abs(x.getX() - X) < 4 && Math.abs(x.getZ() - Z) < 6).count();
+            double near = live.stream().mapToDouble(x -> Math.hypot(x.getX() - X, x.getZ() - Z)).min().orElse(-1);
+            int thrown = live.stream().mapToInt(x -> x.thrown).sum();
+            b.append(String.format(" {%s men %d soldiers %d indoors %d at windows %d on the roof %d nearest the house %.0f grenades %d thrown %d org %.1f status %s}",
+                    d.name, d.men, live.size(), indoors, windows, roof, near, d.grenades, thrown, d.org, d.status));
+        }
+        int glass = 0;
+        for (int y = -60; y <= -57; y++) for (int z = (int) Z - 5; z <= Z + 5; z++)
+            if (level.getBlockState(new BlockPos((int) X + 3, y, z)).is(net.minecraft.world.level.block.Blocks.GLASS_PANE)) glass++;
+        long live = level.getEntitiesOfClass(dev.octocraft.war.GrenadeEntity.class, new net.minecraft.world.phys.AABB(X - 100, -70, Z - 100, X + 100, 0, Z + 100)).size();
+        b.append(" | east panes left ").append(glass).append(" grenades in the air ").append(live);
+        log(b.toString());
+        for (var d : w.divisions)
+            if (d.id.equals(houseBlue) && (when.startsWith("placed") || when.startsWith("8 ") || when.startsWith("13 ")))
+                for (var m : dev.octocraft.war.Soldiers.of(d.id)) if (m.atWindow()) log("houses:   blue " + m.slotTag() + " " + m.debug());
+    }
+
+    private static List<Step> houseSteps() {
+        List<Step> st = new ArrayList<>();
+        double X = 130000, Z = 130000;
+        String[] inf = {"light_infantry", "light_infantry", "light_infantry", "light_infantry", "light_infantry", "light_infantry", "light_infantry", "light_infantry"};
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            command(s, "difficulty normal");
+            player(s).teleportTo(s.overworld(), X - 30, -45, Z - 40, -40, 25);
+        })));
+        st.add(step(30, (mc, s) -> s.execute(() -> {
+            int x0 = (int) X - 3, x1 = (int) X + 3, z0 = (int) Z - 5, z1 = (int) Z + 5;
+            // a stone house: four walls, a roof, glass-paned windows all round and a door at the back (west)
+            command(s, "fill " + x0 + " -60 " + z0 + " " + x1 + " -56 " + z1 + " stone_bricks hollow");
+            command(s, "fill " + (x0 + 1) + " -60 " + (z0 + 1) + " " + (x1 - 1) + " -57 " + (z1 - 1) + " air");
+            for (int z : new int[] {z0 + 2, (int) Z, z1 - 2}) {
+                command(s, "fill " + x1 + " -59 " + (z - 1) + " " + x1 + " -58 " + z + " glass_pane");
+                command(s, "fill " + x0 + " -59 " + (z - 1) + " " + x0 + " -58 " + z + " glass_pane");
+            }
+            command(s, "fill " + (int) X + " -59 " + z0 + " " + (int) X + " -58 " + z0 + " glass_pane");
+            command(s, "fill " + (int) X + " -59 " + z1 + " " + (int) X + " -58 " + z1 + " glass_pane");
+            command(s, "setblock " + x0 + " -60 " + ((int) Z + 3) + " oak_door[facing=east,half=lower]");
+            command(s, "setblock " + x0 + " -59 " + ((int) Z + 3) + " oak_door[facing=east,half=upper]");
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "House Blue", 0x3B6FD9, "anglo_american");
+            var blue = w.nationOf(p.getUUID());
+            var red = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "House Red", 0xC03030, java.util.UUID.randomUUID());
+            red.culture = "central_european";
+            w.nations.put(red.id, red);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            var b = fieldDiv(s, blue.id, "House Blue Inf", X - 2, Z, inf);
+            var r = fieldDiv(s, red.id, "House Red Inf", X + 70, Z, inf);
+            b.facing = -90;
+            r.facing = 90;
+            b.xp = 0.6;
+            r.xp = 0.8;
+            b.grenades = 12;
+            r.grenades = 12;
+            houseBlue = b.id;
+            houseRed = r.id;
+        })));
+        st.add(step(120, (mc, s) -> s.execute(() -> houseLog(s, "placed", X, Z))));
+        st.add(step(130, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            // red attacks the house; the player watches from the side
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var red = w.divisions.stream().filter(d -> d.id.equals(houseRed)).findFirst().orElseThrow();
+            red.order = dev.octocraft.war.Order.hold();
+            p.teleportTo(s.overworld(), X + 12, -57, Z + 16, 145, 8);    // south-east of the house, its east wall in view
+        })));
+        st.add(step(140, (mc, s) -> s.execute(() -> {
+            // the attack, as the red side's leader would order it
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var red = w.divisions.stream().filter(d -> d.id.equals(houseRed)).findFirst().orElseThrow();
+            var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.ATTACK);
+            o.points.add(new double[] {X, Z});
+            red.order = o;
+        })));
+        for (int t = 200; t <= 1600; t += 100) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> houseLog(s, (tt - 140) / 20 + " s into the attack", X, Z))));
+        }
+        st.add(step(400, (mc, s) -> shot(mc, "oc_houses_attack")));
+        st.add(step(700, (mc, s) -> shot(mc, "oc_houses_attack2")));
+        st.add(step(705, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), X - 2, -60, Z - 4, -60, 5))));   // inside, by the back wall
+        st.add(step(730, (mc, s) -> shot(mc, "oc_houses_inside")));
+        st.add(step(735, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), X + 12, -57, Z + 16, 145, 8))));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- dogfight: shown wings fight for real
+
+    private static void dogLog(MinecraftServer s, String when) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        StringBuilder b = new StringBuilder("dogfight: " + when + ":");
+        for (var g : w.wings) b.append(String.format(" {%s %s planes %d dmg %.2f}", g.name, g.status, g.planes, g.damage));
+        int air = 0, wrecked = 0;
+        for (var e : s.overworld().getAllEntities())
+            if (e instanceof dev.octocraft.vehicle.VehicleEntity v && dev.octocraft.vehicle.VehicleSizes.aircraft(v.model())) {
+                if (v.wrecked()) { wrecked++; continue; }
+                air++;
+                b.append(String.format(" [%s %.0f,%.0f,%.0f]", v.model(), v.getX(), v.getY(), v.getZ()));
+            }
+        int men = 0, vehicles = 0;
+        for (var e : s.overworld().getAllEntities()) {
+            if (e instanceof dev.octocraft.war.SoldierEntity se && se.isAlive()) men++;
+            if (e instanceof dev.octocraft.vehicle.VehicleEntity v && !v.wrecked() && !dev.octocraft.vehicle.VehicleSizes.aircraft(v.model())) vehicles++;
+        }
+        double lowY = 999, highY = -999;
+        for (var e : s.overworld().getAllEntities())
+            if (e instanceof dev.octocraft.vehicle.VehicleEntity v && v.wrecked() && dev.octocraft.vehicle.VehicleSizes.aircraft(v.model())) {
+                lowY = Math.min(lowY, v.getY());
+                highY = Math.max(highY, v.getY());
+            }
+        if (wrecked > 0) b.append(String.format(" | wrecks y %.0f..%.0f", lowY, highY));
+        for (var e : s.overworld().getAllEntities())
+            if (e instanceof dev.octocraft.vehicle.VehicleEntity v && v.wrecked() && v.getY() > -55)
+                b.append(String.format(" (aloft %.0f,%.0f,%.0f puppet %s ticking %s from player %.0f)", v.getX(), v.getY(), v.getZ(), v.puppet,
+                        s.overworld().isPositionEntityTicking(v.blockPosition()), v.distanceTo(player(s))));
+        b.append(" | flying ").append(air).append(" wrecked ").append(wrecked).append(" | ground: men ").append(men).append(" vehicles ").append(vehicles);
+        log(b.toString());
+    }
+
+    private static List<Step> dogfightSteps() {
+        List<Step> st = new ArrayList<>();
+        double X = 170000, Z = 170000;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Sky Blue", 0x3B6FD9, "anglo_american");
+            var blue = w.nationOf(p.getUUID());
+            var red = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Sky Red", 0xC03030, java.util.UUID.randomUUID());
+            red.culture = "central_european";
+            w.nations.put(red.id, red);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            p.teleportTo(s.overworld(), X - 40, -45, Z + 40, -30, -20);
+            // carriers far off as the wings' bases (a field, not a town, is all a wing needs)
+            var bcv = navyFleet(s, blue.id, "Blue CV", X - 2000, Z, dev.octocraft.war.navy.ShipClass.CARRIER);
+            var rcv = navyFleet(s, red.id, "Red CV", X + 2000, Z, dev.octocraft.war.navy.ShipClass.CARRIER);
+            long now = s.overworld().getGameTime();
+            Object[][] wings = {{blue.id, "Blue Fighters", dev.octocraft.war.air.AirClass.FIGHTER, dev.octocraft.war.air.Wing.Mission.AIR_SUPERIORITY, bcv.id, -150.0},
+                    {red.id, "Red Fighters", dev.octocraft.war.air.AirClass.FIGHTER, dev.octocraft.war.air.Wing.Mission.AIR_SUPERIORITY, rcv.id, 150.0},
+                    {red.id, "Red Stukas", dev.octocraft.war.air.AirClass.CAS, dev.octocraft.war.air.Wing.Mission.CLOSE_AIR_SUPPORT, rcv.id, 0.0}};
+            for (Object[] o : wings) {
+                var g = new dev.octocraft.war.air.Wing(java.util.UUID.randomUUID(), (java.util.UUID) o[0], (String) o[1],
+                        (dev.octocraft.war.air.AirClass) o[2], 12);
+                g.mission = (dev.octocraft.war.air.Wing.Mission) o[3];
+                g.base = (java.util.UUID) o[4];
+                g.status = dev.octocraft.war.air.Wing.Status.ON_STATION;
+                g.until = now + 100000;
+                g.ax = X + (double) o[5];
+                g.az = Z + 120;
+                g.radius = 200;
+                g.x = g.ax;
+                g.z = g.az;
+                w.wings.add(g);
+            }
+            // the Stukas' quarry: a blue division in the field under them
+            fieldDiv(s, blue.id, "Blue Armour", X, Z + 120, "medium_tank", "medium_tank", "infantry", "infantry");
+        })));
+        for (int t = 100; t <= 2500; t += 100) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> dogLog(s, tt / 20 + " s"))));
+        }
+        st.add(step(2550, (mc, s) -> s.execute(() -> {          // clearing the field: a player breaks up the wrecks
+            ServerPlayer p = player(s);
+            command(s, "gamemode survival");
+            int before = 0, after = 0, blows = 0;
+            var wrecks = new ArrayList<dev.octocraft.vehicle.VehicleEntity>();
+            for (var e : s.overworld().getAllEntities())
+                if (e instanceof dev.octocraft.vehicle.VehicleEntity v && v.wrecked()) wrecks.add(v);
+            before = wrecks.size();
+            for (int i = 0; i < Math.min(3, wrecks.size()); i++)
+                for (int k = 0; k < 20 && !wrecks.get(i).isRemoved(); k++) {
+                    wrecks.get(i).hurt(s.overworld().damageSources().playerAttack(p), 7);
+                    blows++;
+                }
+            for (var e : s.overworld().getAllEntities()) if (e instanceof dev.octocraft.vehicle.VehicleEntity v && v.wrecked()) after++;
+            int steel = 0;
+            for (var e : s.overworld().getAllEntities())
+                if (e instanceof net.minecraft.world.entity.item.ItemEntity it && it.getItem().is(dev.octocraft.registry.ModItems.STEEL_INGOT.get())) steel += it.getItem().getCount();
+            log("dogfight: salvage: wrecks " + before + " -> " + after + " in " + blows + " blows, steel on the ground " + steel);
+            command(s, "gamemode creative");
+        })));
+        st.add(step(420, (mc, s) -> shot(mc, "oc_dogfight_1")));
+        st.add(step(700, (mc, s) -> shot(mc, "oc_dogfight_2")));
+        st.add(step(1100, (mc, s) -> shot(mc, "oc_dogfight_3")));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- pathing: a division's vehicles drive round a wall
+
+    private static java.util.UUID pathDiv;
+
+    private static void pathLog(MinecraftServer s, String when, double X, double Z) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        StringBuilder b = new StringBuilder("pathing: " + when + ":");
+        for (var d : w.divisions) if (d.id.equals(pathDiv)) b.append(String.format(" div at %.0f,%.0f %s mounted %s |", d.x, d.z, d.status, d.mounted));
+        int inWall = 0;
+        for (var e : s.overworld().getAllEntities())
+            if (e instanceof dev.octocraft.vehicle.VehicleEntity v && Math.abs(v.getZ() - Z) < 120 && Math.abs(v.getX() - X - 100) < 220) {
+                boolean ai = v.aiDriving();
+                b.append(String.format(" [%s %.0f,%.0f,%.0f v%.2f ai %s path %d%s]", v.model().replaceAll("_.*", ""), v.getX(), v.getY(), v.getZ(), v.speed(),
+                        ai, ai ? v.ai().path().size() : 0, ai && v.ai().noWay ? " NO WAY" : ""));
+                if (Math.abs(v.getX() - (X + 50)) < 1.6 && v.getZ() < Z + 29 && v.getZ() > Z - 41) inWall++;
+            }
+        b.append(" | in the wall ").append(inWall);
+        log(b.toString());
+    }
+
+    // ---------------------------------------------------------------- fleets burn coal: home to coal when short, coaling at sea
+
+    private static void coalLog(MinecraftServer s, String when) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        for (var f : w.fleets) {
+            StringBuilder b = new StringBuilder();
+            for (var sh : f.ships) b.append(String.format(" %s=%.0f", sh.cls.item, sh.coal));
+            log(String.format("coal: %s %s at %.0f,%.0f %s/%s resume %s share %.0f%% range %.0f spare %d dead %s |%s", when, f.name, f.x, f.z,
+                    f.mission, f.status, f.resume, f.coalShare() * 100, f.range(), f.spareCoal(), f.deadInWater(), b));
+        }
+        var town = OctoWorld.get(s).towns().stream().filter(t -> t.name().equals("Coalport")).findFirst();
+        town.ifPresent(t -> log("coal: " + when + " Coalport coal in stock " + TownData.get(s).state(t.id()).stockpile.getOrDefault("minecraft:coal", 0)));
+    }
+
+    private static List<Step> coalSteps() {
+        List<Step> st = new ArrayList<>();
+        int X = 190000, Z = 190000;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Coal Blue", 0x3B6FD9, "anglo_american");
+            foundTestTown(s, new BlockPos(X, 0, Z), "anglo_american", "Coalport");
+            dev.octocraft.war.navy.Fleets.TEST_COAST = X + 300;
+        })));
+        st.add(step(40, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            TownRecord town = OctoWorld.get(s).towns().stream().filter(t -> t.name().equals("Coalport")).findFirst().orElseThrow();
+            TownState ts = TownData.get(s).state(town.id());
+            ts.stockpile.put("minecraft:coal", 8000);
+            // a fleet in port with empty bunkers (as laid-up ships come out): it coals at the quay before it sails
+            var f = navyFleet(s, w.nationOf(p.getUUID()).id, "Coal Fleet", town.centre().getX() + 0.5, town.centre().getZ() + 0.5,
+                    dev.octocraft.war.navy.ShipClass.DESTROYER, dev.octocraft.war.navy.ShipClass.DESTROYER,
+                    dev.octocraft.war.navy.ShipClass.CRUISER, dev.octocraft.war.navy.ShipClass.LANDING);
+            f.home = town.id();
+            f.mission = dev.octocraft.war.navy.Fleet.Mission.HOLD;
+            f.status = dev.octocraft.war.navy.Fleet.Status.IN_PORT;
+            for (var sh : f.ships) sh.coal = 0;
+            coalLog(s, "formed");
+            // a fleet lying stopped without coal, and landing ships with coal in their holds sent alongside
+            var dead = navyFleet(s, w.nationOf(p.getUUID()).id, "Stranded", X - 900, Z + 400, dev.octocraft.war.navy.ShipClass.DESTROYER);
+            dead.home = town.id();
+            dead.ships.getFirst().coal = 0;
+            dead.mission = dev.octocraft.war.navy.Fleet.Mission.RETURN;
+            var oiler = navyFleet(s, w.nationOf(p.getUUID()).id, "Coal Train", X - 700, Z + 400, dev.octocraft.war.navy.ShipClass.LANDING, dev.octocraft.war.navy.ShipClass.LANDING);
+            oiler.stores.put(dev.octocraft.war.navy.Fleet.COAL, 2000);
+            oiler.home = town.id();
+            dev.octocraft.war.navy.Fleets.command(p, dev.octocraft.war.navy.Fleets.Op.MISSION.ordinal(), List.of(oiler.id.toString()), List.of((double) X - 900, (double) Z + 400), "MOVE", false);
+        })));
+        st.add(step(1000, (mc, s) -> s.execute(() -> {
+            coalLog(s, "coaled");
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var f = w.fleets.stream().filter(x -> x.name.equals("Coal Fleet")).findFirst().orElseThrow();
+            dev.octocraft.war.navy.Fleets.command(player(s), dev.octocraft.war.navy.Fleets.Op.MISSION.ordinal(), List.of(f.id.toString()), List.of((double) X - 4000, (double) Z), "MOVE", false);
+        })));
+        st.add(step(1200, (mc, s) -> s.execute(() -> {
+            coalLog(s, "10 s out");
+            // run the fleet down: a little coal left in every bunker and a little in the holds
+            for (var f : dev.octocraft.world.OctoWorldData.get(s).state.fleets) {
+                if (!f.name.equals("Coal Fleet")) continue;
+                for (var sh : f.ships) sh.coal = sh.cls.burn() * 0.45;
+                f.stores.put(dev.octocraft.war.navy.Fleet.COAL, 60);
+            }
+            coalLog(s, "run down");
+        })));
+        for (int t = 100; t <= 5200; t += 100) {
+            if (t == 1000 || t == 1200) continue;
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> coalLog(s, (tt / 20) + " s"))));
+        }
+        st.add(step(5220, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var f = w.fleets.stream().filter(x -> x.name.equals("Coal Fleet")).findFirst().orElseThrow();
+            // laid up: the bunkers' coal goes ashore with the ships
+            f.mission = dev.octocraft.war.navy.Fleet.Mission.RETURN;
+            f.status = dev.octocraft.war.navy.Fleet.Status.IN_PORT;
+            double x = f.x, z = f.z;
+            var home = OctoWorld.get(s).town(f.home).orElseThrow().centre();
+            f.x = home.getX() + 0.5; f.z = home.getZ() + 0.5;
+            coalLog(s, "before lay-up");
+            dev.octocraft.war.navy.Fleets.command(p, dev.octocraft.war.navy.Fleets.Op.DISBAND.ordinal(), List.of(f.id.toString()), List.of(), "", false);
+            coalLog(s, "laid up");
+            dev.octocraft.war.navy.Fleets.TEST_COAST = Double.NaN;
+        })));
+        return st;
+    }
+
+    private static List<Step> pathingSteps() {
+        List<Step> st = new ArrayList<>();
+        double X = 150000, Z = 150000;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            player(s).teleportTo(s.overworld(), X + 40, -30, Z - 60, 0, 35);
+        })));
+        st.add(step(30, (mc, s) -> s.execute(() -> {
+            // a wall across the way, three high, with a gap at its south end; a patch of mud in front of the gap
+            command(s, "fill " + (int) (X + 50) + " -60 " + (int) (Z - 40) + " " + (int) (X + 50) + " -58 " + (int) (Z + 29) + " stone_bricks");
+            command(s, "fill " + (int) (X + 50) + " -60 " + (int) (Z + 37) + " " + (int) (X + 50) + " -58 " + (int) (Z + 60) + " stone_bricks");
+            command(s, "fill " + (int) (X + 40) + " -61 " + (int) (Z + 40) + " " + (int) (X + 46) + " -61 " + (int) (Z + 50) + " mud");
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Path Blue", 0x3B6FD9, "central_european");
+            var d = fieldDiv(s, w.nationOf(p.getUUID()).id, "Path Armour", X, Z, "medium_tank", "medium_tank", "medium_tank",
+                    "mechanised_infantry", "mechanised_infantry");
+            d.facing = -90;
+            pathDiv = d.id;
+        })));
+        st.add(step(100, (mc, s) -> s.execute(() -> pathLog(s, "unpacked", X, Z))));
+        st.add(step(110, (mc, s) -> s.execute(() -> dev.octocraft.war.Command.handle(player(s), dev.octocraft.war.Command.Op.ORDER,
+                List.of(pathDiv.toString()), List.of(X + 140, Z), "MOVE", false))));
+        for (int t = 160; t <= 1500; t += 60) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                pathLog(s, (tt - 110) / 20 + " s", X, Z);
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                for (var d : w.divisions) if (d.id.equals(pathDiv)) player(s).teleportTo(s.overworld(), d.x - 10, -30, d.z - 60, 0, 35);
+            })));
+        }
+        st.add(step(500, (mc, s) -> shot(mc, "oc_pathing_wall")));
+        st.add(step(900, (mc, s) -> shot(mc, "oc_pathing_through")));
         return st;
     }
 

@@ -33,6 +33,8 @@ public final class Division {
     public double org = -1, equipment = 1;
     /** dug-in (0..1), supplies carried (0..1) */
     public double entrench, supply = 1;
+    /** hand grenades the men carry between them (thrown ones are gone; resupply tops them up to {@link #grenadesFull}) */
+    public int grenades;
     public Order order = Order.hold();
     public Doctrine.Formation formation = Doctrine.Formation.LINE;
     public Doctrine.Stance stance = Doctrine.Stance.BALANCED;
@@ -46,6 +48,11 @@ public final class Division {
     public Status status = Status.IDLE;
     /** unpacked into real soldiers and vehicles near a player */
     public boolean deployed;
+    /** a grenade for every two men (rifle and SMG men throw them) */
+    public int grenadesFull() { return Math.max(0, men / 2); }
+
+    /** riding its lorries and half-tracks on the march (set by the field model each tick; not saved) */
+    public boolean mounted;
     /**
      * experience, 0..1: drill raises it to {@link #DRILL_CAP}, only fighting takes it past; it sharpens the men's
      * shooting, use of ground and nerve under fire (war.Tactics) and their weight in the battle maths (Field)
@@ -117,6 +124,7 @@ public final class Division {
         t.putDouble("org", org);
         t.putDouble("equipment", equipment);
         t.putDouble("entrench", entrench);
+        t.putInt("grenades", grenades);
         t.putDouble("supply", supply);
         t.put("order", order.toTag());
         t.putString("formation", formation.name());
@@ -146,6 +154,7 @@ public final class Division {
         d.org = t.contains("org") ? t.getDouble("org") : -1;
         d.equipment = t.contains("equipment") ? t.getDouble("equipment") : 1;
         d.entrench = t.getDouble("entrench");
+        d.grenades = t.getInt("grenades");
         d.supply = t.contains("supply") ? t.getDouble("supply") : 1;
         if (t.contains("order")) d.order = Order.fromTag(t.getCompound("order"));
         d.formation = Doctrine.parse(Doctrine.Formation.class, t.getString("formation"), Doctrine.Formation.LINE);

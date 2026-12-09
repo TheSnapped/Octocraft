@@ -144,6 +144,11 @@ public final class GunFire {
                 else Impacts.block(level, hit, dir, Impacts.Size.BULLET);
             }
         } else if (bh.getType() != HitResult.Type.MISS) {
+            var bs = level.getBlockState(bh.getBlockPos());
+            if (bs.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS) || bs.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_PANES)) {
+                level.destroyBlock(bh.getBlockPos(), false, p);          // a round through a window pane shatters it
+                return;
+            }
             Impacts.block(level, hit, dir, Impacts.Size.BULLET);
             if (RND.nextInt(10) == 0)
                 level.playSound(null, hit.x, hit.y, hit.z, ModSounds.RICOCHET.get(), SoundSource.PLAYERS, 0.8f, 0.8f + RND.nextFloat() * 0.4f);

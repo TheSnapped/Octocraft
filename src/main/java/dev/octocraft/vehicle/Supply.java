@@ -149,7 +149,7 @@ public final class Supply {
         Site site = siteFor(server, f.nation, v);
         if (site != null) {
             TownState st = TownData.get(server).state(site.town);
-            fill(v, f, t, of(st), did);
+            fill(v, f, t, site.remote != null ? of(site.remote.store) : of(st), did);
             if (site.kind == Kind.AIRFIELD) repair(v, f, did);
             if (!did.isEmpty()) syncTown(server, site.town, st);
         } else {
@@ -220,7 +220,8 @@ public final class Supply {
 
     enum Kind { DEPOT, AIRFIELD, PORT }
 
-    record Site(Kind kind, UUID town, AABB box) {}
+    /** remote: an airfield or depot out from its town that keeps its own store (null: the town's stockpile serves) */
+    record Site(Kind kind, UUID town, AABB box, PlacedBuilding remote) {}
 
     private static final Map<UUID, List<Site>> SITES = new HashMap<>();
     private static long sitesAt = -1;                       // game time of the last survey (-1: never)
@@ -234,6 +235,7 @@ public final class Supply {
                 if (t.nation() == null) continue;
                 TownState st = TownData.get(server).state(t.id());
                 for (PlacedBuilding b : st.buildings) {
+                    boolean far = dev.octocraft.logistics.Sites.remote(t, b);
                     if (!b.complete) continue;
                     Kind k = switch (b.type.getPath()) {
                         case "supply_depot" -> Kind.DEPOT;
@@ -246,7 +248,7 @@ public final class Supply {
                     if (e.isEmpty()) continue;
                     AABB box = AABB.of(b.template(e.get()).box(b.origin, b.rotation));
                     double grow = k == Kind.PORT ? 48 : k == Kind.AIRFIELD ? 24 : 14;
-                    SITES.computeIfAbsent(t.nation(), x -> new ArrayList<>()).add(new Site(k, t.id(), box.inflate(grow, 16, grow)));
+                    SITES.computeIfAbsent(t.nation(), x -> new ArrayList<>()).add(new Site(k, t.id(), box.inflate(grow, 16, grow), far ? b : null));
                 }
             }
         }
@@ -324,6 +326,15 @@ public final class Supply {
         LogisticsService.changed();
         return Component.literal(f.hub ? "Supply hub set up: anything of yours stopped within " + (int) HUB_RANGE
                 + " blocks fills up from the load. Drive off to pack it up." : "Supply hub packed up.");
+    }
+
+    /** a division's supply lorry set up or packed up by its crew (no checks: they know their load) */
+    public static void setHub(VehicleEntity v, Freight f, boolean on) {
+        if (f.hub == on) return;
+        f.hub = on;
+        v.setHub(on);
+        hubName(v, on);
+        LogisticsService.changed();
     }
 
     private static void hubName(VehicleEntity v, boolean on) {
@@ -444,7 +455,16 @@ public final class Supply {
         if (kind == null || town.isEmpty() || !mine.id.equals(town.get().nation())) return;
         TownState st = TownData.get(server).state(townId);
         ResourceLocation at = dev.octocraft.Octocraft.id(keptAt(item));
-        BlockPos stand = LogisticsService.terminal(st, at);
+        // a remote airfield or depot of the town the player stands at serves from its own store
+        PlacedBuilding far = null;
+        BlockPos stand = null;
+        for (PlacedBuilding b : st.buildings) {
+            if (!b.type.equals(at) || !dev.octocraft.logistics.Sites.remote(town.get(), b)) continue;
+            BlockPos tp = LogisticsService.terminal(st, b);
+            if (Math.hypot(tp.getX() - player.getX(), tp.getZ() - player.getZ()) <= 64) { far = b; stand = tp; break; }
+        }
+        if (stand == null) stand = LogisticsService.terminal(st, at);
+        Stock from = far != null ? of(far.store) : of(st);
         String place = keptAt(item).equals("airfield") ? "airfield" : keptAt(item).equals("port") ? "port" : "supply depot";
         if (stand == null) { player.displayClientMessage(Component.literal(town.get().name() + " has no " + place), true); return; }
         if (Math.hypot(stand.getX() - player.getX(), stand.getZ() - player.getZ()) > 64) {
@@ -454,13 +474,13 @@ public final class Supply {
         Item it = TownState.item("octocraft:" + item);
         String model = modelFor(kind, mine.culture);
         if (model == null) return;
-        if (st.take(it, 1) < 1) { player.displayClientMessage(Component.literal("No " + it.getDescription().getString().toLowerCase() + " in stock"), true); return; }
+        if (from.take(ItemReq.parse("octocraft:" + item).getOrThrow(), 1) < 1) { player.displayClientMessage(Component.literal("No " + it.getDescription().getString().toLowerCase() + " in stock"), true); return; }
         Tank t = tank(model);
-        double fuel = t == null ? -1 : st.take(t.fuel, (int) t.cans);
+        double fuel = t == null ? -1 : from.take(t.fuel, (int) t.cans);
         Map<String, Integer> load = new LinkedHashMap<>();
         for (var e : Gunnery.issue(model).entrySet()) {
             var req = ItemReq.parse(e.getKey()).result().orElse(null);
-            int got = req == null ? 0 : st.take(req, e.getValue());
+            int got = req == null ? 0 : from.take(req, e.getValue());
             if (got > 0) load.put(e.getKey(), got);
         }
         VehicleEntity v = Convoys.spawnUnit(level, mine.id, townId, model, stand.getX() + 0.5, stand.getZ() + 0.5, player.getYRot() + 90, load, fuel);
@@ -485,14 +505,22 @@ public final class Supply {
                 : "Drive to one of your supply depots to put it in the park.");
         TownState st = TownData.get(server).state(s.town);
         Tank t = tank(v.model());
-        // the vehicle, what it carries and its fuel all go into the town's storage: refuse rather than lose any of it
+        // the vehicle, what it carries and its fuel all go into the town's storage (a remote site's own): refuse rather than lose any of it
         int fuelBack = t != null && f.fuel >= 1 && t.fuel == cans() ? (int) Math.floor(f.fuel) : 0;
         int need = 1 + f.cargo.values().stream().mapToInt(Integer::intValue).sum() + fuelBack;
-        if (st.freeSpace() < need)
-            return Component.literal("The town's storage is full: room for " + st.freeSpace() + " of the " + need + " items (vehicle, load, fuel).");
-        st.add(TownState.item("octocraft:" + item), 1);
-        f.cargo.forEach((k, n) -> st.add(TownState.item(k), n));
-        if (t != null && f.fuel >= 1 && t.fuel == cans()) st.add(TownState.item(FUEL), (int) Math.floor(f.fuel));
+        PlacedBuilding far = s.remote;
+        int room = far != null ? dev.octocraft.logistics.Sites.CAPACITY - dev.octocraft.logistics.Sites.total(far) : st.freeSpace();
+        if (room < need)
+            return Component.literal((far != null ? "The store here" : "The town's storage") + " is full: room for " + room + " of the " + need + " items (vehicle, load, fuel).");
+        if (far != null) {
+            dev.octocraft.logistics.Sites.add(far, "octocraft:" + item, 1);
+            f.cargo.forEach((k, n) -> dev.octocraft.logistics.Sites.add(far, k, n));
+            if (fuelBack > 0) dev.octocraft.logistics.Sites.add(far, FUEL, fuelBack);
+        } else {
+            st.add(TownState.item("octocraft:" + item), 1);
+            f.cargo.forEach((k, n) -> st.add(TownState.item(k), n));
+            if (fuelBack > 0) st.add(TownState.item(FUEL), fuelBack);
+        }
         OctoWorldData.get(server).state.freight.remove(f);
         v.discard();
         syncTown(server, s.town, st);

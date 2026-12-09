@@ -2,7 +2,8 @@
   "name": "Supply Depot",
   "category": "logistics",
   "structure": "octocraft:industry/supply_depot",
-  "description": "Timber warehouse. Expands the town stockpile; its crates accept deliveries. Base for 4 horse wagons to your other towns.",
+  "description": "Timber warehouse. Expands the town stockpile; its crates accept deliveries. Base for 4 horse wagons to your other towns. Built out in your territory (over 192 blocks from the town) it is a forward depot: it keeps its own store, which the town's lorries keep stocked, and supplies divisions and vehicles near it.",
+  "national": true,
   "cost": {
     "wood": 160,
     "stone": 80

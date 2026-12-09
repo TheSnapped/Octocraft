@@ -1,5 +1,6 @@
 package dev.octocraft.war;
 
+import dev.octocraft.logistics.Sites;
 import dev.octocraft.town.PlacedBuilding;
 import dev.octocraft.town.TownData;
 import dev.octocraft.town.TownService;
@@ -20,6 +21,8 @@ import java.util.Map;
  */
 public final class Logistics {
     private Logistics() {}
+
+    public static final String GRENADES = "octocraft:hand_grenade";
 
     /** what a division burns through between full and empty, per item */
     public static Map<String, Integer> fullLoad(Division d) {
@@ -57,8 +60,24 @@ public final class Logistics {
         return best;
     }
 
+    /** a remote supply depot of d's nation within reach and nearer than any town that could supply it, or null */
+    public static Sites.Remote forwardDepot(MinecraftServer server, Division d, List<TownRecord> towns) {
+        TownRecord t = source(server, d, towns);
+        double townD = t == null ? Double.MAX_VALUE : Math.hypot(t.centre().getX() - d.x, t.centre().getZ() - d.z);
+        Sites.Remote best = null;
+        double bd = Math.min(townD, Field.SUPPLY_RANGE);
+        for (Sites.Remote r : Sites.remotes(server, d.nation)) {
+            if (r.airfield() || Sites.total(r.b()) == 0) continue;      // empty: the town's stock still reaches it
+            double dd = Math.hypot(r.door().getX() - d.x, r.door().getZ() - d.z);
+            if (dd <= bd) { bd = dd; best = r; }
+        }
+        return best;
+    }
+
     /** every 10 seconds out of battle: top up supplies, then replace lost equipment and men */
     public static void resupply(MinecraftServer server, WorldSnapshot w, Division d, List<TownRecord> towns) {
+        Sites.Remote depot = forwardDepot(server, d, towns);
+        if (depot != null) { fromDepot(server, d, depot); return; }
         TownRecord t = source(server, d, towns);
         if (t == null) return;
         TownState st = TownData.get(server).state(t.id());
@@ -90,6 +109,11 @@ public final class Logistics {
                 changed = true;
             }
         }
+        // hand grenades, if the town has them
+        if (d.grenades < d.grenadesFull()) {
+            int got = st.take(TownState.item(GRENADES), Math.min(16, d.grenadesFull() - d.grenades));
+            if (got > 0) { d.grenades += got; changed = true; }
+        }
         // men from the town, if it can spare them
         int short_ = d.menRaised - d.men;
         if (short_ > 0 && st.population - 4 >= ArmyService.MIN_CIVILIANS) {
@@ -102,5 +126,41 @@ public final class Logistics {
             TownService.recompute(st);
             TownService.sync(server, t, st);
         }
+    }
+
+    /** the same from a forward depot's store (what the lorries have brought out); no men: recruits come from towns */
+    private static void fromDepot(MinecraftServer server, Division d, Sites.Remote r) {
+        boolean changed = false;
+        double need = 1 - d.supply;
+        if (need > 0.02) {
+            double got = 1;
+            for (var e : fullLoad(d).entrySet()) {
+                int want = (int) Math.ceil(e.getValue() * need);
+                int took = want <= 0 ? 0 : Sites.take(r.b(), TownState.item(e.getKey()), want);
+                if (want > 0) got = Math.min(got, took / (double) want);
+            }
+            d.supply = Math.min(1, d.supply + need * got);
+            changed = true;
+        }
+        if (d.equipment < 0.995) {
+            Map<String, Integer> take = new LinkedHashMap<>();
+            boolean all = true;
+            for (var e : d.stats().equipment.entrySet()) {
+                int n = (int) Math.ceil(e.getValue() * Math.min(0.05, 1 - d.equipment));
+                if (n <= 0) continue;
+                take.put(e.getKey(), n);
+                if (r.b().store.getOrDefault(e.getKey(), 0) < n) { all = false; break; }
+            }
+            if (all && !take.isEmpty()) {
+                take.forEach((k, n) -> Sites.take(r.b(), TownState.item(k), n));
+                d.equipment = Math.min(1, d.equipment + 0.05);
+                changed = true;
+            }
+        }
+        if (d.grenades < d.grenadesFull()) {
+            int got = Sites.take(r.b(), TownState.item(GRENADES), Math.min(16, d.grenadesFull() - d.grenades));
+            if (got > 0) { d.grenades += got; changed = true; }
+        }
+        if (changed) TownService.sync(server, r.town(), TownData.get(server).state(r.town().id()));
     }
 }

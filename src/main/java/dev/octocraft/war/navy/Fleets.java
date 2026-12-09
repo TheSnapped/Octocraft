@@ -83,9 +83,12 @@ public final class Fleets {
                 w.fleets.remove(f);
                 continue;
             }
-            if (f.fighting == null) move(server, level, w, f);
+            double ox = f.x, oz = f.z;
+            if (f.fighting == null && !COALING.contains(f.id)) move(server, level, w, f);
+            steam(f, Math.hypot(f.x - ox, f.z - oz));
             mission(server, w, f, now);
             if (f.status == Fleet.Status.IN_PORT) repair(server, w, f);
+            else bunkers(server, w, f);
         }
         OctoWorldData.get(server).setDirty();
     }
@@ -290,6 +293,16 @@ public final class Fleets {
             s.hp = Math.min(s.cls.hp, s.hp + s.cls.hp * 0.05);
             any = true;
         }
+        // coal: the bunkers, then the landing ships' holds for coaling at sea
+        any |= coalShips(st, f, 100);
+        any |= coalHolds(st, f, 200);
+        if (f.resume != null && f.mission == Fleet.Mission.RETURN && f.coalShare() > 0.97) {
+            f.mission = f.resume;
+            f.resume = null;
+            f.leg = 0;
+            f.status = Fleet.Status.SAILING;
+            tell(server, w, f.nation, f.name + " has coaled and is putting back to sea.");
+        }
         // carriers take on aviation fuel and bombs for their wings
         int carriers = f.count(ShipClass.CARRIER);
         if (carriers > 0) {
@@ -298,6 +311,98 @@ public final class Fleets {
             any |= restock(st, f, bombs, CARRIER_BOMBS * carriers);
         }
         if (any) dev.octocraft.vehicle.Supply.syncTown(server, f.home, st);
+    }
+
+    // ---------------------------------------------------------------------------------------------- coal
+
+    /** keeping steam up costs coal even lying still: as if steaming this share of her best speed */
+    public static double IDLE_BURN = 0.15;
+    /** at sea: a ship coals from the fleet's holds (or a friendly fleet alongside) this much a second */
+    public static int COAL_RATE = 20;
+    /** blocks: friendly fleets this near pass coal across */
+    public static final double ALONGSIDE = 40;
+
+    private static dev.octocraft.town.ItemReq coalReq;
+
+    private static dev.octocraft.town.ItemReq coal() {
+        if (coalReq == null) coalReq = dev.octocraft.town.ItemReq.parse("#minecraft:coals").getOrThrow();
+        return coalReq;
+    }
+
+    /** a second's steaming: the distance sailed, or keeping steam up (in battle: full ahead) */
+    static void steam(Fleet f, double moved) {
+        if (f.status == Fleet.Status.IN_PORT) return;
+        for (Fleet.Ship s : f.ships) {
+            double d = f.fighting != null ? s.cls.speed * PACE * 20 : Math.max(moved, s.cls.speed * PACE * 20 * IDLE_BURN);
+            s.coal = Math.max(0, s.coal - s.cls.burn() * d / 1000);
+        }
+    }
+
+    /** fleets lying alongside another to coal: they keep station until their bunkers are filled */
+    private static final java.util.Set<UUID> COALING = new java.util.HashSet<>();
+
+    /** at sea: coaling from the fleet's own holds or a friendly fleet alongside, and turning for home when short */
+    private static void bunkers(MinecraftServer server, WorldSnapshot w, Fleet f) {
+        COALING.remove(f.id);
+        if (f.fighting == null) {
+            for (Fleet.Ship s : f.ships) {
+                if (s.coalShare() > 0.6) continue;
+                int want = (int) Math.min(COAL_RATE, s.cls.bunker() - s.coal);
+                int got = Math.min(want, f.spareCoal());
+                if (got > 0) { f.stores.merge(Fleet.COAL, -got, Integer::sum); s.coal += got; want -= got; }
+                if (want <= 0) continue;
+                for (Fleet o : w.fleets) {                                     // replenishment from a friendly fleet alongside
+                    if (o == f || o.fighting != null || o.spareCoal() <= 0) continue;
+                    if (!o.nation.equals(f.nation) && w.relation(o.nation, f.nation) != Relation.ALLIANCE) continue;
+                    if (Math.hypot(o.x - f.x, o.z - f.z) > ALONGSIDE) continue;
+                    int g = Math.min(want, o.spareCoal());
+                    o.stores.merge(Fleet.COAL, -g, Integer::sum);
+                    o.stores.remove(Fleet.COAL, 0);
+                    s.coal += g;
+                    want -= g;
+                    COALING.add(f.id);
+                    if (want <= 0) break;
+                }
+            }
+            f.stores.remove(Fleet.COAL, 0);
+        }
+        if (f.mission == Fleet.Mission.RETURN || f.home == null || f.status == Fleet.Status.RETREATING) return;
+        double[] home = port(server, f);
+        if (home == null) return;
+        double way = Math.hypot(home[0] - f.x, home[1] - f.z) * 1.3 + 150;        // round the coast, and a margin
+        if (f.range() >= way) return;
+        boolean wasDead = f.deadInWater();
+        f.resume = f.mission;
+        f.mission = Fleet.Mission.RETURN;
+        tell(server, w, f.nation, f.name + (wasDead ? " is out of coal and lying stopped at " + (int) f.x + ", " + (int) f.z
+                + ": send a fleet with landing ships carrying coal alongside." : " is running short of coal (" + Math.round(f.coalShare() * 100)
+                + " %) and turning for home to coal."));
+    }
+
+    /** port: fill the ships' bunkers from the town's coal, at most {@code max} a ship; true if any went aboard */
+    private static boolean coalShips(TownState st, Fleet f, int max) {
+        boolean any = false;
+        for (Fleet.Ship s : f.ships) {
+            int want = (int) Math.min(max, Math.floor(s.cls.bunker() - s.coal));
+            if (want <= 0) continue;
+            int got = st.take(coal(), want);
+            if (got <= 0) break;
+            s.coal += got;
+            any = true;
+        }
+        return any;
+    }
+
+    /** port: the landing ships' holds take on coal for the fleet */
+    private static boolean coalHolds(TownState st, Fleet f, int max) {
+        int cap = 0;
+        for (Fleet.Ship s : f.ships) cap += s.cls.spareCoal();
+        int want = Math.min(max, cap - f.spareCoal());
+        if (want <= 0) return false;
+        int got = st.take(coal(), want);
+        if (got <= 0) return false;
+        f.stores.merge(Fleet.COAL, got, Integer::sum);
+        return true;
     }
 
     private static boolean restock(TownState st, Fleet f, String item, int cap) {
@@ -495,6 +600,7 @@ public final class Fleets {
                     if (!queue) f.points.clear();
                     for (int i = 0; i + 1 < pts.size(); i += 2) f.points.add(new double[] {pts.get(i), pts.get(i + 1)});
                     f.mission = m;
+                    f.resume = null;
                     f.region = null;
                     f.leg = 0;
                     if (f.status == Fleet.Status.RETREATING && m != Fleet.Mission.RETURN) f.status = Fleet.Status.SAILING;
@@ -516,6 +622,8 @@ public final class Fleets {
                     if (Math.hypot(a.x - b.x, a.z - b.z) > 120) continue;
                     a.ships.addAll(b.ships);
                     a.embarked.addAll(b.embarked);
+                    b.stores.forEach((k, c) -> a.stores.merge(k, c, Integer::sum));
+                    b.stores.clear();
                     b.ships.clear();
                     b.embarked.clear();
                 }
@@ -574,9 +682,13 @@ public final class Fleets {
             for (int i = 0; i < got; i++) f.ships.add(new Fleet.Ship(e.getKey(), shipName(w, e.getKey())));
         }
         if (f.ships.isEmpty()) return "No warships in " + t.get().name() + "'s stock.";
+        for (Fleet.Ship s : f.ships) s.coal = 0;                       // laid-up ships' bunkers are empty: they coal at the quay
+        coalShips(st, f, Integer.MAX_VALUE);
+        coalHolds(st, f, Integer.MAX_VALUE);
         w.fleets.add(f);
         dev.octocraft.vehicle.Supply.syncTown(server, town, st);
-        return f.name + " formed at " + t.get().name() + " with " + f.ships.size() + (f.ships.size() == 1 ? " ship." : " ships.");
+        String coaled = f.coalShare() < 0.99 ? " Short of coal: " + Math.round(f.coalShare() * 100) + " % (it coals in port as coal comes in)." : "";
+        return f.name + " formed at " + t.get().name() + " with " + f.ships.size() + (f.ships.size() == 1 ? " ship." : " ships.") + coaled;
     }
 
     /** fleets in their home port: the ships go back into the town's stock */
@@ -587,6 +699,9 @@ public final class Fleets {
             TownState st = TownData.get(server).state(f.home);
             for (Fleet.Ship s : f.ships) st.stockpile.merge("octocraft:" + s.cls.item, 1, Integer::sum);    // laid up at the quay: always fits
             f.stores.forEach((k, c) -> st.stockpile.merge(k, c, Integer::sum));                           // and her stores ashore
+            int bunkered = 0;
+            for (Fleet.Ship s : f.ships) bunkered += (int) Math.floor(s.coal);
+            if (bunkered > 0) st.stockpile.merge(Fleet.COAL, bunkered, Integer::sum);                       // and the coal in her bunkers
             dev.octocraft.vehicle.Supply.syncTown(server, f.home, st);
             w.fleets.remove(f);
             n++;
@@ -659,6 +774,11 @@ public final class Fleets {
             t.putInt("embarked", f.embarked.size());
             t.putInt("capacity", f.capacity());
             t.putInt("priority", f.priority);
+            if (t.getBoolean("own")) {
+                t.putFloat("coal", (float) f.coalShare());
+                t.putInt("range", (int) f.range());
+                if (f.deadInWater()) t.putBoolean("dead", true);
+            }
             if (f.region != null) t.putString("region", f.region.toString());
             if (f.fighting != null) t.putString("fighting", f.fighting.toString());
             StringBuilder sb = new StringBuilder();

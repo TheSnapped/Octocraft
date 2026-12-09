@@ -218,7 +218,9 @@ def truck(culture, loaded=False):
         if s["bows"]:
             for x in [(-L / 2) + i * ((bed_x1 + L / 2) / 4) for i in range(1, 4)]:
                 m.arc_roof(x - 0.03, x + 0.03, W / 2 + 0.01, eave, 0.31, "chassis", thick=0.03)
-    elif loaded:
+    if not loaded:                                                                       # troop benches down both sides
+        m.mirror_box(-L / 2 + 0.2, bed_h, W / 2 - 0.45, bed_x1 - 0.15, bed_h + 0.38, W / 2 - 0.1, "bed_wood")
+    if loaded and not s["tilt"]:
         n = 4
         step = (bed_x1 + L / 2 - 0.3) / n
         for i in range(n):
@@ -228,7 +230,17 @@ def truck(culture, loaded=False):
                 m.box(x0, bed_h, z0, x0 + step - 0.08, bed_h + 0.5, z1, "crate")
             m.box(x0 + 0.1, bed_h + 0.5, -0.6, x0 + step - 0.2, bed_h + 0.85, 0.6, "sacks")
     seat = (round(xc0 + 0.32, 3), round(floor + 0.36, 3), dz)
-    return m, {"culture": culture, "label": s["label"], "seat": list(seat)}
+    crew = [list(seat), [seat[0], seat[1], -dz]]                                         # driver and his mate in the cab
+    if not loaded:                                                                       # a squad of 8 on the benches
+        span = bed_x1 - 0.5 - (-L / 2 + 0.5)
+        for i in range(4):
+            x = round(bed_x1 - 0.5 - i * span / 3, 3)
+            for zs in (1, -1):
+                crew.append([x, round(bed_h + 0.38, 3), round(zs * (W / 2 - 0.3), 3)])
+    meta = {"culture": culture, "label": s["label"], "seat": list(seat), "crew": crew}
+    if s["tilt"] and not loaded:
+        meta["covered"] = True                                                           # men on the benches are out of sight
+    return m, meta
 
 
 # ---------------------------------------------------------------- drivers

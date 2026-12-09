@@ -829,5 +829,7 @@
   "model.octocraft.marksman_rifle.east_asian": "Arisaka Type 99 sniper",
   "model.octocraft.marksman_rifle.french": "Lebel M1886/93 with APX scope",
   "model.octocraft.marksman_rifle.nordic": "Gevär m/41",
-  "model.octocraft.marksman_rifle.south_american": "Mauser Modelo 1909 with telescope"
+  "model.octocraft.marksman_rifle.south_american": "Mauser Modelo 1909 with telescope",
+  "item.octocraft.hand_grenade": "Hand Grenade",
+  "entity.octocraft.grenade": "Hand Grenade"
 }

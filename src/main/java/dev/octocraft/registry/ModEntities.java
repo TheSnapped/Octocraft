@@ -25,6 +25,11 @@ public final class ModEntities {
             () -> EntityType.Builder.<dev.octocraft.war.SoldierEntity>of(dev.octocraft.war.SoldierEntity::new, MobCategory.MISC)
                     .sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(12).build("soldier"));
 
+    /** a thrown hand grenade (war.GrenadeEntity) */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.octocraft.war.GrenadeEntity>> GRENADE = ENTITIES.register("grenade",
+            () -> EntityType.Builder.<dev.octocraft.war.GrenadeEntity>of(dev.octocraft.war.GrenadeEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(8).updateInterval(5).build("grenade"));
+
     public static void attributes(EntityAttributeCreationEvent e) {
         e.put(CITIZEN.get(), CitizenEntity.attributes().build());
         e.put(SOLDIER.get(), dev.octocraft.war.SoldierEntity.attributes().build());

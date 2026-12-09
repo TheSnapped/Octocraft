@@ -111,6 +111,24 @@ public final class Soldiers {
         return best;
     }
 
+    /**
+     * where a man stands at x, z: the ground, or the floor under a roof rather than the roof itself (a building's roof
+     * is a thin skin with air under it; natural ground is solid for a few blocks down)
+     */
+    public static int standY(net.minecraft.server.level.ServerLevel level, int x, int z) {
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos(x, top - 2, z);
+        if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return top;      // solid under the surface: ground
+        for (int y = top - 2; y > top - 14; y--) {                                           // down through the room to its floor
+            p.setY(y - 1);
+            if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty()) {
+                p.setY(y + 1);
+                return level.getBlockState(p).getCollisionShape(level, p).isEmpty() ? y : top;
+            }
+        }
+        return top;
+    }
+
     static void unpack(ServerLevel level, WorldSnapshot w, Division d) {
         int n = count(d);
         Nation nation = w.nations.get(d.nation);
@@ -131,7 +149,7 @@ public final class Soldiers {
             });
             s.setup(d.id, d.nation, i, culture, spec == GunItem.Spec.FLAME ? GunItem.Spec.SMG : spec, gun);
             double[] at = place(d, i, n);
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
+            int y = standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
             s.moveTo(at[0], y, at[1], d.facing, 0);
             s.setCustomName(null);
             level.addFreshEntity(s);

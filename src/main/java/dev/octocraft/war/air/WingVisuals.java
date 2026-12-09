@@ -34,8 +34,15 @@ public final class WingVisuals {
 
     private WingVisuals() {}
 
+    /** wrecks on their way down: out beyond the ticking chunks nothing else would bring them down */
+    private static final java.util.Set<VehicleEntity> FALLING = new java.util.HashSet<>();
+
     public static void tick(MinecraftServer server) {
         ServerLevel level = server.overworld();
+        FALLING.removeIf(v -> {
+            v.fallFromOutside(level);
+            return !v.falling();
+        });
         WorldSnapshot w = OctoWorldData.get(server).state;
         long now = level.getGameTime();
         List<ServerPlayer> players = new ArrayList<>();
@@ -58,20 +65,23 @@ public final class WingVisuals {
                     continue;
                 }
                 if (s.v.isRemoved() || s.v.wrecked()) {                  // shot down: the wing loses a plane, she falls
-                    if (!s.v.isRemoved()) s.v.puppet = false;
+                    if (!s.v.isRemoved()) {
+                        s.v.puppet = false;
+                        FALLING.add(s.v);
+                    }
                     g.planes = Math.max(0, g.planes - 1);
                     g.damage = Math.max(0, g.damage - 1);
                     si.remove();
                     continue;
                 }
-                fly(level, g, s, now, e.getValue().size());
+                if (!Pilots.fly(level, w, g, s.v, now)) fly(level, g, s, now, e.getValue().size());   // a fight, or formation
             }
         }
         if (now % 20 != 11) return;
         for (Wing g : w.wings) {
-            if (LIVE.containsKey(g.id) || !g.airborne() || g.planes <= 0 || nearest(players, g) > SHOW) continue;
+            if (!g.airborne() || g.planes <= 0 || nearest(players, g) > SHOW) continue;
             if (!level.isLoaded(net.minecraft.core.BlockPos.containing(g.x, 64, g.z))) continue;
-            show(level, w, g);
+            show(level, w, g);                                         // new, or topping up after losses (the wing has more)
         }
     }
 
@@ -84,25 +94,33 @@ public final class WingVisuals {
     private static void show(ServerLevel level, WorldSnapshot w, Wing g) {
         Nation n = w.nations.get(g.nation);
         String model = Supply.modelFor(Supply.VEHICLE_ITEMS.get(g.cls.item), n == null ? "central_european" : n.culture);
-        List<Shown> out = new ArrayList<>();
-        LIVE.put(g.id, out);
+        List<Shown> out = LIVE.computeIfAbsent(g.id, k -> new ArrayList<>());
         if (model == null || !VehicleSizes.has(model)) return;
-        int k = Math.min(MAX_SHOWN, Math.max(1, (int) Math.ceil(g.planes / 4.0)));
+        int k = Math.min(Math.min(MAX_SHOWN, g.planes), Math.max(1, (int) Math.ceil(g.planes / 4.0)));
+        java.util.Set<Integer> taken = new java.util.HashSet<>();
+        for (Shown s : out) taken.add(s.slot);
         for (int i = 0; i < k; i++) {
-            VehicleEntity v = Convoys.spawnUnit(level, g.nation, g.base == null ? g.nation : g.base, model, g.x, g.z, g.heading, new LinkedHashMap<>(), -1);
+            if (taken.contains(i)) continue;
+            // her guns and bombs loaded (the wing armed at its airfield before take-off)
+            VehicleEntity v = Convoys.spawnUnit(level, g.nation, g.base == null ? g.nation : g.base, model, g.x, g.z, g.heading,
+                    new LinkedHashMap<>(dev.octocraft.vehicle.Gunnery.issue(model)), -1);
             if (v == null) continue;
             Freight f = Convoys.freight(level.getServer(), v.freightId());
             if (f != null) f.shown = true;                             // a stand-in: cleared with the shown division vehicles
             v.puppet = true;
             v.setNoGravity(true);
             out.add(new Shown(v, v.freightId(), i));
-            fly(level, g, out.getLast(), level.getGameTime(), k);
+            if (out.size() > 1 || g.status != Wing.Status.ON_STATION) fly(level, g, out.getLast(), level.getGameTime(), k);
         }
     }
 
     private static void hide(WorldSnapshot w, List<Shown> l) {
         for (Shown s : l) {
-            if (s.v.wrecked()) continue;
+            Pilots.forget(s.v);
+            if (s.v.wrecked()) {
+                if (s.v.falling()) FALLING.add(s.v);
+                continue;
+            }
             s.v.ejectPassengers();
             s.v.discard();
             w.freight.removeIf(f -> f.id.equals(s.freight));
@@ -127,18 +145,24 @@ public final class WingVisuals {
             cz = g.z - fz * back + rz * side;
             yaw = g.heading;
         }
-        // ease toward the slot: no faster than a fighter flies, so they never jump
+        // ease toward the slot: no faster than a fighter flies, so they never jump (back from a fight too)
         double dx = cx - s.v.getX(), dz = cz - s.v.getZ(), d = Math.hypot(dx, dz), step = 3.0;
-        double nx = d > step && d < 300 ? s.v.getX() + dx / d * step : cx, nz = d > step && d < 300 ? s.v.getZ() + dz / d * step : cz;
-        if (d > step && d < 300) yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+        boolean ease = d > step && d < 900;
+        double nx = ease ? s.v.getX() + dx / d * step : cx, nz = ease ? s.v.getZ() + dz / d * step : cz;
+        if (ease) yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
         double y = Math.max(ground + ALTITUDE, level.getSeaLevel() + ALTITUDE) + s.slot * 3;
         float cur = s.v.getYRot();
-        s.v.moveTo(nx, y, nz, cur + Mth.clamp(Mth.wrapDegrees(yaw - cur), -6f, 6f), 0);
+        double ny = s.v.getY() + Mth.clamp(y - s.v.getY(), -1.5, 1.5);      // back up to height gently after a dive
+        s.v.moveTo(nx, ny, nz, cur + Mth.clamp(Mth.wrapDegrees(yaw - cur), -6f, 6f), (float) -Mth.clamp((ny - s.v.getY()) * 8, -12, 12));
         s.v.setDeltaMovement(0, 0, 0);
     }
 
     public static int shown() { return LIVE.values().stream().mapToInt(List::size).sum(); }
 
-    public static void clear() { LIVE.clear(); }
+    public static void clear() {
+        LIVE.clear();
+        FALLING.clear();
+        Pilots.clear();
+    }
 }
