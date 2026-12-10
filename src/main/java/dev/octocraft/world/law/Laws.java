@@ -24,8 +24,8 @@ public final class Laws {
             l("democracy").cost(150).mod(STABILITY, 0.15).mod(HAPPINESS, 0.10)
                     .mod(PP_GAIN, -0.25).mod(WAR_SUPPORT, -0.10),
             l("constitutional_monarchy").cost(150).mod(STABILITY, 0.10),
-            l("communist_state").cost(150).mod(CONSTRUCTION, 0.15).mod(RESOURCE_OUTPUT, 0.10).mod(PP_GAIN, 0.25).mod(HAPPINESS, -0.05),
-            l("single_party_state").cost(150).mod(PP_GAIN, 0.50).mod(WAR_SUPPORT, 0.10).mod(STABILITY, -0.05),
+            l("absolute_monarchy").cost(150).mod(CONSTRUCTION, 0.15).mod(RESOURCE_OUTPUT, 0.10).mod(PP_GAIN, 0.25).mod(HAPPINESS, -0.05),
+            l("plebiscitary_empire").cost(150).mod(PP_GAIN, 0.50).mod(WAR_SUPPORT, 0.10).mod(STABILITY, -0.05),
             l("military_junta").cost(150).mod(ORGANISATION, 0.10).mod(UNIT_EXPERIENCE, 0.10).mod(WAR_SUPPORT, 0.15)
                     .mod(CIV_OUTPUT, -0.10).mod(STABILITY, -0.10));
 
@@ -60,7 +60,7 @@ public final class Laws {
             l("partial_mobilisation").cost(50).warSupport(0.3).mod(MIL_OUTPUT, 0.15).mod(CIV_OUTPUT, -0.10)
                     .mod(CONVERSION, 0.10),
             l("import_substitution").culture("south_american").cost(50).mod(CIV_OUTPUT, 0.15).mod(CONSTRUCTION, 0.10),
-            l("five_year_plan").government("communist_state").cost(75).mod(MIL_OUTPUT, 0.10).mod(CIV_OUTPUT, 0.10)
+            l("crown_manufactories").government("absolute_monarchy").cost(75).mod(MIL_OUTPUT, 0.10).mod(CIV_OUTPUT, 0.10)
                     .mod(CONSTRUCTION, 0.20).mod(HAPPINESS, -0.10),
             l("war_economy").cost(75).warSupport(0.5).mod(MIL_OUTPUT, 0.30).mod(CIV_OUTPUT, -0.25).mod(CONVERSION, 0.25),
             l("total_war").cost(100).war().mod(MIL_OUTPUT, 0.50).mod(CIV_OUTPUT, -0.40).mod(CONVERSION, 0.50)
@@ -116,6 +116,18 @@ public final class Laws {
             l("universal_services").cost(75).mod(DAILY_COST, 0.12).mod(GROWTH, 0.20).mod(HAPPINESS, 0.15)
                     .mod(WORKER_SKILL, 0.20).mod(STABILITY, 0.05));
 
+    /**
+     * Labour: free labour, serfdom or slavery (decision 5 of the 1830s conversion). Bound labour drives the plantations
+     * and mines harder and costs the towns happiness and skill. Abolition is for good: once a nation that held
+     * serfs or slaves enacts free labour, neither can come back (LawService.blocker, "labour_abolished").
+     */
+    public static final LawCategory LABOUR = new LawCategory("labour", Scope.NATION, false, "free_labour", 2,
+            l("free_labour").cost(100),
+            l("serfdom").cost(50).peace().mod(RESOURCE_OUTPUT, 0.10).mod(RECRUITABLE, 0.05).mod(GROWTH, -0.05)
+                    .mod(WORKER_SKILL, -0.10).mod(STABILITY, -0.03),
+            l("slavery").cost(50).peace().mod(RESOURCE_OUTPUT, 0.20).mod(WORKFORCE, 0.10).mod(HAPPINESS, -0.10)
+                    .mod(WORKER_SKILL, -0.10).mod(STABILITY, -0.05));
+
     // ---- faction (alliance) laws, set by the faction leader ---------------------------------------------
     public static final LawCategory COMMAND = new LawCategory("faction_command", Scope.FACTION, false, "independent_command", 1,
             l("independent_command").cost(25),
@@ -134,7 +146,7 @@ public final class Laws {
                     .mod(RESOURCE_OUTPUT, -0.05));
 
     public static final List<LawCategory> NATIONAL = List.of(GOVERNMENT, CONSCRIPTION, MILITARY_SPENDING, INDUSTRY,
-            TRADE, TAXATION, TRAINING, PUBLIC_SERVICES);
+            TRADE, TAXATION, TRAINING, PUBLIC_SERVICES, LABOUR);
     public static final List<LawCategory> FACTION = List.of(COMMAND, LOGISTICS, MARKET);
 
     @Nullable

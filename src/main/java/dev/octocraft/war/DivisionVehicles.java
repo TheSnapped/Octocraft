@@ -369,7 +369,7 @@ public final class DivisionVehicles {
 
     /** a towed gun's limber and team (its prime mover): parked behind the gun, or hitched to it already on the march */
     private static void tractor(ServerLevel level, Division d, String culture, VehicleEntity gun, int slot, List<Live> out) {
-        String model = "horse_wagon";                                   // the gun's limber and its team of horses
+        String model = VehicleSizes.has("horse_wagon_limber") ? "horse_wagon_limber" : "horse_wagon";   // the limber and its team
         if (!VehicleSizes.has(model)) return;
         double yaw = Math.toRadians(d.facing), fx = -Math.sin(yaw), fz = Math.cos(yaw);
         double ahead = d.mounted ? VehicleSizes.get(model).length() / 2 + gun.size().length() + 0.3 : -12;

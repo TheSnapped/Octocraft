@@ -16,6 +16,7 @@ from structlib import B, door, hang_lantern, ladder
 GARRISON = {}
 
 N, E, S, W = 180, 270, 0, 90          # facings
+S_ = S
 
 
 def _men(name, crew, posts, gun=None, light=None, kind="infantry"):
@@ -248,7 +249,84 @@ def ap_minefield():
     return _minefield("ap_mine")
 
 
-ALL = ["mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "mortar_pit", "dragons_teeth", "barbed_wire", "ap_minefield"]
+def martello_tower():
+    """A Martello tower: a squat round tower of masonry, walls a block and more thick, the door high on the landward
+    side up a ladder, a gun on the roof on its traversing platform behind the parapet. Four riflemen and the gun."""
+    b = B(11, 10, 11)
+    b.fill(0, 0, 0, 10, 0, 10, "coarse_dirt")
+    c = 5
+    for x in range(11):
+        for z in range(11):
+            d = ((x - c) ** 2 + (z - c) ** 2) ** 0.5
+            if d <= 5.2:
+                b.set(x, 0, z, "stone_bricks")
+                for y in range(1, 8):
+                    if d >= 3.6 or y in (1, 4, 7):
+                        b.set(x, y, z, "stone_bricks" if y < 7 else "smooth_stone")
+                if d >= 4.4:
+                    b.set(x, 8, z, "stone_brick_wall")                         # the parapet
+            if d <= 3.5:
+                for y in (2, 3, 5, 6):
+                    b.set(x, y, z, "air")
+    for y in (5, 6):                                                           # the door high up, landward (south)
+        b.set(c, y, 9, "air"); b.set(c, y, 10, "air")
+    b.opening(c, 5, 9, c, 6, 10)
+    b.set(c, 5, 10, "air")
+    for x in (3, 7):                                                           # loopholes, seaward
+        b.set(x, 6, 1, "air"); b.opening(x, 6, 1, x, 6, 1)
+    ladder(b, c, 2, 7, 2, "south")                                             # up the inside of the north wall
+    b.opening(c, 2, 2, c, 7, 2)                                                # its hatch onto the roof
+    hang_lantern(b, 3, 6, 5)
+    _men("martello_tower", 4, [(3.5, 8, 2.5, N, "rifle"), (7.5, 8, 2.5, N, "rifle"), (2.5, 8, 6.5, W, "musket"),
+                               (8.5, 8, 6.5, E, "musket")],
+         gun={"model": "at", "x": 5.5, "y": 8, "z": 4.0, "face": N, "min": 2}, kind="at")
+    return b
+
+
+def star_fort():
+    """A star fort: an earthen square redoubt with a bastion at each corner, a ditch round it, a gun in the
+    salient bastion facing the enemy and the garrison along the ramparts. Twelve men and the gun."""
+    S = 23
+    b = B(S, 4, S)
+    b.open_air = True
+    b.fill(0, 0, 0, S - 1, 0, S - 1, "coarse_dirt")
+    lo, hi = 4, S - 5
+    def rampart(x, z):
+        b.set(x, 1, z, "packed_mud"); b.set(x, 2, z, "packed_mud"); b.set(x, 3, z, "mud_brick_wall")
+    for i in range(lo, hi + 1):                                                # the curtain walls
+        for x, z in ((i, lo), (i, hi), (lo, i), (hi, i)):
+            rampart(x, z)
+    for cx, cz in ((lo, lo), (hi, lo), (lo, hi), (hi, hi)):                    # the bastions: diamonds at the corners
+        for dx in range(-4, 5):
+            for dz in range(-4, 5):
+                if abs(dx) + abs(dz) == 4:
+                    rampart(cx + dx, cz + dz)
+                elif abs(dx) + abs(dz) < 4:
+                    b.set(cx + dx, 1, cz + dz, "packed_mud"); b.set(cx + dx, 2, cz + dz, "packed_mud")
+    for i in range(lo + 4, hi - 3):                                            # the banquette behind the curtains
+        for x, z in ((i, lo + 1), (i, hi - 1), (lo + 1, i), (hi - 1, i)):
+            b.set(x, 1, z, "packed_mud")
+    mid = S // 2
+    for y in (1, 2, 3):                                                        # the gate, at the back
+        b.set(mid, y, hi, "air")
+    b.opening(mid, 1, hi, mid, 3, hi)
+    b.fill(mid - 2, 1, mid - 2, mid + 2, 1, mid + 2, "spruce_planks")          # the magazine in the middle
+    b.fill(mid - 2, 2, mid - 2, mid + 2, 2, mid + 2, "coarse_dirt")
+    b.set(mid, 1, mid + 2, "air"); b.set(mid, 2, mid + 2, "air")
+    b.set(mid, 1, mid, "barrel", facing="up", open=False)
+    posts = []
+    for x in (7, 9, 13, 15):
+        posts.append((x + 0.5, 2, lo + 1.5, N, "rifle" if x % 4 == 1 else "musket"))
+    for z in (8, 12):
+        posts.append((lo + 1.5, 2, z + 0.5, W, "rifle")); posts.append((hi - 0.5, 2, z + 0.5, E, "rifle"))
+    for x in (8, 14):
+        posts.append((x + 0.5, 2, hi - 0.5, S_, "musket"))
+    posts += [(lo + 0.5, 3, lo + 2.5, W, "marksman"), (hi + 0.5, 3, lo + 2.5, E, "marksman")]
+    _men("star_fort", 12, posts, gun={"model": "at", "x": lo + 0.5, "y": 3, "z": lo - 1.5, "face": N, "min": 2}, kind="at")
+    return b
+
+
+ALL = ["mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "mortar_pit", "dragons_teeth", "barbed_wire", "ap_minefield", "martello_tower", "star_fort"]
 
 
 def write_garrison(root):

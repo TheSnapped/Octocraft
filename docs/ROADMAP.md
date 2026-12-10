@@ -1,7 +1,13 @@
 # Octocraft roadmap
 
-Turn Minecraft into a WW2-era nation builder: found towns with a charter, grow them from hamlets into
-cities with AI citizens, run an economy, and command divisions from a strategic RTS view.
+Turn Minecraft into a nation builder of the age of steam and the rifle (1850-1880): found towns with a charter,
+grow them from hamlets into cities with AI citizens, run an economy, and command divisions from a strategic RTS view.
+
+> **December 2026: the 1850-1880 conversion.** The mod moved from WW2 to 1850-1880 (branch `feature/1830s`).
+> Phases below were written for WW2; where they name tanks, aircraft or machine guns, read the period
+> equivalent (horse-drawn wagons and limbers, field guns and coehorns, ironclads, breech-loaders and
+> muzzle-loaders). The conversion plan and its decisions are in `docs/1830S_CONVERSION.md`; what to check by
+> hand is in `docs/REVIEW_1850s.md`.
 
 ## Who does what
 - **Mayo19x**: nations and territory, the strategic map and RTS camera, military (divisions, combat, RTS

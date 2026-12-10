@@ -1,0 +1,12 @@
+{
+  "name": "Martello Tower",
+  "category": "defence",
+  "structure": "octocraft:defence/martello_tower",
+  "description": "A squat round masonry tower with a gun on the roof behind its parapet: the coast's watchtower and battery. Takes a field gun from the town's stock; four riflemen on the roof.",
+  "min_tier": "town",
+  "cost": {
+    "stone": 220,
+    "wood": 30
+  },
+  "effects": {}
+}

@@ -12,7 +12,7 @@ public final class LawLevel {
     public int cost = 50;                  // political power to enact
     public double minWarSupport;           // 0..1
     public boolean needsWar, needsPeace;
-    @Nullable public String government;    // level id of the Government law this needs (e.g. "communist_state")
+    @Nullable public String government;    // level id of the Government law this needs (e.g. "absolute_monarchy")
     @Nullable public String culture;       // culture id: only nations of this culture see and can take it
     public int minFactionMembers;          // faction laws only
     LawCategory category;

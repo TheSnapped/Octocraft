@@ -203,6 +203,7 @@ public class SoldierEntity extends PathfinderMob {
         ServerLevel level = (ServerLevel) level();
         long now = level.getGameTime();
         Division d = Soldiers.division(level.getServer(), division);
+        if (d != null && slot == 0) music(level, d, level.getGameTime());
         if (d == null) { discard(); return; }
         if (embus(level, d, now)) return;
         suppression = Math.max(0, suppression - 0.0025f);         // about 20 s to shake off being pinned
@@ -299,7 +300,7 @@ public class SoldierEntity extends PathfinderMob {
             if (suppression > 0.7 && random.nextFloat() < 0.6f) mayFire = false;
             if (mayFire && now >= nextShot && hasLineOfSight(target)) fire(level, now);
         }
-        grenade(level, d, now);
+        // (no hand grenades in 1850-1880: the bayonet does the close work, in fire())
         if (now % 10 == (slot + 5) % 10) duck(level);
         if (now % 4 == slot % 4) doors(level);
     }
@@ -545,11 +546,31 @@ public class SoldierEntity extends PathfinderMob {
         return best;
     }
 
+    /** the division's drummer and bugler (its first man): drums on the march, the bugle when it goes in */
+    private Division.Status heard;
+
+    private void music(ServerLevel level, Division d, long now) {
+        if (d.status == Division.Status.ATTACKING && heard != Division.Status.ATTACKING)
+            level.playSound(null, getX(), getEyeY(), getZ(), ModSounds.BUGLE.get(), SoundSource.HOSTILE, 3.0f, 1f);
+        else if (d.status == Division.Status.MOVING && now % 160 == 0)
+            level.playSound(null, getX(), getEyeY(), getZ(), ModSounds.DRUM.get(), SoundSource.HOSTILE, 2.0f, 1f);
+        heard = d.status;
+    }
+
     private void fire(ServerLevel level, long now) {
+        if (distanceTo(target) < 2.6) {                                   // too close to load and fire: the bayonet
+            swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            float dmg = (float) (6 + 6 * xp());
+            target.hurt(damageSources().mobAttack(this), dmg);
+            level.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 0.8f, 0.9f);
+            nextShot = now + 16 + random.nextInt(10);
+            return;
+        }
         if (rounds <= 0) {
             rounds = weapon.magazine;
             nextShot = now + weapon.reload;
-            level.playSound(null, getX(), getEyeY(), getZ(), ModSounds.MAG_IN.get(), SoundSource.HOSTILE, 0.6f, 1);
+            level.playSound(null, getX(), getEyeY(), getZ(), weapon == GunItem.Spec.MUSKET ? ModSounds.RAMROD.get() : ModSounds.MAG_IN.get(),
+                    SoundSource.HOSTILE, 0.6f, 1);
             return;
         }
         Vec3 eye = getEyePosition();
@@ -560,7 +581,7 @@ public class SoldierEntity extends PathfinderMob {
                 * (float) (1.4 - 0.8 * xp) + suppression * 6;
         Vec3 dir = dev.octocraft.war.GunFire.spread(aim, spread);
         dev.octocraft.war.GunFire.shot(level, this, eye, dir, weapon.damage * 0.8f, weapon.range, random.nextInt(5));
-        SoundEvent s = switch (weapon) { case SMG -> ModSounds.SMG.get(); default -> ModSounds.RIFLE.get(); };
+        SoundEvent s = switch (weapon) { case SMG -> ModSounds.SMG.get(); case MUSKET -> ModSounds.LMG.get(); default -> ModSounds.RIFLE.get(); };
         level.playSound(null, getX(), getEyeY(), getZ(), s, SoundSource.HOSTILE, 2.5f, 0.95f + random.nextFloat() * 0.1f);
         rounds--;
         // bursts: automatic weapons fire 3-6 rounds then pause; riflemen work their bolts

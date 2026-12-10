@@ -114,7 +114,9 @@ public final class ArmyService {
             w.templates.add(t);
         }
         t.name = name;
-        t.setSlots(slots);
+        List<String> allowed = new java.util.ArrayList<>(slots);             // another culture's own units are dropped
+        allowed.replaceAll(sid -> { UnitType u = UnitType.get(sid); return u == null || u.availableTo(n.culture) ? sid : ""; });
+        t.setSlots(allowed);
         return null;
     }
 

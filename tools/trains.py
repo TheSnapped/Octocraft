@@ -596,108 +596,98 @@ def garratt():
 # ---------------------------------------------------------------- wagons and coaches (shared)
 
 def covered_wagon():
-    """G10-type covered goods wagon (general goods; troops in a pinch)."""
-    m = M("wagon_covered", 9.1)
-    m.box(-3.95, 0.8, -1.25, 3.95, 1.15, 1.25, "wagon_frame")
-    m.box(-3.6, 1.15, -1.4, 3.6, 3.6, 1.4, "wagon_brown")
-    for s in (1, -1):
-        za, zb = sorted((s * 1.4, s * 1.46))
-        m.box(-0.95, 1.2, za, 0.95, 3.5, zb, "wagon_door")
-        za, zb = sorted((s * 1.42, s * 1.5))
-        m.box(-2.3, 3.48, za, 2.3, 3.56, zb, "steel")
-        for x in (-2.7, 2.7):
-            m.box(x - 0.3, 2.95, za, x + 0.3, 3.3, zb, "wagon_frame")
-        for x in (-3.6, -1.95, 1.95, 3.6):
-            m.box(x - 0.05, 1.15, za, x + 0.05, 3.6, zb, "wagon_frame")
-    m.arc_roof(-3.75, 3.75, 1.5, 3.6, 0.32, "wagon_roof", ends="wagon_brown")
-    for x in (-2.25, 2.25):
-        wagon_axle(m, x)
-    buffers(m, 3.95, 1), buffers(m, -3.95, -1)
+    """A four-wheeled covered goods van of the 1860s: planked sides, a low arched roof, sliding door."""
+    m = M("wagon_covered", 6.6)
+    m.box(-2.95, 0.8, -1.15, 2.95, 1.1, 1.15, "wagon_frame")
+    m.box(-2.7, 1.1, -1.25, 2.7, 3.1, 1.25, "wagon_brown")
+    for s_ in (1, -1):
+        za, zb = sorted((s_ * 1.25, s_ * 1.31))
+        m.box(-0.75, 1.15, za, 0.75, 3.0, zb, "wagon_door")
+        for x in (-2.7, -1.35, 1.35, 2.7):
+            m.box(x - 0.05, 1.1, za, x + 0.05, 3.1, zb, "wagon_frame")
+        m.box(-2.7, 2.05, za, 2.7, 2.13, zb, "wagon_frame")
+    m.arc_roof(-2.8, 2.8, 1.35, 3.1, 0.22, "wagon_roof", ends="wagon_brown")
+    for x in (-1.7, 1.7):
+        wagon_axle(m, x, r=0.46)
+    buffers(m, 2.95, 1), buffers(m, -2.95, -1)
     return m
 
 
 def open_wagon(load):
-    """Omm-type open wagon; load: coal, ore, stone, sand or None."""
-    m = M("wagon_open" + ("_" + load if load else ""), 10.1)
-    m.box(-4.45, 0.8, -1.25, 4.45, 1.15, 1.25, "wagon_frame")
-    m.box(-4.1, 1.15, -1.4, 4.1, 1.3, 1.4, "wagon_frame")
-    for s in (1, -1):
-        za, zb = sorted((s * 1.34, s * 1.4))
-        m.box(-4.1, 1.3, za, 4.1, 2.75, zb, "open_side")
-        za, zb = sorted((s * 1.4, s * 1.43))
-        m.box(-0.75, 1.3, za, 0.75, 2.7, zb, "wagon_frame")
-    for x in (-4.1, 4.04):
-        m.box(x, 1.3, -1.34, x + 0.06, 2.75, 1.34, "open_side")
+    """A four-wheeled open wagon with low planked sides (coal, ore, stone, sand or empty)."""
+    m = M("wagon_open" + ("_" + load if load else ""), 6.4)
+    m.box(-2.85, 0.8, -1.15, 2.85, 1.1, 1.15, "wagon_frame")
+    m.box(-2.6, 1.1, -1.25, 2.6, 1.2, 1.25, "deck")
+    for s_ in (1, -1):
+        za, zb = sorted((s_ * 1.19, s_ * 1.25))
+        m.box(-2.6, 1.2, za, 2.6, 2.05, zb, "wagon_brown")
+        for x in (-2.55, -0.9, 0.9, 2.55):
+            za2, zb2 = sorted((s_ * 1.25, s_ * 1.3))
+            m.box(x - 0.05, 1.1, za2, x + 0.05, 2.1, zb2, "wagon_frame")
+    for x in (-2.6, 2.54):
+        m.box(x, 1.2, -1.19, x + 0.06, 2.05, 1.19, "wagon_brown")
     if load:
         mat = "load_" + load
-        m.box(-4.04, 1.3, -1.34, 4.04, 2.5, 1.34, mat)
-        m.box(-3.2, 2.5, -1.0, 3.2, 2.66, 1.0, mat)
-        m.box(-2.0, 2.66, -0.6, 2.0, 2.76, 0.6, mat)
-    for x in (-2.5, 2.5):
-        wagon_axle(m, x)
-    buffers(m, 4.45, 1), buffers(m, -4.45, -1)
+        m.box(-2.54, 1.2, -1.19, 2.54, 1.9, 1.19, mat)
+        m.box(-1.8, 1.9, -0.8, 1.8, 2.15, 0.8, mat)
+    for x in (-1.6, 1.6):
+        wagon_axle(m, x, r=0.46)
+    buffers(m, 2.85, 1), buffers(m, -2.85, -1)
     return m
 
 
 def tank_wagon():
-    """Kesselwagen: fuel, crude oil and other liquids."""
-    m = M("wagon_tank", 9.0)
-    m.box(-3.9, 0.8, -1.2, 3.9, 1.15, 1.2, "wagon_frame")
-    m.mirror_box(-3.9, 1.15, 1.05, 3.9, 1.22, 1.45, "deck")
-    m.cyl("x", 2.25, 0, 1.05, -3.6, 3.6, "tank_black", cap="tank_end", sides=22)
-    for x in (-2.6, 2.6):
-        m.cyl("x", 2.25, 0, 1.08, x - 0.05, x + 0.05, "steel", sides=22, caps=(False, False))
-    m.cyl("y", 0, 0, 0.4, 3.2, 3.62, "tank_black", sides=14)
-    m.mirror_box(-3.9, 1.22, 1.4, 3.9, 2.05, 1.43, "steel")
-    for x in (-2.0, 2.0):
-        wagon_axle(m, x)
-    buffers(m, 3.9, 1), buffers(m, -3.9, -1)
+    """An oil wagon of the Pennsylvania field (1865): two wooden tubs bound with iron hoops on a flat wagon."""
+    m = M("wagon_tank", 6.6)
+    m.box(-2.95, 0.8, -1.15, 2.95, 1.1, 1.15, "wagon_frame")
+    m.box(-2.8, 1.1, -1.25, 2.8, 1.2, 1.25, "deck")
+    for x in (-1.4, 1.4):
+        m.cyl("y", x, 0, 1.15, 1.2, 3.0, "wagon_brown", sides=18)
+        for y in (1.5, 2.2, 2.85):
+            m.cyl("y", x, 0, 1.18, y, y + 0.07, "loco_black", sides=18, caps=(False, False))
+    for x in (-1.6, 1.6):
+        wagon_axle(m, x, r=0.46)
+    buffers(m, 2.95, 1), buffers(m, -2.95, -1)
     return m
 
 
 def flat_wagon(load):
-    """SSyms-type heavy bogie flat wagon with stakes (vehicles and tanks later; crates for now)."""
-    m = M("wagon_flat" + ("_" + load if load else ""), 15.0)
-    m.box(-6.9, 1.15, -1.5, 6.9, 1.3, 1.5, "deck")
-    m.mirror_box(-6.9, 0.75, 1.32, 6.9, 1.15, 1.48, "wagon_frame")
-    m.box(-6.9, 0.85, -0.3, 6.9, 1.15, 0.3, "wagon_frame")
-    for i in range(8):
-        x = -6.5 + i * 13.0 / 7
-        m.mirror_box(x - 0.06, 1.3, 1.44, x + 0.06, 2.0, 1.52, "steel")
-    if load == "tarp":                                    # a tarpaulin over a vehicle: hull and turret
-        m.box(-3.2, 1.3, -1.42, 3.2, 3.2, 1.42, "tarp")
-        m.box(-1.3, 3.2, -0.95, 1.5, 3.85, 0.95, "tarp")
-        m.box(1.5, 3.4, -0.12, 4.4, 3.6, 0.12, "tarp")
-        for x in (-3.4, 3.4):
-            m.box(x - 0.15, 1.3, -1.3, x + 0.15, 1.5, 1.3, "crate")
+    """A four-wheeled flat wagon with stakes: timber, guns, crates or a sheeted load."""
+    m = M("wagon_flat" + ("_" + load if load else ""), 7.2)
+    m.box(-3.4, 1.1, -1.3, 3.4, 1.22, 1.3, "deck")
+    m.mirror_box(-3.4, 0.8, 1.12, 3.4, 1.1, 1.26, "wagon_frame")
+    for i in range(4):
+        x = -3.1 + i * 6.2 / 3
+        m.mirror_box(x - 0.05, 1.22, 1.24, x + 0.05, 1.9, 1.3, "wagon_frame")
+    if load == "tarp":                                    # a field gun sheeted over
+        m.box(-2.4, 1.22, -1.0, 1.4, 2.3, 1.0, "tarp")
+        m.box(1.4, 1.6, -0.15, 3.0, 1.9, 0.15, "tarp")
     elif load == "crates":
-        for x0 in (-6.2, -2.0, 2.2):
-            m.box(x0, 1.3, -1.35, x0 + 3.8, 2.6, 1.35, "crate")
-            m.box(x0 + 0.4, 2.6, -1.0, x0 + 3.4, 3.4, 1.0, "crate")
-    bogie(m, 4.8), bogie(m, -4.8)
-    buffers(m, 6.9, 1), buffers(m, -6.9, -1)
+        for x0 in (-3.2, -0.1):
+            m.box(x0, 1.22, -1.2, x0 + 2.9, 2.2, 1.2, "crate")
+            m.box(x0 + 0.4, 2.2, -0.9, x0 + 2.5, 2.8, 0.9, "crate")
+    for x in (-1.9, 1.9):
+        wagon_axle(m, x, r=0.46)
+    buffers(m, 3.4, 1), buffers(m, -3.4, -1)
     return m
 
 
 def coach():
-    """Bogie coach for troops and personnel, Reichsbahn bottle green."""
-    m = M("coach", 20.4)
-    m.box(-9.9, 0.8, -1.25, 9.9, 1.15, 1.25, "wagon_frame")
-    m.box(-9.7, 1.15, -1.45, 9.7, 3.85, 1.45, "coach_green")
-    for s in (1, -1):
-        za, zb = sorted((s * 1.45, s * 1.47))
-        for i in range(10):
-            x = -7.6 + i * 1.69
-            m.box(x - 0.5, 2.45, za, x + 0.5, 3.35, zb, "glass")
-        for x in (-9.1, 9.1):
-            m.box(x - 0.4, 1.3, za, x + 0.4, 3.5, zb, "loco_black")
-            m.box(x - 0.3, 2.6, sorted((s * 1.47, s * 1.48))[0], x + 0.3, 3.3, sorted((s * 1.47, s * 1.48))[1], "glass")
-    m.arc_roof(-9.8, 9.8, 1.52, 3.85, 0.42, "coach_roof", ends="coach_green")
-    for x in (-9.85, 9.85):
-        m.box(min(x, x + (0.3 if x > 0 else -0.3)), 1.4, -0.55, max(x, x + (0.3 if x > 0 else -0.3)), 3.5, 0.55, "tarp")
-    m.box(-4, 0.55, -0.7, 4, 0.8, 0.7, "wagon_frame")
-    bogie(m, 7.0, wb=2.5), bogie(m, -7.0, wb=2.5)
-    buffers(m, 9.9, 1), buffers(m, -9.9, -1)
+    """A four-wheeled compartment coach of the 1860s: a door and windows to each of four compartments."""
+    m = M("coach", 8.4)
+    m.box(-3.95, 0.8, -1.2, 3.95, 1.1, 1.2, "wagon_frame")
+    m.box(-3.7, 1.1, -1.4, 3.7, 3.2, 1.4, "coach_green")
+    for s_ in (1, -1):
+        za, zb = sorted((s_ * 1.4, s_ * 1.43))
+        for i in range(4):
+            x = -2.8 + i * 1.87
+            m.box(x - 0.32, 1.25, za, x + 0.32, 3.0, zb, "loco_black")             # the compartment door
+            m.box(x - 0.24, 2.3, sorted((s_ * 1.43, s_ * 1.44))[0], x + 0.24, 2.85, sorted((s_ * 1.43, s_ * 1.44))[1], "glass")
+            m.box(x + 0.45, 2.3, za, x + 1.25, 2.85, zb, "glass")
+    m.arc_roof(-3.8, 3.8, 1.45, 3.2, 0.25, "coach_roof", ends="coach_green")
+    for x in (-2.2, 2.2):
+        wagon_axle(m, x, r=0.48)
+    buffers(m, 3.95, 1), buffers(m, -3.95, -1)
     return m
 
 

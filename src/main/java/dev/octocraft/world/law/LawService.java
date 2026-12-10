@@ -84,6 +84,8 @@ public final class LawService {
         if (current(laws, c) == l) return Component.translatable("law.octocraft.req.in_force");
         if (pending.containsKey(c.id)) return Component.translatable("law.octocraft.req.pending");
         if (!visibleTo(n, l)) return Component.translatable("law.octocraft.req.culture");
+        if (c == Laws.LABOUR && !l.id.equals("free_labour") && laws.containsKey(ABOLISHED))
+            return Component.translatable("law.octocraft.req.abolished");
         if (l.government != null && !l.government.equals(governmentId(n))) {
             return Component.translatable("law.octocraft.req.government", Component.translatable("law.octocraft." + l.government));
         }
@@ -100,6 +102,9 @@ public final class LawService {
         if (payer == null || payer.politicalPower + 1e-9 < l.cost) return Component.translatable("law.octocraft.req.pp", l.cost);
         return null;
     }
+
+    /** set in a nation's laws once it has abolished serfdom or slavery */
+    public static final String ABOLISHED = "labour_abolished";
 
     // ---- changing -----------------------------------------------------------------------------------
     public static void enact(ServerPlayer p, String categoryId, String levelId) {
@@ -153,8 +158,11 @@ public final class LawService {
         long now = server.overworld().getGameTime();
         pending.entrySet().removeIf(e -> {
             if (e.getValue().readyAt() > now) return false;
+            String was = laws.get(e.getKey());
             laws.put(e.getKey(), e.getValue().level());
             LawCategory c = Laws.category(e.getKey());
+            if (c == Laws.LABOUR && e.getValue().level().equals("free_labour") && was != null && !was.equals("free_labour"))
+                laws.put(ABOLISHED, "yes");                                 // abolition is for good
             LawLevel l = c == null ? null : c.level(e.getValue().level());
             if (l != null && nation != null) {
                 Component msg = Component.translatable("msg.octocraft.law_enacted", l.title());

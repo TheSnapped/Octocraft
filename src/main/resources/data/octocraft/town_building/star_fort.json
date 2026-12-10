@@ -1,0 +1,12 @@
+{
+  "name": "Star Fort",
+  "category": "defence",
+  "structure": "octocraft:defence/star_fort",
+  "description": "An earthen redoubt with a bastion at each corner, a magazine in the middle and a gun in the salient. Takes a field gun from the town's stock; twelve men on the ramparts.",
+  "min_tier": "city",
+  "cost": {
+    "stone": 200,
+    "wood": 120
+  },
+  "effects": {}
+}

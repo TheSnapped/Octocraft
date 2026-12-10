@@ -401,5 +401,57 @@
         "stream": false
       }
     ]
+  },
+  "combat.ramrod": {
+    "subtitle": "subtitles.octocraft.combat.ramrod",
+    "sounds": [
+      {
+        "name": "octocraft:combat/ramrod1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/ramrod2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.cartridge": {
+    "subtitle": "subtitles.octocraft.combat.cartridge",
+    "sounds": [
+      {
+        "name": "octocraft:combat/cartridge1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/cartridge2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.drum": {
+    "subtitle": "subtitles.octocraft.combat.drum",
+    "sounds": [
+      {
+        "name": "octocraft:combat/drum1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/drum2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.bugle": {
+    "subtitle": "subtitles.octocraft.combat.bugle",
+    "sounds": [
+      {
+        "name": "octocraft:combat/bugle1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/bugle2",
+        "stream": false
+      }
+    ]
   }
 }

@@ -1,129 +1,72 @@
 # 1850-1880 overhaul: review list
 
-These are choices made during the AFK run (2026-12-09 to 12-10). Each item says what was chosen and where to change
-it. Numbers are first guesses for the balancing pass. The older list in REVIEW_LIST.md covers the WW2-era systems
-that still apply.
+Go down the list in game and tick each box. Each item says where to change it if you don't like it.
+Numbers are first guesses for balancing. The full decision log is `docs/1830S_CONVERSION.md`.
 
-## Small arms (war/GunItem.java, tools/blender_period_guns.py)
-- **Four arms per nation, no machine guns:**
-  - the breech-loading rifle (Dreyse, Chassepot, Snider, Springfield trapdoor, Martini-Henry, Berdan and the
-    others);
-  - the cavalry carbine;
-  - the muzzle-loading rifle-musket (Enfield P1853, Springfield 1861, Lorenz, Minié);
-  - the sharpshooter's rifle.
-- The rifle-musket reloads in 4 s, against 3.6 s for the breech-loader. Their damage is equal.
-- The old `machine_gun` item is kept only so existing stacks load. It shoots as a rifle-musket and is hidden from
-  creative.
-- Soldiers are armed in proportion to their unit's equipment: militia carry muskets, and line companies carry rifles.
-- **To check:**
-  - Every rifle model is the nation's 1866-1874 pattern. Some armies had them only late in the window (the
-    Austrian Werndl from 1867, the Russian Berdan from 1870).
-  - The per-gun labels are in `GUNS` in the script.
+## 1. Look at it (creative world, 10 minutes)
+- [ ] **Small arms:** each nation has a breech-loading rifle, a cavalry carbine, a rifle-musket and a
+  sharpshooter's rifle. There are no machine guns or grenades. (`war/GunItem.java`, `tools/blender_period_guns.py`)
+- [ ] **Field guns:** one per nation in four patterns (Napoleon, La Hitte, Armstrong, Krupp), plus the coehorn
+  mortar. (`tools/blender_period_artillery.py`)
+- [ ] **Limber:** a gun on the march is pulled by a limber with a four-horse team.
+  (`tools/road_vehicles.py` `limber()`)
+- [ ] **Locomotives:** one period engine per nation, such as the American 4-4-0 and the Crampton.
+  (`tools/trains.py`)
+- [ ] **Rolling stock:** short four-wheeled vans, open wagons, oil-tub wagons, flats and compartment coaches.
+- [ ] **Ships:** clipper, steam clipper, man-of-war and ironclad, plus the longboat and flatboat.
+- [ ] **UI colours:** walnut and brass instead of olive drab. (`client/Theme.java`)
+- [ ] **Sounds:** black-powder reports, a ramrod on muskets, drums on the march and a bugle when attacking.
+  They are synthesised; regenerate with `python tools/gen_combat_sounds.py`.
 
-## Army (war/UnitType.java, war/DivisionStats.java)
-- Unit ids were kept so old saves load. Only the names and equipment changed. For example, `light_infantry` is
-  the line infantry company and `cavalry` is the light cavalry squadron.
-- Synergies were renamed for the period: Three arms, Guns and the charge, Spotted fire, Sappers forward, and
-  Skirmish screen.
-- **Supply:** wagons draw supply; trucks are gone. The `truck` equipment item is the supply wagon.
+## 2. Town defences (build them in a town)
+- [ ] The old ids are kept under new names:
+  - Blockhouse, Gun Battery, Rifle Pits, Redan, Coehorn Battery;
+  - Chevaux-de-frise, Abatis, Torpedo Field.
+- [ ] **New: Martello Tower** (town tier) and **Star Fort** (city tier). Each mans a field gun from stock.
+  Are two new forts too many, given "keep buildings few"? Delete either `town_building/*.json` to drop it.
+- [ ] Removed: the motor pool, the airfield, the flak battery and the AT minefield. Supply lorries are now the
+  Freight Wagon Train, based at the supply depot.
 
-## Artillery (tools/blender_period_artillery.py, vehicle/Armour.java)
-- **Field guns, one per nation, in four patterns:**
-  - bronze Napoleon: American, Chinese;
-  - La Hitte rifled bronze: French, Austrian, Italian, Spanish, Dutch, Japanese;
-  - Armstrong: British, Indian;
-  - Krupp steel: German, Russian (in bronze), Swedish, Ottoman, South American.
-- Carriages are painted in each army's colour: Austrian yellow, Union olive, Prussian blue-grey and so on.
-- **Ballistics** (`Armour.GUNS`):
-  - muzzle velocity 300-440 m/s;
-  - solid shot penetration 30-50;
-  - shell burst radius 4.
-- The coehorn mortar is identical for every nation.
-- **Towing:** a battery's guns are pulled by a horse team (the `horse_wagon` model stands in for limber and team;
-  a proper limber model is still to do). On the march a gun always limbers up. A crew used to manhandle a gun
-  along with marching infantry. In a landing, the guns come off the flatboat and the crew drags them up the
-  beach (`DivisionVehicles.craftStation`).
-- The Japanese gun is a light mountain gun (it has the lowest numbers).
+## 3. Army
+- [ ] **Unique units:** each culture gets one unit that only it can design, such as Highlanders, Zouaves,
+  Bersaglieri, Cossacks and Gurkhas. (`war/UnitType.java` `unique(...)`)
+- [ ] **Combat rules:** (`war/Field.java` `hit()`)
+  - cavalry charging a formed infantry square is badly hurt, unless guns support it;
+  - cavalry charging shaken or retreating troops does big damage;
+  - an infantry ASSAULT against a shaken enemy breaks its morale faster (the bayonet charge).
+- [ ] Soldiers use the bayonet at under 2.6 blocks instead of firing.
 
-## Navy (war/navy/ShipClass.java, tools/blender_period_ships.py)
-- **Four classes:**
-  - clipper;
-  - steam clipper;
-  - man-of-war (a two-decker, with 26 broadside guns a side);
-  - ironclad (a turret ship).
-- **Landing craft:** the longboat (36 men) and the flatboat (horses and guns).
-- Sailing ships never run out of fuel. The steam clipper bunkers 300 coal, and the ironclad bunkers 900 and burns
-  60.
-- **Health:** clipper 1600, man-of-war 4500, ironclad 10000.
-- Each navy flies its own ensign and wears its own strake colour. British ships carry the ochre "Nelson
-  chequer", American ships white, and French black.
-- Old saved fleets are converted:
-  - battleships and cruisers become ironclads;
-  - destroyers, submarines and carriers become men-of-war;
-  - landing ships become steam clippers.
+## 4. Laws (`world/law/Laws.java`)
+- [ ] Renamed: communist state → absolute monarchy; single party → plebiscitary empire; five-year plan →
+  crown manufactories.
+- [ ] **New labour law** with three levels: free labour, serfdom and slavery.
+  - Serfdom and slavery give more output, but less happiness, skill and stability.
+  - Once a nation abolishes them (switches to free labour), it can never bring them back.
+  - Is that the tone you want, or should slavery be left out?
 
-## Natives (world/Tribes.java, tools/natives.py, tools/bld_native.py)
-- **People and styles:**
-  - 48 peoples in 17 building styles, with 96 villages at real places.
-  - Edit `PEOPLES` in tools/natives.py, then run the script.
-  - Some peoples could be added or split, for example more Plains nations, the Ashanti, or the Khoikhoi.
-- **Village building:**
-  - A village is built only when a player first comes within 160 blocks (`Tribes.FOUND_RANGE`). It is a council
-    house and five dwellings in a ring of radius 24.
-  - Villages that can't be placed are not retried until a restart. That happens with open sea, or within 12
-    chunks of a town, which includes two villages of one people close together at the map's scale.
-- **War and peace:**
-  - War starts from encroachment: a foreign town within 600 blocks (`ENCROACH`), counted every 5 minutes, and
-    war at 3 counts. Peace comes on its own after 30 minutes (`WAR_SECONDS`).
-  - Warriors: 6 turn out at a village with an enemy within 64 blocks. Two in three carry trade muskets, the rest
-    rifles. Gun models are traded (American in North America, Latin American in the south).
-  - Grievances and war timers are in memory only, so they reset when the server restarts.
-- **No trade with natives yet.** Their nations show in diplomacy like any other, so players can declare war or
-  make peace by hand.
-- Native citizen skins are three outfits per style, drawn from period photographs. Warriors use the same skins.
-  - **To check:** the Arctic, Sami and Mongol outfits are the roughest.
+## 5. Natives (`world/Tribes.java`, `tools/natives.py`)
+- [ ] There are 48 peoples in 17 building styles and 96 villages at real places.
+  - Each village is built when a player first comes within 160 blocks.
+  - Add or split peoples in `PEOPLES`, then rerun the script.
+- [ ] **War:** a foreign town within 600 blocks for 15 minutes starts a war, and peace returns after 30 minutes.
+  At war, 6 warriors turn out when an enemy comes near.
+- [ ] There is no trading with natives yet, and grievances reset when the server restarts.
+- [ ] The Arctic, Sami and Mongol skins are the roughest.
 
-## Town defences (tools/bld_defence.py, data/octocraft/town_building)
-- **Ids kept, new works:**
+## 6. Leftovers you may want to decide
+- [ ] The WW2 items (tanks, aircraft, fuel) are still registered so old worlds load. They are hidden from
+  creative. Should they be deleted outright, which would break old worlds?
+- [ ] The WW2 vehicle models are still in the jar, though unused. Should the WW2 archive be split off?
+- [ ] May `run-server/world` and `world_smoketest` (about 32 GB) be deleted? I have not deleted them.
 
-  | Id | Now |
-  |---|---|
-  | mg_bunker | Blockhouse (4 riflemen) |
-  | at_bunker | Gun Battery (mans a field gun from stock) |
-  | rifle_trench | Rifle Pits |
-  | mg_nest | Redan |
-  | mortar_pit | Coehorn Battery |
-  | dragons_teeth | Chevaux-de-frise |
-  | barbed_wire | Abatis |
-  | ap_minefield | Torpedo Field |
-
-- The **AT minefield** was removed (there are no vehicles worth stopping). If an old save holds one, it stays in
-  the world but has no building type.
-- **Removed buildings:**
-  - the **motor pool** (and the airfield and flak battery structures);
-  - the `truck` carrier, which is now the **Freight Wagon Train** (640 capacity, slower than the horse wagon)
-    based at the supply depot. That is one fewer building to build.
-- **Naval dockyard:** the hull on the slip is now wooden, in frame, under timber gantries.
-
-## Railways (tools/trains.py)
-- **Locomotives:** each of the 15 nations has a period engine with a four-wheel tender:
-  - the American 4-4-0, with a balloon stack, cowcatcher and bell;
-  - the Crampton;
-  - Kirtley and Prussian 0-6-0 goods engines;
-  - 2-4-0s for the smaller lines.
-- They are drawn by the existing parametric generator, so their detail is simpler than the ships'.
-- The Beyer-Garratt and the 1930s-40s engines are gone. Wagons and coaches are unchanged.
-  - **To check:** the wagons are still 20th-century types (the G10 van, tank wagons).
-
-## Still WW2 (not yet converted)
-- Several DevDriver tests still drive tanks and aircraft (`supply`, vehicle close-ups, the AT minefield part of
-  `defences`). They log FAIL or skip, and `supply` throws an NPE inside the test code. They don't break the
-  game.
-- **Last test runs (2026-12-10):** these pass: tribes, defences, towing, beachhead, beachcliff, laws, economy,
-  navy and guns. Town, styles, army, field and soldiers ran without errors.
-- `ModItems` still registers WW2 items (tanks, aircraft parts, fuel) so old worlds load. They are hidden from the
-  creative tab.
-
-## Open questions for you
-- Commit and push of `feature/1830s` (not done; a patch backup is in `OCTOCRAFT MAIN/backups/1830s-wip/`).
-- May `run-server/world` and `world_smoketest` (about 32 GB) be deleted?
+## Test status
+Devtests run on 2026-12-10, after the last changes, with no game errors:
+- **Pass:** towing (with the limber), laws, tribes, beachhead, beachcliff, economy, navy, navylooks and guns.
+- **Ran clean:** these show what they should but have no pass/fail check:
+  - `defences`: the Martello tower and star fort are manned, with 4 men and 12 men and their gun crews;
+  - `army`: the German nation gets its Guard infantry;
+  - `field` and `soldiers`;
+  - `closeups`: the period models.
+- **Retired:** the WW2-only tests `supply` and `tracerside`.
+- **Not checked by any test:** the new combat rules (cavalry against squares, the charge, the bayonet) only
+  ran inside the field and soldiers runs. Check them by eye in a battle.

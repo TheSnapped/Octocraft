@@ -35,6 +35,11 @@ public class ArmyScreen extends Screen implements StrategicUi {
             Map.entry("militia", "Militia"), Map.entry("artillery", "Field bty"),
             Map.entry("mortar_team", "Mortars"), Map.entry("siege_battery", "Siege bty"), Map.entry("cavalry", "Lt. cav."),
             Map.entry("heavy_cavalry", "Hvy. cav."), Map.entry("engineers", "Sappers"), Map.entry("marines", "Marines"),
+            Map.entry("highlanders", "Highlanders"), Map.entry("sharpshooters", "Sharpshtrs"), Map.entry("zouaves", "Zouaves"),
+            Map.entry("guard_infantry", "Guard"), Map.entry("grenzer", "Grenzer"), Map.entry("bersaglieri", "Bersaglieri"),
+            Map.entry("cazadores", "Cazadores"), Map.entry("cossacks", "Cossacks"), Map.entry("fieldjagers", "Fältjägare"),
+            Map.entry("colonial_infantry", "KNIL"), Map.entry("bashi_bazouks", "Bashi-bzk"), Map.entry("gauchos", "Gauchos"),
+            Map.entry("kiheitai", "Kiheitai"), Map.entry("ever_victorious", "E.V. Army"), Map.entry("gurkhas", "Gurkhas"),
             Map.entry("hq", "Staff"), Map.entry("supply_company", "Commissariat"), Map.entry("radio_company", "Telegraph"),
             Map.entry("field_hospital", "Ambulance"), Map.entry("engineer_company", "Pontoons"), Map.entry("recon_company", "Scouts"),
             Map.entry("artillery_company", "Horse arty"), Map.entry("military_police", "Provost"), Map.entry("observers", "Signallers"));
@@ -358,7 +363,12 @@ public class ArmyScreen extends Screen implements StrategicUi {
         @Override
         public boolean isPauseScreen() { return false; }
 
-        private List<UnitType> units() { return support ? UnitType.supportUnits() : UnitType.line(); }
+        private List<UnitType> units() {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            var me = mc.player == null ? null : dev.octocraft.client.ClientState.snapshot.nationOf(mc.player.getUUID());
+            String culture = me == null ? null : me.culture;
+            return (support ? UnitType.supportUnits() : UnitType.line()).stream().filter(u -> u.availableTo(culture)).toList();
+        }
 
         @Override
         protected void init() {

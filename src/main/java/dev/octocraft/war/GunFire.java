@@ -86,7 +86,7 @@ public final class GunFire {
         shot(level, p, eye, spread(look, spread), s.damage, s.range, rounds);
         Vec3 muzzle = eye.add(look.scale(1.0)).add(0, -0.15, 0);
         level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
-        SoundEvent snd = s == GunItem.Spec.RIFLE || s == GunItem.Spec.MARKSMAN ? ModSounds.RIFLE.get() : s == GunItem.Spec.SMG ? ModSounds.SMG.get() : ModSounds.RIFLE.get();
+        SoundEvent snd = s == GunItem.Spec.MUSKET ? ModSounds.LMG.get() : s == GunItem.Spec.SMG ? ModSounds.SMG.get() : ModSounds.RIFLE.get();
         sound(level, p, snd, s == GunItem.Spec.SMG ? 2.5f : 4f, 0.95f + RND.nextFloat() * 0.1f);
         if ((s == GunItem.Spec.RIFLE || s == GunItem.Spec.MARKSMAN) && rounds > 1) sound(level, p, ModSounds.BOLT.get(), 0.7f, 1f);
     }

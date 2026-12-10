@@ -25,7 +25,10 @@ public final class ModSounds {
     /** hand-held weapons */
     public static final DeferredHolder<SoundEvent, SoundEvent> RIFLE = make("combat.rifle"), SMG = make("combat.smg"), LMG = make("combat.lmg"),
             BOLT = make("combat.bolt"), MAG_OUT = make("combat.mag_out"), MAG_IN = make("combat.mag_in"), DRY_FIRE = make("combat.dry_fire"),
-            FLAME = make("combat.flame");
+            FLAME = make("combat.flame"), RAMROD = make("combat.ramrod"), CARTRIDGE = make("combat.cartridge");
+
+    /** field music: the drums on the march, the bugle for the charge */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRUM = make("combat.drum"), BUGLE = make("combat.bugle");
 
     private static DeferredHolder<SoundEvent, SoundEvent> make(String id) {
         return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(Octocraft.id(id)));

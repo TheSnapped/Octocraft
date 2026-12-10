@@ -129,6 +129,18 @@ public final class Field {
         return score.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("infantry");
     }
 
+    /** the share of a division's line units carrying this tag (0..1) */
+    static double armShare(Division d, UnitType.Tag tag) {
+        int n = 0, k = 0;
+        for (int i = 0; i < Math.min(DivisionTemplate.LINE, d.slots.size()); i++) {
+            UnitType u = UnitType.get(d.slots.get(i));
+            if (u == null) continue;
+            n++;
+            if (u.has(tag)) k++;
+        }
+        return n == 0 ? 0 : k / (double) n;
+    }
+
     /** reach of its own indirect fire, blocks (0 = none) */
     public static double fireRange(Division d) {
         if (has(d, "artillery") || has(d, "artillery_company")) return GUN_RANGE;
@@ -388,6 +400,24 @@ public final class Field {
                 case ELASTIC -> orgMul *= 1.2;
                 default -> { }
             }
+        }
+        // the period's shock (1850-1880): the cavalry charge, the square against it, the bayonet
+        double cavA = armShare(a, UnitType.Tag.CAVALRY), infB = armShare(b, UnitType.Tag.FOOT);
+        boolean square = infB >= 0.5 && b.status != Status.ROUTED && b.orgShare() >= 0.5;   // steady foot forms square
+        if (attack && cavA > 0) {
+            if (square) {
+                // horse can't break a formed square, and the square's volleys empty saddles; unless guns are
+                // battering it (the square is the gunners' best target), which is "Guns and the charge"
+                boolean guns = fireRange(a) > 0;
+                atk *= 1 - cavA * (guns ? 0.2 : 0.6);
+                casualties *= 1 + cavA * (guns ? 0.2 : 0.8);
+            } else if (b.orgShare() < 0.5 || b.order.type == Order.Type.FALL_BACK || b.status == Status.ROUTED) {
+                atk *= 1 + cavA * 0.8;                                    // the charge into a shaken line or a retreat
+                orgMul *= 1 + cavA * 0.5;
+            }
+        }
+        if (attack && a.attackTactic == Tactic.ASSAULT && armShare(a, UnitType.Tag.FOOT) >= 0.5 && b.orgShare() < 0.4) {
+            orgMul *= 1.5;                                                // the bayonet charge home: a wavering line breaks
         }
         // armour against piercing
         if (sb.armour > sa.piercing) atk *= 0.5;

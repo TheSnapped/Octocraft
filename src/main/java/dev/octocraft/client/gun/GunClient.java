@@ -109,7 +109,8 @@ public final class GunClient {
         if (aim > 0.5f) mc.player.setSprinting(false);
         if (!magInPlayed && reload(0) > 0.7f) {
             magInPlayed = true;
-            mc.player.level().playLocalSound(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), ModSounds.MAG_IN.get(), SoundSource.PLAYERS, 0.8f, 1f, false);
+            mc.player.level().playLocalSound(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), (mc.player.getMainHandItem().getItem() instanceof dev.octocraft.war.GunItem g && g.spec == dev.octocraft.war.GunItem.Spec.MUSKET
+                    ? ModSounds.RAMROD.get() : ModSounds.MAG_IN.get()), SoundSource.PLAYERS, 0.8f, 1f, false);
         }
         if (devReload) {
             devReload = false;

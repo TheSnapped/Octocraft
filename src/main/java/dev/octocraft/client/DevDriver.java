@@ -276,7 +276,7 @@ final class DevDriver {
         all.add(new Scenario("closeups", closeupSteps()));
         all.add(new Scenario("systems", systemSteps()));
         all.add(new Scenario("seats", seatSteps()));
-        all.add(new Scenario("supply", supplySteps()));
+        // "supply" (tank fuel and jerry cans) and "tracerside" (aircraft) were WW2 tests: retired in the 1850-1880 conversion
         all.add(new Scenario("army", armySteps()));
         all.add(new Scenario("worldgen", List.of(
                 step(0, (mc, s) -> s.execute(() -> locateCentre(s))),
@@ -301,7 +301,6 @@ final class DevDriver {
         all.add(new Scenario("terrain", terrainSteps()));
         all.add(new Scenario("wrecks", wreckSteps()));
         all.add(new Scenario("defences", defenceSteps()));
-        all.add(new Scenario("tracerside", tracerSideSteps()));
         all.add(new Scenario("showcase", showcaseSteps()));
         all.add(new Scenario("pregen", List.of(
                 step(0, (mc, s) -> s.execute(() -> command(s, "octocraft pregen 16 200000 200000"))),
@@ -1518,8 +1517,7 @@ final class DevDriver {
 
     private static List<Step> seatSteps() {
         List<Step> st = new ArrayList<>();
-        String[] models = {"truck_german", "truck_british", "apc_german", "apc_british",
-                "apc_ottoman", "tank_russian", "jeep_german", "horse_wagon", "bomber_british"};
+        String[] models = {"horse_wagon", "horse_wagon_limber", "loco_british", "loco_american"};
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "time set noon");
             command(s, "kill @e[type=octocraft:vehicle]");
@@ -1571,12 +1569,9 @@ final class DevDriver {
 
     private static List<Step> closeupSteps() {
         List<Step> st = new ArrayList<>();
-        String[] models = {"truck_british", "truck_german", "truck_east_asian", "truck_french", "truck_russian",
-                "apc_russian", "apc_dutch", "apc_british", "jeep_german", "jeep_russian",
-                "tank_russian", "tank_east_asian", "loco_german", "wagon_covered", "coach", "horse_wagon",
-                "fighter_german", "bomber_german", "cas_british", "recon_french",
-                "htank_german", "tank_german", "htank_ottoman", "ltank_east_asian", "td_german",
-                "htank_french", "tank_british", "spaa_swedish"};
+        String[] models = {"horse_wagon", "horse_wagon_loaded", "horse_wagon_limber", "fgun_british", "fgun_french",
+                "fgun_german", "fgun_american", "mortar_british", "loco_american", "loco_british", "loco_french",
+                "wagon_covered", "wagon_open_coal", "wagon_tank", "wagon_flat_tarp", "coach"};
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode spectator");
             command(s, "time set noon");
@@ -2758,7 +2753,7 @@ final class DevDriver {
     private static List<Step> defenceSteps() {
         List<Step> st = new ArrayList<>();
         BlockPos at = new BlockPos(99000, 0, 99000);
-        String[] works = {"mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "mortar_pit", "ap_minefield", "dragons_teeth", "barbed_wire"};
+        String[] works = {"mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "mortar_pit", "ap_minefield", "dragons_teeth", "barbed_wire", "martello_tower", "star_fort"};
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode creative");
             command(s, "time set noon");
@@ -2777,7 +2772,7 @@ final class DevDriver {
             ts.stockpile.merge("octocraft:artillery_shells", 400, Integer::sum);
             ts.stockpile.merge("octocraft:ap_shells", 100, Integer::sum);
             // the works' pieces come out of stock now: two flak guns, one spare, an AT gun and a mortar
-            ts.stockpile.merge("octocraft:field_gun", 1, Integer::sum);
+            ts.stockpile.merge("octocraft:field_gun", 3, Integer::sum);           // the battery, the Martello and the fort
             ts.stockpile.merge("octocraft:mortar", 1, Integer::sum);
             TownService.recompute(ts);
         })));
@@ -3887,7 +3882,7 @@ final class DevDriver {
             n.laws.put("conscription", "total_mobilisation");
             n.laws.put("taxation", "very_high_taxes");
             n.laws.put("public_services", "universal_services");
-            n.laws.put("government", "communist_state");
+            n.laws.put("government", "absolute_monarchy");
             n.laws.put("military_spending", "wartime");
             n.laws.put("military_training", "elite_training");
             n.laws.put("trade", "autarky");

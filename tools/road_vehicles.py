@@ -344,6 +344,38 @@ def horse_wagon(loaded=False, culture=None):
     return m, {"label": "Hf.1 light field wagon, two-horse team", "seat": [round(seat[0] + shift, 3), seat[1], seat[2]]}
 
 
+def limber():
+    """A gun limber: a two-wheeled ammunition chest on its axle, a pole forward to four horses in two pairs (the wheel
+    pair and the lead pair), the pintle hook at the back where the gun's trail is hooked on."""
+    m = M("horse_wagon_limber")
+    wood = "wagon_wood"
+    r, tz = 0.68, 0.72
+    with m.grp("w", 0.0, r, r):
+        for zs in (1, -1):
+            m.cone("z", 0.0, r, r, r, zs * tz - 0.04, zs * tz + 0.04, "iron", cap="spoke_wheel_big", sides=16)
+        m.cyl("z", 0.0, r, 0.05, -tz, tz, "iron", sides=6)
+    m.box(-0.45, r + 0.08, -0.55, 0.45, r + 0.62, 0.55, wood)                        # the ammunition chest
+    m.box(-0.47, r + 0.62, -0.57, 0.47, r + 0.68, 0.57, "iron")                      # its lid, the gunners' seat
+    m.box(-0.75, r - 0.05, -0.08, 0.6, r + 0.05, 0.08, wood)                         # the perch
+    m.box(-0.85, r - 0.2, -0.04, -0.72, r + 0.02, 0.04, "iron")                      # the pintle hook
+    xw, xl = 2.3, 4.6                                                                 # wheel pair, lead pair
+    rod(m, (0.5, r, 0), (xw + 1.0, 1.1, 0), 0.08, wood)                               # the pole
+    for zs in (0.42, -0.42):
+        m.box(xw - 1.32, 1.0, zs - 0.35, xw - 1.24, 1.08, zs + 0.35, wood)
+    horse(m, xw, 0.42, "horse_bay", stride=0.06)
+    horse(m, xw, -0.42, "horse_dark", stride=-0.06)
+    horse(m, xl, 0.42, "horse_dark", stride=-0.06)
+    horse(m, xl, -0.42, "horse_bay", stride=0.06)
+    for zs in (0.42, -0.42):                                                          # the lead traces past the wheelers
+        rod(m, (xw + 0.7, 1.28, zs * 1.3), (xl - 1.25, 1.05, zs), 0.03, "harness", h=0.06)
+    front, back = xl + 1.45, -0.9
+    shift = -(front + back) / 2
+    m.shift(shift)
+    m.length = front - back
+    seat = (round(xw - 0.1 + shift, 3), 1.75, -0.42)                                 # the driver rides the near wheeler
+    return m, {"label": "Gun limber and four-horse team", "seat": list(seat)}
+
+
 def all_models():
     out = {}
     for c in TRUCKS:
@@ -356,6 +388,8 @@ def all_models():
     for loaded in (False, True):
         mm, meta = horse_wagon(loaded)
         out[mm.name] = (mm, meta)
+    mm, meta = limber()
+    out[mm.name] = (mm, meta)
     return out
 
 

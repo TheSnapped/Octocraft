@@ -20,7 +20,10 @@ import java.util.Set;
  * </ul>
  */
 public record UnitType(String id, String name, boolean support, Set<Tag> tags, int men, Map<String, Integer> equipment,
-                       int trainSeconds, Stats stats, String description) {
+                       int trainSeconds, Stats stats, String description, String culture) {
+
+    /** may a nation of this culture raise it? (culture units: only their own nation's culture) */
+    public boolean availableTo(String nationCulture) { return culture == null || culture.equals(nationCulture); }
 
     public enum Tag { INFANTRY, FOOT, MOTORISED, MECHANISED, ARMOUR, TANK, RECON, ARTILLERY, ANTI_TANK, AA, ENGINEER, CAVALRY, MG, MARINE }
 
@@ -52,7 +55,13 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
 
     private static void add(String id, String name, boolean support, Set<Tag> tags, int men, Map<String, Integer> eq, int train,
                             Stats st, String desc) {
-        ALL.put(id, new UnitType(id, name, support, tags, men, eq, train, st, desc));
+        ALL.put(id, new UnitType(id, name, support, tags, men, eq, train, st, desc, null));
+    }
+
+    /** a culture's own unit (decision 6 of the 1830s conversion): seen and raised only by nations of that culture */
+    private static void unique(String culture, String id, String name, Set<Tag> tags, int men, Map<String, Integer> eq, int train,
+                               Stats st, String desc) {
+        ALL.put(id, new UnitType(id, name, false, tags, men, eq, train, st, desc, culture));
     }
 
     static {
@@ -94,6 +103,42 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
                 eq("rifle", 8, "uniform", 8), 90,
                 Stats.of(7, 1.5, 10, 4, 0, 5, 8, 65, 4, 0, 0),
                 "Sea soldiers trained to land from boats: a force of them comes ashore far better organised.");
+
+        // ---- each culture's own unit ------------------------------------------------------------ soft hard def brk arm pierce hp org spd rec aa
+        unique("british", "highlanders", "Highland company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 90,
+                Stats.of(8, 1, 12, 6, 0, 4, 9, 78, 4, 0, 0), "Kilted Highlanders: the thin red line that held at Balaklava. Very steady.");
+        unique("american", "sharpshooters", "Sharpshooter company", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8,
+                eq("rifle", 4, "marksman_rifle", 4, "uniform", 8), 90,
+                Stats.of(10, 1.5, 9, 3, 0, 6, 8, 62, 4, 2, 0), "Berdan's Sharpshooters in green: half of them with heavy target rifles.");
+        unique("french", "zouaves", "Zouave company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 90,
+                Stats.of(8, 1, 9, 9, 0, 4, 9, 75, 4.5, 0, 0), "Zouaves in baggy red trousers: the dash of the Alma and Magenta, best in the assault.");
+        unique("german", "guard_infantry", "Guard company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 100,
+                Stats.of(8, 1, 12, 7, 0, 5, 9, 80, 4, 0, 0), "The Prussian Guard: picked men, perfect drill, needle guns.");
+        unique("austrian", "grenzer", "Grenzer company", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8, eq("rifle", 8, "uniform", 8), 60,
+                Stats.of(7, 1, 10, 3, 0, 4, 8, 62, 4.5, 2, 0), "Military Frontier borderers: born skirmishers who live off the country.");
+        unique("italian", "bersaglieri", "Bersaglieri company", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8, eq("rifle", 8, "uniform", 8), 80,
+                Stats.of(8, 1, 8, 5, 0, 4, 8, 68, 6, 1, 0), "Plumed light infantry who move at the double: the fastest foot in Europe.");
+        unique("spanish", "cazadores", "Cazadores company", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8, eq("rifle", 8, "uniform", 8), 70,
+                Stats.of(8, 1, 9, 4, 0, 4, 8, 64, 5, 1, 0), "Spanish light infantry, veterans of Morocco and the Carlist hills.");
+        unique("russian", "cossacks", "Cossack sotnia", Set.of(Tag.CAVALRY, Tag.RECON), 8,
+                eq("submachine_gun", 8, "cavalry_horse", 8), 45,
+                Stats.of(5, 0.5, 5, 6, 0, 3, 8, 60, 11, 3, 0), "Don and Kuban Cossacks with their own horses: cheap, tireless raiders and scouts.");
+        unique("swedish", "fieldjagers", "Fältjägare company", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8,
+                eq("rifle", 6, "marksman_rifle", 2, "uniform", 8), 80,
+                Stats.of(8, 1, 10, 3, 0, 5, 8, 66, 5, 2, 0), "Jämtland rangers on skis and snowshoes: at home in forest and winter.");
+        unique("dutch", "colonial_infantry", "KNIL company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 70,
+                Stats.of(7, 1, 10, 5, 0, 4, 9, 66, 4.5, 1, 0), "The Royal Netherlands East Indies Army: hardened in Aceh and Java's jungles.");
+        unique("ottoman", "bashi_bazouks", "Bashi-bazouk horse", Set.of(Tag.CAVALRY), 8, eq("submachine_gun", 8, "cavalry_horse", 8), 35,
+                Stats.of(6, 0.5, 4, 8, 0, 3, 7, 45, 10, 1, 0), "Irregular horsemen raised for the war: fierce in the charge, hard to keep together.");
+        unique("south_american", "gauchos", "Gaucho lancers", Set.of(Tag.CAVALRY, Tag.RECON), 8,
+                eq("submachine_gun", 8, "cavalry_horse", 8), 45,
+                Stats.of(6, 0.5, 5, 10, 0, 3, 8, 62, 11, 2, 0), "Pampas horsemen with lance and bolas: the best riders in the world.");
+        unique("japanese", "kiheitai", "Kiheitai company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 60,
+                Stats.of(8, 1, 9, 6, 0, 4, 8, 70, 4.5, 0, 0), "Chōshū's mixed militia of samurai and commoners with Western rifles: the army of the Restoration.");
+        unique("chinese", "ever_victorious", "Ever-Victorious company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 80,
+                Stats.of(8, 1.5, 10, 6, 0, 5, 8, 68, 4, 0, 0), "Western-drilled troops of the Taiping war, under Ward and Gordon.");
+        unique("indian", "gurkhas", "Gurkha company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 90,
+                Stats.of(9, 1, 11, 8, 0, 4, 9, 80, 4.5, 1, 0), "Gurkhas from the hills of Nepal with rifle and kukri: as brave as any soldiers alive.");
 
         // ---- support companies ---------------------------------------------------------------- soft hard def brk arm pierce hp org spd rec aa
         add("hq", "Staff", true, Set.of(), 6,

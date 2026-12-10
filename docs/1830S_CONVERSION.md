@@ -283,3 +283,9 @@ Legend: **REMOVE** goes entirely. **REPLACE** becomes an 1830s counterpart. **AD
      grenz_infantry, guerrilla_tradition. Citizen skins of the new cultures are placeholders until the model step.
 8. Natives AI. **Done 2026-12-10** (decision 18).
 9. Art and UI reskin; buildings; sounds. Artillery and defences **done 2026-12-10** (decision 19).
+   **Also done 2026-12-10:** walnut-and-brass UI palette (client/Theme.java); synthesised black-powder reports,
+   ramrod, cartridge, drums and bugle (tools/gen_combat_sounds.py); period four-wheeled rolling stock and coach;
+   the gun limber with a four-horse team (prime mover for every battery); Martello tower and star fort; labour
+   laws (free labour / serfdom / slavery, abolition is permanent) and period government names; 15
+   culture-unique units; cavalry-vs-square, charge and bayonet rules in Field.hit(); soldiers use the bayonet at
+   close quarters and no longer throw grenades; WW2-only devtests (supply, tracerside) retired.

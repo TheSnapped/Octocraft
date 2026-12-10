@@ -1,4 +1,13 @@
-# Ground vehicle model credits
+# Model credits
+
+**1850-1880 note.** The period models in use (locomotives, wagons, coaches, the limber, field guns and coehorns,
+ironclads and sailing warships, horse wagons, small arms) are original meshes built by the scripts in `tools/`
+(`trains.py`, `road_vehicles.py`, `blender_period_artillery.py`, the naval and gun builders) and carry no
+third-party licence. The WW2 ground-vehicle models credited below are no longer spawned by the game; they stay in
+`assets/octocraft/train_models/` until the WW2 archive is split off, and while they ship their licence still
+applies.
+
+## WW2 ground vehicle models (archived)
 
 The ground vehicle models are converted (decimated, re-UV'd, repainted) from 3D-printing STL packs on Thingiverse.
 All are licensed **CC BY-NC-SA 4.0**: credit the authors, non-commercial use only, share adaptations under the same licence.
