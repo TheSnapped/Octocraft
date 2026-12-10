@@ -2763,7 +2763,7 @@ final class DevDriver {
             if (!good) ok[0] = false;
         };
         st.add(step(0, (mc, s) -> s.execute(() -> {
-            BlockPos at = new BlockPos(420000, 0, 0);
+            BlockPos at = new BlockPos(500000, 0, 0);
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
             ServerPlayer p = player(s);
             var n = w.nationOf(p.getUUID());
