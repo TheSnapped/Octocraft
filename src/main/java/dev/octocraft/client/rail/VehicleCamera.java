@@ -61,15 +61,14 @@ public final class VehicleCamera {
     public static double distance(VehicleEntity v) {
         float L = v.size().length();
         String m = v.model();
-        if (VehicleSizes.aircraft(m)) return Math.max(10, L * 1.5 + 4);
-        if (VehicleSizes.armoured(m) || VehicleSizes.turreted(m)) return Math.max(6.5, L * 1.2);
+        if (VehicleSizes.turreted(m)) return Math.max(6.5, L * 1.2);
         if (v.ship()) return Math.max(14, L * 0.9 + 6);
         return Math.max(4.5, L * 0.95 + 2);
     }
 
     private static double pivotHeight(VehicleEntity v) {
         float h = v.size().height();
-        return VehicleSizes.aircraft(v.model()) ? Math.min(h, 4.5) * 0.6 + 3.2 : v.ship() ? h * 0.55 : h * 0.85 + 1.0;
+        return v.ship() ? h * 0.55 : h * 0.85 + 1.0;
     }
 
     /** model space to the world, with the vehicle's heading and pitch */
@@ -97,7 +96,7 @@ public final class VehicleCamera {
     private static Vec3 eye(VehicleEntity v, boolean driver) {
         String m = v.model();
         float[][] seats = v.size().seats();
-        if (driver && VehicleSizes.turreted(m) && !VehicleSizes.aircraft(m)) return DRIVER_EYES.computeIfAbsent(m, k -> hatch(v));
+        if (driver && VehicleSizes.turreted(m)) return DRIVER_EYES.computeIfAbsent(m, k -> hatch(v));
         if (seats.length == 0) return null;
         int i = Math.max(0, Math.min(seats.length - 1, v.getPassengers().indexOf(Minecraft.getInstance().player)));
         float[] s = seats[i];

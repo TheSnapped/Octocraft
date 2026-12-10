@@ -18,13 +18,12 @@ public final class VehicleSizes {
     public record Size(float length, float width, float height, float[][] seats, float[] chimney) {}
 
     private static Map<String, Size> sizes;
-    private static final java.util.Set<String> turreted = new java.util.HashSet<>(), aircraft = new java.util.HashSet<>();
+    private static final java.util.Set<String> turreted = new java.util.HashSet<>();
     /** a turreted model's turret pivot (x, z) and muzzle (x along the gun at rest, y) */
     private static final Map<String, float[]> guns = new HashMap<>();
-    /** the model's kind from the index ("tank", "apc", "jeep", "gun", ...) and which run on tracks */
+    /** the model's kind from the index ("gun", "ship") */
     private static final Map<String, String> kinds = new HashMap<>();
-    private static final java.util.Set<String> tracks = new java.util.HashSet<>();
-    private static final java.util.Set<String> covered = new java.util.HashSet<>(), beach = new java.util.HashSet<>();
+    private static final java.util.Set<String> beach = new java.util.HashSet<>();
     private static final Map<String, Float> scales = new HashMap<>();
     /** ships are drawn and sized at this fraction of their real size (full size dwarfed everything else) */
     public static final float SHIP_SCALE = 0.5f;
@@ -77,15 +76,7 @@ public final class VehicleSizes {
                     float[] mz = m.has("muzzle") ? vec(m.getAsJsonArray("muzzle")) : new float[] {t[0] + 2, 1.8f};
                     guns.put(e.getKey(), new float[] {t[0], t[1], mz[0], mz[1]});
                 }
-                if (m.has("aircraft")) aircraft.add(e.getKey());
                 if (m.has("kind")) kinds.put(e.getKey(), m.get("kind").getAsString());
-                if (m.has("tracks")) tracks.add(e.getKey());
-                if (m.has("covered")) covered.add(e.getKey());
-                // aircraft: the hitbox is the fuselage, not the wingspan
-                if (m.has("aircraft")) {
-                    sizes.put(e.getKey(), new Size(m.get("length").getAsFloat(), 2.4f, Math.min(h, 4.5f), seats, ch));
-                    continue;
-                }
                 sizes.put(e.getKey(), new Size(m.get("length").getAsFloat() * k, m.get("width").getAsFloat() * k, h, seats, ch));
             }
         } catch (Exception e) {
@@ -93,22 +84,16 @@ public final class VehicleSizes {
         }
     }
 
-    /** the scale the model is drawn and sized at (ships half size, landing craft full size) */
+    /** the scale the model is drawn and sized at (ships half size, boats full size) */
     public static synchronized float scale(String model) {
         if (sizes == null) load();
         return scales.getOrDefault(model, model.startsWith("ship_") ? SHIP_SCALE : 1f);
     }
 
-    /** a landing craft: runs up the beach and drops her ramp */
+    /** a ship's boat (longboat, flatboat): runs up the beach and drops her ramp */
     public static synchronized boolean beach(String model) {
         if (sizes == null) load();
         return beach.contains(model);
-    }
-
-    /** a lorry with a canvas tilt over its bed: the men riding on the benches can't be seen */
-    public static synchronized boolean covered(String model) {
-        if (sizes == null) load();
-        return covered.contains(model);
     }
 
     /** a model with a turret that the driver aims by looking round */
@@ -123,49 +108,25 @@ public final class VehicleSizes {
         return guns.get(model);
     }
 
-    /**
-     * the type a model is, from its name: tank, ltank (light), htank (heavy), td (tank destroyer), spaa, apc, jeep,
-     * moto, truck, atgun, aagun, fgun, mg, mortar, the aircraft types, loco, ship ...
-     */
+    /** the type a model is, from its name: fgun, horse, loco, wagon, ship ... */
     public static String type(String model) {
         int i = model.indexOf('_');
         return i < 0 ? model : model.substring(0, i);
     }
 
-    /** the model's kind from the index: "tank" for everything on full tracks with armour, "apc", "jeep", "gun" ... */
+    /** the model's kind from the index: "gun" for a field piece, "ship" ... */
     public static synchronized String kind(String model) {
         if (sizes == null) load();
         String k = kinds.get(model);
         if (k != null) return k;
         return switch (type(model)) {
-            case "ltank", "htank", "td", "tank" -> "tank";
-            case "moto" -> "jeep";
-            case "atgun", "aagun", "haa", "fgun", "mg", "mortar" -> "gun";
+            case "fgun", "mortar" -> "gun";
             default -> type(model);
         };
     }
 
-    /** armour on full tracks: tanks of every weight, tank destroyers, tracked SPAA (powered turrets, neutral steer) */
-    public static boolean armoured(String model) { return kind(model).equals("tank"); }
-
-    /** runs on tracks (tanks and half-tracks / carriers): a hit low on the side can break a track */
-    public static synchronized boolean tracked(String model) {
-        if (sizes == null) load();
-        return tracks.contains(model) || armoured(model);
-    }
-
-    /** an aircraft type ("fighter", "cas", "bomber", "recon", "transport"): kept at airfields */
-    public static boolean aircraftType(String type) {
-        return switch (type) { case "fighter", "cas", "bomber", "recon", "transport" -> true; default -> false; };
-    }
-
-    /** a towed gun, machine gun or mortar: crewed where it stands, manhandled at a walk, no engine */
+    /** a field gun: crewed where it stands, limbered up to move */
     public static boolean emplaced(String model) { return kind(model).equals("gun"); }
-
-    public static synchronized boolean aircraft(String model) {
-        if (sizes == null) load();
-        return aircraft.contains(model);
-    }
 
     /** a ship's deck stations, or null */
     public static synchronized float[][] deck(String model) {
@@ -187,7 +148,6 @@ public final class VehicleSizes {
     /** how much damage a vehicle takes before it is wrecked */
     public static float health(String model) {
         if (model.startsWith("loco_")) return model.endsWith("_tender") ? 150 : 300;
-        if (model.startsWith("truck_")) return 60;
         switch (model) {                                       // warships
             case "ship_clipper", "ship_steam_clipper": return 1600;
             case "ship_man_of_war": return 4500;
@@ -198,21 +158,8 @@ public final class VehicleSizes {
         }
         if (model.startsWith("ship_")) return 1500;
         if (model.startsWith("horse_wagon")) return 30;
-        if (model.startsWith("tank_")) return 900;
-        if (model.startsWith("ltank_")) return 500;
-        if (model.startsWith("htank_")) return 1500;
-        if (model.startsWith("td_")) return 800;
-        if (model.startsWith("spaa_")) return armoured(model) ? 600 : tracked(model) ? 250 : 120;
-        if (model.startsWith("apc_")) return 300;
-        if (model.startsWith("jeep_")) return 45;
-        if (model.startsWith("moto_")) return 25;
-        if (model.startsWith("mg_") || model.startsWith("mortar_")) return 40;
-        if (model.startsWith("atgun_") || model.startsWith("aagun_") || model.startsWith("haa_") || model.startsWith("fgun_")) return 150;
-        if (model.startsWith("bomber_")) return 320;
-        if (model.startsWith("cas_")) return 180;
-        if (model.startsWith("fighter_")) return 110;
-        if (model.startsWith("recon_")) return 60;
-        if (model.startsWith("transport_")) return 260;
+        if (model.startsWith("mortar_")) return 40;
+        if (model.startsWith("fgun_")) return 150;
         return 120;                                            // goods wagons, coaches, brake van
     }
 

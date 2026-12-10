@@ -69,7 +69,7 @@ public final class Logistics {
         Sites.Remote best = null;
         double bd = Math.min(townD, Field.SUPPLY_RANGE);
         for (Sites.Remote r : Sites.remotes(server, d.nation)) {
-            if (r.airfield() || Sites.total(r.b()) == 0) continue;      // empty: the town's stock still reaches it
+            if (Sites.total(r.b()) == 0) continue;      // empty: the town's stock still reaches it
             double dd = Math.hypot(r.door().getX() - d.x, r.door().getZ() - d.z);
             if (dd <= bd) { bd = dd; best = r; }
         }

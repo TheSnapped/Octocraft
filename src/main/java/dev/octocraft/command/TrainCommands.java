@@ -102,10 +102,8 @@ public final class TrainCommands {
         }
         String what = model;
         src.sendSuccess(() -> Component.literal("A " + what.replace('_', ' ') + " beside you: right-click to climb in and drive"
-                + (dev.octocraft.vehicle.VehicleSizes.turreted(what) ? ". WASD drives, the mouse lays the gun, left click fires, space the MG, right click the gunner's sight,"
-                        + " 1/2 AP/HE, V the driver's view, C binoculars" : "")
-                + (dev.octocraft.vehicle.VehicleSizes.aircraft(what) ? ". W opens the throttle, it flies where you look, A/D rudder, left click fires,"
-                        + " hold right click to look round (the gunners follow), space drops a bomb" : "")
+                + (dev.octocraft.vehicle.VehicleSizes.turreted(what) ? ". WASD steers, the mouse lays the gun, left click fires, right click the gunner's sight,"
+                        + " 1/2 shot/shell, V the helm's view, C binoculars" : "")
                 + ". It comes with a full load of ammunition; sneak + right-click it at a town to load more."), false);
         return 1;
     }

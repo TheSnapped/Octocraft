@@ -29,35 +29,27 @@ public final class TrainModels {
      * one material's quads: per vertex x, y, z, u, v; per vertex a normal (nx, ny, nz: 12 a quad, smoothed across
      * neighbouring faces that meet at under 40 degrees, so curved armour shades evenly). anim: null, or the
      * animated group {kind, pivot x, pivot y, value, pivot z}: 1 wheel (value = radius, negative turns backwards),
-     * 2 leg (phase), 3 ship's screw (rad per metre), 4 track (texture tiles per metre), 5 turret, 6 gun,
-     * 7 propeller (rad per tick of engine running), 8 landing gear (hidden with the gear up)
+     * 2 leg (phase), 3 ship's screw (rad per metre), 4 track (texture tiles per metre), 5 turret, 6 gun
      */
     public record Part(RenderType type, float[] verts, float[] normals, float[] anim, float[] ao) {}
 
     /**
-     * seat: where the driver model sits (x, y, z), or null. turret: the turret's pivot (x, z) or null. pitch:
-     * an aircraft's nose-up stance on the ground (degrees) about its main wheels at gearX. engine: "radial",
-     * "inline", "tank", "apc", "jeep" or null; engines: how many
+     * seat: where the driver model sits (x, y, z), or null. turret: the turret's pivot (x, z) or null. engine:
+     * "gun" (a field piece: no engine) or null
      */
-    public record Model(String name, float length, List<Part> parts, String tender, float[] seat, float[] turret,
-                        boolean aircraft, float pitch, float gearX, String engine, int engines, boolean tracks, boolean siren) {}
+    public record Model(String name, float length, List<Part> parts, String tender, float[] seat, float[] turret, String engine) {}
 
     /** how the animated parts stand this frame */
     /**
      * wreck: 0 for a sound vehicle, else a seed for the burn pattern of a burnt-out one; only: 0 every part, 1 all
      * but the turret and gun, 2 only the turret and gun (a turret blown off and lying apart)
      */
-    /** gearUp: 0 the landing gear down and locked, 1 fully up, between: in transit */
-    public record Pose(double travel, int shade, float turret, float gun, float spin, float gearUp, float recoil, long wreck, int only) {
-        public Pose(double travel, int shade, float turret, float gun, float spin, boolean gearDown, float recoil) {
-            this(travel, shade, turret, gun, spin, gearDown ? 0 : 1, recoil, 0, 0);
-        }
-
-        public static Pose of(double travel, int shade) { return new Pose(travel, shade, 0, 0, 0, true, 0); }
+    public record Pose(double travel, int shade, float turret, float gun, float recoil, long wreck, int only) {
+        public static Pose of(double travel, int shade) { return new Pose(travel, shade, 0, 0, 0, 0, 0); }
     }
 
     private static final Map<String, Model> cache = new HashMap<>();
-    private static final Model MISSING = new Model("missing", 0, List.of(), null, null, null, false, 0, 0, null, 0, false, false);
+    private static final Model MISSING = new Model("missing", 0, List.of(), null, null, null, null);
     private static final String KINDS = "wlpktergbmna";    // ... b: a gun's bolt, m: its magazine, n/a: a warship's gun facing fore/aft
 
     public static Model get(String name) {
@@ -148,10 +140,8 @@ public final class TrainModels {
                 JsonArray a = o.getAsJsonArray("turret");
                 turret = new float[] {a.get(0).getAsFloat(), a.get(1).getAsFloat()};
             }
-            return new Model(name, o.get("length").getAsFloat() * sk, parts, tender, seat, turret, o.has("aircraft"),
-                    o.has("pitch") ? o.get("pitch").getAsFloat() : 0, o.has("gear_x") ? o.get("gear_x").getAsFloat() : 0,
-                    o.has("engine") ? o.get("engine").getAsString() : null, o.has("engines") ? o.get("engines").getAsInt() : 0,
-                    o.has("tracks"), o.has("siren"));
+            return new Model(name, o.get("length").getAsFloat() * sk, parts, tender, seat, turret,
+                    o.has("engine") ? o.get("engine").getAsString() : null);
         } catch (Exception e) {
             Octocraft.LOGGER.warn("Train model {} unreadable: {}", rl, e.toString());
             return MISSING;
@@ -250,8 +240,7 @@ public final class TrainModels {
 
     /**
      * draws the model with its animated parts posed: wheels turned by travel / radius, legs swung in a trot,
-     * tracks run round, turret traversed (radians, + = to the left), gun elevated (radians, + = up),
-     * propellers spun, landing gear shown or not
+     * tracks run round, turret traversed (radians, + = to the left), gun elevated (radians, + = up)
      */
     public static void render(Model m, PoseStack pose, MultiBufferSource buffers, int light, Pose st) {
         double travel = st.travel();
@@ -259,36 +248,18 @@ public final class TrainModels {
         for (Part part : m.parts()) {
             float[] a = part.anim();
             int kind = a == null ? 0 : (int) a[0];
-            int fold = kind == 8 ? (int) a[3] : 0;
-            if (kind == 8 && (fold == 0 ? st.gearUp() > 0.5f : st.gearUp() >= 0.999f && fold < 10)) continue;   // stowed out of sight
             boolean top = kind == 5 || kind == 6;
             if (st.only() == 1 && top || st.only() == 2 && !top) continue;
             float du = kind == 4 ? (float) (travel * a[3] % 1.0) : 0;
-            boolean moved = kind != 0 && kind != 4 && (kind != 8 || fold != 0 && st.gearUp() > 0.001f);
+            boolean moved = kind != 0 && kind != 4;
             if (moved) {
                 pose.pushPose();
                 switch (kind) {
-                    case 3, 7 -> {                               // a ship's screw (per metre) or a propeller (per tick): about x
-                        double angle = kind == 3 ? travel * a[3] : st.spin() * a[3];
+                    case 3 -> {                                  // a ship's screw (per metre): about x
+                        double angle = travel * a[3];
                         pose.translate(0, a[2], a[4]);
                         pose.mulPose(com.mojang.math.Axis.XP.rotation((float) (angle % (Math.PI * 2))));
                         pose.translate(0, -a[2], -a[4]);
-                    }
-                    case 8 -> {                                  // a gear leg folding about its hinge at the top
-                        // eased like a hydraulic jack: slow off the lock, quick through the middle, slowing into the bay
-                        float t = st.gearUp(), e = t * t * (3 - 2 * t);
-                        int how = fold % 10;
-                        float ang = (float) Math.toRadians(88) * e;
-                        pose.translate(a[1], a[2], a[4]);
-                        switch (how) {
-                            case 1 -> pose.mulPose(com.mojang.math.Axis.XP.rotation(Math.signum(a[4]) * ang));    // inward, to the centreline
-                            case 2 -> pose.mulPose(com.mojang.math.Axis.XP.rotation(-Math.signum(a[4]) * ang));   // outward, to the tip
-                            case 3 -> {                          // rearward, into the nacelle or pod
-                                pose.mulPose(com.mojang.math.Axis.ZP.rotation(-ang));
-                            }
-                            default -> pose.mulPose(com.mojang.math.Axis.ZP.rotation(ang));                       // forward
-                        }
-                        pose.translate(-a[1], -a[2], -a[4]);
                     }
                     case 5 -> {                                  // turret: about the vertical through its pivot
                         pose.translate(a[1], 0, a[4]);

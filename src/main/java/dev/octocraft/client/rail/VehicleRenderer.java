@@ -51,27 +51,9 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
             turret += (float) Math.toRadians(dev.octocraft.vehicle.Wrecks.seed(id, 3) * 70 - 35);
             gun = (float) Math.toRadians(-4 - dev.octocraft.vehicle.Wrecks.seed(id, 4) * 6);
         }
-        boolean blown = wreck && dev.octocraft.vehicle.Wrecks.turretBlown(v);
         TrainModels.render(m, pose, buffers, light,
-                new TrainModels.Pose(travel, wreck ? 90 : 255, turret, gun, Mth.lerp(partial, v.spinO, v.spinC), 0f,
-                        Mth.lerp(partial, v.recoilO, v.recoil), seed, blown ? 1 : 0));
-        if (blown) {                                                     // the turret, thrown clear by the magazine going up
-            float[] pv = m.turret() == null ? new float[] {0, 0} : m.turret();
-            double dir = dev.octocraft.vehicle.Wrecks.seed(id, 5) * Math.PI * 2, dist = 3 + dev.octocraft.vehicle.Wrecks.seed(id, 6) * 3;
-            double lx = Math.cos(dir) * dist, lz = Math.sin(dir) * dist;
-            long at = v.wreckedAt();
-            float t = at <= 1 ? 1 : Mth.clamp((float) ((v.level().getGameTime() - at + partial) / 26.0), 0, 1);   // 1.3 s in the air
-            float h = (float) (t * (1 - t) * 4 * 7);                    // up 7 blocks and down
-            float sink = Math.max(0.5f, v.getBbHeight() * 0.45f);
-            pose.pushPose();
-            pose.translate(lx * t, h - sink * t, lz * t);
-            pose.translate(pv[0], sink, pv[1]);
-            pose.mulPose(Axis.XP.rotation((float) (t * (2.4 + dev.octocraft.vehicle.Wrecks.seed(id, 7) * 0.6))));   // over on its back
-            pose.mulPose(Axis.YP.rotation((float) (t * dev.octocraft.vehicle.Wrecks.seed(id, 8) * 3)));
-            pose.translate(-pv[0], -sink, -pv[1]);
-            TrainModels.render(m, pose, buffers, light, new TrainModels.Pose(0, 90, turret, gun, 0, 0, 0, seed, 2));
-            pose.popPose();
-        }
+                new TrainModels.Pose(travel, wreck ? 90 : 255, turret, gun,
+                        Mth.lerp(partial, v.recoilO, v.recoil), seed, 0));
         pose.popPose();
         super.render(v, entityYaw, partial, pose, buffers, light);
     }

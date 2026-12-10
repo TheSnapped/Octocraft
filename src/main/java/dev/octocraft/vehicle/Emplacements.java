@@ -22,10 +22,9 @@ import java.util.LinkedHashMap;
 import java.util.UUID;
 
 /**
- * Crew-served weapons on the ground. Machine guns and mortars are carried: packed up into the crew's
- * inventory (gun and the ammunition it held) and set up again where they are wanted. The heavy pieces
- * (anti-tank, field and anti-aircraft guns) cannot be carried or pushed far: they are hitched to a lorry
- * or a team of horses and towed, trail to the hitch and muzzle trailing.
+ * Crew-served weapons on the ground. Mortars are carried: packed up into the crew's inventory (piece and the
+ * rounds it held) and set up again where they are wanted. Field guns cannot be carried or pushed far: they are
+ * hitched to a limber, a horse wagon or a horse and towed, trail to the hitch and muzzle trailing.
  */
 @EventBusSubscriber(modid = Octocraft.MOD_ID)
 public final class Emplacements {
@@ -41,15 +40,15 @@ public final class Emplacements {
     /** the man-portable ones: machine guns and mortars */
     public static boolean portable(String model) { return model.startsWith("mg_") || model.startsWith("mortar_"); }
 
-    /** the towed ones: anti-tank, field and anti-aircraft guns */
+    /** the towed ones: field guns */
     public static boolean towed(String model) { return VehicleSizes.emplaced(model) && !portable(model); }
 
-    /** what may pull a gun: lorries, horse wagons (a team of horses) and horses */
+    /** what may pull a gun: the limber and horse wagons (a team of horses), and horses */
     static boolean canTow(Entity e) {
         if (e instanceof AbstractHorse h) return h.isAlive();
         if (e instanceof VehicleEntity v && v.driven() && !v.wrecked()) {
             String m = v.model();
-            return VehicleSizes.type(m).equals("truck") || m.startsWith("horse_wagon");
+            return m.startsWith("horse_wagon");
         }
         return false;
     }

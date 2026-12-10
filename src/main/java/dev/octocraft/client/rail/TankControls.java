@@ -47,20 +47,18 @@ public final class TankControls {
     /** where the gun points, on screen (NaN: off screen) */
     private static float gunX = Float.NaN, gunY = Float.NaN;
 
-    /** the vehicle the local player commands, if it is a fighting vehicle with a gun: turreted, a casemate (tank
-     * destroyers, assault guns) or a towed gun / mortar crewed where it stands */
+    /** the vehicle the local player commands, if it has a gun: a warship's turret or a field gun crewed where it stands */
     public static VehicleEntity commanded(Minecraft mc) {
         if (mc.player == null || !(mc.player.getVehicle() instanceof VehicleEntity v)) return null;
         if (!v.driven() || v.getControllingPassenger() != mc.player || v.wrecked()) return null;
         String m = v.model();
-        if (VehicleSizes.aircraft(m)) return null;
         return VehicleSizes.turreted(m) && VehicleSizes.gun(m) != null || fixedGun(m) ? v : null;
     }
 
     /** a gun without a turret: it is laid by turning the whole vehicle or swinging the trail, within a small arc */
     public static boolean fixedGun(String m) {
         var w = Gunnery.weapon(m);
-        return !VehicleSizes.turreted(m) && (w == Gunnery.Weapon.MAIN || w == Gunnery.Weapon.AUTOCANNON);
+        return !VehicleSizes.turreted(m) && w == Gunnery.Weapon.MAIN;
     }
 
     /** the point under the crosshair (blocks, out to 600 m) */
@@ -175,7 +173,7 @@ public final class TankControls {
 
     @SubscribeEvent
     static void fov(ViewportEvent.ComputeFov e) {
-        if (inSight()) e.setFOV(e.getFOV() / (dev.octocraft.vehicle.VehicleSizes.armoured(tank.model()) ? 4.0 : 3.0));
+        if (inSight()) e.setFOV(e.getFOV() / 3.0);
         else if (tank != null && binoculars) e.setFOV(e.getFOV() / 5.0);
         fov = e.getFOV();
     }

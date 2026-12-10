@@ -50,10 +50,8 @@ public class VehicleEntity extends Entity {
     /** a turret's traverse (degrees from the bow, + = to the right) and its gun's elevation (degrees, + = up) */
     private static final EntityDataAccessor<Float> TURRET = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> GUN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.FLOAT);
-    /** rounds aboard by {@link Gunnery.Ammo} ("ap,he,mg,bombs"), the shell loaded (0 AP, 1 HE), modules out (bits of {@link Armour.Module}) */
+    /** rounds aboard by {@link Gunnery.Ammo} ("ap,he"), the shell loaded (0 AP, 1 HE), modules out (bits of {@link Armour.Module}) */
     private static final EntityDataAccessor<String> AMMO = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
-    /** an aircraft's bomb load as a share of what it can lift (synced: the flight model makes it heavier) */
-    private static final EntityDataAccessor<Float> LOAD = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> SHELL = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MODULES = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
     /** the tank, 0-1 full (-1: burns nothing, a horse wagon or a train); whether it is set up as a supply hub */
@@ -118,7 +116,6 @@ public class VehicleEntity extends Entity {
         b.define(TURRET, 0f);
         b.define(GUN, 0f);
         b.define(AMMO, "");
-        b.define(LOAD, 0f);
         b.define(SHELL, 0);
         b.define(MODULES, 0);
         b.define(FUEL, -1f);
@@ -161,21 +158,11 @@ public class VehicleEntity extends Entity {
         StringBuilder b = new StringBuilder();
         for (Gunnery.Ammo a : Gunnery.Ammo.values()) {
             if (b.length() > 0) b.append(',');
-            int n = a == Gunnery.Ammo.BOMB ? Bombs.count(f.cargo) : f.cargo.getOrDefault(a.item, 0) * Gunnery.perItem(model(), a) + loose[a.ordinal()];
+            int n = f.cargo.getOrDefault(a.item, 0) * Gunnery.perItem(model(), a) + loose[a.ordinal()];
             b.append(n);
         }
         String s = b.toString();
         if (!s.equals(entityData.get(AMMO))) entityData.set(AMMO, s);
-        int cap = Bombs.capacity(model());
-        float load = cap <= 0 ? 0 : Math.min(1, Bombs.loaded(f) / (float) cap);
-        if (load != entityData.get(LOAD)) entityData.set(LOAD, load);
-    }
-
-    /** an airfield's fitters: every knocked-out module working again; true if any was out */
-    public boolean repairModules() {
-        if (entityData.get(MODULES) == 0) return false;
-        entityData.set(MODULES, 0);
-        return true;
     }
 
     public boolean broken(Armour.Module m) { return (entityData.get(MODULES) & m.bit()) != 0; }
@@ -226,15 +213,13 @@ public class VehicleEntity extends Entity {
 
     public float gun() { return entityData.get(GUN); }
 
-    /** client: smoothed turret and gun for drawing, and how long the engine has run (propellers) */
-    public float turretO, turretC, gunO, gunC, spinO, spinC, rev;
+    /** client: smoothed turret and gun for drawing */
+    public float turretO, turretC, gunO, gunC;
     /** client: the gun run back by its last shot (1 = full recoil); server: when the weapon is loaded again */
     public float recoil, recoilO;
-    /** server: when the main weapon and the coaxial MG are loaded again; client: game time of the last main shot */
-    public long readyAt, readyAt2, readyAt3, firedAt = -1000;
-    /** server: moved each tick by an AI (a wing's aircraft shown near a player), not by physics */
-    public boolean puppet;
-    /** server: how the vehicle has moved this last tick (a released bomb keeps it) */
+    /** server: when the gun is loaded again; client: game time of the last shot */
+    public long readyAt, firedAt = -1000;
+    /** server: how the vehicle has moved this last tick */
     public Vec3 motion = Vec3.ZERO;
     private Vec3 lastPos;
     private double lastMoved;
@@ -244,9 +229,8 @@ public class VehicleEntity extends Entity {
         if (id >= Gunnery.EVENT && id < Gunnery.EVENT + Gunnery.Weapon.values().length) {
             Gunnery.Weapon w = Gunnery.Weapon.values()[id - Gunnery.EVENT];
             if (w == Gunnery.weapon(model())) firedAt = level().getGameTime();
-            if (w == Gunnery.Weapon.MAIN) recoil = 1f;
-            if (w == Gunnery.Weapon.MAIN || w == Gunnery.Weapon.AUTOCANNON) reloadTicks = w.cooldown();
-            else if (w == Gunnery.Weapon.AUTOCANNON) recoil = Math.max(recoil, 0.45f);
+            recoil = 1f;
+            reloadTicks = w.cooldown();
             return;
         }
         if (id == Gunnery.RELOADING) {                          // a shell change empties the breech
@@ -282,18 +266,10 @@ public class VehicleEntity extends Entity {
 
     public static float[] unpackAim(int a) { return new float[] {(a / 2000) / 10f - 180f, (a % 2000) / 10f - 90f}; }
 
-    /** turret traverse and gun elevation, degrees a tick: tanks' powered traverse, light turrets' hand cranks */
-    public float traverseRate() {
-        String m = model();
-        if (antiAir(m)) return 4.0f;                                   // AA mounts slew fast
-        if (m.startsWith("htank_")) return 0.9f;
-        return VehicleSizes.armoured(m) ? 1.4f : 2.2f;
-    }
+    /** a warship's gun traverse and elevation, degrees a tick */
+    public float traverseRate() { return 2.2f; }
 
-    public float elevationRate() { return antiAir(model()) ? 2.5f : VehicleSizes.armoured(model()) ? 0.6f : 1.0f; }
-
-    /** anti-aircraft guns, towed or self-propelled: they elevate to near the vertical */
-    public static boolean antiAir(String m) { return m.startsWith("spaa_") || m.startsWith("aagun_") || m.startsWith("haa_"); }
+    public float elevationRate() { return 1.0f; }
 
     /**
      * the turret traverses towards where the gunner's sight is laid (stabilised: the hull can turn under it),
@@ -306,7 +282,7 @@ public class VehicleEntity extends Entity {
         float rate = broken(Armour.Module.TURRET) ? 0.15f : traverseRate();     // a knocked-out drive: by hand
         float d = net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(want - cur), -rate, rate);
         if (Math.abs(d) > 0.01f) entityData.set(TURRET, net.minecraft.util.Mth.wrapDegrees(cur + d));
-        float g = net.minecraft.util.Mth.clamp(laid ? layPitch : -p.getXRot(), -8f, antiAir(model()) ? 85f : 20f);
+        float g = net.minecraft.util.Mth.clamp(laid ? layPitch : -p.getXRot(), -8f, 20f);
         float e = elevationRate();
         if (Math.abs(g - gun()) > 0.05f) entityData.set(GUN, gun() + net.minecraft.util.Mth.clamp(g - gun(), -e, e));
     }
@@ -321,7 +297,7 @@ public class VehicleEntity extends Entity {
         float rate = broken(Armour.Module.TURRET) ? 0.15f : traverseRate();
         float d = net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(want - cur), -rate, rate);
         if (Math.abs(d) > 0.01f) entityData.set(TURRET, net.minecraft.util.Mth.wrapDegrees(cur + d));
-        float g = net.minecraft.util.Mth.clamp(pitch, -8f, antiAir(model()) ? 85f : 20f);
+        float g = net.minecraft.util.Mth.clamp(pitch, -8f, 20f);
         float e = elevationRate();
         if (Math.abs(g - gun()) > 0.05f) entityData.set(GUN, gun() + net.minecraft.util.Mth.clamp(g - gun(), -e, e));
         return Math.abs(net.minecraft.util.Mth.wrapDegrees(want - turret())) < 2 && Math.abs(g - gun()) < 2;
@@ -360,7 +336,7 @@ public class VehicleEntity extends Entity {
 
     public boolean stoppedHere() { return entityData.get(STOPPED); }
 
-    /** a landing craft (LCVP, LCT): runs her bow up onto the beach and drops her ramp */
+    /** a ship's boat (longboat, flatboat): runs her bow up onto the beach and drops her ramp */
     public boolean beachCraft() { return VehicleSizes.beach(model()); }
 
     /** aground on the beach, ramp down */
@@ -465,17 +441,13 @@ public class VehicleEntity extends Entity {
             return;
         }
         String mdl = model();
-        boolean wagon = mdl.startsWith("horse_wagon"), tracked = VehicleSizes.armoured(mdl), plane = false;
+        boolean wagon = mdl.startsWith("horse_wagon");
         boolean emplaced = VehicleSizes.emplaced(mdl);
-        // top speeds in blocks a tick: tanks ~ 30 km/h, light cars ~ 70 km/h, aircraft taxi at a walk; a towed gun
-        // is manhandled by its crew at a walk (it needs a lorry to go further)
-        // guns don't roll: machine guns and mortars are packed up and carried, the heavy pieces towed (Emplacements);
-        // the crew only swings the trail round to lay it
-        double max = emplaced ? 0
-                : wagon ? 0.2 : mdl.startsWith("htank_") ? 0.3 : mdl.startsWith("ltank_") ? 0.52 : tracked ? 0.42
-                : mdl.startsWith("jeep_") || mdl.startsWith("moto_") ? 0.95 : plane ? 0.3 : 0.55;
-        double accel = emplaced ? 0.01 : wagon ? 0.006 : mdl.startsWith("htank_") ? 0.004 : tracked ? 0.006 : plane ? 0.004 : 0.012;
-        boolean dead = broken(Armour.Module.ENGINE) || (broken(Armour.Module.TRACKS) && (tracked || Armour.TrainModelsInfo.tracked(mdl)));
+        // top speeds in blocks a tick; guns don't roll: they are limbered up and towed (Emplacements), the crew only
+        // swings the trail round to lay it
+        double max = emplaced ? 0 : wagon ? 0.2 : 0.55;
+        double accel = emplaced ? 0.01 : wagon ? 0.006 : 0.012;
+        boolean dead = broken(Armour.Module.ENGINE);
         if (broken(Armour.Module.TRACKS) && !dead) max *= 0.35;  // a wheel shot off: limping
         if (emplaced) {                                         // a gun: the crew swings the trail, nothing rolls
             speed = 0;
@@ -487,7 +459,6 @@ public class VehicleEntity extends Entity {
         }
         // the ground: what it is, how it slopes, how deep the water
         Terrain.Feel t = Terrain.feel(level(), this, mdl);
-        boolean onTracks = Terrain.tracks(mdl);
         boolean ground = onGround();
         double cap = max * t.speed();                            // road speed cut by the going
         double climbMax = Terrain.climb(mdl);
@@ -513,9 +484,8 @@ public class VehicleEntity extends Entity {
             if (-t.pitch() > climbMax && speed < 0 && !inDown) speed = Math.max(speed, 0) + 0.01;  // nor back up it
         }
         if (Math.abs(speed) < 0.002 && !inUp && !inDown) speed = 0;
-        // steering: wheels need way on, tracks turn on the spot; neither turns where it can't grip
+        // steering: wheels need way on, and don't turn where they can't grip
         float turn = (wagon ? 3.5f : 3f) * (float) Math.min(1, Math.abs(speed) / (max * 0.35)) * (speed < 0 ? -1 : 1);
-        if (onTracks && Math.abs(speed) < max * 0.35) turn = mdl.startsWith("htank_") ? 1.1f : 1.6f;   // neutral steer
         turn *= (float) Math.max(0.2, Math.min(1, t.grip() * 1.15));
         if (!ground) turn *= 0.2f;
         float dyaw = dead ? 0 : (inRight ? turn : 0) - (inLeft ? turn : 0);
@@ -540,18 +510,16 @@ public class VehicleEntity extends Entity {
         double y0 = getY();
         move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
         if (horizontalCollision) speed *= 0.3;
-        if (getY() - y0 > 0.4 && ground) speed *= onTracks ? 0.9 : 0.72;            // a jolt over a step: wheels feel it more
+        if (getY() - y0 > 0.4 && ground) speed *= 0.72;                             // a jolt over a step
         // the hull sits on the ground it is on: nose up a climb, leaning across a slope
         if (ground) setXRot(getXRot() + Mth.clamp((float) -t.pitch() - getXRot(), -3f, 3f));
         lastFeel = t;
     }
 
     private double fallSpeed;
-    /** server: a shot-down aircraft's way through the air, and whether she has hit the ground */
     /**
      * server: a ground vehicle against the world it drives over: it leans with the ground across, flattens what's
-     * soft in its way (tanks go through fences and hedges), runs down whoever doesn't get out of the way, and a drop
-     * off a bank hurts it
+     * soft in its way, runs down whoever doesn't get out of the way, and a drop off a bank hurts it
      */
     private void groundContact(ServerLevel sl) {
         String mdl = model();
@@ -569,7 +537,6 @@ public class VehicleEntity extends Entity {
         fallSpeed = onGround() ? 0 : Math.max(fallSpeed, -motion.y);
         double flat = Math.hypot(motion.x, motion.z);
         if (getControllingPassenger() == null && !aiDriving() || flat < 0.05 || wrecked()) return;
-        boolean heavy = VehicleSizes.armoured(mdl) || Terrain.tracks(mdl);
         double[] f = forward();
         double dir = Math.signum(motion.x * f[0] + motion.z * f[1]);
         if (dir == 0) return;
@@ -582,12 +549,11 @@ public class VehicleEntity extends Entity {
             for (net.minecraft.core.BlockPos bp : net.minecraft.core.BlockPos.betweenClosed(
                     net.minecraft.core.BlockPos.containing(front.minX, front.minY, front.minZ), net.minecraft.core.BlockPos.containing(front.maxX, front.maxY, front.maxZ))) {
                 var st = sl.getBlockState(bp);
-                if (!Terrain.crushable(st, heavy) || sl.getBlockEntity(bp) != null && !st.is(net.minecraft.tags.BlockTags.BEDS)
+                if (!Terrain.crushable(st, false) || sl.getBlockEntity(bp) != null && !st.is(net.minecraft.tags.BlockTags.BEDS)
                         && !st.is(net.minecraft.tags.BlockTags.BANNERS) && !st.is(net.minecraft.tags.BlockTags.ALL_SIGNS)) continue;
                 sl.destroyBlock(bp, false, this);
                 if (++broke >= 6) break;
             }
-            if (broke > 0 && heavy) speed *= 0.97;
             // farmland under the tracks or wheels is trampled flat
             var under = net.minecraft.core.BlockPos.containing(getX(), getY() - 0.2, getZ());
             if (sl.getBlockState(under).is(net.minecraft.world.level.block.Blocks.FARMLAND))
@@ -600,9 +566,9 @@ public class VehicleEntity extends Entity {
             Vec3 push = new Vec3(e.getX() - getX(), 0, e.getZ() - getZ()).normalize().scale(0.6 + flat);
             e.push(push.x, 0.25, push.z);
             if (aiDriving()) continue;                          // an AI crew edges past men, it doesn't run them down
-            float dmg = (float) (flat * (heavy ? 40 : 22));
+            float dmg = (float) (flat * 22);
             e.hurt(sl.damageSources().mobAttack(getControllingPassenger() instanceof net.minecraft.world.entity.LivingEntity le ? le : null), dmg);
-            if (!heavy) speed *= 0.8;                            // a car hitting a man loses way
+            speed *= 0.8;                                        // a wagon hitting a man loses way
         }
     }
 
@@ -679,14 +645,13 @@ public class VehicleEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (puppet && !level().isClientSide) { }               // flown from outside (war.air.WingVisuals)
-        else if (driven() && isControlledByLocalInstance() && (level().isClientSide || getControllingPassenger() != null)) drive();
+        if (driven() && isControlledByLocalInstance() && (level().isClientSide || getControllingPassenger() != null)) drive();
         else if (driven() && !level().isClientSide && aiDriving() && !ship()) {
             ai.tick((ServerLevel) level());                    // an AI crew at the controls: the same driving as a player's
             drive();
         }
         else if (driven() && ship() && !level().isClientSide && aiDriving()) {
-            ai.tick((ServerLevel) level());                    // an AI coxswain (landing craft): straight for the goal
+            ai.tick((ServerLevel) level());                    // an AI coxswain (a ship's boat): straight for the goal
             steer();
         }
         else if (driven() && ship() && !level().isClientSide && getControllingPassenger() == null) {
@@ -697,7 +662,6 @@ public class VehicleEntity extends Entity {
         } else if (driven() && !level().isClientSide && getControllingPassenger() == null) {
             speed = 0;                                         // parked: settle on the ground
             // pressed lightly onto the ground: a zero move would read as airborne the next tick, and it flickered
-            // between the two (aircraft visibly twitched on and off their tail wheels)
             setDeltaMovement(0, onGround() ? -0.04 : Math.max(-1.5, getDeltaMovement().y - 0.08), 0);
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
         }
@@ -711,7 +675,7 @@ public class VehicleEntity extends Entity {
                 double moved = motion.length();
                 lastMoved = moved;
                 Supply.tick(sl, this, Math.hypot(motion.x, motion.z), moved);
-                if (driven() && !ship() && !rail() && !puppet) groundContact(sl);
+                if (driven() && !ship() && !rail()) groundContact(sl);
             }
             lastPos = now;
         }
@@ -723,11 +687,6 @@ public class VehicleEntity extends Entity {
             recoil = recoil > 0.6f ? recoil - 0.35f : Math.max(0, recoil - 0.06f);     // slammed back, then run out
             turretC = turretO + net.minecraft.util.Mth.wrapDegrees(turret() - turretO);
             gunC = gun();
-            // propellers: run up while someone is at the controls or it is moving, run down when left
-            boolean running = !wrecked() && (getFirstPassenger() != null || Math.abs(travel - travelO) > 0.01);
-            rev = (float) net.minecraft.util.Mth.clamp(rev + (running ? 0.02 : -0.01), 0, 1);
-            spinO = spinC;
-            spinC += rev;
             if (lerpSteps > 0) {
                 double t = 1.0 / lerpSteps;
                 double x = getX() + (lerpX - getX()) * t, y = getY() + (lerpY - getY()) * t, z = getZ() + (lerpZ - getZ()) * t;
@@ -925,7 +884,7 @@ public class VehicleEntity extends Entity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        // a ship's people walk her decks; a landing craft's troops ride in her well
+        // a ship's people walk her decks; a boat's men ride in her
         return getPassengers().size() < (ship() && !beachCraft() ? 1 : size().seats().length);
     }
 

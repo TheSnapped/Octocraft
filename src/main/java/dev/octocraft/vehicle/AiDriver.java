@@ -125,12 +125,11 @@ public final class AiDriver {
         }
         float want = (float) Math.toDegrees(Math.atan2(tz - v.getZ(), tx - v.getX())) - 90;
         float off = Mth.wrapDegrees(want - v.getYRot());
-        boolean tracks = Terrain.tracks(v.model());
         if (off > 4) v.inRight = true;
         else if (off < -4) v.inLeft = true;
-        // way on: slow into a sharp turn (tracks pivot on the spot), ease off near the goal
+        // way on: slow into a sharp turn, ease off near the goal
         double target = pace;
-        if (Math.abs(off) > (tracks ? 50 : 75)) target = tracks ? 0 : Math.min(pace, 0.12);
+        if (Math.abs(off) > 75) target = Math.min(pace, 0.12);
         else if (Math.abs(off) > 25) target = Math.min(pace, 0.25);
         if (dist < 10) target = Math.min(target, Math.max(0.06, dist * 0.025));
         if (speed < target - 0.01) v.inUp = true;
@@ -147,7 +146,7 @@ public final class AiDriver {
         pathGx = gx;
         pathGz = gz;
         String model = v.model();
-        boolean heavy = VehicleSizes.armoured(model) || Terrain.tracks(model);
+        boolean heavy = false;                                  // nothing is heavy enough to go through fences
         int ford = Terrain.ford(model);
         int sx = cell(v.getX()), sz = cell(v.getZ()), ex = cell(gx), ez = cell(gz);
         // room to swing out round what's in the way: more the further it has to go

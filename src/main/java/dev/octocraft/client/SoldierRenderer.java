@@ -119,14 +119,6 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
         return Octocraft.id("textures/entity/soldier/" + e.culture() + "_" + e.skin() + ".png");
     }
 
-    /** men on the benches of a lorry under canvas are out of sight (their heads would stand through the tilt) */
-    @Override
-    public boolean shouldRender(SoldierEntity e, net.minecraft.client.renderer.culling.Frustum f, double x, double y, double z) {
-        if (e.getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity v && dev.octocraft.vehicle.VehicleSizes.covered(v.model())
-                && v.getPassengers().indexOf(e) >= 2) return false;
-        return super.shouldRender(e, f, x, y, z);
-    }
-
     /** a man lying prone (pinned in the open) is drawn flat on the ground, head toward the enemy */
     @Override
     protected void setupRotations(SoldierEntity e, PoseStack pose, float bob, float yaw, float pt, float scale) {
