@@ -15,11 +15,11 @@ public final class Food {
     /** one second of eating */
     public static void eat(TownState st) {
         Defs.Supply food = Defs.SUPPLIES.server().get(SUPPLY);
-        if (food == null || st.population <= 0) {
+        if (food == null || st.population + st.enslaved <= 0) {
             st.hunger = 0;
             return;
         }
-        st.foodAcc += st.population * PER_PERSON_PER_MINUTE / 60;
+        st.foodAcc += (st.population + st.enslaved) * PER_PERSON_PER_MINUTE / 60;
         boolean shortage = false;
         if (st.foodAcc >= 1) {
             int due = (int) st.foodAcc;

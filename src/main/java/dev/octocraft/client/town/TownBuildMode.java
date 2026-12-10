@@ -733,7 +733,7 @@ public class TownBuildMode implements CameraMode {
             int x = Math.max(6 + f.width(name) + 16, LEFT_W + 6);
             int limit = jobsButton(f, w)[0] - 6;
             String[][] stats = {
-                    {"Pop", "Pop", s.population + "/" + s.housing},
+                    {"Pop", "Pop", s.population + "/" + s.housing + (s.enslaved > 0 ? " +" + s.enslaved + " bonded" : "")},
                     {"Jobs", "Jobs", s.employed + "/" + s.jobs},
                     {"Happiness", "Happy", s.happiness + "%"},
                     {"Quality of life", "QoL", s.qualityOfLife + "%"},
@@ -1021,9 +1021,9 @@ public class TownBuildMode implements CameraMode {
      */
     private void drawJobsPanel(GuiGraphics g, Font f, int x, int y, int mx, int my, TownState st) {
         jobButtons.clear();
-        int idle = Math.max(0, st.population - st.stats.employed);
+        int idle = Math.max(0, st.population + st.stats.enslaved - st.stats.employed);
         g.drawString(f, "JOBS", x, y, PAPER, false);
-        String sum = st.stats.employed + "/" + st.population + " working";
+        String sum = st.stats.employed + "/" + (st.population + st.stats.enslaved) + " working" + (st.stats.enslaved > 0 ? " (" + st.stats.enslaved + " bonded)" : "");
         g.drawString(f, sum, x + RIGHT_W - 14 - f.width(sum), y, idle > 0 ? AMBER : GREEN, false);
         y += 11;
         g.drawString(f, idle > 0 ? idle + " idle - add places or free a job" : "Set a number to fix it; others fill", x, y, DIM, false);

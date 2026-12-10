@@ -121,7 +121,7 @@ public final class Labour {
 
     public static int workforce(TownState st) {
         double share = Math.max(0.4, Math.min(1, WORKFORCE_BASE + st.law(dev.octocraft.world.law.Mod.WORKFORCE)));
-        return (int) Math.round(st.population * share);
+        return (int) Math.round(st.population * share) + st.enslaved;     // bonded workers all work
     }
 
     /** gatherers' output for one second: it piles up at the gathering grounds until haulers take it in */

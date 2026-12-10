@@ -23,6 +23,8 @@ public final class TownStats {
             SOLDIERS = "soldiers";
 
     public int population, housing, jobs, employed, storage, stored;
+    /** bonded workers (slavery) */
+    public int enslaved;
     /** 0..100: share of citizens covered by services. */
     public int qualityOfLife;
     /** 0..100. Above 50 the town grows, below 30 people leave. */
@@ -59,6 +61,7 @@ public final class TownStats {
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putInt("pop", population);
+        t.putInt("bonded", enslaved);
         t.putInt("housing", housing);
         t.putInt("jobs", jobs);
         t.putInt("employed", employed);
@@ -81,6 +84,7 @@ public final class TownStats {
     public static TownStats load(CompoundTag t) {
         TownStats s = new TownStats();
         s.population = t.getInt("pop");
+        s.enslaved = t.getInt("bonded");
         s.housing = t.getInt("housing");
         s.jobs = t.getInt("jobs");
         s.employed = t.getInt("employed");

@@ -136,6 +136,8 @@ public final class DiplomacyService {
                 yield r != Relation.WAR ? msg("not_at_war") : null;
             }
             case MESSAGE -> message.isEmpty() ? msg("empty_message") : null;
+            case EMANCIPATION -> r != Relation.WAR ? msg("not_at_war")
+                    : !dev.octocraft.world.Bondage.abolitionist(n) ? msg("not_abolitionist") : !dev.octocraft.world.Bondage.holdsSlaves(t) ? msg("keeps_no_slaves", t.name) : null;
         };
         if (bad != null) return bad;
         if (kind == Kind.CALL_TO_ARMS) giveArr = new long[0];
@@ -189,7 +191,7 @@ public final class DiplomacyService {
     }
 
     @Nullable
-    private static Component accept(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Offer o) {
+    public static Component accept(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Offer o) {
         if (o == null) return msg("offer_gone");
         if (!o.to().equals(n.id)) return null;
         Nation from = s.nations.get(o.from());
@@ -242,6 +244,18 @@ public final class DiplomacyService {
                 return null;
             }
             case MESSAGE -> { return null; }
+            case EMANCIPATION -> {                        // the abolitionist's peace: slavery ends for good, then a truce
+                if (s.relation(from.id, n.id) != Relation.WAR) return msg("not_at_war");
+                String labour = dev.octocraft.world.law.Laws.LABOUR.id;
+                n.pending.remove(labour);
+                n.laws.put(labour, "free_labour");
+                n.laws.put(dev.octocraft.world.law.LawService.ABOLISHED, "yes");
+                dev.octocraft.world.Bondage.free(server, n);
+                s.setRelation(from.id, n.id, Relation.NEUTRAL);
+                if (o.duration() > 0) add(s, AgreementType.NON_AGGRESSION, from.id, n.id, now, until(now, o.duration()));
+                broadcast(server, msg("emancipation_signed", n.name, from.name));
+                return null;
+            }
         }
         broadcast(server, msg("offer_accepted", n.name, o.kind().title(), from.name));
         return null;
@@ -341,11 +355,14 @@ public final class DiplomacyService {
         if (attacker.id.equals(defender.id)) return null;
         if (s.relation(attacker.id, defender.id) == Relation.WAR) return msg("at_war");
         if (!independence && s.overlordOf(attacker.id) != null) return msg("subjects_cant_war");
-        if (s.agreement(AgreementType.NON_AGGRESSION, attacker.id, defender.id) != null) return msg("nap_blocks");
+        // a war on slavery: a nation that has abolished it may strike one that keeps slaves, pact or no pact
+        boolean crusade = !independence && dev.octocraft.world.Bondage.abolitionist(attacker) && dev.octocraft.world.Bondage.holdsSlaves(defender);
+        if (!crusade && s.agreement(AgreementType.NON_AGGRESSION, attacker.id, defender.id) != null) return msg("nap_blocks");
         Faction f = s.factionOf(attacker.id);
         if (f != null && f.members.contains(defender.id)) return Component.translatable("msg.octocraft.faction_mate", f.name);
         startWar(s, attacker, defender);
-        broadcast(server, Component.translatable("msg.octocraft.war_declared", attacker.name, defender.name));
+        broadcast(server, crusade ? msg("war_on_slavery", attacker.name, defender.name)
+                : Component.translatable("msg.octocraft.war_declared", attacker.name, defender.name));
 
         // who is pulled in: guarantors, pact partners, faction mates, overlord and subjects of the defender;
         // subjects of the attacker
@@ -358,6 +375,13 @@ public final class DiplomacyService {
         }
         Faction df = s.factionOf(defender.id);
         if (df != null) defenders.addAll(df.members);
+        if (crusade)                                    // no nation that has abolished slavery fights to keep it (subjects are bound)
+            defenders.removeIf(id -> {
+                Nation j = s.nations.get(id);
+                boolean out = dev.octocraft.world.Bondage.abolitionist(j) && !defender.id.equals(s.overlordOf(id)) && !id.equals(s.overlordOf(defender.id));
+                if (out) broadcast(server, msg("wont_defend_slavery", j.name, defender.name));
+                return out;
+            });
         join(server, s, defenders, attacker, defender);
         join(server, s, attackers, defender, attacker);
         return null;

@@ -49,7 +49,20 @@ Numbers are first guesses for balancing. The full decision log is `docs/1830S_CO
 - [ ] **New labour law** with three levels: free labour, serfdom and slavery.
   - Serfdom and slavery give more output, but less happiness, skill and stability.
   - Once a nation abolishes them (switches to free labour), it can never bring them back.
-  - Is that the tone you want, or should slavery be left out?
+- [ ] **Slavery in war** (`world/Bondage.java`, devtest `slavery`):
+  - A nation under slavery whose division stands in an enemy town (a player's or a native village) while at war
+    carries people off: 1 per 40 men every 20 s, up to one captive per man, stopped by an enemy division
+    within 96 blocks.
+  - The captives march with the division. In one of its own towns they become **bonded workers**: they work
+    (added to the workforce) and eat, but need no housing and don't count for happiness or growth.
+    The town panel shows them as "+N bonded".
+  - Abolishing slavery frees them all: they become citizens where they are.
+- [ ] **War on slavery** (`world/diplo/DiplomacyService.java`):
+  - A nation that has abolished slavery can declare war on one that keeps it even through a non-aggression
+    pact. Abolitionist allies and pact partners of the slaver stay out (subjects are still bound).
+  - At war, the abolitionist can offer **Emancipation** (Diplomacy screen): if accepted, the slaver abolishes
+    slavery for good, its bonded workers go free, and a truce follows.
+  - The Diplomacy screen marks nations "Keeps slaves" or "Has abolished slavery".
 
 ## 5. Natives (`world/Tribes.java`, `tools/natives.py`)
 - [ ] There are 48 peoples in 17 building styles and 96 villages at real places.
@@ -57,7 +70,8 @@ Numbers are first guesses for balancing. The full decision log is `docs/1830S_CO
   - Add or split peoples in `PEOPLES`, then rerun the script.
 - [ ] **War:** a foreign town within 600 blocks for 15 minutes starts a war, and peace returns after 30 minutes.
   At war, 6 warriors turn out when an enemy comes near.
-- [ ] There is no trading with natives yet, and grievances reset when the server restarts.
+- Natives are flavour only (decided 2026-12-10): no trading. Their villages can be raided for captives by a
+  slaving nation at war with them.
 - [ ] The Arctic, Sami and Mongol skins are the roughest.
 
 ## 6. Decided (2026-12-10)

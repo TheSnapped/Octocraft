@@ -768,5 +768,14 @@
   "subtitles.octocraft.combat.cartridge": "Cartridge torn open",
   "subtitles.octocraft.combat.drum": "Drums beat the advance",
   "subtitles.octocraft.combat.bugle": "Bugle sounds the charge",
-  "subtitles.octocraft.combat.musket": "Musket fires"
+  "subtitles.octocraft.combat.musket": "Musket fires",
+  "msg.octocraft.diplo.war_on_slavery": "%s has declared war on %s to end slavery!",
+  "msg.octocraft.diplo.wont_defend_slavery": "%s has abolished slavery and will not fight to keep it in %s.",
+  "msg.octocraft.diplo.not_abolitionist": "Only a nation that has abolished slavery can demand it.",
+  "msg.octocraft.diplo.keeps_no_slaves": "%s keeps no slaves.",
+  "msg.octocraft.diplo.emancipation_signed": "%s has abolished slavery under the peace with %s. Its bonded workers are free.",
+  "offer.octocraft.emancipation": "Emancipation",
+  "ui.octocraft.diplo.emancipation.desc": "Peace on one term: they abolish slavery for good and free every bonded worker. Then a truce of the chosen length.",
+  "ui.octocraft.diplo.keeps_slaves": "Keeps slaves",
+  "ui.octocraft.diplo.abolitionist": "Has abolished slavery"
 }

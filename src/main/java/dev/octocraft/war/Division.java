@@ -20,6 +20,8 @@ public final class Division {
     /** the composition it was raised with, 16 line + 4 support slots */
     public final List<String> slots;
     public int men;
+    /** people carried off from enemy towns, marching with the division (world.Bondage) */
+    public int captives;
     /** game time training finishes (0 = ready) */
     public long readyAt;
 
@@ -139,6 +141,7 @@ public final class Division {
         for (String x : slots) s.add(StringTag.valueOf(x));
         t.put("slots", s);
         t.putInt("men", men);
+        t.putInt("captives", captives);
         t.putLong("readyAt", readyAt);
         t.putDouble("xp", xp);
         t.putBoolean("placed", placed);
@@ -195,6 +198,7 @@ public final class Division {
         d.org = t.contains("org") ? t.getDouble("org") : -1;
         d.equipment = t.contains("equipment") ? t.getDouble("equipment") : 1;
         d.entrench = t.getDouble("entrench");
+        d.captives = t.getInt("captives");
         d.grenades = t.getInt("grenades");
         d.supply = t.contains("supply") ? t.getDouble("supply") : 1;
         if (t.contains("order")) d.order = Order.fromTag(t.getCompound("order"));

@@ -26,6 +26,8 @@ public final class TownState {
     /** The town's level, copied from its TownRecord every second (unlocks production lines). Synced, not saved. */
     public dev.octocraft.world.SettlementTier tier = dev.octocraft.world.SettlementTier.SETTLEMENT;
     public int population;
+    /** bonded workers (slavery, world.Bondage): work, eat, need no housing, not counted for happiness or growth */
+    public int enslaved;
     /** The owning nation's law modifiers (see world/law/Mod), refreshed every second by TownService. Not saved. */
     public final double[] law = new double[dev.octocraft.world.law.Mod.values().length];
 
@@ -218,6 +220,7 @@ public final class TownState {
         t.put("roads", rl);
         t.putString("style", style);
         t.putInt("population", population);
+        t.putInt("enslaved", enslaved);
         t.putDouble("growth", growthTimer);
         t.putInt("nextId", nextBuildingId);
         t.putBoolean("noAutoSupply", !autoSupply);
@@ -247,6 +250,7 @@ public final class TownState {
         for (Tag r : t.getList("roads", Tag.TAG_COMPOUND)) s.roads.add(PlacedRoad.load((CompoundTag) r));
         if (t.contains("style")) s.style = t.getString("style");
         s.population = t.getInt("population");
+        s.enslaved = t.getInt("enslaved");
         s.growthTimer = t.getDouble("growth");
         s.nextBuildingId = Math.max(1, t.getInt("nextId"));
         s.autoSupply = !t.getBoolean("noAutoSupply");

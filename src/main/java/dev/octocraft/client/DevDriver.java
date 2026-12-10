@@ -312,6 +312,7 @@ final class DevDriver {
         all.add(new Scenario("mounted", mountedSteps()));
         all.add(new Scenario("towing", towingSteps()));
         all.add(new Scenario("laws", lawsSteps()));
+        all.add(new Scenario("slavery", slaverySteps()));
         all.add(new Scenario("economy", economySteps()));
         all.add(new Scenario("beachhead", beachSteps("beachhead", 480000, "")));
         all.add(new Scenario("beachfight", beachSteps("beachfight", 540000, "opposed")));
@@ -3552,6 +3553,136 @@ final class DevDriver {
             check.accept(tob < before[1], "tobacco smoked (" + before[1] + " -> " + tob + ")");
             check.accept(dev.octocraft.town.Luxuries.bonus(ts) > 0, "luxury happiness bonus " + dev.octocraft.town.Luxuries.bonus(ts));
             pass("economy", ok[0], "crops where they grew, period buildings in, modern ones out, luxuries consumed");
+        })));
+        return st;
+    }
+
+    /** hands a test town to another nation with its land (the town's claims follow the nation's claims) */
+    private static void giveTown(MinecraftServer s, String name, java.util.UUID nation) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        TownRecord t = townNamed(s, name);
+        for (var c : new ArrayList<>(t.claims())) w.claims.put(c.toLong(), nation);
+        OctoWorld.get(s).setNation(s, t, nation);
+    }
+
+    /** slavery in war: a column carries people off an enemy town, puts them to work at home; abolition frees them;
+     *  an abolitionist's war on a slaver ignores their pact, and the emancipation peace ends slavery there */
+    private static List<Step> slaverySteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[4];          // enemy, slaver2, ally of slaver2, division
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("slavery: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            var n = w.nationOf(p.getUUID());
+            if (n == null) {
+                n = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Bond Test", 0xAA5533, p.getUUID());
+                w.nations.put(n.id, n);
+            }
+            n.laws.clear();
+            n.pending.clear();
+            n.laws.put("labour", "slavery");
+            TownRecord home = testCity(s, new BlockPos(460000, 0, 0), "Bondport", false, "workers_housing", "workers_housing", "wheat_farm");
+            TownRecord prey = testCity(s, new BlockPos(460600, 0, 0), "Preyton", false, "workers_housing", "workers_housing");
+            var enemy = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Prey Folk", 0x3355AA, java.util.UUID.randomUUID());
+            w.nations.put(enemy.id, enemy);
+            ids[0] = enemy.id;
+            giveTown(s, "Preyton", enemy.id);
+            giveTown(s, "Bondport", n.id);
+            TownData.get(s).state(townNamed(s, "Preyton").id()).population = 60;
+            TownData.get(s).state(townNamed(s, "Bondport").id()).population = 40;
+            w.setRelation(n.id, enemy.id, dev.octocraft.world.Relation.WAR);
+            var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), n.id, home.id(), "", "1st Raiders", List.of("militia"), 200, 0);
+            d.placed = true;
+            d.x = prey.centre().getX() + 0.5;
+            d.z = prey.centre().getZ() + 0.5;
+            w.divisions.add(d);
+            ids[3] = d.id;
+            log("slavery: set up Bondport (slavery) and Preyton (enemy) at war, a 200-man column in Preyton");
+        })));
+        st.add(step(20, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var d = w.divisions.stream().filter(x -> x.id.equals(ids[3])).findFirst().orElseThrow();
+            var prey = TownData.get(s).state(townNamed(s, "Preyton").id());
+            int before = prey.population;
+            var at = OctoWorld.get(s).townAt(net.minecraft.world.level.Level.OVERWORLD, BlockPos.containing(d.x, 64, d.z));
+            var dn = w.nations.get(d.nation);
+            log("slavery: column at " + (int) d.x + "," + (int) d.z + " in " + at.map(TownRecord::name).orElse("no town") + " of "
+                    + at.map(t -> String.valueOf(t.nation())).orElse("-") + "; column nation " + d.nation + " slaver=" + dev.octocraft.world.Bondage.holdsSlaves(dn)
+                    + " laws " + (dn == null ? "-" : dn.laws) + " relation " + at.map(t -> w.relation(d.nation, t.nation())).orElse(null)
+                    + " placed " + d.placed + " training " + d.training() + " embarked '" + d.embarked + "'");
+            for (int i = 0; i < 3; i++) dev.octocraft.world.Bondage.raid(s);
+            check.accept(d.captives == 15 && prey.population == before - 15, "three raids of 5 (200 men / 40): captives " + d.captives
+                    + ", Preyton " + before + " -> " + prey.population);
+            // an enemy column close by stops the raiding
+            var guard = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], townNamed(s, "Preyton").id(), "", "Home Guard", List.of("militia"), 50, 0);
+            guard.placed = true; guard.x = d.x + 30; guard.z = d.z;
+            w.divisions.add(guard);
+            dev.octocraft.world.Bondage.raid(s);
+            check.accept(d.captives == 15, "no raiding with an enemy column 30 blocks off (" + d.captives + ")");
+            w.divisions.remove(guard);
+            // march home
+            TownRecord home = townNamed(s, "Bondport");
+            d.x = home.centre().getX() + 0.5;
+            d.z = home.centre().getZ() + 0.5;
+            var hs = TownData.get(s).state(home.id());
+            int wf0 = dev.octocraft.town.Labour.workforce(hs);
+            dev.octocraft.world.Bondage.raid(s);
+            int wf1 = dev.octocraft.town.Labour.workforce(hs);
+            check.accept(d.captives == 0 && hs.enslaved == 15, "home: captives put to work (bonded " + hs.enslaved + ")");
+            check.accept(wf1 == wf0 + 15, "workforce " + wf0 + " -> " + wf1 + " (+15 bonded)");
+            check.accept(hs.population == 40, "free population unchanged (" + hs.population + ")");
+            TownService.recompute(hs);
+            log("slavery: Bondport stats: pop " + hs.stats.population + " bonded " + hs.stats.enslaved + " food/min " + hs.stats.foodPerMinute);
+            // abolition through the law
+            var n = w.nationOf(player(s).getUUID());
+            n.pending.put("labour", new dev.octocraft.world.Nation.Pending("free_labour", s.overworld().getGameTime()));
+        })));
+        st.add(step(1300, (mc, s) -> s.execute(() -> {             // the law tick runs once a minute
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            var hs = TownData.get(s).state(townNamed(s, "Bondport").id());
+            check.accept("free_labour".equals(n.laws.get("labour")) && n.laws.containsKey("labour_abolished"), "free labour enacted, abolished for good");
+            check.accept(hs.enslaved == 0 && hs.population > 40, "abolition freed them: bonded " + hs.enslaved + ", population " + hs.population + " (55, less any who left for want of housing)");
+            check.accept(dev.octocraft.world.Bondage.abolitionist(n), "the nation counts as abolitionist");
+            // a slaver with a non-aggression pact, and an abolitionist ally pledged to defend it
+            var slaver = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Cotton Kingdom", 0x998844, java.util.UUID.randomUUID());
+            slaver.laws.put("labour", "slavery");
+            var friend = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Free Friend", 0x44AA99, java.util.UUID.randomUUID());
+            friend.laws.put("labour", "free_labour");
+            friend.laws.put("labour_abolished", "yes");
+            w.nations.put(slaver.id, slaver);
+            w.nations.put(friend.id, friend);
+            ids[1] = slaver.id; ids[2] = friend.id;
+            long now = s.overworld().getGameTime();
+            w.agreements.add(new dev.octocraft.world.diplo.Agreement(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.AgreementType.NON_AGGRESSION, n.id, slaver.id, now, -1));
+            w.agreements.add(new dev.octocraft.world.diplo.Agreement(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.AgreementType.DEFENSIVE_PACT, friend.id, slaver.id, now, -1));
+            var why = dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, n, slaver, false);
+            check.accept(why == null && w.relation(n.id, slaver.id) == dev.octocraft.world.Relation.WAR, "war on slavery despite the pact (" + (why == null ? "" : why.getString()) + ")");
+            check.accept(w.relation(friend.id, n.id) != dev.octocraft.world.Relation.WAR, "the abolitionist ally did not join the slaver");
+            // a plain war on a free nation with a pact is still refused
+            var free = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Pact Free", 0x777777, java.util.UUID.randomUUID());
+            w.nations.put(free.id, free);
+            w.agreements.add(new dev.octocraft.world.diplo.Agreement(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.AgreementType.NON_AGGRESSION, n.id, free.id, now, -1));
+            check.accept(dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, n, free, false) != null, "a pact still binds against a free nation");
+            // the emancipation peace
+            var slaverTown = testCity(s, new BlockPos(461200, 0, 0), "Cottonville", false, "workers_housing");
+            giveTown(s, "Cottonville", slaver.id);
+            var cs = TownData.get(s).state(townNamed(s, "Cottonville").id());
+            cs.population = 30; cs.enslaved = 20;
+            var o = new dev.octocraft.world.diplo.Offer(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.Offer.Kind.EMANCIPATION, n.id, slaver.id,
+                    new long[0], new long[0], null, "", 10, now + 24000);
+            w.offers.add(o);
+            var res = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, slaver, o);
+            check.accept(res == null && w.relation(n.id, slaver.id) != dev.octocraft.world.Relation.WAR, "emancipation accepted: peace");
+            check.accept("free_labour".equals(slaver.laws.get("labour")) && dev.octocraft.world.Bondage.abolitionist(slaver), "the slaver abolished slavery");
+            check.accept(cs.enslaved == 0 && cs.population == 50, "Cottonville's 20 bonded are free (pop " + cs.population + ")");
+            log("slavery: " + (ok[0] ? "PASS" : "FAIL"));
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
         })));
         return st;
     }

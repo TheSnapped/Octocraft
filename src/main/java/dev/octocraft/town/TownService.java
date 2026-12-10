@@ -842,6 +842,7 @@ public final class TownService {
     public static void recompute(TownState st) {
         TownStats s = new TownStats();
         s.population = st.population;
+        s.enslaved = st.enslaved;
         double served = 0, bonus = 0;
         int productionJobs = 0, otherJobs = 0;
         for (PlacedBuilding b : st.buildings) {
@@ -886,7 +887,7 @@ public final class TownService {
         s.happiness = Math.min(100, s.happiness + Luxuries.bonus(st));                   // tobacco, coffee, tea, sugar...
         Defs.Supply food = Defs.SUPPLIES.server().get(Food.SUPPLY);
         s.food = food == null ? 0 : st.supply(food);
-        s.foodPerMinute = (int) Math.ceil(Food.perMinute(st.population));
+        s.foodPerMinute = (int) Math.ceil(Food.perMinute(st.population + st.enslaved));
         s.hunger = (int) Math.round(st.hunger * 100);
         s.haulBusy = st.trips.size();
         s.haulNeeded = st.haulCapacity;

@@ -22,7 +22,8 @@ public record Offer(UUID id, Kind kind, UUID from, UUID to, long[] give, long[] 
         VASSALISE,           // become our subject
         SUBMIT,              // we become your subject
         PEACE,               // end the war between us on these terms: give/take land, then a truce of `duration` days
-        MESSAGE;             // a note only
+        MESSAGE,             // a note only
+        EMANCIPATION;        // from a nation that has abolished slavery, at war with one that keeps it: abolish it and we make peace
 
         public Component title() {
             return Component.translatable("offer.octocraft." + name().toLowerCase());
@@ -31,12 +32,12 @@ public record Offer(UUID id, Kind kind, UUID from, UUID to, long[] give, long[] 
         /** agreements whose length the proposer chooses */
         public boolean hasDuration() {
             return this == ALLIANCE || this == REQUEST_ACCESS || this == NON_AGGRESSION || this == DEFENSIVE_PACT || this == TRADE_AGREEMENT
-                    || this == PEACE;
+                    || this == PEACE || this == EMANCIPATION;
         }
 
         /** everything except these needs an embassy between the two nations first */
         public boolean needsEmbassy() {
-            return this != EMBASSY && this != MESSAGE && this != ULTIMATUM && this != PEACE;   // enemies talk peace without one
+            return this != EMBASSY && this != MESSAGE && this != ULTIMATUM && this != PEACE && this != EMANCIPATION;   // enemies talk peace without one
         }
     }
 

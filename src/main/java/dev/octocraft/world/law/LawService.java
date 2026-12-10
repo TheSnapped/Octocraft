@@ -162,7 +162,10 @@ public final class LawService {
             laws.put(e.getKey(), e.getValue().level());
             LawCategory c = Laws.category(e.getKey());
             if (c == Laws.LABOUR && e.getValue().level().equals("free_labour") && was != null && !was.equals("free_labour"))
+            {
                 laws.put(ABOLISHED, "yes");                                 // abolition is for good
+                if (nation != null) dev.octocraft.world.Bondage.free(server, nation);   // and frees every bonded worker
+            }
             LawLevel l = c == null ? null : c.level(e.getValue().level());
             if (l != null && nation != null) {
                 Component msg = Component.translatable("msg.octocraft.law_enacted", l.title());

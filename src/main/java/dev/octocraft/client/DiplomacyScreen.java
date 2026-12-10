@@ -126,6 +126,12 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         lines.add(new Line(Component.translatable("ui.octocraft.rel." + rel.name().toLowerCase())
                 .append(subjectNote(s, mine, t)), rx + 150, ry, 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, t)));
         ry += 12;
+        if (dev.octocraft.world.Bondage.holdsSlaves(t) || dev.octocraft.world.Bondage.abolitionist(t)) {
+            boolean slaver = dev.octocraft.world.Bondage.holdsSlaves(t);
+            lines.add(new Line(Component.translatable(slaver ? "ui.octocraft.diplo.keeps_slaves" : "ui.octocraft.diplo.abolitionist"),
+                    rx, ry, slaver ? 0xFFC8553D : 0xFF9FBF6A));
+            ry += 12;
+        }
         Faction tf = s.factionOf(t.id);
         lines.add(new Line(Component.translatable("ui.octocraft.diplo.info", Culture.byId(t.culture).title(),
                 tf == null ? Component.translatable("ui.octocraft.no_faction") : Component.literal(tf.name)), rx, ry, DIM));
@@ -228,6 +234,11 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             Button pc = offer(Kind.PEACE, t, null);
             pc.setMessage(Component.translatable("ui.octocraft.diplo.peace", give, take));
             buttons.add(pc);
+            if (dev.octocraft.world.Bondage.abolitionist(mine) && dev.octocraft.world.Bondage.holdsSlaves(t)) {
+                Button em = offer(Kind.EMANCIPATION, t, null);
+                em.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.emancipation.desc")));
+                buttons.add(em);
+            }
         }
         if (rel != Relation.WAR) {
             Button ul = offer(Kind.ULTIMATUM, t, null);
