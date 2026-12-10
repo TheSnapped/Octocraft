@@ -449,7 +449,6 @@ public final class Convoys {
             f.wrecked.add(v.unit);
             v.markDestroyed(level.getGameTime());
             v.setWrecked(true);
-            v.puppet = false;                                    // a shown aircraft: no longer flown from outside, she falls
             f.shown = false;                                     // a stand-in's wreck stays on the field like any other
             Wrecks.destroyed(level, v);
             for (Entity p : new ArrayList<>(v.getPassengers())) p.stopRiding();    // the crew bail out
@@ -466,7 +465,7 @@ public final class Convoys {
 
     /**
      * a wreck being broken up: players with tools (or charges) clear the field of them. Each blow counts, heavier
-     * ones more; a lorry goes in a few, a tank takes a while. It leaves some steel for the scrap.
+     * ones more; a wagon goes in a few, a gun in fewer. It leaves some steel for the scrap.
      */
     private static boolean salvage(ServerLevel level, VehicleEntity v, Freight f, DamageSource source, float amount) {
         if (v.ship() || v.rail()) return false;
@@ -475,8 +474,8 @@ public final class Convoys {
         if (by == null && !blast) return false;
         if (blast && level.getGameTime() - v.wreckedAt() < 100) return false;          // the blast that wrecked it
         String m = v.model();
-        boolean air = VehicleSizes.aircraft(m), armour = VehicleSizes.armoured(m) || Terrain.tracks(m), gun = VehicleSizes.emplaced(m);
-        double need = armour ? 14 : air ? 8 : gun ? 4 : 6;
+        boolean gun = VehicleSizes.emplaced(m);
+        double need = gun ? 4 : 6;
         double blow = blast ? amount / Math.max(1, VehicleSizes.health(m)) * 20 : Math.max(1, amount / 4);
         if (by != null && by.isCreative()) blow = need;
         double done = v.getPersistentData().getDouble("oc_salvage") + blow;
@@ -492,7 +491,7 @@ public final class Convoys {
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, v.getX(), v.getY() + 0.8, v.getZ(), 30, 1.5, 0.5, 1.5, 0.05);
         level.playSound(null, v.getX(), v.getY(), v.getZ(), net.minecraft.sounds.SoundEvents.ANVIL_DESTROY,
                 net.minecraft.sounds.SoundSource.BLOCKS, 1f, 0.6f);
-        int steel = armour ? 4 : air || !gun ? 2 : 1;
+        int steel = gun ? 1 : 2;
         net.minecraft.world.entity.item.ItemEntity it = new net.minecraft.world.entity.item.ItemEntity(level, v.getX(), v.getY() + 0.5, v.getZ(),
                 new net.minecraft.world.item.ItemStack(dev.octocraft.registry.ModItems.STEEL_INGOT.get(), steel));
         level.addFreshEntity(it);
@@ -627,7 +626,7 @@ public final class Convoys {
         Nation mine = w.nationOf(player.getUUID());
         if (f.driven()) {
             if (!player.isShiftKeyDown() && mayRide(w, f, mine, player)
-                    && Supply.pour(sp, v, f, player.getMainHandItem())) return InteractionResult.CONSUME;   // jerry cans, shells
+                    && Supply.pour(sp, v, f, player.getMainHandItem())) return InteractionResult.CONSUME;   // coal, shells
             if (player.isShiftKeyDown()) {                       // load, unload, park
                 if (mine == null || !mine.id.equals(f.nation)) {
                     player.displayClientMessage(Component.literal("Not yours: climb in and drive it off to take it."), true);
@@ -956,8 +955,8 @@ public final class Convoys {
     }
 
     /**
-     * a single vehicle for a player to drive (a "unit": tank, aircraft, armoured car, lorry) standing on the ground at
-     * (x, z), its load and fuel (jerry cans, -1 none) as given; owned by {@code owner} (a nation, or a player without one)
+     * a single vehicle for a player to drive (a "unit": a field gun, a wagon, a warship) standing on the ground at
+     * (x, z), its load and coal (-1 none) as given; owned by {@code owner} (a nation, or a player without one)
      */
     /** the warship classes drawn in each culture's own design (tools/blender_warships.py CULTURES) */
     private static final java.util.Set<String> NAVY_DESIGNS =

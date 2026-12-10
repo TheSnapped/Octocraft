@@ -51,13 +51,11 @@ import java.util.UUID;
 /**
  * City defences (the "defence" buildings): every finished work is held by its own garrison, townsmen the player
  * assigns to it like any other job ({@code town.Labour}). Where a player is near enough to see, the men stand at
- * their posts as real soldiers and fire on the enemy; guns are real pieces their crews lay and fire (heavy and light
- * flak at aircraft with time-fuzed shells, an anti-tank gun at vehicles in its arc, a mortar at anything the town's
- * men can see); searchlights sweep the night sky and hold raiders for the guns. A man killed is a townsman lost
- * (the population falls) and his post is filled again from the town after a while. Away from every player the
- * works still count (the raid maths in {@code AirWar.bomb}). Guns are kept supplied from the town's stockpile.
+ * their posts as real soldiers and fire on the enemy; a work's gun is a real field piece its crew lays and fires at
+ * enemy vehicles in its arc. A man killed is a townsman lost (the population falls) and his post is filled again
+ * from the town after a while. Guns are kept supplied from the town's stockpile.
  * <p>
- * Posts, guns and lights come from data/octocraft/garrison.json, written with the structures by tools/bld_defence.py.
+ * Posts and guns come from data/octocraft/garrison.json, written with the structures by tools/bld_defence.py.
  */
 public final class Garrisons {
     private Garrisons() {}
@@ -66,14 +64,12 @@ public final class Garrisons {
 
     public record GunSpot(String model, double x, int y, double z, float face, int min) {}
 
-    public record Def(int crew, String kind, List<Post> posts, GunSpot gun, int[] light) {}
+    public record Def(int crew, String kind, List<Post> posts, GunSpot gun) {}
 
     /** a player within this many blocks: the garrison stands to in person */
     public static double NEAR = 160;
     /** a fallen man's post is filled again from the town after this long (ticks) */
     public static long REPLACE_TICKS = 1200;
-    /** reach of the guns at aircraft (blocks): heavy flak, light flak; of the searchlight */
-    public static double HEAVY_REACH = 420, LIGHT_REACH = 240, LIGHT_BEAM = 320;
 
     private static Map<String, Def> defs;
 
@@ -95,12 +91,7 @@ public final class Garrisons {
                     g = new GunSpot(j.get("model").getAsString(), j.get("x").getAsDouble(), j.get("y").getAsInt(), j.get("z").getAsDouble(),
                             j.get("face").getAsFloat(), j.get("min").getAsInt());
                 }
-                int[] light = null;
-                if (d.has("light") && d.get("light").isJsonObject()) {
-                    JsonObject j = d.getAsJsonObject("light");
-                    light = new int[] {j.get("x").getAsInt(), j.get("y").getAsInt(), j.get("z").getAsInt()};
-                }
-                m.put(e.getKey(), new Def(d.get("crew").getAsInt(), d.get("kind").getAsString(), posts, g, light));
+                m.put(e.getKey(), new Def(d.get("crew").getAsInt(), d.get("kind").getAsString(), posts, g));
             }
         } catch (Exception ex) {
             Octocraft.LOGGER.error("Could not read garrison.json", ex);
@@ -143,8 +134,6 @@ public final class Garrisons {
 
     private static final Map<String, UUID> MEN = new HashMap<>();
     private static final Map<String, Long> REPLACE = new HashMap<>();
-    /** aircraft held in a searchlight beam: entity id -> until (game time) */
-    private static final Map<Integer, Long> LIT = new HashMap<>();
 
     /** a gun of the town's works and its crew, worked every tick */
     private static final class Crew {
@@ -169,17 +158,11 @@ public final class Garrisons {
             Crew c = it.next();
             if (c.v.isRemoved() || c.v.wrecked()) { it.remove(); continue; }
             if (c.v.getControllingPassenger() instanceof ServerPlayer) continue;    // a player has taken the gun over
-            switch (c.def.kind()) {
-                case "aa" -> antiAir(level, c, now);
-                case "at" -> antiTank(level, c, now);
-                case "mortar" -> mortar(level, c, now);
-                default -> {}
-            }
+            if (c.def.kind().equals("at")) antiTank(level, c, now);
         }
-        if (now % 100 == 0) LIT.values().removeIf(t -> t < now);
     }
 
-    /** once a second: who is at his post, the guns and their crews, the lights */
+    /** once a second: who is at his post, the guns and their crews */
     private static void muster(MinecraftServer server, ServerLevel level, long now) {
         WorldSnapshot w = OctoWorldData.get(server).state;
         Set<String> seen = new HashSet<>();
@@ -217,7 +200,6 @@ public final class Garrisons {
                     if (g != null && !g.wrecked() && b.staffed >= d.gun().min())
                         CREWS.put(g.getId(), new Crew(g, d, t.nation(), Math.min(1, b.staffed / (double) d.crew())));
                 }
-                if (d.light() != null) light(level, w, t, b, tp, d, now);
             }
         }
         for (Iterator<Map.Entry<String, UUID>> it = MEN.entrySet().iterator(); it.hasNext(); ) {   // works gone
@@ -271,26 +253,14 @@ public final class Garrisons {
 
     // ---------------------------------------------------------------- the guns
 
-    /** the piece a work mounts: the nation's own heavy flak (the 8.8 cm until its model is in), light flak, anti-tank
-     *  gun or mortar */
+    /** the piece a work mounts: the nation's own field gun */
     static String model(String kind, String culture) {
-        String m = switch (kind) {
-            case "at" -> "fgun_" + culture;                          // the battery's gun: the nation's field piece
-            case "mortar" -> "mortar_" + culture;
-            default -> kind;
-        };
-        return VehicleSizes.has(m) ? m : kind.equals("mortar") ? "mortar_british" : "fgun_british";
+        String m = "fgun_" + culture;
+        return VehicleSizes.has(m) ? m : "fgun_british";
     }
 
-
-    /** the stock item a work's piece is: the AA gun for both flak positions, the AT gun, the mortar */
-    static String stockItem(String kind) {
-        return switch (kind) {
-            case "at" -> "octocraft:field_gun";
-            case "mortar" -> "octocraft:mortar";
-            default -> "octocraft:field_gun";
-        };
-    }
+    /** the stock item a work's piece is: a field gun */
+    static String stockItem(String kind) { return "octocraft:field_gun"; }
 
     /** a work pulled down: its gun goes back into the town's stock (a wreck is just cleared away) */
     public static void demolished(ServerLevel level, TownRecord t, TownState st, PlacedBuilding b) {
@@ -387,57 +357,7 @@ public final class Garrisons {
         return other != null && OctoWorldData.get(server).state.relation(mine, other) == Relation.WAR;
     }
 
-    /** heavy or light flak: the predictor leads the raider, the fuze is set for where it will be */
-    private static void antiAir(ServerLevel level, Crew c, long now) {
-        VehicleEntity v = c.v;
-        boolean heavy = Gunnery.heavyAa(v.model());
-        double reach = heavy ? HEAVY_REACH : LIGHT_REACH;
-        if (c.target == null || (now + v.getId()) % 10 == 0) {
-            VehicleEntity best = null;
-            double bd = reach * reach;
-            for (VehicleEntity a : level.getEntitiesOfClass(VehicleEntity.class, v.getBoundingBox().inflate(reach),
-                    x -> VehicleSizes.aircraft(x.model()) && !x.wrecked() && !x.onGround())) {
-                double d = a.distanceToSqr(v);
-                if (d < bd && a.getY() > v.getY() + 8 && enemy(level.getServer(), c.nation, a)) { bd = d; best = a; }
-            }
-            c.target = best;
-        }
-        if (!(c.target instanceof VehicleEntity tg) || !tg.isAlive() || tg.wrecked()) { c.target = null; return; }
-        Armour.Gun g = Armour.gun(v.model());
-        if (g == null) return;
-        double sp = Ballistics.speed(g, true);
-        Vec3 muzzle = v.position().add(0, 2, 0);
-        Vec3 motion = new Vec3(tg.getX() - tg.xo, tg.getY() - tg.yo, tg.getZ() - tg.zo);
-        Vec3 aim = tg.position().add(0, 1, 0);
-        double tof = 0;
-        for (int k = 0; k < 3; k++) {                                 // the predictor: where it will be when the shell is
-            tof = aim.distanceTo(muzzle) / sp;
-            aim = tg.position().add(0, 1, 0).add(motion.scale(tof));
-        }
-        aim = aim.add(0, 0.5 * Ballistics.GRAVITY * tof * tof, 0);    // the shell drops on the way up
-        Vec3 to = aim.subtract(muzzle);
-        float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
-        float pitch = (float) Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)));
-        boolean on = v.crewLay(yaw, pitch);
-        if (!on || now < v.readyAt || v.broken(Armour.Module.GUN)) return;
-        Gunnery.Weapon wpn = Gunnery.weapon(v.model());
-        if (!Gunnery.take(level, v, Gunnery.Ammo.HE)) return;
-        v.readyAt = now + Math.round(wpn.cooldown / Math.max(0.4, c.manning));   // short-handed: slower loading
-        float[] gp = VehicleSizes.gun(v.model());
-        Vec3[] fd = gp != null ? Gunnery.laid(v, gp) : new Vec3[] {muzzle, to.normalize()};
-        // at night the guns fire by sound and guesswork unless a searchlight holds the raider
-        boolean blind = level.isNight() && LIT.getOrDefault(tg.getId(), 0L) < now;
-        double err = blind ? 0.22 : 0.07;
-        int fuze = (int) Math.max(4, Math.round(tof * (1 + level.random.nextGaussian() * err)));
-        level.playSound(null, fd[0].x, fd[0].y, fd[0].z, heavy ? ModSoundsRef.big() : ModSoundsRef.small(), SoundSource.HOSTILE, heavy ? 8f : 5f,
-                0.92f + level.random.nextFloat() * 0.16f);
-        level.sendParticles(ParticleTypes.FLASH, fd[0].x, fd[0].y, fd[0].z, 1, 0, 0, 0, 0);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, fd[0].x, fd[0].y, fd[0].z, heavy ? 10 : 3, 0.25, 0.15, 0.25, 0.05);
-        level.broadcastEntityEvent(v, (byte) (Gunnery.EVENT + wpn.ordinal()));
-        Ballistics.flak(level, v, Gunnery.spread(fd[1], wpn.spread * (blind ? 3 : 1)), fd[0], g, fuze);
-    }
-
-    /** the anti-tank gun: armour-piercing at the nearest enemy vehicle in its arc that it can see */
+    /** the work's gun: solid shot at the nearest enemy vehicle in its arc that it can see */
     private static void antiTank(ServerLevel level, Crew c, long now) {
         VehicleEntity v = c.v;
         if (c.target == null || (now + v.getId()) % 10 == 0) {
@@ -445,7 +365,7 @@ public final class Garrisons {
             double bd = 600 * 600;
             double[] f = v.forward();
             for (VehicleEntity a : level.getEntitiesOfClass(VehicleEntity.class, v.getBoundingBox().inflate(600),
-                    x -> x != v && !VehicleSizes.aircraft(x.model()) && !x.wrecked())) {
+                    x -> x != v && !x.wrecked())) {
                 Vec3 to = a.position().subtract(v.position());
                 double d = to.lengthSqr(), l = Math.sqrt(d);
                 if (d >= bd || l < 4 || (to.x * f[0] + to.z * f[1]) / l < Math.cos(Math.toRadians(30))) continue;   // outside the arc
@@ -464,93 +384,14 @@ public final class Garrisons {
         if (Gunnery.fire(level, v, null, aim)) v.readyAt = now + Math.round((v.readyAt - now) / Math.max(0.4, c.manning));
     }
 
-    /** the mortar: bombs the nearest enemy (men or vehicles) its observer, up on the work, can see within reach */
-    private static void mortar(ServerLevel level, Crew c, long now) {
-        VehicleEntity v = c.v;
-        if (now < v.readyAt) return;
-        if (c.target == null || (now + v.getId()) % 40 == 0) {
-            Entity best = null;
-            double bd = 400 * 400;
-            Vec3 eye = v.position().add(0, 4, 0);
-            for (Entity a : level.getEntities((Entity) null, v.getBoundingBox().inflate(400),
-                    x -> x.isAlive() && (x instanceof SoldierEntity || x instanceof ServerPlayer || x instanceof VehicleEntity vv && !vv.wrecked() && !VehicleSizes.aircraft(vv.model())))) {
-                double d = a.distanceToSqr(v);
-                if (d >= bd || d < 40 * 40 || !enemy(level.getServer(), c.nation, a) || !clear(level, eye, a.position().add(0, 1, 0))) continue;
-                bd = d;
-                best = a;
-            }
-            c.target = best;
-        }
-        Entity tg = c.target;
-        if (tg == null || !tg.isAlive()) { c.target = null; return; }
-        double dx = tg.getX() - v.getX(), dz = tg.getZ() - v.getZ(), r = Math.hypot(dx, dz);
-        double dy = tg.getY() - (v.getY() + 1.2);
-        int charge = -1;
-        double elev = Double.NaN;
-        for (int k = 0; k < Artillery.CHARGES.length; k++) {
-            double el = Artillery.elevation(v.model(), k, r, dy, true);
-            if (!Double.isNaN(el)) { charge = k; elev = el; break; }
-        }
-        if (charge < 0) { c.target = null; return; }
-        v.charge = charge;
-        float bearing = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        v.setYRot(bearing);
-        v.yRotO = bearing;
-        double yaw = Math.atan2(dz, dx), pitch = Math.toRadians(elev);
-        Vec3 dir = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
-        Vec3 from = new Vec3(v.getX() + dx / r * 1.2, v.getY() + 1.0, v.getZ() + dz / r * 1.2);
-        if (Gunnery.crewFire(level, v, from, dir)) v.readyAt = now + Math.round((v.readyAt - now) / Math.max(0.4, c.manning)) + 20;
-    }
-
     private static boolean clear(ServerLevel level, Vec3 a, Vec3 b) {
         return level.clip(new ClipContext(a, b, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
                 net.minecraft.world.phys.shapes.CollisionContext.empty())).getType() == HitResult.Type.MISS;
-    }
-
-    // ---------------------------------------------------------------- searchlights
-
-    private static void light(ServerLevel level, WorldSnapshot w, TownRecord t, PlacedBuilding b, BuildingTemplate tp, Def d, long now) {
-        Vec3 at = world(tp, b, d.light()[0] + 0.5, d.light()[1], d.light()[2] + 0.5);
-        BlockPos pos = BlockPos.containing(at.x, at.y + 0.1, at.z);
-        if (!(level.getBlockEntity(pos) instanceof SearchlightBlockEntity be)) return;
-        boolean on = level.isNight() && b.staffed >= 1;
-        float yaw, pitch;
-        VehicleEntity caught = null;
-        if (on) {
-            double bd = LIGHT_BEAM * LIGHT_BEAM;
-            for (VehicleEntity a : level.getEntitiesOfClass(VehicleEntity.class, new AABB(at, at).inflate(LIGHT_BEAM),
-                    x -> VehicleSizes.aircraft(x.model()) && !x.wrecked() && !x.onGround())) {
-                double dd = a.distanceToSqr(at);
-                if (dd < bd && a.getY() > at.y + 10 && enemy(level.getServer(), t.nation(), a)) { bd = dd; caught = a; }
-            }
-        }
-        if (caught != null) {
-            Vec3 to = caught.position().add(0, 1, 0).subtract(at);
-            yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
-            pitch = (float) Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z)));
-            LIT.put(caught.getId(), now + 40);
-        } else {                                                      // sweeping: a slow figure across its sector
-            float base = face(b, 180);
-            yaw = base + (float) Math.sin(now * 0.004 + b.id) * 70;
-            pitch = 50 + (float) Math.sin(now * 0.0061 + b.id * 1.7) * 22;
-        }
-        be.point(on, yaw, pitch);
-    }
-
-    /** searchlights holding a raider (devtest) */
-    public static int lit() { return LIT.size(); }
-
-    /** sound events without a hard dependency order */
-    private static final class ModSoundsRef {
-        static net.minecraft.sounds.SoundEvent big() { return dev.octocraft.registry.ModSounds.TANK_GUN.get(); }
-
-        static net.minecraft.sounds.SoundEvent small() { return dev.octocraft.registry.ModSounds.SMALL_GUN.get(); }
     }
 
     public static void clear() {
         MEN.clear();
         REPLACE.clear();
         CREWS.clear();
-        LIT.clear();
     }
 }

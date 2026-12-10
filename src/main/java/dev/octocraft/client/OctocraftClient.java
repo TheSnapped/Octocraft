@@ -31,17 +31,6 @@ public final class OctocraftClient {
     public static final KeyMapping BINOCULARS = new KeyMapping("key.octocraft.binoculars", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_C, "key.categories.octocraft");
 
-    /** crew inside an armoured vehicle (tanks, tank destroyers, armoured cars, half-tracks) or an aircraft isn't drawn: they're under armour or the canopy */
-    @SubscribeEvent
-    public static void hideCrew(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> e) {
-        net.minecraft.world.entity.Entity ride = e.getEntity().getVehicle();
-        if (ride instanceof dev.octocraft.vehicle.VehiclePart part) ride = part.getParent();
-        if (ride instanceof dev.octocraft.vehicle.VehicleEntity v) {
-            String kind = dev.octocraft.vehicle.VehicleSizes.kind(v.model());
-            if (kind.equals("tank") || kind.equals("apc") || dev.octocraft.vehicle.VehicleSizes.aircraft(v.model())) e.setCanceled(true);
-        }
-    }
-
     @EventBusSubscriber(modid = Octocraft.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class ModEvents {
         @SubscribeEvent
@@ -72,7 +61,6 @@ public final class OctocraftClient {
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.SOLDIER.get(), SoldierRenderer::new);
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.VEHICLE.get(), dev.octocraft.client.rail.VehicleRenderer::new);
             e.registerBlockEntityRenderer(dev.octocraft.registry.ModBlockEntities.TRACK_BED.get(), dev.octocraft.client.rail.TrackRenderer::new);
-            e.registerBlockEntityRenderer(dev.octocraft.registry.ModBlockEntities.SEARCHLIGHT.get(), dev.octocraft.client.rail.SearchlightRenderer::new);
         }
     }
 

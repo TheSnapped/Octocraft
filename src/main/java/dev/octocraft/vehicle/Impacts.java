@@ -22,7 +22,7 @@ import org.joml.Vector3f;
  * a flash and smoke when it is holed). Bullets make small effects, shells large ones.
  */
 public final class Impacts {
-    public enum Size { BULLET, SHELL, BOMB }
+    public enum Size { BULLET, SHELL }
 
     private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.45f, 0.02f, 0.02f), 1.1f);
     private static final DustParticleOptions DUST = new DustParticleOptions(new Vector3f(0.45f, 0.38f, 0.28f), 2.2f);
@@ -58,81 +58,21 @@ public final class Impacts {
                 if (hard) level.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 16, 0.1, 0.1, 0.1, 0.6);
                 level.playSound(null, p.x, p.y, p.z, st.getSoundType().getBreakSound(), SoundSource.BLOCKS, 2f, 0.6f);
             }
-            case BOMB -> {                                     // clods thrown high all round
-                for (int i = 0; i < 60; i++)
-                    level.sendParticles(bits, p.x, p.y + 0.5, p.z, 0, (level.random.nextDouble() - 0.5) * 1.6, 0.9 + level.random.nextDouble() * 1.2,
-                            (level.random.nextDouble() - 0.5) * 1.6, 1.0);
-                level.sendParticles(DUST, p.x, p.y + 2, p.z, 40, 3, 2.5, 3, 0.03);
-            }
         }
     }
 
-    /** a round into the water: a spout for shells and bombs, a flick of spray for bullets */
+    /** a round into the water: a spout for shells, a flick of spray for bullets */
     public static void water(ServerLevel level, Vec3 p, Size size) {
-        int n = size == Size.BULLET ? 6 : size == Size.SHELL ? 40 : 120;
-        double spread = size == Size.BULLET ? 0.05 : size == Size.SHELL ? 0.5 : 2.2;
-        double lift = size == Size.BULLET ? 0.3 : size == Size.SHELL ? 1.4 : 2.4;
+        int n = size == Size.BULLET ? 6 : 40;
+        double spread = size == Size.BULLET ? 0.05 : 0.5;
+        double lift = size == Size.BULLET ? 0.3 : 1.4;
         for (int i = 0; i < n; i++)
             level.sendParticles(ParticleTypes.SPLASH, p.x + level.random.nextGaussian() * spread, p.y + 0.2, p.z + level.random.nextGaussian() * spread,
                     0, level.random.nextGaussian() * 0.1, lift * (0.5 + level.random.nextDouble()), level.random.nextGaussian() * 0.1, 1.0);
         level.sendParticles(ParticleTypes.BUBBLE, p.x, p.y - 0.3, p.z, n / 3, spread, 0.3, spread, 0.05);
         if (size != Size.BULLET) level.sendParticles(ParticleTypes.CLOUD, p.x, p.y + 1, p.z, n / 4, spread, lift, spread, 0.02);
         level.playSound(null, p.x, p.y, p.z, size == Size.BULLET ? net.minecraft.sounds.SoundEvents.GENERIC_SPLASH : net.minecraft.sounds.SoundEvents.PLAYER_SPLASH_HIGH_SPEED,
-                SoundSource.HOSTILE, size == Size.BULLET ? 0.3f : size == Size.SHELL ? 2.5f : 5f, size == Size.BULLET ? 1.6f : 0.7f);
-    }
-
-    private static final DustParticleOptions STRAFE_DUST = new DustParticleOptions(new Vector3f(0.5f, 0.42f, 0.3f), 3.8f);
-
-    /**
-     * an aircraft's cannon or heavy machine-gun round striking: a tall spout of earth and dust a pilot can see from
-     * the air (on stone, chips and sparks; on water, a tall thin column of spray)
-     */
-    public static void strafe(ServerLevel level, Vec3 p, Vec3 dir) {
-                BlockPos at = BlockPos.containing(p.add(dir.normalize().scale(0.05)));
-        BlockState st = level.getBlockState(at);
-        var r = level.random;
-        if (level.getFluidState(at).is(FluidTags.WATER) || level.getFluidState(BlockPos.containing(p)).is(FluidTags.WATER)) {
-            for (int i = 0; i < 14; i++)
-                far(level, ParticleTypes.SPLASH, p.x + r.nextGaussian() * 0.15, p.y + 0.2, p.z + r.nextGaussian() * 0.15,
-                        0, r.nextGaussian() * 0.04, 0.9 + r.nextDouble() * 0.9, r.nextGaussian() * 0.04, 1.0);
-            far(level, ParticleTypes.CLOUD, p.x, p.y + 0.8, p.z, 3, 0.15, 0.6, 0.15, 0.01);
-            if (r.nextInt(3) == 0) level.playSound(null, p.x, p.y, p.z, net.minecraft.sounds.SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 0.6f, 1.3f);
-            return;
-        }
-        if (st.isAir()) return;
-        boolean hard = st.is(BlockTags.BASE_STONE_OVERWORLD) || st.getSoundType() == SoundType.STONE || st.getSoundType() == SoundType.METAL
-                || st.getSoundType() == SoundType.DEEPSLATE;
-        BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, st);
-        // the spout: the ground's own dust kicked up as a pillar (what a mace smash throws), a man-high or more
-        BlockParticleOption pillar = new BlockParticleOption(ParticleTypes.DUST_PILLAR, st);
-        for (int i = 0; i < 10; i++)
-            far(level, pillar, p.x + r.nextGaussian() * 0.3, p.y + 0.2, p.z + r.nextGaussian() * 0.3, 0,
-                    r.nextGaussian() * 0.08, 0.5 + r.nextDouble() * 0.6, r.nextGaussian() * 0.08, 1.0);
-        // earth thrown up and forward the way the round was going
-        Vec3 fw = new Vec3(dir.x, 0, dir.z).normalize().scale(0.25);
-        for (int i = 0; i < 12; i++)
-            far(level, bits, p.x, p.y + 0.15, p.z, 0, fw.x + r.nextGaussian() * 0.15, 0.5 + r.nextDouble() * 0.7, fw.z + r.nextGaussian() * 0.15, 1.0);
-        if (hard) {
-            far(level, ParticleTypes.CRIT, p.x, p.y, p.z, 8, 0.05, 0.05, 0.05, 0.5);
-            far(level, ParticleTypes.SMOKE, p.x, p.y + 0.3, p.z, 4, 0.2, 0.3, 0.2, 0.02);
-        } else {
-            // the dust: a column that hangs and drifts
-            for (int k = 0; k < 3; k++)
-                far(level, STRAFE_DUST, p.x + fw.x * k * 2, p.y + 0.4 + k * 0.6, p.z + fw.z * k * 2, 5, 0.35, 0.45, 0.35, 0.02);
-            far(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y + 0.3, p.z, 0, 0, 0.02, 0, 1.0);
-        }
-        if (r.nextInt(3) == 0)
-            level.playSound(null, p.x, p.y, p.z, st.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.8f, 0.8f + r.nextFloat() * 0.3f);
-    }
-
-    /**
-     * particles sent to everyone within 400 blocks (the game's own range is 32: a pilot strafing from 150 blocks
-     * out would see nothing of where the rounds land)
-     */
-    static <T extends net.minecraft.core.particles.ParticleOptions> void far(ServerLevel level, T opt, double x, double y, double z,
-                                                                             int count, double dx, double dy, double dz, double speed) {
-        for (net.minecraft.server.level.ServerPlayer pl : level.players())
-            if (pl.distanceToSqr(x, y, z) < 400 * 400) level.sendParticles(pl, opt, true, x, y, z, count, dx, dy, dz, speed);
+                SoundSource.HOSTILE, size == Size.BULLET ? 0.3f : 2.5f, size == Size.BULLET ? 1.6f : 0.7f);
     }
 
     /** a person or animal hit */

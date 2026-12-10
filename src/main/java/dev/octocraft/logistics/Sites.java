@@ -20,30 +20,28 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Remote sites: an airfield or supply depot built out in the nation's territory, more than {@link #REMOTE} blocks
- * from its town. It doesn't reach into the town's stockpile; it keeps its own store ({@link PlacedBuilding#store}),
- * which the town's lorries keep filled to a standing level ({@link #targets}) by road, as real convoys. Vehicles
- * filling up there, wings flying from there and divisions supplied from a forward depot all draw on that store.
- * Each site has a stable id ({@link #key}) a wing can use as its base.
+ * Remote sites: a supply depot built out in the nation's territory, more than {@link #REMOTE} blocks from its
+ * town. It doesn't reach into the town's stockpile; it keeps its own store ({@link PlacedBuilding#store}), which
+ * the town's wagons keep filled to a standing level ({@link #targets}) by road, as real convoys. Vehicles filling
+ * up there and divisions supplied from a forward depot draw on that store. Each site has a stable id ({@link #key}).
  */
 public final class Sites {
-    /** blocks from the town's centre beyond which an airfield or depot keeps its own store */
+    /** blocks from the town's centre beyond which a depot keeps its own store */
     public static final double REMOTE = 192;
     /** most items a remote site holds */
     public static final int CAPACITY = 1500;
 
-    public static final ResourceLocation AIRFIELD = Octocraft.id("airfield"), DEPOT = Octocraft.id("supply_depot");
+    public static final ResourceLocation DEPOT = Octocraft.id("supply_depot");
 
     public record Remote(TownRecord town, PlacedBuilding b, UUID key, BlockPos door) {
-        public boolean airfield() { return b.type.equals(AIRFIELD); }
-        public String title() { return (airfield() ? "airfield" : "supply depot") + " out from " + town.name(); }
+        public String title() { return "supply depot out from " + town.name(); }
     }
 
     private Sites() {}
 
-    public static boolean kind(PlacedBuilding b) { return b.type.equals(AIRFIELD) || b.type.equals(DEPOT); }
+    public static boolean kind(PlacedBuilding b) { return b.type.equals(DEPOT); }
 
-    /** a finished airfield or depot this far out from its town */
+    /** a finished depot this far out from its town */
     public static boolean remote(TownRecord t, PlacedBuilding b) {
         if (!b.complete || !kind(b)) return false;
         BlockPos c = t.centre();
@@ -120,14 +118,10 @@ public final class Sites {
     /** the standing levels a new remote site starts with */
     public static Map<String, Integer> defaults(PlacedBuilding b) {
         Map<String, Integer> m = new LinkedHashMap<>();
-        if (b.type.equals(AIRFIELD)) {
-            m.put("octocraft:small_arms_ammo", 32);
-        } else {
-            m.put("octocraft:small_arms_ammo", 96);
-            m.put("octocraft:artillery_shells", 64);
-            m.put("octocraft:ap_shells", 32);
-            m.put("minecraft:bread", 64);
-        }
+        m.put("octocraft:small_arms_ammo", 96);
+        m.put("octocraft:artillery_shells", 64);
+        m.put("octocraft:ap_shells", 32);
+        m.put("minecraft:bread", 64);
         return m;
     }
 
@@ -153,7 +147,7 @@ public final class Sites {
 
     /** a one-line summary of the store against its standing level, for the building's status */
     public static String summary(Remote r) {
-        StringBuilder s = new StringBuilder("Remote " + (r.airfield() ? "airfield" : "depot") + ":");
+        StringBuilder s = new StringBuilder("Remote depot:");
         for (var e : targets(r).entrySet())
             s.append(' ').append(e.getKey().replaceAll(".*:", "").replace('_', ' ')).append(' ')
                     .append(r.b.store.getOrDefault(e.getKey(), 0)).append('/').append(e.getValue()).append(',');

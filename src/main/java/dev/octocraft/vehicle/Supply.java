@@ -36,39 +36,32 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Fuel and resupply for the vehicles players drive.
+ * Coal and resupply for the vehicles players drive.
  * <ul>
- *   <li>Every engine burns fuel: lorries, cars, armour by the distance driven, aircraft by the time the engine runs,
- *   ships (steamers) coal by the distance sailed. The tank is kept with the vehicle's record ({@link Freight#fuel},
- *   in jerry cans, the item octocraft:fuel). Run dry, the engine gives nothing: it coasts, glides, drifts.</li>
+ *   <li>Steamers burn coal by the distance sailed; sailing ships, boats, wagons and guns burn nothing. The bunkers
+ *   are kept with the vehicle's record ({@link Freight#fuel}). Run dry, the engine gives nothing: she drifts.</li>
  *   <li>Standing at one of the nation's sites it fills up from that town's stockpile, a little every second:
- *   supply depots serve everything on the ground, airfields aircraft (and repair them), ports ships. Ammunition is
- *   topped up to the full combat load the same way.</li>
- *   <li>A lorry with fuel and ammunition aboard can be set up as a forward supply hub: anything of the nation, its
- *   allies or its faction stopped near it fills up from the lorry's load. Driving off packs it up.</li>
- *   <li>Jerry cans and ammunition carried by hand go in with a right click.</li>
- *   <li>Aircraft are taken out of (and put back into) an airfield's hangar, armour and lorries a supply depot's
- *   vehicle park: the equipment item in the town's stockpile is the vehicle.</li>
+ *   supply depots serve everything on the ground, ports ships. Ammunition is topped up to the full load the same
+ *   way.</li>
+ *   <li>A wagon with ammunition aboard can be set up as a forward supply hub: anything of the nation, its allies or
+ *   its faction stopped near it fills up from the wagon's load. Driving off packs it up.</li>
+ *   <li>Coal and ammunition carried by hand go in with a right click.</li>
+ *   <li>Guns and wagons are taken out of (and put back into) a supply depot's park, warships a port: the equipment
+ *   item in the town's stockpile is the vehicle.</li>
  * </ul>
- * Convoys driven by the towns' own crews pay their fuel per trip ({@link LogisticsService}), not here.
+ * Convoys driven by the towns' own crews pay their way per trip ({@link LogisticsService}), not here.
  */
 public final class Supply {
-    /** a tank: what it burns, how much it holds (cans / coal), per 1000 blocks travelled, per minute running (aircraft) */
+    /** a steamer's bunkers: what she burns, how much they hold (coal), per 1000 blocks travelled, per minute running */
     public record Tank(ItemReq fuel, double cans, double per1000, double perMinute) {}
 
-    public static final String FUEL = "octocraft:fuel";
     /** how far a supply hub reaches, blocks */
     public static final double HUB_RANGE = 24;
     private static final int FUEL_PER_SECOND = 4, AMMO_PER_SECOND = 8;
 
-    private static ItemReq cans, coal;
+    private static ItemReq coal;
 
     private Supply() {}
-
-    private static ItemReq cans() {
-        if (cans == null) cans = ItemReq.parse(FUEL).getOrThrow();
-        return cans;
-    }
 
     private static ItemReq coal() {
         if (coal == null) coal = ItemReq.parse("#minecraft:coals").getOrThrow();
@@ -100,7 +93,7 @@ public final class Supply {
                     : t.per1000 * Math.min(horizontal, 3) / 1000.0;
             f.fuel = Math.max(0, f.fuel - burn);
             if (f.fuel == 0 && v.getControllingPassenger() instanceof Player p)
-                p.displayClientMessage(Component.literal(t.fuel == coal() ? "The bunkers are empty: no steam." : "Out of fuel."), true);
+                p.displayClientMessage(Component.literal("The bunkers are empty: no steam."), true);
         }
         if ((v.tickCount + v.getId()) % 20 != 0) return;              // the rest once a second
         if (f.hub && horizontal > 0.05) {                              // driven off: packed up
@@ -138,13 +131,8 @@ public final class Supply {
         if (site != null) {
             TownState st = TownData.get(server).state(site.town);
             fill(v, f, t, site.remote != null ? of(site.remote.store) : of(st), did);
-            if (site.kind == Kind.AIRFIELD) repair(v, f, did);
             if (!did.isEmpty()) syncTown(server, site.town, st);
         } else {
-            if (f.cargo.containsKey(FUEL) && f.fuel < t.cans - 1 && t.fuel == cans()) {   // a lorry's own load of cans
-                int got = of(f.cargo).take(cans(), (int) Math.min(FUEL_PER_SECOND, Math.floor(t.cans - f.fuel)));
-                if (got > 0) { f.fuel += got; did.add("refuelling from the load"); }
-            }
             for (VehicleEntity h : level.getEntitiesOfClass(VehicleEntity.class, v.getBoundingBox().inflate(HUB_RANGE), e -> e != v && e.hub())) {
                 Freight hf = Convoys.freight(server, h.freight);
                 if (hf == null || !hf.hub || !friendly(w, hf.nation, f.nation)) continue;
@@ -155,7 +143,7 @@ public final class Supply {
         if (did.isEmpty()) return;
         LogisticsService.changed();
         if (v.getControllingPassenger() instanceof Player p)
-            p.displayClientMessage(Component.literal(capital(String.join(", ", did)) + "  (fuel " + (int) Math.floor(f.fuel) + "/" + (int) t.cans + ")"), true);
+            p.displayClientMessage(Component.literal(capital(String.join(", ", did)) + "  (coal " + (int) Math.floor(f.fuel) + "/" + (int) t.cans + ")"), true);
     }
 
     /** tops the tank and the combat load up from a stock, a second's worth */
@@ -163,29 +151,17 @@ public final class Supply {
         int want = (int) Math.min(FUEL_PER_SECOND, Math.floor(t.cans - f.fuel));
         if (want > 0) {
             int got = from.take(t.fuel, want);
-            if (got > 0) { f.fuel = Math.min(t.cans, f.fuel + got); did.add(t.fuel == coal() ? "coaling" : "refuelling"); }
+            if (got > 0) { f.fuel = Math.min(t.cans, f.fuel + got); did.add("coaling"); }
         }
         boolean armed = false;
         for (var e : Gunnery.issue(v.model()).entrySet()) {
             int need = Math.min(AMMO_PER_SECOND, e.getValue() - f.cargo.getOrDefault(e.getKey(), 0));
-            Bombs bk = Bombs.of(e.getKey());
-            if (bk != null) need = Math.min(need, Bombs.room(v.model(), f, bk));   // what other bombs aboard leave room for
             if (need <= 0) continue;
             var req = ItemReq.parse(e.getKey()).result().orElse(null);
             int got = req == null ? 0 : from.take(req, need);
             if (got > 0) { f.cargo.merge(e.getKey(), got, Integer::sum); armed = true; }
         }
         if (armed) { v.refreshAmmo(f); did.add("rearming"); }
-    }
-
-    private static void repair(VehicleEntity v, Freight f, List<String> did) {
-        Float d = f.damage.get(v.unit);
-        if (d != null && d > 0) {
-            float left = d - VehicleSizes.health(v.model()) * 0.05f;
-            if (left <= 0) f.damage.remove(v.unit); else f.damage.put(v.unit, left);
-            did.add("repairing");
-        }
-        if (v.repairModules()) did.add("repairing");
     }
 
     // town stockpiles are synced to the clients that watch them
@@ -204,11 +180,11 @@ public final class Supply {
         return fa != null && fa.members.contains(b);
     }
 
-    // ---------------------------------------------------------------- the nation's sites (depots, airfields, ports)
+    // ---------------------------------------------------------------- the nation's sites (depots, ports)
 
-    enum Kind { DEPOT, AIRFIELD, PORT }
+    enum Kind { DEPOT, PORT }
 
-    /** remote: an airfield or depot out from its town that keeps its own store (null: the town's stockpile serves) */
+    /** remote: a depot out from its town that keeps its own store (null: the town's stockpile serves) */
     record Site(Kind kind, UUID town, AABB box, PlacedBuilding remote) {}
 
     private static final Map<UUID, List<Site>> SITES = new HashMap<>();
@@ -227,7 +203,6 @@ public final class Supply {
                     if (!b.complete) continue;
                     Kind k = switch (b.type.getPath()) {
                         case "supply_depot" -> Kind.DEPOT;
-                        case "airfield" -> Kind.AIRFIELD;
                         case "port" -> Kind.PORT;
                         default -> null;
                     };
@@ -235,7 +210,7 @@ public final class Supply {
                     var e = BuildingTypes.get(b.type);
                     if (e.isEmpty()) continue;
                     AABB box = AABB.of(b.template(e.get()).box(b.origin, b.rotation));
-                    double grow = k == Kind.PORT ? 48 : k == Kind.AIRFIELD ? 24 : 14;
+                    double grow = k == Kind.PORT ? 48 : 14;
                     SITES.computeIfAbsent(t.nation(), x -> new ArrayList<>()).add(new Site(k, t.id(), box.inflate(grow, 16, grow), far ? b : null));
                 }
             }
@@ -244,7 +219,6 @@ public final class Supply {
     }
 
     static Kind serves(String model) {
-        if (VehicleSizes.aircraft(model)) return Kind.AIRFIELD;
         if (model.startsWith("ship_")) return Kind.PORT;
         return Kind.DEPOT;
     }
@@ -256,9 +230,9 @@ public final class Supply {
         return null;
     }
 
-    // ---------------------------------------------------------------- by hand: jerry cans and ammunition
+    // ---------------------------------------------------------------- by hand: coal and ammunition
 
-    /** right click with jerry cans (or coal for a ship, or ammunition it uses): in they go; true if any did */
+    /** right click with coal for a steamer, or ammunition it uses: in they go; true if any did */
     public static boolean pour(ServerPlayer p, VehicleEntity v, Freight f, ItemStack held) {
         if (held.isEmpty()) return false;
         Tank t = tank(v.model());
@@ -269,19 +243,9 @@ public final class Supply {
         if (t != null && t.fuel.matches(item)) {
             if (f.fuel < 0) f.fuel = t.cans;
             used = (int) Math.min(held.getCount(), Math.floor(t.cans - f.fuel));
-            if (used <= 0) { p.displayClientMessage(Component.literal("The tank is full."), true); return true; }
+            if (used <= 0) { p.displayClientMessage(Component.literal("The bunkers are full."), true); return true; }
             f.fuel += used;
-            what = "fuel " + (int) Math.floor(f.fuel) + "/" + (int) t.cans;
-        } else if (Bombs.of(key) != null && Bombs.capacity(v.model()) > 0) {      // bombs: as many as the racks lift
-            Bombs bk = Bombs.of(key);
-            used = Math.min(held.getCount(), Bombs.room(v.model(), f, bk));
-            if (used <= 0) {
-                p.displayClientMessage(Component.literal("No room for a " + bk.label + " bomb: " + Bombs.loaded(f) + "/" + Bombs.capacity(v.model()) + " kg aboard."), true);
-                return true;
-            }
-            f.cargo.merge(key, used, Integer::sum);
-            v.refreshAmmo(f);
-            what = Bombs.describe(f.cargo) + " (" + Bombs.loaded(f) + "/" + Bombs.capacity(v.model()) + " kg)";
+            what = "coal " + (int) Math.floor(f.fuel) + "/" + (int) t.cans;
         } else {
             Integer full = Gunnery.issue(v.model()).get(key);
             if (full == null) return false;
@@ -300,14 +264,13 @@ public final class Supply {
 
     // ---------------------------------------------------------------- supply hubs
 
-    /** a lorry, stopped: set up as a forward supply hub, or packed up again */
+    /** a wagon, stopped: set up as a forward supply hub, or packed up again */
     public static Component toggleHub(ServerPlayer p, VehicleEntity v, Freight f) {
         if (!v.model().startsWith("horse_wagon")) return Component.literal("Only wagons can be set up as supply hubs.");
         if (v.wrecked()) return Component.literal("It's wrecked.");
         if (!f.hub && v.motion.horizontalDistance() > 0.05) return Component.literal("Stop first.");
-        if (!f.hub && !f.cargo.containsKey(FUEL) && Gunnery.Ammo.values().length > 0
-                && java.util.Arrays.stream(Gunnery.Ammo.values()).noneMatch(a -> f.cargo.containsKey(a.item)))
-            return Component.literal("Load fuel or ammunition first: a hub hands out what the lorry carries.");
+        if (!f.hub && java.util.Arrays.stream(Gunnery.Ammo.values()).noneMatch(a -> f.cargo.containsKey(a.item)))
+            return Component.literal("Load ammunition first: a hub hands out what the wagon carries.");
         f.hub = !f.hub;
         v.setHub(f.hub);
         hubName(v, f.hub);
@@ -316,7 +279,7 @@ public final class Supply {
                 + " blocks fills up from the load. Drive off to pack it up." : "Supply hub packed up.");
     }
 
-    /** a division's supply lorry set up or packed up by its crew (no checks: they know their load) */
+    /** a division's supply wagon set up or packed up by its crew (no checks: they know their load) */
     public static void setHub(VehicleEntity v, Freight f, boolean on) {
         if (f.hub == on) return;
         f.hub = on;
@@ -338,7 +301,7 @@ public final class Supply {
      */
     public static Component hoist(ServerPlayer p, VehicleEntity v) {
         String m = v.model();
-        if (v.ship() || v.rail() || VehicleSizes.aircraft(m) || m.startsWith("horse_wagon")) return Component.literal("Only lorries, cars and armour go aboard.");
+        if (v.ship() || v.rail() || m.startsWith("horse_wagon")) return Component.literal("Only guns go aboard.");
         if (!v.getPassengers().isEmpty()) return Component.literal("Everyone out first.");
         if (v.wrecked()) return Component.literal("It's a wreck.");
         ServerLevel level = p.serverLevel();
@@ -397,18 +360,16 @@ public final class Supply {
     /** the equipment items that are vehicles a player can take out: item path -> model kind */
     public static final Map<String, String> VEHICLE_ITEMS = new LinkedHashMap<>();
     static {
-        // 1850-1880: no aircraft or motor vehicles; the supply wagon, guns on their carriages
+        // the supply wagon (item "truck"), field guns on their carriages, warships
         VEHICLE_ITEMS.put("truck", "truck");
         VEHICLE_ITEMS.put("field_gun", "fgun");
-        VEHICLE_ITEMS.put("mortar", "mortar");
         for (String s : new String[] {"clipper", "steam_clipper", "man_of_war", "ironclad"}) VEHICLE_ITEMS.put(s, "ship_" + s);
     }
 
-    /** where vehicles of this equipment item are kept: an airfield's hangar or a supply depot's park */
+    /** where vehicles of this equipment item are kept: a supply depot's park, or a port for warships */
     public static String keptAt(String item) {
         String kind = VEHICLE_ITEMS.get(item);
-        if (kind != null && kind.startsWith("ship_")) return "port";                  // warships: launched from a port
-        return kind != null && VehicleSizes.aircraftType(kind) ? "airfield" : "supply_depot";
+        return kind != null && kind.startsWith("ship_") ? "port" : "supply_depot";
     }
 
     public static String modelFor(String kind, String culture) {
@@ -420,7 +381,7 @@ public final class Supply {
         return null;
     }
 
-    /** Drive screen: take a vehicle of the town's stock out at its airfield or supply depot, fuelled and armed from the stock */
+    /** Drive screen: take a vehicle of the town's stock out at its supply depot or port, coaled and armed from the stock */
     public static void deploy(ServerPlayer player, Nation mine, UUID townId, String item) {
         ServerLevel level = player.serverLevel();
         MinecraftServer server = level.getServer();
@@ -429,7 +390,7 @@ public final class Supply {
         if (kind == null || town.isEmpty() || !mine.id.equals(town.get().nation())) return;
         TownState st = TownData.get(server).state(townId);
         ResourceLocation at = dev.octocraft.Octocraft.id(keptAt(item));
-        // a remote airfield or depot of the town the player stands at serves from its own store
+        // a remote depot of the town the player stands at serves from its own store
         PlacedBuilding far = null;
         BlockPos stand = null;
         for (PlacedBuilding b : st.buildings) {
@@ -439,7 +400,7 @@ public final class Supply {
         }
         if (stand == null) stand = LogisticsService.terminal(st, at);
         Stock from = far != null ? of(far.store) : of(st);
-        String place = keptAt(item).equals("airfield") ? "airfield" : keptAt(item).equals("port") ? "port" : "supply depot";
+        String place = keptAt(item).equals("port") ? "port" : "supply depot";
         if (stand == null) { player.displayClientMessage(Component.literal(town.get().name() + " has no " + place), true); return; }
         if (Math.hypot(stand.getX() - player.getX(), stand.getZ() - player.getZ()) > 64) {
             player.displayClientMessage(Component.literal("Go to the " + place + " of " + town.get().name() + " first"), true);
@@ -459,12 +420,12 @@ public final class Supply {
         }
         VehicleEntity v = Convoys.spawnUnit(level, mine.id, townId, model, stand.getX() + 0.5, stand.getZ() + 0.5, player.getYRot() + 90, load, fuel);
         syncTown(server, townId, st);
-        String short_ = t != null && fuel < t.cans ? " Only " + (int) fuel + "/" + (int) t.cans + " fuel in stock." : "";
+        String short_ = t != null && fuel < t.cans ? " Only " + (int) fuel + "/" + (int) t.cans + " coal in stock." : "";
         player.displayClientMessage(Component.literal(v == null ? "It wouldn't start." : "Your " + it.getDescription().getString().toLowerCase()
                 + " is ready." + short_ + (load.isEmpty() && !Gunnery.issue(model).isEmpty() ? " No ammunition in stock." : "")), false);
     }
 
-    /** puts a unit back into the stockpile of the airfield or depot it stands at: the vehicle, its load and its fuel */
+    /** puts a unit back into the stockpile of the depot or port it stands at: the vehicle and its load */
     public static Component store(ServerPlayer player, VehicleEntity v, Freight f) {
         MinecraftServer server = player.server;
         if (!f.carrier.startsWith(Convoys.UNIT)) return Component.literal("Town vehicles are parked at their terminal.");
@@ -474,31 +435,26 @@ public final class Supply {
         String item = VEHICLE_ITEMS.entrySet().stream().filter(e -> e.getValue().equals(kind)).map(Map.Entry::getKey).findFirst().orElse(null);
         if (item == null) return Component.literal("This can't be stored.");
         Site s = siteFor(server, f.nation, v);
-        if (s == null) return Component.literal(VehicleSizes.aircraftType(kind)
-                ? "Taxi to one of your airfields to put it in the hangar." : kind.startsWith("ship_") ? "Bring her into one of your ports to lay her up."
+        if (s == null) return Component.literal(kind.startsWith("ship_") ? "Bring her into one of your ports to lay her up."
                 : "Drive to one of your supply depots to put it in the park.");
         TownState st = TownData.get(server).state(s.town);
-        Tank t = tank(v.model());
-        // the vehicle, what it carries and its fuel all go into the town's storage (a remote site's own): refuse rather than lose any of it
-        int fuelBack = t != null && f.fuel >= 1 && t.fuel == cans() ? (int) Math.floor(f.fuel) : 0;
-        int need = 1 + f.cargo.values().stream().mapToInt(Integer::intValue).sum() + fuelBack;
+        // the vehicle and what it carries go into the town's storage (a remote site's own): refuse rather than lose any of it
+        int need = 1 + f.cargo.values().stream().mapToInt(Integer::intValue).sum();
         PlacedBuilding far = s.remote;
         int room = far != null ? dev.octocraft.logistics.Sites.CAPACITY - dev.octocraft.logistics.Sites.total(far) : st.freeSpace();
         if (room < need)
-            return Component.literal((far != null ? "The store here" : "The town's storage") + " is full: room for " + room + " of the " + need + " items (vehicle, load, fuel).");
+            return Component.literal((far != null ? "The store here" : "The town's storage") + " is full: room for " + room + " of the " + need + " items (vehicle and load).");
         if (far != null) {
             dev.octocraft.logistics.Sites.add(far, "octocraft:" + item, 1);
             f.cargo.forEach((k, n) -> dev.octocraft.logistics.Sites.add(far, k, n));
-            if (fuelBack > 0) dev.octocraft.logistics.Sites.add(far, FUEL, fuelBack);
         } else {
             st.add(TownState.item("octocraft:" + item), 1);
             f.cargo.forEach((k, n) -> st.add(TownState.item(k), n));
-            if (fuelBack > 0) st.add(TownState.item(FUEL), fuelBack);
         }
         OctoWorldData.get(server).state.freight.remove(f);
         v.discard();
         syncTown(server, s.town, st);
         LogisticsService.changed();
-        return Component.literal(VehicleSizes.aircraftType(kind) ? "In the hangar." : "In the vehicle park.");
+        return Component.literal("In the vehicle park.");
     }
 }

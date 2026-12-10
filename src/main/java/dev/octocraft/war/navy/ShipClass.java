@@ -2,9 +2,8 @@ package dev.octocraft.war.navy;
 
 /**
  * The ship classes of 1850-1880 and their numbers in the fleet model: speed (blocks a tick), surface attack (the
- * broadside or the turret guns), torpedo (the spar torpedo, unused), anti-submarine and anti-air (none in the period),
- * hit points, armour and piercing, visibility (how easily it is seen and hit), detection (how far it sees), air (none),
- * divisions it carries, and the iron a 5 % repair costs. One table to balance.
+ * broadside or the turret guns), hit points, armour and piercing, visibility (how easily it is seen and hit),
+ * detection (how far it sees), divisions it carries, and the iron a 5 % repair costs. One table to balance.
  *
  * <ul>
  *   <li>clipper: the sailing transport for cargo, troops, colonists and supply; needs no coal</li>
@@ -14,30 +13,26 @@ package dev.octocraft.war.navy;
  * </ul>
  */
 public enum ShipClass {
-    CLIPPER("clipper", "ship_clipper", 0.6, 0.5, 0, 0, 0, 90, 0, 1, 8, 6, 0, 2, 2),
-    STEAM_CLIPPER("steam_clipper", "ship_steam_clipper", 0.8, 1, 0, 0, 0, 110, 0, 2, 9, 6, 0, 2, 3),
-    MAN_OF_WAR("man_of_war", "ship_man_of_war", 0.55, 16, 0, 0, 0, 260, 4, 10, 12, 7, 0, 0, 6),
-    IRONCLAD("ironclad", "ship_ironclad", 0.7, 30, 0, 0, 0, 420, 28, 40, 10, 5, 0, 0, 14);
+    CLIPPER("clipper", "ship_clipper", 0.6, 0.5, 90, 0, 1, 8, 6, 2, 2),
+    STEAM_CLIPPER("steam_clipper", "ship_steam_clipper", 0.8, 1, 110, 0, 2, 9, 6, 2, 3),
+    MAN_OF_WAR("man_of_war", "ship_man_of_war", 0.55, 16, 260, 4, 10, 12, 7, 0, 6),
+    IRONCLAD("ironclad", "ship_ironclad", 0.7, 30, 420, 28, 40, 10, 5, 0, 14);
 
     public final String item, model;
-    public final double speed, surface, torpedo, asw, aa, hp, armour, piercing, visibility, detection, air;
+    public final double speed, surface, hp, armour, piercing, visibility, detection;
     public final int carries, repairSteel;
 
-    ShipClass(String item, String model, double speed, double surface, double torpedo, double asw, double aa, double hp, double armour,
-              double piercing, double visibility, double detection, double air, int carries, int repairSteel) {
+    ShipClass(String item, String model, double speed, double surface, double hp, double armour,
+              double piercing, double visibility, double detection, int carries, int repairSteel) {
         this.item = item;
         this.model = model;
         this.speed = speed;
         this.surface = surface;
-        this.torpedo = torpedo;
-        this.asw = asw;
-        this.aa = aa;
         this.hp = hp;
         this.armour = armour;
         this.piercing = piercing;
         this.visibility = visibility;
         this.detection = detection;
-        this.air = air;
         this.carries = carries;
         this.repairSteel = repairSteel;
     }

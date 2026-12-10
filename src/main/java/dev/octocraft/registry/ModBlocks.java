@@ -27,10 +27,5 @@ public final class ModBlocks {
             () -> new dev.octocraft.rail.TrackBedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
                     .strength(0.8F).sound(SoundType.GRAVEL)));
 
-    // city defences
-    public static final DeferredBlock<dev.octocraft.vehicle.SearchlightBlock> SEARCHLIGHT = BLOCKS.register("searchlight",
-            () -> new dev.octocraft.vehicle.SearchlightBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
-                    .strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 6)));
-
     private ModBlocks() {}
 }

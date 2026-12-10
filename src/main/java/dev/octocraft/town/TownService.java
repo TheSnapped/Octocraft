@@ -248,12 +248,12 @@ public final class TownService {
         return null;
     }
 
-    /** Sets the standing level of one item at a remote airfield or supply depot (0 - the site's capacity). */
+    /** Sets the standing level of one item at a remote supply depot (0 - the site's capacity). */
     public static Component setSiteLevel(ServerPlayer player, UUID townId, int buildingId, String item, int level) {
         Managed m = managed(player, townId);
         if (m == null) return Component.literal("That isn't your town.");
         PlacedBuilding b = m.state.building(buildingId).orElse(null);
-        if (b == null || !dev.octocraft.logistics.Sites.kind(b)) return Component.literal("Only airfields and supply depots keep stock levels.");
+        if (b == null || !dev.octocraft.logistics.Sites.kind(b)) return Component.literal("Only supply depots keep stock levels.");
         Integer def = dev.octocraft.logistics.Sites.defaults(b).get(item);
         if (def == null) return Component.literal("This site doesn't stock that.");
         int v = Math.max(0, Math.min(dev.octocraft.logistics.Sites.CAPACITY, level));
@@ -431,7 +431,7 @@ public final class TownService {
     /** Puts items into the stockpile of the town that owns {@code pos}; returns how many fit. */
     public static int deposit(Level level, BlockPos pos, ItemStack stack, boolean simulate) {
         if (!(level instanceof ServerLevel sl) || stack.isEmpty()) return 0;
-        var site = dev.octocraft.logistics.Sites.near(sl.getServer(), pos, 32);      // a crate at a remote airfield or depot: its own store
+        var site = dev.octocraft.logistics.Sites.near(sl.getServer(), pos, 32);      // a crate at a remote depot: its own store
         if (site != null) {
             int fit = Math.min(stack.getCount(), dev.octocraft.logistics.Sites.CAPACITY - dev.octocraft.logistics.Sites.total(site.b()));
             if (!simulate && fit > 0) dev.octocraft.logistics.Sites.add(site.b(), TownState.key(stack.getItem()), fit);

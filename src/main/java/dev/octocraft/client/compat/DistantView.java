@@ -10,7 +10,7 @@ import net.neoforged.fml.ModList;
 
 /**
  * Distant Horizons, which ships inside Octocraft: once it is up, Octocraft's far-view defaults are put in where
- * the player hasn't chosen their own (an aircraft at 1,000 m wants the land to the horizon). Only touched through
+ * the player hasn't chosen their own (a view from a height wants the land to the horizon). Only touched through
  * DH's public API, and only if DH is loaded (a player may remove or replace it).
  */
 public final class DistantView {

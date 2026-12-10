@@ -18,7 +18,7 @@ public final class OctoConfig {
     public static final ModConfigSpec.DoubleValue DEPOSIT_OUTPUT;
     public static final ModConfigSpec.DoubleValue DEPOSIT_SIZE;
     public static final ModConfigSpec.DoubleValue RETOOL_MINUTES;
-    public static final ModConfigSpec.BooleanValue BOMB_CRATERS, SHELL_DAMAGE, VEHICLE_CRUSH;
+    public static final ModConfigSpec.BooleanValue SHELL_DAMAGE, VEHICLE_CRUSH;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -63,11 +63,9 @@ public final class OctoConfig {
                 .defineInRange("depositSize", 1.0, 0.5, 5.0);
         b.pop();
         b.push("combat");
-        BOMB_CRATERS = b.comment("Aircraft bombs blow craters in the ground and wreck buildings (false = blast and damage only).")
-                .define("bombCraters", true);
         SHELL_DAMAGE = b.comment("Gun rounds damage the world: armour-piercing shot breaks the block it hits, high explosive blows a small hole.")
                 .define("shellBlockDamage", true);
-        VEHICLE_CRUSH = b.comment("Driven vehicles flatten what's soft in their way: plants and crops; tanks also fences, hedges, glass, doors.")
+        VEHICLE_CRUSH = b.comment("Driven vehicles flatten what's soft in their way: plants and crops.")
                 .define("vehicleCrush", true);
         b.pop();
         SPEC = b.build();

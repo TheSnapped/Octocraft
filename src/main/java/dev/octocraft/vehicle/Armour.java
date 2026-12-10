@@ -44,7 +44,6 @@ public final class Armour {
             Map.entry("fgun_japanese", new Gun("4-pdr mountain gun", 30, 130, 5, 55, 3.5f, 300)),
             Map.entry("fgun_chinese", new Gun("Bronze field gun", 35, 170, 5, 60, 4f, 400)),
             Map.entry("fgun_indian", new Gun("Armstrong RBL 9-pdr", 40, 150, 6, 65, 4f, 370)),
-            // the coehorn mortar: a 24-pounder shell lobbed over the parapet
             // warships' main batteries (one design per class, war.navy)
             Map.entry("ship_clipper", new Gun("6-pounder signal guns", 30, 60, 4, 20, 2, 420)),
             Map.entry("ship_steam_clipper", new Gun("6-pounder signal guns", 30, 60, 4, 20, 2, 420)),
@@ -110,9 +109,7 @@ public final class Armour {
             plate = turret ? "turret side" : "side"; thick = turret ? p[4] : p[1]; cos = side;
         }
         float length = size.length();
-        // the running gear is outside the armour: any heavy hit low on the side breaks a track
-        boolean tracked = VehicleSizes.tracked(model) || TrainModelsInfo.tracked(model);
-        boolean gear = tracked && !turret && ly < 1.0 && Math.abs(lz) > Math.min(size.width(), 3.2f) / 2 - 0.55 && plate.equals("side");
+        boolean gear = false;                                      // no tracked running gear in 1850-1880
         if (thick <= 0) return new Result(Outcome.HIT, damage, null, plate);
         cos = Math.max(0.05, cos);
         double los = thick / cos;
@@ -136,12 +133,4 @@ public final class Armour {
     public static float atRange(float pen, double metres) { return (float) (pen * Math.max(0.55, 1 - metres / 4500)); }
 
     private Armour() {}
-
-    /** model facts the server keeps without the client's model files */
-    static final class TrainModelsInfo {
-        static boolean tracked(String model) {
-            return model.equals("apc_british") || model.equals("apc_german") || model.equals("apc_east_asian")
-                    || model.equals("apc_french") || model.equals("apc_ottoman");
-        }
-    }
 }

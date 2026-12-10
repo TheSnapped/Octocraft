@@ -1388,8 +1388,7 @@ public class TownBuildMode implements CameraMode {
         TownRecord t = town();
         var land = t == null ? null : land(t);
         int cx = (box.minX() + box.maxX()) / 2, cz = (box.minZ() + box.maxZ()) / 2;
-        java.util.function.IntPredicate skip = k2 -> !dev.octocraft.town.Lines.allowed(p.recipes().get(k2).id(), culture)
-                || (land != null && !p.recipes().get(k2).usableAt(res -> land.deposit(res, cx, cz)));
+        java.util.function.IntPredicate skip = k2 -> land != null && !p.recipes().get(k2).usableAt(res -> land.deposit(res, cx, cz));
         for (int k = 0; k < n && nextAt != n && skip.test(nextAt); k++)
             nextAt = Math.floorMod(nextAt + dir, n + 1);                // past products this nation doesn't make
         String id = nextAt == n ? "" : p.recipes().get(nextAt).id();

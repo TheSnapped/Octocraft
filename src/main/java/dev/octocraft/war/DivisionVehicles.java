@@ -38,17 +38,16 @@ public final class DivisionVehicles {
     /** blocks a second a vehicle keeps station at */
     public static double STATION_SPEED = 5;
 
-    /** equipment items a division can show as a vehicle (motorcycles, mortars and aircraft stay notional); fighting ones first */
-    private static final List<String> SHOWN = List.of("tank", "heavy_tank", "light_tank", "tank_destroyer", "spaa", "armoured_car",
-            "anti_tank_gun", "field_gun", "aa_gun");
-    /** most lorries and half-tracks a division shows to carry its soldiers (a squad of 8 each) */
+    /** equipment items a division can show as a vehicle */
+    private static final List<String> SHOWN = List.of("field_gun");
+    /** most landing boats a division shows to carry its soldiers ashore */
     public static int MAX_TRANSPORTS = 4;
     /** blocks between vehicles in a march column */
     public static double COLUMN_GAP = 14;
 
     /**
-     * transport: a lorry or half-track the soldiers ride in on the march (slot counts the transports alone); load: for
-     * the supply company's lorry, the fuel, ammunition and shells it set out with (0 for the rest)
+     * transport: a boat the soldiers ride in to the beach (slot counts the transports alone); load: for the supply
+     * company's wagon, the ammunition, shells and bread it set out with (0 for the rest)
      */
     private record Live(VehicleEntity v, UUID freight, int slot, double share, boolean transport, int load, VehicleEntity tows) {
         Live(VehicleEntity v, UUID freight, int slot, double share, boolean transport) { this(v, freight, slot, share, transport, 0, null); }
@@ -86,11 +85,11 @@ public final class DivisionVehicles {
                 for (int i = 0; i < e.getValue(); i++) kinds.add(item);
             }
         }
-        kinds.sort(Comparator.comparingInt(SHOWN::indexOf));           // tanks and guns before lorries
+        kinds.sort(Comparator.comparingInt(SHOWN::indexOf));
         List<Live> out = new ArrayList<>();
         LIVE.put(d.id, out);
         int show = Math.min(MAX_VEHICLES, (int) Math.round(kinds.size() * Math.max(0, d.equipment)));
-        // each shown vehicle stands for this share of the division's whole equipment (rifles, lorries and all)
+        // each shown vehicle stands for this share of the division's whole equipment (rifles, horses and all)
         double share = show <= 0 ? 1.0 / Math.max(1, total) : (double) kinds.size() / show / Math.max(1, total);
         if (d.afloat()) { unpackAfloat(level, d, culture, kinds, show, share, out); return; }
         for (int i = 0; i < show; i++) {
@@ -107,23 +106,8 @@ public final class DivisionVehicles {
             out.add(new Live(v, v.freightId(), i, share, false));
             if (Emplacements.towed(model)) tractor(level, d, culture, v, i, out);
         }
-        // lorries and half-tracks for the soldiers shown: one a squad, as many as its line units have
-        int squads = (Soldiers.count(d) + Soldiers.SQUAD - 1) / Soldiers.SQUAD;
-        int lorries = Math.min(MAX_TRANSPORTS, Math.min(squads, Field.lift(d)));
-        boolean tracks = halfTracks(d);
-        for (int t = 0; t < lorries; t++) {
-            String model = transportModel(culture, tracks);
-            if (model == null) break;
-            double[] at = transportStation(d, t, lorries);
-            Supply.Tank tank = Supply.tank(model);
-            VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, model, at[0], at[1], d.facing, new LinkedHashMap<>(Gunnery.issue(model)),
-                    tank == null ? -1 : tank.cans());
-            if (v == null) continue;
-            Freight f = Convoys.freight(level.getServer(), v.freightId());
-            if (f != null) f.shown = true;
-            out.add(new Live(v, v.freightId(), t, share, true));
-        }
-        // the supply company's lorry: carries what the division has left of its load and, halted, serves as a hub
+        // the infantry marches; the supply company's wagon carries what the division has left of its load and, halted,
+        // serves as a hub
         if (has(d, "supply_company")) {
             String model = "horse_wagon_loaded";                           // the supply company's wagon
             Map<String, Integer> cargo = new LinkedHashMap<>();
@@ -136,7 +120,7 @@ public final class DivisionVehicles {
                 load += k;
             }
             if (load > 0 && VehicleSizes.has(model)) {
-                double[] at = hubStation(d, lorries);
+                double[] at = hubStation(d, 0);
                 Supply.Tank tank = Supply.tank(model);
                 VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, model, at[0], at[1], d.facing, cargo, tank == null ? -1 : tank.cans());
                 if (v != null) {
@@ -461,20 +445,6 @@ public final class DivisionVehicles {
         if (f != null && !lost) for (String k : HUB_ITEMS) left += f.cargo.getOrDefault(k, 0);
         int full = Logistics.fullLoad(d).values().stream().mapToInt(Integer::intValue).sum();
         d.supply = Math.max(0, d.supply - (x.load - left) / (double) Math.max(1, full));
-    }
-
-    /** a mechanised division (half-tracks in its line units) rides in half-tracks where its army has one that seats a squad */
-    private static boolean halfTracks(Division d) {
-        for (String slot : d.slots) {
-            UnitType u = UnitType.get(slot.startsWith("+") ? slot.substring(1) : slot);
-            if (u != null && !u.support() && u.equipment().getOrDefault("octocraft:half_track", 0) > 0) return true;
-        }
-        return false;
-    }
-
-    /** the culture's half-track if it seats a squad, else its lorry */
-    private static String transportModel(String culture, boolean tracks) {
-        return null;                                                   // 1850-1880: the infantry marches
     }
 
     /** the men a transport carries: a squad, or fewer if it hasn't the seats */

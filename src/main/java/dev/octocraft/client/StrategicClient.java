@@ -56,7 +56,6 @@ public final class StrategicClient {
             }
         });
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, MapOverlayRenderer::render);
-        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, dev.octocraft.client.fx.TracerRenderer::render);
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             StrategicCamera.deactivate();
             ClientState.reset();
@@ -69,7 +68,6 @@ public final class StrategicClient {
         // packets from the server (handled on the client main thread)
         OctoNetwork.clientSync = p -> ClientState.apply(WorldSnapshot.fromTag(p.state()));
         dev.octocraft.client.army.ClientArmy.install();
-        dev.octocraft.client.fx.TracerRenderer.install();
         OctoNetwork.clientFeedback = p -> ClientState.message(p.message());
         OctoNetwork.clientOpenVehicle = p -> net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance()
                 .setScreen(new dev.octocraft.client.rail.VehicleScreens.VehicleScreen(p.entity(), p.town())));

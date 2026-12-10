@@ -63,11 +63,11 @@ public final class Fleet {
     public int leg;                                     // the patrol point it is making for
     public Status status = Status.IN_PORT;
     public final List<UUID> embarked = new ArrayList<>();
-    /** a carrier fleet's aviation stores (fuel, aerial bombs: item id -> count), filled in its home port */
+    /** the fleet's stores (the transports' spare coal: item id -> count), filled in its home port */
     public final java.util.Map<String, Integer> stores = new java.util.TreeMap<>();
     public UUID fighting;                               // the enemy fleet in battle with, or null
     public long lastRaid;
-    /** the sea area it works in (null: its own points) and its call on fuel and stores (1 high - 3 low) */
+    /** the sea area it works in (null: its own points) and its call on coal and stores (1 high - 3 low) */
     public UUID region;
     public int priority = 2;
     /** the mission it left to coal in port, taken up again once its bunkers are full (null: none) */
@@ -141,9 +141,6 @@ public final class Fleet {
         for (Ship s : ships) b = Math.max(b, f.applyAsDouble(s.cls));
         return b;
     }
-
-    /** no submarines in 1850-1880 */
-    public boolean onlySubs() { return false; }
 
     public int capacity() {
         int n = 0;

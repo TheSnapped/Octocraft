@@ -197,23 +197,6 @@ public final class OctoNetwork {
         @Override public Type<DiploRequest> type() { return TYPE; }
     }
 
-    /** tracer rounds in flight: per round from x, y, z, direction x, y, z, length flown, colour (RGB as a float's bits) */
-    public record Tracers(float[] data) implements CustomPacketPayload {
-        public static final Type<Tracers> TYPE = new Type<>(id("tracers"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Tracers> CODEC = StreamCodec.of((buf, r) -> {
-            buf.writeVarInt(r.data.length);
-            for (float f : r.data) buf.writeFloat(f);
-        }, buf -> {
-            int n = Math.min(buf.readVarInt(), 4096);
-            float[] d = new float[n];
-            for (int i = 0; i < n; i++) d[i] = buf.readFloat();
-            return new Tracers(d);
-        });
-        @Override public Type<Tracers> type() { return TYPE; }
-    }
-
-    public static Consumer<Tracers> clientTracers = p -> {};
-
     /** once a second: the divisions, air wings and fleets the player's map shows (see war.Live) */
     public record ArmyLive(CompoundTag data) implements CustomPacketPayload {
         public static final Type<ArmyLive> TYPE = new Type<>(id("army_live"));
@@ -276,7 +259,6 @@ public final class OctoNetwork {
         r.playToClient(Feedback.TYPE, Feedback.CODEC, (p, ctx) -> clientFeedback.accept(p));
         r.playToClient(OpenVehicle.TYPE, OpenVehicle.CODEC, (p, ctx) -> clientOpenVehicle.accept(p));
         r.playToClient(ArmyLive.TYPE, ArmyLive.CODEC, (p, ctx) -> clientArmyLive.accept(p));
-        r.playToClient(Tracers.TYPE, Tracers.CODEC, (p, ctx) -> clientTracers.accept(p));
         r.playToServer(GunAction.TYPE, GunAction.CODEC, (p, ctx) ->
                 dev.octocraft.war.GunFire.handle((ServerPlayer) ctx.player(), p.op(), p.arg()));
         r.playToServer(ArmyCommand.TYPE, ArmyCommand.CODEC, (p, ctx) -> {

@@ -33,18 +33,15 @@ import java.util.UUID;
  * Fleets: warships built at a naval dockyard are formed into fleets at a port and given HOI-style missions on the
  * commander's map (patrol, strike, raid, escort, shore bombardment, invasion, return). A fleet always has a real
  * position and sails at its slowest ship's speed over real water (the sea mask, else ocean and river biomes). Hostile
- * fleets that come within reach fight a naval battle each second: surface guns (piercing against armour), torpedoes,
- * depth charges against submarines and carrier strikes against anti-air; ships are hit in proportion to how big they
- * are, and sink at no hit points. A beaten fleet runs for home. In port a fleet repairs from the town's steel.
- * Submarines are seen only by escorts with detection or when they strike.
+ * fleets that come within reach fight a naval battle each second: broadsides and turret guns (piercing against
+ * armour); ships are hit in proportion to how big they are, and sink at no hit points. A beaten fleet runs for home.
+ * In port a fleet repairs from the town's steel.
  */
 public final class Fleets {
     private Fleets() {}
 
     /** blocks: hostile fleets nearer than this fight */
     public static final double ENGAGE = 80;
-    /** a carrier's aviation stores, filled in port: fuel cans and aerial bombs per carrier; planes per carrier */
-    public static int CARRIER_FUEL = 300, CARRIER_BOMBS = 120, CARRIER_PLANES = 36;
     /** blocks: an enemy fleet this near a port blockades it (unless ours nearby are at least as strong) */
     public static double BLOCKADE = 250;
     /** blocks: a fleet on a bombardment mission shells enemy divisions in battle this near */
@@ -260,7 +257,7 @@ public final class Fleets {
     /** a raiding fleet on station sinks enemy merchant shipping on the sea lanes near it (supply lines by ship) */
     private static void raid(MinecraftServer server, WorldSnapshot w, Fleet f) {
         double power = 0;
-        for (Fleet.Ship s : f.ships) power += (s.cls.surface + s.cls.torpedo * 1.5) * s.share();
+        for (Fleet.Ship s : f.ships) power += s.cls.surface * s.share();
         for (var fr : new ArrayList<>(w.freight)) {
             if (fr.nation == null || w.relation(fr.nation, f.nation) != Relation.WAR) continue;
             if (!fr.carrier.contains("ship")) continue;
@@ -269,7 +266,7 @@ public final class Fleets {
             double escort = 0;
             for (Fleet e : w.fleets)
                 if (e.nation.equals(fr.nation) && e.mission == Fleet.Mission.ESCORT && Math.hypot(e.x - f.x, e.z - f.z) < 400)
-                    for (Fleet.Ship s : e.ships) escort += s.cls.asw + s.cls.surface * 0.3;
+                    for (Fleet.Ship s : e.ships) escort += s.cls.surface * 0.3;
             double chance = Math.min(0.8, power / 60.0) * (1 - Math.min(0.85, escort / 40.0));
             if (RND.nextDouble() < chance) {
                 w.freight.remove(fr);
@@ -426,23 +423,12 @@ public final class Fleets {
         return true;
     }
 
-    private static boolean restock(TownState st, Fleet f, String item, int cap) {
-        int have = f.stores.getOrDefault(item, 0);
-        if (have >= cap) return false;
-        int got = st.take(TownState.item(item), Math.min(cap - have, 50));
-        if (got <= 0) return false;
-        f.stores.put(item, have + got);
-        return true;
-    }
-
     // ---------------------------------------------------------------------------------------------- battle
 
-    /** can fleet a see fleet b (b's submarines hide unless a has escorts that hunt them, or they are attacking) */
+    /** can fleet a see fleet b */
     static boolean sees(Fleet a, Fleet b, double dist) {
         double range = 120 + a.best(c -> c.detection) * 14 + b.best(c -> c.visibility) * 4;
-        if (dist > range) return false;
-        if (b.onlySubs()) return a.best(c -> c.asw > 0 ? c.detection : 0) * 10 > dist || b.fighting != null;
-        return true;
+        return dist <= range;
     }
 
     private static boolean aggressive(Fleet f) {
@@ -555,10 +541,8 @@ public final class Fleets {
         return false;
     }
 
-    /** one second of fire from a at b. seen: b can see a (else a's submarines fire unseen) */
+    /** one second of fire from a at b. seen: b can see a */
     private static void round(MinecraftServer server, WorldSnapshot w, Fleet a, Fleet b, boolean seen) {
-        double enemyAA = 0;
-        for (Fleet.Ship s : b.ships) enemyAA += s.cls.aa * s.share();
         double vis = 0;
         for (Fleet.Ship s : b.ships) vis += visibility(s, b);
         if (vis <= 0) return;
@@ -581,7 +565,7 @@ public final class Fleets {
         }
     }
 
-    /** how likely a ship is to be the one hit: bigger ships draw fire; destroyers screen the capital ships */
+    /** how likely a ship is to be the one hit: bigger ships draw fire; wooden ships screen the ironclads */
     private static double visibility(Fleet.Ship s, Fleet f) {
         double v = s.cls.visibility;
         if (s.cls == ShipClass.IRONCLAD && f.count(ShipClass.MAN_OF_WAR) >= 2) v *= 0.8;      // the wooden ships draw fire
@@ -824,7 +808,6 @@ public final class Fleets {
             if (!o.nation.equals(nation) && w.relation(o.nation, nation) != Relation.ALLIANCE) continue;
             if (sees(o, f, Math.hypot(o.x - f.x, o.z - f.z))) return true;
         }
-        if (f.onlySubs() && f.fighting == null) return false;
         Nation owner = w.owner(net.minecraft.world.level.ChunkPos.asLong((int) Math.floor(f.x) >> 4, (int) Math.floor(f.z) >> 4));
         if (owner != null && (owner.id.equals(nation) || w.relation(owner.id, nation) == Relation.ALLIANCE)) return true;
         for (Division d : w.divisions)

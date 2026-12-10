@@ -44,8 +44,7 @@ public final class VehicleScreens {
             v.inRight = in.right;
             // the attack key fires the vehicle's weapon (the server keeps each gun's own rate of fire)
             if (v.getFirstPassenger() == mc.player && mc.screen == null && mc.options.keyAttack.isDown()
-                    && dev.octocraft.vehicle.Gunnery.armed(v.model()) && !dev.octocraft.vehicle.VehicleSizes.aircraft(v.model())
-                    && --fireIn <= 0) {                                  // (aircraft: AirControls, by crew station)
+                    && dev.octocraft.vehicle.Gunnery.armed(v.model()) && --fireIn <= 0) {
                 fireIn = 3;
                 send(Convoys.Op.FIRE, v.getId(), "", "", 0);
             }
@@ -141,18 +140,17 @@ public final class VehicleScreens {
             park.active = here;
             VehicleEntity v = minecraft.level != null && minecraft.level.getEntity(entity) instanceof VehicleEntity e ? e : null;
             Freight f = f();
-            boolean lorry = v != null && v.model().startsWith("truck_");
+            boolean wagon = v != null && v.model().startsWith("horse_wagon");
             Button hub = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(v != null && v.hub() ? "Pack up supply hub" : "Set up supply hub"),
                     b -> { send(Convoys.Op.HUB, entity, "", "", 0); onClose(); }).bounds(x + 8, y + 120, 140, 18).build());
-            hub.active = lorry;
-            boolean air = v != null && dev.octocraft.vehicle.VehicleSizes.aircraft(v.model());
-            Button store = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(air ? "Put in the hangar" : "Put in the vehicle park"),
+            hub.active = wagon;
+            Button store = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Put in the vehicle park"),
                     b -> { send(Convoys.Op.STORE, entity, "", "", 0); onClose(); }).bounds(x + 152, y + 120, 140, 18).build());
             store.active = f != null && f.carrier.startsWith(Convoys.UNIT);
             boolean aboard = v != null && v.shipUnder() != null;
             Button ship = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(aboard ? "Hoist ashore" : "Hoist onto the ship alongside"),
                     b -> { send(Convoys.Op.SHIP, entity, "", "", 0); onClose(); }).bounds(x + 8, y + 142, 284, 18).build());
-            ship.active = v != null && !air && !v.ship() && !v.rail() && !v.model().startsWith("horse_wagon");
+            ship.active = v != null && !v.ship() && !v.rail() && !v.model().startsWith("horse_wagon");
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.done"), b -> onClose()).bounds(x + 110, y + 166, 80, 18).build());
         }
 
@@ -233,13 +231,13 @@ public final class VehicleScreens {
         }
 
         private String label(String key) {
-            if (key == null) return "No depot, motor pool, airfield or station";
+            if (key == null) return "No depot, port or station";
             if (key.startsWith("eq:")) {
                 String item = key.substring(3);
                 TownState st = ClientTowns.state(town);
                 int n = st == null ? 0 : st.stockpile.getOrDefault("octocraft:" + item, 0);
                 return TownState.item("octocraft:" + item).getDescription().getString() + " (" + n + " in "
-                        + (dev.octocraft.vehicle.Supply.keptAt(item).equals("airfield") ? "the hangar" : "the vehicle park") + ")";
+                        + (dev.octocraft.vehicle.Supply.keptAt(item).equals("port") ? "the port" : "the vehicle park") + ")";
             }
             Defs.Carrier c = Defs.CARRIERS.client().get(key);
             return c == null ? key : c.name();
@@ -286,7 +284,7 @@ public final class VehicleScreens {
             panel(g, x, y, 260, 102);
             g.drawString(font, "Drive from " + ClientTowns.town(town).map(TownRecord::name).orElse("?"), x + 8, y + 7, GOLD);
             g.drawString(font, carrier != null && carrier.startsWith("eq:") ? "Be at the " + (dev.octocraft.vehicle.Supply.keptAt(carrier.substring(3))
-                    .equals("airfield") ? "airfield" : "supply depot") + ". Fuel and ammunition come from the stock."
+                    .equals("port") ? "port" : "supply depot") + ". Coal and ammunition come from the stock."
                     : "Be at the terminal. It uses one of the town's vehicles.", x + 8, y + 18, DIM);
             super.render(g, mx, my, pt);
         }

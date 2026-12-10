@@ -67,20 +67,6 @@ public final class Lines {
         return out;
     }
 
-    /** armies that used imperial (lb) bombs; everyone else built metric (kg) ones */
-    private static final java.util.Set<String> IMPERIAL = java.util.Set.of("british", "ottoman", "dutch", "south_american");
-
-    /** whether a nation of this culture makes the product: aerial bombs follow the sizes its air force used */
-    public static boolean allowed(String recipeId, String culture) {
-        if (culture == null) return true;
-        boolean imperial = IMPERIAL.contains(culture);
-        return switch (recipeId) {
-            case "bomb_1000lb", "bomb_2000lb" -> imperial;
-            case "bomb_500kg" -> !imperial;
-            default -> true;
-        };
-    }
-
     /** a new factory: its first line makes the first product (retooling from the start) */
     public static void init(PlacedBuilding b, BuildingType.Production p) {
         init(b, p, r -> 1);
@@ -108,7 +94,6 @@ public final class Lines {
         if (!unlocked(p, i, tier)) return "Line " + (i + 1) + " opens when the town is a " + p.lineTier(i).getSerializedName() + ".";
         BuildingType.Recipe next = recipeId.isEmpty() ? null : p.recipe(recipeId);
         if (!recipeId.isEmpty() && next == null) return "This factory can't make " + recipeId + ".";
-        if (!recipeId.isEmpty() && !allowed(recipeId, culture)) return "Your air force doesn't use bombs of that size.";
         PlacedBuilding.Line l = b.line(i);
         if (l.recipe.equals(recipeId)) return null;
         BuildingType.Recipe old = p.recipe(l.recipe);

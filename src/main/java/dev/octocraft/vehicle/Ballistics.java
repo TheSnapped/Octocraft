@@ -37,10 +37,9 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Rounds in flight: tank and light-gun shells (armour-piercing or high-explosive) fly at their muzzle velocity
- * and drop under gravity, leaving a tracer; aircraft bombs fall from the bomber's own speed, whistle as they
- * come down and burst. Stepped on the server each tick, so travel time and drop are real (shells at 600-900 m/s
- * take a second to cross a kilometre and drop several metres).
+ * Rounds in flight: shot and shell from field guns and warships fly at their muzzle velocity and drop under
+ * gravity, leaving a tracer; high-angle shells whistle as they come down and burst. Stepped on the server each
+ * tick, so travel time and drop are real.
  */
 @EventBusSubscriber(modid = Octocraft.MOD_ID)
 public final class Ballistics {
@@ -52,106 +51,35 @@ public final class Ballistics {
         final VehicleEntity from;
         final Entity shooter;
         final Armour.Gun gun;
-        final boolean he, bomb;
+        final boolean he;
         final Vec3 start;
         int age;
         /** high-angle shells (mortars, howitzers) fly longer, whistle down and leave no tracer */
         boolean indirect;
         boolean whistled;
-        /** an anti-aircraft shell: bursts when its time fuze runs out (ticks, 0 none) or close by an aircraft */
-        int fuze;
-        boolean aa;
-        /** a bomb's crater (explosion power) */
-        float crater = 4.5f;
-        Entity shown;                                           // a bomb's falling body (an item display)
 
-        Round(Vec3 pos, Vec3 vel, VehicleEntity from, Entity shooter, Armour.Gun gun, boolean he, boolean bomb) {
-            this.pos = pos; this.vel = vel; this.from = from; this.shooter = shooter; this.gun = gun; this.he = he; this.bomb = bomb;
+        Round(Vec3 pos, Vec3 vel, VehicleEntity from, Entity shooter, Armour.Gun gun, boolean he) {
+            this.pos = pos; this.vel = vel; this.from = from; this.shooter = shooter; this.gun = gun; this.he = he;
             this.start = pos;
         }
     }
 
     private static final Map<Level, List<Round>> ROUNDS = new WeakHashMap<>();
     private static final Random RND = new Random();
-    /** a 250 kg bomb */
-    public static final Armour.Gun BOMB = new Armour.Gun("250 kg bomb", 60, 600, 60, 380, 9, 0);
 
     /** muzzle velocity in blocks a tick */
     public static double speed(Armour.Gun g, boolean he) { return g.velocity() / 20.0 * (he ? 0.85 : 1.0); }
 
     public static void shell(ServerLevel level, VehicleEntity from, Entity shooter, Vec3 muzzle, Vec3 dir, Armour.Gun g, boolean he) {
-        Round r = new Round(muzzle, dir.scale(speed(g, he)), from, shooter, g, he, false);
-        // an AA gun's high explosive: its fuze set to burst among the aircraft (a player's rounds burst when close to one)
-        r.aa = he && from != null && (from.model().startsWith("aagun_") || from.model().startsWith("haa_") || from.model().startsWith("spaa_"));
-        if (r.aa) r.fuze = fuzeFor(level, from, muzzle, dir, speed(g, he));
+        Round r = new Round(muzzle, dir.scale(speed(g, he)), from, shooter, g, he);
         ROUNDS.computeIfAbsent(level, k -> new ArrayList<>()).add(r);
     }
-
-    /** a time-fuzed flak shell fired by a gun's crew (vehicle.Garrisons): bursts after {@code fuze} ticks */
-    public static void flak(ServerLevel level, VehicleEntity from, Vec3 dir, Vec3 muzzle, Armour.Gun g, int fuze) {
-        Round r = new Round(muzzle, dir.scale(speed(g, true)), from, null, g, true, false);
-        r.aa = true;
-        r.fuze = fuze;
-        ROUNDS.computeIfAbsent(level, k -> new ArrayList<>()).add(r);
-    }
-
-    /**
-     * the fuze a gunner sets: the time to reach the enemy aircraft nearest the line of fire (within 12 degrees),
-     * so a miss still bursts where it can be seen and corrected; with none in sight, the shell's self-destroying
-     * tracer goes off at the end of its flight (about 4 s)
-     */
-    static int fuzeFor(ServerLevel level, VehicleEntity from, Vec3 muzzle, Vec3 dir, double speed) {
-        Vec3 d = dir.normalize();
-        double best = -1, bestCos = Math.cos(Math.toRadians(12));
-        for (VehicleEntity v : level.getEntitiesOfClass(VehicleEntity.class, new AABB(muzzle, muzzle).inflate(400),
-                x -> VehicleSizes.aircraft(x.model()) && !x.wrecked() && !own(from, x))) {
-            Vec3 to = v.position().add(0, 1, 0).subtract(muzzle);
-            double cos = to.normalize().dot(d);
-            if (cos > bestCos) { bestCos = cos; best = to.length(); }
-        }
-        return best > 0 ? (int) Math.max(3, Math.round(best / speed)) : 80;
-    }
-
-    /** a flak burst within this share of the shell's blast radius of an aircraft is set off by it */
-    public static double AA_CLOSE = 0.6;
 
     /** a high-angle shell (mortar bomb or howitzer round) from {@code muzzle} at velocity {@code vel} (blocks a tick) */
     public static void indirect(ServerLevel level, VehicleEntity from, Entity shooter, Vec3 muzzle, Vec3 vel, Armour.Gun g) {
-        Round r = new Round(muzzle, vel, from, shooter, g, true, false);
+        Round r = new Round(muzzle, vel, from, shooter, g, true);
         r.indirect = true;
         ROUNDS.computeIfAbsent(level, k -> new ArrayList<>()).add(r);
-    }
-
-    public static void bomb(ServerLevel level, VehicleEntity from, Entity shooter, Vec3 at, Vec3 vel) {
-        bomb(level, from, shooter, at, vel, Bombs.KG250);
-    }
-
-    public static void bomb(ServerLevel level, VehicleEntity from, Entity shooter, Vec3 at, Vec3 vel, Bombs kind) {
-        Round r = new Round(at, vel, from, shooter, kind.gun, true, true);
-        r.crater = kind.crater;
-        CompoundTag t = new CompoundTag();
-        t.putString("id", "minecraft:item_display");
-        CompoundTag item = new CompoundTag();
-        item.putString("id", kind.item);
-        item.putInt("count", 1);
-        t.put("item", item);
-        t.putInt("teleport_duration", 2);
-        CompoundTag tf = new CompoundTag();
-        tf.put("left_rotation", floats(0, 0, 0, 1));
-        tf.put("right_rotation", floats(0, 0, 0, 1));
-        tf.put("translation", floats(0, 0, 0));
-        float sc = (float) (1.6 * Math.cbrt(kind.kg / 250.0));          // the bigger bombs look it
-        tf.put("scale", floats(sc, sc, sc));
-        t.put("transformation", tf);
-        Entity e = EntityType.loadEntityRecursive(t, level, x -> { x.moveTo(at.x, at.y, at.z, 0, 0); return x; });
-        if (e != null && level.addFreshEntity(e)) r.shown = e;
-        ROUNDS.computeIfAbsent(level, k -> new ArrayList<>()).add(r);
-    }
-
-    private static ListTag floats(float... v) {
-        ListTag l = new ListTag();
-        for (float x : v) l.add(FloatTag.valueOf(x));
-        return l;
     }
 
     @SubscribeEvent
@@ -161,24 +89,20 @@ public final class Ballistics {
         if (list == null || list.isEmpty()) return;
         for (Iterator<Round> it = list.iterator(); it.hasNext(); ) {
             Round r = it.next();
-            if (step(level, r)) {
-                if (r.shown != null) r.shown.discard();
-                it.remove();
-            }
+            if (step(level, r)) it.remove();
         }
     }
 
-    /** a level closing: rounds in the air are gone, and so are the falling bombs' bodies (not left hanging in the save) */
+    /** a level closing: rounds in the air are gone */
     @SubscribeEvent
     static void unload(net.neoforged.neoforge.event.level.LevelEvent.Unload e) {
-        List<Round> list = ROUNDS.remove(e.getLevel());
-        if (list != null) for (Round r : list) if (r.shown != null) r.shown.discard();
+        ROUNDS.remove(e.getLevel());
     }
 
     /** one tick of flight: true once the round has burst or gone */
     private static boolean step(ServerLevel level, Round r) {
         r.age++;
-        if (r.age > (r.bomb || r.indirect ? 1200 : 100) || !level.isLoaded(net.minecraft.core.BlockPos.containing(r.pos))) return true;
+        if (r.age > (r.indirect ? 1200 : 100) || !level.isLoaded(net.minecraft.core.BlockPos.containing(r.pos))) return true;
         Vec3 next = r.pos.add(r.vel);
         Entity clipper = r.shooter != null ? r.shooter : r.from;
         // no shooter (a ship's broadside, a test round): an empty collision context, not the entity one, which needs an entity
@@ -189,7 +113,7 @@ public final class Ballistics {
                 x -> !own(r.from, x) && x.isAlive() && x.isPickable() && !x.isSpectator() && !(x instanceof net.minecraft.world.entity.Display)
                         // the gun's own crew round it: the round is past them before it could strike
                         && !(x instanceof net.minecraft.world.entity.LivingEntity && r.from != null && x.position().distanceTo(r.start) < 3.5), 0.2f);
-        if (!r.bomb && !r.indirect) {                           // tracer
+        if (!r.indirect) {                                      // tracer
             for (int i = 0; i < 4; i++) {
                 Vec3 p = r.pos.add(end.subtract(r.pos).scale(i / 4.0));
                 level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0, 0, 0, 0);
@@ -207,16 +131,15 @@ public final class Ballistics {
                 }
             }
         } else {
-            if (r.shown != null) r.shown.teleportTo(next.x, next.y, next.z);
-            if (!r.whistled && (!r.indirect || r.vel.y < 0)) {  // the whistle starts a couple of seconds before it lands
+            if (!r.whistled && r.vel.y < 0) {                   // the whistle starts a couple of seconds before it lands
                 int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(r.pos.x), (int) Math.floor(r.pos.z));
                 double h = r.pos.y - ground, vy = -r.vel.y;
                 double t = (-vy + Math.sqrt(vy * vy + 2 * GRAVITY * Math.max(0, h))) / GRAVITY;
-                if (t < (r.indirect ? 36 : 50)) {                // a shell: its own shriek, under 2 s before it lands
+                if (t < 36) {                                   // a shell: its own shriek, under 2 s before it lands
                     r.whistled = true;
                     double lx = r.pos.x + r.vel.x * t, lz = r.pos.z + r.vel.z * t;   // where it will come down
-                    level.playSound(null, lx, ground + 8, lz, r.indirect ? ModSounds.SHELL_WHISTLE.get() : ModSounds.BOMB_WHISTLE.get(),
-                            SoundSource.HOSTILE, r.indirect ? 6f : 8f, r.indirect ? 0.9f + RND.nextFloat() * 0.2f : 1f);
+                    level.playSound(null, lx, ground + 8, lz, ModSounds.SHELL_WHISTLE.get(),
+                            SoundSource.HOSTILE, 6f, 0.9f + RND.nextFloat() * 0.2f);
                 }
             }
         }
@@ -224,17 +147,13 @@ public final class Ballistics {
             burst(level, r, eh.getLocation(), eh.getEntity());
             return true;
         }
-        if (r.aa && (r.fuze > 0 && r.age >= r.fuze || near(level, r, end))) {   // the shell bursts in the air
-            airburst(level, r, r.fuze > 0 && r.age >= r.fuze ? r.pos : end);
-            return true;
-        }
         if (bh.getType() != HitResult.Type.MISS) {
             burst(level, r, bh.getLocation(), null);
-            if (!r.bomb && dev.octocraft.OctoConfig.SHELL_DAMAGE.get()) breakBlocks(level, r, bh.getBlockPos(), bh.getLocation());
+            if (dev.octocraft.OctoConfig.SHELL_DAMAGE.get()) breakBlocks(level, r, bh.getBlockPos(), bh.getLocation());
             return true;
         }
         r.pos = next;
-        r.vel = r.vel.add(0, -GRAVITY, 0).scale(r.bomb ? 0.998 : 0.999);
+        r.vel = r.vel.add(0, -GRAVITY, 0).scale(0.999);
         return false;
     }
 
@@ -315,10 +234,10 @@ public final class Ballistics {
 
     private static void burst(ServerLevel level, Round r, Vec3 at, Entity hit) {
         Armour.Gun g = r.gun;
-        if (DEV) Octocraft.LOGGER.info("DEVTEST {} burst at {} after {} ticks, {} m, hit {}", r.bomb ? "bomb" : r.he ? "HE" : "AP",
+        if (DEV) Octocraft.LOGGER.info("DEVTEST {} burst at {} after {} ticks, {} m, hit {}", r.he ? "HE" : "AP",
                 at, r.age, Math.round(at.distanceTo(r.start)), hit == null ? "ground" : hit.getType().toShortString());
         DamageSource src = level.damageSources().explosion(r.from, r.shooter);
-        dev.octocraft.war.Tactics.blast(level, at, r.he || r.bomb ? Math.max(2, g.heRadius()) : 1.5);   // everyone near goes flat
+        dev.octocraft.war.Tactics.blast(level, at, r.he ? Math.max(2, g.heRadius()) : 1.5);   // everyone near goes flat
         Set<Entity> done = new HashSet<>();
         if (hit != null) {
             Entity t = root(hit);
@@ -328,23 +247,17 @@ public final class Ballistics {
                 float dmg = r.he ? g.heDamage() : g.apDamage();
                 Armour.Result res = Armour.strike(tv, at, r.vel.normalize(), pen, dmg, r.he, RND);
                 hitVehicle(level, tv, res, src, r.shooter, at);
-                Impacts.armour(level, at, r.vel.normalize(), res.outcome(), r.bomb ? Impacts.Size.BOMB : Impacts.Size.SHELL);
+                Impacts.armour(level, at, r.vel.normalize(), res.outcome(), Impacts.Size.SHELL);
             } else {
                 hit.hurt(src, r.he ? g.heDamage() * 0.5f : Math.min(40, g.apDamage() * 0.2f));
                 if (hit instanceof net.minecraft.world.entity.LivingEntity) Impacts.flesh(level, at, hit, Impacts.Size.SHELL);
             }
         } else {                                                // the ground, a building, the sea
-            Impacts.block(level, at, r.vel, r.bomb ? Impacts.Size.BOMB : Impacts.Size.SHELL);
+            Impacts.block(level, at, r.vel, Impacts.Size.SHELL);
         }
         float splash = r.he ? g.heDamage() : g.apDamage() * 0.08f;
         double radius = r.he ? g.heRadius() : 1.2;
-        if (r.bomb) {
-            level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 2, 1.5, 0.5, 1.5, 0);
-            level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, at.x, at.y, at.z, 30, 2.5, 1, 2.5, 0.05);
-            level.playSound(null, at.x, at.y, at.z, ModSounds.EXPLOSION.get(), SoundSource.HOSTILE, 12f, 0.8f);
-            if (dev.octocraft.OctoConfig.BOMB_CRATERS.get())
-                level.explode(null, at.x, at.y, at.z, r.crater, Level.ExplosionInteraction.TNT);
-        } else if (r.he) {
+        if (r.he) {
             level.sendParticles(g.heRadius() >= 3.5 ? ParticleTypes.EXPLOSION_EMITTER : ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0, 0, 0, 0);
             level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 14, 0.6, 0.6, 0.6, 0.04);
             level.playSound(null, at.x, at.y, at.z, ModSounds.EXPLOSION.get(), SoundSource.HOSTILE, g.heRadius() >= 3.5 ? 6f : 2.5f, g.heRadius() >= 3.5 ? 1f : 1.4f);
@@ -356,47 +269,13 @@ public final class Ballistics {
             if (d >= radius) continue;
             float dmg = (float) (splash * (1 - d / radius));
             if (t instanceof VehicleEntity tv) {
-                // a near miss: the blast against the plate facing it (bombs come down on the thin roof)
+                // a near miss: the blast against the plate facing it
                 Vec3 dir = tv.position().add(0, 1, 0).subtract(at).normalize();
-                if (r.bomb) dir = new Vec3(dir.x * 0.3, -1, dir.z * 0.3).normalize();
                 Armour.Result res = Armour.strike(tv, tv.position().add(0, 1, 0).subtract(dir.scale(1.5)), dir, g.he() * (float) (1 - d / radius), dmg, true, RND);
                 hitVehicle(level, tv, res, src, r.shooter, at);
             } else {
                 t.hurt(src, dmg);
             }
-        }
-    }
-
-    private static boolean near(ServerLevel level, Round r, Vec3 end) {
-        if (r.age < 6) return false;                                 // armed a little way out of the muzzle
-        double reach = r.gun.heRadius() * AA_CLOSE;
-        return !level.getEntitiesOfClass(VehicleEntity.class, new AABB(r.pos, end).inflate(reach),
-                v -> VehicleSizes.aircraft(v.model()) && !v.wrecked() && !own(r.from, v) && v.position().add(0, 1, 0).distanceTo(end) < reach + 2).isEmpty();
-    }
-
-    /** a flak shell bursting in the air: the black puff, and splinters through everything within the blast */
-    private static final net.minecraft.core.particles.DustParticleOptions FLAK_LIGHT = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.22f, 0.21f, 0.2f), 3.5f);
-    private static final net.minecraft.core.particles.DustParticleOptions FLAK_HEAVY = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.09f, 0.085f, 0.08f), 4.0f);
-
-    private static void airburst(ServerLevel level, Round r, Vec3 at) {
-        Armour.Gun g = r.gun;
-        if (DEV) Octocraft.LOGGER.info("DEVTEST flak burst at {} after {} ticks", at, r.age);
-        Impacts.far(level, ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0, 0, 0, 0);          // the flash, seen from the gun
-        Impacts.far(level, ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        // the puff: a dark blot of smoke that hangs where the shell burst for a few seconds (big and black for the 88)
-        boolean big = g.heRadius() >= 3.5;
-        Impacts.far(level, big ? FLAK_HEAVY : FLAK_LIGHT, at.x, at.y, at.z, big ? 70 : 28, big ? 1.6 : 0.7, big ? 1.4 : 0.6, big ? 1.6 : 0.7, 0.005);
-        Impacts.far(level, ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, big ? 20 : 6, 0.6, 0.6, 0.6, 0.01);
-        level.playSound(null, at.x, at.y, at.z, ModSounds.EXPLOSION.get(), SoundSource.HOSTILE, g.heRadius() >= 3.5 ? 7f : 3f, 1.3f);
-        DamageSource src = level.damageSources().explosion(r.from, r.shooter);
-        double radius = g.heRadius() * 1.4;                          // splinters fly further than the blast
-        for (VehicleEntity v : level.getEntitiesOfClass(VehicleEntity.class, new AABB(at, at).inflate(radius), x -> !own(r.from, x) && !x.wrecked())) {
-            double d = v.position().add(0, 1, 0).distanceTo(at);
-            if (d >= radius) continue;
-            float dmg = (float) (g.heDamage() * (1 - d / radius));
-            Vec3 dir = v.position().add(0, 1, 0).subtract(at).normalize();
-            Armour.Result res = Armour.strike(v, v.position().add(0, 1, 0).subtract(dir.scale(1.5)), dir, g.he() * (float) (1 - d / radius), dmg, true, RND);
-            hitVehicle(level, v, res, src, r.shooter, at);
         }
     }
 

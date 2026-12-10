@@ -25,7 +25,7 @@ public final class FuelGauge {
         int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
         int x = w - 112, y = h - 96, bw = 100;
         boolean low = f < 0.15f, blink = low && (mc.level.getGameTime() / 10) % 2 == 0;
-        String label = v.model().startsWith("ship_") ? "COAL" : "FUEL";
+        String label = "COAL";
         g.drawString(mc.font, label + (f <= 0 ? "  EMPTY" : String.format("  %d%%", Math.round(f * 100))), x, y, low ? 0xFFE05040 : 0xFFE0E0E0);
         g.fill(x, y + 10, x + bw, y + 15, 0xA0000000);
         int c = low ? (blink ? 0xFFE05040 : 0xFF902820) : f < 0.35f ? 0xFFE0B040 : 0xFF70C060;

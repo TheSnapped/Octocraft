@@ -10,13 +10,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Going ashore: a division put over the side by its fleet rides landing craft to the beach. Near a player this is
- * physical (DivisionVehicles spawns the craft: LCVPs for the men, LCTs for the armour; they run up the sand, drop their
- * ramps, the men climb down and the tanks drive off); elsewhere the division crosses the water at the craft's speed.
+ * Going ashore: a division put over the side by its fleet rides boats to the beach. Near a player this is physical
+ * (DivisionVehicles spawns the craft: longboats for the men, flatboats for the guns; they run up the sand, the men
+ * climb down and the guns are run off); elsewhere the division crosses the water at the craft's speed.
  * Either way it lands disorganised (marines less so) and takes orders again once ashore.
  */
 public final class Landings {
-    /** blocks a second the craft make good (about 10 knots) */
+    /** blocks a second the boats make good */
     public static double CRAFT_SPEED = 5;
     /** seconds after which a landing is called done even if a craft is still out (stuck on a sandbar, sunk...) */
     public static int MAX_SECONDS = 150;

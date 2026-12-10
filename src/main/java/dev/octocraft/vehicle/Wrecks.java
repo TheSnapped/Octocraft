@@ -26,24 +26,17 @@ public final class Wrecks {
     /** ticks it burns, and smoulders after that */
     public static int BURN = 2400, SMOULDER = 12000;
 
-    private record Pop(ServerLevel level, Vec3 at, long when, float size, boolean jet) {}
+    private record Pop(ServerLevel level, Vec3 at, long when, float size) {}
 
     private static final List<Pop> POPS = new ArrayList<>();
 
-    /** what sort of death: armour (cooks off), aircraft (fireball), soft (lorries, cars), gun (small) */
-    enum Kind { ARMOUR, AIRCRAFT, SOFT, GUN, SHIP }
+    /** what sort of death: soft (wagons, rolling stock), gun (small), ship */
+    enum Kind { SOFT, GUN, SHIP }
 
     static Kind kind(String model) {
         if (model.startsWith("ship_")) return Kind.SHIP;
-        if (VehicleSizes.aircraft(model)) return Kind.AIRCRAFT;
         if (VehicleSizes.emplaced(model)) return Kind.GUN;
-        if (VehicleSizes.armoured(model) || Terrain.tracks(model)) return Kind.ARMOUR;
         return Kind.SOFT;
-    }
-
-    /** a tank whose turret goes up with its magazine (the same answer on every client: from its UUID) */
-    public static boolean turretBlown(VehicleEntity v) {
-        return VehicleSizes.turreted(v.model()) && kind(v.model()) == Kind.ARMOUR && Math.floorMod(v.getUUID().hashCode(), 3) == 0;
     }
 
     /** a number 0..1 that's always the same for this wreck and this use */
@@ -82,16 +75,8 @@ public final class Wrecks {
             }
         }
         long now = level.getGameTime();
-        if (k == Kind.ARMOUR) {                                   // the ammunition: a ragged string of bursts
-            int n = 4 + r.nextInt(6);
-            long t = now + 10;
-            for (int i = 0; i < n; i++) {
-                t += 4 + r.nextInt(18);
-                POPS.add(new Pop(level, c.add((r.nextDouble() - 0.5) * 1.6, 0.4, (r.nextDouble() - 0.5) * 1.6), t, 0.6f + r.nextFloat(), false));
-            }
-            if (turretBlown(v)) POPS.add(new Pop(level, c.add(0, 0.8, 0), now + 2, 2f, true));    // the magazine: a jet of flame
-        } else if (k == Kind.SOFT && r.nextBoolean()) {           // the fuel tank goes a moment later
-            POPS.add(new Pop(level, c, now + 15 + r.nextInt(20), 1.2f, false));
+        if (k == Kind.SOFT && r.nextBoolean()) {                  // the powder or the lamp oil goes a moment later
+            POPS.add(new Pop(level, c, now + 15 + r.nextInt(20), 1.2f));
         }
     }
 
@@ -103,14 +88,6 @@ public final class Wrecks {
             if (p.level.getGameTime() < p.when) continue;
             it.remove();
             Vec3 a = p.at;
-            if (p.jet) {                                           // a column of flame out of the turret ring
-                for (int i = 0; i < 8; i++)
-                    p.level.sendParticles(ParticleTypes.FLAME, a.x, a.y + i * 0.6, a.z, 25, 0.35, 0.25, 0.35, 0.04);
-                p.level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, a.x, a.y + 1, a.z, 1, 0, 0, 0, 0);
-                p.level.sendParticles(ParticleTypes.LARGE_SMOKE, a.x, a.y + 4, a.z, 60, 0.8, 2, 0.8, 0.06);
-                p.level.playSound(null, a.x, a.y, a.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 8f, 0.55f);
-                continue;
-            }
             p.level.sendParticles(ParticleTypes.EXPLOSION, a.x, a.y, a.z, 1, 0.2, 0.2, 0.2, 0);
             p.level.sendParticles(ParticleTypes.FLAME, a.x, a.y, a.z, (int) (15 * p.size), 0.3, 0.4, 0.3, 0.15);
             p.level.sendParticles(ParticleTypes.LAVA, a.x, a.y, a.z, 3, 0.2, 0.2, 0.2, 0);

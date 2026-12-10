@@ -40,29 +40,17 @@ public final class Terrain {
     public record Feel(Surface surface, double speed, double grip, double roll, double pitch, double rollAngle,
                        double ahead, int water, boolean flooded) {}
 
-    /** on tracks (tanks, tank destroyers, half-tracks, self-propelled flak) rather than wheels */
-    public static boolean tracks(String model) {
-        return model.startsWith("tank_") || model.startsWith("ltank_") || model.startsWith("htank_") || model.startsWith("td_")
-                || model.startsWith("spaa_") || Armour.TrainModelsInfo.tracked(model);
-    }
-
-    /** the steepest slope (degrees) it can climb: tracks ~30°, a 4x4 nearly as much, a laden lorry far less */
+    /** the steepest slope (degrees) it can climb: a horse team far less than a gun's crew on foot */
     public static double climb(String model) {
-        if (model.startsWith("htank_")) return 28;
-        if (tracks(model)) return 31;
-        if (model.startsWith("jeep_") || model.startsWith("moto_")) return 27;
         if (model.startsWith("horse_wagon")) return 18;
-        if (model.startsWith("truck_") || model.startsWith("lorry_")) return 20;
-        return 24;                                               // armoured cars, wheeled carriers
+        return 24;
     }
 
     /** how far it can lean across a slope (degrees) before it starts to slide sideways */
-    public static double sideSlope(String model) { return tracks(model) ? 33 : model.startsWith("moto_") ? 22 : 27; }
+    public static double sideSlope(String model) { return 27; }
 
-    /** the water it can wade (blocks): a tank's hull is sealed to a metre or so, a jeep's engine floods sooner */
-    public static int ford(String model) {
-        return tracks(model) || model.startsWith("truck_") || model.startsWith("apc_") || model.startsWith("horse_wagon") ? 1 : 0;
-    }
+    /** the water it can wade (blocks): a horse team fords a metre or so */
+    public static int ford(String model) { return model.startsWith("horse_wagon") ? 1 : 0; }
 
     public static Surface surface(BlockState s) {
         if (s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE) || s.is(Blocks.FROSTED_ICE)) return Surface.ICE;
@@ -120,9 +108,8 @@ public final class Terrain {
             if (level.getFluidState(BlockPos.containing(x, y + 0.2 + i, z)).is(FluidTags.WATER)) water++;
             else break;
         }
-        boolean tr = tracks(model);
-        double speed = tr ? s.tracks : s.wheels;
-        double grip = s.grip * (tr && s != Surface.ICE ? 1.1 : 1.0);
+        double speed = s.wheels;
+        double grip = s.grip;
         double rolling = s.roll;
         if (water > 0) {                                        // wading: the water drags
             speed = Math.min(speed, 0.35);
