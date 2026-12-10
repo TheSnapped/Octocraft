@@ -715,3 +715,11 @@ Everything decided in the 2026-12-09 review was run in game:
 - Devtest `laws`: every modifier checked against a town and a division, plus the treasury, unpaid bills and the
   coin commands. PASS.
 
+
+## Balance check (2026-12-09)
+- Treasury: with default laws a nation nets about +0.63 coin per resident a day even at its full recruitment cap;
+  only 6 % of law combinations go broke with a full army (mass levy or total mobilisation with low taxes and top
+  spending). Happiness: default laws keep a town with modest services at 50 (growing); the harshest laws stop or
+  reverse growth unless services are full.
+- Stability is computed and shown (Laws, Diplomacy) but no system reads it, so stability modifiers and the unpaid
+  bills' -10 % are display only. **Decided 2026-12-09:** leave it as is.
