@@ -60,7 +60,7 @@ public final class Emplacements {
         if (portable(v.model())) return pack(level, v, f, p);
         if (v.towedBy != null) {
             v.towedBy = null;
-            tell(p, "Unhitched: the crew can lay it from here.");
+            tell(p, "Unlimbered: the crew can lay it from here.");
             return InteractionResult.CONSUME;
         }
         if (!v.getPassengers().isEmpty()) { tell(p, "The crew must get off it first."); return InteractionResult.CONSUME; }
@@ -71,11 +71,11 @@ public final class Emplacements {
             if (d < bd) { bd = d; best = e; }
         }
         if (best == null) {
-            tell(p, "Nothing to tow it: back a lorry or bring horses up to its trail.");
+            tell(p, "Nothing to limber it to: bring a limber and team up to its trail.");
             return InteractionResult.CONSUME;
         }
         v.towedBy = best.getUUID();
-        tell(p, "Hitched to the " + (best instanceof VehicleEntity tv ? (tv.model().startsWith("horse_wagon") ? "horse team" : "lorry")
+        tell(p, "Limbered up to the " + (best instanceof VehicleEntity tv ? (tv.model().startsWith("horse_wagon_limber") ? "limber" : "wagon")
                 : best.getName().getString().toLowerCase()) + ".");
         return InteractionResult.CONSUME;
     }
@@ -122,11 +122,11 @@ public final class Emplacements {
         var at = e.getPos().relative(e.getFace());
         if (setUp(level, p, kind, at.getX() + 0.5, at.getZ() + 0.5) == null) return;
         if (!p.getAbilities().instabuild) held.shrink(1);
-        p.displayClientMessage(Component.literal("Set up. Load it with " + (kind.equals("mg") ? "small arms ammunition" : "artillery shells")
+        p.displayClientMessage(Component.literal("Set up. Load it with " + "artillery shells"
                 + " (right click it holding them)."), true);
     }
 
-    /** a machine gun ("mg") or mortar of the player's nation set up at (x, z), facing the way they face, unloaded */
+    /** a mortar of the player's nation set up at (x, z), facing the way they face, unloaded */
     public static VehicleEntity setUp(ServerLevel level, ServerPlayer p, String kind, double x, double z) {
         WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
         Nation mine = w.nationOf(p.getUUID());

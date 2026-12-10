@@ -233,7 +233,7 @@ public final class Garrisons {
         SoldierEntity s = ModEntities.SOLDIER.get().create(level);
         if (s == null) return null;
         GunItem.Spec spec = switch (p.arm()) {
-            case "lmg", "musket" -> GunItem.Spec.MUSKET;
+            case "musket" -> GunItem.Spec.MUSKET;
             default -> GunItem.Spec.RIFLE;
         };
         ItemStack gun = new ItemStack(switch (spec) {

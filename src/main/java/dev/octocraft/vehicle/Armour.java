@@ -51,15 +51,11 @@ public final class Armour {
             Map.entry("ship_man_of_war", new Gun("32-pounder broadside", 90, 400, 14, 60, 6, 480)),
             Map.entry("ship_ironclad", new Gun("12-inch rifled muzzle-loaders", 300, 1400, 50, 400, 14, 450)));
 
-    private static final Gun MG_BULLET = new Gun("machine gun", 9, 7, 0, 0, 0, 800);
-    private static final Gun HEAVY_MG = new Gun(".50 calibre", 20, 10, 0, 0, 0, 880);
 
     public static float[] plates(String model) { return PLATES.getOrDefault(model, new float[7]); }
 
     public static Gun gun(String model) { return GUNS.getOrDefault(model, new Gun("light gun", 30, 60, 3, 12, 1.2f, 800)); }
 
-    /** the machine guns: the Americans' .50s go through light armour, rifle-calibre guns don't */
-    public static Gun bullet(String model) { return model.endsWith("british") || model.endsWith("south_american") ? HEAVY_MG : MG_BULLET; }
 
     public enum Module {
         ENGINE("engine"), TRACKS("tracks"), TURRET("turret drive"), GUN("gun breech"), AMMO("ammunition"), FUEL("fuel tank");

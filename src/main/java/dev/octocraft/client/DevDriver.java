@@ -268,8 +268,7 @@ final class DevDriver {
         )));
         all.add(new Scenario("gallery", gallery()));
         all.add(new Scenario("ui", uiSteps()));
-        all.add(new Scenario("production", productionSteps()));
-        all.add(new Scenario("production2", productionSteps(PROD_LINES2, true)));
+        // production / production2: retired with the WW2 factories (the armoury is checked by laws/army)
         all.add(new Scenario("ships", shipSteps()));
         all.add(new Scenario("closeups", closeupSteps()));
         all.add(new Scenario("systems", systemSteps()));
@@ -1453,7 +1452,7 @@ final class DevDriver {
                 ServerPlayer p = player(s);
                 Vec3 ahead = p.getEyePosition().add(kitV.forward()[0] * 60, 2, kitV.forward()[1] * 60);
                 boolean fired = dev.octocraft.vehicle.Gunnery.weapon(m) != null && dev.octocraft.vehicle.Gunnery.fire(s.overworld(), kitV, p, ahead);
-                boolean coax = dev.octocraft.vehicle.VehicleSizes.turreted(m) && dev.octocraft.vehicle.Gunnery.fireCoax(s.overworld(), kitV, p);
+                boolean coax = false;
                 log(String.format("kit %s: turret %.1f gun %.1f after laying; fired main=%s coax=%s ammo now %s", m, kitV.turret(), kitV.gun(),
                         fired, coax, java.util.Arrays.toString(kitV.ammo())));
             })));
@@ -1468,8 +1467,7 @@ final class DevDriver {
         }
         // the new equipment out of a supply depot and back into it
         int t1 = 10 + models.size() * per + 10;
-        String[] items = {"light_tank", "heavy_tank", "tank_destroyer", "spaa", "motorcycle", "anti_tank_gun", "field_gun", "aa_gun",
-                "musket", "mortar"};
+        String[] items = {"field_gun"};
         st.add(step(t1, (mc, s) -> s.execute(() -> {
             ServerPlayer p = player(s);
             BlockPos at = new BlockPos(9000, 0, 9000);
@@ -2506,7 +2504,7 @@ final class DevDriver {
     private static List<Step> defenceSteps() {
         List<Step> st = new ArrayList<>();
         BlockPos at = new BlockPos(99000, 0, 99000);
-        String[] works = {"blockhouse", "gun_battery", "rifle_pits", "redan", "torpedo_field", "chevaux_de_frise", "abatis", "martello_tower", "star_fort"};
+        String[] works = {"blockhouse", "gun_battery", "rifle_pits", "redan", "martello_tower", "star_fort"};
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode creative");
             command(s, "time set noon");
@@ -2587,18 +2585,6 @@ final class DevDriver {
             command(s, "time set noon");
             TownRecord town = townNamed(s, "Festung");
             TownState ts = TownData.get(s).state(town.id());
-            int ap = 0, atm = 0;
-            for (var pb : ts.buildings) {
-                String k = pb.type.getPath();
-                if (!k.endsWith("minefield")) continue;
-                for (int x = 0; x < 15; x++) for (int z = 0; z < 15; z++)
-                    for (int y = 0; y < 3; y++) {
-                        var bs = s.overworld().getBlockState(pb.origin.offset(x, y, z));
-                        if (bs.is(dev.octocraft.registry.ModBlocks.AP_MINE.get())) ap++;
-                        if (bs.is(dev.octocraft.registry.ModBlocks.AT_MINE.get())) atm++;
-                    }
-            }
-            log("defences: mines left ap " + ap + " at " + atm);
             // a close look at the works
             for (var pb : ts.buildings) if (pb.type.getPath().equals("gun_battery"))
                 player(s).teleportTo(s.overworld(), pb.origin.getX() + 4.5, pb.origin.getY() + 6, pb.origin.getZ() - 8, 0, 25);

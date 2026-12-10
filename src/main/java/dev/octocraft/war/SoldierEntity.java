@@ -524,7 +524,7 @@ public class SoldierEntity extends PathfinderMob {
                 * (float) (1.4 - 0.8 * xp) + suppression * 6;
         Vec3 dir = dev.octocraft.war.GunFire.spread(aim, spread);
         dev.octocraft.war.GunFire.shot(level, this, eye, dir, weapon.damage * 0.8f, weapon.range, random.nextInt(5));
-        SoundEvent s = switch (weapon) { case SMG -> ModSounds.SMG.get(); case MUSKET -> ModSounds.LMG.get(); default -> ModSounds.RIFLE.get(); };
+        SoundEvent s = switch (weapon) { case MUSKET -> ModSounds.MUSKET.get(); default -> ModSounds.RIFLE.get(); };
         level.playSound(null, getX(), getEyeY(), getZ(), s, SoundSource.HOSTILE, 2.5f, 0.95f + random.nextFloat() * 0.1f);
         rounds--;
         // bursts: automatic weapons fire 3-6 rounds then pause; riflemen work their bolts

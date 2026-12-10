@@ -140,19 +140,6 @@
       }
     ]
   },
-  "combat.mg": {
-    "subtitle": "subtitles.octocraft.combat.mg",
-    "sounds": [
-      {
-        "name": "octocraft:combat/mg1",
-        "stream": false
-      },
-      {
-        "name": "octocraft:combat/mg2",
-        "stream": false
-      }
-    ]
-  },
   "combat.cannon": {
     "subtitle": "subtitles.octocraft.combat.cannon",
     "sounds": [
@@ -302,40 +289,6 @@
       }
     ]
   },
-  "combat.smg": {
-    "subtitle": "subtitles.octocraft.combat.smg",
-    "sounds": [
-      {
-        "name": "octocraft:combat/smg1",
-        "stream": false
-      },
-      {
-        "name": "octocraft:combat/smg2",
-        "stream": false
-      },
-      {
-        "name": "octocraft:combat/smg3",
-        "stream": false
-      }
-    ]
-  },
-  "combat.lmg": {
-    "subtitle": "subtitles.octocraft.combat.lmg",
-    "sounds": [
-      {
-        "name": "octocraft:combat/lmg1",
-        "stream": false
-      },
-      {
-        "name": "octocraft:combat/lmg2",
-        "stream": false
-      },
-      {
-        "name": "octocraft:combat/lmg3",
-        "stream": false
-      }
-    ]
-  },
   "combat.bolt": {
     "subtitle": "subtitles.octocraft.combat.bolt",
     "sounds": [
@@ -450,6 +403,23 @@
       },
       {
         "name": "octocraft:combat/bugle2",
+        "stream": false
+      }
+    ]
+  },
+  "combat.musket": {
+    "subtitle": "subtitles.octocraft.combat.musket",
+    "sounds": [
+      {
+        "name": "octocraft:combat/musket1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/musket2",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/musket3",
         "stream": false
       }
     ]

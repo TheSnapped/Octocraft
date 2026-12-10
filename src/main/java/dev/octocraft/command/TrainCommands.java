@@ -63,8 +63,7 @@ public final class TrainCommands {
                         .then(Commands.literal("clear").executes(TrainCommands::clear))));
     }
 
-    static final List<String> COMBAT = List.of("tank", "ltank", "htank", "td", "spaa", "apc", "jeep", "moto",
-            "atgun", "aagun", "fgun", "mg", "mortar", "cas", "fighter", "bomber", "recon", "transport",
+    static final List<String> COMBAT = List.of("fgun",
             "clipper", "steam_clipper", "man_of_war", "ironclad", "longboat", "flatboat", "cargoship");
 
     /** warships are one design each (no culture); a cargo ship is the culture's own */

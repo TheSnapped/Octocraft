@@ -5,7 +5,7 @@ Numbers are first guesses for balancing. The full decision log is `docs/1830S_CO
 
 ## 1. Look at it (creative world, 10 minutes)
 - [ ] **Small arms:** only two per nation: the breech-loading rifle and the muzzle-loading rifle-musket. Carbines,
-  sharpshooter's rifles, machine guns and grenades are gone. (`war/GunItem.java`, `tools/blender_period_guns.py`)
+  sharpshooter's rifles, machine guns (including vehicle and coaxial guns) and grenades are gone. (`war/GunItem.java`, `tools/blender_period_guns.py`)
 - [ ] **Field guns:** one per nation in four patterns (Napoleon, La Hitte, Armstrong, Krupp). Mortars are gone.
   (`tools/blender_period_artillery.py`)
 - [ ] **Limber:** a gun on the march is pulled by a limber with a four-horse team.
@@ -21,7 +21,7 @@ Numbers are first guesses for balancing. The full decision log is `docs/1830S_CO
 ## 2. Town defences (build them in a town)
 - [ ] The old ids are kept under new names:
   - Blockhouse, Gun Battery, Rifle Pits, Redan (the Coehorn Battery went with the mortars);
-  - Chevaux-de-frise, Abatis, Torpedo Field.
+  - (the minefield, abatis and chevaux-de-frise were removed 2026-12-10: every work left is manned).
 - [ ] **New: Martello Tower** (town tier) and **Star Fort** (city tier). Each mans a field gun from stock.
   Are two new forts too many, given "keep buildings few"? Delete either `town_building/*.json` to drop it.
 - [ ] Removed: the motor pool, the airfield, the flak battery and the AT minefield. Supply lorries are now the

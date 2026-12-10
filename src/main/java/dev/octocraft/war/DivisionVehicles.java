@@ -664,7 +664,6 @@ public final class DivisionVehicles {
         }
         if (!on) return;
         Gunnery.fire(level, v, null, to);
-        if (!armour && VehicleSizes.gun(v.model()) != null) Gunnery.fireCoax(level, v, null);
     }
 
     public static boolean live(UUID division) { return LIVE.containsKey(division); }

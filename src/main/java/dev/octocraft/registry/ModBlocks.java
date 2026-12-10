@@ -31,12 +31,6 @@ public final class ModBlocks {
     public static final DeferredBlock<dev.octocraft.vehicle.SearchlightBlock> SEARCHLIGHT = BLOCKS.register("searchlight",
             () -> new dev.octocraft.vehicle.SearchlightBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 6)));
-    public static final DeferredBlock<dev.octocraft.vehicle.MineBlock> AP_MINE = BLOCKS.register("ap_mine",
-            () -> new dev.octocraft.vehicle.MineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DIRT)
-                    .strength(0.4F).sound(SoundType.GRAVEL).noOcclusion().noCollission(), false));
-    public static final DeferredBlock<dev.octocraft.vehicle.MineBlock> AT_MINE = BLOCKS.register("at_mine",
-            () -> new dev.octocraft.vehicle.MineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DIRT)
-                    .strength(0.4F).sound(SoundType.GRAVEL).noOcclusion().noCollission(), true));
 
     private ModBlocks() {}
 }

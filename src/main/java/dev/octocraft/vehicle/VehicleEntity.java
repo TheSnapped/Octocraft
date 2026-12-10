@@ -712,8 +712,6 @@ public class VehicleEntity extends Entity {
                 lastMoved = moved;
                 Supply.tick(sl, this, Math.hypot(motion.x, motion.z), moved);
                 if (driven() && !ship() && !rail() && !puppet) groundContact(sl);
-                // a mine under its tracks or wheels (every vehicle on land, a division's too)
-                if (tickCount % 2 == 1 && !ship() && !rail() && !wrecked() && (moved > 0.01 || tickCount % 20 == 1)) MineBlock.under(sl, this);
             }
             lastPos = now;
         }

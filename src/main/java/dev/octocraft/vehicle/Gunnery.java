@@ -35,9 +35,7 @@ public final class Gunnery {
     /** cooldown ticks, rays per shot, spread (degrees), damage per ray, range */
     public enum Weapon {
         MAIN(90, 1, 0.12f, 0, 0),
-        AUTOCANNON(14, 1, 0.4f, 0, 0),
-        MG(12, 5, 1.6f, 6, 140),
-        AIR_GUNS(3, 2, 1.2f, 7, 180);                  // a steady stream (the stick fires every 3 ticks): ~ the old 6 rounds every 14 ticks
+        AUTOCANNON(14, 1, 0.4f, 0, 0);                 // no machine guns in 1850-1880
 
         final int cooldown, rays;
         final float spread, damage;
@@ -54,7 +52,7 @@ public final class Gunnery {
     /** what a vehicle carries, from its load: the item, and rounds per item */
     public enum Ammo {
         AP("octocraft:ap_shells", "AP", "Armour-Piercing Shells"), HE("octocraft:artillery_shells", "HE", "Artillery Shells"),
-        MG("octocraft:small_arms_ammo", "MG", "Small Arms Ammunition"), BOMB("octocraft:aerial_bombs", "Bombs", "Aerial Bombs");
+        BOMB("octocraft:aerial_bombs", "Bombs", "Aerial Bombs");
 
         public final String item, label, itemName;
 
@@ -66,25 +64,19 @@ public final class Gunnery {
 
     /** the weapon a model carries, or null (trucks, trains, ships) */
     public static Weapon weapon(String model) {
-        if (VehicleSizes.aircraft(model)) return model.startsWith("bomber_") || model.startsWith("transport_") ? null : Weapon.AIR_GUNS;
-        if (MG_ONLY.contains(model)) return Weapon.MG;
+        if (VehicleSizes.aircraft(model)) return null;
         if (AUTOCANNON.contains(model)) return Weapon.AUTOCANNON;
         if (heavyAa(model)) return Weapon.MAIN;              // the 88: one heavy shell at a time, hand-loaded
         if (model.startsWith("ship_") && VehicleSizes.turreted(model)) return Weapon.MAIN;    // a warship's main battery
         return switch (VehicleSizes.type(model)) {
             case "tank", "ltank", "htank", "td", "atgun", "fgun", "mortar" -> Weapon.MAIN;
             case "spaa", "aagun" -> Weapon.AUTOCANNON;
-            case "apc" -> VehicleSizes.turreted(model) ? Weapon.AUTOCANNON : model.equals("apc_french") ? null : Weapon.MG;   // the UE: unarmed
-            case "mg" -> Weapon.MG;
+            case "apc" -> VehicleSizes.turreted(model) ? Weapon.AUTOCANNON : null;
             case "jeep" -> null;                                       // staff cars and jeeps: no mounted gun on any model
-            case "moto" -> model.equals("moto_german") || model.equals("moto_russian") ? Weapon.MG : null;
             default -> null;
         };
     }
 
-    /** machine guns only: the L3/35's twin Bredas, quadruple Maxims and .50s */
-    private static final java.util.Set<String> MG_ONLY = java.util.Set.of("ltank_italian", "spaa_russian",
-            "spaa_british", "spaa_south_american");
     /** tanks with a 20 mm gun (clips of shells, fired as fast as they are fed) */
     private static final java.util.Set<String> AUTOCANNON = java.util.Set.of("ltank_german", "ltank_russian");
     /** heavy AA guns: one big shell at a time (the 88) */
@@ -107,7 +99,6 @@ public final class Gunnery {
     public static int perItem(String model, Ammo a) {
         return switch (a) {
             case AP, HE -> weapon(model) == Weapon.MAIN || HEAVY_AA.contains(model) ? 1 : 4;
-            case MG -> 4;
             case BOMB -> 1;
         };
     }
@@ -117,15 +108,13 @@ public final class Gunnery {
         java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>();
         String k = VehicleSizes.type(model);
         switch (k) {
-            case "recon", "fighter" -> { m.put(Ammo.MG.item, 40); return m; }
-            case "cas" -> { m.put(Ammo.MG.item, 40); m.put(Ammo.BOMB.item, 2); return m; }
-            case "transport" -> { m.put(Ammo.MG.item, 20); return m; }
-            case "bomber" -> { m.put(Ammo.MG.item, 50); m.put(Ammo.BOMB.item, VehicleSizes.get(model).length() > 19 ? 12 : 8); return m; }
+            case "recon", "fighter", "transport" -> { return m; }
+            case "cas" -> { m.put(Ammo.BOMB.item, 2); return m; }
+            case "bomber" -> { m.put(Ammo.BOMB.item, VehicleSizes.get(model).length() > 19 ? 12 : 8); return m; }
             default -> {}
         }
         Weapon w = weapon(model);
         if (w == null) return m;
-        boolean coax = VehicleSizes.turreted(model) && !VehicleSizes.emplaced(model);
         switch (w) {
             case MAIN -> {
                 if (heavyAa(model)) { m.put(Ammo.AP.item, 10); m.put(Ammo.HE.item, 30); return m; }
@@ -134,14 +123,11 @@ public final class Gunnery {
                 else if (VehicleSizes.emplaced(model)) { m.put(Ammo.AP.item, 24); m.put(Ammo.HE.item, 8); }
                 else if (k.equals("td")) { m.put(Ammo.AP.item, 30); m.put(Ammo.HE.item, 10); }
                 else { m.put(Ammo.AP.item, 26); m.put(Ammo.HE.item, 16); }
-                if (!VehicleSizes.emplaced(model)) m.put(Ammo.MG.item, 30);
             }
             case AUTOCANNON -> {
                 if (heavyAa(model)) { m.put(Ammo.AP.item, 10); m.put(Ammo.HE.item, 30); return m; }
                 m.put(Ammo.AP.item, 20); m.put(Ammo.HE.item, k.equals("spaa") || k.equals("aagun") ? 30 : 12);
-                if (coax || k.equals("apc")) m.put(Ammo.MG.item, 30);
             }
-            case MG -> m.put(Ammo.MG.item, k.equals("mg") || k.equals("spaa") ? 60 : 40);
             default -> {}
         }
         return m;
@@ -177,16 +163,15 @@ public final class Gunnery {
 
     // ---------------------------------------------------------------- the player's trigger
 
-    /** fire modes from the client: 0 main weapon, 1 coaxial MG, 2 defensive guns, 3 bomb */
+    /** fire modes from the client: 0 main weapon, 3 bomb (1 and 2 were the machine guns: gone) */
     public static void trigger(ServerLevel level, VehicleEntity v, Player p, int mode) {
         if (p.getVehicle() != v || v.getFirstPassenger() != p) return;
         String m = v.model();
         switch (mode) {
-            case 1 -> { if (VehicleSizes.turreted(m)) fireCoax(level, v, p); }
-            case 2 -> fireDefensive(level, v, p);
+            case 1, 2 -> {}
             case 3 -> dropBomb(level, v, p);
             default -> {
-                if (m.startsWith("bomber_") || m.startsWith("transport_")) fireDefensive(level, v, p);
+                if (m.startsWith("bomber_") || m.startsWith("transport_")) return;
                 else {
                     Vec3 aim = VehicleSizes.turreted(m) || VehicleSizes.aircraft(m) ? null : p.getEyePosition().add(p.getLookAngle().scale(100));
                     fire(level, v, p, aim);
@@ -259,10 +244,8 @@ public final class Gunnery {
             v.readyAt = now + 20;
             return false;
         }
-        Ammo a = gun ? (v.shell() == 0 && !mortar(v.model()) ? Ammo.AP : Ammo.HE) : Ammo.MG;
-        // aircraft guns: one ammunition count every fifth burst (the bursts are small and frequent)
-        boolean pay = w != Weapon.AIR_GUNS || (now / w.cooldown) % 5 == 0;
-        if (pay && !take(level, v, a)) {
+        Ammo a = v.shell() == 0 && !mortar(v.model()) ? Ammo.AP : Ammo.HE;
+        if (!take(level, v, a)) {
             empty(shooter, a);
             v.readyAt = now + 20;
             return false;
@@ -295,8 +278,6 @@ public final class Gunnery {
         SoundEvent sound = switch (w) {
             case MAIN -> ModSounds.TANK_GUN.get();
             case AUTOCANNON -> ModSounds.SMALL_GUN.get();
-            case MG -> ModSounds.MG.get();
-            case AIR_GUNS -> ModSounds.CANNON.get();
         };
         boolean mortar = mortar(v.model());
         float vol = mortar ? 4f : w == Weapon.MAIN ? 8f : w == Weapon.AUTOCANNON ? 5f : 4f;
@@ -318,26 +299,6 @@ public final class Gunnery {
             Ballistics.shell(level, v, shooter, from, spread(dir, w.spread), Armour.gun(v.model()), a == Ammo.HE);
             return true;
         }
-        Armour.Gun bullet = Armour.bullet(v.model());
-        if (w == Weapon.AIR_GUNS) {
-            // the guns in each wing, harmonised to converge about 150 blocks ahead; every round drawn as a tracer, so the pilot sees where the stream goes
-            double[] fw = v.forward();
-            Vec3 side = new Vec3(-fw[1], 0, fw[0]);
-            double half = Math.max(1.2, v.size().width() * 0.28);
-            Vec3 meet = from.add(dir.scale(150));
-            List<float[]> tr = new ArrayList<>();
-            int colour = tracerColour(v.model());
-            for (int i = 0; i < w.rays; i++) {
-                Vec3 muzzle = from.add(side.scale(i % 2 == 0 ? half : -half)).subtract(dir.scale(1.5));
-                Vec3 d = spread(meet.subtract(muzzle).normalize(), w.spread * 0.6f);
-                double flown = airShot(level, v, shooter, muzzle, d, w.damage, w.range, bullet, i);
-                tr.add(new float[] {(float) muzzle.x, (float) muzzle.y, (float) muzzle.z, (float) d.x, (float) d.y, (float) d.z,
-                        (float) flown, Float.intBitsToFloat(colour)});
-            }
-            tracers(level, from, tr);
-            return true;
-        }
-        for (int i = 0; i < w.rays; i++) shot(level, v, shooter, from, spread(dir, w.spread), w.damage, w.range, bullet, i);
         return true;
     }
 
@@ -357,27 +318,6 @@ public final class Gunnery {
         var pkt = new dev.octocraft.network.OctoNetwork.Tracers(d);
         for (net.minecraft.server.level.ServerPlayer p : level.players())
             if (p.position().distanceToSqr(at) < 400 * 400) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, pkt);
-    }
-
-    /** a turreted vehicle's coaxial machine gun, laid with the main gun */
-    public static boolean fireCoax(ServerLevel level, VehicleEntity v, Entity shooter) {
-        float[] g = VehicleSizes.gun(v.model());
-        if (g == null || v.wrecked()) return false;
-        long now = level.getGameTime();
-        if (now < v.readyAt2) return false;
-        if (!take(level, v, Ammo.MG)) {
-            empty(shooter, Ammo.MG);
-            v.readyAt2 = now + 20;
-            return false;
-        }
-        v.readyAt2 = now + Weapon.MG.cooldown;
-        Vec3[] fd = laid(v, g);
-        Vec3 from = fd[0].add(fd[1].scale(-0.6)).add(0, -0.08, 0);
-        level.playSound(null, from.x, from.y, from.z, ModSounds.MG.get(), SoundSource.HOSTILE, 4f, 0.95f + level.random.nextFloat() * 0.1f);
-        level.sendParticles(ParticleTypes.SMOKE, from.x, from.y, from.z, 3, 0.1, 0.1, 0.1, 0.02);
-        for (int i = 0; i < Weapon.MG.rays; i++)
-            shot(level, v, shooter, from, spread(fd[1], Weapon.MG.spread * 0.6f), Weapon.MG.damage, Weapon.MG.range, Armour.bullet(v.model()), i);
-        return true;
     }
 
     /**
@@ -418,73 +358,6 @@ public final class Gunnery {
     }
 
     // ---------------------------------------------------------------- aircraft: gun stations and the bomb bay
-
-    /** a gun position: where it sits (model space) and the axis and half-angle of its field of fire */
-    public record Station(String name, Vec3 at, Vec3 axis, double arc) {}
-
-    /** a bomber's or two-seater's defensive positions, placed from its size */
-    public static List<Station> stations(String model) {
-        List<Station> out = new ArrayList<>();
-        VehicleSizes.Size s = VehicleSizes.get(model);
-        float L = s.length();
-        float sy = s.seats().length > 0 ? s.seats()[0][1] : 1.5f;
-        if (model.startsWith("bomber_")) {
-            out.add(new Station("nose", new Vec3(L / 2 - 0.4, sy - 0.3, 0), new Vec3(1, 0, 0), 75));
-            out.add(new Station("dorsal", new Vec3(L * 0.1, sy + 0.7, 0), new Vec3(0, 1, 0), 95));
-            out.add(new Station("tail", new Vec3(-L / 2 + 0.4, sy + 0.2, 0), new Vec3(-1, 0, 0), 75));
-            if (L > 19) out.add(new Station("ventral", new Vec3(-L * 0.08, sy - 1.1, 0), new Vec3(0, -1, 0), 85));
-        } else if (model.startsWith("transport_")) {                // a dorsal gun where it has one (Ju 52, Li-2, SM.82)
-            out.add(new Station("dorsal", new Vec3(L * 0.05, sy + 0.7, 0), new Vec3(0, 1, 0), 95));
-        } else if ((model.startsWith("cas_") || model.startsWith("recon_")) && s.seats().length > 1) {
-            float[] rs = s.seats()[0];
-            out.add(new Station("rear gunner", new Vec3(rs[0] - 1.2, sy + 0.4, 0), new Vec3(-1, 0.35, 0).normalize(), 70));
-        }
-        return out;
-    }
-
-    /** a model-space point or direction into the world, with the aircraft's heading and pitch */
-    static Vec3 toWorld(VehicleEntity v, Vec3 p, boolean point) {
-        double pitch = Math.toRadians(-v.getXRot());
-        double x = p.x * Math.cos(pitch) - p.y * Math.sin(pitch), y = p.x * Math.sin(pitch) + p.y * Math.cos(pitch);
-        double[] f = v.forward();
-        Vec3 w = new Vec3(f[0] * x - f[1] * p.z, y, f[1] * x + f[0] * p.z);
-        return point ? v.position().add(w) : w;
-    }
-
-    /** whether any station can fire along world direction dir (the gunner's HUD shows it) */
-    public static boolean bears(VehicleEntity v, Vec3 dir) {
-        for (Station st : stations(v.model()))
-            if (Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, toWorld(v, st.axis(), false).normalize().dot(dir))))) < st.arc()) return true;
-        return false;
-    }
-
-    /** every station that can bear fires a burst where the gunner aims (the sight laid by the client) */
-    public static boolean fireDefensive(ServerLevel level, VehicleEntity v, Entity shooter) {
-        long now = level.getGameTime();
-        if (v.wrecked() || now < v.readyAt2) return false;
-        float[] lay = v.lay();
-        double yaw = Math.toRadians(lay[0]), pitch = Math.toRadians(lay[1]);
-        Vec3 dir = new Vec3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-        List<Station> can = new ArrayList<>();
-        for (Station st : stations(v.model()))
-            if (Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, toWorld(v, st.axis(), false).normalize().dot(dir))))) < st.arc()) can.add(st);
-        if (can.isEmpty()) {
-            v.readyAt2 = now + 4;
-            return false;
-        }
-        if (!take(level, v, Ammo.MG)) {
-            empty(shooter, Ammo.MG);
-            v.readyAt2 = now + 20;
-            return false;
-        }
-        v.readyAt2 = now + Weapon.MG.cooldown;
-        for (Station st : can) {
-            Vec3 from = toWorld(v, st.at(), true).add(dir.scale(1.2));
-            level.playSound(null, from.x, from.y, from.z, ModSounds.MG.get(), SoundSource.HOSTILE, 4f, 0.95f + level.random.nextFloat() * 0.1f);
-            for (int i = 0; i < 4; i++) shot(level, v, shooter, from, spread(dir, 1.3f), 7, 200, Armour.bullet(v.model()), i);
-        }
-        return true;
-    }
 
     /** opens the bomb bay for one bomb: it leaves with the aircraft's own speed */
     public static boolean dropBomb(ServerLevel level, VehicleEntity v, Entity shooter) {

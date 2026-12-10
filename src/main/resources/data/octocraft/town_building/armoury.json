@@ -9,7 +9,7 @@
       "octocraft:industry/clothing_factory"
     ]
   },
-  "description": "Arms works and powder mill: breech-loading rifles, rifle-muskets, carbines, cannon, powder, cartridges, shells, uniforms, field dressings and remounts.",
+  "description": "Arms works and powder mill: breech-loading rifles, rifle-muskets, cannon, powder, cartridges, shells, uniforms, field dressings and remounts.",
   "min_tier": "town",
   "cost": {
     "wood": 120,

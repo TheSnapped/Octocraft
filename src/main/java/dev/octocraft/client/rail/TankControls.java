@@ -31,7 +31,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Turreted vehicles played the War Thunder way, one player doing the whole crew's work: WASD drives the hull,
  * the mouse lays the gun (the camera orbits the vehicle and the turret traverses, stabilised, towards whatever
- * is under the crosshair), left click fires the main gun, space the coaxial MG, right click toggles the
+ * is under the crosshair), left click fires the main gun, right click toggles the
  * gunner's sight (zoomed, slower mouse, a reticle with range marks worked out from the gun's muzzle velocity),
  * 1 / 2 load armour-piercing or high-explosive, V the driver's view, C (held) the binoculars. The HUD shows
  * where the shell will really land (its flight traced with drop), the reload, the rounds left, knocked-out
@@ -42,7 +42,6 @@ public final class TankControls {
     private static VehicleEntity tank;
     private static boolean sight, useWas, driver, binoculars;
     private static CameraType before;
-    private static int coaxIn;
     /** this frame's field of view (degrees), for putting world points on the screen */
     private static double fov = 70;
     /** where the gun points, on screen (NaN: off screen) */
@@ -119,10 +118,6 @@ public final class TankControls {
         } else if (mc.screen == null && !devHold) {
             float[] aim = aimYawPitch(mc, v);
             send(Convoys.Op.AIM, v, VehicleEntity.packAim(aim[0], aim[1]));
-            if (mc.options.keyJump.isDown() && --coaxIn <= 0) {    // space: the coaxial machine gun
-                coaxIn = 3;
-                send(Convoys.Op.FIRE, v, 1);
-            }
         }
     }
 
@@ -236,10 +231,10 @@ public final class TankControls {
         // rounds aboard (bottom right): the shell loaded highlighted
         int[] am = v.ammo();
         int rx = w - 8, ry = h - 52;
-        String[] names = {"1  AP", "2  HE", "MG"};
-        for (int i = 0; i < 3; i++) {
+        String[] names = {"1  AP", "2  HE"};
+        for (int i = 0; i < 2; i++) {
             String t = names[i] + "  " + am[i];
-            int col = am[i] == 0 ? RED : i == v.shell() ? GREEN : i == 2 ? WHITE : 0xA0FFFFFF;
+            int col = am[i] == 0 ? RED : i == v.shell() ? GREEN : 0xA0FFFFFF;
             if (i == v.shell()) t = "> " + t;
             g.drawString(mc.font, t, rx - mc.font.width(t), ry + i * 11, col);
         }
@@ -281,8 +276,8 @@ public final class TankControls {
         g.fill(tx, ty + 24, tx + 70, ty + 29, DARK);
         g.fill(tx + 1, ty + 25, tx + 1 + (int) (68 * Mth.clamp(hp, 0, 1)), ty + 28, hp > 0.5f ? GREEN : hp > 0.25f ? AMBER : RED);
         if (dev.octocraft.vehicle.Artillery.indirect(v.model())) layData(g, mc, v, w, h);
-        g.drawString(mc.font, sight ? "RMB: leave sight   LMB: fire   SPACE: MG   1/2: AP/HE" : driver ? "V: back to the gun   C: binoculars"
-                : "RMB: sight   LMB: fire   SPACE: MG   1/2: AP/HE   V: drive   C: binoculars", tx, ty + 34, 0xA0FFFFFF);
+        g.drawString(mc.font, sight ? "RMB: leave sight   LMB: fire   1/2: AP/HE" : driver ? "V: back to the gun   C: binoculars"
+                : "RMB: sight   LMB: fire   1/2: AP/HE   V: drive   C: binoculars", tx, ty + 34, 0xA0FFFFFF);
     }
 
     /** an indirect-fire gun's readout: charge and band, where the current elevation lands, lay data for a marked target */

@@ -326,7 +326,7 @@ def star_fort():
     return b
 
 
-ALL = ["blockhouse", "gun_battery", "rifle_pits", "redan", "chevaux_de_frise", "abatis", "torpedo_field", "martello_tower", "star_fort"]
+ALL = ["blockhouse", "gun_battery", "rifle_pits", "redan", "martello_tower", "star_fort"]
 
 
 def write_garrison(root):

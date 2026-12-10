@@ -27,7 +27,6 @@ public class GunItem extends EquipmentItem {
         /** the single-shot breech-loader of 1866-1880 (Chassepot, Martini-Henry, Mauser 71...): one round, a quick reload */
         RIFLE(13f, 30, 1, 150, 2.8f, 0.2f, 3.6f, false, 28, "rifle"),
         /** the cavalry carbine: the same action, shorter, less accurate and lighter-hitting */
-        SMG(10f, 26, 1, 100, 3.2f, 0.45f, 3.0f, false, 24, "smg"),
         /** the muzzle-loading rifle-musket (Enfield P1853, Springfield 1861, Lorenz...): Minie ball and percussion cap,
          *  the militia's and the reserve's arm; hits as hard as a breech-loader but takes four times as long to load */
         MUSKET(13f, 30, 1, 130, 3.0f, 0.3f, 4.0f, false, 80, "musket"),
