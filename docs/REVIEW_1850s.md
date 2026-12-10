@@ -4,10 +4,10 @@ Go down the list in game and tick each box. Each item says where to change it if
 Numbers are first guesses for balancing. The full decision log is `docs/1830S_CONVERSION.md`.
 
 ## 1. Look at it (creative world, 10 minutes)
-- [ ] **Small arms:** each nation has a breech-loading rifle, a cavalry carbine, a rifle-musket and a
-  sharpshooter's rifle. There are no machine guns or grenades. (`war/GunItem.java`, `tools/blender_period_guns.py`)
-- [ ] **Field guns:** one per nation in four patterns (Napoleon, La Hitte, Armstrong, Krupp), plus the coehorn
-  mortar. (`tools/blender_period_artillery.py`)
+- [ ] **Small arms:** only two per nation: the breech-loading rifle and the muzzle-loading rifle-musket. Carbines,
+  sharpshooter's rifles, machine guns and grenades are gone. (`war/GunItem.java`, `tools/blender_period_guns.py`)
+- [ ] **Field guns:** one per nation in four patterns (Napoleon, La Hitte, Armstrong, Krupp). Mortars are gone.
+  (`tools/blender_period_artillery.py`)
 - [ ] **Limber:** a gun on the march is pulled by a limber with a four-horse team.
   (`tools/road_vehicles.py` `limber()`)
 - [ ] **Locomotives:** one period engine per nation, such as the American 4-4-0 and the Crampton.
@@ -20,20 +20,27 @@ Numbers are first guesses for balancing. The full decision log is `docs/1830S_CO
 
 ## 2. Town defences (build them in a town)
 - [ ] The old ids are kept under new names:
-  - Blockhouse, Gun Battery, Rifle Pits, Redan, Coehorn Battery;
+  - Blockhouse, Gun Battery, Rifle Pits, Redan (the Coehorn Battery went with the mortars);
   - Chevaux-de-frise, Abatis, Torpedo Field.
 - [ ] **New: Martello Tower** (town tier) and **Star Fort** (city tier). Each mans a field gun from stock.
   Are two new forts too many, given "keep buildings few"? Delete either `town_building/*.json` to drop it.
 - [ ] Removed: the motor pool, the airfield, the flak battery and the AT minefield. Supply lorries are now the
   Freight Wagon Train, based at the supply depot.
 
-## 3. Army
-- [ ] **Unique units:** each culture gets one unit that only it can design, such as Highlanders, Zouaves,
-  Bersaglieri, Cossacks and Gurkhas. (`war/UnitType.java` `unique(...)`)
+## 3. Army (no division designer; `war/Formations.java`)
+- [ ] **Three fixed formations**, raised from the Army screen's Raise tab, cheapest first:
+
+  | Formation | Contents | Arms |
+  |---|---|---|
+  | Militia Regiment | 4 militia companies and a staff | rifle-muskets |
+  | Line Regiment | 3 line companies, 1 rifle company, staff and commissariat | breech-loaders |
+  | Brigade | 4 line companies, 1 rifle company, the nation's elite company (Highlanders, Zouaves, Cossacks...), a field battery and a cavalry squadron, with staff, commissariat and ambulance | breech-loaders |
+
+  To change what each contains, edit `Formations.slots()`.
 - [ ] **Combat rules:** (`war/Field.java` `hit()`)
   - cavalry charging a formed infantry square is badly hurt, unless guns support it;
   - cavalry charging shaken or retreating troops does big damage;
-  - an infantry ASSAULT against a shaken enemy breaks its morale faster (the bayonet charge).
+  - an infantry assault against a shaken enemy breaks its morale faster (the bayonet charge).
 - [ ] Soldiers use the bayonet at under 2.6 blocks instead of firing.
 
 ## 4. Laws (`world/law/Laws.java`)
@@ -53,11 +60,16 @@ Numbers are first guesses for balancing. The full decision log is `docs/1830S_CO
 - [ ] There is no trading with natives yet, and grievances reset when the server restarts.
 - [ ] The Arctic, Sami and Mongol skins are the roughest.
 
-## 6. Leftovers you may want to decide
-- [ ] The WW2 items (tanks, aircraft, fuel) are still registered so old worlds load. They are hidden from
-  creative. Should they be deleted outright, which would break old worlds?
-- [ ] The WW2 vehicle models are still in the jar, though unused. Should the WW2 archive be split off?
-- [ ] May `run-server/world` and `world_smoketest` (about 32 GB) be deleted? I have not deleted them.
+## 6. Decided (2026-12-10)
+- Slavery stays in, and abolition is permanent. Two new forts is plenty.
+- **WW2 removed:**
+  - **Items:** tanks, armoured cars, half-tracks, motorcycles, AA and AT guns, WW2 warships, the flamethrower,
+    grenades, fuel, engines and tyres.
+  - **Models:** 137 vehicle models, including all lorries, tanks, jeeps, flak and machine-gun mounts.
+  - **Code:** the supply company drives a horse wagon, infantry marches, and wagons are the supply hubs.
+- **New world:** `run-server/earth_1850` is a fresh copy of the Earth map, converted to 1.21.1, and the server now
+  points at it (`level-name` in `server.properties`). The old `world` (16 GB) and `world_smoketest` are untouched.
+  Delete them yourself when you're happy.
 
 ## Test status
 Devtests run on 2026-12-10, after the last changes, with no game errors:
@@ -67,6 +79,6 @@ Devtests run on 2026-12-10, after the last changes, with no game errors:
   - `army`: the German nation gets its Guard infantry;
   - `field` and `soldiers`;
   - `closeups`: the period models.
-- **Retired:** the WW2-only tests `supply` and `tracerside`.
+- **Retired:** the WW2-only tests: supply, tracerside, combat, views, sight, shells, terrain, wrecks and showcase.
 - **Not checked by any test:** the new combat rules (cavalry against squares, the charge, the bayonet) only
   ran inside the field and soldiers runs. Check them by eye in a battle.

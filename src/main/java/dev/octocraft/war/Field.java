@@ -163,7 +163,7 @@ public final class Field {
         for (String slot : d.slots) {
             UnitType u = UnitType.get(slot.startsWith("+") ? slot.substring(1) : slot);
             if (u == null || u.support()) continue;                   // support lorries tow guns and carry stores
-            n += u.equipment().getOrDefault("octocraft:truck", 0) + u.equipment().getOrDefault("octocraft:half_track", 0);
+            n += u.equipment().getOrDefault("octocraft:truck", 0);
         }
         return (int) Math.floor(n * Math.max(0, d.equipment));
     }

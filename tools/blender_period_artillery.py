@@ -258,7 +258,7 @@ def export(name, fn, cul):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    kinds = [k for k in ("fgun", "mortar") if k in ONLY] or ["fgun", "mortar"]
+    kinds = ["fgun"]                                   # mortars removed (2026-12-10)
     culs = [c for c in GUNS if c in ONLY] or list(GUNS)
     for k in kinds:
         for c in culs:

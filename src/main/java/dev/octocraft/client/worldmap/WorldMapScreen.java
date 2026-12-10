@@ -739,7 +739,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         Nation mine = ClientState.myNation();
         WorldSnapshot s = ClientState.snapshot;
         int h = mine == null ? 52 : ClientState.amLeader() ? LP_H : 50;
-        dev.octocraft.client.Theme.panel(g, LP_X, LP_Y, LP_X + LP_W, LP_Y + h, 0xD8262B1A);
+        dev.octocraft.client.Theme.panel(g, LP_X, LP_Y, LP_X + LP_W, LP_Y + h, 0xD82A1F16);
         g.renderOutline(LP_X, LP_Y, LP_W, h, 0xFF6B5A3A);
         int x = LP_X + 5, y = LP_Y + 5;
         if (mine == null) {
@@ -853,7 +853,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         if (sel == null) return;
         Nation mine = ClientState.myNation();
         int x = width - 156, y = 30, w = 150;
-        dev.octocraft.client.Theme.panel(g, x, y, x + w, y + 64, 0xD8262B1A);
+        dev.octocraft.client.Theme.panel(g, x, y, x + w, y + 64, 0xD82A1F16);
         g.renderOutline(x, y, w, 64, 0xFF6B5A3A);
         g.fill(x + 6, y + 6, x + 16, y + 16, 0xFF000000 | sel.colour);
         g.drawString(font, sel.name, x + 20, y + 7, GOLD);

@@ -142,7 +142,7 @@ public final class GunClient {
 
     private static void startReload(Minecraft mc, GunItem gun, ItemStack stack) {
         if (predictedRounds(stack) >= gun.spec.magazine) return;
-        var ammo = gun.spec == GunItem.Spec.FLAME ? ModItems.FUEL.get() : ModItems.SMALL_ARMS_AMMO.get();
+        var ammo = ModItems.SMALL_ARMS_AMMO.get();
         if (!mc.player.isCreative() && !mc.player.getInventory().hasAnyMatching(st -> st.is(ammo))) {
             mc.player.displayClientMessage(Component.translatable("message.octocraft.gun.no_ammo", new ItemStack(ammo).getHoverName()), true);
             return;
@@ -220,7 +220,7 @@ public final class GunClient {
         GunItem g = held();
         if (g == null || mc.options.hideGui || mc.screen != null) return;
         ItemStack stack = mc.player.getMainHandItem();
-        var ammo = g.spec == GunItem.Spec.FLAME ? ModItems.FUEL.get() : ModItems.SMALL_ARMS_AMMO.get();
+        var ammo = ModItems.SMALL_ARMS_AMMO.get();
         int spare = 0;
         var inv = mc.player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(ammo)) spare += inv.getItem(i).getCount();

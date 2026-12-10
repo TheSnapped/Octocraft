@@ -121,16 +121,12 @@ public final class Sites {
     public static Map<String, Integer> defaults(PlacedBuilding b) {
         Map<String, Integer> m = new LinkedHashMap<>();
         if (b.type.equals(AIRFIELD)) {
-            m.put("octocraft:fuel", 192);
-            m.put("octocraft:aerial_bombs", 64);
             m.put("octocraft:small_arms_ammo", 32);
         } else {
-            m.put("octocraft:fuel", 128);
             m.put("octocraft:small_arms_ammo", 96);
             m.put("octocraft:artillery_shells", 64);
             m.put("octocraft:ap_shells", 32);
             m.put("minecraft:bread", 64);
-            m.put("octocraft:hand_grenade", 48);
         }
         return m;
     }

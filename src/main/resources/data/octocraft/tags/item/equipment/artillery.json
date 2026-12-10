@@ -1,9 +1,6 @@
 {
   "values": [
-    "octocraft:mortar",
     "octocraft:field_gun",
-    "octocraft:anti_tank_gun",
-    "octocraft:aa_gun",
     "octocraft:artillery_shells",
     "octocraft:ap_shells"
   ]

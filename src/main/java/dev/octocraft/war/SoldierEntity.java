@@ -301,64 +301,7 @@ public class SoldierEntity extends PathfinderMob {
             if (mayFire && now >= nextShot && hasLineOfSight(target)) fire(level, now);
         }
         // (no hand grenades in 1850-1880: the bayonet does the close work, in fire())
-        if (now % 10 == (slot + 5) % 10) duck(level);
         if (now % 4 == slot % 4) doors(level);
-    }
-
-    // ---------------------------------------------------------------- grenades
-
-    private long nextGrenade;
-
-    /**
-     * a rifleman or sub-machine gunner within throwing range of an enemy he can't get at with his rifle (behind a
-     * wall, down in a trench, inside a house) or on the final rush lobs a grenade at him, from the division's stock,
-     * now and then; never onto his own men
-     */
-    private void grenade(ServerLevel level, Division d, long now) {
-        if (nextGrenade == 0) { nextGrenade = now + 60 + random.nextInt(300); return; }   // not all at once
-        if (now < nextGrenade || d.grenades <= 0 || target == null || isPassenger() || holdFire) return;
-        if (weapon != GunItem.Spec.RIFLE && weapon != GunItem.Spec.SMG) return;
-        double dist = distanceTo(target);
-        if (dist < 7 || dist > GRENADE_RANGE) return;
-        boolean hidden = !hasLineOfSight(target) || target.isShiftKeyDown()
-                || !level.canSeeSky(target.blockPosition().above());
-        boolean assault = post != null && post.act() == Tactics.Act.ASSAULT;
-        if (!hidden && !assault) return;
-        nextGrenade = now + 300 + random.nextInt(300);
-        double miss = (1.3 - d.xp) * 2;
-        Vec3 at = target.position().add((random.nextDouble() - 0.5) * miss, 0, (random.nextDouble() - 0.5) * miss);
-        if (!level.getEntitiesOfClass(SoldierEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(5),
-                x -> x != this && nation != null && nation.equals(x.nation)).isEmpty()) return;    // our own men there
-        GrenadeEntity g = new GrenadeEntity(level, this);
-        g.setPos(getX(), getEyeY() - 0.1, getZ());
-        ItemStack nade = new ItemStack(dev.octocraft.registry.ModItems.HAND_GRENADE.get());
-        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, nade,
-                t -> t.putString("culture", culture()));                       // drawn as his army's grenade
-        g.setItem(nade);
-        g.lob(g.position(), at);
-        level.addFreshEntity(g);
-        d.grenades--;
-        thrown++;
-        swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-        level.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.SNOWBALL_THROW, SoundSource.HOSTILE, 0.6f, 0.6f);
-    }
-
-    /** blocks a man throws a grenade (and no nearer than 7) */
-    public static double GRENADE_RANGE = 30;
-
-    /** a live grenade near him: he gets away from it (or flat, if there's no time) */
-    private void duck(ServerLevel level) {
-        for (GrenadeEntity g : level.getEntitiesOfClass(GrenadeEntity.class, getBoundingBox().inflate(5))) {
-            if (g.getOwner() == this) continue;
-            Vec3 away = position().subtract(g.position()).multiply(1, 0, 1);
-            if (away.lengthSqr() < 1e-4) away = new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
-            Vec3 to = position().add(away.normalize().scale(6));
-            getNavigation().moveTo(to.x, getY(), to.z, 1.5);
-            suppression = Math.min(1, suppression + 0.2f);
-            cover = null;
-            window = null;
-            return;
-        }
     }
 
     /** a closed wooden door on the next steps of his way: he opens it (and leaves it open behind him) */

@@ -326,7 +326,7 @@ def star_fort():
     return b
 
 
-ALL = ["mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "mortar_pit", "dragons_teeth", "barbed_wire", "ap_minefield", "martello_tower", "star_fort"]
+ALL = ["mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "dragons_teeth", "barbed_wire", "ap_minefield", "martello_tower", "star_fort"]
 
 
 def write_garrison(root):

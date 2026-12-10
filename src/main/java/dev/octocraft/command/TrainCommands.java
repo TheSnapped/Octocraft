@@ -238,12 +238,11 @@ public final class TrainCommands {
             case "ore" -> m.put("minecraft:raw_iron", 30000);
             case "stone" -> m.put("minecraft:cobblestone", 30000);
             case "sand" -> m.put("minecraft:sand", 30000);
-            case "oil" -> m.put("octocraft:fuel", 30000);
+            case "oil" -> m.put("octocraft:crude_oil", 30000);
             case "goods" -> m.put("minecraft:oak_planks", 30000);
             default -> {
                 m.put("minecraft:coal", 9000);
                 m.put("minecraft:raw_iron", 6000);
-                m.put("octocraft:fuel", 6000);
                 m.put("minecraft:oak_planks", 9000);
             }
         }

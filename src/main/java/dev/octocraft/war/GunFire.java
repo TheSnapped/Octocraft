@@ -50,7 +50,7 @@ public final class GunFire {
         if (op == RELOAD) {
             int have = GunItem.rounds(stack);
             if (have >= s.magazine) return;
-            var ammo = s == GunItem.Spec.FLAME ? ModItems.FUEL.get() : ModItems.SMALL_ARMS_AMMO.get();
+            var ammo = ModItems.SMALL_ARMS_AMMO.get();
             if (!p.isCreative()) {
                 int slot = find(p, ammo);
                 if (slot < 0) {

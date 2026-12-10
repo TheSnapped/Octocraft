@@ -63,7 +63,7 @@ public final class DivisionVehicles {
     public static double HAND_SPEED = 1.0;
 
     /** what a supply hub hands out from the division's load */
-    private static final List<String> HUB_ITEMS = List.of(Supply.FUEL, "octocraft:small_arms_ammo", "octocraft:artillery_shells");
+    private static final List<String> HUB_ITEMS = List.of("octocraft:small_arms_ammo", "octocraft:artillery_shells", "minecraft:bread");
 
     private static final Map<UUID, List<Live>> LIVE = new HashMap<>();
     private static final Map<Integer, Entity> TARGET = new HashMap<>();
@@ -125,7 +125,7 @@ public final class DivisionVehicles {
         }
         // the supply company's lorry: carries what the division has left of its load and, halted, serves as a hub
         if (has(d, "supply_company")) {
-            String model = VehicleSizes.has("truck_" + culture + "_loaded") ? "truck_" + culture + "_loaded" : "truck_" + culture;
+            String model = "horse_wagon_loaded";                           // the supply company's wagon
             Map<String, Integer> cargo = new LinkedHashMap<>();
             int load = 0;
             for (var e : Logistics.fullLoad(d).entrySet()) {
@@ -474,9 +474,7 @@ public final class DivisionVehicles {
 
     /** the culture's half-track if it seats a squad, else its lorry */
     private static String transportModel(String culture, boolean tracks) {
-        String apc = "apc_" + culture, lorry = "truck_" + culture;
-        if (tracks && VehicleSizes.has(apc) && VehicleSizes.get(apc).seats().length >= 6) return apc;
-        return VehicleSizes.has(lorry) ? lorry : null;
+        return null;                                                   // 1850-1880: the infantry marches
     }
 
     /** the men a transport carries: a squad, or fewer if it hasn't the seats */

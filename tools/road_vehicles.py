@@ -377,14 +377,7 @@ def limber():
 
 
 def all_models():
-    out = {}
-    for c in TRUCKS:
-        for loaded in (False, True):
-            if loaded and TRUCKS[c].get("tilt"):
-                continue
-            mm, meta = truck(c, loaded)
-            out[mm.name] = (mm, meta)
-        out["driver_" + c] = (driver(c), {"culture": c})
+    out = {}                                       # 1850-1880: horse-drawn only (the WW2 lorries are gone)
     for loaded in (False, True):
         mm, meta = horse_wagon(loaded)
         out[mm.name] = (mm, meta)

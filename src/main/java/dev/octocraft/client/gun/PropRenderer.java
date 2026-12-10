@@ -41,10 +41,9 @@ public final class PropRenderer extends BlockEntityWithoutLevelRenderer {
         e.registerItem(new IClientItemExtensions() {
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() { return INSTANCE; }
-        }, ModItems.FUEL.get(), ModItems.SMALL_ARMS_AMMO.get(), ModItems.ARTILLERY_SHELLS.get(), ModItems.AP_SHELLS.get(),
+        }, ModItems.SMALL_ARMS_AMMO.get(), ModItems.ARTILLERY_SHELLS.get(), ModItems.AP_SHELLS.get(),
                 ModItems.SHELL_CASINGS.get(), ModItems.EXPLOSIVES.get(), ModItems.MEDICAL_SUPPLIES.get(), ModItems.RADIO_SET.get(),
-                ModItems.TYRES.get(), ModItems.ENGINE.get(),  ModItems.GUN_BARREL.get(),
-                ModItems.ARMOUR_PLATE.get(),  ModItems.HAND_GRENADE.get());
+                ModItems.GUN_BARREL.get(), ModItems.ARMOUR_PLATE.get());
     }
 
     private static float[] bounds(String name) {
@@ -90,7 +89,6 @@ public final class PropRenderer extends BlockEntityWithoutLevelRenderer {
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         String name = "item_" + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if (stack.is(ModItems.HAND_GRENADE.get())) name = "item_hand_grenade_" + grenade(stack);
         TrainModels.Model model = TrainModels.get(name);
         if (model == null) return;
         float[] b = bounds(name);

@@ -163,13 +163,10 @@ public final class Soldiers {
             if (s == null) continue;
             GunItem.Spec spec = arms.get(i);
             ItemStack gun = new ItemStack(switch (spec) {
-                case SMG -> ModItems.SUBMACHINE_GUN.get();
                 case MUSKET -> ModItems.MUSKET.get();
-                case MARKSMAN -> ModItems.MARKSMAN_RIFLE.get();
-                case FLAME -> ModItems.FLAMETHROWER.get();
                 default -> ModItems.RIFLE.get();
             });
-            s.setup(d.id, d.nation, i, culture, spec == GunItem.Spec.FLAME ? GunItem.Spec.SMG : spec, gun);
+            s.setup(d.id, d.nation, i, culture, spec, gun);
             double[] at = place(d, i, n);
             int y = standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
             s.moveTo(at[0], y, at[1], d.facing, 0);
@@ -205,23 +202,20 @@ public final class Soldiers {
      * squads, assault and mechanised infantry a second sub-machine gun
      */
     static List<GunItem.Spec> arms(Division d, int n) {
-        // the force's line companies' arms, in proportion: breech-loaders, rifle-muskets, carbines, sharpshooters
+        // the force's line companies' arms, in proportion: breech-loaders and rifle-muskets
         double rifle = 0, musket = 0, carbine = 0, marks = 0;
         for (String slot : d.slots) {
             UnitType u = UnitType.ALL.get(slot);
             if (u == null || u.support()) continue;
             rifle += u.equipment().getOrDefault("octocraft:rifle", 0);
             musket += u.equipment().getOrDefault("octocraft:musket", 0);
-            carbine += u.equipment().getOrDefault("octocraft:submachine_gun", 0);
-            marks += u.equipment().getOrDefault("octocraft:marksman_rifle", 0);
         }
         double tot = rifle + musket + carbine + marks;
         List<GunItem.Spec> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             if (tot <= 0) { out.add(GunItem.Spec.RIFLE); continue; }
             double f = ((i * 5 + 2) % n + 0.5) / n * tot;            // spread through the ranks, not in blocks
-            out.add(f < rifle ? GunItem.Spec.RIFLE : f < rifle + musket ? GunItem.Spec.MUSKET
-                    : f < rifle + musket + carbine ? GunItem.Spec.SMG : GunItem.Spec.MARKSMAN);
+            out.add(f < rifle ? GunItem.Spec.RIFLE : GunItem.Spec.MUSKET);
         }
         return out;
     }

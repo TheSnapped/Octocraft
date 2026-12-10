@@ -92,9 +92,8 @@ public final class ArmyService {
         if (n == null) return;
         if (!n.isLeader(p.getUUID())) { reply(p, "Only the nation's leader commands the army."); return; }
         String err = switch (op) {
-            case SAVE_TEMPLATE -> save(w, n, a, b, slots);
-            case DELETE_TEMPLATE -> w.templates.removeIf(t -> t.nation.equals(n.id) && t.id.toString().equals(a)) ? null : "No such design.";
-            case TRAIN -> train(p.server, w, n, a, b);
+            case SAVE_TEMPLATE, DELETE_TEMPLATE -> "Formations are fixed: raise a Militia Regiment, a Line Regiment or a Brigade.";
+            case TRAIN -> { Formations.ensure(w); yield train(p.server, w, n, a, b); }
             case DISBAND -> disband(p.server, w, n, a);
         };
         if (err != null) { reply(p, err); return; }
@@ -194,7 +193,7 @@ public final class ArmyService {
         long now = server.overworld().getGameTime();
         if (now % 20 != 0) return;
         OctoWorldData data = OctoWorldData.get(server);
-        boolean changed = false;
+        boolean changed = Formations.ensure(data.state);                // every nation's three formations
         for (Division d : data.state.divisions) {                       // the nation's laws, as the field reads them
             Nation n = data.state.nations.get(d.nation);
             if (n == null) continue;

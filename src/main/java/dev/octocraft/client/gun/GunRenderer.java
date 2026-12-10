@@ -58,9 +58,8 @@ public final class GunRenderer extends BlockEntityWithoutLevelRenderer {
                 handTransform(pose, arm, stack, pt, equip);
                 return true;
             }
-        }, dev.octocraft.registry.ModItems.RIFLE.get(), dev.octocraft.registry.ModItems.SUBMACHINE_GUN.get(),
-                dev.octocraft.registry.ModItems.MACHINE_GUN.get(), dev.octocraft.registry.ModItems.MUSKET.get(), dev.octocraft.registry.ModItems.FLAMETHROWER.get(),
-                dev.octocraft.registry.ModItems.MARKSMAN_RIFLE.get());
+        }, dev.octocraft.registry.ModItems.RIFLE.get(),
+                dev.octocraft.registry.ModItems.MUSKET.get());
     }
 
     static String modelOf(ItemStack stack) {

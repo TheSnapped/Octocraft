@@ -171,42 +171,6 @@
   "gun": null,
   "light": null
  },
- "mortar_pit": {
-  "crew": 3,
-  "kind": "mortar",
-  "posts": [
-   [
-    2.5,
-    1,
-    4.5,
-    180,
-    "rifle"
-   ],
-   [
-    4.5,
-    1,
-    4.5,
-    180,
-    "rifle"
-   ],
-   [
-    3.5,
-    1,
-    5.5,
-    180,
-    "musket"
-   ]
-  ],
-  "gun": {
-   "model": "mortar",
-   "x": 3.5,
-   "y": 1,
-   "z": 3.0,
-   "face": 180,
-   "min": 2
-  },
-  "light": null
- },
  "dragons_teeth": {
   "crew": 0,
   "kind": "obstacle",
@@ -350,14 +314,14 @@
     3,
     6.5,
     90,
-    "marksman"
+    "rifle"
    ],
    [
     18.5,
     3,
     6.5,
     270,
-    "marksman"
+    "rifle"
    ]
   ],
   "gun": {

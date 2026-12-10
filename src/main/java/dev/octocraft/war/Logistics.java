@@ -25,7 +25,6 @@ public final class Logistics {
 
     private Logistics() {}
 
-    public static final String GRENADES = "octocraft:hand_grenade";
 
     /** what a division burns through between full and empty, per item */
     public static Map<String, Integer> fullLoad(Division d) {
@@ -39,7 +38,7 @@ public final class Logistics {
         }
         m.put("octocraft:small_arms_ammo", Math.max(1, (d.menRaised + 19) / 20));
         if (guns > 0) m.put("octocraft:artillery_shells", guns * 4);
-        if (vehicles > 0) m.put("octocraft:fuel", vehicles * 3);
+        if (vehicles > 0) m.put("minecraft:wheat", vehicles * 3);           // fodder for the teams
         m.put("minecraft:bread", Math.max(1, (d.menRaised + 9) / 10));
         return m;
     }
@@ -112,11 +111,6 @@ public final class Logistics {
                 changed = true;
             }
         }
-        // hand grenades, if the town has them
-        if (d.grenades < d.grenadesFull()) {
-            int got = st.take(TownState.item(GRENADES), Math.min(16, d.grenadesFull() - d.grenades));
-            if (got > 0) { d.grenades += got; changed = true; }
-        }
         // men from the town, if it can spare them
         int short_ = d.menRaised - d.men;
         if (short_ > 0 && st.population - 4 >= ArmyService.MIN_CIVILIANS) {
@@ -161,10 +155,6 @@ public final class Logistics {
                 d.equipment = Math.min(1, d.equipment + 0.05);
                 changed = true;
             }
-        }
-        if (d.grenades < d.grenadesFull()) {
-            int got = Sites.take(r.b(), TownState.item(GRENADES), Math.min(16, d.grenadesFull() - d.grenades));
-            if (got > 0) { d.grenades += got; changed = true; }
         }
         if (changed) TownService.sync(server, r.town(), TownData.get(server).state(r.town().id()));
     }

@@ -9,11 +9,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** The Octocraft tab in the creative inventory. */
 public final class ModCreativeTabs {
-    /** 20th-century items kept registered (old saves, the WW2 branch's data) but out of the 1850-1880 creative tab */
-    static final java.util.Set<String> WW2 = java.util.Set.of("tank", "light_tank", "heavy_tank", "tank_destroyer", "spaa",
-            "half_track", "armoured_car", "motorcycle", "anti_tank_gun", "aa_gun", "ap_shells", "submarine", "cruiser",
-            "carrier", "destroyer", "battleship", "landing_ship", "flamethrower", "hand_grenade", "tyres", "engine", "armour_plate", "gun_parts", "gun_barrel",
-            "shell_casings", "fuel", "machine_gun");
+    /** intermediate war-production components: real items, but kept out of the creative tab to keep it short */
+    static final java.util.Set<String> WW2 = java.util.Set.of("armour_plate", "gun_parts", "gun_barrel", "shell_casings");
 
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Octocraft.MOD_ID);

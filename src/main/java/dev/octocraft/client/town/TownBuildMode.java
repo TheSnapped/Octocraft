@@ -60,7 +60,7 @@ import java.util.UUID;
  */
 public class TownBuildMode implements CameraMode {
     // WW2 field-manual palette
-    static final int PANEL = 0xE0262B1A, PANEL_LIGHT = dev.octocraft.client.Theme.PANEL_LIGHT, EDGE = dev.octocraft.client.Theme.EDGE,
+    static final int PANEL = 0xE02A1F16, PANEL_LIGHT = dev.octocraft.client.Theme.PANEL_LIGHT, EDGE = dev.octocraft.client.Theme.EDGE,
             KHAKI = dev.octocraft.client.Theme.KHAKI, PAPER = dev.octocraft.client.Theme.PAPER, RED = dev.octocraft.client.Theme.RED,
             GREEN = dev.octocraft.client.Theme.GREEN, DIM = dev.octocraft.client.Theme.DIM, AMBER = dev.octocraft.client.Theme.AMBER,
             OLIVE = dev.octocraft.client.Theme.OLIVE;
@@ -739,7 +739,7 @@ public class TownBuildMode implements CameraMode {
                     {"Quality of life", "QoL", s.qualityOfLife + "%"},
                     {"Stock", "Stock", s.stored + "/" + s.storage},
                     {"Sites", "Sites", String.valueOf(s.sites)},
-                    {"Power", "MW", s.powerUsed + "/" + s.power + " MW"},
+                    {"Steam power", "Steam", s.powerUsed + "/" + s.power + " hp"},
                     {"Food", "Food", s.food + " (-" + s.foodPerMinute + "/min)" + (s.hunger > 0 ? " HUNGRY " + s.hunger + "%" : "")},
                     {"Haulers", "Haul", s.haulBusy + "/" + st.workers(Hauling.JOB)}};
             int[] colors = {s.population >= s.housing && s.housing > 0 ? AMBER : KHAKI, s.employed < s.jobs ? AMBER : KHAKI,
@@ -762,14 +762,14 @@ public class TownBuildMode implements CameraMode {
             int[] jb = jobsButton(f, w);
             boolean hover = inside(jb, mx, my);
             boolean idle = st != null && st.stats.employed < st.population;
-            g.fill(jb[0], jb[1], jb[0] + jb[2], jb[1] + jb[3], inspected == JOBS_PANEL ? OLIVE : hover ? PANEL_LIGHT : 0xFF1E2214);
+            g.fill(jb[0], jb[1], jb[0] + jb[2], jb[1] + jb[3], inspected == JOBS_PANEL ? OLIVE : hover ? PANEL_LIGHT : 0xFF241A12);
             g.renderOutline(jb[0], jb[1], jb[2], jb[3], idle ? AMBER : EDGE);
             g.drawString(f, "JOBS", jb[0] + 6, jb[1] + 4, idle ? AMBER : KHAKI, false);
         }
         if (dev != null) {
             boolean ready = st != null && levelMissing(st, t) == null;
             boolean hover = inside(dev, mx, my);
-            g.fill(dev[0], dev[1], dev[0] + dev[2], dev[1] + dev[3], inspected == LEVEL_PANEL ? OLIVE : hover ? PANEL_LIGHT : 0xFF1E2214);
+            g.fill(dev[0], dev[1], dev[0] + dev[2], dev[1] + dev[3], inspected == LEVEL_PANEL ? OLIVE : hover ? PANEL_LIGHT : 0xFF241A12);
             g.renderOutline(dev[0], dev[1], dev[2], dev[3], ready ? AMBER : EDGE);
             g.drawString(f, "DEVELOP > " + t.tier().next().displayName(), dev[0] + 6, dev[1] + 4, ready ? AMBER : KHAKI, false);
         }
@@ -919,7 +919,7 @@ public class TownBuildMode implements CameraMode {
         y = Math.max(TOP + 2, Math.min(y, maxY - th - 2));
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
-        g.fill(x, y, x + tw + 8, y + th, 0xF01A1D12);
+        g.fill(x, y, x + tw + 8, y + th, 0xF01E150F);
         g.renderOutline(x, y, tw + 8, th, EDGE);
         for (int i = 0; i < lines.size(); i++) g.drawString(f, lines.get(i), x + 4, y + 3 + i * 10, i == 0 ? PAPER : KHAKI, false);
         g.pose().popPose();
@@ -1000,7 +1000,7 @@ public class TownBuildMode implements CameraMode {
         if (y + 6 > b[1]) b[1] = y + 6;                     // never draw the button over the list
         lastLevelButtonY = b[1];
         boolean hover = inside(b, mx, my);
-        g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], missing == null ? (hover ? 0xFF6B7A2E : OLIVE) : 0xFF1E2214);
+        g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], missing == null ? (hover ? 0xFF7A5232 : OLIVE) : 0xFF241A12);
         g.renderOutline(b[0], b[1], b[2], b[3], missing == null ? AMBER : EDGE);
         String label = missing == null ? "DEVELOP NOW" : "Not ready";
         g.drawString(f, label, b[0] + b[2] / 2 - f.width(label) / 2, b[1] + 4, missing == null ? PAPER : DIM, false);
@@ -1044,7 +1044,7 @@ public class TownBuildMode implements CameraMode {
             y += 10;
             int[] minus = {x + 2, y, 12, 11}, plus = {x + 16, y, 12, 11}, tag = {x + 32, y, 34, 11};
             for (int[] r : new int[][]{minus, plus, tag}) {
-                g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], inside(r, mx, my) ? PANEL_LIGHT : 0xFF1E2214);
+                g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], inside(r, mx, my) ? PANEL_LIGHT : 0xFF241A12);
                 g.renderOutline(r[0], r[1], r[2], r[3], r == tag && fixed ? AMBER : EDGE);
             }
             g.drawString(f, "-", minus[0] + 4, minus[1] + 2, PAPER, false);
@@ -1094,7 +1094,7 @@ public class TownBuildMode implements CameraMode {
             y += 10;
             for (int wd = PlacedRoad.MIN_WIDTH; wd <= PlacedRoad.MAX_WIDTH; wd++) {
                 int bx = x + (wd - PlacedRoad.MIN_WIDTH) * 22;
-                g.fill(bx, y, bx + 20, y + 14, wd == roadWidth ? OLIVE : 0xFF1E2214);
+                g.fill(bx, y, bx + 20, y + 14, wd == roadWidth ? OLIVE : 0xFF241A12);
                 g.renderOutline(bx, y, 20, 14, wd == roadWidth ? AMBER : EDGE);
                 g.drawString(f, String.valueOf(wd), bx + 8, y + 3, PAPER, false);
             }
@@ -1142,7 +1142,7 @@ public class TownBuildMode implements CameraMode {
             int pct = r.step * 100 / Math.max(1, r.columns().size());
             g.drawString(f, "Construction " + pct + "%", x, y, AMBER, false);
             y += 10;
-            g.fill(x, y, x + RIGHT_W - 12, y + 4, 0xFF1A1D12);
+            g.fill(x, y, x + RIGHT_W - 12, y + 4, 0xFF1E150F);
             g.fill(x, y, x + (RIGHT_W - 12) * pct / 100, y + 4, AMBER);
             y += 8;
         }
@@ -1178,7 +1178,7 @@ public class TownBuildMode implements CameraMode {
                 int pct = sc == 0 ? 100 : placed.placed * 100 / sc;
                 g.drawString(f, "Construction " + pct + "%", x, y, AMBER, false);
                 y += 10;
-                g.fill(x, y, x + w, y + 4, 0xFF1A1D12);
+                g.fill(x, y, x + w, y + 4, 0xFF1E150F);
                 g.fill(x, y, x + w * pct / 100, y + 4, AMBER);
                 y += 8;
             }
@@ -1319,7 +1319,7 @@ public class TownBuildMode implements CameraMode {
             if (placed.complete) {
                 if (l.efficiency < 1) {                             // retooling bar
                     int bw = w - 6;
-                    g.fill(x + 6, y + 1, x + 6 + bw, y + 4, 0xFF1A1D12);
+                    g.fill(x + 6, y + 1, x + 6 + bw, y + 4, 0xFF1E150F);
                     g.fill(x + 6, y + 1, x + 6 + (int) (bw * l.efficiency), y + 4, AMBER);
                     y += 6;
                 }
@@ -1341,7 +1341,7 @@ public class TownBuildMode implements CameraMode {
         g.drawString(f, ">", cx, y, DIM, false);
         cx += 8;
         for (var out : r.outputs().entrySet()) cx = flowItem(g, f, cx, y, out.getKey(), out.getValue());
-        String extra = (int) r.cycleSeconds() + "s" + (r.power() > 0 ? " " + r.power() + "MW" : "");
+        String extra = (int) r.cycleSeconds() + "s" + (r.power() > 0 ? " " + r.power() + " hp" : "");
         int right = x + RIGHT_W - 18;
         if (cx + 4 + f.width(extra) > right) y += 10;           // a long recipe: time and power on their own row
         g.drawString(f, extra, right - f.width(extra), y, DIM, false);

@@ -987,7 +987,7 @@ public final class TownService {
             return l.status;
         }
         if (r.power() > 0 && freePower < r.power()) {
-            l.status = name + "no power (needs " + r.power() + " MW, " + Math.max(0, freePower) + " free)";
+            l.status = name + "no steam power (needs " + r.power() + " hp, " + Math.max(0, freePower) + " free)";
             return l.status;
         }
         double share = l.staffed / (double) p.workers();

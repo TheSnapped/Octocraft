@@ -78,19 +78,6 @@ public final class Supply {
     /** the vehicle's tank, or null when it burns nothing here (horse wagons; trains keep their own coal) */
     public static Tank tank(String model) {
         return switch (VehicleSizes.type(model)) {
-            case "moto" -> new Tank(cans(), 2, 1.2, 0);
-            case "jeep" -> new Tank(cans(), 4, 2.5, 0);
-            case "ltank" -> new Tank(cans(), 14, 9, 0);
-            case "htank" -> new Tank(cans(), 32, 24, 0);
-            case "td" -> new Tank(cans(), 20, 13, 0);
-            case "spaa" -> VehicleSizes.armoured(model) ? new Tank(cans(), 20, 14, 0) : new Tank(cans(), 8, 6, 0);
-            case "truck" -> new Tank(cans(), 8, 6, 0);
-            case "apc" -> new Tank(cans(), 10, 8, 0);
-            case "tank" -> new Tank(cans(), 22, 14, 0);
-            case "fighter" -> new Tank(cans(), 20, 0, 2.5);           // ~8 minutes at full power
-            case "cas", "recon" -> new Tank(cans(), 25, 0, 2.2);
-            case "bomber" -> new Tank(cans(), 80, 0, 6);
-            case "transport" -> new Tank(cans(), 60, 0, 4.5);
             // steamers burn coal; sailing ships and rowed boats need none
             case "ship" -> model.startsWith("ship_steam_clipper") || model.startsWith("ship_ironclad") ? new Tank(coal(), 400, 50, 0) : null;
             default -> null;
@@ -315,7 +302,7 @@ public final class Supply {
 
     /** a lorry, stopped: set up as a forward supply hub, or packed up again */
     public static Component toggleHub(ServerPlayer p, VehicleEntity v, Freight f) {
-        if (!v.model().startsWith("truck_")) return Component.literal("Only lorries can be set up as supply hubs.");
+        if (!v.model().startsWith("horse_wagon")) return Component.literal("Only wagons can be set up as supply hubs.");
         if (v.wrecked()) return Component.literal("It's wrecked.");
         if (!f.hub && v.motion.horizontalDistance() > 0.05) return Component.literal("Stop first.");
         if (!f.hub && !f.cargo.containsKey(FUEL) && Gunnery.Ammo.values().length > 0

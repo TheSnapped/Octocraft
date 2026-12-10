@@ -73,7 +73,7 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
                 eq("rifle", 8, "uniform", 8), 60,
                 Stats.of(7, 1, 10, 3, 0, 4, 8, 60, 4, 0, 0), "Eight men with breech-loading rifles and bayonets: the backbone of every army.");
         add("rifle_company", "Rifle company", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8,
-                eq("rifle", 6, "marksman_rifle", 2, "uniform", 8), 70,
+                eq("rifle", 8, "uniform", 8), 70,
                 Stats.of(8, 1, 9, 3, 0, 5, 8, 65, 4, 1, 0), "Jäger, chasseurs and riflemen in open order: skirmishers and sharpshooters who pick off officers and gunners.");
         add("grenadiers", "Grenadier company", false, Set.of(Tag.INFANTRY, Tag.FOOT), 8,
                 eq("rifle", 8, "uniform", 8), 80,
@@ -84,17 +84,14 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
         add("artillery", "Field battery", false, Set.of(Tag.ARTILLERY), 6,
                 eq("field_gun", 1, "cavalry_horse", 4, "rifle", 2, "uniform", 6), 80,
                 Stats.of(20, 3, 4, 2, 0, 30, 4, 40, 5, 0, 0), "A rifled field gun and its limber behind a six-horse team: shell at long range, case shot up close.");
-        add("mortar_team", "Mortar and rocket section", false, Set.of(Tag.FOOT, Tag.ARTILLERY), 4,
-                eq("mortar", 1, "rifle", 2, "uniform", 4), 45,
-                Stats.of(10, 1, 3, 2, 0, 5, 3, 40, 4, 0, 0), "Coehorn mortars and war rockets: high-angle fire into works and behind walls.");
         add("siege_battery", "Siege battery", false, Set.of(Tag.ARTILLERY), 8,
                 eq("cannon", 2, "cavalry_horse", 6, "rifle", 2, "uniform", 8), 120,
                 Stats.of(26, 8, 3, 1, 0, 60, 5, 35, 3, 0, 0), "Heavy guns on travelling carriages: slow, but they breach walls and silence forts.");
         add("cavalry", "Light cavalry squadron", false, Set.of(Tag.CAVALRY, Tag.RECON), 8,
-                eq("submachine_gun", 8, "cavalry_horse", 8, "uniform", 8), 60,
+                eq("rifle", 8, "cavalry_horse", 8, "uniform", 8), 60,
                 Stats.of(5, 0.5, 6, 5, 0, 3, 8, 65, 10, 2, 0), "Hussars, chasseurs à cheval, Cossacks: scouting, screening and pursuit, with carbines and sabres.");
         add("heavy_cavalry", "Heavy cavalry squadron", false, Set.of(Tag.CAVALRY), 8,
-                eq("submachine_gun", 8, "cavalry_horse", 8, "uniform", 8), 80,
+                eq("rifle", 8, "cavalry_horse", 8, "uniform", 8), 80,
                 Stats.of(7, 1, 6, 12, 0, 4, 9, 70, 8, 0, 0), "Cuirassiers, dragoons and lancers: the charge that breaks shaken infantry.");
         add("engineers", "Sapper company", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.ENGINEER), 8,
                 eq("rifle", 8, "explosives", 4, "uniform", 8), 80,
@@ -108,7 +105,7 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
         unique("british", "highlanders", "Highland company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 90,
                 Stats.of(8, 1, 12, 6, 0, 4, 9, 78, 4, 0, 0), "Kilted Highlanders: the thin red line that held at Balaklava. Very steady.");
         unique("american", "sharpshooters", "Sharpshooter company", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8,
-                eq("rifle", 4, "marksman_rifle", 4, "uniform", 8), 90,
+                eq("rifle", 8, "uniform", 8), 90,
                 Stats.of(10, 1.5, 9, 3, 0, 6, 8, 62, 4, 2, 0), "Berdan's Sharpshooters in green: half of them with heavy target rifles.");
         unique("french", "zouaves", "Zouave company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 90,
                 Stats.of(8, 1, 9, 9, 0, 4, 9, 75, 4.5, 0, 0), "Zouaves in baggy red trousers: the dash of the Alma and Magenta, best in the assault.");
@@ -121,17 +118,17 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
         unique("spanish", "cazadores", "Cazadores company", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8, eq("rifle", 8, "uniform", 8), 70,
                 Stats.of(8, 1, 9, 4, 0, 4, 8, 64, 5, 1, 0), "Spanish light infantry, veterans of Morocco and the Carlist hills.");
         unique("russian", "cossacks", "Cossack sotnia", Set.of(Tag.CAVALRY, Tag.RECON), 8,
-                eq("submachine_gun", 8, "cavalry_horse", 8), 45,
+                eq("rifle", 8, "cavalry_horse", 8), 45,
                 Stats.of(5, 0.5, 5, 6, 0, 3, 8, 60, 11, 3, 0), "Don and Kuban Cossacks with their own horses: cheap, tireless raiders and scouts.");
         unique("swedish", "fieldjagers", "Fältjägare company", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8,
-                eq("rifle", 6, "marksman_rifle", 2, "uniform", 8), 80,
+                eq("rifle", 8, "uniform", 8), 80,
                 Stats.of(8, 1, 10, 3, 0, 5, 8, 66, 5, 2, 0), "Jämtland rangers on skis and snowshoes: at home in forest and winter.");
         unique("dutch", "colonial_infantry", "KNIL company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 70,
                 Stats.of(7, 1, 10, 5, 0, 4, 9, 66, 4.5, 1, 0), "The Royal Netherlands East Indies Army: hardened in Aceh and Java's jungles.");
-        unique("ottoman", "bashi_bazouks", "Bashi-bazouk horse", Set.of(Tag.CAVALRY), 8, eq("submachine_gun", 8, "cavalry_horse", 8), 35,
+        unique("ottoman", "bashi_bazouks", "Bashi-bazouk horse", Set.of(Tag.CAVALRY), 8, eq("rifle", 8, "cavalry_horse", 8), 35,
                 Stats.of(6, 0.5, 4, 8, 0, 3, 7, 45, 10, 1, 0), "Irregular horsemen raised for the war: fierce in the charge, hard to keep together.");
         unique("south_american", "gauchos", "Gaucho lancers", Set.of(Tag.CAVALRY, Tag.RECON), 8,
-                eq("submachine_gun", 8, "cavalry_horse", 8), 45,
+                eq("rifle", 8, "cavalry_horse", 8), 45,
                 Stats.of(6, 0.5, 5, 10, 0, 3, 8, 62, 11, 2, 0), "Pampas horsemen with lance and bolas: the best riders in the world.");
         unique("japanese", "kiheitai", "Kiheitai company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 60,
                 Stats.of(8, 1, 9, 6, 0, 4, 8, 70, 4.5, 0, 0), "Chōshū's mixed militia of samurai and commoners with Western rifles: the army of the Restoration.");
@@ -142,7 +139,7 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
 
         // ---- support companies ---------------------------------------------------------------- soft hard def brk arm pierce hp org spd rec aa
         add("hq", "Staff", true, Set.of(), 6,
-                eq("submachine_gun", 4, "cavalry_horse", 6, "uniform", 6), 90,
+                eq("rifle", 4, "cavalry_horse", 6, "uniform", 6), 90,
                 Stats.of(1, 0, 2, 1, 0, 0, 2, 0, 10, 0, 0), "A general and his aides-de-camp: +10% organisation, +5% defence and breakthrough.");
         add("supply_company", "Commissariat train", true, Set.of(), 8,
                 eq("truck", 3, "cavalry_horse", 6, "rifle", 4, "uniform", 8), 60,
@@ -157,7 +154,7 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
                 eq("explosives", 6, "truck", 2, "rifle", 8, "uniform", 10), 70,
                 Stats.of(1, 0, 3, 1, 0, 0, 3, 0, 5, 0, 0), "Pontoons, trestles and entrenching tools: +10% defence, rivers crossed without penalty.");
         add("recon_company", "Cavalry scouts", true, Set.of(Tag.RECON, Tag.CAVALRY), 6,
-                eq("submachine_gun", 6, "cavalry_horse", 6, "uniform", 6), 60,
+                eq("rifle", 6, "cavalry_horse", 6, "uniform", 6), 60,
                 Stats.of(2, 0, 1, 1, 0, 0, 2, 0, 10, 4, 0), "Vedettes and patrols ahead and on the flanks: wider vision on the strategic map.");
         add("artillery_company", "Horse artillery battery", true, Set.of(Tag.ARTILLERY), 10,
                 eq("field_gun", 2, "cavalry_horse", 10, "uniform", 10), 90,

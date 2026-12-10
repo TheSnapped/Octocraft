@@ -270,13 +270,12 @@ final class DevDriver {
         all.add(new Scenario("ui", uiSteps()));
         all.add(new Scenario("production", productionSteps()));
         all.add(new Scenario("production2", productionSteps(PROD_LINES2, true)));
-        all.add(new Scenario("combat", combatSteps()));
         all.add(new Scenario("ships", shipSteps()));
-        all.add(new Scenario("views", viewSteps()));
         all.add(new Scenario("closeups", closeupSteps()));
         all.add(new Scenario("systems", systemSteps()));
         all.add(new Scenario("seats", seatSteps()));
-        // "supply" (tank fuel and jerry cans) and "tracerside" (aircraft) were WW2 tests: retired in the 1850-1880 conversion
+        // retired with the WW2 vehicles (1850-1880 conversion): supply, tracerside, combat, views, sight, shells, terrain,
+        // wrecks, showcase (tanks, lorries and aircraft); their step methods stay below for reference
         all.add(new Scenario("army", armySteps()));
         all.add(new Scenario("worldgen", List.of(
                 step(0, (mc, s) -> s.execute(() -> locateCentre(s))),
@@ -286,7 +285,6 @@ final class DevDriver {
                 step(330, (mc, s) -> shot(mc, "oc_wg_eagle"))
         )));
         all.add(new Scenario("emplace", emplaceSteps()));
-        all.add(new Scenario("sight", sightSteps()));
         all.add(new Scenario("guns", gunSteps()));
         all.add(new Scenario("uniforms", uniformSteps()));
         all.add(new Scenario("allycoal", allyCoalSteps()));
@@ -297,11 +295,7 @@ final class DevDriver {
         all.add(new Scenario("navy", navySteps()));
         all.add(new Scenario("navylooks", navyLookSteps()));
         all.add(new Scenario("tribes", tribeSteps()));
-        all.add(new Scenario("shells", shellSteps()));
-        all.add(new Scenario("terrain", terrainSteps()));
-        all.add(new Scenario("wrecks", wreckSteps()));
         all.add(new Scenario("defences", defenceSteps()));
-        all.add(new Scenario("showcase", showcaseSteps()));
         all.add(new Scenario("pregen", List.of(
                 step(0, (mc, s) -> s.execute(() -> command(s, "octocraft pregen 16 200000 200000"))),
                 step(200, (mc, s) -> s.execute(() -> command(s, "octocraft pregen status"))),
@@ -654,7 +648,7 @@ final class DevDriver {
             TownState st = TownData.get(s).state(town.id());
             st.tier = town.tier();
             dev.octocraft.OctoConfig.RETOOL_MINUTES.set(0.5);          // fast retooling for the test
-            for (var it : List.of(ModItems.STEEL_INGOT.get(), Items.COPPER_INGOT, Items.COAL, ModItems.COKE.get(), ModItems.FUEL.get(),
+            for (var it : List.of(ModItems.STEEL_INGOT.get(), Items.COPPER_INGOT, Items.COAL, ModItems.COKE.get(),
                     Items.OAK_PLANKS, Items.WHITE_WOOL, Items.BREAD))
                 st.stockpile.merge(TownState.key(it), 600, Integer::sum);       // well under the storage limit
             if (parts)
@@ -1203,200 +1197,6 @@ final class DevDriver {
         return b.toString();
     }
 
-    private static List<Step> supplySteps() {
-        List<Step> st = new ArrayList<>();
-        BlockPos at = new BlockPos(1400, 0, 1400);
-        st.add(step(0, (mc, s) -> s.execute(() -> {
-            ServerPlayer p = player(s);
-            dev.octocraft.world.TerritoryService.createNation(p, "Supply Test", 0x557733, "german");
-            foundTestTown(s, at, "german", "Depotburg");
-            TownRecord town = townNamed(s, "Depotburg");
-            OctoWorld.get(s).setTier(s, town, dev.octocraft.world.SettlementTier.CITY);
-            town = townNamed(s, "Depotburg");
-            TownData.get(s).state(town.id()).tier = town.tier();
-            log("supply: town nation " + town.nation() + " depot " + placeAnywhere(s, town, "supply_depot") + " airfield " + placeAnywhere(s, town, "airfield"));
-            command(s, "octocraft town finish");
-            TownState ts = TownData.get(s).state(town.id());
-            for (String[] e : new String[][]{{"fuel", "200"}, {"ap_shells", "60"}, {"artillery_shells", "60"}, {"small_arms_ammo", "200"},
-                    {"aerial_bombs", "20"}, {"tank", "2"}, {"fighter", "1"}, {"truck", "1"}})
-                ts.stockpile.merge("octocraft:" + e[0], Integer.parseInt(e[1]), Integer::sum);
-            log("supply: stock " + stock(s, "Depotburg", "fuel", "ap_shells", "tank", "fighter"));
-        })));
-        // take a tank out at the depot: fuelled and armed from the stock
-        st.add(step(30, (mc, s) -> s.execute(() -> {
-            ServerPlayer p = player(s);
-            TownRecord town = townNamed(s, "Depotburg");
-            BlockPos d = dev.octocraft.logistics.LogisticsService.terminal(TownData.get(s).state(town.id()), Octocraft.id("supply_depot"));
-            log("supply: depot terminal " + d);
-            if (d == null) return;
-            p.teleportTo(s.overworld(), d.getX() + 0.5, d.getY() + 1, d.getZ() + 0.5, 0, 0);
-            var mine = dev.octocraft.world.OctoWorldData.get(s).state.nationOf(p.getUUID());
-            dev.octocraft.vehicle.Supply.deploy(p, mine, town.id(), "tank");
-            tested = newest(s.overworld(), "tank_german");
-            log("supply: tank out: " + vstate(s, tested));
-            log("supply: stock after: " + stock(s, "Depotburg", "fuel", "ap_shells", "artillery_shells", "tank"));
-            if (tested != null) p.startRiding(tested, true);
-        })));
-        // drive it 5 seconds on W: fuel burns with the distance
-        st.add(step(40, (mc, s) -> { command(s, "gamemode survival"); mc.options.keyUp.setDown(true); }));
-        st.add(step(140, (mc, s) -> mc.options.keyUp.setDown(false)));
-        st.add(step(160, (mc, s) -> s.execute(() -> {
-            log("supply: after driving: " + vstate(s, tested));
-            var f = dev.octocraft.vehicle.Convoys.freight(s, tested.freight);
-            f.fuel = 0;                                                   // run it dry
-        })));
-        st.add(step(185, (mc, s) -> s.execute(() -> log("supply: dry, before W: " + vstate(s, tested)))));
-        st.add(step(190, (mc, s) -> mc.options.keyUp.setDown(true)));
-        st.add(step(250, (mc, s) -> mc.options.keyUp.setDown(false)));
-        st.add(step(260, (mc, s) -> s.execute(() -> {
-            log("supply: dry, after 3 s of W (should not have moved): " + vstate(s, tested));
-            ServerPlayer p = player(s);
-            p.stopRiding();
-            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(ModItems.FUEL.get(), 3));
-            log("supply: jerry cans by hand -> " + tested.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND) + ": " + vstate(s, tested)
-                    + " hand now " + p.getMainHandItem());
-            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            // back to the depot with most of its ammunition fired
-            TownRecord town = townNamed(s, "Depotburg");
-            BlockPos d = dev.octocraft.logistics.LogisticsService.terminal(TownData.get(s).state(town.id()), Octocraft.id("supply_depot"));
-            tested.moveTo(d.getX() + 0.5, d.getY(), d.getZ() + 0.5, tested.getYRot(), 0);
-            f(s).cargo.put("octocraft:ap_shells", 2);
-            TownData.get(s).state(town.id()).stockpile.keySet().removeIf(k -> k.startsWith("minecraft:"));   // room to park it
-            tested.refreshAmmo(f(s));
-            command(s, "gamemode creative");
-        })));
-        st.add(step(330, (mc, s) -> s.execute(() -> {
-            log("supply: after 3 s at the depot: " + vstate(s, tested));
-            log("supply: stock: " + stock(s, "Depotburg", "fuel", "ap_shells", "tank"));
-            log("supply: store -> " + dev.octocraft.vehicle.Supply.store(player(s), tested, f(s)).getString() + "; removed " + tested.isRemoved()
-                    + "; stock " + stock(s, "Depotburg", "fuel", "ap_shells", "tank"));
-        })));
-        // a fighter from the hangar, shot about, repaired at the airfield, put back
-        st.add(step(340, (mc, s) -> s.execute(() -> {
-            ServerPlayer p = player(s);
-            TownRecord town = townNamed(s, "Depotburg");
-            BlockPos a = dev.octocraft.logistics.LogisticsService.terminal(TownData.get(s).state(town.id()), Octocraft.id("airfield"));
-            log("supply: airfield terminal " + a);
-            if (a == null) return;
-            p.teleportTo(s.overworld(), a.getX() + 0.5, a.getY() + 1, a.getZ() + 0.5, 0, 0);
-            dev.octocraft.vehicle.Supply.deploy(p, dev.octocraft.world.OctoWorldData.get(s).state.nationOf(p.getUUID()), town.id(), "fighter");
-            tested = newest(s.overworld(), "fighter_german");
-            if (tested == null) { log("supply: no fighter"); return; }
-            f(s).damage.put(0, 120f);
-            tested.knockOut(dev.octocraft.vehicle.Armour.Module.ENGINE);
-            log("supply: fighter out and shot up: " + vstate(s, tested));
-        })));
-        st.add(step(420, (mc, s) -> s.execute(() -> {
-            if (tested == null || tested.isRemoved()) return;
-            log("supply: fighter after 4 s at the airfield: " + vstate(s, tested));
-            log("supply: hangar -> " + dev.octocraft.vehicle.Supply.store(player(s), tested, f(s)).getString() + "; stock " + stock(s, "Depotburg", "fighter", "fuel"));
-        })));
-        // a forward supply hub: a lorry with fuel and shells, a thirsty tank beside it, far from any depot
-        st.add(step(430, (mc, s) -> s.execute(() -> {
-            player(s).teleportTo(s.overworld(), 1700.5, -59, 1400.5, 0, 0);       // load the ground first
-        })));
-        st.add(step(436, (mc, s) -> s.execute(() -> {
-            ServerPlayer p = player(s);
-            dev.octocraft.vehicle.Convoys.testUnit(p, "truck_german");
-            var lorry = newest(s.overworld(), "truck_german");
-            var lf = dev.octocraft.vehicle.Convoys.freight(s, lorry.freight);
-            lf.cargo.put("octocraft:fuel", 40);
-            lf.cargo.put("octocraft:ap_shells", 20);
-            log("supply: hub -> " + dev.octocraft.vehicle.Supply.toggleHub(p, lorry, lf).getString() + " named " + lorry.getCustomName());
-            p.teleportTo(s.overworld(), 1690.5, -59, 1400.5, 0, 0);
-            dev.octocraft.vehicle.Convoys.testUnit(p, "tank_german");
-            tested = newest(s.overworld(), "tank_german");
-            f(s).fuel = 1;
-            f(s).cargo.put("octocraft:ap_shells", 0);
-            log("supply: thirsty tank by the hub: " + vstate(s, tested));
-        })));
-        st.add(step(500, (mc, s) -> s.execute(() -> {
-            var lorry = newest(s.overworld(), "truck_german");
-            log("supply: tank after 3.5 s by the hub: " + vstate(s, tested));
-            log("supply: hub lorry now: " + vstate(s, lorry));
-        })));
-        st.add(step(505, (mc, s) -> shot(mc, "oc_supply_hub")));
-        // a cargo ship in a channel; a jeep on the bank hoisted aboard, carried, hoisted ashore
-        st.add(step(510, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), 1650.5, -58, 1598.5, 0, 20))));
-        st.add(step(520, (mc, s) -> s.execute(() -> command(s, "fill 1600 -63 1602 1700 -61 1622 water"))));
-        st.add(step(530, (mc, s) -> s.execute(() -> {
-            ServerPlayer p = player(s);
-            dev.octocraft.vehicle.Convoys.testUnit(p, "ship_clipper");
-            var ship = newest(s.overworld(), "ship_clipper");
-            ship.moveTo(1650.5, -60, 1612.5, 90, 0);
-            p.teleportTo(s.overworld(), 1652.5, -59, 1599.5, 180, 0);
-            dev.octocraft.vehicle.Convoys.testUnit(p, "jeep_german");
-            tested = newest(s.overworld(), "jeep_german");
-            tested.moveTo(1652.5, -60, 1599.5, 90, 0);
-        })));
-        st.add(step(560, (mc, s) -> s.execute(() -> {
-            var ship = newest(s.overworld(), "ship_clipper");
-            log("supply: hoist aboard -> " + dev.octocraft.vehicle.Supply.hoist(player(s), tested).getString());
-            log(String.format("supply: jeep rel ship %.2f,%.2f,%.2f on deck of %s", tested.getX() - ship.getX(), tested.getY() - ship.getY(),
-                    tested.getZ() - ship.getZ(), tested.shipUnder() == null ? "nothing" : tested.shipUnder().model()));
-            player(s).teleportTo(s.overworld(), ship.getX(), ship.getY() + 8, ship.getZ(), 0, 0);
-        })));
-        st.add(step(580, (mc, s) -> s.execute(() -> {
-            var ship = newest(s.overworld(), "ship_clipper");
-            log("supply: take the helm: " + ship.interact(player(s), net.minecraft.world.InteractionHand.MAIN_HAND));
-        })));
-        for (int t = 590; t <= 650; t += 2)
-            st.add(step(t, (mc, s) -> { if (mc.player != null && mc.player.getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity v && v.ship()) v.speed = 0.25; }));
-        st.add(step(652, (mc, s) -> { if (mc.player != null && mc.player.getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity v && v.ship()) v.speed = 0; }));
-        st.add(step(700, (mc, s) -> s.execute(() -> {
-            var ship = newest(s.overworld(), "ship_clipper");
-            player(s).stopRiding();
-            log(String.format("supply: after steaming, ship at %.1f,%.1f; jeep rel ship %.2f,%.2f,%.2f still on deck %s", ship.getX(), ship.getZ(),
-                    tested.getX() - ship.getX(), tested.getY() - ship.getY(), tested.getZ() - ship.getZ(), tested.shipUnder() != null));
-        })));
-        st.add(step(705, (mc, s) -> shot(mc, "oc_supply_ship")));
-        st.add(step(720, (mc, s) -> s.execute(() -> {
-            log("supply: hoist ashore -> " + dev.octocraft.vehicle.Supply.hoist(player(s), tested).getString() + " jeep at " + vstate(s, tested));
-        })));
-        // the nation-wide bottleneck list
-        st.add(step(730, (mc, s) -> mc.setScreen(new BottleneckScreen(null))));
-        st.add(step(760, (mc, s) -> shot(mc, "oc_bottlenecks")));
-        st.add(step(770, (mc, s) -> mc.setScreen(null)));
-        // a negotiated peace: the player's nation at war with Testland, proposes terms, Testland's leader accepts
-        st.add(step(780, (mc, s) -> s.execute(() -> {
-            ServerPlayer p = player(s);
-            var data = dev.octocraft.world.OctoWorldData.get(s);
-            var w = data.state;
-            var a = w.nationOf(p.getUUID());
-            var b = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Testland", 0x993333, p.getUUID());
-            b.members.remove(p.getUUID());
-            w.nations.put(b.id, b);
-            long c1 = net.minecraft.world.level.ChunkPos.asLong(300, 300), c2 = net.minecraft.world.level.ChunkPos.asLong(301, 300);
-            w.claims.put(c1, b.id);
-            w.claims.put(c2, b.id);
-            w.setRelation(a.id, b.id, dev.octocraft.world.Relation.WAR);
-            dev.octocraft.world.TerritoryService.diplomacy(p, b.id, dev.octocraft.world.TerritoryService.DiploAction.MAKE_PEACE);
-            log("peace: map button -> relation " + w.relation(a.id, b.id) + ", offers " + w.offers.stream().map(o -> o.kind() + " take " + o.take().length).toList());
-            w.offers.clear();
-            dev.octocraft.world.diplo.DiplomacyService.handle(p, dev.octocraft.world.diplo.DiplomacyService.Op.PROPOSE, b.id.toString(), "PEACE", "",
-                    List.of(), List.of(c1), "We keep the border chunk", 10, 48);
-            var offer = w.offers.stream().filter(o -> o.kind() == dev.octocraft.world.diplo.Offer.Kind.PEACE).findFirst().orElse(null);
-            log("peace: proposed -> " + (offer == null ? "NO OFFER" : "take " + offer.take().length + " truce " + offer.duration() + " days"));
-            if (offer == null) return;
-            a.members.remove(p.getUUID());                                // the player answers as Testland's leader
-            b.members.add(p.getUUID());
-            dev.octocraft.world.diplo.DiplomacyService.handle(p, dev.octocraft.world.diplo.DiplomacyService.Op.ACCEPT, offer.id().toString(), "", "",
-                    List.of(), List.of(), "", 0, 0);
-            b.members.remove(p.getUUID());
-            a.members.add(p.getUUID());
-            log("peace: accepted -> relation " + w.relation(a.id, b.id) + ", chunk 300,300 owner " + (a.id.equals(w.claims.get(c1)) ? "us" : "Testland")
-                    + ", chunk 301,300 owner " + (a.id.equals(w.claims.get(c2)) ? "us" : "Testland")
-                    + ", truce " + (w.agreement(dev.octocraft.world.diplo.AgreementType.NON_AGGRESSION, a.id, b.id) != null));
-            // peace offered when not at war is refused
-            dev.octocraft.world.diplo.DiplomacyService.handle(p, dev.octocraft.world.diplo.DiplomacyService.Op.PROPOSE, b.id.toString(), "PEACE", "",
-                    List.of(), List.of(), "", 0, 48);
-            log("peace: offer while at peace -> " + w.offers.stream().filter(o -> o.kind() == dev.octocraft.world.diplo.Offer.Kind.PEACE).count() + " offers (want 0)");
-        })));
-        return st;
-    }
-
-    // ---------------------------------------------------------------- barracks, manpower, designs, divisions
-
     private static String armyState(MinecraftServer s, String town) {
         TownRecord t = townNamed(s, town);
         TownState st = TownData.get(s).state(t.id());
@@ -1423,48 +1223,22 @@ final class DevDriver {
             command(s, "octocraft town finish");
             command(s, "octocraft town population 300");
             TownState ts = TownData.get(s).state(town.id());
-            for (String[] e : new String[][]{{"rifle", "300"}, {"submachine_gun", "60"}, {"musket", "60"}, {"uniform", "300"},
-                    {"tank", "12"}, {"half_track", "8"}, {"radio_set", "8"}, {"truck", "20"}, {"armoured_car", "4"}, {"field_gun", "6"}, {"mortar", "4"}})
+            for (String[] e : new String[][]{{"rifle", "300"}, {"musket", "60"}, {"uniform", "300"},
+                    {"tank", "12"}, {"half_track", "8"}, {"radio_set", "8"}, {"truck", "20"}, {"armoured_car", "4"}, {"field_gun", "6"}})
                 ts.stockpile.merge("octocraft:" + e[0], Integer.parseInt(e[1]), Integer::sum);
             TownService.recompute(ts);
             log("army: start: " + armyState(s, "Kasernstadt"));
-            // two designs: a panzer division and an infantry division
-            List<String> pz = new ArrayList<>(java.util.Collections.nCopies(20, ""));
-            for (int i = 0; i < 4; i++) pz.set(i, "medium_tank");
-            for (int i = 4; i < 8; i++) pz.set(i, "mechanised_infantry");
-            pz.set(8, "scout_car"); pz.set(9, "artillery");
-            pz.set(16, "hq"); pz.set(17, "radio_company"); pz.set(18, "supply_company");
-            pz.set(19, "light_infantry");                                  // a line unit in a support slot: dropped
-            dev.octocraft.war.ArmyService.handle(p, dev.octocraft.war.ArmyService.Op.SAVE_TEMPLATE, "", "Panzer Division", pz);
-            List<String> inf = new ArrayList<>(java.util.Collections.nCopies(20, ""));
-            for (int i = 0; i < 9; i++) inf.set(i, "light_infantry");
-            inf.set(9, "rifle_company"); inf.set(10, "rifle_company"); inf.set(11, "grenadiers"); inf.set(12, "mortar_team");
-            inf.set(16, "hq");
-            dev.octocraft.war.ArmyService.handle(p, dev.octocraft.war.ArmyService.Op.SAVE_TEMPLATE, "", "Infantry Division", inf);
-            // every unit: each one's equipment must be a real item, and a design of all the line units and one of all the support
+            // the three fixed formations (no designer): every unit's equipment must be a real item
             for (var u : dev.octocraft.war.UnitType.ALL.values()) {
                 for (String item : u.equipment().keySet())
                     if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse(item)).isEmpty())
                         log("army: UNIT " + u.id() + " needs unknown item " + item);
             }
-            for (var u : dev.octocraft.war.UnitType.ALL.values())
-                u.equipment().forEach((item, k) -> ts.stockpile.merge(item, k * 2, Integer::sum));
+            dev.octocraft.war.Formations.ensure(dev.octocraft.world.OctoWorldData.get(s).state);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+            for (var t : dev.octocraft.world.OctoWorldData.get(s).state.templates)
+                t.stats().equipment.forEach((item, k) -> ts.stockpile.merge(item, k * 2, Integer::sum));
             TownService.recompute(ts);
-            List<String> every = new ArrayList<>(java.util.Collections.nCopies(20, ""));
-            var lineUnits = dev.octocraft.war.UnitType.line();
-            for (int i = 0; i < Math.min(16, lineUnits.size()); i++) every.set(i, lineUnits.get(i).id());
-            var sup = dev.octocraft.war.UnitType.supportUnits();
-            for (int i = 0; i < 4 && i < sup.size(); i++) every.set(16 + i, sup.get(i).id());
-            dev.octocraft.war.ArmyService.handle(p, dev.octocraft.war.ArmyService.Op.SAVE_TEMPLATE, "", "Every Line Unit", every);
-            List<String> support = new ArrayList<>(java.util.Collections.nCopies(20, ""));
-            support.set(0, "light_infantry");
-            for (int i = 4; i < sup.size() && i < 8; i++) support.set(16 + i - 4, sup.get(i).id());
-            dev.octocraft.war.ArmyService.handle(p, dev.octocraft.war.ArmyService.Op.SAVE_TEMPLATE, "", "Other Support", support);
-            List<String> rest = new ArrayList<>(java.util.Collections.nCopies(20, ""));
-            rest.set(0, "light_infantry");
-            for (int i = 8; i < sup.size() && i < 12; i++) rest.set(16 + i - 8, sup.get(i).id());
-            if (sup.size() > 8) dev.octocraft.war.ArmyService.handle(p, dev.octocraft.war.ArmyService.Op.SAVE_TEMPLATE, "", "Last Support", rest);
-            log("army: " + lineUnits.size() + " line units, " + sup.size() + " support companies");
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
             for (var t : w.templates) {
                 var d = t.stats();
@@ -1474,22 +1248,18 @@ final class DevDriver {
             }
         })));
         st.add(step(40, (mc, s) -> {
-            ArmyScreen a = new ArmyScreen(null);
-            ClientState.snapshot.templates.stream().filter(t -> t.name.equals("Panzer Division")).findFirst().ifPresent(a::load);
-            mc.setScreen(a);
+            mc.setScreen(new ArmyScreen(null));
         }));
-        st.add(step(70, (mc, s) -> shot(mc, "oc_army_designer")));
-        st.add(step(75, (mc, s) -> mc.setScreen(new ArmyScreen.Picker(mc.screen, false, x -> {}))));
-        st.add(step(100, (mc, s) -> shot(mc, "oc_army_picker")));
+        st.add(step(70, (mc, s) -> shot(mc, "oc_army_raise")));
         st.add(step(105, (mc, s) -> mc.setScreen(null)));
         // train both; then one too many for the beds
         st.add(step(110, (mc, s) -> s.execute(() -> {
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
             var n = w.nationOf(player(s).getUUID());
             TownRecord town = townNamed(s, "Kasernstadt");
-            for (String name : List.of("Panzer Division", "Infantry Division", "Every Line Unit", "Other Support", "Last Support", "Infantry Division")) {
+            for (String name : List.of("Militia Regiment", "Line Regiment", "Brigade", "Brigade")) {
                 if (w.templates.stream().noneMatch(x -> x.name.equals(name))) continue;
-                var t = w.templates.stream().filter(x -> x.name.equals(name)).findFirst().orElseThrow();
+                var t = w.templates.stream().filter(x -> x.nation.equals(n.id) && x.name.equals(name)).findFirst().orElseThrow();
                 String err = dev.octocraft.war.ArmyService.train(s, w, n, t.id.toString(), town.id().toString());
                 log("army: train " + name + " -> " + (err == null ? "ok" : err));
             }
@@ -1570,7 +1340,7 @@ final class DevDriver {
     private static List<Step> closeupSteps() {
         List<Step> st = new ArrayList<>();
         String[] models = {"horse_wagon", "horse_wagon_loaded", "horse_wagon_limber", "fgun_british", "fgun_french",
-                "fgun_german", "fgun_american", "mortar_british", "loco_american", "loco_british", "loco_french",
+                "fgun_german", "fgun_american", "loco_american", "loco_british", "loco_french",
                 "wagon_covered", "wagon_open_coal", "wagon_tank", "wagon_flat_tarp", "coach"};
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode spectator");
@@ -1611,9 +1381,8 @@ final class DevDriver {
      * then the new equipment taken out of a supply depot and put back */
     private static List<Step> kitSteps() {
         List<Step> st = new ArrayList<>();
-        String[] kinds = {"ltank", "tank", "htank", "td", "spaa", "apc", "jeep", "moto", "atgun", "aagun", "fgun", "mg", "mortar"};
-        String[] cults = {"german", "russian", "french", "dutch", "italian", "british",
-                "ottoman", "japanese", "swedish", "south_american"};
+        String[] kinds = {"fgun"};
+        String[] cults = java.util.Arrays.stream(dev.octocraft.world.Culture.values()).map(dev.octocraft.world.Culture::id).toArray(String[]::new);
         List<String> models = new ArrayList<>();
         for (String k : kinds) for (String c : cults) models.add(k + "_" + c);
         st.add(step(0, (mc, s) -> s.execute(() -> {
@@ -1770,14 +1539,14 @@ final class DevDriver {
                     + " ammo " + p.getInventory().countItem(ModItems.SMALL_ARMS_AMMO.get()));
             var fm = dev.octocraft.vehicle.Convoys.freight(s, mo.freight);
             log("emplace: pack mortar -> removed " + (dev.octocraft.vehicle.Emplacements.sneakUse(s.overworld(), mo, fm, p) != null && mo.isRemoved())
-                    + "; inventory mortar " + p.getInventory().countItem(ModItems.MORTAR.get()));
+                    + "; inventory mortar " + p.getInventory().countItem(ModItems.FIELD_GUN.get()));
         })));
         // an anti-tank gun: the crew can't push it off (W does nothing), a lorry tows it
         st.add(step(30, (mc, s) -> s.execute(() -> {
             ServerPlayer p = player(s);
             p.teleportTo(s.overworld(), X, groundY, Z - 20, 0, 0);
-            dev.octocraft.vehicle.Convoys.testUnit(p, "atgun_german");
-            towGun = newest(s.overworld(), "atgun_german");
+            dev.octocraft.vehicle.Convoys.testUnit(p, "fgun_german");
+            towGun = newest(s.overworld(), "fgun_german");
             towGun.moveTo(X, groundY, Z, 0, 0);
             p.startRiding(towGun, true);
         })));
@@ -1789,8 +1558,8 @@ final class DevDriver {
             ServerPlayer p = player(s);
             p.stopRiding();
             p.teleportTo(s.overworld(), X + 6, groundY, Z - 4, 0, 0);
-            dev.octocraft.vehicle.Convoys.testUnit(p, "truck_german");
-            towTruck = newest(s.overworld(), "truck_german");
+            dev.octocraft.vehicle.Convoys.testUnit(p, "horse_wagon_limber");
+            towTruck = newest(s.overworld(), "horse_wagon_limber");
             double[] gf = towGun.forward();                               // the lorry's tail by the gun's trail, pointing away
             double back = towGun.size().length() / 2 + towTruck.size().length() / 2 + 1;
             towTruck.moveTo(towGun.getX() - gf[0] * back, towGun.getY(), towGun.getZ() - gf[1] * back, towGun.getYRot() + 180, 0);
@@ -1936,11 +1705,11 @@ final class DevDriver {
     /** the utility items drawn from their 3D models (client/gun/PropRenderer): the inventory, held, on the ground */
     private static List<Step> propSteps() {
         List<Step> st = new ArrayList<>();
-        net.minecraft.world.item.Item[] items = {dev.octocraft.registry.ModItems.FUEL.get(), dev.octocraft.registry.ModItems.SMALL_ARMS_AMMO.get(),
+        net.minecraft.world.item.Item[] items = {dev.octocraft.registry.ModItems.SMALL_ARMS_AMMO.get(),
                 dev.octocraft.registry.ModItems.ARTILLERY_SHELLS.get(), dev.octocraft.registry.ModItems.AP_SHELLS.get(),
                 dev.octocraft.registry.ModItems.SHELL_CASINGS.get(), dev.octocraft.registry.ModItems.EXPLOSIVES.get(),
                 dev.octocraft.registry.ModItems.MEDICAL_SUPPLIES.get(), dev.octocraft.registry.ModItems.RADIO_SET.get(),
-                dev.octocraft.registry.ModItems.TYRES.get(), dev.octocraft.registry.ModItems.ENGINE.get(),  dev.octocraft.registry.ModItems.GUN_BARREL.get(),
+                dev.octocraft.registry.ModItems.GUN_BARREL.get(),
                 dev.octocraft.registry.ModItems.ARMOUR_PLATE.get()};
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode survival");
@@ -2249,20 +2018,6 @@ final class DevDriver {
             player(s).teleportTo(s.overworld(), X - 3.0, -59.2, Z + 1.0, -110, 18);
         })));
         st.add(step(t + 95, (mc, s) -> shot(mc, "oc_uniform_prone")));
-        // each man holding his army's hand grenade (drawn by PropRenderer from the stack's culture)
-        st.add(step(t + 100, (mc, s) -> s.execute(() -> {
-            for (var e : s.overworld().getEntitiesOfClass(dev.octocraft.war.SoldierEntity.class,
-                    new net.minecraft.world.phys.AABB(X - 1, -62, Z - 2, X + cs.length * 1.6, -55, Z + 2))) {
-                int i = (int) Math.round((e.getX() - X) / 1.6);
-                if (i < 0 || i >= cs.length) continue;
-                e.setPose(net.minecraft.world.entity.Pose.STANDING);
-                var g = new ItemStack(dev.octocraft.registry.ModItems.HAND_GRENADE.get());
-                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, g,
-                        tg -> tg.putString("culture", cs[i]));
-                e.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, g);
-            }
-            player(s).teleportTo(s.overworld(), X + 4.0, -59.0, Z - 3.0, 10, 18);
-        })));
         st.add(step(t + 120, (mc, s) -> shot(mc, "oc_uniform_grenades")));
         st.add(step(t + 140, (mc, s) -> {}));                                // the last shot written before the game closes
         return st;
@@ -2272,9 +2027,9 @@ final class DevDriver {
         List<Step> st = new ArrayList<>();
         var I = dev.octocraft.registry.ModItems.class;
         Object[][] guns = {
-                {dev.octocraft.registry.ModItems.MARKSMAN_RIFLE, "german"}, {dev.octocraft.registry.ModItems.MARKSMAN_RIFLE, "russian"},
-                {dev.octocraft.registry.ModItems.MARKSMAN_RIFLE, "british"},
-                {dev.octocraft.registry.ModItems.RIFLE, "german"}, {dev.octocraft.registry.ModItems.SUBMACHINE_GUN, "russian"},
+                {dev.octocraft.registry.ModItems.RIFLE, "french"}, {dev.octocraft.registry.ModItems.RIFLE, "russian"},
+                {dev.octocraft.registry.ModItems.MUSKET, "french"},
+                {dev.octocraft.registry.ModItems.RIFLE, "german"}, {dev.octocraft.registry.ModItems.MUSKET, "russian"},
                 {dev.octocraft.registry.ModItems.MUSKET, "british"}, {dev.octocraft.registry.ModItems.MUSKET, "german"},
                 {dev.octocraft.registry.ModItems.RIFLE, "british"}, {dev.octocraft.registry.ModItems.RIFLE, "austrian"}, {dev.octocraft.registry.ModItems.MUSKET, "american"}};
         st.add(step(0, (mc, s) -> s.execute(() -> {
@@ -2288,17 +2043,16 @@ final class DevDriver {
             p.teleportTo(s.overworld(), 26000.5, -59, 0.5, -90, 0);
             p.getInventory().clearContent();
             p.getInventory().add(new ItemStack(dev.octocraft.registry.ModItems.SMALL_ARMS_AMMO.get(), 16));
-            p.getInventory().add(new ItemStack(dev.octocraft.registry.ModItems.FUEL.get(), 2));
         })));
         // the hotbar full of guns, one of each culture, for the inventory icons
         st.add(step(20, (mc, s) -> s.execute(() -> {
             ServerPlayer p = player(s);
             String[] cs = {"german", "russian", "british", "french", "japanese", "italian", "swedish", "dutch", "south_american"};
             for (int i = 0; i < 9; i++)
-                p.getInventory().setItem(i, gunStack((i % 3 == 0 ? dev.octocraft.registry.ModItems.RIFLE : i % 3 == 1 ? dev.octocraft.registry.ModItems.SUBMACHINE_GUN
+                p.getInventory().setItem(i, gunStack((i % 3 == 0 ? dev.octocraft.registry.ModItems.RIFLE : i % 3 == 1 ? dev.octocraft.registry.ModItems.MUSKET
                         : dev.octocraft.registry.ModItems.MUSKET).get(), cs[i]));
             for (int i = 0; i < 27; i++)
-                p.getInventory().setItem(9 + i, gunStack((i / 9 == 0 ? dev.octocraft.registry.ModItems.RIFLE : i / 9 == 1 ? dev.octocraft.registry.ModItems.SUBMACHINE_GUN
+                p.getInventory().setItem(9 + i, gunStack((i / 9 == 0 ? dev.octocraft.registry.ModItems.RIFLE : i / 9 == 1 ? dev.octocraft.registry.ModItems.MUSKET
                         : dev.octocraft.registry.ModItems.MUSKET).get(), dev.octocraft.world.Culture.values()[i % 9 + (i % 9 >= 2 ? 1 : 0)].id()));
         })));
         st.add(step(40, (mc, s) -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))));
@@ -2309,8 +2063,7 @@ final class DevDriver {
                 ServerPlayer p = player(s);
                 for (int i = 9; i < 36; i++) p.getInventory().setItem(i, ItemStack.EMPTY);
                 p.getInventory().add(new ItemStack(dev.octocraft.registry.ModItems.SMALL_ARMS_AMMO.get(), 16));
-                p.getInventory().add(new ItemStack(dev.octocraft.registry.ModItems.FUEL.get(), 2));
-            });
+                });
         }));
         for (int g = 0; g < guns.length; g++) {
             @SuppressWarnings("unchecked") var item = (net.neoforged.neoforge.registries.DeferredItem<? extends net.minecraft.world.item.Item>) guns[g][0];
@@ -2412,9 +2165,9 @@ final class DevDriver {
     private static List<Step> fieldSteps() {
         List<Step> st = new ArrayList<>();
         String[] inf = {"light_infantry", "light_infantry", "light_infantry", "light_infantry", "light_infantry", "light_infantry",
-                "rifle_company", "rifle_company", "grenadiers", "mortar_team", "+hq"};
+                "rifle_company", "rifle_company", "grenadiers", "artillery", "+hq"};
         String[] pz = {"medium_tank", "medium_tank", "medium_tank", "mechanised_infantry", "mechanised_infantry", "mechanised_infantry", "scout_car", "+hq", "+radio_company"};
-        String[] arty = {"artillery", "artillery", "artillery", "mortar_team", "mortar_team", "light_infantry", "+observers"};
+        String[] arty = {"artillery", "artillery", "artillery", "artillery", "light_infantry", "+observers"};
         double X = 30000, Z = 30000;
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode creative");
@@ -2753,7 +2506,7 @@ final class DevDriver {
     private static List<Step> defenceSteps() {
         List<Step> st = new ArrayList<>();
         BlockPos at = new BlockPos(99000, 0, 99000);
-        String[] works = {"mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "mortar_pit", "ap_minefield", "dragons_teeth", "barbed_wire", "martello_tower", "star_fort"};
+        String[] works = {"mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "ap_minefield", "dragons_teeth", "barbed_wire", "martello_tower", "star_fort"};
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode creative");
             command(s, "time set noon");
@@ -2773,7 +2526,6 @@ final class DevDriver {
             ts.stockpile.merge("octocraft:ap_shells", 100, Integer::sum);
             // the works' pieces come out of stock now: two flak guns, one spare, an AT gun and a mortar
             ts.stockpile.merge("octocraft:field_gun", 3, Integer::sum);           // the battery, the Martello and the fort
-            ts.stockpile.merge("octocraft:mortar", 1, Integer::sum);
             TownService.recompute(ts);
         })));
         st.add(step(60, (mc, s) -> s.execute(() -> {
@@ -2806,12 +2558,6 @@ final class DevDriver {
                 }
             }
             p.teleportTo(s.overworld(), town.centre().getX(), town.centre().getY() + 60, town.centre().getZ(), 0, 0);
-            dev.octocraft.vehicle.Convoys.testUnit(p, "fighter_british");
-            var plane = freshNear(p, "fighter_british");
-            if (plane != null) {
-                dev.octocraft.vehicle.Convoys.freight(s, plane.freight).nation = red.id;
-                defPlane = plane.getId();
-            }
             // enemy infantry on the far side
             fieldDiv(s, red.id, "Def Red Inf", town.centre().getX() + 90, town.centre().getZ(), "light_infantry", "light_infantry", "+hq");
             p.teleportTo(s.overworld(), town.centre().getX() - 30, town.centre().getY() + 25, town.centre().getZ() - 30, -45, 25);
@@ -3492,8 +3238,8 @@ final class DevDriver {
             ServerPlayer p = player(s);
             p.teleportTo(s.overworld(), X - 300, -50, Z - 300, 180, 0);
             s.overworld().getChunkAt(BlockPos.containing(X - 300, 0, Z - 305));     // load it before placing the gun
-            boolean ok = dev.octocraft.vehicle.Convoys.testUnit(p, "mortar_british");
-            var v = newest(p.serverLevel(), "mortar_british");
+            boolean ok = dev.octocraft.vehicle.Convoys.testUnit(p, "fgun_british");
+            var v = newest(p.serverLevel(), "fgun_british");
             crewGun = v == null ? -1 : v.getId();
             log("crews: mortar placed " + ok + " -> " + vstate(s, v));
         })));
@@ -3920,10 +3666,8 @@ final class DevDriver {
             var n = w.nationOf(p.getUUID());
             TownRecord t = townNamed(s, "Lawton");
             TownState ts = TownData.get(s).state(t.id());
-            List<String> inf = new ArrayList<>(java.util.Collections.nCopies(20, ""));
-            for (int i = 0; i < 3; i++) inf.set(i, "light_infantry");
-            dev.octocraft.war.ArmyService.handle(p, dev.octocraft.war.ArmyService.Op.SAVE_TEMPLATE, "", "Law Rifles", inf);
-            var tpl = w.templates.stream().filter(x -> x.name.equals("Law Rifles")).findFirst().orElseThrow();
+            dev.octocraft.war.Formations.ensure(w);
+            var tpl = w.templates.stream().filter(x -> x.nation.equals(n.id) && x.name.equals("Militia Regiment")).findFirst().orElseThrow();
             tpl.stats().equipment.forEach((k, c) -> ts.stockpile.merge(k, c * 4, Integer::sum));
             ts.population = 300;
             TownService.recompute(ts);
@@ -4188,7 +3932,7 @@ final class DevDriver {
         int glass = 0;
         for (int y = -60; y <= -57; y++) for (int z = (int) Z - 5; z <= Z + 5; z++)
             if (level.getBlockState(new BlockPos((int) X + 3, y, z)).is(net.minecraft.world.level.block.Blocks.GLASS_PANE)) glass++;
-        long live = level.getEntitiesOfClass(dev.octocraft.war.GrenadeEntity.class, new net.minecraft.world.phys.AABB(X - 100, -70, Z - 100, X + 100, 0, Z + 100)).size();
+        long live = 0;
         b.append(" | east panes left ").append(glass).append(" grenades in the air ").append(live);
         log(b.toString());
         for (var d : w.divisions)

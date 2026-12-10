@@ -1,0 +1,108 @@
+package dev.octocraft.war;
+
+import dev.octocraft.world.Nation;
+import dev.octocraft.world.WorldSnapshot;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * The three formations a nation raises (no division designer, 2026-12-10), cheapest to dearest:
+ * <ol>
+ *   <li><b>Militia Regiment</b>: four militia companies with rifle-muskets and a staff;</li>
+ *   <li><b>Line Regiment</b>: three line companies and a rifle company with breech-loaders, a staff and a
+ *   commissariat;</li>
+ *   <li><b>Brigade</b>: four line companies, a rifle company, the nation's own elite company (Highlanders, Zouaves,
+ *   Cossacks ...), a field battery and a cavalry squadron, with staff, commissariat and ambulance.</li>
+ * </ol>
+ * They are kept as each nation's {@link DivisionTemplate}s under fixed ids, so the rest of the army code (training,
+ * the field, soldiers) works on them unchanged.
+ */
+public final class Formations {
+    public enum Tier {
+        MILITIA("Militia Regiment", "Cheapest. Four companies of militia with rifle-muskets: holds ground, breaks easily."),
+        LINE("Line Regiment", "Four companies of regulars with breech-loaders, a staff and its own supply wagon."),
+        BRIGADE("Brigade", "The best and dearest: six companies including the nation's elite, a field battery and a cavalry squadron.");
+
+        public final String title, description;
+
+        Tier(String title, String description) {
+            this.title = title;
+            this.description = description;
+        }
+    }
+
+    private Formations() {}
+
+    /** the formation's fixed id for a nation */
+    public static UUID id(UUID nation, Tier t) {
+        return UUID.nameUUIDFromBytes(("octocraft:formation:" + nation + ":" + t.name()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static Tier tierOf(DivisionTemplate d) {
+        for (Tier t : Tier.values()) if (id(d.nation, t).equals(d.id)) return t;
+        return null;
+    }
+
+    /** the culture's own elite company, or grenadiers */
+    static String elite(String culture) {
+        for (UnitType u : UnitType.ALL.values()) if (u.culture() != null && u.culture().equals(culture)) return u.id();
+        return "grenadiers";
+    }
+
+    /** the formation's 20 slots: 16 line, then 4 support */
+    public static List<String> slots(Tier t, String culture) {
+        List<String> line = new ArrayList<>(), sup = new ArrayList<>();
+        switch (t) {
+            case MILITIA -> {
+                for (int i = 0; i < 4; i++) line.add("militia");
+                sup.add("hq");
+            }
+            case LINE -> {
+                for (int i = 0; i < 3; i++) line.add("light_infantry");
+                line.add("rifle_company");
+                sup.add("hq");
+                sup.add("supply_company");
+            }
+            case BRIGADE -> {
+                for (int i = 0; i < 4; i++) line.add("light_infantry");
+                line.add("rifle_company");
+                line.add(elite(culture));
+                line.add("artillery");
+                line.add("cavalry");
+                sup.add("hq");
+                sup.add("supply_company");
+                sup.add("field_hospital");
+            }
+        }
+        while (line.size() < DivisionTemplate.LINE) line.add("");
+        while (sup.size() < DivisionTemplate.SUPPORT) sup.add("");
+        line.addAll(sup);
+        return line;
+    }
+
+    /** gives every nation exactly its three formations (and drops any old free-form designs); true if anything changed */
+    public static boolean ensure(WorldSnapshot w) {
+        boolean changed = w.templates.removeIf(d -> tierOf(d) == null);
+        for (Nation n : w.nations.values()) {
+            for (Tier t : Tier.values()) {
+                UUID id = id(n.id, t);
+                DivisionTemplate d = w.templates.stream().filter(x -> x.id.equals(id)).findFirst().orElse(null);
+                List<String> want = slots(t, n.culture);
+                if (d == null) {
+                    d = new DivisionTemplate(id, n.id, t.title);
+                    w.templates.add(d);
+                    changed = true;
+                }
+                if (!d.slots().equals(want) || !d.name.equals(t.title)) {
+                    d.name = t.title;
+                    d.setSlots(want);
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+}

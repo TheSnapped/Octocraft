@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
  */
 public final class Theme {
     /** panel fills (translucent over the world or map) */
-    public static final int PANEL = 0xE82A1F16, PANEL_DEEP = 0xF01E150F, PANEL_LIGHT = 0xE03A2B1E;
+    public static final int PANEL = 0xF52A1F16, PANEL_DEEP = 0xF81E150F, PANEL_LIGHT = 0xF03A2B1E;
     /** edges and accents */
     public static final int EDGE = 0xFF8A6A3A, BRASS = 0xFFC8A45A, OLIVE = 0xFF5A3A22, OLIVE_LIGHT = 0xFF7A5232;
     /** text */

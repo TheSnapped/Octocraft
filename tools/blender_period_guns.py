@@ -167,13 +167,7 @@ MUSKETS = {"british": "Enfield Pattern 1853 rifle-musket", "american": "Springfi
 GUNS = {}
 for c, p in RIFLES.items():
     GUNS["rifle_" + c] = (single_shot, p)
-    short = dict(p, length=round(p["length"] * 0.74, 3), fore=round(p["fore"] * 0.62, 3), bands=[round(p["fore"] * 0.45, 3)],
-                 label=CARBINE_NAMES[c])
-    GUNS["smg_" + c] = (single_shot, short)
-    # the sharpshooter's rifle: the service rifle with a long brass-bodied telescope along the left of the barrel
-    GUNS["marksman_" + c] = (single_shot, dict(p, label=p["label"] + " with telescope",
-                                               scope=dict(x=(-0.16, 0.42), r=0.0085, eye=0.012, obj=0.013, z=-0.018,
-                                                          h=0.03, rings=[-0.06, 0.3], finish="brass")))
+    # (no carbines or sharpshooter's rifles: only the breech-loader and the rifle-musket, 2026-12-10)
     # the muzzle-loading rifle-musket: long, three bands, a percussion lock and the ramrod under the barrel
     GUNS["musket_" + c] = (single_shot, dict(R, action="musket", length=1.40, fore=0.84, bands=[0.38, 0.6, 0.8],
                                              brass=c in ("british", "indian", "ottoman", "chinese", "japanese", "south_american"),

@@ -16,7 +16,7 @@ import java.util.Set;
 public final class Consist {
     public static final int ITEMS_PER_WAGON = 1500, MAX_WAGONS = 40;
 
-    private static final Set<String> LIQUID = Set.of("octocraft:fuel", "octocraft:crude_oil", "octocraft:latex",
+    private static final Set<String> LIQUID = Set.of("octocraft:crude_oil", "octocraft:latex",
             "minecraft:water_bucket", "minecraft:lava_bucket", "minecraft:milk_bucket");
     private static final Set<String> COAL = Set.of("minecraft:coal", "minecraft:charcoal", "minecraft:coal_block", "octocraft:coke");
     private static final Set<String> ORE = Set.of("minecraft:raw_iron", "minecraft:raw_copper", "minecraft:raw_gold", "minecraft:iron_ore",

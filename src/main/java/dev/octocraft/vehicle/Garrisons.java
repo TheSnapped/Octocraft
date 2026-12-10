@@ -234,14 +234,10 @@ public final class Garrisons {
         if (s == null) return null;
         GunItem.Spec spec = switch (p.arm()) {
             case "lmg", "musket" -> GunItem.Spec.MUSKET;
-            case "smg" -> GunItem.Spec.SMG;
-            case "marksman" -> GunItem.Spec.MARKSMAN;
             default -> GunItem.Spec.RIFLE;
         };
         ItemStack gun = new ItemStack(switch (spec) {
             case MUSKET -> ModItems.MUSKET.get();
-            case SMG -> ModItems.SUBMACHINE_GUN.get();
-            case MARKSMAN -> ModItems.MARKSMAN_RIFLE.get();
             default -> ModItems.RIFLE.get();
         });
         Vec3 at = world(tp, b, p.x(), p.y(), p.z());
@@ -279,31 +275,20 @@ public final class Garrisons {
      *  gun or mortar */
     static String model(String kind, String culture) {
         String m = switch (kind) {
-            case "heavy_aa" -> heavyAa(culture);
-            case "light_aa" -> culture.equals("german") ? "aagun_italian" : "aagun_" + culture;
             case "at" -> "fgun_" + culture;                          // the battery's gun: the nation's field piece
             case "mortar" -> "mortar_" + culture;
             default -> kind;
         };
-        return VehicleSizes.has(m) ? m : kind.equals("at") ? "fgun_british" : kind.equals("mortar") ? "mortar_british" : "aagun_french";
+        return VehicleSizes.has(m) ? m : kind.equals("mortar") ? "mortar_british" : "fgun_british";
     }
 
-    /** the nation's heavy flak: its own gun, else the one it fielded (British 3.7-inch for the Allies), else the 8.8 cm */
-    static String heavyAa(String culture) {
-        if (VehicleSizes.has("haa_" + culture)) return "haa_" + culture;
-        return switch (culture) {
-            case "british", "south_american", "dutch", "french" ->
-                    VehicleSizes.has("haa_ottoman") ? "haa_ottoman" : "aagun_german";
-            default -> "aagun_german";
-        };
-    }
 
     /** the stock item a work's piece is: the AA gun for both flak positions, the AT gun, the mortar */
     static String stockItem(String kind) {
         return switch (kind) {
             case "at" -> "octocraft:field_gun";
             case "mortar" -> "octocraft:mortar";
-            default -> "octocraft:aa_gun";
+            default -> "octocraft:field_gun";
         };
     }
 

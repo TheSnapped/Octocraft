@@ -106,7 +106,7 @@ public class VehicleEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(MODEL, "truck_german");
+        b.define(MODEL, "horse_wagon");
         b.define(SKIN, "");
         b.define(WRECK, false);
         b.define(WRECK_AT, 0L);

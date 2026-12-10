@@ -201,7 +201,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         g.drawCenteredString(font, mode.description(), width / 2, PAD + 22, DIM);
 
         // left: my nation
-        panel(g, PAD, 34, PANEL_W, mine == null ? 60 : (ClientState.amLeader() ? 202 : 156));
+        panel(g, PAD, 34, PANEL_W, mine == null ? 60 : (ClientState.amLeader() ? 224 : 156));
         int x = PAD + 6, y = 40;
         if (mine == null) {
             g.drawString(font, Component.translatable("ui.octocraft.no_nation"), x, y, TEXT);
@@ -219,7 +219,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 11, GOLD);
             Faction myF = s.factionOf(mine.id);
             g.drawString(font, myF == null ? Component.translatable("ui.octocraft.no_faction")
-                    : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.amLeader() ? 222 : 166, DIM);
+                    : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.amLeader() ? 246 : 166, DIM);
             if (ClientState.amLeader()) g.drawString(font, Component.translatable("ui.octocraft.tool_hint." + tool.name().toLowerCase()), x, 145, DIM);
         }
 

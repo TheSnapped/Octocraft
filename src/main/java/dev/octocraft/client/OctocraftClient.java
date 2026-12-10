@@ -70,7 +70,6 @@ public final class OctocraftClient {
         static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.CITIZEN.get(), CitizenRenderer::new);
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.SOLDIER.get(), SoldierRenderer::new);
-            e.registerEntityRenderer(dev.octocraft.registry.ModEntities.GRENADE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.VEHICLE.get(), dev.octocraft.client.rail.VehicleRenderer::new);
             e.registerBlockEntityRenderer(dev.octocraft.registry.ModBlockEntities.TRACK_BED.get(), dev.octocraft.client.rail.TrackRenderer::new);
             e.registerBlockEntityRenderer(dev.octocraft.registry.ModBlockEntities.SEARCHLIGHT.get(), dev.octocraft.client.rail.SearchlightRenderer::new);

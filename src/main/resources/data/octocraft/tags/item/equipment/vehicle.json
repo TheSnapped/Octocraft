@@ -1,13 +1,5 @@
 {
   "values": [
-    "octocraft:truck",
-    "octocraft:armoured_car",
-    "octocraft:tank",
-    "octocraft:light_tank",
-    "octocraft:heavy_tank",
-    "octocraft:tank_destroyer",
-    "octocraft:half_track",
-    "octocraft:spaa",
-    "octocraft:motorcycle"
+    "octocraft:truck"
   ]
 }
