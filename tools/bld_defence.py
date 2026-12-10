@@ -105,7 +105,7 @@ def _gabions(b, x0, z0, x1, z1, y=1, gaps=()):
                 b.set(x, y + 1, z, "mud_brick_wall")
 
 
-def mg_bunker():
+def blockhouse():
     """A blockhouse: squared logs a foot thick, loopholed on every face, the upper storey jutting out so the
     garrison can fire down on anyone at the walls (the American frontier and the Cape, 1850-1880). Four riflemen."""
     b = B(9, 8, 9)
@@ -129,12 +129,12 @@ def mg_bunker():
     door(b, 4, 1, 7, facing="south", wood="spruce")
     ladder(b, 6, 1, 4, 6, "north")
     hang_lantern(b, 4, 3, 4)
-    _men("mg_bunker", 4, [(2.5, 1, 2.5, N, "rifle"), (4.5, 1, 2.5, N, "musket"), (6.5, 1, 2.5, N, "rifle"),
+    _men("blockhouse", 4, [(2.5, 1, 2.5, N, "rifle"), (4.5, 1, 2.5, N, "musket"), (6.5, 1, 2.5, N, "rifle"),
                           (2.5, 1, 4.5, W, "musket")], kind="bunker")
     return b
 
 
-def at_bunker():
+def gun_battery():
     """A field battery's emplacement: an earthen epaulement of gabions with an embrasure, the nation's field gun
     laid across the approach, its ammunition in a covered magazine behind. The gun fires shell and solid shot at
     whatever comes within range; four gunners serve it."""
@@ -151,13 +151,13 @@ def at_bunker():
     b.fill(1, 1, 7, 3, 1, 8, "spruce_planks")                                  # the expense magazine
     b.fill(1, 2, 7, 3, 2, 8, "coarse_dirt")
     b.set(2, 1, 7, "barrel", facing="up", open=False)
-    _men("at_bunker", 4, [(2.5, 1, 4.5, N, "rifle"), (6.5, 1, 4.5, N, "rifle"), (3.5, 1, 6.5, N, "rifle"),
+    _men("gun_battery", 4, [(2.5, 1, 4.5, N, "rifle"), (6.5, 1, 4.5, N, "rifle"), (3.5, 1, 6.5, N, "rifle"),
                           (5.5, 1, 6.5, N, "musket")],
          gun={"model": "at", "x": 4.5, "y": 1, "z": 3.6, "face": N, "min": 2}, kind="at")
     return b
 
 
-def rifle_trench():
+def rifle_pits():
     """Rifle pits: a trench a section holds, dug a block deep, a parapet of gabions to fire over, traverses so a
     shell can't sweep it (Sevastopol, Petersburg). Eight riflemen."""
     b = B(15, 3, 5)
@@ -170,18 +170,18 @@ def rifle_trench():
     for x in (4, 10):
         b.set(x, 0, 2, "coarse_dirt")
     posts = [(x + 0.5, 0, 2.5, N, "rifle" if k % 2 == 0 else "musket") for k, x in enumerate((1, 3, 6, 8, 12, 13))]
-    _men("rifle_trench", 8, posts + [(2.5, 0, 3.5, N, "rifle"), (11.5, 0, 3.5, N, "musket")], kind="infantry")
+    _men("rifle_pits", 8, posts + [(2.5, 0, 3.5, N, "rifle"), (11.5, 0, 3.5, N, "musket")], kind="infantry")
     return b
 
 
-def mg_nest():
+def redan():
     """A redan: a small V of earth thrown up with its point to the enemy, three riflemen behind it."""
     b = B(7, 3, 5)
     b.fill(0, 0, 0, 6, 0, 4, "coarse_dirt")
     for x, z in ((3, 0), (2, 1), (4, 1), (1, 2), (5, 2), (0, 3), (6, 3)):
         b.set(x, 1, z, "packed_mud")
         b.set(x, 2, z, "mud_brick_wall")
-    _men("mg_nest", 3, [(3.5, 1, 1.5, N, "rifle"), (2.5, 1, 2.5, N, "musket"), (4.5, 1, 2.5, N, "rifle")], kind="infantry")
+    _men("redan", 3, [(3.5, 1, 1.5, N, "rifle"), (2.5, 1, 2.5, N, "musket"), (4.5, 1, 2.5, N, "rifle")], kind="infantry")
     return b
 
 
@@ -199,7 +199,7 @@ def mortar_pit():
 
 # ---------------------------------------------------------------- obstacles
 
-def dragons_teeth():
+def chevaux_de_frise():
     """Chevaux-de-frise: logs bristling with sharpened stakes, chained end to end across the approach. Horses
     won't face them; men must climb through slowly."""
     b = B(15, 3, 3)
@@ -210,11 +210,11 @@ def dragons_teeth():
             b.set(x, 2, 1, "oak_fence")
             b.set(x, 1, 0, "oak_fence")
             b.set(x, 1, 2, "oak_fence")
-    _men("dragons_teeth", 0, [], kind="obstacle")
+    _men("chevaux_de_frise", 0, [], kind="obstacle")
     return b
 
 
-def barbed_wire():
+def abatis():
     """An abatis: felled trees laid with their sharpened branches toward the enemy, men caught in it under fire."""
     b = B(15, 3, 4)
     b.fill(0, 0, 0, 14, 0, 3, "coarse_dirt")
@@ -226,7 +226,7 @@ def barbed_wire():
                 b.set(x + dx, 1, 1, "oak_leaves", persistent=True, distance=7, waterlogged=False)
                 b.set(x + dx, 1, 0, "cobweb" if dx == 0 else "oak_leaves", **({} if dx == 0 else {"persistent": True, "distance": 7, "waterlogged": False}))
         b.set(x, 2, 2, "oak_leaves", persistent=True, distance=7, waterlogged=False)
-    _men("barbed_wire", 0, [], kind="obstacle")
+    _men("abatis", 0, [], kind="obstacle")
     return b
 
 
@@ -242,10 +242,10 @@ def _minefield(kind):
     return b
 
 
-def ap_minefield():
+def torpedo_field():
     """A torpedo field: loaded shells buried with friction primers (Yorktown, 1862), set off by anyone of another
     nation stepping on one; the friendly side's pickets mark it."""
-    _men("ap_minefield", 0, [], kind="obstacle")
+    _men("torpedo_field", 0, [], kind="obstacle")
     return _minefield("ap_mine")
 
 
@@ -326,7 +326,7 @@ def star_fort():
     return b
 
 
-ALL = ["mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "dragons_teeth", "barbed_wire", "ap_minefield", "martello_tower", "star_fort"]
+ALL = ["blockhouse", "gun_battery", "rifle_pits", "redan", "chevaux_de_frise", "abatis", "torpedo_field", "martello_tower", "star_fort"]
 
 
 def write_garrison(root):

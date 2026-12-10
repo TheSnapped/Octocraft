@@ -1,7 +1,7 @@
 {
   "name": "Redan",
   "category": "defence",
-  "structure": "octocraft:defence/mg_nest",
+  "structure": "octocraft:defence/redan",
   "description": "A small V of earth thrown up with its point to the enemy. Three riflemen.",
   "min_tier": "settlement",
   "cost": {

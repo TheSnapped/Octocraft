@@ -1,7 +1,7 @@
 {
   "name": "Blockhouse",
   "category": "defence",
-  "structure": "octocraft:defence/mg_bunker",
+  "structure": "octocraft:defence/blockhouse",
   "description": "A two-storey log blockhouse, loopholed on every face, its upper storey jutting out to fire down at the walls. Four riflemen hold it.",
   "min_tier": "settlement",
   "cost": {

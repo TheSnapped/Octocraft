@@ -1,7 +1,7 @@
 {
   "name": "Rifle Pits",
   "category": "defence",
-  "structure": "octocraft:defence/rifle_trench",
+  "structure": "octocraft:defence/rifle_pits",
   "description": "A trench a section holds behind a parapet of gabions, traversed against enfilade. Eight riflemen.",
   "min_tier": "settlement",
   "cost": {

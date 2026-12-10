@@ -1,7 +1,7 @@
 {
   "name": "Abatis",
   "category": "defence",
-  "structure": "octocraft:defence/barbed_wire",
+  "structure": "octocraft:defence/abatis",
   "description": "Felled trees laid with their sharpened branches toward the enemy: men are caught in it under fire.",
   "min_tier": "settlement",
   "cost": {

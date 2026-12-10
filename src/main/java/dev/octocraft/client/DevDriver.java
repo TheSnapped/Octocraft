@@ -2506,7 +2506,7 @@ final class DevDriver {
     private static List<Step> defenceSteps() {
         List<Step> st = new ArrayList<>();
         BlockPos at = new BlockPos(99000, 0, 99000);
-        String[] works = {"mg_bunker", "at_bunker", "rifle_trench", "mg_nest", "ap_minefield", "dragons_teeth", "barbed_wire", "martello_tower", "star_fort"};
+        String[] works = {"blockhouse", "gun_battery", "rifle_pits", "redan", "torpedo_field", "chevaux_de_frise", "abatis", "martello_tower", "star_fort"};
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode creative");
             command(s, "time set noon");
@@ -2600,7 +2600,7 @@ final class DevDriver {
             }
             log("defences: mines left ap " + ap + " at " + atm);
             // a close look at the works
-            for (var pb : ts.buildings) if (pb.type.getPath().equals("at_bunker"))
+            for (var pb : ts.buildings) if (pb.type.getPath().equals("gun_battery"))
                 player(s).teleportTo(s.overworld(), pb.origin.getX() + 4.5, pb.origin.getY() + 6, pb.origin.getZ() - 8, 0, 25);
         })));
         st.add(step(950, (mc, s) -> shot(mc, "oc_def_bunker")));
@@ -2609,9 +2609,9 @@ final class DevDriver {
             TownState ts = TownData.get(s).state(town.id());
             log("defences: stock before demolish aa " + ts.stockpile.getOrDefault("octocraft:aa_gun", 0) + " at "
                     + ts.stockpile.getOrDefault("octocraft:field_gun", 0) + " mortar " + ts.stockpile.getOrDefault("octocraft:mortar", 0));
-            for (var pb : new ArrayList<>(ts.buildings)) if (pb.type.getPath().equals("at_bunker")) {
+            for (var pb : new ArrayList<>(ts.buildings)) if (pb.type.getPath().equals("gun_battery")) {
                 var r = dev.octocraft.town.TownService.removeBuilding(player(s), town.id(), pb.id);
-                log("defences: demolish at_bunker -> " + (r == null ? "ok" : r.getString()));
+                log("defences: demolish gun_battery -> " + (r == null ? "ok" : r.getString()));
             }
             log("defences: stock after demolish at " + ts.stockpile.getOrDefault("octocraft:field_gun", 0));
         })));
@@ -2735,7 +2735,7 @@ final class DevDriver {
             town = townNamed(s, "Altstadt");
             TownData.get(s).state(town.id()).tier = town.tier();
             for (String b : new String[] {"workers_housing", "workers_housing", "workers_housing", "workers_canteen", "foundry", "works",
-                    "supply_depot", "workers_housing", "heavy_flak_position", "light_flak_position", "searchlight_post", "mg_bunker", "rifle_trench", "airfield"})
+                    "supply_depot", "workers_housing", "heavy_flak_position", "light_flak_position", "searchlight_post", "blockhouse", "rifle_pits", "airfield"})
                 placeAnywhere(s, town, b);
             command(s, "octocraft town finish");
             command(s, "octocraft town population 200");

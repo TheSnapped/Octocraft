@@ -34,8 +34,7 @@ EUROPE = ["dutch", "french", "german", "austrian", "italian", "spanish", "britis
           "russian", "swedish", "ottoman", "south_american"]
 CIVIC = ["school", "clinic", "pub", "police_station", "market", "park"]
 INDUSTRY = ["supply_depot", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
-            "small_arms_works", "tank_works", "munitions_plant", "explosives_works", "vehicle_plant", "aircraft_factory",
-            "artillery_works", "clothing_factory"]
+            "clothing_factory"]                 # the WW2 arms plants were removed (2026-12-10)
 
 
 def _civic(name, style):
@@ -83,9 +82,9 @@ for n in bld_military.ALL:
     BUILDINGS[f"military/{n}"] = getattr(bld_military, n)
 for n in bld_defence.ALL:
     BUILDINGS[f"defence/{n}"] = getattr(bld_defence, n)
-for n in bld_resources.ALL:
+for n in ("coke_ovens", "steelworks"):           # the rest (oil, bauxite, rubber, synthetics, power) were WW2
     BUILDINGS[f"resources/{n}"] = getattr(bld_resources, n)
-for n in bld_food.ALL:
+for n in ("livestock_farm",):                      # the others moved to farm/ and works/
     BUILDINGS[f"food/{n}"] = getattr(bld_food, n)
 
 BUILDINGS.update(bld_native.buildings())

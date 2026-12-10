@@ -1,5 +1,5 @@
 {
- "mg_bunker": {
+ "blockhouse": {
   "crew": 4,
   "kind": "bunker",
   "posts": [
@@ -35,7 +35,7 @@
   "gun": null,
   "light": null
  },
- "at_bunker": {
+ "gun_battery": {
   "crew": 4,
   "kind": "at",
   "posts": [
@@ -78,7 +78,7 @@
   },
   "light": null
  },
- "rifle_trench": {
+ "rifle_pits": {
   "crew": 8,
   "kind": "infantry",
   "posts": [
@@ -142,7 +142,7 @@
   "gun": null,
   "light": null
  },
- "mg_nest": {
+ "redan": {
   "crew": 3,
   "kind": "infantry",
   "posts": [
@@ -171,21 +171,21 @@
   "gun": null,
   "light": null
  },
- "dragons_teeth": {
+ "chevaux_de_frise": {
   "crew": 0,
   "kind": "obstacle",
   "posts": [],
   "gun": null,
   "light": null
  },
- "barbed_wire": {
+ "abatis": {
   "crew": 0,
   "kind": "obstacle",
   "posts": [],
   "gun": null,
   "light": null
  },
- "ap_minefield": {
+ "torpedo_field": {
   "crew": 0,
   "kind": "obstacle",
   "posts": [],
@@ -314,14 +314,14 @@
     3,
     6.5,
     90,
-    "rifle"
+    "marksman"
    ],
    [
     18.5,
     3,
     6.5,
     270,
-    "rifle"
+    "marksman"
    ]
   ],
   "gun": {

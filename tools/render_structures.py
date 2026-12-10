@@ -207,8 +207,12 @@ def render(b):
         n = name.split(":")[-1]
         if n in ("air", "cave_air"):
             continue
-        x0, y0, z0, x1, y1, z1 = shape(n, props)
-        top, side = faces(n)
+        if n in ("ap_mine", "at_mine"):                 # the mod's buried mine: a flat patch of turned earth in game
+            x0, y0, z0, x1, y1, z1 = 3 / 16, 0, 3 / 16, 13 / 16, 1 / 32, 13 / 16
+            top = side = "coarse_dirt"
+        else:
+            x0, y0, z0, x1, y1, z1 = shape(n, props)
+            top, side = faces(n)
         ti, si = tex(top), tex(side)
         X0, X1, Y0, Y1, Z0, Z1 = x + x0, x + x1, y + y0, y + y1, z + z0, z + z1
         def sub(img, a0, a1, b0, b1):

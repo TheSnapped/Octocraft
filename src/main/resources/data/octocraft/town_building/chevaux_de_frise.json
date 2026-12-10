@@ -1,7 +1,7 @@
 {
   "name": "Chevaux-de-frise",
   "category": "defence",
-  "structure": "octocraft:defence/dragons_teeth",
+  "structure": "octocraft:defence/chevaux_de_frise",
   "description": "Logs bristling with sharpened stakes across the approach: horses won't face them, and men must climb through.",
   "min_tier": "settlement",
   "cost": {
