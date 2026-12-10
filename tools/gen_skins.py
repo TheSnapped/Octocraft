@@ -163,7 +163,7 @@ def hat(s, kind, c1, c2="#222222"):
                 return a if (x + y) % 2 else shade(a, 0.9)
             return a if y <= 1 else None
         if kind == "kerchief":                                      # neckerchief only (painted at the chin)
-            return a if face != "top" and y == 7 else None
+            return a if face not in ("top", "bottom") and y == 7 else None
         if kind == "papakha":                                       # tall fur cap
             if face == "top":
                 return b
@@ -171,7 +171,7 @@ def hat(s, kind, c1, c2="#222222"):
         if kind == "feather":                                       # a beaded headband, an eagle feather at the back
             if face == "back":
                 return b if x in (3, 4) and y <= 2 else (a if y == 3 else None)
-            return a if face != "top" and y == 3 else None
+            return a if face not in ("top", "bottom") and y == 3 else None
         if kind == "hood":                                          # fur-trimmed parka hood
             if face == "top":
                 return a
@@ -295,7 +295,7 @@ def torso(s, kind, main, second="#e8e4d8", third="#7a1f1f"):
                 return n
             if y >= 10:
                 return t
-            return None
+            return m                                                # skin: the base layer must be opaque (no holes)
         if kind == "workshirt":
             if face == "front" and x == 4 and y in (1, 4, 7):
                 return shade(m, 0.7)

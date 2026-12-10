@@ -145,41 +145,87 @@ public final class Tribes {
 
     /** the council house at the village's place and its dwellings round it */
     static boolean found(ServerLevel level, WorldSnapshot w, Nation n, People p, Village v, int x, int z) {
-        if (Seas.isOpenSea(level, x >> 4, z >> 4)) return false;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        if (level.getBlockState(new BlockPos(x, y - 1, z)).getFluidState().isSource()) {
-            // on water (a coast or river at this scale): look for dry land close by
-            boolean ok = false;
-            for (int r = 16; r <= 96 && !ok; r += 16)
-                for (int a = 0; a < 8 && !ok; a++) {
-                    int xx = x + (int) (r * Math.cos(a * Math.PI / 4)), zz = z + (int) (r * Math.sin(a * Math.PI / 4));
-                    int yy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, xx, zz);
-                    if (!level.getBlockState(new BlockPos(xx, yy - 1, zz)).getFluidState().isSource()) { x = xx; z = zz; y = yy; ok = true; }
-                }
-            if (!ok) return false;
+        // the site: the real place if it is dry, gentle and clear of other towns, else the nearest spot that is,
+        // searched in rings out to 256 blocks (villages on the Earth map sit on real, often steep ground)
+        int need = dev.octocraft.OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get();
+        OctoWorld world = OctoWorld.get(level.getServer());
+        int[] best = null;
+        int bestSpread = Integer.MAX_VALUE;
+        search:
+        for (int r = 0; r <= 256; r += 16)
+            for (int a = 0, steps = r == 0 ? 1 : 12; a < steps; a++) {
+                int xx = x + (int) Math.round(r * Math.cos(a * Math.PI * 2 / steps)), zz = z + (int) Math.round(r * Math.sin(a * Math.PI * 2 / steps));
+                if (Seas.isOpenSea(level, xx >> 4, zz >> 4)) continue;
+                if (world.chunksToNearestTown(level.dimension(), new BlockPos(xx, 0, zz)) < need) continue;
+                int[] g = ground(level, xx, zz, 9);
+                if (g[2] > 0) continue;                                  // water under the council house
+                if (g[1] < bestSpread) { best = new int[] {xx, zz, g[0]}; bestSpread = g[1]; }
+                if (bestSpread <= 4) break search;
+            }
+        if (best == null) {
+            Octocraft.LOGGER.info("Village {} of the {}: no dry site clear of other towns within 256 blocks", v.name(), p.name());
+            return false;
         }
+        x = best[0];
+        z = best[1];
+        int y = best[2];
         String style = "native_" + p.style();
         var placed = TownService.placeTown(level, new BlockPos(x, y, z), Direction.SOUTH, v.name(), style, n.id);
         if (placed.town() == null) {
             Octocraft.LOGGER.info("Village {} of the {} not placed: {}", v.name(), p.name(), placed.error() == null ? "" : placed.error().getString());
             return false;
         }
-        // the dwellings in a ring round the council house, facing in
+        // the dwellings in a ring round the council house, facing in, each on the gentlest dry spot near its place
         var housing = BuildingTypes.get(ResourceLocation.fromNamespaceAndPath(Octocraft.MOD_ID, "workers_housing"));
         if (housing.isPresent()) {
             int homes = 5;
             for (int i = 0; i < homes; i++) {
-                double a = Math.PI * 2 * i / homes + Math.PI / homes;
-                int hx = x + (int) Math.round(Math.cos(a) * 24), hz = z + (int) Math.round(Math.sin(a) * 24);
-                int hy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, hx, hz);
-                if (level.getBlockState(new BlockPos(hx, hy - 1, hz)).getFluidState().isSource()) continue;
+                int[] spot = null;
+                int spread = Integer.MAX_VALUE;
+                for (int radius : new int[] {24, 28, 20, 32})
+                    for (double da : new double[] {0, 0.25, -0.25}) {
+                        double a = Math.PI * 2 * i / homes + Math.PI / homes + da;
+                        int hx = x + (int) Math.round(Math.cos(a) * radius), hz = z + (int) Math.round(Math.sin(a) * radius);
+                        int[] g = ground(level, hx, hz, 4);
+                        if (g[2] > 0 || g[1] >= spread) continue;
+                        spot = new int[] {hx, hz, g[0], (int) Math.round(Math.toDegrees(a))};
+                        spread = g[1];
+                    }
+                if (spot == null || spread > 6) continue;                // nothing but water or cliff: one dwelling fewer
+                double a = Math.toRadians(spot[3]);
                 Direction face = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? (Math.cos(a) > 0 ? Direction.WEST : Direction.EAST)
                         : (Math.sin(a) > 0 ? Direction.NORTH : Direction.SOUTH);
-                TownService.placeComplete(level, placed.town(), housing.get(), new BlockPos(hx, hy, hz), TownService.rotationFacing(face), style, i % 3);
+                TownService.placeComplete(level, placed.town(), housing.get(), new BlockPos(spot[0], spot[2], spot[1]),
+                        TownService.rotationFacing(face), style, i % 3);
             }
         }
-        Octocraft.LOGGER.info("Village {} of the {} ({}) built at {}, {}", v.name(), p.name(), style, x, z);
+        Octocraft.LOGGER.info("Village {} of the {} ({}) built at {}, {} (ground {}, slope {})", v.name(), p.name(), style, x, z, y, bestSpread);
         return true;
+    }
+
+    /**
+     * the ground under an r-block square round (x, z), trees and plants ignored: {median height, highest - lowest,
+     * 1 if a quarter or more of it is water}
+     */
+    static int[] ground(ServerLevel level, int x, int z, int r) {
+        List<Integer> hs = new ArrayList<>();
+        int wet = 0;
+        for (int dx = -r; dx <= r; dx += 3)
+            for (int dz = -r; dz <= r; dz += 3) {
+                int gx = x + dx, gz = z + dz;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
+                BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(gx, y - 1, gz);
+                while (m.getY() > level.getMinBuildHeight()) {
+                    var st = level.getBlockState(m);
+                    if (st.is(net.minecraft.tags.BlockTags.LOGS) || st.is(net.minecraft.tags.BlockTags.LEAVES)
+                            || (st.canBeReplaced() && st.getFluidState().isEmpty())) m.move(0, -1, 0);
+                    else break;
+                }
+                if (!level.getBlockState(m).getFluidState().isEmpty()) wet++;
+                hs.add(m.getY() + 1);
+            }
+        java.util.Collections.sort(hs);
+        return new int[] {hs.get(hs.size() / 2), hs.getLast() - hs.getFirst(), wet * 4 >= hs.size() ? 1 : 0};
     }
 
     /** every few minutes: grievances over land taken, wars begun, wars ended */

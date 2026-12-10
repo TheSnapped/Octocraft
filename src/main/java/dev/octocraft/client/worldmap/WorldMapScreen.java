@@ -66,6 +66,9 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     };
     /** overlay of the strategic resource deposits (coal, oil, bauxite, rubber) */
     private static boolean showResources;
+
+    /** the dev tests switch the resources overlay */
+    public static void showResources(boolean on) { showResources = on; }
     /** the roads & rail tool: the line being drawn (packed x/z waypoints), its road type and width */
     private static boolean roadTool;
     @Nullable private static String roadType;
@@ -692,18 +695,27 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                         int half = (int) Math.sqrt((double) ri * ri - (double) dy * dy);
                         g.fill(Math.max(0, (int) cx - half), y, Math.min(width, (int) cx + half + 1), y + 1, 0x70000000 | rgb);
                     }
-                    if (r > 14) g.drawCenteredString(font, d.name(), (int) cx, (int) cy - 4, 0xFFFFFFFF);
+                    if (r > 14 && cy > 36 && cy < height - 20) g.drawCenteredString(font, d.name(), (int) cx, (int) cy - 4, 0xFFFFFFFF);   // not over the buttons
                 }
                 if (Math.hypot(mx - cx, my - cy) <= Math.max(r, 3))
                     hover = set.name() + ": " + d.name() + String.format(" (richness %.1f", d.richness())
                             + (d.discovered() > 0 ? ", found " + d.discovered() + ")" : ")");
             }
         }
-        int y = height - 16 - sets.size() * 11;
+        // the legend: in columns along the bottom-left, under the nation panel, on a dark backing
+        int top = LP_Y + LP_H + 8, bottom = height - 16;
+        int rows = Math.max(1, Math.min(sets.size(), (bottom - top) / 11));
+        int cols = (sets.size() + rows - 1) / rows;
+        int colW = 0;
+        for (var set : sets.values()) colW = Math.max(colW, font.width(set.name()) + 18);
+        int y0 = bottom - Math.min(rows, sets.size()) * 11;
+        g.fill(2, y0 - 3, 6 + cols * colW, bottom + 1, 0xB0000000);
+        int i = 0;
         for (var set : sets.values()) {
-            g.fill(6, y, 14, y + 8, 0xFF000000 | set.rgb());
-            g.drawString(font, set.name(), 18, y, TEXT);
-            y += 11;
+            int x = 6 + (i / rows) * colW, y = y0 + (i % rows) * 11;
+            g.fill(x, y, x + 8, y + 8, 0xFF000000 | set.rgb());
+            g.drawString(font, set.name(), x + 12, y, TEXT);
+            i++;
         }
         if (hover != null) g.renderTooltip(font, Component.literal(hover), mx, my);
     }
@@ -758,9 +770,21 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
     private int mouseXNow, mouseYNow;
 
+    /** label boxes drawn this frame: a label that would overlap one already drawn is left out */
+    private final List<int[]> nationBoxes = new ArrayList<>(), townBoxes = new ArrayList<>();
+
+    /** nation names are only checked against nation names, town names against town names */
+    private static boolean labelFits(List<int[]> boxes, int x0, int y0, int x1, int y1) {
+        for (int[] b : boxes) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false;
+        boxes.add(new int[] {x0, y0, x1, y1});
+        return true;
+    }
+
     private void drawMarkers(GuiGraphics g, MapMode mode) {
         WorldSnapshot s = ClientState.snapshot;
         Nation mine = ClientState.myNation();
+        nationBoxes.clear();
+        townBoxes.clear();
         // nation names, sized by the territory's width on screen
         if (mode != MapMode.TERRAIN) {
             ClaimLayer.labels.forEach((id, l) -> {
@@ -770,6 +794,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                 float widthPx = (float) ((l[4] - l[3]) / bpp);
                 float scale = Mth.clamp(widthPx / Math.max(1, font.width(n.name)) * 0.8f, 0.6f, 4f);
                 if (px < -200 || px > width + 200 || py < -50 || py > height + 50) return;
+                int hw = (int) (font.width(n.name) * scale / 2), hh = (int) (5 * scale);
+                if (!labelFits(nationBoxes, (int) px - hw, (int) py - hh, (int) px + hw, (int) py + hh)) return;
                 g.pose().pushPose();
                 g.pose().translate(px, py, 0);
                 g.pose().scale(scale, scale, 1);
@@ -777,8 +803,13 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                 g.pose().popPose();
             });
         }
-        // towns: dots grow with the level; names once zoomed in enough (capitals always)
-        for (TownRecord t : ClientTowns.towns()) {
+        // towns: dots grow with the level; names once zoomed in enough (capitals always, and first)
+        List<TownRecord> towns = new ArrayList<>(ClientTowns.towns());
+        towns.sort(java.util.Comparator.comparingInt(t -> {
+            Nation o = t.nation() == null ? null : s.nations.get(t.nation());
+            return o != null && t.id().equals(o.capital) ? 0 : 1;
+        }));
+        for (TownRecord t : towns) {
             float px = sx(t.centre().getX()), py = sy(t.centre().getZ());
             if (px < -40 || px > width + 40 || py < -20 || py > height + 20) continue;
             Nation owner = t.nation() == null ? null : s.nations.get(t.nation());
@@ -789,7 +820,9 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             g.fill((int) px - r, (int) py - r, (int) px + r, (int) py + r, capital ? GOLD : c);
             if (capital || bpp < 12) {
                 String name = (capital ? "★ " : "") + t.name();
-                g.drawString(font, name, (int) px + r + 3, (int) py - 4, capital ? GOLD : TEXT, true);
+                int lx = (int) px + r + 3, ly = (int) py - 4;
+                if (labelFits(townBoxes, lx, ly, lx + font.width(name), ly + 9))
+                    g.drawString(font, name, lx, ly, capital ? GOLD : TEXT, true);
             }
         }
         // settler convoys of my nation

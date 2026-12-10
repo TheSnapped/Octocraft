@@ -177,19 +177,47 @@ public final class TownService {
 
     /** Places a whole building at once (town centres), filling gaps under the foundation. */
     public static void placeInstantly(LevelAccessor level, BuildingTemplate tpl, BlockPos origin, Rotation rot) {
-        groundwork(level, tpl, origin, rot, null);
+        groundwork(level, tpl, origin, rot, null, 24);
+        clearAbove(level, tpl.box(origin, rot), 12);
         for (int i = 0; i < tpl.steps(); i++)
             level.setBlock(tpl.worldPos(i, origin, rot), tpl.worldState(i, rot), BUILD_FLAGS);
     }
 
+    /** Clears trees and natural terrain standing over a building's box (a hillside or a tree through the roof). */
+    public static void clearAbove(LevelAccessor level, BoundingBox box, int height) {
+        for (int x = box.minX(); x <= box.maxX(); x++)
+            for (int z = box.minZ(); z <= box.maxZ(); z++)
+                for (int y = box.maxY() + 1; y <= box.maxY() + height; y++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    BlockState st = level.getBlockState(p);
+                    if (st.isAir() || st.hasBlockEntity()) continue;
+                    if (natural(st)) level.setBlock(p, Blocks.AIR.defaultBlockState(), BUILD_FLAGS);
+                }
+    }
+
+    /** terrain and plants that may be dug away for a building: never anything built */
+    public static boolean natural(BlockState st) {
+        return st.is(net.minecraft.tags.BlockTags.LOGS) || st.is(net.minecraft.tags.BlockTags.LEAVES)
+                || st.is(net.minecraft.tags.BlockTags.DIRT) || st.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
+                || st.is(net.minecraft.tags.BlockTags.SAND) || st.is(Blocks.GRAVEL) || st.is(Blocks.SNOW) || st.is(Blocks.SNOW_BLOCK)
+                || st.is(Blocks.CLAY) || st.is(net.minecraft.tags.BlockTags.TERRACOTTA) || st.is(Blocks.SANDSTONE)
+                || st.is(Blocks.RED_SANDSTONE) || st.is(Blocks.ICE) || st.is(Blocks.PACKED_ICE) || st.is(Blocks.VINE)
+                || st.is(Blocks.MOSS_BLOCK) || (st.canBeReplaced() && st.getFluidState().isEmpty());
+    }
+
     /** Fills air below the footprint with dirt/stone (up to 8 deep) so buildings don't float on slopes. */
     public static void groundwork(LevelAccessor level, BuildingTemplate tpl, BlockPos origin, Rotation rot, BoundingBox limit) {
+        groundwork(level, tpl, origin, rot, limit, 8);
+    }
+
+    /** the same, to {@code depth} blocks down */
+    public static void groundwork(LevelAccessor level, BuildingTemplate tpl, BlockPos origin, Rotation rot, BoundingBox limit, int depth) {
         BoundingBox box = tpl.box(origin, rot);
         for (int i = 0; i < tpl.sizeX * tpl.sizeZ; i++) {            // foundation layer (y = 0) steps
             if (tpl.states[i].isAir()) continue;                     // open foundation (water between piers): leave
             BlockPos top = tpl.worldPos(i, origin, rot);
             int x = top.getX(), z = top.getZ();
-            for (int y = box.minY() - 1; y >= box.minY() - 8; y--) {
+            for (int y = box.minY() - 1; y >= box.minY() - depth; y--) {
                 BlockPos p = new BlockPos(x, y, z);
                 if (limit != null && !limit.isInside(p)) break;
                 BlockState s = level.getBlockState(p);

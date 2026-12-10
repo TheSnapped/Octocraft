@@ -294,6 +294,7 @@ final class DevDriver {
         all.add(new Scenario("navy", navySteps()));
         all.add(new Scenario("navylooks", navyLookSteps()));
         all.add(new Scenario("tribes", tribeSteps()));
+        all.add(new Scenario("tribeslope", tribeSlopeSteps()));
         all.add(new Scenario("defences", defenceSteps()));
         all.add(new Scenario("pregen", List.of(
                 step(0, (mc, s) -> s.execute(() -> command(s, "octocraft pregen 16 200000 200000"))),
@@ -325,8 +326,14 @@ final class DevDriver {
                 step(140, (mc, s) -> {
                     log("worldmap: tiles present " + dev.octocraft.client.worldmap.MapTiles.present + ", levels " + dev.octocraft.client.worldmap.MapTiles.levels);
                     shot(mc, "oc_worldmap_bundled");
+                    dev.octocraft.client.worldmap.WorldMapScreen.showResources(true);
+                    mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
                 }),
-                step(150, (mc, s) -> mc.setScreen(null)))));
+                step(200, (mc, s) -> shot(mc, "oc_worldmap_resources")),
+                step(210, (mc, s) -> {
+                    dev.octocraft.client.worldmap.WorldMapScreen.showResources(false);
+                    mc.setScreen(null);
+                }))));
         all.add(new Scenario("remote", remoteSteps()));
         all.add(new Scenario("houses", houseSteps()));
         all.add(new Scenario("pathing", pathingSteps()));
@@ -1429,6 +1436,84 @@ final class DevDriver {
             log("tribes: warriors out " + list.size() + (list.isEmpty() ? " FAIL" : " PASS culture " + list.get(0).culture()));
         })));
         st.add(step(tw + 240, (mc, s) -> shot(mc, "oc_tribe_warriors")));
+        return st;
+    }
+
+    /** a village founded on rough wooded hills (like the Earth map's): nothing may float, nothing may be buried */
+    private static List<Step> tribeSlopeSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 600000, Z = 0, R = 110;
+        String[] peoples = {"maasai", "lakota"};
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            command(s, "weather clear");
+            player(s).teleportTo(s.overworld(), X, 40, Z - 60, 0, 30);
+        })));
+        for (int k = 0; k < peoples.length; k++) {
+            int cx = X + k * 400, t0 = 40 + k * 400, kk = k;
+            st.add(step(t0, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), cx, 40, Z - 60, 0, 30))));
+            st.add(step(t0 + 40, (mc, s) -> s.execute(() -> {           // the hills: rolling up to ~22 blocks, oaks about
+                var lvl = s.overworld();
+                var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+                var dirt = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+                var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+                var log = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+                var leaves = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+                for (int dx = -R; dx <= R; dx++)
+                    for (int dz = -R; dz <= R; dz++) {
+                        int h = -60 + (int) Math.round(11 + 7 * Math.sin((dx + kk * 17) / 19.0) + 5 * Math.cos(dz / 23.0) + 3 * Math.sin((dx + dz) / 9.0));
+                        for (int y = -61; y <= h + 30; y++) {
+                            BlockPos q = new BlockPos(cx + dx, y, Z + dz);
+                            lvl.setBlock(q, y < h - 3 ? stone : y < h ? dirt : y == h ? grass : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                        }
+                        if (Math.floorMod(dx * 31 + dz * 17, 97) == 0) {          // a scatter of trees
+                            for (int y = 1; y <= 5; y++) lvl.setBlock(new BlockPos(cx + dx, h + y, Z + dz), log, 2);
+                            for (int ax = -2; ax <= 2; ax++) for (int az = -2; az <= 2; az++) for (int ay = 4; ay <= 6; ay++) {
+                                BlockPos q = new BlockPos(cx + dx + ax, h + ay, Z + dz + az);
+                                if (lvl.getBlockState(q).isAir()) lvl.setBlock(q, leaves, 2);
+                            }
+                        }
+                    }
+                log("tribeslope: hills built round " + cx + "," + Z);
+            })));
+            st.add(step(t0 + 120, (mc, s) -> s.execute(() ->
+                    log("tribeslope: " + peoples[kk] + " " + dev.octocraft.world.Tribes.foundNow(s, peoples[kk], cx, Z)))));
+            st.add(step(t0 + 160, (mc, s) -> s.execute(() -> {
+                var lvl = s.overworld();
+                int floating = 0, buried = 0, cells = 0, buildings = 0;
+                for (TownRecord t : OctoWorld.get(s).towns()) {
+                    if (Math.abs(t.centre().getX() - cx) > 300 || Math.abs(t.centre().getZ() - Z) > 300) continue;
+                    for (PlacedBuilding b : TownData.get(s).state(t.id()).buildings) {
+                        var e = BuildingTypes.get(b.type);
+                        if (e.isEmpty()) continue;
+                        var tpl = b.template(e.get());
+                        var box = tpl.box(b.origin, b.rotation);
+                        buildings++;
+                        for (int i = 0; i < tpl.sizeX * tpl.sizeZ; i++) {
+                            if (tpl.states[i].isAir()) continue;
+                            BlockPos foot = tpl.worldPos(i, b.origin, b.rotation);
+                            cells++;
+                            if (lvl.getBlockState(foot.below()).isAir()) floating++;
+                        }
+                        // buried: natural terrain inside the box above the floor where the template has air
+                        for (int i = tpl.sizeX * tpl.sizeZ; i < tpl.steps(); i++) {
+                            if (!tpl.states[i].isAir()) continue;
+                            if (TownService.natural(lvl.getBlockState(tpl.worldPos(i, b.origin, b.rotation)))
+                                    && !lvl.getBlockState(tpl.worldPos(i, b.origin, b.rotation)).canBeReplaced()) buried++;
+                        }
+                    }
+                }
+                log("tribeslope: " + peoples[kk] + ": " + buildings + " buildings, foundation cells " + cells + ", floating " + floating
+                        + ", terrain left inside " + buried + (buildings >= 4 && floating == 0 && buried == 0 ? " PASS" : " FAIL"));
+                TownRecord near = null;
+                for (TownRecord t : OctoWorld.get(s).towns())
+                    if (near == null || t.centre().distSqr(new BlockPos(cx, t.centre().getY(), Z)) < near.centre().distSqr(new BlockPos(cx, near.centre().getY(), Z))) near = t;
+                if (near != null) player(s).teleportTo(s.overworld(), near.centre().getX() + 0.5, near.centre().getY() + 28, near.centre().getZ() - 46, 0, 32);
+            })));
+            st.add(step(t0 + 260, (mc, s) -> shot(mc, "oc_tribeslope_" + peoples[kk])));
+        }
         return st;
     }
 
