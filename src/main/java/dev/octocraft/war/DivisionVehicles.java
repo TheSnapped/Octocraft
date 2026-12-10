@@ -263,11 +263,28 @@ public final class DivisionVehicles {
             // unloaded: aground with nobody in her well and no vehicle left on her deck (or knocked out)
             boolean cargo = false;
             for (Live o : l) if (!o.v.beachCraft() && !o.v.isRemoved() && o.v.shipUnder() == x.v) cargo = true;
-            if (x.v.wrecked() || x.v.beached() && x.v.getPassengers().isEmpty() && !cargo) done++;
+            if (x.v.wrecked() || x.v.beached() && x.v.getPassengers().isEmpty() && !cargo || heldUp(x.v)) done++;
         }
         if (n == 0) return null;
-        if (aground) return new double[] {d.landing[0], d.landing[1], done == n ? 1 : 0};
+        if (aground || done == n) return new double[] {d.landing[0], d.landing[1], done == n ? 1 : 0};
         return new double[] {sx / n, sz / n, 0};
+    }
+
+    /** where each landing craft was and since when (game time): one that hasn't moved for a while is held up */
+    private static final Map<Integer, double[]> STALL = new HashMap<>();
+    /** seconds a craft may lie stopped off a shore she can't beach on (a cliff, a sea wall) before the landing goes ahead */
+    public static int HELD_UP_SECONDS = 15;
+
+    /** a craft stopped, not aground, for HELD_UP_SECONDS: the shore there won't take her (called once a second) */
+    private static boolean heldUp(VehicleEntity v) {
+        if (v.beached()) { STALL.remove(v.getId()); return false; }
+        long now = v.level().getGameTime();
+        double[] s = STALL.get(v.getId());
+        if (s == null || Math.hypot(v.getX() - s[0], v.getZ() - s[1]) > 1.0) {
+            STALL.put(v.getId(), new double[] {v.getX(), v.getZ(), now});
+            return false;
+        }
+        return now - (long) s[2] >= HELD_UP_SECONDS * 20L;
     }
 
     /** the division is ashore: its craft back off the beach and go (the armour they brought stays with it) */
@@ -275,6 +292,20 @@ public final class DivisionVehicles {
         List<Live> l = LIVE.get(d.id);
         if (l == null) return;
         long now = server.overworld().getGameTime();
+        WorldSnapshot w = OctoWorldData.get(server).state;
+        // vehicles still on the deck of a craft that never beached (a cliff, rocks) can't climb ashore: they stay aboard
+        // and go back with the fleet; the division keeps them on its books and shows them again later
+        for (Iterator<Live> it = l.iterator(); it.hasNext(); ) {
+            Live x = it.next();
+            VehicleEntity deck = x.v.shipUnder();
+            if (x.v.beachCraft() || x.v.isRemoved() || x.v.wrecked() || deck == null || !deck.beachCraft() || deck.beached()) continue;
+            it.remove();
+            TARGET.remove(x.v.getId());
+            settle(server, d, x, false);
+            x.v.ejectPassengers();
+            x.v.discard();
+            w.freight.removeIf(f -> f.id.equals(x.freight));
+        }
         for (Iterator<Live> it = l.iterator(); it.hasNext(); ) {
             Live x = it.next();
             if (!x.v.beachCraft()) continue;
@@ -296,6 +327,7 @@ public final class DivisionVehicles {
             double yaw = Math.toRadians(x.v.getYRot());
             x.v.ai().goal(x.v.getX() + Math.sin(yaw) * 80, x.v.getZ() - Math.cos(yaw) * 80, 0.2);   // astern, back out to sea
             RETIRING.put(x.v, now + 20 * 25);
+            STALL.remove(x.v.getId());
         }
     }
 

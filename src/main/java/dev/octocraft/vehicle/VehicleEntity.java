@@ -444,7 +444,12 @@ public class VehicleEntity extends Entity {
         // a landing craft runs her bow right up the sand (her forefoot draws almost nothing); a ship keeps off
         double end = craft && speed > 0 ? real / 2 - 0.4 : (real / 2 + 2) * Math.signum(speed);
         if (speed != 0 && Double.isNaN(waterAt(nx + f[0] * end, nz + f[1] * end))) {   // the bow (or stern) would ground
-            if (craft && speed > 0 && !level().isClientSide) setBeached(true);          // aground on the beach: ramp down
+            if (craft && speed > 0 && !level().isClientSide) {
+                // aground: on a shelving beach the ramp goes down; against a cliff or a quay wall she only stops
+                int bx = net.minecraft.util.Mth.floor(nx + f[0] * end), bz = net.minecraft.util.Mth.floor(nz + f[1] * end);
+                int top = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+                if (top - getY() <= 3.0) setBeached(true);      // sand or shingle within 3 blocks of the waterline
+            }
             speed = 0;
             return;
         }

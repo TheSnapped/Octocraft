@@ -4590,7 +4590,8 @@ final class DevDriver {
             boolean ok;
             String extra = ", craft left " + craftLeft;
             if (variant.equals("cliff")) {                          // no beach: the landing gives up in time, nobody left aboard or adrift
-                ok = d != null && !d.afloat() && d.embarked.isEmpty() && craft && last[1] == 0 && craftLeft == 0;
+                ok = d != null && !d.afloat() && d.embarked.isEmpty() && craft && last[1] == 0 && craftLeft == 0
+                        && tanksAshore == 0 && last[2] >= Math.max(1, last[0] * 0.8);   // men climb up; tanks can't
             } else if (variant.equals("opposed")) {                 // a fight on the beach: both sides take losses, the landing completes
                 var def = w.divisions.stream().filter(x -> x.id.equals(foe[0])).findFirst().orElse(null);
                 int defLost = start[0] - (def == null ? 0 : def.men), ownLost = d == null ? start[1] : start[1] - d.men;
