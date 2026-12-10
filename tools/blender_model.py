@@ -266,7 +266,7 @@ def track_unit(z, tw, wheels, sprocket, idler, rollers):
 
 # ---------------------------------------------------------------- the vehicles
 
-def apc_nordic():
+def apc_swedish():
     """Landsverk Pansarbil m/39 Lynx: 4x4, driven from either end, 20 mm Bofors in a faceted turret"""
     full = [(0.42, 0.74), (0.98, 0.80), (1.03, 1.08), (1.28, 1.10), (1.62, 0.86)]
     mid = [(0.47, 0.72), (0.95, 0.78), (1.0, 1.06), (1.22, 1.08), (1.5, 0.84)]
@@ -427,7 +427,7 @@ def _light_car(p):
             box((x, top + 0.005, 0.0), (0.05, 0.02, hw * 2 - 0.1), 0.006)
 
 
-def jeep_mediterranean():
+def jeep_italian():
     _light_car(dict(r=0.33, wf=1.18, wr=-1.17, tz=0.6, tw=0.16, tail=-1.76, cowl=0.42, nose=1.58, hw=0.6, belt=0.98,
                     hood_y=1.02, hood_w=0.36, grille="slats", fender="arc", top="folded", screen_h=0.4, lamp_y=0.95, lamp_z=0.47))
 
@@ -437,7 +437,7 @@ def jeep_east_asian():
                     hood_y=1.06, hood_w=0.37, grille="bars", fender="flat", top="canvas", screen_h=0.42, lamp_y=0.98, lamp_z=0.52))
 
 
-def jeep_nordic():
+def jeep_swedish():
     """Volvo TPV: 4x4 radio car, enclosed steel body behind a narrow truck bonnet"""
     r, wf, wr, tz, tw = 0.45, 1.42, -1.38, 0.8, 0.24
     for sg in (1, -1):
@@ -482,7 +482,7 @@ def jeep_nordic():
     jerrycan((-0.05, 0.83, 0.96), ry=math.pi / 2)
 
 
-def jeep_north_african():
+def jeep_ottoman():
     """Austin 10 light utility 'Tilly': saloon front, closed cab, pick-up bed under a canvas tilt"""
     r, wf, wr, tz, tw = 0.34, 1.12, -1.28, 0.62, 0.16
     for sg in (1, -1):
@@ -517,7 +517,7 @@ def jeep_north_african():
     cyl((-0.3, 2.3, -0.5), 0.007, 1.2, "y", seg=6)
 
 
-def spaa_eastern_european():
+def spaa_russian():
     """4M obr. 1931 quadruple Maxim mount (turret only: it stands on the bed of the imported GAZ-AAA).
     The pedestal traverses; everything forward of x=0.12 (the four guns, frame and ring sight) elevates."""
     part("turret")
@@ -553,7 +553,7 @@ def spaa_eastern_european():
     cyl((0.62, 1.0, 0.46), 0.028, 0.5, "y", seg=8)                     # water hose to the jackets
 
 
-def spaa_mediterranean():
+def spaa_italian():
     """Camionetta AS42 'Sahariana': open 4x4 desert car on the AB 41 chassis, jerrycan racks and spare wheels
     along the sides, Breda 38 MGs fore and aft, a Breda 20/65 mod. 35 on a pedestal in the back"""
     hw = 0.66
@@ -605,7 +605,7 @@ def spaa_mediterranean():
     cyl((P + 2.1, F + 0.76, 0), 0.04, 0.12, "x", seg=10)               # flash hider
 
 
-VEHICLES = {f.__name__: f for f in (apc_nordic, apc_east_asian, jeep_mediterranean, jeep_east_asian, jeep_nordic, jeep_north_african, spaa_eastern_european, spaa_mediterranean)}
+VEHICLES = {f.__name__: f for f in (apc_swedish, apc_east_asian, jeep_italian, jeep_east_asian, jeep_swedish, jeep_ottoman, spaa_russian, spaa_italian)}
 
 
 def export_parts(out, n):

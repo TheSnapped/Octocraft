@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:maize"
+    },
+    {
+      "item": "octocraft:maize"
+    },
+    {
+      "item": "minecraft:egg"
+    }
+  ],
+  "result": {
+    "id": "octocraft:cornbread",
+    "count": 1
+  }
+}

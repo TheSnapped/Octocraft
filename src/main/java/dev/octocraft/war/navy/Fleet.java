@@ -47,7 +47,7 @@ public final class Fleet {
             this.coal = cls.bunker();
         }
 
-        public double coalShare() { return Math.max(0, coal / cls.bunker()); }
+        public double coalShare() { return cls.sail() ? 1 : Math.max(0, coal / cls.bunker()); }
 
         public double share() { return Math.max(0, hp / cls.hp); }
     }
@@ -81,7 +81,7 @@ public final class Fleet {
 
     public double speed() {
         double s = Double.MAX_VALUE;
-        for (Ship sh : ships) s = Math.min(s, sh.coal <= 0 ? 0 : sh.cls.speed * (0.6 + 0.4 * sh.share()));
+        for (Ship sh : ships) s = Math.min(s, sh.coal <= 0 && !sh.cls.sail() ? 0 : sh.cls.speed * (0.6 + 0.4 * sh.share()));
         return ships.isEmpty() ? 0 : s;
     }
 
@@ -101,7 +101,8 @@ public final class Fleet {
     public double range() {
         if (ships.isEmpty()) return 0;
         double r = Double.MAX_VALUE;
-        for (Ship s : ships) r = Math.min(r, s.coal / s.cls.burn());
+        for (Ship s : ships) if (!s.cls.sail()) r = Math.min(r, s.coal / s.cls.burn());
+        if (r == Double.MAX_VALUE || burn() <= 0) return Double.MAX_VALUE;            // all sail: the wind is free
         return (r + spareCoal() / burn()) * 1000;
     }
 
@@ -109,11 +110,11 @@ public final class Fleet {
     public double coalShare() {
         double have = spareCoal(), cap = 0;
         for (Ship s : ships) { have += s.coal; cap += s.cls.bunker() + s.cls.spareCoal(); }
-        return cap <= 0 ? 0 : have / cap;
+        return cap <= 0 ? 1 : Math.min(1, have / cap);
     }
 
     public boolean deadInWater() {
-        for (Ship s : ships) if (s.coal <= 0) return true;
+        for (Ship s : ships) if (s.coal <= 0 && !s.cls.sail()) return true;
         return false;
     }
 
@@ -141,10 +142,8 @@ public final class Fleet {
         return b;
     }
 
-    public boolean onlySubs() {
-        for (Ship s : ships) if (s.cls != ShipClass.SUBMARINE) return false;
-        return !ships.isEmpty();
-    }
+    /** no submarines in 1850-1880 */
+    public boolean onlySubs() { return false; }
 
     public int capacity() {
         int n = 0;
@@ -156,7 +155,7 @@ public final class Fleet {
     public String symbol() {
         ShipClass top = null;
         for (Ship s : ships) if (top == null || s.cls.hp > top.hp) top = s.cls;
-        return top == null ? "ship_destroyer" : top.model;
+        return top == null ? "ship_man_of_war" : top.model;
     }
 
     public CompoundTag toTag() {
@@ -206,7 +205,7 @@ public final class Fleet {
         for (Tag x : t.getList("ships", Tag.TAG_COMPOUND)) {
             CompoundTag st = (CompoundTag) x;
             try {
-                Ship s = new Ship(ShipClass.valueOf(st.getString("c")), st.getString("n"));
+                Ship s = new Ship(ShipClass.legacy(st.getString("c")), st.getString("n"));
                 s.hp = st.getDouble("hp");
                 if (st.contains("coal")) s.coal = st.getDouble("coal");      // from before coal: full bunkers
                 f.ships.add(s);

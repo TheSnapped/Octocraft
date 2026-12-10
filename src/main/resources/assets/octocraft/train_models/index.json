@@ -1,5 +1,5 @@
 {
- "aagun_anglo_american": {
+ "aagun_british": {
   "chimney": [
    -1.9797120094299316,
    0.9
@@ -40,46 +40,46 @@
   ],
   "width": 3.66
  },
- "aagun_central_european": {
+ "aagun_dutch": {
   "chimney": [
-   -3.1270008087158203,
+   -1.9797120094299316,
    0.9
   ],
   "crew": [
    [
-    -1.2,
-    0.3,
-    0.9
+    -0.25,
+    1.05,
+    0.62
+   ],
+   [
+    -0.25,
+    1.05,
+    -0.62
    ],
    [
     -1.2,
-    0.3,
-    -0.9
-   ],
-   [
-    -2.5,
     0.0,
-    0.0
+    1.0
    ]
   ],
   "engine": "gun",
-  "height": 2.304,
+  "height": 2.565,
   "kind": "gun",
-  "length": 6.254,
+  "length": 3.959,
   "muzzle": [
-   3.519,
-   1.591
+   2.822,
+   1.417
   ],
   "seat": [
-   -1.2,
-   0.3,
-   0.9
+   -0.25,
+   1.05,
+   0.62
   ],
   "turret": [
-   0.0,
+   -0.2053,
    0.0
   ],
-  "width": 5.735
+  "width": 3.66
  },
  "aagun_east_asian": {
   "chimney": [
@@ -122,47 +122,6 @@
   ],
   "width": 2.342
  },
- "aagun_eastern_european": {
-  "chimney": [
-   -1.9797120094299316,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.25,
-    1.05,
-    0.62
-   ],
-   [
-    -0.25,
-    1.05,
-    -0.62
-   ],
-   [
-    -1.2,
-    0.0,
-    1.0
-   ]
-  ],
-  "engine": "gun",
-  "height": 2.565,
-  "kind": "gun",
-  "length": 3.959,
-  "muzzle": [
-   2.822,
-   1.417
-  ],
-  "seat": [
-   -0.25,
-   1.05,
-   0.62
-  ],
-  "turret": [
-   -0.2053,
-   0.0
-  ],
-  "width": 3.66
- },
  "aagun_french": {
   "chimney": [
    -1.9797120094299316,
@@ -204,48 +163,48 @@
   ],
   "width": 3.66
  },
- "aagun_low_countries": {
+ "aagun_german": {
   "chimney": [
-   -1.9797120094299316,
+   -3.1270008087158203,
    0.9
   ],
   "crew": [
    [
-    -0.25,
-    1.05,
-    0.62
-   ],
-   [
-    -0.25,
-    1.05,
-    -0.62
+    -1.2,
+    0.3,
+    0.9
    ],
    [
     -1.2,
+    0.3,
+    -0.9
+   ],
+   [
+    -2.5,
     0.0,
-    1.0
+    0.0
    ]
   ],
   "engine": "gun",
-  "height": 2.565,
+  "height": 2.304,
   "kind": "gun",
-  "length": 3.959,
+  "length": 6.254,
   "muzzle": [
-   2.822,
-   1.417
+   3.519,
+   1.591
   ],
   "seat": [
-   -0.25,
-   1.05,
-   0.62
+   -1.2,
+   0.3,
+   0.9
   ],
   "turret": [
-   -0.2053,
+   0.0,
    0.0
   ],
-  "width": 3.66
+  "width": 5.735
  },
- "aagun_mediterranean": {
+ "aagun_italian": {
   "chimney": [
    -1.1098415851593018,
    0.9
@@ -286,7 +245,7 @@
   ],
   "width": 1.36
  },
- "aagun_nordic": {
+ "aagun_ottoman": {
   "chimney": [
    -1.9797120094299316,
    0.9
@@ -327,7 +286,7 @@
   ],
   "width": 3.66
  },
- "aagun_north_african": {
+ "aagun_russian": {
   "chimney": [
    -1.9797120094299316,
    0.9
@@ -409,7 +368,48 @@
   ],
   "width": 3.66
  },
- "apc_anglo_american": {
+ "aagun_swedish": {
+  "chimney": [
+   -1.9797120094299316,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.25,
+    1.05,
+    0.62
+   ],
+   [
+    -0.25,
+    1.05,
+    -0.62
+   ],
+   [
+    -1.2,
+    0.0,
+    1.0
+   ]
+  ],
+  "engine": "gun",
+  "height": 2.565,
+  "kind": "gun",
+  "length": 3.959,
+  "muzzle": [
+   2.822,
+   1.417
+  ],
+  "seat": [
+   -0.25,
+   1.05,
+   0.62
+  ],
+  "turret": [
+   -0.2053,
+   0.0
+  ],
+  "width": 3.66
+ },
+ "apc_british": {
   "chimney": [
    -3.26690411567688,
    0.9
@@ -501,127 +501,46 @@
   "tracks": true,
   "width": 2.3
  },
- "apc_central_european": {
+ "apc_dutch": {
   "chimney": [
-   2.0,
-   0.7
+   -2.096470594406128,
+   0.9
   ],
   "crew": [
    [
-    0.9,
-    0.95,
-    -0.4
+    -0.051,
+    1.85,
+    0.053
    ],
    [
-    0.9,
-    0.95,
-    0.4
+    -1.296,
+    1.413,
+    0.5
    ],
    [
-    -2.3,
-    1.0,
-    0.55
-   ],
-   [
-    -2.3,
-    1.0,
-    -0.55
-   ],
-   [
-    -1.6999999999999997,
-    1.0,
-    0.55
-   ],
-   [
-    -1.6999999999999997,
-    1.0,
-    -0.55
-   ],
-   [
-    -1.0999999999999999,
-    1.0,
-    0.55
-   ],
-   [
-    -1.0999999999999999,
-    1.0,
-    -0.55
-   ],
-   [
-    -0.5,
-    1.0,
-    0.55
-   ],
-   [
-    -0.5,
-    1.0,
-    -0.55
-   ]
-  ],
-  "crew_base": [
-   [
-    0.9,
-    0.95,
-    -0.4
-   ],
-   [
-    0.9,
-    0.95,
-    0.4
-   ],
-   [
-    -2.3,
-    1.0,
-    0.55
-   ],
-   [
-    -2.3,
-    1.0,
-    -0.55
-   ],
-   [
-    -1.6999999999999997,
-    1.0,
-    0.55
-   ],
-   [
-    -1.6999999999999997,
-    1.0,
-    -0.55
-   ],
-   [
-    -1.0999999999999999,
-    1.0,
-    0.55
-   ],
-   [
-    -1.0999999999999999,
-    1.0,
-    -0.55
-   ],
-   [
-    -0.5,
-    1.0,
-    0.55
-   ],
-   [
-    -0.5,
-    1.0,
-    -0.55
+    -1.296,
+    1.15,
+    -0.5
    ]
   ],
   "engine": "apc",
-  "height": 2.004,
+  "height": 2.24,
   "kind": "apc",
-  "length": 5.947,
-  "riders": 0,
-  "seat": [
-   0.9,
-   0.95,
-   -0.4
+  "length": 4.193,
+  "muzzle": [
+   2.099,
+   1.91
   ],
-  "tracks": true,
-  "width": 2.149
+  "seat": [
+   -0.051,
+   1.85,
+   0.053
+  ],
+  "turret": [
+   0.0993,
+   0.0532
+  ],
+  "width": 2.544
  },
  "apc_east_asian": {
   "chimney": [
@@ -745,47 +664,6 @@
   "tracks": true,
   "width": 2.14
  },
- "apc_eastern_european": {
-  "chimney": [
-   -2.339430809020996,
-   0.9
-  ],
-  "crew": [
-   [
-    -1.501,
-    1.842,
-    0.001
-   ],
-   [
-    -1.539,
-    0.772,
-    0.5
-   ],
-   [
-    -1.539,
-    0.756,
-    -0.5
-   ]
-  ],
-  "engine": "apc",
-  "height": 2.218,
-  "kind": "apc",
-  "length": 4.679,
-  "muzzle": [
-   0.693,
-   1.787
-  ],
-  "seat": [
-   -1.501,
-   1.842,
-   0.001
-  ],
-  "turret": [
-   -1.3515,
-   0.0013
-  ],
-  "width": 1.995
- },
  "apc_french": {
   "chimney": [
    -1.476942539215088,
@@ -815,48 +693,129 @@
   "tracks": true,
   "width": 1.786
  },
- "apc_low_countries": {
+ "apc_german": {
   "chimney": [
-   -2.096470594406128,
-   0.9
+   2.0,
+   0.7
   ],
   "crew": [
    [
-    -0.051,
-    1.85,
-    0.053
+    0.9,
+    0.95,
+    -0.4
    ],
    [
-    -1.296,
-    1.413,
-    0.5
+    0.9,
+    0.95,
+    0.4
    ],
    [
-    -1.296,
-    1.15,
-    -0.5
+    -2.3,
+    1.0,
+    0.55
+   ],
+   [
+    -2.3,
+    1.0,
+    -0.55
+   ],
+   [
+    -1.6999999999999997,
+    1.0,
+    0.55
+   ],
+   [
+    -1.6999999999999997,
+    1.0,
+    -0.55
+   ],
+   [
+    -1.0999999999999999,
+    1.0,
+    0.55
+   ],
+   [
+    -1.0999999999999999,
+    1.0,
+    -0.55
+   ],
+   [
+    -0.5,
+    1.0,
+    0.55
+   ],
+   [
+    -0.5,
+    1.0,
+    -0.55
+   ]
+  ],
+  "crew_base": [
+   [
+    0.9,
+    0.95,
+    -0.4
+   ],
+   [
+    0.9,
+    0.95,
+    0.4
+   ],
+   [
+    -2.3,
+    1.0,
+    0.55
+   ],
+   [
+    -2.3,
+    1.0,
+    -0.55
+   ],
+   [
+    -1.6999999999999997,
+    1.0,
+    0.55
+   ],
+   [
+    -1.6999999999999997,
+    1.0,
+    -0.55
+   ],
+   [
+    -1.0999999999999999,
+    1.0,
+    0.55
+   ],
+   [
+    -1.0999999999999999,
+    1.0,
+    -0.55
+   ],
+   [
+    -0.5,
+    1.0,
+    0.55
+   ],
+   [
+    -0.5,
+    1.0,
+    -0.55
    ]
   ],
   "engine": "apc",
-  "height": 2.24,
+  "height": 2.004,
   "kind": "apc",
-  "length": 4.193,
-  "muzzle": [
-   2.099,
-   1.91
-  ],
+  "length": 5.947,
+  "riders": 0,
   "seat": [
-   -0.051,
-   1.85,
-   0.053
+   0.9,
+   0.95,
+   -0.4
   ],
-  "turret": [
-   0.0993,
-   0.0532
-  ],
-  "width": 2.544
+  "tracks": true,
+  "width": 2.149
  },
- "apc_mediterranean": {
+ "apc_italian": {
   "chimney": [
    -2.7059998512268066,
    0.9
@@ -897,48 +856,7 @@
   ],
   "width": 2.051
  },
- "apc_nordic": {
-  "chimney": [
-   -2.755000114440918,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.019,
-    1.791,
-    0.0
-   ],
-   [
-    -1.955,
-    1.771,
-    0.5
-   ],
-   [
-    -1.955,
-    1.77,
-    -0.5
-   ]
-  ],
-  "engine": "apc",
-  "height": 2.143,
-  "kind": "apc",
-  "length": 5.51,
-  "muzzle": [
-   2.325,
-   1.859
-  ],
-  "seat": [
-   -0.019,
-   1.791,
-   0.0
-  ],
-  "turret": [
-   0.1309,
-   0.0
-  ],
-  "width": 2.31
- },
- "apc_north_african": {
+ "apc_ottoman": {
   "chimney": [
    -2.0204145908355713,
    0.9
@@ -1020,6 +938,47 @@
   "tracks": true,
   "width": 2.16
  },
+ "apc_russian": {
+  "chimney": [
+   -2.339430809020996,
+   0.9
+  ],
+  "crew": [
+   [
+    -1.501,
+    1.842,
+    0.001
+   ],
+   [
+    -1.539,
+    0.772,
+    0.5
+   ],
+   [
+    -1.539,
+    0.756,
+    -0.5
+   ]
+  ],
+  "engine": "apc",
+  "height": 2.218,
+  "kind": "apc",
+  "length": 4.679,
+  "muzzle": [
+   0.693,
+   1.787
+  ],
+  "seat": [
+   -1.501,
+   1.842,
+   0.001
+  ],
+  "turret": [
+   -1.3515,
+   0.0013
+  ],
+  "width": 1.995
+ },
  "apc_south_american": {
   "chimney": [
    -2.459730863571167,
@@ -1061,7 +1020,48 @@
   ],
   "width": 2.52
  },
- "atgun_anglo_american": {
+ "apc_swedish": {
+  "chimney": [
+   -2.755000114440918,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.019,
+    1.791,
+    0.0
+   ],
+   [
+    -1.955,
+    1.771,
+    0.5
+   ],
+   [
+    -1.955,
+    1.77,
+    -0.5
+   ]
+  ],
+  "engine": "apc",
+  "height": 2.143,
+  "kind": "apc",
+  "length": 5.51,
+  "muzzle": [
+   2.325,
+   1.859
+  ],
+  "seat": [
+   -0.019,
+   1.791,
+   0.0
+  ],
+  "turret": [
+   0.1309,
+   0.0
+  ],
+  "width": 2.31
+ },
+ "atgun_british": {
   "chimney": [
    -1.6172785758972168,
    0.9
@@ -1094,9 +1094,9 @@
   ],
   "width": 2.544
  },
- "atgun_central_european": {
+ "atgun_dutch": {
   "chimney": [
-   -2.2673492431640625,
+   -4.1711554527282715,
    0.9
   ],
   "crew": [
@@ -1117,15 +1117,15 @@
    ]
   ],
   "engine": "gun",
-  "height": 1.009,
+  "height": 1.659,
   "kind": "gun",
-  "length": 4.535,
+  "length": 8.342,
   "seat": [
    -0.85,
    0.0,
    0.45
   ],
-  "width": 2.054
+  "width": 3.956
  },
  "atgun_east_asian": {
   "chimney": [
@@ -1160,39 +1160,6 @@
   ],
   "width": 2.289
  },
- "atgun_eastern_european": {
-  "chimney": [
-   -1.6622785329818726,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.85,
-    0.0,
-    0.45
-   ],
-   [
-    -0.85,
-    0.0,
-    -0.45
-   ],
-   [
-    -1.6,
-    0.0,
-    0.6
-   ]
-  ],
-  "engine": "gun",
-  "height": 1.101,
-  "kind": "gun",
-  "length": 3.325,
-  "seat": [
-   -0.85,
-   0.0,
-   0.45
-  ],
-  "width": 2.544
- },
  "atgun_french": {
   "chimney": [
    -2.547335147857666,
@@ -1226,9 +1193,9 @@
   ],
   "width": 2.452
  },
- "atgun_low_countries": {
+ "atgun_german": {
   "chimney": [
-   -4.1711554527282715,
+   -2.2673492431640625,
    0.9
   ],
   "crew": [
@@ -1249,17 +1216,17 @@
    ]
   ],
   "engine": "gun",
-  "height": 1.659,
+  "height": 1.009,
   "kind": "gun",
-  "length": 8.342,
+  "length": 4.535,
   "seat": [
    -0.85,
    0.0,
    0.45
   ],
-  "width": 3.956
+  "width": 2.054
  },
- "atgun_mediterranean": {
+ "atgun_italian": {
   "chimney": [
    -1.2715755701065063,
    0.9
@@ -1300,40 +1267,7 @@
   ],
   "width": 1.711
  },
- "atgun_nordic": {
-  "chimney": [
-   -1.867325782775879,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.85,
-    0.0,
-    0.45
-   ],
-   [
-    -0.85,
-    0.0,
-    -0.45
-   ],
-   [
-    -1.6,
-    0.0,
-    0.6
-   ]
-  ],
-  "engine": "gun",
-  "height": 1.109,
-  "kind": "gun",
-  "length": 3.735,
-  "seat": [
-   -0.85,
-   0.0,
-   0.45
-  ],
-  "width": 2.126
- },
- "atgun_north_african": {
+ "atgun_ottoman": {
   "chimney": [
    -4.1711554527282715,
    0.9
@@ -1365,6 +1299,39 @@
    0.45
   ],
   "width": 3.956
+ },
+ "atgun_russian": {
+  "chimney": [
+   -1.6622785329818726,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.85,
+    0.0,
+    0.45
+   ],
+   [
+    -0.85,
+    0.0,
+    -0.45
+   ],
+   [
+    -1.6,
+    0.0,
+    0.6
+   ]
+  ],
+  "engine": "gun",
+  "height": 1.101,
+  "kind": "gun",
+  "length": 3.325,
+  "seat": [
+   -0.85,
+   0.0,
+   0.45
+  ],
+  "width": 2.544
  },
  "atgun_south_american": {
   "chimney": [
@@ -1399,587 +1366,55 @@
   ],
   "width": 2.544
  },
- "bomber_anglo_american": {
-  "aircraft": true,
+ "atgun_swedish": {
+  "chimney": [
+   -1.867325782775879,
+   0.9
+  ],
   "crew": [
    [
-    6.89,
-    2.7,
-    -0.32
+    -0.85,
+    0.0,
+    0.45
    ],
    [
-    6.89,
-    2.7,
-    0.32
-   ],
-   [
-    4.93,
-    3.68,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 4,
-  "height": 6.768,
-  "kind": "bomber",
-  "length": 22.66,
-  "pitch": 8,
-  "seat": [
-   6.89,
-   2.7,
-   -0.32
-  ],
-  "span": 31.62,
-  "width": 31.62
- },
- "bomber_central_european": {
-  "aircraft": true,
-  "crew": [
-   [
-    2.247,
-    2.3,
-    0.0
-   ],
-   [
-    -1.2,
-    3.077,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 2,
-  "height": 5.635,
-  "kind": "bomber",
-  "length": 16.4,
-  "pitch": 11,
-  "seat": [
-   2.247,
-   2.3,
-   0.0
-  ],
-  "span": 22.6,
-  "width": 22.6
- },
- "bomber_east_asian": {
-  "aircraft": true,
-  "crew": [
-   [
-    6.508,
-    2.55,
-    -0.32
-   ],
-   [
-    6.508,
-    2.55,
-    0.32
-   ],
-   [
-    0.4,
-    3.321,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 5.832,
-  "kind": "bomber",
-  "length": 20.0,
-  "pitch": 10,
-  "seat": [
-   6.508,
-   2.55,
-   -0.32
-  ],
-  "span": 25.0,
-  "width": 25.0
- },
- "bomber_eastern_european": {
-  "aircraft": true,
-  "crew": [
-   [
-    3.442,
-    1.725,
-    0.0
-   ],
-   [
-    2.592,
-    1.725,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 2,
-  "height": 3.365,
-  "kind": "bomber",
-  "length": 12.66,
-  "pitch": 11,
-  "seat": [
-   3.442,
-   1.725,
-   0.0
-  ],
-  "span": 17.16,
-  "width": 17.16
- },
- "bomber_french": {
-  "aircraft": true,
-  "crew": [
-   [
-    4.493,
-    2.2,
-    0.0
-   ],
-   [
-    -3.815,
-    2.714,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 4.341,
-  "kind": "bomber",
-  "length": 17.17,
-  "pitch": 10,
-  "seat": [
-   4.493,
-   2.2,
-   0.0
-  ],
-  "span": 22.52,
-  "width": 22.52
- },
- "bomber_low_countries": {
-  "aircraft": true,
-  "crew": [
-   [
-    4.392,
-    2.1,
-    -0.32
-   ],
-   [
-    4.392,
-    2.1,
-    0.32
+    -0.85,
+    0.0,
+    -0.45
    ],
    [
     -1.6,
-    2.778,
-    0.0
+    0.0,
+    0.6
    ]
   ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 5.206,
-  "kind": "bomber",
-  "length": 16.0,
-  "pitch": 10,
+  "engine": "gun",
+  "height": 1.109,
+  "kind": "gun",
+  "length": 3.735,
   "seat": [
-   4.392,
-   2.1,
-   -0.32
+   -0.85,
+   0.0,
+   0.45
   ],
-  "span": 21.0,
-  "width": 21.0
- },
- "bomber_mediterranean": {
-  "aircraft": true,
-  "crew": [
-   [
-    4.66,
-    2.15,
-    -0.32
-   ],
-   [
-    4.66,
-    2.15,
-    0.32
-   ]
-  ],
-  "engine": "radial",
-  "engines": 3,
-  "height": 5.181,
-  "kind": "bomber",
-  "length": 16.2,
-  "pitch": 10,
-  "seat": [
-   4.66,
-   2.15,
-   -0.32
-  ],
-  "span": 21.2,
-  "width": 21.2
- },
- "bomber_nordic": {
-  "aircraft": true,
-  "crew": [
-   [
-    4.104,
-    1.9,
-    0.15
-   ],
-   [
-    3.404,
-    1.9,
-    0.15
-   ]
-  ],
-  "engine": "inline",
-  "engines": 2,
-  "height": 3.781,
-  "kind": "bomber",
-  "length": 13.2,
-  "pitch": 10,
-  "seat": [
-   4.104,
-   1.9,
-   0.15
-  ],
-  "span": 17.0,
-  "width": 17.0
- },
- "bomber_north_african": {
-  "aircraft": true,
-  "crew": [
-   [
-    6.458,
-    3.0,
-    0.0
-   ],
-   [
-    -1.65,
-    3.929,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 4,
-  "height": 5.424,
-  "kind": "bomber",
-  "length": 21.1,
-  "pitch": 10,
-  "seat": [
-   6.458,
-   3.0,
-   0.0
-  ],
-  "span": 31.1,
-  "width": 31.1
- },
- "bomber_south_american": {
-  "aircraft": true,
-  "crew": [
-   [
-    4.212,
-    2.05,
-    0.0
-   ],
-   [
-    -1.2,
-    2.682,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 4.885,
-  "kind": "bomber",
-  "length": 13.6,
-  "pitch": 10,
-  "seat": [
-   4.212,
-   2.05,
-   0.0
-  ],
-  "span": 21.5,
-  "width": 21.5
+  "width": 2.126
  },
  "brake_van": {
   "height": 4.45,
   "length": 9.6,
   "width": 3.0
  },
- "cas_anglo_american": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.102,
-    1.7,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 4.177,
-  "kind": "cas",
-  "length": 11.0,
-  "pitch": 11,
-  "seat": [
-   1.102,
-   1.7,
-   0.0
-  ],
-  "span": 12.4,
-  "width": 12.4
- },
- "cas_central_european": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.35,
-    1.295,
-    0.0
-   ],
-   [
-    0.725,
-    1.295,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.561,
-  "kind": "cas",
-  "length": 11.5,
-  "pitch": 13,
-  "seat": [
-   1.35,
-   1.295,
-   0.0
-  ],
-  "span": 13.8,
-  "width": 13.8
- },
- "cas_east_asian": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.032,
-    1.275,
-    0.0
-   ],
-   [
-    0.432,
-    1.275,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.341,
-  "kind": "cas",
-  "length": 9.2,
-  "pitch": 12,
-  "seat": [
-   1.032,
-   1.275,
-   0.0
-  ],
-  "span": 12.1,
-  "width": 12.1
- },
- "cas_eastern_european": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.336,
-    1.45,
-    0.0
-   ],
-   [
-    0.661,
-    1.45,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.643,
-  "kind": "cas",
-  "length": 11.6,
-  "pitch": 12,
-  "seat": [
-   1.336,
-   1.45,
-   0.0
-  ],
-  "span": 14.6,
-  "width": 14.6
- },
- "cas_french": {
-  "aircraft": true,
-  "crew": [
-   [
-    2.595,
-    1.6,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 3.37,
-  "kind": "cas",
-  "length": 9.67,
-  "pitch": 12,
-  "seat": [
-   2.595,
-   1.6,
-   0.0
-  ],
-  "span": 15.37,
-  "width": 15.37
- },
- "cas_low_countries": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.1,
-    1.175,
-    0.0
-   ],
-   [
-    0.1,
-    1.175,
-    0.0
-   ],
-   [
-    0.0,
-    1.639,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.249,
-  "kind": "cas",
-  "length": 9.2,
-  "pitch": 12,
-  "seat": [
-   1.1,
-   1.175,
-   0.0
-  ],
-  "span": 12.0,
-  "width": 12.0
- },
- "cas_mediterranean": {
-  "aircraft": true,
-  "crew": [
-   [
-    0.978,
-    1.4,
-    0.0
-   ],
-   [
-    -0.35,
-    1.756,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.539,
-  "kind": "cas",
-  "length": 9.3,
-  "pitch": 12,
-  "seat": [
-   0.978,
-   1.4,
-   0.0
-  ],
-  "span": 12.1,
-  "width": 12.1
- },
- "cas_nordic": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.132,
-    1.35,
-    0.0
-   ],
-   [
-    0.532,
-    1.35,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.539,
-  "kind": "cas",
-  "length": 9.8,
-  "pitch": 11,
-  "seat": [
-   1.132,
-   1.35,
-   0.0
-  ],
-  "span": 13.7,
-  "width": 13.7
- },
- "cas_north_african": {
-  "aircraft": true,
-  "crew": [
-   [
-    0.548,
-    1.5,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.789,
-  "kind": "cas",
-  "length": 9.84,
-  "pitch": 12,
-  "seat": [
-   0.548,
-   1.5,
-   0.0
-  ],
-  "span": 12.19,
-  "width": 12.19
- },
- "cas_south_american": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.061,
-    1.4,
-    0.0
-   ],
-   [
-    0.386,
-    1.4,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.59,
-  "kind": "cas",
-  "length": 9.65,
-  "pitch": 11,
-  "seat": [
-   1.061,
-   1.4,
-   0.0
-  ],
-  "span": 14.55,
-  "width": 14.55
- },
  "coach": {
   "height": 4.27,
   "length": 20.4,
   "width": 3.04
  },
- "driver_anglo_american": {
+ "driver_british": {
   "height": 0.9,
   "length": 0.6,
   "width": 0.62
  },
- "driver_central_european": {
+ "driver_dutch": {
   "height": 0.9,
   "length": 0.6,
   "width": 0.62
@@ -1989,32 +1424,27 @@
   "length": 0.6,
   "width": 0.62
  },
- "driver_eastern_european": {
-  "height": 0.9,
-  "length": 0.6,
-  "width": 0.62
- },
  "driver_french": {
   "height": 0.9,
   "length": 0.6,
   "width": 0.62
  },
- "driver_low_countries": {
+ "driver_german": {
   "height": 0.9,
   "length": 0.6,
   "width": 0.62
  },
- "driver_mediterranean": {
+ "driver_italian": {
   "height": 0.9,
   "length": 0.6,
   "width": 0.62
  },
- "driver_nordic": {
+ "driver_ottoman": {
   "height": 0.9,
   "length": 0.6,
   "width": 0.62
  },
- "driver_north_african": {
+ "driver_russian": {
   "height": 0.9,
   "length": 0.6,
   "width": 0.62
@@ -2024,565 +1454,580 @@
   "length": 0.6,
   "width": 0.62
  },
- "fgun_anglo_american": {
-  "chimney": [
-   -2.830564498901367,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.85,
-    0.0,
-    0.45
-   ],
-   [
-    -0.85,
-    0.0,
-    -0.45
-   ],
-   [
-    -1.6,
-    0.0,
-    0.6
-   ]
-  ],
-  "engine": "gun",
-  "height": 1.588,
-  "kind": "gun",
-  "length": 5.661,
-  "seat": [
-   -0.85,
-   0.0,
-   0.45
-  ],
-  "width": 2.804
+ "driver_swedish": {
+  "height": 0.9,
+  "length": 0.6,
+  "width": 0.62
  },
- "fgun_central_european": {
+ "fgun_american": {
   "chimney": [
-   -1.206716775894165,
-   0.9
+   1.3,
+   1.1400000000000001
   ],
   "crew": [
    [
     -0.85,
-    0.0,
-    0.45
+    0,
+    0.6
    ],
    [
     -0.85,
-    0.0,
-    -0.45
+    0,
+    -0.6
    ],
    [
-    -1.6,
-    0.0,
-    0.6
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
   "engine": "gun",
-  "height": 1.046,
+  "height": 1.36,
   "kind": "gun",
-  "length": 2.413,
+  "length": 3.84,
   "seat": [
    -0.85,
-   0.0,
-   0.45
+   0,
+   0.6
   ],
-  "width": 1.66
+  "width": 1.83
  },
- "fgun_east_asian": {
+ "fgun_austrian": {
   "chimney": [
-   -3.042645215988159,
-   0.9
+   1.3,
+   1.1400000000000001
   ],
   "crew": [
    [
     -0.85,
-    0.0,
-    0.45
+    0,
+    0.6
    ],
    [
     -0.85,
-    0.0,
-    -0.45
+    0,
+    -0.6
    ],
    [
-    -1.6,
-    0.0,
-    0.6
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
   "engine": "gun",
-  "height": 1.588,
+  "height": 1.36,
   "kind": "gun",
-  "length": 6.085,
+  "length": 3.72,
   "seat": [
    -0.85,
-   0.0,
-   0.45
+   0,
+   0.6
   ],
-  "width": 2.941
+  "width": 1.83
  },
- "fgun_eastern_european": {
+ "fgun_british": {
   "chimney": [
-   -2.700733184814453,
-   0.9
+   1.3,
+   1.1400000000000001
   ],
   "crew": [
    [
     -0.85,
-    0.0,
-    0.45
+    0,
+    0.6
    ],
    [
     -0.85,
-    0.0,
-    -0.45
+    0,
+    -0.6
    ],
    [
-    -1.6,
-    0.0,
-    0.6
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
   "engine": "gun",
-  "height": 1.657,
+  "height": 1.36,
   "kind": "gun",
-  "length": 5.401,
+  "length": 3.97,
   "seat": [
    -0.85,
-   0.0,
-   0.45
+   0,
+   0.6
   ],
-  "width": 2.79
+  "width": 1.83
+ },
+ "fgun_chinese": {
+  "chimney": [
+   1.3,
+   1.1400000000000001
+  ],
+  "crew": [
+   [
+    -0.85,
+    0,
+    0.6
+   ],
+   [
+    -0.85,
+    0,
+    -0.6
+   ],
+   [
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
+   ]
+  ],
+  "engine": "gun",
+  "height": 1.36,
+  "kind": "gun",
+  "length": 3.84,
+  "seat": [
+   -0.85,
+   0,
+   0.6
+  ],
+  "width": 1.83
+ },
+ "fgun_dutch": {
+  "chimney": [
+   1.3,
+   1.1400000000000001
+  ],
+  "crew": [
+   [
+    -0.85,
+    0,
+    0.6
+   ],
+   [
+    -0.85,
+    0,
+    -0.6
+   ],
+   [
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
+   ]
+  ],
+  "engine": "gun",
+  "height": 1.36,
+  "kind": "gun",
+  "length": 3.72,
+  "seat": [
+   -0.85,
+   0,
+   0.6
+  ],
+  "width": 1.83
  },
  "fgun_french": {
   "chimney": [
-   -2.796670436859131,
-   0.9
+   1.3,
+   1.1400000000000001
   ],
   "crew": [
    [
     -0.85,
-    0.0,
-    0.45
+    0,
+    0.6
    ],
    [
     -0.85,
-    0.0,
-    -0.45
+    0,
+    -0.6
    ],
    [
-    -1.6,
-    0.0,
-    0.6
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
   "engine": "gun",
-  "height": 1.528,
+  "height": 1.36,
   "kind": "gun",
-  "length": 5.593,
+  "length": 3.72,
   "seat": [
    -0.85,
-   0.0,
-   0.45
+   0,
+   0.6
   ],
-  "width": 1.738
+  "width": 1.83
  },
- "fgun_low_countries": {
+ "fgun_german": {
   "chimney": [
-   -3.376999855041504,
-   0.9
+   1.3,
+   1.1400000000000001
   ],
   "crew": [
    [
     -0.85,
-    0.0,
-    0.45
+    0,
+    0.6
    ],
    [
     -0.85,
-    0.0,
-    -0.45
+    0,
+    -0.6
    ],
    [
-    -1.6,
-    0.0,
-    0.6
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
   "engine": "gun",
-  "height": 3.157,
+  "height": 1.36,
   "kind": "gun",
-  "length": 6.754,
+  "length": 3.91,
   "seat": [
    -0.85,
-   0.0,
-   0.45
+   0,
+   0.6
   ],
-  "width": 3.132
+  "width": 1.83
  },
- "fgun_mediterranean": {
+ "fgun_indian": {
   "chimney": [
-   -1.9633221626281738,
-   0.9
+   1.3,
+   1.1400000000000001
   ],
   "crew": [
    [
     -0.85,
-    0.0,
-    0.45
+    0,
+    0.6
    ],
    [
     -0.85,
-    0.0,
-    -0.45
+    0,
+    -0.6
    ],
    [
-    -1.6,
-    0.0,
-    0.6
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
   "engine": "gun",
-  "height": 1.29,
+  "height": 1.36,
   "kind": "gun",
-  "length": 3.927,
+  "length": 3.97,
   "seat": [
    -0.85,
-   0.0,
-   0.45
+   0,
+   0.6
   ],
-  "width": 2.534
+  "width": 1.83
  },
- "fgun_nordic": {
+ "fgun_italian": {
   "chimney": [
-   -2.5977659225463867,
-   0.9
+   1.3,
+   1.1400000000000001
   ],
   "crew": [
    [
     -0.85,
-    0.0,
-    0.45
+    0,
+    0.6
    ],
    [
     -0.85,
-    0.0,
-    -0.45
+    0,
+    -0.6
    ],
    [
-    -1.6,
-    0.0,
-    0.6
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
   "engine": "gun",
-  "height": 1.505,
+  "height": 1.36,
   "kind": "gun",
-  "length": 5.196,
+  "length": 3.72,
   "seat": [
    -0.85,
-   0.0,
-   0.45
+   0,
+   0.6
   ],
-  "width": 1.717
+  "width": 1.83
  },
- "fgun_north_african": {
+ "fgun_japanese": {
   "chimney": [
-   -3.376999855041504,
-   0.9
+   1.3,
+   1.1400000000000001
   ],
   "crew": [
    [
     -0.85,
-    0.0,
-    0.45
+    0,
+    0.6
    ],
    [
     -0.85,
-    0.0,
-    -0.45
+    0,
+    -0.6
    ],
    [
-    -1.6,
-    0.0,
-    0.6
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
   "engine": "gun",
-  "height": 3.157,
+  "height": 1.36,
   "kind": "gun",
-  "length": 6.754,
+  "length": 3.72,
   "seat": [
    -0.85,
-   0.0,
-   0.45
+   0,
+   0.6
   ],
-  "width": 3.132
+  "width": 1.83
+ },
+ "fgun_ottoman": {
+  "chimney": [
+   1.3,
+   1.1400000000000001
+  ],
+  "crew": [
+   [
+    -0.85,
+    0,
+    0.6
+   ],
+   [
+    -0.85,
+    0,
+    -0.6
+   ],
+   [
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
+   ]
+  ],
+  "engine": "gun",
+  "height": 1.36,
+  "kind": "gun",
+  "length": 3.91,
+  "seat": [
+   -0.85,
+   0,
+   0.6
+  ],
+  "width": 1.83
+ },
+ "fgun_russian": {
+  "chimney": [
+   1.3,
+   1.1400000000000001
+  ],
+  "crew": [
+   [
+    -0.85,
+    0,
+    0.6
+   ],
+   [
+    -0.85,
+    0,
+    -0.6
+   ],
+   [
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
+   ]
+  ],
+  "engine": "gun",
+  "height": 1.36,
+  "kind": "gun",
+  "length": 3.91,
+  "seat": [
+   -0.85,
+   0,
+   0.6
+  ],
+  "width": 1.83
  },
  "fgun_south_american": {
   "chimney": [
-   -2.830564498901367,
-   0.9
+   1.3,
+   1.1400000000000001
   ],
   "crew": [
    [
     -0.85,
-    0.0,
-    0.45
+    0,
+    0.6
    ],
    [
     -0.85,
-    0.0,
-    -0.45
+    0,
+    -0.6
    ],
    [
-    -1.6,
-    0.0,
-    0.6
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
   "engine": "gun",
-  "height": 1.588,
+  "height": 1.36,
   "kind": "gun",
-  "length": 5.661,
+  "length": 3.91,
   "seat": [
    -0.85,
-   0.0,
-   0.45
+   0,
+   0.6
   ],
-  "width": 2.804
+  "width": 1.83
  },
- "fighter_anglo_american": {
-  "aircraft": true,
-  "crew": [
-   [
-    0.765,
-    1.5,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.43,
-  "kind": "fighter",
-  "length": 9.83,
-  "pitch": 11.5,
-  "seat": [
-   0.765,
-   1.5,
-   0.0
-  ],
-  "span": 11.28,
-  "width": 11.28
- },
- "fighter_central_european": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.004,
-    1.275,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.199,
-  "kind": "fighter",
-  "length": 9.0,
-  "pitch": 12,
-  "seat": [
-   1.004,
-   1.275,
-   0.0
-  ],
-  "span": 9.92,
-  "width": 9.92
- },
- "fighter_east_asian": {
-  "aircraft": true,
-  "crew": [
-   [
-    0.69,
-    1.3,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.244,
-  "kind": "fighter",
-  "length": 9.06,
-  "pitch": 12,
-  "seat": [
-   0.69,
+ "fgun_spanish": {
+  "chimney": [
    1.3,
-   0.0
+   1.1400000000000001
   ],
-  "span": 12.0,
-  "width": 12.0
- },
- "fighter_eastern_european": {
-  "aircraft": true,
   "crew": [
    [
-    0.503,
-    1.275,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.149,
-  "kind": "fighter",
-  "length": 8.55,
-  "pitch": 12,
-  "seat": [
-   0.503,
-   1.275,
-   0.0
-  ],
-  "span": 9.74,
-  "width": 9.74
- },
- "fighter_french": {
-  "aircraft": true,
-  "crew": [
+    -0.85,
+    0,
+    0.6
+   ],
    [
-    0.35,
-    1.275,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.199,
-  "kind": "fighter",
-  "length": 8.76,
-  "pitch": 11,
-  "seat": [
-   0.35,
-   1.275,
-   0.0
-  ],
-  "span": 10.2,
-  "width": 10.2
- },
- "fighter_low_countries": {
-  "aircraft": true,
-  "crew": [
+    -0.85,
+    0,
+    -0.6
+   ],
    [
-    0.602,
-    1.25,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.193,
-  "kind": "fighter",
-  "length": 8.2,
-  "pitch": 12,
-  "seat": [
-   0.602,
-   1.25,
-   0.0
-  ],
-  "span": 11.0,
-  "width": 11.0
- },
- "fighter_mediterranean": {
-  "aircraft": true,
-  "crew": [
+    -1.7,
+    0,
+    0.55
+   ],
    [
-    0.679,
-    1.3,
-    0.0
+    0.3,
+    0,
+    1.2
    ]
   ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.197,
-  "kind": "fighter",
-  "length": 8.85,
-  "pitch": 12,
+  "engine": "gun",
+  "height": 1.36,
+  "kind": "gun",
+  "length": 3.72,
   "seat": [
-   0.679,
+   -0.85,
+   0,
+   0.6
+  ],
+  "width": 1.83
+ },
+ "fgun_swedish": {
+  "chimney": [
    1.3,
-   0.0
+   1.1400000000000001
   ],
-  "span": 10.58,
-  "width": 10.58
- },
- "fighter_nordic": {
-  "aircraft": true,
   "crew": [
    [
-    0.47,
-    1.3,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.193,
-  "kind": "fighter",
-  "length": 7.8,
-  "pitch": 12,
-  "seat": [
-   0.47,
-   1.3,
-   0.0
-  ],
-  "span": 10.0,
-  "width": 10.0
- },
- "fighter_north_african": {
-  "aircraft": true,
-  "crew": [
+    -0.85,
+    0,
+    0.6
+   ],
    [
-    0.714,
-    1.3,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.197,
-  "kind": "fighter",
-  "length": 9.12,
-  "pitch": 12,
-  "seat": [
-   0.714,
-   1.3,
-   0.0
-  ],
-  "span": 11.23,
-  "width": 11.23
- },
- "fighter_south_american": {
-  "aircraft": true,
-  "crew": [
+    -0.85,
+    0,
+    -0.6
+   ],
    [
-    0.694,
-    1.325,
-    0.0
+    -1.7,
+    0,
+    0.55
+   ],
+   [
+    0.3,
+    0,
+    1.2
    ]
   ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.341,
-  "kind": "fighter",
-  "length": 8.7,
-  "pitch": 12,
+  "engine": "gun",
+  "height": 1.36,
+  "kind": "gun",
+  "length": 3.91,
   "seat": [
-   0.694,
-   1.325,
-   0.0
+   -0.85,
+   0,
+   0.6
   ],
-  "span": 11.38,
-  "width": 11.38
+  "width": 1.83
  },
  "figure": {
   "height": 1.8,
@@ -2630,48 +2075,7 @@
   ],
   "width": 5.595
  },
- "haa_eastern_european": {
-  "chimney": [
-   -2.7300004959106445,
-   0.9
-  ],
-  "crew": [
-   [
-    -1.2,
-    0.3,
-    0.9
-   ],
-   [
-    -1.2,
-    0.3,
-    -0.9
-   ],
-   [
-    -2.5,
-    0.0,
-    0.0
-   ]
-  ],
-  "engine": "gun",
-  "height": 2.257,
-  "kind": "gun",
-  "length": 5.46,
-  "muzzle": [
-   4.304,
-   1.856
-  ],
-  "seat": [
-   -1.2,
-   0.3,
-   0.9
-  ],
-  "turret": [
-   0.0,
-   0.0
-  ],
-  "width": 4.494
- },
- "haa_mediterranean": {
+ "haa_italian": {
   "chimney": [
    -3.1992592811584473,
    0.9
@@ -2712,7 +2116,7 @@
   ],
   "width": 5.72
  },
- "haa_north_african": {
+ "haa_ottoman": {
   "chimney": [
    -3.25,
    0.9
@@ -2758,6 +2162,47 @@
   ],
   "width": 5.8
  },
+ "haa_russian": {
+  "chimney": [
+   -2.7300004959106445,
+   0.9
+  ],
+  "crew": [
+   [
+    -1.2,
+    0.3,
+    0.9
+   ],
+   [
+    -1.2,
+    0.3,
+    -0.9
+   ],
+   [
+    -2.5,
+    0.0,
+    0.0
+   ]
+  ],
+  "engine": "gun",
+  "height": 2.257,
+  "kind": "gun",
+  "length": 5.46,
+  "muzzle": [
+   4.304,
+   1.856
+  ],
+  "seat": [
+   -1.2,
+   0.3,
+   0.9
+  ],
+  "turret": [
+   0.0,
+   0.0
+  ],
+  "width": 4.494
+ },
  "horse_wagon": {
   "height": 2.34,
   "length": 6.25,
@@ -2778,7 +2223,7 @@
   ],
   "width": 1.62
  },
- "htank_anglo_american": {
+ "htank_british": {
   "chimney": [
    -3.1234233379364014,
    0.9
@@ -2820,47 +2265,47 @@
   ],
   "width": 3.6
  },
- "htank_central_european": {
+ "htank_dutch": {
   "chimney": [
-   -3.181950807571411,
+   -3.5573770999908447,
    0.9
   ],
   "crew": [
    [
-    -0.171,
-    2.602,
-    0.004
+    0.053,
+    2.26,
+    -0.002
    ],
    [
-    -2.382,
-    1.906,
+    -2.757,
+    1.62,
     0.5
    ],
    [
-    -2.382,
-    1.923,
+    -2.757,
+    1.62,
     -0.5
    ]
   ],
   "engine": "tank",
-  "height": 2.98,
+  "height": 2.61,
   "kind": "tank",
-  "length": 6.364,
+  "length": 7.115,
   "muzzle": [
-   5.519,
-   2.27
+   3.143,
+   2.04
   ],
   "seat": [
-   -0.171,
-   2.602,
-   0.004
+   0.053,
+   2.26,
+   -0.002
   ],
   "tracks": true,
   "turret": [
-   -0.0214,
-   0.004
+   0.2029,
+   -0.002
   ],
-  "width": 3.76
+  "width": 3.451
  },
  "htank_east_asian": {
   "chimney": [
@@ -2904,48 +2349,6 @@
   ],
   "width": 2.35
  },
- "htank_eastern_european": {
-  "chimney": [
-   -3.420423984527588,
-   0.9
-  ],
-  "crew": [
-   [
-    0.303,
-    2.342,
-    0.001
-   ],
-   [
-    -2.62,
-    1.831,
-    0.5
-   ],
-   [
-    -2.62,
-    1.834,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 2.779,
-  "kind": "tank",
-  "length": 6.841,
-  "muzzle": [
-   3.205,
-   2.185
-  ],
-  "seat": [
-   0.303,
-   2.342,
-   0.001
-  ],
-  "tracks": true,
-  "turret": [
-   0.4533,
-   0.0013
-  ],
-  "width": 3.35
- },
  "htank_french": {
   "chimney": [
    -3.1654601097106934,
@@ -2988,49 +2391,49 @@
   ],
   "width": 2.6
  },
- "htank_low_countries": {
+ "htank_german": {
   "chimney": [
-   -3.5573770999908447,
+   -3.181950807571411,
    0.9
   ],
   "crew": [
    [
-    0.053,
-    2.26,
-    -0.002
+    -0.171,
+    2.602,
+    0.004
    ],
    [
-    -2.757,
-    1.62,
+    -2.382,
+    1.906,
     0.5
    ],
    [
-    -2.757,
-    1.62,
+    -2.382,
+    1.923,
     -0.5
    ]
   ],
   "engine": "tank",
-  "height": 2.61,
+  "height": 2.98,
   "kind": "tank",
-  "length": 7.115,
+  "length": 6.364,
   "muzzle": [
-   3.143,
-   2.04
+   5.519,
+   2.27
   ],
   "seat": [
-   0.053,
-   2.26,
-   -0.002
+   -0.171,
+   2.602,
+   0.004
   ],
   "tracks": true,
   "turret": [
-   0.2029,
-   -0.002
+   -0.0214,
+   0.004
   ],
-  "width": 3.451
+  "width": 3.76
  },
- "htank_mediterranean": {
+ "htank_italian": {
   "chimney": [
    -2.92472505569458,
    0.9
@@ -3072,44 +2475,7 @@
   ],
   "width": 2.92
  },
- "htank_nordic": {
-  "chimney": [
-   -2.8299999237060547,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.026,
-    2.007,
-    -0.015
-   ],
-   [
-    -2.03,
-    1.496,
-    0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 2.362,
-  "kind": "tank",
-  "length": 5.66,
-  "muzzle": [
-   3.07,
-   1.83
-  ],
-  "seat": [
-   -0.026,
-   2.007,
-   -0.015
-  ],
-  "tracks": true,
-  "turret": [
-   0.1236,
-   -0.015
-  ],
-  "width": 2.38
- },
- "htank_north_african": {
+ "htank_ottoman": {
   "chimney": [
    -3.5573770999908447,
    0.9
@@ -3150,6 +2516,48 @@
    -0.002
   ],
   "width": 3.451
+ },
+ "htank_russian": {
+  "chimney": [
+   -3.420423984527588,
+   0.9
+  ],
+  "crew": [
+   [
+    0.303,
+    2.342,
+    0.001
+   ],
+   [
+    -2.62,
+    1.831,
+    0.5
+   ],
+   [
+    -2.62,
+    1.834,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 2.779,
+  "kind": "tank",
+  "length": 6.841,
+  "muzzle": [
+   3.205,
+   2.185
+  ],
+  "seat": [
+   0.303,
+   2.342,
+   0.001
+  ],
+  "tracks": true,
+  "turret": [
+   0.4533,
+   0.0013
+  ],
+  "width": 3.35
  },
  "htank_south_american": {
   "chimney": [
@@ -3193,7 +2601,44 @@
   ],
   "width": 3.6
  },
- "jeep_anglo_american": {
+ "htank_swedish": {
+  "chimney": [
+   -2.8299999237060547,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.026,
+    2.007,
+    -0.015
+   ],
+   [
+    -2.03,
+    1.496,
+    0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 2.362,
+  "kind": "tank",
+  "length": 5.66,
+  "muzzle": [
+   3.07,
+   1.83
+  ],
+  "seat": [
+   -0.026,
+   2.007,
+   -0.015
+  ],
+  "tracks": true,
+  "turret": [
+   0.1236,
+   -0.015
+  ],
+  "width": 2.38
+ },
+ "jeep_british": {
   "chimney": [
    -1.7300001382827759,
    0.9
@@ -3231,43 +2676,43 @@
   ],
   "width": 1.593
  },
- "jeep_central_european": {
+ "jeep_dutch": {
   "chimney": [
-   -1.9,
-   0.4
+   -2.2700002193450928,
+   0.9
   ],
   "crew": [
    [
-    0.0,
-    0.7,
-    -0.35
+    0.27,
+    0.9,
+    -0.32
    ],
    [
-    0.0,
-    0.7,
-    0.35
+    0.27,
+    0.9,
+    0.32
    ],
    [
-    -0.8,
-    0.7,
-    0.35
+    -0.75,
+    0.9,
+    -0.32
    ],
    [
-    -0.8,
-    0.7,
-    -0.35
+    -0.75,
+    0.9,
+    0.32
    ]
   ],
   "engine": "jeep",
-  "height": 1.633,
+  "height": 1.839,
   "kind": "jeep",
-  "length": 3.88,
+  "length": 4.54,
   "seat": [
-   0.0,
-   0.7,
-   -0.35
+   0.27,
+   0.9,
+   -0.32
   ],
-  "width": 1.62
+  "width": 2.01
  },
  "jeep_east_asian": {
   "chimney": [
@@ -3307,44 +2752,6 @@
   ],
   "width": 1.72
  },
- "jeep_eastern_european": {
-  "chimney": [
-   -1.7300001382827759,
-   0.9
-  ],
-  "crew": [
-   [
-    0.208,
-    0.69,
-    -0.32
-   ],
-   [
-    0.208,
-    0.69,
-    0.32
-   ],
-   [
-    -0.6,
-    0.69,
-    -0.32
-   ],
-   [
-    -0.6,
-    0.69,
-    0.32
-   ]
-  ],
-  "engine": "jeep",
-  "height": 1.914,
-  "kind": "jeep",
-  "length": 3.46,
-  "seat": [
-   0.208,
-   0.69,
-   -0.32
-  ],
-  "width": 1.593
- },
  "jeep_french": {
   "chimney": [
    -2.6773359775543213,
@@ -3383,45 +2790,45 @@
   ],
   "width": 1.833
  },
- "jeep_low_countries": {
+ "jeep_german": {
   "chimney": [
-   -2.2700002193450928,
-   0.9
+   -1.9,
+   0.4
   ],
   "crew": [
    [
-    0.27,
-    0.9,
-    -0.32
+    0.0,
+    0.7,
+    -0.35
    ],
    [
-    0.27,
-    0.9,
-    0.32
+    0.0,
+    0.7,
+    0.35
    ],
    [
-    -0.75,
-    0.9,
-    -0.32
+    -0.8,
+    0.7,
+    0.35
    ],
    [
-    -0.75,
-    0.9,
-    0.32
+    -0.8,
+    0.7,
+    -0.35
    ]
   ],
   "engine": "jeep",
-  "height": 1.839,
+  "height": 1.633,
   "kind": "jeep",
-  "length": 4.54,
+  "length": 3.88,
   "seat": [
-   0.27,
-   0.9,
-   -0.32
+   0.0,
+   0.7,
+   -0.35
   ],
-  "width": 2.01
+  "width": 1.62
  },
- "jeep_mediterranean": {
+ "jeep_italian": {
   "chimney": [
    -1.8575000762939453,
    0.9
@@ -3459,45 +2866,7 @@
   ],
   "width": 1.6
  },
- "jeep_nordic": {
-  "chimney": [
-   -2.505000114440918,
-   0.9
-  ],
-  "crew": [
-   [
-    0.301,
-    0.748,
-    -0.32
-   ],
-   [
-    0.301,
-    0.748,
-    0.32
-   ],
-   [
-    -2.099,
-    0.923,
-    -0.32
-   ],
-   [
-    -2.099,
-    0.752,
-    0.32
-   ]
-  ],
-  "engine": "jeep",
-  "height": 2.299,
-  "kind": "jeep",
-  "length": 5.01,
-  "seat": [
-   0.301,
-   0.748,
-   -0.32
-  ],
-  "width": 2.1
- },
- "jeep_north_african": {
+ "jeep_ottoman": {
   "chimney": [
    -2.072499990463257,
    0.9
@@ -3534,6 +2903,44 @@
    -0.3
   ],
   "width": 1.66
+ },
+ "jeep_russian": {
+  "chimney": [
+   -1.7300001382827759,
+   0.9
+  ],
+  "crew": [
+   [
+    0.208,
+    0.69,
+    -0.32
+   ],
+   [
+    0.208,
+    0.69,
+    0.32
+   ],
+   [
+    -0.6,
+    0.69,
+    -0.32
+   ],
+   [
+    -0.6,
+    0.69,
+    0.32
+   ]
+  ],
+  "engine": "jeep",
+  "height": 1.914,
+  "kind": "jeep",
+  "length": 3.46,
+  "seat": [
+   0.208,
+   0.69,
+   -0.32
+  ],
+  "width": 1.593
  },
  "jeep_south_american": {
   "chimney": [
@@ -3573,262 +2980,435 @@
   ],
   "width": 1.593
  },
- "loco_anglo_american": {
+ "jeep_swedish": {
   "chimney": [
-   2.87,
-   4.0
+   -2.505000114440918,
+   0.9
   ],
   "crew": [
    [
-    -3.39,
-    2.1,
+    0.301,
+    0.748,
+    -0.32
+   ],
+   [
+    0.301,
+    0.748,
+    0.32
+   ],
+   [
+    -2.099,
+    0.923,
+    -0.32
+   ],
+   [
+    -2.099,
+    0.752,
+    0.32
+   ]
+  ],
+  "engine": "jeep",
+  "height": 2.299,
+  "kind": "jeep",
+  "length": 5.01,
+  "seat": [
+   0.301,
+   0.748,
+   -0.32
+  ],
+  "width": 2.1
+ },
+ "loco_american": {
+  "chimney": [
+   2.39,
+   3.9
+  ],
+  "crew": [
+   [
+    -2.84,
+    2.13,
     -0.6
    ],
    [
-    -3.39,
-    2.1,
+    -2.84,
+    2.13,
     0.6
    ]
   ],
-  "height": 4.0,
-  "length": 9.38,
+  "height": 3.9,
+  "length": 7.88,
   "width": 3.06
  },
- "loco_anglo_american_tender": {
-  "height": 3.45,
-  "length": 9.46,
-  "width": 2.9
+ "loco_american_tender": {
+  "height": 3.39,
+  "length": 8.66,
+  "width": 2.92
  },
- "loco_central_european": {
+ "loco_austrian": {
   "chimney": [
-   3.57,
-   4.6
+   2.24,
+   3.9
   ],
   "crew": [
    [
-    -4.09,
+    -2.69,
     2.1,
     -0.6
    ],
    [
-    -4.09,
+    -2.69,
     2.1,
     0.6
    ]
   ],
-  "height": 4.6,
-  "length": 10.78,
+  "height": 3.9,
+  "length": 7.58,
   "width": 3.06
  },
- "loco_central_european_tender": {
-  "height": 3.95,
-  "length": 9.26,
+ "loco_austrian_tender": {
+  "height": 3.25,
+  "length": 8.46,
   "width": 2.9
  },
- "loco_east_asian": {
+ "loco_british": {
   "chimney": [
-   3.565,
-   4.0
+   2.45,
+   3.9
   ],
   "crew": [
    [
-    -4.085,
+    -2.9,
     2.1,
     -0.6
    ],
    [
-    -4.085,
+    -2.9,
     2.1,
     0.6
    ]
   ],
-  "height": 4.0,
-  "length": 10.77,
+  "height": 3.9,
+  "length": 8.0,
   "width": 3.06
  },
- "loco_east_asian_tender": {
-  "height": 3.35,
-  "length": 9.66,
+ "loco_british_tender": {
+  "height": 3.25,
+  "length": 8.46,
   "width": 2.9
  },
- "loco_eastern_european": {
+ "loco_chinese": {
   "chimney": [
-   4.595,
-   5.2
+   2.09,
+   3.9
   ],
   "crew": [
    [
-    -5.115,
+    -2.54,
     2.1,
     -0.6
    ],
    [
-    -5.115,
+    -2.54,
     2.1,
     0.6
    ]
   ],
-  "height": 5.2,
-  "length": 12.83,
-  "width": 3.26
+  "height": 3.9,
+  "length": 7.28,
+  "width": 3.06
  },
- "loco_eastern_european_tender": {
-  "height": 4.05,
+ "loco_chinese_tender": {
+  "height": 3.25,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_dutch": {
+  "chimney": [
+   1.9,
+   3.9
+  ],
+  "crew": [
+   [
+    -2.35,
+    2.37,
+    -0.6
+   ],
+   [
+    -2.35,
+    2.37,
+    0.6
+   ]
+  ],
+  "height": 3.9,
+  "length": 6.9,
+  "width": 3.06
+ },
+ "loco_dutch_tender": {
+  "height": 3.25,
   "length": 8.46,
   "width": 2.9
  },
  "loco_french": {
   "chimney": [
-   4.065,
-   4.6
+   1.8,
+   3.9
   ],
   "crew": [
    [
-    -4.585,
-    2.22,
+    -2.25,
+    2.67,
     -0.6
    ],
    [
-    -4.585,
-    2.22,
+    -2.25,
+    2.67,
     0.6
    ]
   ],
-  "height": 4.68,
-  "length": 11.77,
+  "height": 3.98,
+  "length": 6.7,
   "width": 3.06
  },
  "loco_french_tender": {
-  "height": 3.95,
+  "height": 3.25,
   "length": 8.46,
   "width": 2.9
  },
- "loco_low_countries": {
+ "loco_german": {
   "chimney": [
-   3.415,
-   4.6
+   2.3,
+   3.9
   ],
   "crew": [
    [
-    -3.935,
-    2.42,
-    -0.6
-   ],
-   [
-    -3.935,
-    2.42,
-    0.6
-   ]
-  ],
-  "height": 4.6,
-  "length": 10.47,
-  "width": 3.06
- },
- "loco_low_countries_tender": {
-  "height": 3.95,
-  "length": 8.46,
-  "width": 2.9
- },
- "loco_mediterranean": {
-  "chimney": [
-   2.73,
-   4.6
-  ],
-  "crew": [
-   [
-    -3.25,
+    -2.75,
     2.1,
     -0.6
    ],
    [
-    -3.25,
+    -2.75,
     2.1,
     0.6
    ]
   ],
-  "height": 4.6,
-  "length": 9.1,
+  "height": 3.98,
+  "length": 7.7,
   "width": 3.06
  },
- "loco_mediterranean_tender": {
-  "height": 3.95,
+ "loco_german_tender": {
+  "height": 3.25,
   "length": 8.46,
   "width": 2.9
  },
- "loco_nordic": {
+ "loco_indian": {
   "chimney": [
-   2.59,
-   4.6
+   2.45,
+   3.9
   ],
   "crew": [
    [
-    -3.11,
+    -2.9,
     2.1,
     -0.6
    ],
    [
-    -3.11,
+    -2.9,
     2.1,
     0.6
    ]
   ],
-  "height": 4.68,
-  "length": 8.82,
+  "height": 3.9,
+  "length": 8.0,
   "width": 3.06
  },
- "loco_nordic_tender": {
-  "height": 3.95,
+ "loco_indian_tender": {
+  "height": 3.25,
   "length": 8.46,
   "width": 2.9
  },
- "loco_north_african": {
+ "loco_italian": {
   "chimney": [
-   4.300000000000001,
-   4.3
+   1.8,
+   3.9
   ],
   "crew": [
    [
-    -4.600000000000001,
-    2.05,
+    -2.25,
+    2.27,
     -0.6
    ],
    [
-    -4.600000000000001,
-    2.05,
+    -2.25,
+    2.27,
     0.6
    ]
   ],
-  "height": 4.3,
-  "length": 25.92,
+  "height": 3.98,
+  "length": 6.7,
   "width": 3.06
+ },
+ "loco_italian_tender": {
+  "height": 3.25,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_japanese": {
+  "chimney": [
+   1.4,
+   3.9
+  ],
+  "crew": [
+   [
+    -1.85,
+    2.1,
+    -0.6
+   ],
+   [
+    -1.85,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 3.9,
+  "length": 5.9,
+  "width": 3.06
+ },
+ "loco_japanese_tender": {
+  "height": 3.25,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_ottoman": {
+  "chimney": [
+   1.7,
+   3.9
+  ],
+  "crew": [
+   [
+    -2.15,
+    2.17,
+    -0.6
+   ],
+   [
+    -2.15,
+    2.17,
+    0.6
+   ]
+  ],
+  "height": 3.9,
+  "length": 6.5,
+  "width": 3.06
+ },
+ "loco_ottoman_tender": {
+  "height": 3.25,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_russian": {
+  "chimney": [
+   2.39,
+   3.9
+  ],
+  "crew": [
+   [
+    -2.84,
+    2.1,
+    -0.6
+   ],
+   [
+    -2.84,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 3.9,
+  "length": 7.88,
+  "width": 3.26
+ },
+ "loco_russian_tender": {
+  "height": 3.25,
+  "length": 8.46,
+  "width": 2.9
  },
  "loco_south_american": {
   "chimney": [
-   2.59,
-   4.4
+   2.27,
+   3.9
   ],
   "crew": [
    [
-    -3.11,
+    -2.72,
     2.1,
     -0.6
    ],
    [
-    -3.11,
+    -2.72,
     2.1,
     0.6
    ]
   ],
-  "height": 4.4,
-  "length": 8.82,
+  "height": 3.9,
+  "length": 7.64,
   "width": 3.06
  },
  "loco_south_american_tender": {
-  "height": 3.89,
+  "height": 3.39,
   "length": 8.66,
   "width": 2.92
  },
- "ltank_anglo_american": {
+ "loco_spanish": {
+  "chimney": [
+   2.24,
+   3.9
+  ],
+  "crew": [
+   [
+    -2.69,
+    2.1,
+    -0.6
+   ],
+   [
+    -2.69,
+    2.1,
+    0.6
+   ]
+  ],
+  "height": 3.9,
+  "length": 7.58,
+  "width": 3.06
+ },
+ "loco_spanish_tender": {
+  "height": 3.25,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "loco_swedish": {
+  "chimney": [
+   1.7,
+   3.9
+  ],
+  "crew": [
+   [
+    -2.15,
+    2.17,
+    -0.6
+   ],
+   [
+    -2.15,
+    2.17,
+    0.6
+   ]
+  ],
+  "height": 3.9,
+  "length": 6.5,
+  "width": 3.06
+ },
+ "loco_swedish_tender": {
+  "height": 3.25,
+  "length": 8.46,
+  "width": 2.9
+ },
+ "ltank_british": {
   "chimney": [
    -2.6355245113372803,
    0.9
@@ -3870,47 +3450,47 @@
   ],
   "width": 2.921
  },
- "ltank_central_european": {
+ "ltank_dutch": {
   "chimney": [
-   -2.3717918395996094,
+   -2.160465955734253,
    0.9
   ],
   "crew": [
    [
-    0.094,
-    1.21,
-    -0.122
+    -0.011,
+    1.849,
+    -0.004
    ],
    [
-    -1.572,
-    1.419,
+    -1.36,
+    1.448,
     0.5
    ],
    [
-    -1.572,
-    1.218,
+    -1.36,
+    1.452,
     -0.5
    ]
   ],
   "engine": "tank",
-  "height": 2.046,
+  "height": 2.211,
   "kind": "tank",
-  "length": 4.744,
+  "length": 4.321,
   "muzzle": [
-   1.991,
-   1.83
+   1.689,
+   1.615
   ],
   "seat": [
-   0.094,
-   1.21,
-   -0.122
+   -0.011,
+   1.849,
+   -0.004
   ],
   "tracks": true,
   "turret": [
-   0.2438,
-   -0.1225
+   0.1394,
+   -0.0038
   ],
-  "width": 2.19
+  "width": 1.96
  },
  "ltank_east_asian": {
   "chimney": [
@@ -3954,48 +3534,6 @@
   ],
   "width": 2.04
  },
- "ltank_eastern_european": {
-  "chimney": [
-   -2.124681234359741,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.372,
-    1.48,
-    -0.26
-   ],
-   [
-    -1.325,
-    1.271,
-    0.5
-   ],
-   [
-    -1.325,
-    1.325,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 1.84,
-  "kind": "tank",
-  "length": 4.249,
-  "muzzle": [
-   1.772,
-   1.555
-  ],
-  "seat": [
-   -0.372,
-   1.48,
-   -0.26
-  ],
-  "tracks": true,
-  "turret": [
-   -0.2224,
-   -0.2599
-  ],
-  "width": 2.52
- },
  "ltank_french": {
   "chimney": [
    -2.0649962425231934,
@@ -4038,49 +3576,49 @@
   ],
   "width": 1.94
  },
- "ltank_low_countries": {
+ "ltank_german": {
   "chimney": [
-   -2.160465955734253,
+   -2.3717918395996094,
    0.9
   ],
   "crew": [
    [
-    -0.011,
-    1.849,
-    -0.004
+    0.094,
+    1.21,
+    -0.122
    ],
    [
-    -1.36,
-    1.448,
+    -1.572,
+    1.419,
     0.5
    ],
    [
-    -1.36,
-    1.452,
+    -1.572,
+    1.218,
     -0.5
    ]
   ],
   "engine": "tank",
-  "height": 2.211,
+  "height": 2.046,
   "kind": "tank",
-  "length": 4.321,
+  "length": 4.744,
   "muzzle": [
-   1.689,
-   1.615
+   1.991,
+   1.83
   ],
   "seat": [
-   -0.011,
-   1.849,
-   -0.004
+   0.094,
+   1.21,
+   -0.122
   ],
   "tracks": true,
   "turret": [
-   0.1394,
-   -0.0038
+   0.2438,
+   -0.1225
   ],
-  "width": 1.96
+  "width": 2.19
  },
- "ltank_mediterranean": {
+ "ltank_italian": {
   "chimney": [
    -1.599746584892273,
    0.9
@@ -4119,49 +3657,7 @@
   "tracks": true,
   "width": 1.481
  },
- "ltank_nordic": {
-  "chimney": [
-   -2.4499998092651367,
-   0.9
-  ],
-  "crew": [
-   [
-    0.086,
-    1.508,
-    -0.007
-   ],
-   [
-    -1.65,
-    1.367,
-    0.5
-   ],
-   [
-    -1.65,
-    1.394,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 1.858,
-  "kind": "tank",
-  "length": 4.9,
-  "muzzle": [
-   2.7,
-   1.549
-  ],
-  "seat": [
-   0.086,
-   1.508,
-   -0.007
-  ],
-  "tracks": true,
-  "turret": [
-   0.2359,
-   -0.0075
-  ],
-  "width": 2.025
- },
- "ltank_north_african": {
+ "ltank_ottoman": {
   "chimney": [
    -2.031615972518921,
    0.9
@@ -4202,6 +3698,48 @@
    -0.0
   ],
   "width": 2.4
+ },
+ "ltank_russian": {
+  "chimney": [
+   -2.124681234359741,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.372,
+    1.48,
+    -0.26
+   ],
+   [
+    -1.325,
+    1.271,
+    0.5
+   ],
+   [
+    -1.325,
+    1.325,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 1.84,
+  "kind": "tank",
+  "length": 4.249,
+  "muzzle": [
+   1.772,
+   1.555
+  ],
+  "seat": [
+   -0.372,
+   1.48,
+   -0.26
+  ],
+  "tracks": true,
+  "turret": [
+   -0.2224,
+   -0.2599
+  ],
+  "width": 2.52
  },
  "ltank_south_american": {
   "chimney": [
@@ -4245,7 +3783,49 @@
   ],
   "width": 2.3
  },
- "mg_anglo_american": {
+ "ltank_swedish": {
+  "chimney": [
+   -2.4499998092651367,
+   0.9
+  ],
+  "crew": [
+   [
+    0.086,
+    1.508,
+    -0.007
+   ],
+   [
+    -1.65,
+    1.367,
+    0.5
+   ],
+   [
+    -1.65,
+    1.394,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 1.858,
+  "kind": "tank",
+  "length": 4.9,
+  "muzzle": [
+   2.7,
+   1.549
+  ],
+  "seat": [
+   0.086,
+   1.508,
+   -0.007
+  ],
+  "tracks": true,
+  "turret": [
+   0.2359,
+   -0.0075
+  ],
+  "width": 2.025
+ },
+ "mg_british": {
   "chimney": [
    -0.9375,
    0.9
@@ -4273,9 +3853,9 @@
   ],
   "width": 1.3
  },
- "mg_central_european": {
+ "mg_dutch": {
   "chimney": [
-   -0.8550000190734863,
+   -0.925000011920929,
    0.9
   ],
   "crew": [
@@ -4291,15 +3871,15 @@
    ]
   ],
   "engine": "gun",
-  "height": 0.645,
+  "height": 0.7,
   "kind": "gun",
-  "length": 1.71,
+  "length": 1.85,
   "seat": [
    -0.75,
    0.0,
    0.2
   ],
-  "width": 1.16
+  "width": 1.3
  },
  "mg_east_asian": {
   "chimney": [
@@ -4329,34 +3909,6 @@
   ],
   "width": 1.36
  },
- "mg_eastern_european": {
-  "chimney": [
-   -0.8924999833106995,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.75,
-    0.0,
-    0.2
-   ],
-   [
-    -0.55,
-    0.0,
-    0.55
-   ]
-  ],
-  "engine": "gun",
-  "height": 0.579,
-  "kind": "gun",
-  "length": 1.785,
-  "seat": [
-   -0.75,
-   0.0,
-   0.2
-  ],
-  "width": 0.727
- },
  "mg_french": {
   "chimney": [
    -0.9049999713897705,
@@ -4385,9 +3937,9 @@
   ],
   "width": 1.16
  },
- "mg_low_countries": {
+ "mg_german": {
   "chimney": [
-   -0.925000011920929,
+   -0.8550000190734863,
    0.9
   ],
   "crew": [
@@ -4403,17 +3955,17 @@
    ]
   ],
   "engine": "gun",
-  "height": 0.7,
+  "height": 0.645,
   "kind": "gun",
-  "length": 1.85,
+  "length": 1.71,
   "seat": [
    -0.75,
    0.0,
    0.2
   ],
-  "width": 1.3
+  "width": 1.16
  },
- "mg_mediterranean": {
+ "mg_italian": {
   "chimney": [
    -0.8999999761581421,
    0.9
@@ -4441,35 +3993,7 @@
   ],
   "width": 1.26
  },
- "mg_nordic": {
-  "chimney": [
-   -0.9375,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.75,
-    0.0,
-    0.2
-   ],
-   [
-    -0.55,
-    0.0,
-    0.55
-   ]
-  ],
-  "engine": "gun",
-  "height": 0.63,
-  "kind": "gun",
-  "length": 1.875,
-  "seat": [
-   -0.75,
-   0.0,
-   0.2
-  ],
-  "width": 1.3
- },
- "mg_north_african": {
+ "mg_ottoman": {
   "chimney": [
    -0.925000011920929,
    0.9
@@ -4496,6 +4020,34 @@
    0.2
   ],
   "width": 1.3
+ },
+ "mg_russian": {
+  "chimney": [
+   -0.8924999833106995,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.75,
+    0.0,
+    0.2
+   ],
+   [
+    -0.55,
+    0.0,
+    0.55
+   ]
+  ],
+  "engine": "gun",
+  "height": 0.579,
+  "kind": "gun",
+  "length": 1.785,
+  "seat": [
+   -0.75,
+   0.0,
+   0.2
+  ],
+  "width": 0.727
  },
  "mg_south_american": {
   "chimney": [
@@ -4525,287 +4077,455 @@
   ],
   "width": 1.3
  },
- "mortar_anglo_american": {
+ "mg_swedish": {
   "chimney": [
-   -0.7922617197036743,
+   -0.9375,
    0.9
   ],
   "crew": [
    [
-    -0.35,
+    -0.75,
     0.0,
-    0.45
+    0.2
    ],
    [
-    -0.7,
+    -0.55,
     0.0,
-    0.75
+    0.55
    ]
   ],
   "engine": "gun",
-  "height": 1.203,
+  "height": 0.63,
   "kind": "gun",
-  "length": 1.585,
+  "length": 1.875,
   "seat": [
-   -0.35,
+   -0.75,
    0.0,
-   0.45
+   0.2
   ],
-  "width": 1.085
+  "width": 1.3
  },
- "mortar_central_european": {
+ "mortar_american": {
   "chimney": [
-   -0.7622617483139038,
-   0.9
+   0.25,
+   0.6
   ],
   "crew": [
    [
-    -0.35,
-    0.0,
+    -0.5,
+    0,
     0.45
    ],
    [
-    -0.7,
-    0.0,
-    0.75
+    -0.8,
+    0,
+    -0.5
    ]
   ],
   "engine": "gun",
-  "height": 1.099,
+  "height": 0.664,
   "kind": "gun",
-  "length": 1.525,
+  "length": 0.77,
   "seat": [
-   -0.35,
-   0.0,
+   -0.5,
+   0,
    0.45
   ],
-  "width": 1.085
+  "width": 0.75
  },
- "mortar_east_asian": {
+ "mortar_austrian": {
   "chimney": [
-   -0.8376205563545227,
-   0.9
+   0.25,
+   0.6
   ],
   "crew": [
    [
-    -0.35,
-    0.0,
+    -0.5,
+    0,
     0.45
    ],
    [
-    -0.7,
-    0.0,
-    0.75
+    -0.8,
+    0,
+    -0.5
    ]
   ],
   "engine": "gun",
-  "height": 1.148,
+  "height": 0.664,
   "kind": "gun",
-  "length": 1.675,
+  "length": 0.77,
   "seat": [
-   -0.35,
-   0.0,
+   -0.5,
+   0,
    0.45
   ],
-  "width": 1.085
+  "width": 0.75
  },
- "mortar_eastern_european": {
+ "mortar_british": {
   "chimney": [
-   -0.8269776701927185,
-   0.9
+   0.25,
+   0.6
   ],
   "crew": [
    [
-    -0.35,
-    0.0,
+    -0.5,
+    0,
     0.45
    ],
    [
-    -0.7,
-    0.0,
-    0.75
+    -0.8,
+    0,
+    -0.5
    ]
   ],
   "engine": "gun",
-  "height": 1.233,
+  "height": 0.664,
   "kind": "gun",
-  "length": 1.654,
+  "length": 0.77,
   "seat": [
-   -0.35,
-   0.0,
+   -0.5,
+   0,
    0.45
   ],
-  "width": 1.085
+  "width": 0.75
+ },
+ "mortar_chinese": {
+  "chimney": [
+   0.25,
+   0.6
+  ],
+  "crew": [
+   [
+    -0.5,
+    0,
+    0.45
+   ],
+   [
+    -0.8,
+    0,
+    -0.5
+   ]
+  ],
+  "engine": "gun",
+  "height": 0.664,
+  "kind": "gun",
+  "length": 0.77,
+  "seat": [
+   -0.5,
+   0,
+   0.45
+  ],
+  "width": 0.75
+ },
+ "mortar_dutch": {
+  "chimney": [
+   0.25,
+   0.6
+  ],
+  "crew": [
+   [
+    -0.5,
+    0,
+    0.45
+   ],
+   [
+    -0.8,
+    0,
+    -0.5
+   ]
+  ],
+  "engine": "gun",
+  "height": 0.664,
+  "kind": "gun",
+  "length": 0.77,
+  "seat": [
+   -0.5,
+   0,
+   0.45
+  ],
+  "width": 0.75
  },
  "mortar_french": {
   "chimney": [
-   -0.8404884338378906,
-   0.9
+   0.25,
+   0.6
   ],
   "crew": [
    [
-    -0.35,
-    0.0,
+    -0.5,
+    0,
     0.45
    ],
    [
-    -0.7,
-    0.0,
-    0.75
+    -0.8,
+    0,
+    -0.5
    ]
   ],
   "engine": "gun",
-  "height": 1.156,
+  "height": 0.664,
   "kind": "gun",
-  "length": 1.681,
+  "length": 0.77,
   "seat": [
-   -0.35,
-   0.0,
+   -0.5,
+   0,
    0.45
   ],
-  "width": 1.085
+  "width": 0.75
  },
- "mortar_low_countries": {
+ "mortar_german": {
   "chimney": [
-   -0.7811322212219238,
-   0.9
+   0.25,
+   0.6
   ],
   "crew": [
    [
-    -0.35,
-    0.0,
+    -0.5,
+    0,
     0.45
    ],
    [
-    -0.7,
-    0.0,
-    0.75
+    -0.8,
+    0,
+    -0.5
    ]
   ],
   "engine": "gun",
-  "height": 1.256,
+  "height": 0.664,
   "kind": "gun",
-  "length": 1.562,
+  "length": 0.77,
   "seat": [
-   -0.35,
-   0.0,
+   -0.5,
+   0,
    0.45
   ],
-  "width": 1.085
+  "width": 0.75
  },
- "mortar_mediterranean": {
+ "mortar_indian": {
   "chimney": [
-   -0.7980358600616455,
-   0.9
+   0.25,
+   0.6
   ],
   "crew": [
    [
-    -0.35,
-    0.0,
+    -0.5,
+    0,
     0.45
    ],
    [
-    -0.7,
-    0.0,
-    0.75
+    -0.8,
+    0,
+    -0.5
    ]
   ],
   "engine": "gun",
-  "height": 1.068,
+  "height": 0.664,
   "kind": "gun",
-  "length": 1.596,
+  "length": 0.77,
   "seat": [
-   -0.35,
-   0.0,
+   -0.5,
+   0,
    0.45
   ],
-  "width": 1.085
+  "width": 0.75
  },
- "mortar_nordic": {
+ "mortar_italian": {
   "chimney": [
-   -0.7948665618896484,
-   0.9
+   0.25,
+   0.6
   ],
   "crew": [
    [
-    -0.35,
-    0.0,
+    -0.5,
+    0,
     0.45
    ],
    [
-    -0.7,
-    0.0,
-    0.75
+    -0.8,
+    0,
+    -0.5
    ]
   ],
   "engine": "gun",
-  "height": 1.13,
+  "height": 0.664,
   "kind": "gun",
-  "length": 1.59,
+  "length": 0.77,
   "seat": [
-   -0.35,
-   0.0,
+   -0.5,
+   0,
    0.45
   ],
-  "width": 1.085
+  "width": 0.75
  },
- "mortar_north_african": {
+ "mortar_japanese": {
   "chimney": [
-   -0.7811322212219238,
-   0.9
+   0.25,
+   0.6
   ],
   "crew": [
    [
-    -0.35,
-    0.0,
+    -0.5,
+    0,
     0.45
    ],
    [
-    -0.7,
-    0.0,
-    0.75
+    -0.8,
+    0,
+    -0.5
    ]
   ],
   "engine": "gun",
-  "height": 1.256,
+  "height": 0.664,
   "kind": "gun",
-  "length": 1.562,
+  "length": 0.77,
   "seat": [
-   -0.35,
-   0.0,
+   -0.5,
+   0,
    0.45
   ],
-  "width": 1.085
+  "width": 0.75
+ },
+ "mortar_ottoman": {
+  "chimney": [
+   0.25,
+   0.6
+  ],
+  "crew": [
+   [
+    -0.5,
+    0,
+    0.45
+   ],
+   [
+    -0.8,
+    0,
+    -0.5
+   ]
+  ],
+  "engine": "gun",
+  "height": 0.664,
+  "kind": "gun",
+  "length": 0.77,
+  "seat": [
+   -0.5,
+   0,
+   0.45
+  ],
+  "width": 0.75
+ },
+ "mortar_russian": {
+  "chimney": [
+   0.25,
+   0.6
+  ],
+  "crew": [
+   [
+    -0.5,
+    0,
+    0.45
+   ],
+   [
+    -0.8,
+    0,
+    -0.5
+   ]
+  ],
+  "engine": "gun",
+  "height": 0.664,
+  "kind": "gun",
+  "length": 0.77,
+  "seat": [
+   -0.5,
+   0,
+   0.45
+  ],
+  "width": 0.75
  },
  "mortar_south_american": {
   "chimney": [
-   -0.7922617197036743,
-   0.9
+   0.25,
+   0.6
   ],
   "crew": [
    [
-    -0.35,
-    0.0,
+    -0.5,
+    0,
     0.45
    ],
    [
-    -0.7,
-    0.0,
-    0.75
+    -0.8,
+    0,
+    -0.5
    ]
   ],
   "engine": "gun",
-  "height": 1.203,
+  "height": 0.664,
   "kind": "gun",
-  "length": 1.585,
+  "length": 0.77,
   "seat": [
-   -0.35,
-   0.0,
+   -0.5,
+   0,
    0.45
   ],
-  "width": 1.085
+  "width": 0.75
  },
- "moto_anglo_american": {
+ "mortar_spanish": {
+  "chimney": [
+   0.25,
+   0.6
+  ],
+  "crew": [
+   [
+    -0.5,
+    0,
+    0.45
+   ],
+   [
+    -0.8,
+    0,
+    -0.5
+   ]
+  ],
+  "engine": "gun",
+  "height": 0.664,
+  "kind": "gun",
+  "length": 0.77,
+  "seat": [
+   -0.5,
+   0,
+   0.45
+  ],
+  "width": 0.75
+ },
+ "mortar_swedish": {
+  "chimney": [
+   0.25,
+   0.6
+  ],
+  "crew": [
+   [
+    -0.5,
+    0,
+    0.45
+   ],
+   [
+    -0.8,
+    0,
+    -0.5
+   ]
+  ],
+  "engine": "gun",
+  "height": 0.664,
+  "kind": "gun",
+  "length": 0.77,
+  "seat": [
+   -0.5,
+   0,
+   0.45
+  ],
+  "width": 0.75
+ },
+ "moto_british": {
   "chimney": [
    -1.1458516120910645,
    0.9
@@ -4833,9 +4553,9 @@
   ],
   "width": 0.76
  },
- "moto_central_european": {
+ "moto_dutch": {
   "chimney": [
-   -1.0987331867218018,
+   -1.0963387489318848,
    0.9
   ],
   "crew": [
@@ -4858,7 +4578,7 @@
   "engine": "jeep",
   "height": 1.116,
   "kind": "jeep",
-  "length": 2.197,
+  "length": 2.193,
   "seat": [
    -0.22,
    0.9,
@@ -4899,39 +4619,6 @@
   ],
   "width": 1.63
  },
- "moto_eastern_european": {
-  "chimney": [
-   -1.0963387489318848,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.22,
-    0.9,
-    -0.3
-   ],
-   [
-    -0.55,
-    0.82,
-    -0.3
-   ],
-   [
-    -0.3,
-    0.6,
-    0.5
-   ]
-  ],
-  "engine": "jeep",
-  "height": 1.116,
-  "kind": "jeep",
-  "length": 2.193,
-  "seat": [
-   -0.22,
-   0.9,
-   -0.3
-  ],
-  "width": 1.63
- },
  "moto_french": {
   "chimney": [
    -1.0963387489318848,
@@ -4965,7 +4652,96 @@
   ],
   "width": 1.63
  },
- "moto_low_countries": {
+ "moto_german": {
+  "chimney": [
+   -1.0987331867218018,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.22,
+    0.9,
+    -0.3
+   ],
+   [
+    -0.55,
+    0.82,
+    -0.3
+   ],
+   [
+    -0.3,
+    0.6,
+    0.5
+   ]
+  ],
+  "engine": "jeep",
+  "height": 1.116,
+  "kind": "jeep",
+  "length": 2.197,
+  "seat": [
+   -0.22,
+   0.9,
+   -0.3
+  ],
+  "width": 1.63
+ },
+ "moto_italian": {
+  "chimney": [
+   -1.108264684677124,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.22,
+    0.9,
+    0.0
+   ],
+   [
+    -0.55,
+    0.82,
+    0.0
+   ]
+  ],
+  "engine": "jeep",
+  "height": 1.116,
+  "kind": "jeep",
+  "length": 2.217,
+  "seat": [
+   -0.22,
+   0.9,
+   0.0
+  ],
+  "width": 0.76
+ },
+ "moto_ottoman": {
+  "chimney": [
+   -1.0963387489318848,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.22,
+    0.9,
+    0.0
+   ],
+   [
+    -0.55,
+    0.82,
+    0.0
+   ]
+  ],
+  "engine": "jeep",
+  "height": 1.116,
+  "kind": "jeep",
+  "length": 2.193,
+  "seat": [
+   -0.22,
+   0.9,
+   0.0
+  ],
+  "width": 0.76
+ },
+ "moto_russian": {
   "chimney": [
    -1.0963387489318848,
    0.9
@@ -4998,90 +4774,6 @@
   ],
   "width": 1.63
  },
- "moto_mediterranean": {
-  "chimney": [
-   -1.108264684677124,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.22,
-    0.9,
-    0.0
-   ],
-   [
-    -0.55,
-    0.82,
-    0.0
-   ]
-  ],
-  "engine": "jeep",
-  "height": 1.116,
-  "kind": "jeep",
-  "length": 2.217,
-  "seat": [
-   -0.22,
-   0.9,
-   0.0
-  ],
-  "width": 0.76
- },
- "moto_nordic": {
-  "chimney": [
-   -1.1058515310287476,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.22,
-    0.9,
-    0.0
-   ],
-   [
-    -0.55,
-    0.82,
-    0.0
-   ]
-  ],
-  "engine": "jeep",
-  "height": 1.116,
-  "kind": "jeep",
-  "length": 2.212,
-  "seat": [
-   -0.22,
-   0.9,
-   0.0
-  ],
-  "width": 0.76
- },
- "moto_north_african": {
-  "chimney": [
-   -1.0963387489318848,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.22,
-    0.9,
-    0.0
-   ],
-   [
-    -0.55,
-    0.82,
-    0.0
-   ]
-  ],
-  "engine": "jeep",
-  "height": 1.116,
-  "kind": "jeep",
-  "length": 2.193,
-  "seat": [
-   -0.22,
-   0.9,
-   0.0
-  ],
-  "width": 0.76
- },
  "moto_south_american": {
   "chimney": [
    -1.1458516120910645,
@@ -5110,3075 +4802,807 @@
   ],
   "width": 0.76
  },
- "recon_anglo_american": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.647,
-    1.15,
-    0.0
-   ],
-   [
-    1.172,
-    1.15,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 2.694,
-  "kind": "recon",
-  "length": 6.71,
-  "pitch": 12,
-  "seat": [
-   1.647,
-   1.15,
-   0.0
-  ],
-  "span": 10.73,
-  "width": 10.73
- },
- "recon_central_european": {
-  "aircraft": true,
-  "crew": [
-   [
-    2.75,
-    1.7,
-    0.0
-   ],
-   [
-    2.125,
-    1.7,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.726,
-  "kind": "recon",
-  "length": 9.9,
-  "pitch": 12,
-  "seat": [
-   2.75,
-   1.7,
-   0.0
-  ],
-  "span": 14.25,
-  "width": 14.25
- },
- "recon_east_asian": {
-  "aircraft": true,
-  "crew": [
-   [
-    0.882,
-    1.25,
-    0.0
-   ],
-   [
-    0.282,
-    1.25,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.193,
-  "kind": "recon",
-  "length": 8.7,
-  "pitch": 12,
-  "seat": [
-   0.882,
-   1.25,
-   0.0
-  ],
-  "span": 12.0,
-  "width": 12.0
- },
- "recon_eastern_european": {
-  "aircraft": true,
-  "crew": [
-   [
-    0.835,
-    1.225,
-    0.0
-   ],
-   [
-    -0.065,
-    1.225,
-    0.0
-   ],
-   [
-    -0.115,
-    1.618,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.248,
-  "kind": "recon",
-  "length": 8.17,
-  "pitch": 13,
-  "seat": [
-   0.835,
-   1.225,
-   0.0
-  ],
-  "span": 11.4,
-  "width": 11.4
- },
- "recon_french": {
-  "aircraft": true,
-  "crew": [
-   [
-    2.577,
-    1.65,
-    0.0
-   ],
-   [
-    1.727,
-    1.65,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 3.371,
-  "kind": "recon",
-  "length": 10.93,
-  "pitch": 11,
-  "seat": [
-   2.577,
-   1.65,
-   0.0
-  ],
-  "span": 16.0,
-  "width": 16.0
- },
- "recon_low_countries": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.15,
-    1.25,
-    0.0
-   ],
-   [
-    0.15,
-    1.25,
-    0.0
-   ],
-   [
-    0.05,
-    1.694,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.35,
-  "kind": "recon",
-  "length": 9.3,
-  "pitch": 12,
-  "seat": [
-   1.15,
-   1.25,
-   0.0
-  ],
-  "span": 15.3,
-  "width": 15.3
- },
- "recon_mediterranean": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.03,
-    1.275,
-    0.0
-   ],
-   [
-    0.13,
-    1.275,
-    0.0
-   ],
-   [
-    -0.02,
-    1.719,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.296,
-  "kind": "recon",
-  "length": 8.56,
-  "pitch": 12,
-  "seat": [
-   1.03,
-   1.275,
-   0.0
-  ],
-  "span": 11.08,
-  "width": 11.08
- },
- "recon_nordic": {
-  "aircraft": true,
-  "crew": [
-   [
-    2.75,
-    1.7,
-    0.0
-   ],
-   [
-    2.125,
-    1.7,
-    0.0
-   ]
-  ],
-  "engine": "inline",
-  "engines": 1,
-  "height": 3.726,
-  "kind": "recon",
-  "length": 9.9,
-  "pitch": 12,
-  "seat": [
-   2.75,
-   1.7,
-   0.0
-  ],
-  "span": 14.25,
-  "width": 14.25
- },
- "recon_north_african": {
-  "aircraft": true,
-  "crew": [
-   [
-    1.758,
-    1.5,
-    0.0
-   ],
-   [
-    0.983,
-    1.5,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.541,
-  "kind": "recon",
-  "length": 9.3,
-  "pitch": 12,
-  "seat": [
-   1.758,
-   1.5,
-   0.0
-  ],
-  "span": 15.24,
-  "width": 15.24
- },
- "recon_south_american": {
-  "aircraft": true,
-  "crew": [
-   [
-    0.85,
-    1.25,
-    0.0
-   ],
-   [
-    -0.05,
-    1.25,
-    0.0
-   ],
-   [
-    -0.2,
-    1.666,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 1,
-  "height": 3.197,
-  "kind": "recon",
-  "length": 7.8,
-  "pitch": 12,
-  "seat": [
-   0.85,
-   1.25,
-   0.0
-  ],
-  "span": 10.97,
-  "width": 10.97
- },
- "ship_anglo_american": {
+ "moto_swedish": {
   "chimney": [
-   -10.127,
-   20.41
+   -1.1058515310287476,
+   0.9
   ],
   "crew": [
    [
-    -3.477,
-    14.61,
+    -0.22,
+    0.9,
     0.0
    ],
    [
-    -3.477,
-    14.61,
-    1.6
-   ],
-   [
-    -3.477,
-    14.61,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    7.27,
-    5.2
-   ],
-   [
-    7.16,
-    7.12
-   ],
-   [
-    4.5,
-    7.88
-   ],
-   [
-    4.43,
-    8.55
-   ],
-   [
-    4.32,
-    8.65
-   ],
-   [
-    4.27,
-    8.65
-   ],
-   [
-    6.72,
-    8.65
-   ],
-   [
-    6.7,
-    8.65
-   ],
-   [
-    4.21,
-    8.65
-   ],
-   [
-    4.24,
-    8.65
-   ],
-   [
-    4.36,
-    8.65
-   ],
-   [
-    4.46,
-    8.59
-   ],
-   [
-    4.7,
-    8.38
-   ],
-   [
-    4.87,
-    7.55
-   ],
-   [
-    7.72,
-    6.65
-   ],
-   [
-    7.96,
-    4.72
-   ]
-  ],
-  "height": 33.138,
-  "hit": 11.91,
-  "length": 134.6,
-  "width": 17.3
- },
- "ship_anglo_american_loaded": {
-  "chimney": [
-   -10.127,
-   18.91
-  ],
-  "crew": [
-   [
-    -3.477,
-    13.11,
+    -0.55,
+    0.82,
     0.0
-   ],
-   [
-    -3.477,
-    13.11,
-    1.6
-   ],
-   [
-    -3.477,
-    13.11,
-    -1.6
    ]
   ],
-  "deck": [
-   [
-    5.77,
-    5.2
-   ],
-   [
-    5.66,
-    7.12
-   ],
-   [
-    3.0,
-    7.88
-   ],
-   [
-    2.93,
-    8.55
-   ],
-   [
-    2.82,
-    8.65
-   ],
-   [
-    2.77,
-    8.65
-   ],
-   [
-    5.22,
-    8.65
-   ],
-   [
-    5.2,
-    8.65
-   ],
-   [
-    2.71,
-    8.65
-   ],
-   [
-    2.74,
-    8.65
-   ],
-   [
-    2.86,
-    8.65
-   ],
-   [
-    2.96,
-    8.59
-   ],
-   [
-    3.2,
-    8.38
-   ],
-   [
-    3.37,
-    7.55
-   ],
-   [
-    6.22,
-    6.65
-   ],
-   [
-    6.46,
-    4.72
-   ]
+  "engine": "jeep",
+  "height": 1.116,
+  "kind": "jeep",
+  "length": 2.212,
+  "seat": [
+   -0.22,
+   0.9,
+   0.0
   ],
-  "height": 31.638,
-  "hit": 10.41,
-  "length": 134.6,
-  "width": 17.3
+  "width": 0.76
  },
- "ship_battleship": {
-  "chimney": [
-   -1.4,
-   27.0
-  ],
+ "ship_clipper": {
   "crew": [
    [
-    31.5,
-    32.0,
+    -27.5,
+    7.765625,
     0
-   ]
-  ],
-  "deck": [
-   [
-    8.18,
-    13.42
    ],
    [
-    8.51,
-    15.8
+    2,
+    5.5,
+    1.4
    ],
    [
-    8.79,
-    16.75
+    2,
+    5.5,
+    -1.4
    ],
    [
-    9.03,
-    16.82
-   ],
-   [
-    9.21,
-    16.68
-   ],
-   [
-    9.35,
-    16.5
-   ],
-   [
-    9.45,
-    16.5
-   ],
-   [
-    9.49,
-    16.5
-   ],
-   [
-    9.52,
-    16.5
-   ],
-   [
-    9.64,
-    16.5
-   ],
-   [
-    9.89,
-    16.5
-   ],
-   [
-    10.27,
-    16.77
-   ],
-   [
-    10.77,
-    16.58
-   ],
-   [
-    11.39,
-    15.28
-   ],
-   [
-    11.88,
-    12.53
-   ],
-   [
-    12.71,
-    7.94
-   ]
-  ],
-  "height": 48.0,
-  "hit": 33.5,
-  "kind": "ship",
-  "length": 250.0,
-  "muzzle": [
-   111.91,
-   15.52
-  ],
-  "turret": [
-   84,
-   0.0
-  ],
-  "warship": "battleship",
-  "width": 37.02
- },
- "ship_carrier": {
-  "chimney": [
-   22.74,
-   37.5
-  ],
-  "crew": [
-   [
-    24,
-    25.5,
-    15.0
-   ]
-  ],
-  "deck": [
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ],
-   [
-    17.0,
-    17.0
-   ]
-  ],
-  "height": 42.5,
-  "hit": 33.0,
-  "kind": "ship",
-  "length": 250.0,
-  "muzzle": [
-   96.68,
-   13.82
-  ],
-  "turret": [
-   90,
-   15.5
-  ],
-  "warship": "carrier",
-  "width": 38.4
- },
- "ship_central_european": {
-  "chimney": [
-   -9.803,
-   17.711
-  ],
-  "crew": [
-   [
-    -3.809,
-    10.811,
-    0.0
-   ],
-   [
-    -3.809,
-    10.811,
+    12,
+    5.5,
     1.6
    ],
    [
-    -3.809,
-    10.811,
+    12,
+    5.5,
     -1.6
    ]
   ],
   "deck": [
    [
-    5.88,
-    4.57
-   ],
-   [
-    5.78,
-    5.76
-   ],
-   [
-    3.2,
-    6.53
-   ],
-   [
-    3.14,
-    6.92
-   ],
-   [
-    3.09,
-    7.0
-   ],
-   [
-    5.54,
-    7.0
-   ],
-   [
-    5.52,
-    7.0
-   ],
-   [
-    10.76,
-    7.0
-   ],
-   [
-    3.01,
-    7.0
-   ],
-   [
-    3.04,
-    7.0
-   ],
-   [
-    3.1,
-    7.0
-   ],
-   [
-    3.19,
-    6.98
-   ],
-   [
-    3.3,
-    6.78
-   ],
-   [
-    3.45,
-    6.29
-   ],
-   [
-    6.12,
-    5.38
-   ],
-   [
-    6.33,
-    3.82
-   ]
-  ],
-  "height": 24.051,
-  "hit": 10.71,
-  "length": 92.0,
-  "width": 14.0
- },
- "ship_central_european_loaded": {
-  "chimney": [
-   -9.803,
-   16.211
-  ],
-  "crew": [
-   [
-    -3.809,
-    9.311,
-    0.0
-   ],
-   [
-    -3.809,
-    9.311,
-    1.6
-   ],
-   [
-    -3.809,
-    9.311,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    4.38,
-    4.57
-   ],
-   [
-    4.28,
-    5.76
-   ],
-   [
-    1.7,
-    6.53
-   ],
-   [
-    1.64,
-    6.92
-   ],
-   [
-    1.59,
-    7.0
-   ],
-   [
-    4.04,
-    7.0
-   ],
-   [
-    4.02,
-    7.0
-   ],
-   [
-    9.26,
-    7.0
-   ],
-   [
-    1.51,
-    7.0
-   ],
-   [
-    1.54,
-    7.0
-   ],
-   [
-    1.6,
-    7.0
-   ],
-   [
-    1.69,
-    6.98
-   ],
-   [
-    1.8,
-    6.78
-   ],
-   [
-    1.95,
-    6.29
-   ],
-   [
-    4.62,
-    5.38
-   ],
-   [
-    4.83,
-    3.82
-   ]
-  ],
-  "height": 22.551,
-  "hit": 9.21,
-  "length": 92.0,
-  "width": 14.0
- },
- "ship_cruiser": {
-  "chimney": [
-   10.92,
-   20.0
-  ],
-  "crew": [
-   [
-    37,
-    18.5,
-    0
-   ]
-  ],
-  "deck": [
-   [
-    6.62,
-    7.72
-   ],
-   [
-    6.84,
-    9.06
-   ],
-   [
-    7.03,
-    9.6
-   ],
-   [
-    7.18,
-    9.64
-   ],
-   [
-    7.31,
-    9.56
-   ],
-   [
-    7.4,
-    9.4
-   ],
-   [
-    7.46,
-    9.4
-   ],
-   [
-    7.5,
-    9.4
+    7.51,
+    2.99
    ],
    [
     7.51,
-    9.4
+    4.24
    ],
    [
-    7.61,
-    9.4
+    7.47,
+    4.8
    ],
    [
-    7.79,
-    9.55
+    5.72,
+    5.23
    ],
    [
-    8.08,
-    9.6
+    5.59,
+    5.39
    ],
    [
-    8.45,
-    9.39
+    5.5,
+    5.39
    ],
    [
-    8.92,
-    8.54
+    5.44,
+    5.5
    ],
    [
-    9.28,
-    6.93
+    5.4,
+    5.5
    ],
    [
-    9.91,
-    4.36
-   ]
-  ],
-  "height": 31.0,
-  "hit": 20.5,
-  "kind": "ship",
-  "length": 182.0,
-  "muzzle": [
-   76.45,
-   10.5
-  ],
-  "turret": [
-   66,
-   0.0
-  ],
-  "warship": "cruiser",
-  "width": 22.24
- },
- "ship_destroyer": {
-  "chimney": [
-   7.22,
-   13.7
-  ],
-  "crew": [
-   [
-    22,
-    9.6,
-    0
-   ]
-  ],
-  "deck": [
-   [
-    4.25,
-    4.86
+    5.41,
+    5.5
    ],
    [
-    4.34,
-    5.7
+    5.46,
+    5.39
    ],
    [
-    4.41,
-    6.07
+    5.58,
+    5.37
    ],
    [
-    4.47,
-    6.12
+    5.75,
+    5.15
    ],
    [
-    4.52,
-    6.1
-   ],
-   [
-    4.56,
-    5.95
-   ],
-   [
-    4.59,
-    5.95
-   ],
-   [
-    4.6,
-    5.95
-   ],
-   [
-    4.61,
-    5.95
-   ],
-   [
-    4.69,
-    5.97
-   ],
-   [
-    4.85,
-    6.09
-   ],
-   [
-    5.1,
-    6.1
-   ],
-   [
-    5.42,
-    5.9
-   ],
-   [
-    5.83,
-    5.33
+    5.97,
+    4.76
    ],
    [
     6.15,
     4.3
    ],
    [
-    6.69,
-    3.3
+    6.36,
+    3.7
+   ],
+   [
+    6.59,
+    2.95
    ]
   ],
-  "height": 26.0,
-  "hit": 12.6,
+  "height": 49.41,
+  "hit": 8.4,
   "kind": "ship",
-  "length": 114.0,
-  "muzzle": [
-   44.68,
-   8.12
-  ],
-  "turret": [
-   38,
-   0
-  ],
-  "warship": "destroyer",
-  "width": 12.25
+  "length": 64.0,
+  "warship": "clipper",
+  "width": 11.0
  },
- "ship_east_asian": {
-  "chimney": [
-   -7.525,
-   18.0
-  ],
+ "ship_flatboat": {
+  "beach": true,
   "crew": [
    [
-    -0.788,
-    14.2,
-    0.0
-   ],
-   [
-    -0.788,
-    14.2,
-    1.6
-   ],
-   [
-    -0.788,
-    14.2,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    6.3,
-    5.68
-   ],
-   [
-    6.3,
-    7.16
-   ],
-   [
-    3.8,
-    7.92
-   ],
-   [
-    3.8,
-    8.6
-   ],
-   [
-    3.8,
-    8.7
-   ],
-   [
-    3.8,
-    8.7
-   ],
-   [
-    6.3,
-    8.7
-   ],
-   [
-    6.3,
-    8.7
-   ],
-   [
-    6.3,
-    8.7
-   ],
-   [
-    3.8,
-    8.7
-   ],
-   [
-    3.8,
-    8.7
-   ],
-   [
-    3.8,
-    8.39
-   ],
-   [
-    3.8,
-    7.37
-   ],
-   [
-    3.8,
-    5.54
-   ],
-   [
-    6.3,
-    5.5
-   ],
-   [
-    6.3,
-    2.22
-   ]
-  ],
-  "height": 31.3,
-  "hit": 11.5,
-  "length": 125.0,
-  "width": 17.4
- },
- "ship_east_asian_loaded": {
-  "chimney": [
-   -7.525,
-   16.5
-  ],
-  "crew": [
-   [
-    -0.788,
-    12.7,
-    0.0
-   ],
-   [
-    -0.788,
-    12.7,
-    1.6
-   ],
-   [
-    -0.788,
-    12.7,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    4.8,
-    5.68
-   ],
-   [
-    4.8,
-    7.16
-   ],
-   [
-    2.3,
-    7.92
-   ],
-   [
-    2.3,
-    8.6
-   ],
-   [
-    2.3,
-    8.7
-   ],
-   [
-    2.3,
-    8.7
-   ],
-   [
-    4.8,
-    8.7
-   ],
-   [
-    4.8,
-    8.7
-   ],
-   [
-    4.8,
-    8.7
-   ],
-   [
-    2.3,
-    8.7
-   ],
-   [
-    2.3,
-    8.7
-   ],
-   [
-    2.3,
-    8.39
-   ],
-   [
-    2.3,
-    7.37
-   ],
-   [
-    2.3,
-    5.54
-   ],
-   [
-    4.8,
-    5.5
-   ],
-   [
-    4.8,
-    2.22
-   ]
-  ],
-  "height": 29.8,
-  "hit": 10.0,
-  "length": 125.0,
-  "width": 17.4
- },
- "ship_eastern_european": {
-  "chimney": [
-   -6.26,
-   20.104
-  ],
-  "crew": [
-   [
-    -0.21,
-    11.204,
-    0.0
-   ],
-   [
-    -0.21,
-    11.204,
-    1.6
-   ],
-   [
-    -0.21,
-    11.204,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    6.4,
-    4.21
-   ],
-   [
-    6.28,
-    5.7
-   ],
-   [
-    3.67,
-    6.66
-   ],
-   [
-    3.58,
-    7.15
-   ],
-   [
-    3.51,
-    7.25
-   ],
-   [
-    3.46,
-    7.25
-   ],
-   [
-    5.92,
-    7.25
-   ],
-   [
-    5.9,
-    7.25
-   ],
-   [
-    5.91,
-    7.25
-   ],
-   [
-    3.45,
-    7.25
-   ],
-   [
-    3.53,
-    7.25
-   ],
-   [
-    3.65,
-    7.23
-   ],
-   [
-    3.8,
-    7.03
-   ],
-   [
-    4.0,
-    6.51
-   ],
-   [
-    6.73,
-    5.57
-   ],
-   [
-    7.0,
-    3.96
-   ]
-  ],
-  "height": 26.14,
-  "hit": 11.1,
-  "length": 100.0,
-  "width": 14.5
- },
- "ship_eastern_european_loaded": {
-  "chimney": [
-   -6.26,
-   18.604
-  ],
-  "crew": [
-   [
-    -0.21,
-    9.704,
-    0.0
-   ],
-   [
-    -0.21,
-    9.704,
-    1.6
-   ],
-   [
-    -0.21,
-    9.704,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    4.9,
-    4.21
-   ],
-   [
-    4.78,
-    5.7
-   ],
-   [
-    2.17,
-    6.66
-   ],
-   [
-    2.08,
-    7.15
-   ],
-   [
-    2.01,
-    7.25
-   ],
-   [
-    1.96,
-    7.25
-   ],
-   [
-    4.42,
-    7.25
-   ],
-   [
-    4.4,
-    7.25
-   ],
-   [
-    4.41,
-    7.25
-   ],
-   [
-    1.95,
-    7.25
-   ],
-   [
-    2.03,
-    7.25
-   ],
-   [
-    2.15,
-    7.23
-   ],
-   [
-    2.3,
-    7.03
-   ],
-   [
-    2.5,
-    6.51
-   ],
-   [
-    5.23,
-    5.57
-   ],
-   [
-    5.5,
-    3.96
-   ]
-  ],
-  "height": 24.64,
-  "hit": 9.6,
-  "length": 100.0,
-  "width": 14.5
- },
- "ship_french": {
-  "chimney": [
-   -5.731,
-   19.602
-  ],
-  "crew": [
-   [
-    0.516,
-    13.802,
-    0.0
-   ],
-   [
-    0.516,
-    13.802,
-    1.6
-   ],
-   [
-    0.516,
-    13.802,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    6.35,
-    4.9
-   ],
-   [
-    6.26,
-    6.17
-   ],
-   [
-    3.64,
-    6.83
-   ],
-   [
-    3.58,
-    7.42
-   ],
-   [
-    3.49,
-    7.5
-   ],
-   [
-    3.46,
-    7.5
-   ],
-   [
-    5.92,
-    7.5
-   ],
-   [
-    5.9,
-    7.5
-   ],
-   [
-    5.91,
-    7.5
-   ],
-   [
-    3.43,
-    7.5
-   ],
-   [
-    3.52,
-    7.5
-   ],
-   [
-    3.61,
-    7.48
-   ],
-   [
-    3.79,
-    7.27
-   ],
-   [
-    3.92,
-    6.54
-   ],
-   [
-    6.69,
-    5.76
-   ],
-   [
-    6.88,
-    4.09
-   ]
-  ],
-  "height": 27.138,
-  "hit": 11.1,
-  "length": 105.0,
-  "width": 15.0
- },
- "ship_french_loaded": {
-  "chimney": [
-   -5.731,
-   18.102
-  ],
-  "crew": [
-   [
-    0.516,
-    12.302,
-    0.0
-   ],
-   [
-    0.516,
-    12.302,
-    1.6
-   ],
-   [
-    0.516,
-    12.302,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    4.85,
-    4.9
-   ],
-   [
-    4.76,
-    6.17
-   ],
-   [
-    2.14,
-    6.83
-   ],
-   [
-    2.08,
-    7.42
-   ],
-   [
-    1.99,
-    7.5
-   ],
-   [
-    1.96,
-    7.5
-   ],
-   [
-    4.42,
-    7.5
-   ],
-   [
-    4.4,
-    7.5
-   ],
-   [
-    4.41,
-    7.5
-   ],
-   [
-    1.93,
-    7.5
-   ],
-   [
-    2.02,
-    7.5
-   ],
-   [
-    2.11,
-    7.48
-   ],
-   [
-    2.29,
-    7.27
-   ],
-   [
-    2.42,
-    6.54
-   ],
-   [
-    5.19,
-    5.76
-   ],
-   [
-    5.38,
-    4.09
-   ]
-  ],
-  "height": 25.638,
-  "hit": 9.6,
-  "length": 105.0,
-  "width": 15.0
- },
- "ship_landing": {
-  "chimney": [
-   -30,
-   12.0
-  ],
-  "crew": [
-   [
-    -37,
-    13.0,
+    -7.5,
+    0.9,
     0
    ]
   ],
   "deck": [
    [
-    6.0,
-    6.16
-   ],
-   [
-    6.0,
-    7.34
-   ],
-   [
-    6.0,
-    7.6
-   ],
-   [
-    6.0,
-    7.6
-   ],
-   [
-    6.0,
-    7.6
-   ],
-   [
-    6.0,
-    7.6
-   ],
-   [
-    6.0,
-    7.6
-   ],
-   [
-    6.0,
-    7.6
-   ],
-   [
-    6.0,
-    7.6
-   ],
-   [
-    6.5,
-    7.6
-   ],
-   [
-    6.5,
-    7.6
-   ],
-   [
-    6.1,
-    7.6
-   ],
-   [
-    6.16,
-    7.6
-   ],
-   [
-    6.24,
-    7.6
-   ],
-   [
-    6.33,
-    7.53
-   ],
-   [
-    6.44,
-    5.57
-   ]
-  ],
-  "height": 22.6,
-  "hit": 15.0,
-  "kind": "ship",
-  "length": 100.0,
-  "ramp": [
-   49.5,
-   0.0
-  ],
-  "warship": "landing",
-  "width": 19.7
- },
- "ship_lct": {
-  "beach": true,
-  "chimney": [
-   -15.899999999999999,
-   6.0
-  ],
-  "crew": [
-   [
-    -15.399999999999999,
-    4.4,
-    2.2
-   ]
-  ],
-  "deck": [
-   [
     0.0,
-    4.95
+    3.0
    ],
    [
     0.0,
     0.0
    ],
    [
-    0.84,
-    4.95
-   ],
-   [
-    0.84,
-    3.65
-   ],
-   [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
+    0.44,
     0.0
    ],
    [
-    0.84,
-    4.95
-   ]
-  ],
-  "height": 9.9,
-  "hit": 2.4,
-  "kind": "ship",
-  "length": 35.8,
-  "ramp": [
-   17.9,
-   0.8
-  ],
-  "scale": 1.0,
-  "warship": "lct",
-  "width": 10.06
- },
- "ship_lcvp": {
-  "beach": true,
-  "crew": [
-   [
-    -4.1850000000000005,
-    1.0,
-    0.5
-   ],
-   [
-    3.9,
-    0.3,
-    -0.95
-   ],
-   [
-    3.9,
-    0.3,
+    0.44,
     0.0
    ],
    [
-    3.9,
-    0.3,
-    0.95
-   ],
-   [
-    3.28,
-    0.3,
-    -0.95
-   ],
-   [
-    3.28,
-    0.3,
-    0.0
-   ],
-   [
-    3.28,
-    0.3,
-    0.95
-   ],
-   [
-    2.66,
-    0.3,
-    -0.95
-   ],
-   [
-    2.66,
-    0.3,
-    0.0
-   ],
-   [
-    2.66,
-    0.3,
-    0.95
-   ],
-   [
-    2.04,
-    0.3,
-    -0.95
-   ],
-   [
-    2.04,
-    0.3,
-    0.0
-   ],
-   [
-    2.04,
-    0.3,
-    0.95
-   ],
-   [
-    1.42,
-    0.3,
-    -0.95
-   ],
-   [
-    1.42,
-    0.3,
-    0.0
-   ],
-   [
-    1.42,
-    0.3,
-    0.95
-   ],
-   [
-    0.7999999999999998,
-    0.3,
-    -0.95
-   ],
-   [
-    0.7999999999999998,
-    0.3,
-    0.0
-   ],
-   [
-    0.7999999999999998,
-    0.3,
-    0.95
-   ],
-   [
-    0.18000000000000016,
-    0.3,
-    -0.95
-   ],
-   [
-    0.18000000000000016,
-    0.3,
-    0.0
-   ],
-   [
-    0.18000000000000016,
-    0.3,
-    0.95
-   ],
-   [
-    -0.43999999999999995,
-    0.3,
-    -0.95
-   ],
-   [
-    -0.43999999999999995,
-    0.3,
-    0.0
-   ],
-   [
-    -0.43999999999999995,
-    0.3,
-    0.95
-   ],
-   [
-    -1.06,
-    0.3,
-    -0.95
-   ],
-   [
-    -1.06,
-    0.3,
-    0.0
-   ],
-   [
-    -1.06,
-    0.3,
-    0.95
-   ],
-   [
-    -1.6800000000000002,
-    0.3,
-    -0.95
-   ],
-   [
-    -1.6800000000000002,
-    0.3,
-    0.0
-   ],
-   [
-    -1.6800000000000002,
-    0.3,
-    0.95
-   ],
-   [
-    -2.3000000000000003,
-    0.3,
-    -0.95
-   ],
-   [
-    -2.3000000000000003,
-    0.3,
-    0.0
-   ],
-   [
-    -2.3000000000000003,
-    0.3,
-    0.95
-   ],
-   [
-    -2.9200000000000004,
-    0.3,
-    -0.95
-   ],
-   [
-    -2.9200000000000004,
-    0.3,
-    0.0
-   ],
-   [
-    -2.9200000000000004,
-    0.3,
-    0.95
-   ]
-  ],
-  "deck": [
-   [
-    1.0,
-    1.65
-   ],
-   [
-    1.0,
-    0.0
-   ],
-   [
-    1.0,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    0.0
-   ],
-   [
-    0.29,
-    1.66
-   ]
-  ],
-  "height": 2.0,
-  "hit": 1.25,
-  "kind": "ship",
-  "length": 10.97,
-  "ramp": [
-   5.485,
-   0.25
-  ],
-  "scale": 1.0,
-  "warship": "lcvp",
-  "width": 3.45
- },
- "ship_low_countries": {
-  "chimney": [
-   -20.25,
-   10.017
-  ],
-  "crew": [
-   [
-    -15.36,
-    9.517,
-    0.0
-   ],
-   [
-    -15.36,
-    9.517,
-    1.6
-   ],
-   [
-    -15.36,
-    9.517,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    4.29,
+    0.44,
     3.0
    ],
    [
-    4.25,
-    3.37
-   ],
-   [
-    4.2,
-    3.9
-   ],
-   [
-    4.18,
-    4.05
-   ],
-   [
-    1.64,
-    4.1
-   ],
-   [
-    1.62,
-    4.1
-   ],
-   [
-    1.61,
-    4.1
-   ],
-   [
-    1.6,
-    4.1
-   ],
-   [
-    1.6,
-    4.1
-   ],
-   [
-    1.61,
-    4.1
-   ],
-   [
-    1.65,
-    4.1
-   ],
-   [
-    1.69,
-    4.09
-   ],
-   [
-    1.77,
-    3.97
-   ],
-   [
-    1.82,
-    3.68
-   ],
-   [
-    4.44,
-    3.15
-   ],
-   [
-    4.52,
-    2.24
-   ]
-  ],
-  "height": 15.463,
-  "hit": 6.82,
-  "length": 50.0,
-  "width": 8.2
- },
- "ship_low_countries_loaded": {
-  "chimney": [
-   -20.25,
-   8.517
-  ],
-  "crew": [
-   [
-    -15.36,
-    8.017,
-    0.0
-   ],
-   [
-    -15.36,
-    8.017,
-    1.6
-   ],
-   [
-    -15.36,
-    8.017,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    2.79,
+    0.44,
     3.0
-   ],
-   [
-    2.75,
-    3.37
-   ],
-   [
-    2.7,
-    3.9
-   ],
-   [
-    2.68,
-    4.05
-   ],
-   [
-    0.14,
-    4.1
-   ],
-   [
-    0.12,
-    4.1
-   ],
-   [
-    0.11,
-    4.1
-   ],
-   [
-    0.1,
-    4.1
-   ],
-   [
-    0.1,
-    4.1
-   ],
-   [
-    0.11,
-    4.1
-   ],
-   [
-    0.15,
-    4.1
-   ],
-   [
-    0.19,
-    4.09
-   ],
-   [
-    0.27,
-    3.97
-   ],
-   [
-    0.32,
-    3.68
-   ],
-   [
-    2.94,
-    3.15
-   ],
-   [
-    3.02,
-    2.24
    ]
   ],
-  "height": 13.963,
-  "hit": 5.32,
-  "length": 50.0,
-  "width": 8.2
+  "height": 2.8,
+  "hit": 1.4,
+  "kind": "ship",
+  "length": 17.0,
+  "ramp": [
+   8.5,
+   0.4
+  ],
+  "scale": 1.0,
+  "warship": "flatboat",
+  "width": 6.0
  },
- "ship_mediterranean": {
+ "ship_ironclad": {
   "chimney": [
-   -8.092,
-   19.206
+   4.0,
+   16.6
   ],
-  "crew": [
-   [
-    -1.697,
-    13.905,
-    0.0
-   ],
-   [
-    -1.697,
-    13.905,
-    1.6
-   ],
-   [
-    -1.697,
-    13.905,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    6.5,
-    5.06
-   ],
-   [
-    6.35,
-    6.38
-   ],
-   [
-    3.77,
-    7.23
-   ],
-   [
-    3.66,
-    7.66
-   ],
-   [
-    3.61,
-    7.75
-   ],
-   [
-    3.55,
-    7.75
-   ],
-   [
-    6.02,
-    7.75
-   ],
-   [
-    6.0,
-    7.75
-   ],
-   [
-    6.0,
-    7.75
-   ],
-   [
-    3.55,
-    7.75
-   ],
-   [
-    3.61,
-    7.75
-   ],
-   [
-    3.75,
-    7.73
-   ],
-   [
-    3.86,
-    7.51
-   ],
-   [
-    4.1,
-    6.96
-   ],
-   [
-    6.79,
-    5.95
-   ],
-   [
-    7.1,
-    4.23
-   ]
-  ],
-  "height": 28.227,
-  "hit": 11.21,
-  "length": 110.0,
-  "width": 15.5
- },
- "ship_mediterranean_loaded": {
-  "chimney": [
-   -8.092,
-   17.706
-  ],
-  "crew": [
-   [
-    -1.697,
-    12.405,
-    0.0
-   ],
-   [
-    -1.697,
-    12.405,
-    1.6
-   ],
-   [
-    -1.697,
-    12.405,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    5.0,
-    5.06
-   ],
-   [
-    4.85,
-    6.38
-   ],
-   [
-    2.27,
-    7.23
-   ],
-   [
-    2.16,
-    7.66
-   ],
-   [
-    2.11,
-    7.75
-   ],
-   [
-    2.05,
-    7.75
-   ],
-   [
-    4.52,
-    7.75
-   ],
-   [
-    4.5,
-    7.75
-   ],
-   [
-    4.5,
-    7.75
-   ],
-   [
-    2.05,
-    7.75
-   ],
-   [
-    2.11,
-    7.75
-   ],
-   [
-    2.25,
-    7.73
-   ],
-   [
-    2.36,
-    7.51
-   ],
-   [
-    2.6,
-    6.96
-   ],
-   [
-    5.29,
-    5.95
-   ],
-   [
-    5.6,
-    4.23
-   ]
-  ],
-  "height": 26.727,
-  "hit": 9.71,
-  "length": 110.0,
-  "width": 15.5
- },
- "ship_nordic": {
-  "chimney": [
-   -5.525,
-   16.001
-  ],
-  "crew": [
-   [
-    1.712,
-    14.201,
-    0.0
-   ],
-   [
-    1.712,
-    14.201,
-    1.6
-   ],
-   [
-    1.712,
-    14.201,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    6.78,
-    5.55
-   ],
-   [
-    6.69,
-    6.99
-   ],
-   [
-    4.05,
-    7.74
-   ],
-   [
-    3.99,
-    8.4
-   ],
-   [
-    3.9,
-    8.5
-   ],
-   [
-    3.86,
-    8.5
-   ],
-   [
-    6.32,
-    8.5
-   ],
-   [
-    6.3,
-    8.5
-   ],
-   [
-    6.31,
-    8.5
-   ],
-   [
-    3.84,
-    8.5
-   ],
-   [
-    3.93,
-    8.5
-   ],
-   [
-    4.02,
-    8.48
-   ],
-   [
-    4.21,
-    8.24
-   ],
-   [
-    4.36,
-    7.42
-   ],
-   [
-    7.15,
-    6.53
-   ],
-   [
-    7.35,
-    4.64
-   ]
-  ],
-  "height": 31.704,
-  "hit": 11.5,
-  "length": 125.0,
-  "width": 17.0
- },
- "ship_nordic_loaded": {
-  "chimney": [
-   -5.525,
-   14.501
-  ],
-  "crew": [
-   [
-    1.712,
-    12.701,
-    0.0
-   ],
-   [
-    1.712,
-    12.701,
-    1.6
-   ],
-   [
-    1.712,
-    12.701,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    5.28,
-    5.55
-   ],
-   [
-    5.19,
-    6.99
-   ],
-   [
-    2.55,
-    7.74
-   ],
-   [
-    2.49,
-    8.4
-   ],
-   [
-    2.4,
-    8.5
-   ],
-   [
-    2.36,
-    8.5
-   ],
-   [
-    4.82,
-    8.5
-   ],
-   [
-    4.8,
-    8.5
-   ],
-   [
-    4.81,
-    8.5
-   ],
-   [
-    2.34,
-    8.5
-   ],
-   [
-    2.43,
-    8.5
-   ],
-   [
-    2.52,
-    8.48
-   ],
-   [
-    2.71,
-    8.24
-   ],
-   [
-    2.86,
-    7.42
-   ],
-   [
-    5.65,
-    6.53
-   ],
-   [
-    5.85,
-    4.64
-   ]
-  ],
-  "height": 30.204,
-  "hit": 10.0,
-  "length": 125.0,
-  "width": 17.0
- },
- "ship_north_african": {
-  "chimney": [
-   -8.664,
-   21.706
-  ],
-  "crew": [
-   [
-    -2.114,
-    14.406,
-    0.0
-   ],
-   [
-    -2.114,
-    14.406,
-    1.6
-   ],
-   [
-    -2.114,
-    14.406,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    7.09,
-    5.2
-   ],
-   [
-    6.94,
-    6.82
-   ],
-   [
-    4.29,
-    8.07
-   ],
-   [
-    4.19,
-    8.55
-   ],
-   [
-    4.13,
-    8.65
-   ],
-   [
-    4.07,
-    8.65
-   ],
-   [
-    6.52,
-    8.65
-   ],
-   [
-    6.5,
-    8.65
-   ],
-   [
-    4.01,
-    8.65
-   ],
-   [
-    4.04,
-    8.65
-   ],
-   [
-    4.15,
-    8.65
-   ],
-   [
-    4.29,
-    8.59
-   ],
-   [
-    4.43,
-    8.38
-   ],
-   [
-    4.64,
-    7.77
-   ],
-   [
-    7.48,
-    6.26
-   ],
-   [
-    7.79,
-    4.03
-   ]
-  ],
-  "height": 32.833,
-  "hit": 11.71,
-  "length": 129.5,
-  "width": 17.3
- },
- "ship_north_african_loaded": {
-  "chimney": [
-   -8.664,
-   20.206
-  ],
-  "crew": [
-   [
-    -2.114,
-    12.906,
-    0.0
-   ],
-   [
-    -2.114,
-    12.906,
-    1.6
-   ],
-   [
-    -2.114,
-    12.906,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    5.59,
-    5.2
-   ],
-   [
-    5.44,
-    6.82
-   ],
-   [
-    2.79,
-    8.07
-   ],
-   [
-    2.69,
-    8.55
-   ],
-   [
-    2.63,
-    8.65
-   ],
-   [
-    2.57,
-    8.65
-   ],
-   [
-    5.02,
-    8.65
-   ],
-   [
-    5.0,
-    8.65
-   ],
-   [
-    2.51,
-    8.65
-   ],
-   [
-    2.54,
-    8.65
-   ],
-   [
-    2.65,
-    8.65
-   ],
-   [
-    2.79,
-    8.59
-   ],
-   [
-    2.93,
-    8.38
-   ],
-   [
-    3.14,
-    7.77
-   ],
-   [
-    5.98,
-    6.26
-   ],
-   [
-    6.29,
-    4.03
-   ]
-  ],
-  "height": 31.333,
-  "hit": 10.21,
-  "length": 129.5,
-  "width": 17.3
- },
- "ship_south_american": {
-  "chimney": [
-   -5.11,
-   22.002
-  ],
-  "crew": [
-   [
-    0.79,
-    11.102,
-    0.0
-   ],
-   [
-    0.79,
-    11.102,
-    1.6
-   ],
-   [
-    0.79,
-    11.102,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    6.35,
-    4.21
-   ],
-   [
-    6.21,
-    5.7
-   ],
-   [
-    3.6,
-    6.66
-   ],
-   [
-    3.5,
-    7.15
-   ],
-   [
-    3.42,
-    7.25
-   ],
-   [
-    3.36,
-    7.25
-   ],
-   [
-    5.82,
-    7.25
-   ],
-   [
-    5.8,
-    7.25
-   ],
-   [
-    5.81,
-    7.25
-   ],
-   [
-    3.35,
-    7.25
-   ],
-   [
-    3.44,
-    7.25
-   ],
-   [
-    3.57,
-    7.23
-   ],
-   [
-    3.74,
-    7.03
-   ],
-   [
-    3.95,
-    6.51
-   ],
-   [
-    6.71,
-    5.57
-   ],
-   [
-    7.0,
-    3.96
-   ]
-  ],
-  "height": 26.073,
-  "hit": 11.0,
-  "length": 100.0,
-  "width": 14.5
- },
- "ship_south_american_loaded": {
-  "chimney": [
-   -5.11,
-   20.502
-  ],
-  "crew": [
-   [
-    0.79,
-    9.602,
-    0.0
-   ],
-   [
-    0.79,
-    9.602,
-    1.6
-   ],
-   [
-    0.79,
-    9.602,
-    -1.6
-   ]
-  ],
-  "deck": [
-   [
-    4.85,
-    4.21
-   ],
-   [
-    4.71,
-    5.7
-   ],
-   [
-    2.1,
-    6.66
-   ],
-   [
-    2.0,
-    7.15
-   ],
-   [
-    1.92,
-    7.25
-   ],
-   [
-    1.86,
-    7.25
-   ],
-   [
-    4.32,
-    7.25
-   ],
-   [
-    4.3,
-    7.25
-   ],
-   [
-    4.31,
-    7.25
-   ],
-   [
-    1.85,
-    7.25
-   ],
-   [
-    1.94,
-    7.25
-   ],
-   [
-    2.07,
-    7.23
-   ],
-   [
-    2.24,
-    7.03
-   ],
-   [
-    2.45,
-    6.51
-   ],
-   [
-    5.21,
-    5.57
-   ],
-   [
-    5.5,
-    3.96
-   ]
-  ],
-  "height": 24.573,
-  "hit": 9.5,
-  "length": 100.0,
-  "width": 14.5
- },
- "ship_submarine": {
   "crew": [
    [
     0,
-    6.2,
+    8.1,
     0
+   ],
+   [
+    0,
+    8.1,
+    2
+   ],
+   [
+    0,
+    8.1,
+    -2
    ]
   ],
   "deck": [
    [
-    0.94,
-    4.0
+    1.6,
+    4.69
    ],
    [
-    1.25,
-    2.09
+    1.6,
+    8.15
    ],
    [
-    1.25,
-    2.54
+    1.6,
+    9.26
    ],
    [
-    1.25,
-    2.85
+    1.6,
+    9.5
    ],
    [
-    1.25,
-    2.98
+    1.6,
+    9.5
    ],
    [
-    4.2,
-    3.08
+    1.6,
+    9.5
    ],
    [
-    4.2,
-    3.1
+    1.6,
+    9.5
    ],
    [
-    5.8,
-    3.1
+    1.6,
+    9.5
    ],
    [
-    5.8,
-    3.1
+    1.6,
+    9.5
    ],
    [
-    1.25,
-    3.1
+    1.62,
+    9.5
    ],
    [
-    1.25,
-    3.1
+    1.66,
+    9.5
    ],
    [
-    1.28,
-    3.07
+    1.72,
+    9.5
    ],
    [
-    1.33,
-    2.88
+    1.79,
+    9.5
    ],
    [
-    1.39,
-    2.52
+    1.88,
+    9.02
    ],
    [
-    1.44,
-    4.5
+    2.04,
+    7.21
+   ],
+   [
+    2.04,
+    2.56
+   ]
+  ],
+  "height": 30.0,
+  "hit": 5.6,
+  "kind": "ship",
+  "length": 87.0,
+  "muzzle": [
+   37.8,
+   3.43
+  ],
+  "turret": [
+   30,
+   0.0
+  ],
+  "warship": "ironclad",
+  "width": 19.0
+ },
+ "ship_longboat": {
+  "beach": true,
+  "crew": [
+   [
+    -4.6,
+    0.7,
+    0
+   ],
+   [
+    4.0,
+    0.25,
+    -0.85
+   ],
+   [
+    4.0,
+    0.25,
+    0.0
+   ],
+   [
+    4.0,
+    0.25,
+    0.85
+   ],
+   [
+    3.38,
+    0.25,
+    -0.85
+   ],
+   [
+    3.38,
+    0.25,
+    0.0
+   ],
+   [
+    3.38,
+    0.25,
+    0.85
+   ],
+   [
+    2.76,
+    0.25,
+    -0.85
+   ],
+   [
+    2.76,
+    0.25,
+    0.0
+   ],
+   [
+    2.76,
+    0.25,
+    0.85
+   ],
+   [
+    2.14,
+    0.25,
+    -0.85
+   ],
+   [
+    2.14,
+    0.25,
+    0.0
+   ],
+   [
+    2.14,
+    0.25,
+    0.85
    ],
    [
     1.52,
-    4.5
+    0.25,
+    -0.85
+   ],
+   [
+    1.52,
+    0.25,
+    0.0
+   ],
+   [
+    1.52,
+    0.25,
+    0.85
+   ],
+   [
+    0.8999999999999999,
+    0.25,
+    -0.85
+   ],
+   [
+    0.8999999999999999,
+    0.25,
+    0.0
+   ],
+   [
+    0.8999999999999999,
+    0.25,
+    0.85
+   ],
+   [
+    0.28000000000000025,
+    0.25,
+    -0.85
+   ],
+   [
+    0.28000000000000025,
+    0.25,
+    0.0
+   ],
+   [
+    0.28000000000000025,
+    0.25,
+    0.85
+   ],
+   [
+    -0.33999999999999986,
+    0.25,
+    -0.85
+   ],
+   [
+    -0.33999999999999986,
+    0.25,
+    0.0
+   ],
+   [
+    -0.33999999999999986,
+    0.25,
+    0.85
+   ],
+   [
+    -0.96,
+    0.25,
+    -0.85
+   ],
+   [
+    -0.96,
+    0.25,
+    0.0
+   ],
+   [
+    -0.96,
+    0.25,
+    0.85
+   ],
+   [
+    -1.58,
+    0.25,
+    -0.85
+   ],
+   [
+    -1.58,
+    0.25,
+    0.0
+   ],
+   [
+    -1.58,
+    0.25,
+    0.85
+   ],
+   [
+    -2.2,
+    0.25,
+    -0.85
+   ],
+   [
+    -2.2,
+    0.25,
+    0.0
+   ],
+   [
+    -2.2,
+    0.25,
+    0.85
+   ],
+   [
+    -2.8200000000000003,
+    0.25,
+    -0.85
+   ],
+   [
+    -2.8200000000000003,
+    0.25,
+    0.0
+   ],
+   [
+    -2.8200000000000003,
+    0.25,
+    0.85
    ]
   ],
-  "height": 11.5,
-  "hit": 5.8,
+  "deck": [
+   [
+    0.0,
+    1.5
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.68,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    1.5
+   ],
+   [
+    0.24,
+    0.0
+   ],
+   [
+    0.24,
+    1.5
+   ]
+  ],
+  "height": 1.2,
+  "hit": 1.05,
   "kind": "ship",
-  "length": 67.1,
+  "length": 11.0,
+  "ramp": [
+   5.5,
+   0.2
+  ],
+  "scale": 1.0,
+  "warship": "longboat",
+  "width": 3.0
+ },
+ "ship_man_of_war": {
+  "crew": [
+   [
+    -24.0,
+    12.851092611862644,
+    0
+   ],
+   [
+    -20,
+    9.7,
+    2
+   ],
+   [
+    -20,
+    9.7,
+    -2
+   ],
+   [
+    10,
+    9.7,
+    2
+   ],
+   [
+    10,
+    9.7,
+    -2
+   ]
+  ],
+  "deck": [
+   [
+    12.31,
+    5.58
+   ],
+   [
+    12.31,
+    6.89
+   ],
+   [
+    12.31,
+    7.98
+   ],
+   [
+    12.31,
+    8.57
+   ],
+   [
+    12.31,
+    8.85
+   ],
+   [
+    9.89,
+    8.89
+   ],
+   [
+    9.71,
+    8.94
+   ],
+   [
+    9.61,
+    8.95
+   ],
+   [
+    9.61,
+    8.95
+   ],
+   [
+    9.65,
+    8.94
+   ],
+   [
+    9.74,
+    8.93
+   ],
+   [
+    9.87,
+    8.86
+   ],
+   [
+    11.37,
+    8.34
+   ],
+   [
+    11.37,
+    7.48
+   ],
+   [
+    11.37,
+    5.36
+   ],
+   [
+    10.62,
+    4.03
+   ]
+  ],
+  "height": 61.6,
+  "hit": 12.6,
+  "kind": "ship",
+  "length": 62.0,
   "muzzle": [
-   15.12,
-   3.19
+   9.5,
+   5.4
   ],
   "turret": [
-   10,
-   0
+   0.0,
+   0.0
   ],
-  "warship": "submarine",
-  "width": 9.0
+  "warship": "man_of_war",
+  "width": 17.9
  },
- "spaa_anglo_american": {
+ "ship_steam_clipper": {
+  "chimney": [
+   -0.72,
+   16.8
+  ],
+  "crew": [
+   [
+    -27.5,
+    7.765625,
+    0
+   ],
+   [
+    2,
+    5.5,
+    1.4
+   ],
+   [
+    2,
+    5.5,
+    -1.4
+   ],
+   [
+    12,
+    5.5,
+    1.6
+   ],
+   [
+    12,
+    5.5,
+    -1.6
+   ]
+  ],
+  "deck": [
+   [
+    7.51,
+    2.99
+   ],
+   [
+    7.51,
+    4.24
+   ],
+   [
+    7.47,
+    5.01
+   ],
+   [
+    5.72,
+    5.41
+   ],
+   [
+    5.59,
+    5.52
+   ],
+   [
+    5.5,
+    5.52
+   ],
+   [
+    5.44,
+    5.5
+   ],
+   [
+    5.4,
+    5.5
+   ],
+   [
+    5.41,
+    5.5
+   ],
+   [
+    5.46,
+    5.52
+   ],
+   [
+    5.58,
+    5.52
+   ],
+   [
+    5.75,
+    5.35
+   ],
+   [
+    5.97,
+    4.95
+   ],
+   [
+    6.15,
+    4.3
+   ],
+   [
+    6.36,
+    3.7
+   ],
+   [
+    6.59,
+    2.95
+   ]
+  ],
+  "height": 41.91,
+  "hit": 8.4,
+  "kind": "ship",
+  "length": 64.0,
+  "warship": "steam_clipper",
+  "width": 11.04
+ },
+ "spaa_british": {
   "chimney": [
    -3.4099998474121094,
    0.9
@@ -8220,7 +5644,116 @@
   ],
   "width": 2.16
  },
- "spaa_central_european": {
+ "spaa_dutch": {
+  "chimney": [
+   -3.0408265590667725,
+   0.9
+  ],
+  "crew": [
+   [
+    0.308,
+    2.151,
+    0.0
+   ],
+   [
+    -2.241,
+    1.371,
+    0.5
+   ],
+   [
+    -2.241,
+    1.416,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 2.537,
+  "kind": "tank",
+  "length": 6.082,
+  "muzzle": [
+   2.218,
+   1.805
+  ],
+  "seat": [
+   0.308,
+   2.151,
+   0.0
+  ],
+  "tracks": true,
+  "turret": [
+   0.4582,
+   0.0003
+  ],
+  "width": 2.54
+ },
+ "spaa_east_asian": {
+  "chimney": [
+   -2.7825000286102295,
+   0.9
+  ],
+  "crew": [
+   [
+    -1.407,
+    1.571,
+    -0.0
+   ]
+  ],
+  "engine": "apc",
+  "height": 2.447,
+  "kind": "apc",
+  "length": 5.565,
+  "muzzle": [
+   0.806,
+   2.047
+  ],
+  "seat": [
+   -1.407,
+   1.571,
+   -0.0
+  ],
+  "turret": [
+   -1.2575,
+   -0.0
+  ],
+  "width": 2.1
+ },
+ "spaa_french": {
+  "chimney": [
+   -2.5824999809265137,
+   0.9
+  ],
+  "crew": [
+   [
+    -1.307,
+    1.621,
+    -0.0
+   ],
+   [
+    -1.782,
+    0.577,
+    -0.5
+   ]
+  ],
+  "engine": "apc",
+  "height": 2.522,
+  "kind": "apc",
+  "length": 5.165,
+  "muzzle": [
+   1.101,
+   2.1
+  ],
+  "seat": [
+   -1.307,
+   1.621,
+   -0.0
+  ],
+  "turret": [
+   -1.1575,
+   -0.0
+  ],
+  "width": 2.14
+ },
+ "spaa_german": {
   "chimney": [
    -2.629999876022339,
    0.9
@@ -8262,157 +5795,7 @@
   ],
   "width": 3.36
  },
- "spaa_east_asian": {
-  "chimney": [
-   -2.7825000286102295,
-   0.9
-  ],
-  "crew": [
-   [
-    -1.407,
-    1.571,
-    -0.0
-   ]
-  ],
-  "engine": "apc",
-  "height": 2.447,
-  "kind": "apc",
-  "length": 5.565,
-  "muzzle": [
-   0.806,
-   2.047
-  ],
-  "seat": [
-   -1.407,
-   1.571,
-   -0.0
-  ],
-  "turret": [
-   -1.2575,
-   -0.0
-  ],
-  "width": 2.1
- },
- "spaa_eastern_european": {
-  "chimney": [
-   -2.5160889625549316,
-   0.9
-  ],
-  "crew": [
-   [
-    -1.9,
-    2.081,
-    0.0
-   ],
-   [
-    -1.716,
-    1.172,
-    0.5
-   ],
-   [
-    -1.716,
-    1.172,
-    -0.5
-   ]
-  ],
-  "engine": "apc",
-  "height": 2.909,
-  "kind": "apc",
-  "length": 5.032,
-  "muzzle": [
-   -0.415,
-   2.387
-  ],
-  "seat": [
-   -1.9,
-   2.081,
-   0.0
-  ],
-  "turret": [
-   -1.75,
-   0.0
-  ],
-  "width": 1.916
- },
- "spaa_french": {
-  "chimney": [
-   -2.5824999809265137,
-   0.9
-  ],
-  "crew": [
-   [
-    -1.307,
-    1.621,
-    -0.0
-   ],
-   [
-    -1.782,
-    0.577,
-    -0.5
-   ]
-  ],
-  "engine": "apc",
-  "height": 2.522,
-  "kind": "apc",
-  "length": 5.165,
-  "muzzle": [
-   1.101,
-   2.1
-  ],
-  "seat": [
-   -1.307,
-   1.621,
-   -0.0
-  ],
-  "turret": [
-   -1.1575,
-   -0.0
-  ],
-  "width": 2.14
- },
- "spaa_low_countries": {
-  "chimney": [
-   -3.0408265590667725,
-   0.9
-  ],
-  "crew": [
-   [
-    0.308,
-    2.151,
-    0.0
-   ],
-   [
-    -2.241,
-    1.371,
-    0.5
-   ],
-   [
-    -2.241,
-    1.416,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 2.537,
-  "kind": "tank",
-  "length": 6.082,
-  "muzzle": [
-   2.218,
-   1.805
-  ],
-  "seat": [
-   0.308,
-   2.151,
-   0.0
-  ],
-  "tracks": true,
-  "turret": [
-   0.4582,
-   0.0003
-  ],
-  "width": 2.54
- },
- "spaa_mediterranean": {
+ "spaa_italian": {
   "chimney": [
    -2.697499990463257,
    0.9
@@ -8453,49 +5836,7 @@
   ],
   "width": 1.88
  },
- "spaa_nordic": {
-  "chimney": [
-   -2.4499998092651367,
-   0.9
-  ],
-  "crew": [
-   [
-    0.1,
-    2.222,
-    -0.007
-   ],
-   [
-    -1.65,
-    1.367,
-    0.5
-   ],
-   [
-    -1.65,
-    1.394,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 3.37,
-  "kind": "tank",
-  "length": 4.9,
-  "muzzle": [
-   3.242,
-   2.826
-  ],
-  "seat": [
-   0.1,
-   2.222,
-   -0.007
-  ],
-  "tracks": true,
-  "turret": [
-   0.25,
-   -0.0075
-  ],
-  "width": 2.025
- },
- "spaa_north_african": {
+ "spaa_ottoman": {
   "chimney": [
    -3.0408265590667725,
    0.9
@@ -8536,6 +5877,47 @@
    0.0003
   ],
   "width": 2.54
+ },
+ "spaa_russian": {
+  "chimney": [
+   -2.5160889625549316,
+   0.9
+  ],
+  "crew": [
+   [
+    -1.9,
+    2.081,
+    0.0
+   ],
+   [
+    -1.716,
+    1.172,
+    0.5
+   ],
+   [
+    -1.716,
+    1.172,
+    -0.5
+   ]
+  ],
+  "engine": "apc",
+  "height": 2.909,
+  "kind": "apc",
+  "length": 5.032,
+  "muzzle": [
+   -0.415,
+   2.387
+  ],
+  "seat": [
+   -1.9,
+   2.081,
+   0.0
+  ],
+  "turret": [
+   -1.75,
+   0.0
+  ],
+  "width": 1.916
  },
  "spaa_south_american": {
   "chimney": [
@@ -8579,7 +5961,49 @@
   ],
   "width": 2.16
  },
- "tank_anglo_american": {
+ "spaa_swedish": {
+  "chimney": [
+   -2.4499998092651367,
+   0.9
+  ],
+  "crew": [
+   [
+    0.1,
+    2.222,
+    -0.007
+   ],
+   [
+    -1.65,
+    1.367,
+    0.5
+   ],
+   [
+    -1.65,
+    1.394,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 3.37,
+  "kind": "tank",
+  "length": 4.9,
+  "muzzle": [
+   3.242,
+   2.826
+  ],
+  "seat": [
+   0.1,
+   2.222,
+   -0.007
+  ],
+  "tracks": true,
+  "turret": [
+   0.25,
+   -0.0075
+  ],
+  "width": 2.025
+ },
+ "tank_british": {
   "chimney": [
    -2.9998881816864014,
    0.9
@@ -8621,47 +6045,47 @@
   ],
   "width": 2.68
  },
- "tank_central_european": {
+ "tank_dutch": {
   "chimney": [
-   -3.0,
+   -1.9042484760284424,
    0.9
   ],
   "crew": [
    [
-    -0.268,
-    2.29,
-    -0.003
+    -0.355,
+    1.401,
+    -0.226
    ],
    [
-    -2.18,
-    1.747,
+    -1.104,
+    1.374,
     0.5
    ],
    [
-    -2.18,
-    1.752,
+    -1.104,
+    1.349,
     -0.5
    ]
   ],
   "engine": "tank",
-  "height": 2.66,
+  "height": 1.758,
   "kind": "tank",
-  "length": 5.96,
+  "length": 3.808,
   "muzzle": [
-   3.578,
-   2.022
+   0.762,
+   1.423
   ],
   "seat": [
-   -0.268,
-   2.29,
-   -0.003
+   -0.355,
+   1.401,
+   -0.226
   ],
   "tracks": true,
   "turret": [
-   -0.1182,
-   -0.0028
+   -0.2051,
+   -0.2263
   ],
-  "width": 2.94
+  "width": 1.752
  },
  "tank_east_asian": {
   "chimney": [
@@ -8705,7 +6129,175 @@
   ],
   "width": 2.34
  },
- "tank_eastern_european": {
+ "tank_french": {
+  "chimney": [
+   -2.7300002574920654,
+   0.9
+  ],
+  "crew": [
+   [
+    0.459,
+    2.187,
+    -0.0
+   ],
+   [
+    -1.93,
+    1.408,
+    0.5
+   ],
+   [
+    -1.93,
+    1.412,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 2.546,
+  "kind": "tank",
+  "length": 5.46,
+  "muzzle": [
+   2.369,
+   1.943
+  ],
+  "seat": [
+   0.459,
+   2.187,
+   -0.0
+  ],
+  "tracks": true,
+  "turret": [
+   0.6091,
+   -0.0001
+  ],
+  "width": 2.06
+ },
+ "tank_german": {
+  "chimney": [
+   -3.0,
+   0.9
+  ],
+  "crew": [
+   [
+    -0.268,
+    2.29,
+    -0.003
+   ],
+   [
+    -2.18,
+    1.747,
+    0.5
+   ],
+   [
+    -2.18,
+    1.752,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 2.66,
+  "kind": "tank",
+  "length": 5.96,
+  "muzzle": [
+   3.578,
+   2.022
+  ],
+  "seat": [
+   -0.268,
+   2.29,
+   -0.003
+  ],
+  "tracks": true,
+  "turret": [
+   -0.1182,
+   -0.0028
+  ],
+  "width": 2.94
+ },
+ "tank_italian": {
+  "chimney": [
+   -2.4649736881256104,
+   0.9
+  ],
+  "crew": [
+   [
+    0.081,
+    2.0,
+    0.001
+   ],
+   [
+    -1.665,
+    1.275,
+    0.5
+   ],
+   [
+    -1.665,
+    1.272,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 2.35,
+  "kind": "tank",
+  "length": 4.93,
+  "muzzle": [
+   2.083,
+   2.002
+  ],
+  "seat": [
+   0.081,
+   2.0,
+   0.001
+  ],
+  "tracks": true,
+  "turret": [
+   0.2313,
+   0.0014
+  ],
+  "width": 2.28
+ },
+ "tank_ottoman": {
+  "chimney": [
+   -3.0066170692443848,
+   0.9
+  ],
+  "crew": [
+   [
+    0.353,
+    1.906,
+    -0.003
+   ],
+   [
+    -2.207,
+    1.371,
+    0.5
+   ],
+   [
+    -2.207,
+    1.416,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 2.273,
+  "kind": "tank",
+  "length": 6.013,
+  "muzzle": [
+   2.883,
+   1.757
+  ],
+  "seat": [
+   0.353,
+   1.906,
+   -0.003
+  ],
+  "tracks": true,
+  "turret": [
+   0.5028,
+   -0.0026
+  ],
+  "width": 2.62
+ },
+ "tank_russian": {
   "chimney": [
    -2.991000175476074,
    0.9
@@ -8765,216 +6357,6 @@
   ],
   "width": 2.987
  },
- "tank_french": {
-  "chimney": [
-   -2.7300002574920654,
-   0.9
-  ],
-  "crew": [
-   [
-    0.459,
-    2.187,
-    -0.0
-   ],
-   [
-    -1.93,
-    1.408,
-    0.5
-   ],
-   [
-    -1.93,
-    1.412,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 2.546,
-  "kind": "tank",
-  "length": 5.46,
-  "muzzle": [
-   2.369,
-   1.943
-  ],
-  "seat": [
-   0.459,
-   2.187,
-   -0.0
-  ],
-  "tracks": true,
-  "turret": [
-   0.6091,
-   -0.0001
-  ],
-  "width": 2.06
- },
- "tank_low_countries": {
-  "chimney": [
-   -1.9042484760284424,
-   0.9
-  ],
-  "crew": [
-   [
-    -0.355,
-    1.401,
-    -0.226
-   ],
-   [
-    -1.104,
-    1.374,
-    0.5
-   ],
-   [
-    -1.104,
-    1.349,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 1.758,
-  "kind": "tank",
-  "length": 3.808,
-  "muzzle": [
-   0.762,
-   1.423
-  ],
-  "seat": [
-   -0.355,
-   1.401,
-   -0.226
-  ],
-  "tracks": true,
-  "turret": [
-   -0.2051,
-   -0.2263
-  ],
-  "width": 1.752
- },
- "tank_mediterranean": {
-  "chimney": [
-   -2.4649736881256104,
-   0.9
-  ],
-  "crew": [
-   [
-    0.081,
-    2.0,
-    0.001
-   ],
-   [
-    -1.665,
-    1.275,
-    0.5
-   ],
-   [
-    -1.665,
-    1.272,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 2.35,
-  "kind": "tank",
-  "length": 4.93,
-  "muzzle": [
-   2.083,
-   2.002
-  ],
-  "seat": [
-   0.081,
-   2.0,
-   0.001
-  ],
-  "tracks": true,
-  "turret": [
-   0.2313,
-   0.0014
-  ],
-  "width": 2.28
- },
- "tank_nordic": {
-  "chimney": [
-   -2.3011326789855957,
-   0.9
-  ],
-  "crew": [
-   [
-    0.051,
-    1.851,
-    -0.0
-   ],
-   [
-    -1.501,
-    1.375,
-    0.5
-   ],
-   [
-    -1.501,
-    1.371,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 2.208,
-  "kind": "tank",
-  "length": 4.602,
-  "muzzle": [
-   2.095,
-   1.74
-  ],
-  "seat": [
-   0.051,
-   1.851,
-   -0.0
-  ],
-  "tracks": true,
-  "turret": [
-   0.201,
-   -0.0
-  ],
-  "width": 2.1
- },
- "tank_north_african": {
-  "chimney": [
-   -3.0066170692443848,
-   0.9
-  ],
-  "crew": [
-   [
-    0.353,
-    1.906,
-    -0.003
-   ],
-   [
-    -2.207,
-    1.371,
-    0.5
-   ],
-   [
-    -2.207,
-    1.416,
-    -0.5
-   ]
-  ],
-  "engine": "tank",
-  "height": 2.273,
-  "kind": "tank",
-  "length": 6.013,
-  "muzzle": [
-   2.883,
-   1.757
-  ],
-  "seat": [
-   0.353,
-   1.906,
-   -0.003
-  ],
-  "tracks": true,
-  "turret": [
-   0.5028,
-   -0.0026
-  ],
-  "width": 2.62
- },
  "tank_south_american": {
   "chimney": [
    -3.008998394012451,
@@ -9017,7 +6399,49 @@
   ],
   "width": 2.92
  },
- "td_anglo_american": {
+ "tank_swedish": {
+  "chimney": [
+   -2.3011326789855957,
+   0.9
+  ],
+  "crew": [
+   [
+    0.051,
+    1.851,
+    -0.0
+   ],
+   [
+    -1.501,
+    1.375,
+    0.5
+   ],
+   [
+    -1.501,
+    1.371,
+    -0.5
+   ]
+  ],
+  "engine": "tank",
+  "height": 2.208,
+  "kind": "tank",
+  "length": 4.602,
+  "muzzle": [
+   2.095,
+   1.74
+  ],
+  "seat": [
+   0.051,
+   1.851,
+   -0.0
+  ],
+  "tracks": true,
+  "turret": [
+   0.201,
+   -0.0
+  ],
+  "width": 2.1
+ },
+ "td_british": {
   "chimney": [
    -2.643646478652954,
    0.9
@@ -9059,9 +6483,9 @@
   ],
   "width": 2.98
  },
- "td_central_european": {
+ "td_dutch": {
   "chimney": [
-   -3.7192440032958984,
+   3.2,
    0.9
   ],
   "crew": [
@@ -9072,16 +6496,16 @@
    ]
   ],
   "engine": "tank",
-  "height": 1.976,
+  "height": 2.205,
   "kind": "tank",
-  "length": 7.438,
+  "length": 6.9,
   "seat": [
    0.0,
    0.9,
    -0.32
   ],
   "tracks": true,
-  "width": 2.94
+  "width": 2.8
  },
  "td_east_asian": {
   "chimney": [
@@ -9106,30 +6530,6 @@
   ],
   "tracks": true,
   "width": 2.335
- },
- "td_eastern_european": {
-  "chimney": [
-   -4.162561893463135,
-   0.9
-  ],
-  "crew": [
-   [
-    -3.5,
-    1.175,
-    -0.32
-   ]
-  ],
-  "engine": "tank",
-  "height": 2.409,
-  "kind": "tank",
-  "length": 8.325,
-  "seat": [
-   -3.5,
-   1.175,
-   -0.32
-  ],
-  "tracks": true,
-  "width": 3.0
  },
  "td_french": {
   "chimney": [
@@ -9173,9 +6573,9 @@
   ],
   "width": 2.54
  },
- "td_low_countries": {
+ "td_german": {
   "chimney": [
-   3.2,
+   -3.7192440032958984,
    0.9
   ],
   "crew": [
@@ -9186,18 +6586,18 @@
    ]
   ],
   "engine": "tank",
-  "height": 2.205,
+  "height": 1.976,
   "kind": "tank",
-  "length": 6.9,
+  "length": 7.438,
   "seat": [
    0.0,
    0.9,
    -0.32
   ],
   "tracks": true,
-  "width": 2.8
+  "width": 2.94
  },
- "td_mediterranean": {
+ "td_italian": {
   "chimney": [
    -2.4649806022644043,
    0.9
@@ -9221,31 +6621,7 @@
   "tracks": true,
   "width": 2.36
  },
- "td_nordic": {
-  "chimney": [
-   -3.987499952316284,
-   0.9
-  ],
-  "crew": [
-   [
-    -3.522,
-    1.002,
-    0.32
-   ]
-  ],
-  "engine": "tank",
-  "height": 2.22,
-  "kind": "tank",
-  "length": 7.975,
-  "seat": [
-   -3.522,
-   1.002,
-   0.32
-  ],
-  "tracks": true,
-  "width": 2.38
- },
- "td_north_african": {
+ "td_ottoman": {
   "chimney": [
    3.2,
    0.9
@@ -9268,6 +6644,30 @@
   ],
   "tracks": true,
   "width": 2.8
+ },
+ "td_russian": {
+  "chimney": [
+   -4.162561893463135,
+   0.9
+  ],
+  "crew": [
+   [
+    -3.5,
+    1.175,
+    -0.32
+   ]
+  ],
+  "engine": "tank",
+  "height": 2.409,
+  "kind": "tank",
+  "length": 8.325,
+  "seat": [
+   -3.5,
+   1.175,
+   -0.32
+  ],
+  "tracks": true,
+  "width": 3.0
  },
  "td_south_american": {
   "chimney": [
@@ -9311,297 +6711,31 @@
   ],
   "width": 2.98
  },
- "transport_anglo_american": {
-  "aircraft": true,
+ "td_swedish": {
+  "chimney": [
+   -3.987499952316284,
+   0.9
+  ],
   "crew": [
    [
-    7.86,
-    2.65,
-    0.0
-   ],
-   [
-    7.36,
-    2.65,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 6.296,
-  "kind": "transport",
-  "length": 19.4,
-  "pitch": 11,
-  "seat": [
-   7.86,
-   2.65,
-   0.0
-  ],
-  "span": 28.96,
-  "width": 28.96
- },
- "transport_central_european": {
-  "aircraft": true,
-  "crew": [
-   [
-    7.142,
-    2.45,
-    0.0
-   ],
-   [
-    6.667,
-    2.45,
-    0.0
-   ],
-   [
-    0.25,
-    3.375,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 3,
-  "height": 5.97,
-  "kind": "transport",
-  "length": 18.9,
-  "pitch": 11,
-  "seat": [
-   7.142,
-   2.45,
-   0.0
-  ],
-  "span": 29.25,
-  "width": 29.25
- },
- "transport_east_asian": {
-  "aircraft": true,
-  "crew": [
-   [
-    5.674,
-    2.25,
-    0.0
-   ],
-   [
-    5.224,
-    2.25,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 4.016,
-  "kind": "transport",
-  "length": 14.9,
-  "pitch": 11,
-  "seat": [
-   5.674,
-   2.25,
-   0.0
-  ],
-  "span": 19.96,
-  "width": 19.96
- },
- "transport_eastern_european": {
-  "aircraft": true,
-  "crew": [
-   [
-    7.86,
-    2.65,
-    0.0
-   ],
-   [
-    7.36,
-    2.65,
-    0.0
-   ],
-   [
-    1.1,
-    3.594,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 6.296,
-  "kind": "transport",
-  "length": 19.4,
-  "pitch": 11,
-  "seat": [
-   7.86,
-   2.65,
-   0.0
-  ],
-  "span": 28.96,
-  "width": 28.96
- },
- "transport_french": {
-  "aircraft": true,
-  "crew": [
-   [
-    6.61,
-    2.5,
-    0.0
-   ],
-   [
-    6.11,
-    2.5,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 5.552,
-  "kind": "transport",
-  "length": 17.3,
-  "pitch": 10,
-  "seat": [
-   6.61,
-   2.5,
-   0.0
-  ],
-  "span": 22.45,
-  "width": 22.45
- },
- "transport_low_countries": {
-  "aircraft": true,
-  "crew": [
-   [
-    7.86,
-    2.65,
-    0.0
-   ],
-   [
-    7.36,
-    2.65,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 6.296,
-  "kind": "transport",
-  "length": 19.4,
-  "pitch": 11,
-  "seat": [
-   7.86,
-   2.65,
-   0.0
-  ],
-  "span": 28.96,
-  "width": 28.96
- },
- "transport_mediterranean": {
-  "aircraft": true,
-  "crew": [
-   [
-    7.926,
-    2.6,
-    -0.32
-   ],
-   [
-    7.926,
-    2.6,
+    -3.522,
+    1.002,
     0.32
    ]
   ],
-  "engine": "radial",
-  "engines": 3,
-  "height": 6.102,
-  "kind": "transport",
-  "length": 22.9,
-  "pitch": 10,
+  "engine": "tank",
+  "height": 2.22,
+  "kind": "tank",
+  "length": 7.975,
   "seat": [
-   7.926,
-   2.6,
-   -0.32
+   -3.522,
+   1.002,
+   0.32
   ],
-  "span": 29.68,
-  "width": 29.68
+  "tracks": true,
+  "width": 2.38
  },
- "transport_nordic": {
-  "aircraft": true,
-  "crew": [
-   [
-    7.142,
-    2.45,
-    0.0
-   ],
-   [
-    6.667,
-    2.45,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 3,
-  "height": 5.97,
-  "kind": "transport",
-  "length": 18.9,
-  "pitch": 11,
-  "seat": [
-   7.142,
-   2.45,
-   0.0
-  ],
-  "span": 29.25,
-  "width": 29.25
- },
- "transport_north_african": {
-  "aircraft": true,
-  "crew": [
-   [
-    7.86,
-    2.65,
-    0.0
-   ],
-   [
-    7.36,
-    2.65,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 6.296,
-  "kind": "transport",
-  "length": 19.4,
-  "pitch": 11,
-  "seat": [
-   7.86,
-   2.65,
-   0.0
-  ],
-  "span": 28.96,
-  "width": 28.96
- },
- "transport_south_american": {
-  "aircraft": true,
-  "crew": [
-   [
-    7.86,
-    2.65,
-    0.0
-   ],
-   [
-    7.36,
-    2.65,
-    0.0
-   ]
-  ],
-  "engine": "radial",
-  "engines": 2,
-  "height": 6.296,
-  "kind": "transport",
-  "length": 19.4,
-  "pitch": 11,
-  "seat": [
-   7.86,
-   2.65,
-   0.0
-  ],
-  "span": 28.96,
-  "width": 28.96
- },
- "truck_anglo_american": {
+ "truck_british": {
   "covered": true,
   "crew": [
    [
@@ -9664,68 +6798,68 @@
   ],
   "width": 2.31
  },
- "truck_central_european": {
+ "truck_dutch": {
   "covered": true,
   "crew": [
    [
-    0.21,
+    0.2,
     1.13,
     -0.42
    ],
    [
-    0.21,
+    0.2,
     1.13,
     0.42
    ],
    [
-    -0.69,
+    -0.7,
     1.54,
-    0.835
+    0.8
    ],
    [
-    -0.69,
+    -0.7,
     1.54,
-    -0.835
+    -0.8
    ],
    [
-    -1.297,
+    -1.283,
     1.54,
-    0.835
+    0.8
    ],
    [
-    -1.297,
+    -1.283,
     1.54,
-    -0.835
+    -0.8
    ],
    [
-    -1.903,
+    -1.867,
     1.54,
-    0.835
+    0.8
    ],
    [
-    -1.903,
+    -1.867,
     1.54,
-    -0.835
+    -0.8
    ],
    [
-    -2.51,
+    -2.45,
     1.54,
-    0.835
+    0.8
    ],
    [
-    -2.51,
+    -2.45,
     1.54,
-    -0.835
+    -0.8
    ]
   ],
   "height": 2.75,
-  "length": 6.02,
+  "length": 5.9,
   "seat": [
-   0.21,
+   0.2,
    1.13,
    -0.42
   ],
-  "width": 2.38
+  "width": 2.31
  },
  "truck_east_asian": {
   "crew": [
@@ -9811,90 +6945,6 @@
   ],
   "width": 2.0
  },
- "truck_eastern_european": {
-  "crew": [
-   [
-    0.18,
-    1.15,
-    -0.42
-   ],
-   [
-    0.18,
-    1.15,
-    0.42
-   ],
-   [
-    -0.72,
-    1.58,
-    0.817
-   ],
-   [
-    -0.72,
-    1.58,
-    -0.817
-   ],
-   [
-    -1.323,
-    1.58,
-    0.817
-   ],
-   [
-    -1.323,
-    1.58,
-    -0.817
-   ],
-   [
-    -1.927,
-    1.58,
-    0.817
-   ],
-   [
-    -1.927,
-    1.58,
-    -0.817
-   ],
-   [
-    -2.53,
-    1.58,
-    0.817
-   ],
-   [
-    -2.53,
-    1.58,
-    -0.817
-   ]
-  ],
-  "height": 2.57,
-  "length": 6.06,
-  "seat": [
-   0.18,
-   1.15,
-   -0.42
-  ],
-  "width": 2.345
- },
- "truck_eastern_european_loaded": {
-  "crew": [
-   [
-    0.18,
-    1.15,
-    -0.42
-   ],
-   [
-    0.18,
-    1.15,
-    0.42
-   ]
-  ],
-  "height": 2.57,
-  "length": 6.06,
-  "seat": [
-   0.18,
-   1.15,
-   -0.42
-  ],
-  "width": 2.345
- },
  "truck_french": {
   "covered": true,
   "crew": [
@@ -9958,70 +7008,70 @@
   ],
   "width": 2.36
  },
- "truck_low_countries": {
+ "truck_german": {
   "covered": true,
   "crew": [
    [
-    0.2,
+    0.21,
     1.13,
     -0.42
    ],
    [
-    0.2,
+    0.21,
     1.13,
     0.42
    ],
    [
-    -0.7,
+    -0.69,
     1.54,
-    0.8
+    0.835
    ],
    [
-    -0.7,
+    -0.69,
     1.54,
-    -0.8
+    -0.835
    ],
    [
-    -1.283,
+    -1.297,
     1.54,
-    0.8
+    0.835
    ],
    [
-    -1.283,
+    -1.297,
     1.54,
-    -0.8
+    -0.835
    ],
    [
-    -1.867,
+    -1.903,
     1.54,
-    0.8
+    0.835
    ],
    [
-    -1.867,
+    -1.903,
     1.54,
-    -0.8
+    -0.835
    ],
    [
-    -2.45,
+    -2.51,
     1.54,
-    0.8
+    0.835
    ],
    [
-    -2.45,
+    -2.51,
     1.54,
-    -0.8
+    -0.835
    ]
   ],
   "height": 2.75,
-  "length": 5.9,
+  "length": 6.02,
   "seat": [
-   0.2,
+   0.21,
    1.13,
    -0.42
   ],
-  "width": 2.31
+  "width": 2.38
  },
- "truck_mediterranean": {
+ "truck_italian": {
   "covered": true,
   "crew": [
    [
@@ -10084,70 +7134,7 @@
   ],
   "width": 2.41
  },
- "truck_nordic": {
-  "covered": true,
-  "crew": [
-   [
-    0.2,
-    1.14,
-    -0.42
-   ],
-   [
-    0.2,
-    1.14,
-    0.42
-   ],
-   [
-    -0.7,
-    1.56,
-    0.825
-   ],
-   [
-    -0.7,
-    1.56,
-    -0.825
-   ],
-   [
-    -1.333,
-    1.56,
-    0.825
-   ],
-   [
-    -1.333,
-    1.56,
-    -0.825
-   ],
-   [
-    -1.967,
-    1.56,
-    0.825
-   ],
-   [
-    -1.967,
-    1.56,
-    -0.825
-   ],
-   [
-    -2.6,
-    1.56,
-    0.825
-   ],
-   [
-    -2.6,
-    1.56,
-    -0.825
-   ]
-  ],
-  "height": 2.8,
-  "length": 6.2,
-  "seat": [
-   0.2,
-   1.14,
-   -0.42
-  ],
-  "width": 2.36
- },
- "truck_north_african": {
+ "truck_ottoman": {
   "covered": true,
   "crew": [
    [
@@ -10209,6 +7196,90 @@
    0.42
   ],
   "width": 2.28
+ },
+ "truck_russian": {
+  "crew": [
+   [
+    0.18,
+    1.15,
+    -0.42
+   ],
+   [
+    0.18,
+    1.15,
+    0.42
+   ],
+   [
+    -0.72,
+    1.58,
+    0.817
+   ],
+   [
+    -0.72,
+    1.58,
+    -0.817
+   ],
+   [
+    -1.323,
+    1.58,
+    0.817
+   ],
+   [
+    -1.323,
+    1.58,
+    -0.817
+   ],
+   [
+    -1.927,
+    1.58,
+    0.817
+   ],
+   [
+    -1.927,
+    1.58,
+    -0.817
+   ],
+   [
+    -2.53,
+    1.58,
+    0.817
+   ],
+   [
+    -2.53,
+    1.58,
+    -0.817
+   ]
+  ],
+  "height": 2.57,
+  "length": 6.06,
+  "seat": [
+   0.18,
+   1.15,
+   -0.42
+  ],
+  "width": 2.345
+ },
+ "truck_russian_loaded": {
+  "crew": [
+   [
+    0.18,
+    1.15,
+    -0.42
+   ],
+   [
+    0.18,
+    1.15,
+    0.42
+   ]
+  ],
+  "height": 2.57,
+  "length": 6.06,
+  "seat": [
+   0.18,
+   1.15,
+   -0.42
+  ],
+  "width": 2.345
  },
  "truck_south_american": {
   "crew": [
@@ -10293,6 +7364,69 @@
    -0.42
   ],
   "width": 2.29
+ },
+ "truck_swedish": {
+  "covered": true,
+  "crew": [
+   [
+    0.2,
+    1.14,
+    -0.42
+   ],
+   [
+    0.2,
+    1.14,
+    0.42
+   ],
+   [
+    -0.7,
+    1.56,
+    0.825
+   ],
+   [
+    -0.7,
+    1.56,
+    -0.825
+   ],
+   [
+    -1.333,
+    1.56,
+    0.825
+   ],
+   [
+    -1.333,
+    1.56,
+    -0.825
+   ],
+   [
+    -1.967,
+    1.56,
+    0.825
+   ],
+   [
+    -1.967,
+    1.56,
+    -0.825
+   ],
+   [
+    -2.6,
+    1.56,
+    0.825
+   ],
+   [
+    -2.6,
+    1.56,
+    -0.825
+   ]
+  ],
+  "height": 2.8,
+  "length": 6.2,
+  "seat": [
+   0.2,
+   1.14,
+   -0.42
+  ],
+  "width": 2.36
  },
  "wagon_covered": {
   "height": 3.92,

@@ -16,24 +16,123 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> TOWN_REGISTRY = ITEMS.registerSimpleBlockItem(ModBlocks.TOWN_REGISTRY);
     public static final DeferredItem<BlockItem> SUPPLY_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.SUPPLY_CRATE);
-    public static final DeferredItem<BlockItem> OIL_SEEP = ITEMS.registerSimpleBlockItem(ModBlocks.OIL_SEEP);
-    public static final DeferredItem<BlockItem> BAUXITE_EARTH = ITEMS.registerSimpleBlockItem(ModBlocks.BAUXITE_EARTH);
-    public static final DeferredItem<BlockItem> WOLFRAMITE_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.WOLFRAMITE_ORE);
 
     // strategic materials (see docs/RESOURCES.md): made from deposits and processed by heavy industry
     public static final DeferredItem<Item> COKE = ITEMS.registerSimpleItem("coke", new Item.Properties());
     public static final DeferredItem<Item> STEEL_INGOT = ITEMS.registerSimpleItem("steel_ingot", new Item.Properties());
-    public static final DeferredItem<Item> ALUMINIUM_INGOT = ITEMS.registerSimpleItem("aluminium_ingot", new Item.Properties());
-    public static final DeferredItem<Item> BAUXITE = ITEMS.registerSimpleItem("bauxite", new Item.Properties());
-    public static final DeferredItem<Item> ALUMINA = ITEMS.registerSimpleItem("alumina", new Item.Properties());
-    public static final DeferredItem<Item> WOLFRAMITE = ITEMS.registerSimpleItem("wolframite", new Item.Properties());
-    public static final DeferredItem<Item> TUNGSTEN = ITEMS.registerSimpleItem("tungsten", new Item.Properties());
-    public static final DeferredItem<Item> CRUDE_OIL = ITEMS.registerSimpleItem("crude_oil", new Item.Properties());
     public static final DeferredItem<Item> FUEL = ITEMS.registerSimpleItem("fuel", new Item.Properties());
     /** money: what a nation's treasury pays out as and takes back (see world/law/Treasury) */
     public static final DeferredItem<Item> COIN = ITEMS.registerSimpleItem("coin", new Item.Properties().stacksTo(64));
     public static final DeferredItem<Item> LATEX = ITEMS.registerSimpleItem("latex", new Item.Properties());
-    public static final DeferredItem<Item> RUBBER = ITEMS.registerSimpleItem("rubber", new Item.Properties());
+
+    // ---- 1830s agriculture and colonial goods (tools/period_economy.py) ----
+    public static final DeferredItem<Item> COTTON = ITEMS.registerSimpleItem("cotton", new Item.Properties());
+    public static final DeferredItem<Item> TOBACCO = ITEMS.registerSimpleItem("tobacco", new Item.Properties());
+    public static final DeferredItem<Item> OPIUM = ITEMS.registerSimpleItem("opium", new Item.Properties());
+    public static final DeferredItem<Item> COFFEE = ITEMS.registerSimpleItem("coffee", new Item.Properties());
+    public static final DeferredItem<Item> TEA = ITEMS.registerSimpleItem("tea", new Item.Properties());
+    public static final DeferredItem<Item> SPICES = ITEMS.registerSimpleItem("spices", new Item.Properties());
+    public static final DeferredItem<Item> INDIGO = ITEMS.registerSimpleItem("indigo", new Item.Properties());
+    public static final DeferredItem<Item> RAW_SILK = ITEMS.registerSimpleItem("raw_silk", new Item.Properties());
+    public static final DeferredItem<Item> RICE = ITEMS.registerSimpleItem("rice", new Item.Properties());
+    public static final DeferredItem<Item> MAIZE = ITEMS.registerSimpleItem("maize", food(2, 0.30f));
+    public static final DeferredItem<Item> FLAX = ITEMS.registerSimpleItem("flax", new Item.Properties());
+    public static final DeferredItem<Item> WINE = ITEMS.registerSimpleItem("wine", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> RUM = ITEMS.registerSimpleItem("rum", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> CLOTH = ITEMS.registerSimpleItem("cloth", new Item.Properties());
+
+    // ---- 1830s raw materials and manufactured goods (tools/period_resources.py) ----
+    public static final DeferredItem<Item> RAW_SILVER = ITEMS.registerSimpleItem("raw_silver", new Item.Properties());
+    public static final DeferredItem<Item> SILVER_INGOT = ITEMS.registerSimpleItem("silver_ingot", new Item.Properties());
+    public static final DeferredItem<Item> RAW_TIN = ITEMS.registerSimpleItem("raw_tin", new Item.Properties());
+    public static final DeferredItem<Item> TIN_INGOT = ITEMS.registerSimpleItem("tin_ingot", new Item.Properties());
+    public static final DeferredItem<Item> RAW_LEAD = ITEMS.registerSimpleItem("raw_lead", new Item.Properties());
+    public static final DeferredItem<Item> LEAD_INGOT = ITEMS.registerSimpleItem("lead_ingot", new Item.Properties());
+    public static final DeferredItem<Item> ZINC = ITEMS.registerSimpleItem("zinc", new Item.Properties());
+    public static final DeferredItem<Item> BRONZE_INGOT = ITEMS.registerSimpleItem("bronze_ingot", new Item.Properties());
+    public static final DeferredItem<Item> BRASS_INGOT = ITEMS.registerSimpleItem("brass_ingot", new Item.Properties());
+    public static final DeferredItem<Item> SULPHUR = ITEMS.registerSimpleItem("sulphur", new Item.Properties());
+    public static final DeferredItem<Item> SALTPETRE = ITEMS.registerSimpleItem("saltpetre", new Item.Properties());
+    public static final DeferredItem<Item> SALT = ITEMS.registerSimpleItem("salt", new Item.Properties());
+    public static final DeferredItem<Item> KAOLIN = ITEMS.registerSimpleItem("kaolin", new Item.Properties());
+    public static final DeferredItem<Item> PORCELAIN = ITEMS.registerSimpleItem("porcelain", new Item.Properties());
+    public static final DeferredItem<Item> OATS = ITEMS.registerSimpleItem("oats", new Item.Properties());
+    public static final DeferredItem<Item> BARLEY = ITEMS.registerSimpleItem("barley", new Item.Properties());
+    public static final DeferredItem<Item> HOPS = ITEMS.registerSimpleItem("hops", new Item.Properties());
+    public static final DeferredItem<Item> RYE = ITEMS.registerSimpleItem("rye", new Item.Properties());
+    public static final DeferredItem<Item> OLIVE_OIL = ITEMS.registerSimpleItem("olive_oil", food(1, 0.20f).stacksTo(16));
+    public static final DeferredItem<Item> JERKED_BEEF = ITEMS.registerSimpleItem("jerked_beef", food(5, 0.70f));
+    public static final DeferredItem<Item> SALTED_PROVISIONS = ITEMS.registerSimpleItem("salted_provisions", food(5, 0.60f));
+    public static final DeferredItem<Item> JUTE = ITEMS.registerSimpleItem("jute", new Item.Properties());
+    public static final DeferredItem<Item> HEMP = ITEMS.registerSimpleItem("hemp", new Item.Properties());
+    public static final DeferredItem<Item> ROPE = ITEMS.registerSimpleItem("rope", new Item.Properties());
+    public static final DeferredItem<Item> PALM_OIL = ITEMS.registerSimpleItem("palm_oil", new Item.Properties());
+    public static final DeferredItem<Item> COCHINEAL = ITEMS.registerSimpleItem("cochineal", new Item.Properties());
+    public static final DeferredItem<Item> MADDER = ITEMS.registerSimpleItem("madder", new Item.Properties());
+    public static final DeferredItem<Item> LOGWOOD = ITEMS.registerSimpleItem("logwood", new Item.Properties());
+    public static final DeferredItem<Item> QUININE = ITEMS.registerSimpleItem("quinine", new Item.Properties());
+    public static final DeferredItem<Item> GUM_ARABIC = ITEMS.registerSimpleItem("gum_arabic", new Item.Properties());
+    public static final DeferredItem<Item> CAMPHOR = ITEMS.registerSimpleItem("camphor", new Item.Properties());
+    public static final DeferredItem<Item> NAVAL_TIMBER = ITEMS.registerSimpleItem("naval_timber", new Item.Properties());
+    public static final DeferredItem<Item> TAR = ITEMS.registerSimpleItem("tar", new Item.Properties());
+    public static final DeferredItem<Item> FURS = ITEMS.registerSimpleItem("furs", new Item.Properties());
+    public static final DeferredItem<Item> WHALE_OIL = ITEMS.registerSimpleItem("whale_oil", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> GUANO = ITEMS.registerSimpleItem("guano", new Item.Properties());
+    public static final DeferredItem<Item> IVORY = ITEMS.registerSimpleItem("ivory", new Item.Properties());
+    public static final DeferredItem<Item> STEAM_ENGINE = ITEMS.registerSimpleItem("steam_engine", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> RAILS = ITEMS.registerSimpleItem("rails", new Item.Properties());
+    public static final DeferredItem<Item> GLASSWARE = ITEMS.registerSimpleItem("glassware", new Item.Properties());
+    public static final DeferredItem<Item> SOAP = ITEMS.registerSimpleItem("soap", new Item.Properties());
+    public static final DeferredItem<Item> BEER = ITEMS.registerSimpleItem("beer", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> SPIRITS = ITEMS.registerSimpleItem("spirits", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> CIGARS = ITEMS.registerSimpleItem("cigars", new Item.Properties());
+    public static final DeferredItem<Item> CHOCOLATE = ITEMS.registerSimpleItem("chocolate", new Item.Properties());
+    public static final DeferredItem<Item> FINE_CLOTH = ITEMS.registerSimpleItem("fine_cloth", new Item.Properties());
+    /** the muzzle-loading rifle-musket: a gun (war.GunItem.Spec.MUSKET) */
+    public static final DeferredItem<dev.octocraft.war.GunItem> MUSKET = gun("musket", dev.octocraft.war.GunItem.Spec.MUSKET);
+    public static final DeferredItem<Item> CANNON = ITEMS.registerSimpleItem("cannon", new Item.Properties().stacksTo(16));
+
+    public static java.util.List<DeferredItem<Item>> periodResources() {
+        return java.util.List.of(RAW_SILVER, SILVER_INGOT, RAW_TIN, TIN_INGOT, RAW_LEAD, LEAD_INGOT, ZINC, BRONZE_INGOT, BRASS_INGOT, SULPHUR, SALTPETRE, SALT, KAOLIN, PORCELAIN, OATS, BARLEY, HOPS, RYE, OLIVE_OIL, JERKED_BEEF, SALTED_PROVISIONS, JUTE, HEMP, ROPE, PALM_OIL, COCHINEAL, MADDER, LOGWOOD, QUININE, GUM_ARABIC, CAMPHOR, NAVAL_TIMBER, TAR, FURS, WHALE_OIL, GUANO, IVORY, STEAM_ENGINE, RAILS, GLASSWARE, SOAP, BEER, SPIRITS, CIGARS, CHOCOLATE, FINE_CLOTH, CANNON);
+    }
+
+    // ---- 1830s food (tools/period_food.py) ----
+    public static final DeferredItem<Item> HARDTACK = ITEMS.registerSimpleItem("hardtack", food(4, 0.30f));
+    public static final DeferredItem<Item> RYE_BREAD = ITEMS.registerSimpleItem("rye_bread", food(5, 0.60f));
+    public static final DeferredItem<Item> PORRIDGE = ITEMS.registerSimpleItem("porridge", food(5, 0.60f));
+    public static final DeferredItem<Item> CORNBREAD = ITEMS.registerSimpleItem("cornbread", food(5, 0.60f));
+    public static final DeferredItem<Item> TORTILLA = ITEMS.registerSimpleItem("tortilla", food(4, 0.50f));
+    public static final DeferredItem<Item> RICE_BOWL = ITEMS.registerSimpleItem("rice_bowl", food(5, 0.60f));
+    public static final DeferredItem<Item> ONIGIRI = ITEMS.registerSimpleItem("onigiri", food(4, 0.50f));
+    public static final DeferredItem<Item> BAOZI = ITEMS.registerSimpleItem("baozi", food(6, 0.60f));
+    public static final DeferredItem<Item> CURRY = ITEMS.registerSimpleItem("curry", food(8, 0.80f));
+    public static final DeferredItem<Item> NAAN = ITEMS.registerSimpleItem("naan", food(4, 0.50f));
+    public static final DeferredItem<Item> FLATBREAD = ITEMS.registerSimpleItem("flatbread", food(4, 0.50f));
+    public static final DeferredItem<Item> COUSCOUS = ITEMS.registerSimpleItem("couscous", food(6, 0.60f));
+    public static final DeferredItem<Item> PASTA = ITEMS.registerSimpleItem("pasta", food(5, 0.60f));
+    public static final DeferredItem<Item> BORSCHT = ITEMS.registerSimpleItem("borscht", food(6, 0.70f));
+    public static final DeferredItem<Item> PICKLED_HERRING = ITEMS.registerSimpleItem("pickled_herring", food(4, 0.60f));
+    public static final DeferredItem<Item> MEAT_PIE = ITEMS.registerSimpleItem("meat_pie", food(8, 0.80f));
+    public static final DeferredItem<Item> STEW = ITEMS.registerSimpleItem("stew", food(8, 0.80f));
+    public static final DeferredItem<Item> SAUSAGE = ITEMS.registerSimpleItem("sausage", food(5, 0.70f));
+    public static final DeferredItem<Item> CHEESE = ITEMS.registerSimpleItem("cheese", food(4, 0.60f));
+    public static final DeferredItem<Item> EMPANADA = ITEMS.registerSimpleItem("empanada", food(6, 0.70f));
+    public static final DeferredItem<Item> PEMMICAN = ITEMS.registerSimpleItem("pemmican", food(6, 0.80f));
+    public static final DeferredItem<Item> SALT_PORK = ITEMS.registerSimpleItem("salt_pork", food(5, 0.60f));
+    public static final DeferredItem<Item> ROAST_MAIZE = ITEMS.registerSimpleItem("roast_maize", food(4, 0.40f));
+    public static final DeferredItem<Item> DRIED_FISH = ITEMS.registerSimpleItem("dried_fish", food(4, 0.50f));
+
+    private static Item.Properties food(int nutrition, float saturation) {
+        return new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).build());
+    }
+
+    public static java.util.List<DeferredItem<Item>> periodFood() {
+        return java.util.List.of(HARDTACK, RYE_BREAD, PORRIDGE, CORNBREAD, TORTILLA, RICE_BOWL, ONIGIRI, BAOZI, CURRY, NAAN, FLATBREAD, COUSCOUS, PASTA, BORSCHT, PICKLED_HERRING, MEAT_PIE, STEW, SAUSAGE, CHEESE, EMPANADA, PEMMICAN, SALT_PORK, ROAST_MAIZE, DRIED_FISH);
+    }
+
+    public static java.util.List<DeferredItem<Item>> periodGoods() {
+        return java.util.List.of(COTTON, TOBACCO, OPIUM, COFFEE, TEA, SPICES, INDIGO, RAW_SILK, RICE, MAIZE, FLAX, WINE, RUM, CLOTH);
+    }
 
     // ---- war production (docs/PRODUCTION.md): components, then equipment ----
     public static final DeferredItem<Item> GUN_PARTS = ITEMS.registerSimpleItem("gun_parts", new Item.Properties());
@@ -43,12 +142,11 @@ public final class ModItems {
     public static final DeferredItem<Item> ENGINE = ITEMS.registerSimpleItem("engine", new Item.Properties().stacksTo(16));
     public static final DeferredItem<Item> TYRES = ITEMS.registerSimpleItem("tyres", new Item.Properties().stacksTo(16));
     public static final DeferredItem<Item> ARMOUR_PLATE = ITEMS.registerSimpleItem("armour_plate", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> AIRFRAME = ITEMS.registerSimpleItem("airframe", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> AERO_ENGINE = ITEMS.registerSimpleItem("aero_engine", new Item.Properties().stacksTo(16));
 
     public static final DeferredItem<dev.octocraft.war.GunItem> RIFLE = gun("rifle", dev.octocraft.war.GunItem.Spec.RIFLE);
     public static final DeferredItem<dev.octocraft.war.GunItem> SUBMACHINE_GUN = gun("submachine_gun", dev.octocraft.war.GunItem.Spec.SMG);
-    public static final DeferredItem<dev.octocraft.war.GunItem> MACHINE_GUN = gun("machine_gun", dev.octocraft.war.GunItem.Spec.LMG);
+    /** retired (no Gatlings, 2026-12-09): kept registered so old stacks load, and works as a rifle-musket */
+    public static final DeferredItem<dev.octocraft.war.GunItem> MACHINE_GUN = gun("machine_gun", dev.octocraft.war.GunItem.Spec.MUSKET);
     public static final DeferredItem<dev.octocraft.war.GunItem> MARKSMAN_RIFLE = gun("marksman_rifle", dev.octocraft.war.GunItem.Spec.MARKSMAN);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> SMALL_ARMS_AMMO = equipment("small_arms_ammo", "infantry", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> UNIFORM = equipment("uniform", "infantry", 64);
@@ -57,18 +155,9 @@ public final class ModItems {
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> ANTI_TANK_GUN = equipment("anti_tank_gun", "artillery", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> ARTILLERY_SHELLS = equipment("artillery_shells", "artillery", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> AP_SHELLS = equipment("ap_shells", "artillery", 64);
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> AERIAL_BOMBS = equipment("aerial_bombs", "aircraft", 16);
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> BOMB_500KG = equipment("bomb_500kg", "aircraft", 8);
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> BOMB_1000LB = equipment("bomb_1000lb", "aircraft", 8);
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> BOMB_2000LB = equipment("bomb_2000lb", "aircraft", 4);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> TRUCK = equipment("truck", "vehicle", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> ARMOURED_CAR = equipment("armoured_car", "vehicle", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> TANK = equipment("tank", "vehicle", 16);
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> FIGHTER = equipment("fighter", "aircraft", 16);
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> ATTACK_AIRCRAFT = equipment("attack_aircraft", "aircraft", 16);
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> RECON_AIRCRAFT = equipment("recon_aircraft", "aircraft", 16);
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> BOMBER = equipment("bomber", "aircraft", 16);
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> TRANSPORT_AIRCRAFT = equipment("transport_aircraft", "aircraft", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> LIGHT_TANK = equipment("light_tank", "vehicle", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> HEAVY_TANK = equipment("heavy_tank", "vehicle", 16);
     /** warships, built at a naval dockyard and launched from a port (war.navy) */
@@ -76,6 +165,10 @@ public final class ModItems {
             DESTROYER = equipment("destroyer", "naval", 1), CRUISER = equipment("cruiser", "naval", 1),
             BATTLESHIP = equipment("battleship", "naval", 1), CARRIER = equipment("carrier", "naval", 1),
             LANDING_SHIP = equipment("landing_ship", "naval", 1);
+    /** the ships of 1850-1880 (war.navy.ShipClass): built at a naval dockyard, launched from a port */
+    public static final DeferredItem<dev.octocraft.war.EquipmentItem> CLIPPER = equipment("clipper", "naval", 1),
+            STEAM_CLIPPER = equipment("steam_clipper", "naval", 1), MAN_OF_WAR = equipment("man_of_war", "naval", 1),
+            IRONCLAD = equipment("ironclad", "naval", 1);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> TANK_DESTROYER = equipment("tank_destroyer", "vehicle", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> HALF_TRACK = equipment("half_track", "vehicle", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> SPAA = equipment("spaa", "vehicle", 16);
@@ -99,20 +192,19 @@ public final class ModItems {
 
     /** war-production components, in chain order */
     public static java.util.List<DeferredItem<Item>> components() {
-        return java.util.List.of(GUN_PARTS, GUN_BARREL, EXPLOSIVES, SHELL_CASINGS, ENGINE, TYRES, ARMOUR_PLATE, AIRFRAME, AERO_ENGINE);
+        return java.util.List.of(GUN_PARTS, GUN_BARREL, EXPLOSIVES, SHELL_CASINGS, ENGINE, TYRES, ARMOUR_PLATE);
     }
 
     /** military equipment, by class */
     public static java.util.List<DeferredItem<? extends dev.octocraft.war.EquipmentItem>> equipment() {
-        return java.util.List.<DeferredItem<? extends dev.octocraft.war.EquipmentItem>>of(RIFLE, SUBMACHINE_GUN, MACHINE_GUN, MARKSMAN_RIFLE, SMALL_ARMS_AMMO, UNIFORM, FLAMETHROWER, RADIO_SET, MEDICAL_SUPPLIES,
+        return java.util.List.<DeferredItem<? extends dev.octocraft.war.EquipmentItem>>of(RIFLE, SUBMACHINE_GUN, MUSKET, MARKSMAN_RIFLE, MACHINE_GUN, SMALL_ARMS_AMMO, UNIFORM, FLAMETHROWER, RADIO_SET, MEDICAL_SUPPLIES,
                 CAVALRY_HORSE, MORTAR, FIELD_GUN, ANTI_TANK_GUN, AA_GUN, ARTILLERY_SHELLS, AP_SHELLS, TRUCK, MOTORCYCLE, ARMOURED_CAR,
-                HALF_TRACK, SPAA, LIGHT_TANK, TANK, HEAVY_TANK, TANK_DESTROYER, FIGHTER, ATTACK_AIRCRAFT, RECON_AIRCRAFT, BOMBER, TRANSPORT_AIRCRAFT, AERIAL_BOMBS, BOMB_500KG, BOMB_1000LB, BOMB_2000LB,
-                SUBMARINE, DESTROYER, CRUISER, BATTLESHIP, CARRIER, LANDING_SHIP);
+                HALF_TRACK, SPAA, LIGHT_TANK, TANK, HEAVY_TANK, TANK_DESTROYER, SUBMARINE, DESTROYER, CRUISER, BATTLESHIP, CARRIER, LANDING_SHIP);
     }
 
     /** the strategic materials, in chain order (creative tab, docs) */
     public static java.util.List<DeferredItem<Item>> materials() {
-        return java.util.List.of(COKE, STEEL_INGOT, CRUDE_OIL, FUEL, BAUXITE, ALUMINA, ALUMINIUM_INGOT, LATEX, RUBBER, WOLFRAMITE, TUNGSTEN, COIN);
+        return java.util.List.of(COKE, STEEL_INGOT, FUEL, LATEX, COIN);
     }
 
     private ModItems() {}

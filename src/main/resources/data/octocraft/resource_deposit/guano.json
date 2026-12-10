@@ -1,0 +1,27 @@
+{
+  "name": "Guano Islands",
+  "color": "#D8CCA0",
+  "deposits": [
+    {
+      "name": "Chincha Islands",
+      "lon": -76.25,
+      "lat": -13.65,
+      "radius_km": 25,
+      "richness": 2.5
+    },
+    {
+      "name": "Lobos Islands",
+      "lon": -80.7,
+      "lat": -6.9,
+      "radius_km": 25,
+      "richness": 1.2
+    },
+    {
+      "name": "Ichaboe (Namibia)",
+      "lon": 14.9,
+      "lat": -26.3,
+      "radius_km": 20,
+      "richness": 0.8
+    }
+  ]
+}

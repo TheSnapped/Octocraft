@@ -1,13 +1,11 @@
 {
-  "name": "Truck",
+  "name": "Freight Wagon Train",
   "mode": "road",
-  "speed": 6.0,
-  "offroad_speed": 2.0,
+  "speed": 2.0,
+  "offroad_speed": 0.9,
   "capacity": 640,
-  "fuel": "octocraft:fuel",
-  "fuel_per_1000_blocks": 6,
-  "terminal": "octocraft:motor_pool",
-  "fleet": 6,
+  "terminal": "octocraft:supply_depot",
+  "fleet": 3,
   "order": 1,
   "colour": 8364112
 }

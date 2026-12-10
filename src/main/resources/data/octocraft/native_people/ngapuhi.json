@@ -1,0 +1,17 @@
+{
+  "name": "Ngapuhi",
+  "style": "maori",
+  "color": "#5A2A2A",
+  "villages": [
+    {
+      "name": "Kororareka",
+      "lon": 174.1,
+      "lat": -35.26
+    },
+    {
+      "name": "Kaikohe",
+      "lon": 173.8,
+      "lat": -35.41
+    }
+  ]
+}

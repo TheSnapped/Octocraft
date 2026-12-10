@@ -1,0 +1,90 @@
+{
+  "name": "Silver",
+  "color": "#C8CCD4",
+  "deposits": [
+    {
+      "name": "Zacatecas",
+      "lon": -102.6,
+      "lat": 22.8,
+      "radius_km": 100,
+      "richness": 2.5
+    },
+    {
+      "name": "Guanajuato",
+      "lon": -101.3,
+      "lat": 21.0,
+      "radius_km": 80,
+      "richness": 2.2
+    },
+    {
+      "name": "Real del Monte",
+      "lon": -98.7,
+      "lat": 20.1,
+      "radius_km": 50,
+      "richness": 1.4
+    },
+    {
+      "name": "Potosi",
+      "lon": -65.75,
+      "lat": -19.6,
+      "radius_km": 80,
+      "richness": 2.0
+    },
+    {
+      "name": "Cerro de Pasco",
+      "lon": -76.25,
+      "lat": -10.7,
+      "radius_km": 70,
+      "richness": 1.6
+    },
+    {
+      "name": "Copiapo (Chanarcillo, 1832)",
+      "lon": -70.3,
+      "lat": -27.4,
+      "radius_km": 80,
+      "richness": 1.4
+    },
+    {
+      "name": "Harz",
+      "lon": 10.6,
+      "lat": 51.8,
+      "radius_km": 50,
+      "richness": 0.8
+    },
+    {
+      "name": "Erzgebirge (Freiberg)",
+      "lon": 13.3,
+      "lat": 50.9,
+      "radius_km": 60,
+      "richness": 1.0
+    },
+    {
+      "name": "Kongsberg",
+      "lon": 9.65,
+      "lat": 59.7,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Nerchinsk",
+      "lon": 117.0,
+      "lat": 51.0,
+      "radius_km": 120,
+      "richness": 0.8
+    },
+    {
+      "name": "Altai (Zmeinogorsk)",
+      "lon": 82.2,
+      "lat": 51.2,
+      "radius_km": 90,
+      "richness": 0.9
+    },
+    {
+      "name": "Iwami Ginzan",
+      "lon": 132.4,
+      "lat": 35.1,
+      "radius_km": 30,
+      "richness": 0.6
+    }
+  ]
+}

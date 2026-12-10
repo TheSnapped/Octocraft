@@ -68,7 +68,7 @@ public final class Lines {
     }
 
     /** armies that used imperial (lb) bombs; everyone else built metric (kg) ones */
-    private static final java.util.Set<String> IMPERIAL = java.util.Set.of("anglo_american", "north_african", "low_countries", "south_american");
+    private static final java.util.Set<String> IMPERIAL = java.util.Set.of("british", "ottoman", "dutch", "south_american");
 
     /** whether a nation of this culture makes the product: aerial bombs follow the sizes its air force used */
     public static boolean allowed(String recipeId, String culture) {
@@ -83,9 +83,14 @@ public final class Lines {
 
     /** a new factory: its first line makes the first product (retooling from the start) */
     public static void init(PlacedBuilding b, BuildingType.Production p) {
+        init(b, p, r -> 1);
+    }
+
+    /** as above, the first product that works here ({@code richness}: deposit richness at the building) */
+    public static void init(PlacedBuilding b, BuildingType.Production p, java.util.function.ToDoubleFunction<String> richness) {
         if (!p.selectable()) return;
         PlacedBuilding.Line l = b.line(0);
-        l.recipe = p.recipes().getFirst().id();
+        l.recipe = p.recipes().stream().filter(r -> r.usableAt(richness)).findFirst().orElse(p.recipes().getFirst()).id();
         l.efficiency = START;
     }
 

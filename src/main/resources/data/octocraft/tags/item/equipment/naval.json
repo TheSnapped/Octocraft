@@ -1,10 +1,8 @@
 {
   "values": [
-    "octocraft:submarine",
-    "octocraft:destroyer",
-    "octocraft:cruiser",
-    "octocraft:battleship",
-    "octocraft:carrier",
-    "octocraft:landing_ship"
+    "octocraft:clipper",
+    "octocraft:steam_clipper",
+    "octocraft:man_of_war",
+    "octocraft:ironclad"
   ]
 }

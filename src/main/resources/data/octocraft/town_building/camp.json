@@ -1,0 +1,77 @@
+{
+  "name": "Camp",
+  "category": "resources",
+  "structures": {
+    "": [
+      "octocraft:farm/timber_camp",
+      "octocraft:farm/tar_kiln",
+      "octocraft:farm/fur_trading_post",
+      "octocraft:farm/ivory_trading_post"
+    ]
+  },
+  "description": "A camp in the woods or the wild: timber anywhere; ship timber, tar, furs and ivory on their deposits.",
+  "national": true,
+  "cost": {
+    "wood": 100,
+    "stone": 30
+  },
+  "production": {
+    "workers": 6,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "logs",
+        "name": "Timber",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:oak_log": 6
+        },
+        "design": 0
+      },
+      {
+        "id": "timber_camp",
+        "family": "camp",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:naval_timber": 4
+        },
+        "deposit": "naval_timber",
+        "design": 0
+      },
+      {
+        "id": "tar_kiln",
+        "family": "camp",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:tar": 4
+        },
+        "deposit": "tar",
+        "design": 1
+      },
+      {
+        "id": "fur_trading_post",
+        "family": "camp",
+        "cycle_seconds": 40,
+        "outputs": {
+          "octocraft:furs": 2
+        },
+        "deposit": "furs",
+        "design": 2
+      },
+      {
+        "id": "ivory_trading_post",
+        "family": "camp",
+        "cycle_seconds": 60,
+        "outputs": {
+          "octocraft:ivory": 1
+        },
+        "deposit": "ivory",
+        "design": 3
+      }
+    ]
+  }
+}

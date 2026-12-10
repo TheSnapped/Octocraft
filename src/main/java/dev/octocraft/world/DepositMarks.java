@@ -30,11 +30,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Resources map. The first time a chunk inside a deposit loads, a few patches are painted onto its natural
  * ground (more toward the rich middle of the deposit, fewer toward its edge):
  * <ul>
- *   <li>oil: tar seeps (oil seep block) ringed with stained ground and dead bushes</li>
- *   <li>bauxite: patches of red bauxite earth</li>
  *   <li>coal: bare-rock exposures with coal seams, an outcrop standing proud of the turf</li>
  *   <li>rubber: extra jungle trees (wild rubber)</li>
- *   <li>iron: rust-red ground around outcrops of iron ore; copper: outcrops of copper ore; tungsten: wolframite in white quartz</li>
+ *   <li>iron: rust-red ground around outcrops of iron ore; copper: outcrops of copper ore</li>
  * </ul>
  * Only natural ground with open air above is touched, never player builds. Chunks are done once (remembered in
  * the world's saved data), a few per tick, never inside the chunk-load event itself. Overworld only.
@@ -70,20 +68,15 @@ public final class DepositMarks extends SavedData {
             if (data.done.contains(k)) continue;
             ChunkPos c = new ChunkPos(k);
             double cx = c.getMiddleBlockX(), cz = c.getMiddleBlockZ();
-            double oil = Deposits.richness("oil", cx, cz, false), baux = Deposits.richness("bauxite", cx, cz, false),
-                    coal = Deposits.richness("coal", cx, cz, false), rubber = Deposits.richness("rubber", cx, cz, false),
-                    iron = Deposits.richness("iron", cx, cz, false), copper = Deposits.richness("copper", cx, cz, false),
-                    tungsten = Deposits.richness("tungsten", cx, cz, false);
-            if (oil + baux + coal + rubber + iron + copper + tungsten <= 0) continue;   // not in a deposit: never needs marks
+            double coal = Deposits.richness("coal", cx, cz, false), rubber = Deposits.richness("rubber", cx, cz, false),
+                    iron = Deposits.richness("iron", cx, cz, false), copper = Deposits.richness("copper", cx, cz, false);
+            if (coal + rubber + iron + copper <= 0) continue;   // not in a deposit: never needs marks
             LevelChunk chunk = level.getChunkSource().getChunkNow(c.x, c.z);
             if (chunk == null) continue;                                // unloaded again: done when it next loads
             RandomSource r = RandomSource.create(k * 0x9E3779B97F4A7C15L);
-            if (oil > 0) oil(level, c, r, count(r, oil));
-            if (baux > 0) bauxite(level, c, r, count(r, baux));
             if (coal > 0) outcrop(level, c, r, count(r, coal), Blocks.COAL_ORE, Blocks.STONE, Blocks.GRAVEL);
             if (iron > 0) outcrop(level, c, r, count(r, iron), Blocks.IRON_ORE, Blocks.STONE, Blocks.RED_SAND);
             if (copper > 0) outcrop(level, c, r, count(r, copper), Blocks.COPPER_ORE, Blocks.STONE, Blocks.GRAVEL);
-            if (tungsten > 0) outcrop(level, c, r, count(r, tungsten), dev.octocraft.registry.ModBlocks.WOLFRAMITE_ORE.get(), Blocks.CALCITE, Blocks.GRAVEL);
             if (rubber > 0) rubber(level, c, r, count(r, rubber));
             data.done.add(k);
             data.setDirty();
@@ -129,29 +122,6 @@ public final class DepositMarks extends SavedData {
                 BlockPos p = ground(level, x, z);
                 if (p != null) fn.accept(p, d);
             }
-    }
-
-    private static void oil(ServerLevel level, ChunkPos c, RandomSource r, int n) {
-        for (int i = 0; i < n; i++) {
-            int rad = 1 + r.nextInt(2);
-            disc(level, c, r, rad, 1, (p, d) -> {
-                if (d <= rad + 0.4) paint(level, p, ModBlocks.OIL_SEEP.get().defaultBlockState());
-                else if (r.nextFloat() < 0.6f) {
-                    paint(level, p, Blocks.COARSE_DIRT.defaultBlockState());
-                    if (r.nextFloat() < 0.25f) level.setBlock(p.above(), Blocks.DEAD_BUSH.defaultBlockState(), Block.UPDATE_CLIENTS);
-                }
-            });
-        }
-    }
-
-    private static void bauxite(ServerLevel level, ChunkPos c, RandomSource r, int n) {
-        for (int i = 0; i < n; i++) {
-            int rad = 2 + r.nextInt(3);
-            disc(level, c, r, rad, 0, (p, d) -> {
-                if (d <= rad - 0.5 || r.nextFloat() < 0.5f)
-                    paint(level, p, (r.nextFloat() < 0.82f ? ModBlocks.BAUXITE_EARTH.get() : Blocks.COARSE_DIRT).defaultBlockState());
-            });
-        }
     }
 
     /** bare-rock exposure with ore, a loose ring (rust-red for iron), an outcrop standing proud of the turf */

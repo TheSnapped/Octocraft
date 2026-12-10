@@ -73,7 +73,7 @@ public final class DivisionVehicles {
     static void unpack(ServerLevel level, WorldSnapshot w, Division d) {
         if (LIVE.containsKey(d.id)) return;
         Nation n = w.nations.get(d.nation);
-        String culture = n == null ? "central_european" : n.culture;
+        String culture = n == null ? "german" : n.culture;
         List<String> kinds = new ArrayList<>();
         int total = 0;
         for (String slot : d.slots) {
@@ -150,7 +150,7 @@ public final class DivisionVehicles {
 
     // ------------------------------------------------------------------ landing craft (see war/navy/Landings)
 
-    public static String LCVP = "ship_lcvp", LCT = "ship_lct";
+    public static String LCVP = "ship_longboat", LCT = "ship_flatboat";     // the landing boat, the horse and gun flatboat
     /** blocks apart the craft go in, abreast */
     public static double LANE = 14;
     /** craft that have landed their division and are pulling off: discarded at the given game time */
@@ -241,8 +241,28 @@ public final class DivisionVehicles {
         }
         // a vehicle aboard an LCT: it sits still until she is aground, then drives off up the beach
         VehicleEntity ship = v.shipUnder();
-        if (ship != null && !ship.beached()) { v.ai().release(); return; }
+        if (ship != null && !ship.beached()) {                         // still afloat: any old way up the beach is forgotten
+            v.getPersistentData().remove("oc_up_x");
+            v.getPersistentData().remove("oc_up_z");
+            v.ai().release();
+            return;
+        }
         double up = 14 + x.slot % 2 * 8;
+        if (VehicleSizes.emplaced(v.model()) && v.level() instanceof ServerLevel level) {
+            // a gun: run down the ramp and dragged up the beach by its crew, over the ground as it is
+            Vec3 goal = v.getPersistentData().contains("oc_up_x")
+                    ? new Vec3(v.getPersistentData().getDouble("oc_up_x"), 0, v.getPersistentData().getDouble("oc_up_z"))
+                    : new Vec3(v.getX() + fx * up, 0, v.getZ() + fz * up);
+            v.getPersistentData().putDouble("oc_up_x", goal.x);
+            v.getPersistentData().putDouble("oc_up_z", goal.z);
+            double dx = goal.x - v.getX(), dz = goal.z - v.getZ(), dist = Math.hypot(dx, dz);
+            if (dist < 1) return;
+            double step = Math.min(dist, HAND_SPEED / 20);
+            double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
+            v.moveTo(nx, y, nz, v.getYRot(), 0);
+            return;
+        }
         v.ai().goal(v.getX() + fx * up, v.getZ() + fz * up, STATION_SPEED / 20);
     }
 
@@ -347,9 +367,9 @@ public final class DivisionVehicles {
         }
     }
 
-    /** a towed gun's lorry (its prime mover): parked behind the gun, or hitched to it already on the march */
+    /** a towed gun's limber and team (its prime mover): parked behind the gun, or hitched to it already on the march */
     private static void tractor(ServerLevel level, Division d, String culture, VehicleEntity gun, int slot, List<Live> out) {
-        String model = "truck_" + culture;
+        String model = "horse_wagon";                                   // the gun's limber and its team of horses
         if (!VehicleSizes.has(model)) return;
         double yaw = Math.toRadians(d.facing), fx = -Math.sin(yaw), fz = Math.cos(yaw);
         double ahead = d.mounted ? VehicleSizes.get(model).length() / 2 + gun.size().length() + 0.3 : -12;
@@ -587,7 +607,8 @@ public final class DivisionVehicles {
         if (VehicleSizes.emplaced(v.model())) {                       // a gun: towed by its lorry, or manhandled into place
             if (v.towedBy != null) return;                              // limbered up: the lorry has it (Emplacements.tow)
             if (there) { v.getPersistentData().putBoolean("oc_moving", false); return; }
-            if (lorry && dist > MANHANDLE) return;                     // too far to push: it waits for its lorry
+            boolean march = d.status == Division.Status.MOVING || d.status == Division.Status.RETREATING;
+            if (lorry && (dist > MANHANDLE || march)) return;          // too far to push, or marching: it waits for its team to limber up
             v.getPersistentData().putBoolean("oc_moving", true);
             double step = Math.min(dist, HAND_SPEED / 20);
             double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;

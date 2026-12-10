@@ -1,0 +1,17 @@
+{
+  "name": "Haida",
+  "style": "northwest",
+  "color": "#8A2A2A",
+  "villages": [
+    {
+      "name": "Skidegate",
+      "lon": -132.0,
+      "lat": 53.25
+    },
+    {
+      "name": "Masset",
+      "lon": -132.15,
+      "lat": 54.0
+    }
+  ]
+}

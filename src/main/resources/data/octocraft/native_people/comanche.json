@@ -1,0 +1,22 @@
+{
+  "name": "Comanche",
+  "style": "plains",
+  "color": "#C89A3A",
+  "villages": [
+    {
+      "name": "Llano Estacado",
+      "lon": -101.8,
+      "lat": 34.2
+    },
+    {
+      "name": "Red River",
+      "lon": -99.0,
+      "lat": 34.2
+    },
+    {
+      "name": "Palo Duro",
+      "lon": -101.4,
+      "lat": 34.95
+    }
+  ]
+}

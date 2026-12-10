@@ -46,7 +46,7 @@ class Kit:
 # Amsterdam / Bruges / Ghent: red and brown brick canal houses with white window frames and hoist beams under
 # stepped, bell and neck gables; Amsterdam School blocks under orange tiles; whitewashed Flemish cottages
 LOW_COUNTRIES = Kit(
-    "low_countries",
+    "dutch",
     walls={"brick": "bricks", "dark": "deepslate_bricks", "brown": "mud_bricks", "white": "white_terracotta",
            "grey": "stone_bricks", "red": "red_terracotta"},
     base="stone_bricks", trim="quartz_block", trim_mat="quartz", roof="deepslate_tile", floor="spruce",
@@ -66,7 +66,7 @@ FRENCH = Kit(
 # Germany, Austria, Bohemia: half-timbered houses (dark or red timber on white) with jettied floors, plastered
 # burgher houses with shutters, 1930s Siedlung terraces; steep red tile roofs
 CENTRAL_EUROPEAN = Kit(
-    "central_european",
+    "german",
     walls={"white": "white_concrete", "red": "red_terracotta", "ochre": "yellow_terracotta", "grey": "light_gray_concrete",
            "blue": "light_blue_terracotta", "green": "lime_terracotta", "pink": "pink_terracotta", "cream": "white_terracotta"},
     base="polished_andesite", trim="smooth_sandstone", trim_mat="smooth_sandstone", roof="brick", floor="spruce",
@@ -76,15 +76,16 @@ CENTRAL_EUROPEAN = Kit(
 # Italy and Greece: ochre, sienna and salmon plaster with green persiane under low terracotta roofs; long
 # rationalist workers' blocks; whitewashed island houses
 MEDITERRANEAN = Kit(
-    "mediterranean",
+    "italian",
     walls={"ochre": "yellow_terracotta", "sienna": "orange_terracotta", "salmon": "pink_terracotta",
            "white": "white_concrete", "cream": "smooth_sandstone", "stone": "stone_bricks", "red": "red_terracotta"},
     base="smooth_stone", trim="smooth_quartz", trim_mat="smooth_quartz", roof="granite", floor="oak",
     pave="smooth_stone", door_wood="spruce", window="surround", shutters="warped_trapdoor", balcony=None,
     band=True, cornice=True, awning=("white", "lime"), lamp="iron_bars", sign="lime")
 
+# United States: clapboard New England villages, Federal brick rows, brownstones
 ANGLO_AMERICAN = Kit(
-    "anglo_american",
+    "american",
     walls={"cream": "birch_planks", "teal": "warped_planks", "red": "mangrove_planks", "violet": "crimson_planks",
            "tan": "oak_planks", "brown": "brown_terracotta", "brick": "bricks"},
     base="stone_bricks", trim="quartz_block", trim_mat="quartz", roof="dark_oak", floor="spruce",
@@ -92,7 +93,7 @@ ANGLO_AMERICAN = Kit(
     awning=("red", "white"), lamp="iron_bars", sign="red")
 
 EAST_ASIAN = Kit(
-    "east_asian",
+    "japanese",
     walls={"plaster": "calcite", "board": "dark_oak_planks", "white": "white_concrete", "earth": "packed_mud"},
     base="dark_oak_planks", trim="stripped_dark_oak_log", trim_mat="dark_oak", roof="deepslate_tile", floor="spruce",
     pave="smooth_stone", door_wood="spruce", window="timber", band=True, cornice=False,
@@ -101,7 +102,7 @@ EAST_ASIAN = Kit(
 # Soviet, 1930s-40s: Stalinist blocks (cream, salmon, pale grey stucco, white pilasters, red granite plinths,
 # hipped grey metal roofs), constructivist ribbon-window blocks, wooden izbas with carved window frames
 EASTERN_EUROPEAN = Kit(
-    "eastern_european",
+    "russian",
     walls={"cream": "smooth_sandstone", "salmon": "pink_terracotta", "grey": "light_gray_concrete",
            "white": "white_terracotta", "concrete": "gray_concrete", "yellow": "yellow_terracotta"},
     base="polished_granite", trim="smooth_quartz", trim_mat="smooth_quartz", roof="polished_andesite", floor="spruce",
@@ -111,7 +112,7 @@ EASTERN_EUROPEAN = Kit(
 # Sweden, Norway, Finland: painted clapboard houses (cream, yellow, white, falu red) with white corner boards,
 # gables to the street and orange tile roofs; brown-brick functionalist blocks in the cities
 NORDIC = Kit(
-    "nordic",
+    "swedish",
     walls={"red": "mangrove_planks", "cream": "birch_planks", "yellow": "bamboo_planks", "ochre": "oak_planks",
            "white": "white_concrete", "brick": "bricks", "plaster": "light_gray_concrete"},
     base="polished_andesite", trim="quartz_block", trim_mat="quartz", roof="waxed_cut_copper", floor="spruce",
@@ -121,7 +122,7 @@ NORDIC = Kit(
 # Maghreb: whitewashed medina houses with blue doors, barred windows and wooden mashrabiya boxes, flat roofs;
 # white French-colonial blocks in Casablanca and Algiers; earthen kasbahs
 NORTH_AFRICAN = Kit(
-    "north_african",
+    "ottoman",
     walls={"white": "white_concrete", "sand": "smooth_sandstone", "ochre": "yellow_terracotta", "earth": "packed_mud",
            "blue": "light_blue_terracotta", "lime": "white_terracotta"},
     base="smooth_sandstone", trim="smooth_sandstone", trim_mat="smooth_sandstone", roof="smooth_sandstone", floor="acacia",
@@ -138,8 +139,59 @@ SOUTH_AMERICAN = Kit(
     pave="smooth_stone", door_wood="dark_oak", window="surround", balcony=None, band=True, cornice=False,
     awning=("white", "yellow"), lamp="iron_bars", sign="yellow", feat={"grille_ground": True})
 
+# Qing China (Beijing hutongs, Huizhou, Suzhou, Canton): grey brick, white plaster with black-capped gables, red
+# lacquered timber, lattice windows, grey tiled roofs with upturned eaves
+CHINESE = Kit(
+    "chinese",
+    walls={"grey": "tuff_bricks", "white": "white_concrete", "red": "red_terracotta", "board": "dark_oak_planks",
+           "plaster": "calcite"},
+    base="stone_bricks", trim="stripped_dark_oak_log", trim_mat="dark_oak", roof="deepslate_tile", floor="spruce",
+    pave="stone_bricks", door_wood="crimson", window="timber", band=True, cornice=False,
+    awning=("red", "red"), lamp="stone_brick_wall", sign="red")
+
+# Mughal and Rajput India (Jaipur, Jaisalmer, Delhi's Chandni Chowk, Lucknow), Calcutta and Madras: carved buff and
+# red sandstone, whitewash and lime plaster in blue, pink and ochre, jali screens, jharokha balconies, flat roofs
+INDIAN = Kit(
+    "indian",
+    walls={"sandstone": "smooth_sandstone", "red": "smooth_red_sandstone", "white": "white_concrete",
+           "blue": "light_blue_terracotta", "pink": "pink_terracotta", "ochre": "yellow_terracotta"},
+    base="cut_red_sandstone", trim="cut_sandstone", trim_mat="smooth_sandstone", roof="smooth_sandstone", floor="acacia",
+    pave="smooth_sandstone", door_wood="dark_oak", window="grille", band=True, cornice=True,
+    awning=("orange", "white"), lamp="iron_bars", sign="orange")
+
+# Britain: Georgian and early Victorian brick terraces with white sash frames and stone dressings, stucco Regency
+# crescents with iron balconies, slate roofs, chimney stacks on every party wall
+BRITISH = Kit(
+    "british",
+    walls={"brick": "bricks", "yellow": "smooth_sandstone", "stucco": "white_terracotta", "stone": "calcite",
+           "dark": "brown_terracotta", "grey": "stone_bricks"},
+    base="stone_bricks", trim="smooth_quartz", trim_mat="smooth_quartz", roof="deepslate_tile", floor="oak",
+    pave="stone_bricks", door_wood="dark_oak", window="frame", band=False, cornice=True,
+    awning=("green", "white"), lamp="polished_blackstone_wall", sign="red", feat={"chimney": "bricks"})
+
+# Habsburg lands (Vienna, Prague, Budapest, Salzburg, Graz): Schoenbrunn-yellow and white render with white
+# window surrounds and green shutters, baroque burgher gables, steep tiled roofs; whitewashed Hungarian village houses
+AUSTRIAN = Kit(
+    "austrian",
+    walls={"yellow": "yellow_terracotta", "white": "white_terracotta", "pink": "pink_terracotta", "cream": "smooth_sandstone",
+           "green": "lime_terracotta", "lime": "white_concrete", "grey": "light_gray_concrete"},
+    base="polished_andesite", trim="smooth_quartz", trim_mat="smooth_quartz", roof="deepslate_tile", floor="oak",
+    pave="polished_andesite", door_wood="dark_oak", window="surround", shutters="warped_trapdoor", band=True,
+    cornice=True, awning=("red", "white"), lamp="polished_blackstone_wall", sign="red", feat={"chimney": "bricks"})
+
+# Spain: whitewashed Andalusian houses with iron rejas and flower balconies, Madrid ochre and red tenements with iron
+# balconies on every floor, Castilian arcaded plazas in brick and stone; low terracotta roofs
+SPANISH = Kit(
+    "spanish",
+    walls={"white": "white_concrete", "ochre": "yellow_terracotta", "red": "red_terracotta", "brick": "bricks",
+           "stone": "smooth_sandstone", "sienna": "orange_terracotta"},
+    base="smooth_sandstone", trim="smooth_quartz", trim_mat="smooth_quartz", roof="granite", floor="oak",
+    pave="smooth_sandstone", door_wood="dark_oak", window="surround", balcony="iron", band=True, cornice=True,
+    awning=("red", "yellow"), lamp="iron_bars", sign="yellow", feat={"grille_ground": True})
+
 KITS = {k.name: k for k in (LOW_COUNTRIES, FRENCH, CENTRAL_EUROPEAN, MEDITERRANEAN, ANGLO_AMERICAN, EAST_ASIAN,
-                            EASTERN_EUROPEAN, NORDIC, NORTH_AFRICAN, SOUTH_AMERICAN)}
+                            EASTERN_EUROPEAN, NORDIC, NORTH_AFRICAN, SOUTH_AMERICAN, CHINESE, INDIAN, BRITISH,
+                            AUSTRIAN, SPANISH)}
 
 
 def bays(w):
@@ -211,7 +263,7 @@ def shop_front(b, kit, x0, x1, zf, door_x, awning=True):
         b.set(x, 3, zf, kit.glass)
     if awning:
         cols = kit.awning
-        y = 3 if kit.name == "east_asian" else 4                       # noren hang under the pent roof
+        y = 3 if kit.name == "japanese" else 4                       # noren hang under the pent roof
         for i, x in enumerate(range(x0 + 1, x1)):
             wall_banner(b, x, y, zf + 1, cols[i % 2], "south")
 
@@ -450,7 +502,7 @@ def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", 
     b.walls(x0, 1, zb, x1, 1, zf, kit.base)
     if f.get("rustic"):
         b.walls(x0, 1, zb, x1, 3, zf, f["rustic"])
-    if kit.name == "east_asian":
+    if kit.name == "japanese":
         b.walls(x0, 1, zb, x1, 3, zf, kit.walls["board"])
     b.air(x0 + 1, 1, zb + 1, x1 - 1, H - 1, zf - 1)
     b.fill(x0 + 1, 0, zb + 1, x1 - 1, 0, zf - 1, full(kit.floor))
@@ -464,7 +516,7 @@ def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", 
     if f.get("rustic") and not kit.band:
         for x in range(x0, x1 + 1):
             b.set(x, 4, zf, kit.trim)
-    if kit.name == "anglo_american" and wallb.endswith("_planks"):     # white corner boards on clapboard only
+    if kit.name == "british" and wallb.endswith("_planks"):     # white corner boards on clapboard only
         for x in (x0, x1):
             b.fill(x, 2, zf, x, H, zf, kit.trim)
     if f.get("corner"):
@@ -544,7 +596,7 @@ def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", 
             window(b, kit, x, y, zb, out=-1, frame=frame, frame_mat=fmat,
                    kind="frame" if (kind or kit.window) in ("carved", "arched", "grille") else None)
         if bal == "iron" and k in bal_floors:
-            xs = range(x0, x1 + 1) if kit.name in ("french", "eastern_european") else [x0 + c for c in cols]
+            xs = range(x0, x1 + 1) if kit.name in ("french", "russian") else [x0 + c for c in cols]
             for x in xs:
                 slab(b, x, 4 * k, zf + 1, kit.trim_mat, top=True)
                 b.set(x, 4 * k + 1, zf + 1, "iron_bars")
@@ -566,8 +618,8 @@ def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", 
                     b.set(xx, 4 * k + 2, zf + 1, bm + "_fence")
                     b.set(xx, 4 * k + 3, zf + 1, bm + "_fence")
                     slab(b, xx, 4 * k + 4, zf + 1, bm)
-    # East Asian: a tiled pent roof over the ground floor, lattice in front of the upper windows
-    if kit.name == "east_asian" and floors >= 2:
+    # Japanese: a tiled pent roof over the ground floor, lattice in front of the upper windows
+    if kit.name == "japanese" and floors >= 2:
         for x in range(x0, x1 + 1):
             stairs(b, x, 4, zf + 1, kit.roof, "north")
         for k in range(1, floors):
@@ -611,14 +663,14 @@ def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", 
     elif top == "mansard":
         top_mansard(b, kit, x0, x1, zb, zf, H, colour)
     elif top == "eaves":
-        top_eaves(b, kit, x0, x1, zb, zf, H, colour, dormers=(kit.name != "east_asian" and f.get("dormers", True)))
+        top_eaves(b, kit, x0, x1, zb, zf, H, colour, dormers=(kit.name != "japanese" and f.get("dormers", True)))
     elif top == "hip":
         top_hip(b, kit, x0, x1, zb, zf, H)
     elif top == "low":
         top_low(b, kit, x0, x1, zb, zf, H)
     elif top in ("step", "bell", "plain"):
         top_gable_front(b, kit, x0, x1, zb, zf, H, colour, gable=top)
-    if kit.cornice and top in ("step", "bell", "plain", "mansard", "hip") and kit.name != "low_countries":
+    if kit.cornice and top in ("step", "bell", "plain", "mansard", "hip") and kit.name != "dutch":
         for x in range(x0, x1 + 1):
             stairs(b, x, H, zf + 1, kit.trim_mat, "north", half="top")
     # half-timbered gable: king post and collar beam

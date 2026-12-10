@@ -1,0 +1,22 @@
+{
+  "name": "Haudenosaunee",
+  "style": "woodland",
+  "color": "#6A2A5A",
+  "villages": [
+    {
+      "name": "Onondaga",
+      "lon": -76.1,
+      "lat": 42.95
+    },
+    {
+      "name": "Tonawanda",
+      "lon": -78.4,
+      "lat": 43.1
+    },
+    {
+      "name": "Grand River",
+      "lon": -80.1,
+      "lat": 43.05
+    }
+  ]
+}

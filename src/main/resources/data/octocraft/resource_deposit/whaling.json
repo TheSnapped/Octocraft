@@ -1,0 +1,69 @@
+{
+  "name": "Whaling Grounds",
+  "color": "#3A5470",
+  "deposits": [
+    {
+      "name": "New Bedford and Nantucket",
+      "lon": -70.5,
+      "lat": 41.5,
+      "radius_km": 60,
+      "richness": 2.0
+    },
+    {
+      "name": "Sag Harbor and New London",
+      "lon": -72.2,
+      "lat": 41.1,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "Hobart (Van Diemen's Land)",
+      "lon": 147.3,
+      "lat": -42.9,
+      "radius_km": 50,
+      "richness": 1.6
+    },
+    {
+      "name": "Bay of Islands (New Zealand)",
+      "lon": 174.1,
+      "lat": -35.25,
+      "radius_km": 40,
+      "richness": 1.4
+    },
+    {
+      "name": "Lahaina (Sandwich Islands)",
+      "lon": -156.7,
+      "lat": 20.9,
+      "radius_km": 30,
+      "richness": 1.4
+    },
+    {
+      "name": "Hull and Whitby",
+      "lon": -0.3,
+      "lat": 53.9,
+      "radius_km": 50,
+      "richness": 1.0
+    },
+    {
+      "name": "Peterhead and Dundee",
+      "lon": -2.5,
+      "lat": 56.8,
+      "radius_km": 60,
+      "richness": 1.0
+    },
+    {
+      "name": "Cape of Good Hope",
+      "lon": 18.5,
+      "lat": -34.0,
+      "radius_km": 50,
+      "richness": 0.6
+    },
+    {
+      "name": "Talcahuano (Chile)",
+      "lon": -73.1,
+      "lat": -36.7,
+      "radius_km": 40,
+      "richness": 0.8
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:oats"
+    },
+    {
+      "item": "octocraft:oats"
+    },
+    {
+      "item": "minecraft:bowl"
+    }
+  ],
+  "result": {
+    "id": "octocraft:porridge",
+    "count": 1
+  }
+}

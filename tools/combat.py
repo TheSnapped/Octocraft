@@ -26,8 +26,8 @@ from trains import M, TAU, OUT
 from road_vehicles import rod
 from ships import out_quad
 
-CULTURES = ["central_european", "eastern_european", "french", "low_countries", "mediterranean",
-            "anglo_american", "east_asian", "nordic", "north_african", "south_american"]
+CULTURES = ["german", "russian", "french", "dutch", "italian",
+            "british", "east_asian", "swedish", "ottoman", "south_american"]
 
 
 CAMO_TILE = 2.5          # metres of camouflage per texture tile
@@ -223,31 +223,31 @@ def ellipse(cx, cz, a, b, n=14):
 # radius r, sprocket front/rear, glacis (sloped length) and nose height; turret (x, z offset, length, width, height,
 # shape box/hex/round); gun (length beyond the mantlet, radius, muzzle brake)
 TANKS = {
-    "central_european": dict(label="Panzer IV Ausf. G (Germany)", L=5.89, W=2.88, Hd=1.92, tw=0.40, susp="bogie", n=8, r=0.235,
+    "german": dict(label="Panzer IV Ausf. G (Germany)", L=5.89, W=2.88, Hd=1.92, tw=0.40, susp="bogie", n=8, r=0.235,
                              sprocket="front", glacis=0.45, nose=1.2, tur=dict(x=0.0, z=0.0, l=2.0, w=1.8, h=0.72, shape="box"),
                              gun=dict(l=3.0, r=0.058, brake=True), skirts=True, links=True),
-    "eastern_european": dict(label="T-34/76 model 1942 (USSR)", L=5.92, W=3.0, Hd=1.62, tw=0.50, susp="christie", n=5, r=0.415,
+    "russian": dict(label="T-34/76 model 1942 (USSR)", L=5.92, W=3.0, Hd=1.62, tw=0.50, susp="christie", n=5, r=0.415,
                              sprocket="rear", glacis=1.55, nose=0.55, tur=dict(x=0.75, z=0.0, l=2.25, w=2.0, h=0.78, shape="hex"),
                              gun=dict(l=2.35, r=0.062, brake=False), tanks=True),
     "french": dict(label="SOMUA S35 (France)", L=5.38, W=2.12, Hd=1.78, tw=0.36, susp="bogie", n=9, r=0.2, sprocket="rear",
                    glacis=0.7, nose=0.95, tur=dict(x=-0.05, z=0.0, l=1.55, w=1.45, h=0.82, shape="round"),
                    gun=dict(l=1.5, r=0.045, brake=False), apron=True),
-    "low_countries": dict(label="ACG-1 (Belgium)", L=4.57, W=2.24, Hd=1.48, tw=0.34, susp="bogie", n=8, r=0.18, sprocket="rear",
+    "dutch": dict(label="ACG-1 (Belgium)", L=4.57, W=2.24, Hd=1.48, tw=0.34, susp="bogie", n=8, r=0.18, sprocket="rear",
                           glacis=0.55, nose=0.9, tur=dict(x=-0.1, z=0.0, l=1.55, w=1.35, h=0.76, shape="box"),
                           gun=dict(l=1.6, r=0.045, brake=False), apron=True),
-    "mediterranean": dict(label="Carro Armato M13/40 (Italy)", L=4.92, W=2.23, Hd=1.62, tw=0.26, susp="bogie", n=8, r=0.2,
+    "italian": dict(label="Carro Armato M13/40 (Italy)", L=4.92, W=2.23, Hd=1.62, tw=0.26, susp="bogie", n=8, r=0.2,
                           sprocket="front", glacis=0.8, nose=0.95, tur=dict(x=-0.15, z=0.0, l=1.7, w=1.5, h=0.74, shape="hex"),
                           gun=dict(l=1.45, r=0.045, brake=False)),
-    "anglo_american": dict(label="M4A3 Sherman (USA)", L=5.84, W=2.62, Hd=2.0, tw=0.42, susp="bogie", n=6, r=0.254,
+    "british": dict(label="M4A3 Sherman (USA)", L=5.84, W=2.62, Hd=2.0, tw=0.42, susp="bogie", n=6, r=0.254,
                            sprocket="front", glacis=1.55, nose=1.0, tur=dict(x=0.15, z=0.0, l=2.1, w=1.78, h=0.76, shape="round"),
                            gun=dict(l=2.15, r=0.058, brake=False), links=True),
     "east_asian": dict(label="Type 97 Chi-Ha (Japan)", L=5.52, W=2.33, Hd=1.55, tw=0.33, susp="bogie", n=6, r=0.27,
                        sprocket="front", glacis=0.8, nose=1.0, tur=dict(x=0.25, z=0.28, l=1.45, w=1.3, h=0.68, shape="round"),
                        gun=dict(l=0.9, r=0.05, brake=False), aerial=True),
-    "nordic": dict(label="Stridsvagn m/42 (Sweden)", L=6.21, W=2.34, Hd=1.85, tw=0.36, susp="bogie", n=6, r=0.3,
+    "swedish": dict(label="Stridsvagn m/42 (Sweden)", L=6.21, W=2.34, Hd=1.85, tw=0.36, susp="bogie", n=6, r=0.3,
                    sprocket="front", glacis=1.0, nose=1.0, tur=dict(x=0.0, z=0.0, l=2.2, w=1.72, h=0.76, shape="box"),
                    gun=dict(l=2.2, r=0.055, brake=False)),
-    "north_african": dict(label="Crusader III (Britain)", L=5.97, W=2.77, Hd=1.5, tw=0.36, susp="christie", n=5, r=0.4,
+    "ottoman": dict(label="Crusader III (Britain)", L=5.97, W=2.77, Hd=1.5, tw=0.36, susp="christie", n=5, r=0.4,
                           sprocket="rear", glacis=0.6, nose=1.0, tur=dict(x=0.2, z=0.0, l=2.0, w=1.95, h=0.7, shape="hex"),
                           gun=dict(l=2.4, r=0.045, brake=False), skirts=True),
     "south_american": dict(label="M3A1 Stuart (Brazil)", L=4.53, W=2.24, Hd=1.85, tw=0.30, susp="stuart", n=4, r=0.23,
@@ -407,22 +407,22 @@ def tank(culture):
 # layout: "halftrack" (wheels in front, a track unit behind, open troop compartment), "carrier" (small open tracked
 # carrier), "car" (armoured car with a turret; axles: number of axles), "scout" (open-topped armoured car)
 APCS = {
-    "central_european": dict(label="Sd.Kfz. 251/1 Ausf. C half-track (Germany)", layout="halftrack", L=5.8, W=2.1, H=1.75, r=0.45,
+    "german": dict(label="Sd.Kfz. 251/1 Ausf. C half-track (Germany)", layout="halftrack", L=5.8, W=2.1, H=1.75, r=0.45,
                              tn=6, tr=0.3, christie=True, sloped=True),
-    "eastern_european": dict(label="BA-10 armoured car (USSR)", layout="car", L=4.65, W=2.0, H=1.62, r=0.45, axles=3,
+    "russian": dict(label="BA-10 armoured car (USSR)", layout="car", L=4.65, W=2.0, H=1.62, r=0.45, axles=3,
                              tur=dict(x=-0.1, z=0.0, l=1.4, w=1.3, h=0.6, shape="round"), gun=dict(l=1.5, r=0.04, brake=False)),
     "french": dict(label="Lorraine 37L armoured carrier (France)", layout="carrier", L=4.22, W=1.57, H=1.29, tn=6, tr=0.2),
-    "low_countries": dict(label="DAF M39 armoured car (Netherlands)", layout="car", L=4.63, W=2.08, H=1.55, r=0.45, axles=3,
+    "dutch": dict(label="DAF M39 armoured car (Netherlands)", layout="car", L=4.63, W=2.08, H=1.55, r=0.45, axles=3,
                           tur=dict(x=-0.1, z=0.0, l=1.4, w=1.25, h=0.6, shape="hex"), gun=dict(l=1.4, r=0.035, brake=False)),
-    "mediterranean": dict(label="Autoblindo AB 41 (Italy)", layout="car", L=5.2, W=1.92, H=1.78, r=0.5, axles=2,
+    "italian": dict(label="Autoblindo AB 41 (Italy)", layout="car", L=5.2, W=1.92, H=1.78, r=0.5, axles=2,
                           tur=dict(x=0.0, z=0.0, l=1.3, w=1.15, h=0.58, shape="hex"), gun=dict(l=1.2, r=0.03, brake=True)),
-    "anglo_american": dict(label="M3 half-track (USA)", layout="halftrack", L=6.18, W=2.22, H=1.9, r=0.47, tn=4, tr=0.26,
+    "british": dict(label="M3 half-track (USA)", layout="halftrack", L=6.18, W=2.22, H=1.9, r=0.47, tn=4, tr=0.26,
                            christie=False, sloped=False, roller=True),
     "east_asian": dict(label="Type 1 Ho-Ha half-track (Japan)", layout="halftrack", L=6.1, W=2.1, H=1.85, r=0.45, tn=4, tr=0.28,
                        christie=False, sloped=True),
-    "nordic": dict(label="Pansarbil m/39 Lynx (Sweden)", layout="car", L=5.1, W=2.25, H=1.6, r=0.48, axles=2,
+    "swedish": dict(label="Pansarbil m/39 Lynx (Sweden)", layout="car", L=5.1, W=2.25, H=1.6, r=0.48, axles=2,
                    tur=dict(x=0.1, z=0.0, l=1.35, w=1.25, h=0.6, shape="box"), gun=dict(l=1.3, r=0.03, brake=True)),
-    "north_african": dict(label="Universal Carrier (Britain)", layout="carrier", L=3.65, W=2.06, H=1.57, tn=3, tr=0.3, christie=True),
+    "ottoman": dict(label="Universal Carrier (Britain)", layout="carrier", L=3.65, W=2.06, H=1.57, tn=3, tr=0.3, christie=True),
     "south_american": dict(label="M3A1 Scout Car (Brazil)", layout="scout", L=5.62, W=2.03, H=2.0, r=0.46, axles=2, roller=True),
 }
 
@@ -564,15 +564,15 @@ def apc(culture):
 # style: "jeep" (flat-fendered open tub), "kubel" (slab-sided bathtub), "tourer" (open car with a hood; roof=True
 # has the canvas hood up), "pickup" (light utility with a cab and canvas tilt)
 JEEPS = {
-    "central_european": dict(label="Kübelwagen Typ 82 (Germany)", style="kubel", L=3.74, W=1.6, wb=2.4, r=0.34),
-    "eastern_european": dict(label="GAZ-67 (USSR)", style="jeep", L=3.35, W=1.69, wb=2.1, r=0.4, mg=False),
+    "german": dict(label="Kübelwagen Typ 82 (Germany)", style="kubel", L=3.74, W=1.6, wb=2.4, r=0.34),
+    "russian": dict(label="GAZ-67 (USSR)", style="jeep", L=3.35, W=1.69, wb=2.1, r=0.4, mg=False),
     "french": dict(label="Laffly V15R (France)", style="tourer", L=4.0, W=1.85, wb=2.5, r=0.42, roof=False),
-    "low_countries": dict(label="Ford V8 light car (Netherlands)", style="tourer", L=4.3, W=1.75, wb=2.7, r=0.38, roof=True),
-    "mediterranean": dict(label="Fiat 508 CM Coloniale (Italy)", style="tourer", L=3.53, W=1.43, wb=2.42, r=0.33, roof=False),
-    "anglo_american": dict(label="Willys MB 'Jeep' (USA)", style="jeep", L=3.36, W=1.58, wb=2.03, r=0.37, mg=True),
+    "dutch": dict(label="Ford V8 light car (Netherlands)", style="tourer", L=4.3, W=1.75, wb=2.7, r=0.38, roof=True),
+    "italian": dict(label="Fiat 508 CM Coloniale (Italy)", style="tourer", L=3.53, W=1.43, wb=2.42, r=0.33, roof=False),
+    "british": dict(label="Willys MB 'Jeep' (USA)", style="jeep", L=3.36, W=1.58, wb=2.03, r=0.37, mg=True),
     "east_asian": dict(label="Type 95 Kurogane (Japan)", style="tourer", L=3.6, W=1.52, wb=2.0, r=0.35, roof=True),
-    "nordic": dict(label="Volvo TPV (Sweden)", style="tourer", L=4.6, W=2.0, wb=2.8, r=0.45, roof=True),
-    "north_african": dict(label="Austin 10 light utility 'Tilly' (Britain)", style="pickup", L=3.96, W=1.6, wb=2.4, r=0.34),
+    "swedish": dict(label="Volvo TPV (Sweden)", style="tourer", L=4.6, W=2.0, wb=2.8, r=0.45, roof=True),
+    "ottoman": dict(label="Austin 10 light utility 'Tilly' (Britain)", style="pickup", L=3.96, W=1.6, wb=2.4, r=0.34),
     "south_american": dict(label="Willys MB (Brazil)", style="jeep", L=3.36, W=1.58, wb=2.03, r=0.37, mg=True),
 }
 
@@ -632,7 +632,7 @@ def jeep(culture):
         m.cyl("x", belt - 0.05, sd * 0.5, 0.08, xf - 0.12, xf, "chrome", sides=8)
     if s.get("mg"):
         mg(m, xcowl - 1.2, belt + 0.75, 0.0)
-    seat = [round(xcowl - 0.5, 3), round(y0 + 0.1, 3), -0.4 if culture not in ("north_african",) else 0.4]
+    seat = [round(xcowl - 0.5, 3), round(y0 + 0.1, 3), -0.4 if culture not in ("ottoman",) else 0.4]
     meta = {"label": s["label"], "culture": culture, "kind": "jeep", "seat": seat,
             "crew": [seat, [seat[0], seat[1], -seat[2]], [round(xr + 0.5, 3), seat[1], -0.35], [round(xr + 0.5, 3), seat[1], 0.35]],
             "chimney": [round(xr, 3), round(r, 3)], "engine": "jeep"}
@@ -647,98 +647,98 @@ def jeep(culture):
 # glazed (bombers); pitch: degrees nose-up on the ground
 PLANES = {
     # close air support
-    "cas_central_european": dict(label="Junkers Ju 87 D Stuka (Germany)", L=11.5, span=13.8, fw=1.1, fh=1.55, engine="inline", engines="nose",
+    "cas_german": dict(label="Junkers Ju 87 D Stuka (Germany)", L=11.5, span=13.8, fw=1.1, fh=1.55, engine="inline", engines="nose",
                                  wing="gull", cr=2.9, ct=1.4, dihedral=8, gear="spats", canopy="long", blades=3, bomb=True, siren=True, pitch=12),
-    "cas_eastern_european": dict(label="Ilyushin Il-2 Sturmovik (USSR)", L=11.6, span=14.6, fw=1.2, fh=1.5, engine="inline", engines="nose",
+    "cas_russian": dict(label="Ilyushin Il-2 Sturmovik (USSR)", L=11.6, span=14.6, fw=1.2, fh=1.5, engine="inline", engines="nose",
                                  wing="low", cr=3.3, ct=1.4, dihedral=5, gear="retract", canopy="long", blades=3, bomb=True, pitch=12),
     "cas_french": dict(label="Breguet 693 (France)", L=9.67, span=15.37, fw=1.2, fh=1.6, engine="radial", engines="twin", wing="mid",
                        cr=2.6, ct=1.3, dihedral=5, tail="twin", gear="retract", canopy="framed", blades=3, nose_glazed=False, pitch=11),
-    "cas_low_countries": dict(label="Fokker C.X (Netherlands)", L=9.2, span=12.0, fw=1.0, fh=1.3, engine="inline", engines="nose",
+    "cas_dutch": dict(label="Fokker C.X (Netherlands)", L=9.2, span=12.0, fw=1.0, fh=1.3, engine="inline", engines="nose",
                               wing="biplane", cr=1.8, ct=1.6, dihedral=2, gear="fixed", canopy="open", blades=2, pitch=12),
-    "cas_mediterranean": dict(label="Breda Ba.65 (Italy)", L=9.3, span=12.1, fw=1.15, fh=1.5, engine="radial", engines="nose", wing="low",
+    "cas_italian": dict(label="Breda Ba.65 (Italy)", L=9.3, span=12.1, fw=1.15, fh=1.5, engine="radial", engines="nose", wing="low",
                               cr=2.6, ct=1.3, dihedral=5, gear="retract", canopy="framed", blades=3, bomb=True, pitch=12),
-    "cas_anglo_american": dict(label="Republic P-47D Thunderbolt (USA)", L=11.0, span=12.4, fw=1.3, fh=1.8, engine="radial", engines="nose",
+    "cas_british": dict(label="Republic P-47D Thunderbolt (USA)", L=11.0, span=12.4, fw=1.3, fh=1.8, engine="radial", engines="nose",
                                wing="low", cr=2.9, ct=1.3, dihedral=4, gear="retract", canopy="bubble", blades=4, bomb=True, pitch=12),
     "cas_east_asian": dict(label="Mitsubishi Ki-51 'Sonia' (Japan)", L=9.2, span=12.1, fw=1.15, fh=1.45, engine="radial", engines="nose",
                            wing="low", cr=2.5, ct=1.2, dihedral=6, gear="spats", canopy="long", blades=3, bomb=True, pitch=12),
-    "cas_nordic": dict(label="Saab 17 (Sweden)", L=9.8, span=13.7, fw=1.15, fh=1.5, engine="radial", engines="nose", wing="low",
+    "cas_swedish": dict(label="Saab 17 (Sweden)", L=9.8, span=13.7, fw=1.15, fh=1.5, engine="radial", engines="nose", wing="low",
                        cr=2.7, ct=1.3, dihedral=6, gear="retract", canopy="long", blades=3, bomb=True, pitch=12),
-    "cas_north_african": dict(label="Hawker Hurricane IID (Britain)", L=9.84, span=12.19, fw=1.05, fh=1.6, engine="inline", engines="nose",
+    "cas_ottoman": dict(label="Hawker Hurricane IID (Britain)", L=9.84, span=12.19, fw=1.05, fh=1.6, engine="inline", engines="nose",
                               wing="low", cr=2.6, ct=1.2, dihedral=4, gear="retract", canopy="framed", blades=3, pods=True, pitch=12),
     "cas_south_american": dict(label="Northrop 8A-2 (Argentina)", L=9.65, span=14.55, fw=1.15, fh=1.5, engine="radial", engines="nose",
                                wing="low", cr=2.8, ct=1.2, dihedral=6, gear="spats", canopy="long", blades=3, bomb=True, pitch=12),
     # fighters
-    "fighter_central_european": dict(label="Messerschmitt Bf 109 G (Germany)", L=9.0, span=9.92, fw=0.95, fh=1.35, engine="inline", engines="nose",
+    "fighter_german": dict(label="Messerschmitt Bf 109 G (Germany)", L=9.0, span=9.92, fw=0.95, fh=1.35, engine="inline", engines="nose",
                                      wing="low", cr=2.2, ct=1.1, dihedral=6, gear="retract", canopy="framed", blades=3, pitch=13),
-    "fighter_eastern_european": dict(label="Yakovlev Yak-9 (USSR)", L=8.55, span=9.74, fw=0.95, fh=1.35, engine="inline", engines="nose",
+    "fighter_russian": dict(label="Yakovlev Yak-9 (USSR)", L=8.55, span=9.74, fw=0.95, fh=1.35, engine="inline", engines="nose",
                                      wing="low", cr=2.3, ct=1.0, dihedral=6, gear="retract", canopy="framed", blades=3, pitch=12),
     "fighter_french": dict(label="Dewoitine D.520 (France)", L=8.76, span=10.2, fw=0.95, fh=1.35, engine="inline", engines="nose",
                            wing="low", cr=2.4, ct=1.0, dihedral=6, gear="retract", canopy="framed", blades=3, pitch=12),
-    "fighter_low_countries": dict(label="Fokker D.XXI (Netherlands)", L=8.2, span=11.0, fw=1.15, fh=1.4, engine="radial", engines="nose",
+    "fighter_dutch": dict(label="Fokker D.XXI (Netherlands)", L=8.2, span=11.0, fw=1.15, fh=1.4, engine="radial", engines="nose",
                                   wing="low", cr=2.3, ct=1.1, dihedral=5, gear="spats", canopy="framed", blades=3, pitch=12),
-    "fighter_mediterranean": dict(label="Macchi C.202 Folgore (Italy)", L=8.85, span=10.58, fw=0.95, fh=1.4, engine="inline", engines="nose",
+    "fighter_italian": dict(label="Macchi C.202 Folgore (Italy)", L=8.85, span=10.58, fw=0.95, fh=1.4, engine="inline", engines="nose",
                                   wing="low", cr=2.3, ct=1.0, dihedral=5, gear="retract", canopy="framed", blades=3, pitch=12),
-    "fighter_anglo_american": dict(label="North American P-51D Mustang (USA)", L=9.83, span=11.28, fw=1.0, fh=1.45, engine="inline",
+    "fighter_british": dict(label="North American P-51D Mustang (USA)", L=9.83, span=11.28, fw=1.0, fh=1.45, engine="inline",
                                    engines="nose", wing="low", cr=2.6, ct=1.1, dihedral=5, gear="retract", canopy="bubble", blades=4,
                                    scoop=True, pitch=11),
     "fighter_east_asian": dict(label="Mitsubishi A6M2 Zero (Japan)", L=9.06, span=12.0, fw=1.05, fh=1.4, engine="radial", engines="nose",
                                wing="low", cr=2.4, ct=1.0, dihedral=6, gear="retract", canopy="long", blades=3, pitch=12),
-    "fighter_nordic": dict(label="FFVS J 22 (Sweden)", L=7.8, span=10.0, fw=1.1, fh=1.4, engine="radial", engines="nose", wing="low",
+    "fighter_swedish": dict(label="FFVS J 22 (Sweden)", L=7.8, span=10.0, fw=1.1, fh=1.4, engine="radial", engines="nose", wing="low",
                            cr=2.2, ct=1.0, dihedral=6, gear="retract", canopy="framed", blades=3, pitch=12),
-    "fighter_north_african": dict(label="Supermarine Spitfire Mk V (Britain)", L=9.12, span=11.23, fw=0.95, fh=1.4, engine="inline",
+    "fighter_ottoman": dict(label="Supermarine Spitfire Mk V (Britain)", L=9.12, span=11.23, fw=0.95, fh=1.4, engine="inline",
                                   engines="nose", wing="low", cr=2.5, ct=0.9, dihedral=6, elliptic=True, gear="retract", canopy="framed",
                                   blades=3, pitch=12),
     "fighter_south_american": dict(label="Curtiss Hawk 75 (Argentina)", L=8.7, span=11.38, fw=1.15, fh=1.45, engine="radial", engines="nose",
                                    wing="low", cr=2.4, ct=1.1, dihedral=6, gear="retract", canopy="framed", blades=3, pitch=12),
     # bombers
-    "bomber_central_european": dict(label="Heinkel He 111 H (Germany)", L=16.4, span=22.6, fw=1.75, fh=2.2, engine="inline_annular",
+    "bomber_german": dict(label="Heinkel He 111 H (Germany)", L=16.4, span=22.6, fw=1.75, fh=2.2, engine="inline_annular",
                                     engines="twin", wing="low", cr=5.0, ct=1.8, dihedral=5, gear="retract", canopy="none", nose_glazed=True,
                                     blades=3, turret=False, pitch=10),
-    "bomber_eastern_european": dict(label="Petlyakov Pe-2 (USSR)", L=12.66, span=17.16, fw=1.3, fh=1.65, engine="inline", engines="twin",
+    "bomber_russian": dict(label="Petlyakov Pe-2 (USSR)", L=12.66, span=17.16, fw=1.3, fh=1.65, engine="inline", engines="twin",
                                     wing="low", cr=3.6, ct=1.4, dihedral=6, tail="twin", gear="retract", canopy="long", nose_glazed=True,
                                     blades=3, pitch=10),
     "bomber_french": dict(label="Lioré et Olivier LeO 451 (France)", L=17.17, span=22.52, fw=1.6, fh=2.0, engine="radial", engines="twin",
                           wing="low", cr=4.5, ct=1.6, dihedral=6, tail="twin", gear="retract", canopy="framed", nose_glazed=True,
                           blades=3, pitch=9),
-    "bomber_low_countries": dict(label="Fokker T.V (Netherlands)", L=16.0, span=21.0, fw=1.6, fh=2.0, engine="radial", engines="twin",
+    "bomber_dutch": dict(label="Fokker T.V (Netherlands)", L=16.0, span=21.0, fw=1.6, fh=2.0, engine="radial", engines="twin",
                                  wing="high", cr=4.0, ct=2.0, dihedral=3, gear="retract", canopy="framed", nose_glazed=True,
                                  blades=3, pitch=9),
-    "bomber_mediterranean": dict(label="Savoia-Marchetti SM.79 Sparviero (Italy)", L=16.2, span=21.2, fw=1.6, fh=2.0, engine="radial",
+    "bomber_italian": dict(label="Savoia-Marchetti SM.79 Sparviero (Italy)", L=16.2, span=21.2, fw=1.6, fh=2.0, engine="radial",
                                  engines="three", wing="low", cr=4.6, ct=1.7, dihedral=4, gear="retract", canopy="framed",
                                  hump=True, blades=3, pitch=10),
-    "bomber_anglo_american": dict(label="Boeing B-17G Flying Fortress (USA)", L=22.66, span=31.62, fw=2.3, fh=2.6, engine="radial",
+    "bomber_british": dict(label="Boeing B-17G Flying Fortress (USA)", L=22.66, span=31.62, fw=2.3, fh=2.6, engine="radial",
                                   engines="four", wing="low", cr=6.0, ct=2.3, dihedral=4.5, gear="retract", canopy="framed",
                                   nose_glazed=True, blades=3, turret=True, big_fin=True, pitch=10),
     "bomber_east_asian": dict(label="Mitsubishi G4M 'Betty' (Japan)", L=20.0, span=25.0, fw=2.0, fh=2.3, engine="radial", engines="twin",
                               wing="mid", cr=5.0, ct=1.8, dihedral=4, gear="retract", canopy="framed", nose_glazed=True, blades=4,
                               turret=True, pitch=10),
-    "bomber_nordic": dict(label="Saab 18 (Sweden)", L=13.2, span=17.0, fw=1.35, fh=1.8, engine="radial", engines="twin", wing="mid",
+    "bomber_swedish": dict(label="Saab 18 (Sweden)", L=13.2, span=17.0, fw=1.35, fh=1.8, engine="radial", engines="twin", wing="mid",
                           cr=3.6, ct=1.4, dihedral=5, tail="twin", gear="retract", canopy="long", nose_glazed=True, blades=3, pitch=10),
-    "bomber_north_african": dict(label="Avro Lancaster (Britain)", L=21.1, span=31.1, fw=1.8, fh=2.6, engine="inline", engines="four",
+    "bomber_ottoman": dict(label="Avro Lancaster (Britain)", L=21.1, span=31.1, fw=1.8, fh=2.6, engine="inline", engines="four",
                                  wing="mid", cr=5.5, ct=2.0, dihedral=5, tail="twin", gear="retract", canopy="framed", nose_glazed=True,
                                  blades=3, turret=True, pitch=10),
     "bomber_south_american": dict(label="Martin 139 (Argentina)", L=13.6, span=21.5, fw=1.5, fh=1.9, engine="radial", engines="twin",
                                   wing="mid", cr=4.2, ct=1.6, dihedral=5, gear="retract", canopy="long", nose_glazed=True, blades=3,
                                   turret=True, pitch=10),
     # reconnaissance
-    "recon_central_european": dict(label="Fieseler Fi 156 Storch (Germany)", L=9.9, span=14.25, fw=1.0, fh=1.5, engine="inline",
+    "recon_german": dict(label="Fieseler Fi 156 Storch (Germany)", L=9.9, span=14.25, fw=1.0, fh=1.5, engine="inline",
                                    engines="nose", wing="high", cr=2.3, ct=2.0, dihedral=1, gear="fixed", canopy="glass", blades=2,
                                    long_legs=True, pitch=13),
-    "recon_eastern_european": dict(label="Polikarpov Po-2 (USSR)", L=8.17, span=11.4, fw=0.95, fh=1.25, engine="radial", engines="nose",
+    "recon_russian": dict(label="Polikarpov Po-2 (USSR)", L=8.17, span=11.4, fw=0.95, fh=1.25, engine="radial", engines="nose",
                                    wing="biplane", cr=1.65, ct=1.5, dihedral=2, gear="fixed", canopy="open", blades=2, pitch=12),
     "recon_french": dict(label="Potez 63.11 (France)", L=10.93, span=16.0, fw=1.2, fh=1.7, engine="radial", engines="twin", wing="low",
                          cr=3.0, ct=1.3, dihedral=6, tail="twin", gear="retract", canopy="long", nose_glazed=True, blades=3, pitch=10),
-    "recon_low_countries": dict(label="Fokker C.V-D (Netherlands)", L=9.3, span=15.3, fw=1.0, fh=1.3, engine="inline", engines="nose",
+    "recon_dutch": dict(label="Fokker C.V-D (Netherlands)", L=9.3, span=15.3, fw=1.0, fh=1.3, engine="inline", engines="nose",
                                 wing="biplane", cr=2.0, ct=1.8, dihedral=2, gear="fixed", canopy="open", blades=2, pitch=12),
-    "recon_mediterranean": dict(label="IMAM Ro.37bis (Italy)", L=8.56, span=11.08, fw=1.0, fh=1.35, engine="radial", engines="nose",
+    "recon_italian": dict(label="IMAM Ro.37bis (Italy)", L=8.56, span=11.08, fw=1.0, fh=1.35, engine="radial", engines="nose",
                                 wing="biplane", cr=1.7, ct=1.5, dihedral=2, gear="spats", canopy="open", blades=2, pitch=12),
-    "recon_anglo_american": dict(label="Piper L-4 Grasshopper (USA)", L=6.71, span=10.73, fw=0.75, fh=1.2, engine="inline", engines="nose",
+    "recon_british": dict(label="Piper L-4 Grasshopper (USA)", L=6.71, span=10.73, fw=0.75, fh=1.2, engine="inline", engines="nose",
                                  wing="high", cr=1.6, ct=1.6, dihedral=1, gear="fixed", canopy="glass", blades=2, pitch=11),
     "recon_east_asian": dict(label="Mitsubishi Ki-15 (Japan)", L=8.7, span=12.0, fw=1.05, fh=1.4, engine="radial", engines="nose",
                              wing="low", cr=2.5, ct=1.1, dihedral=6, gear="spats", canopy="long", blades=3, pitch=12),
-    "recon_nordic": dict(label="Fieseler S 14 (Swedish Storch)", L=9.9, span=14.25, fw=1.0, fh=1.5, engine="inline", engines="nose",
+    "recon_swedish": dict(label="Fieseler S 14 (Swedish Storch)", L=9.9, span=14.25, fw=1.0, fh=1.5, engine="inline", engines="nose",
                          wing="high", cr=2.3, ct=2.0, dihedral=1, gear="fixed", canopy="glass", blades=2, long_legs=True, pitch=13),
-    "recon_north_african": dict(label="Westland Lysander (Britain)", L=9.3, span=15.24, fw=1.1, fh=1.6, engine="radial", engines="nose",
+    "recon_ottoman": dict(label="Westland Lysander (Britain)", L=9.3, span=15.24, fw=1.1, fh=1.6, engine="radial", engines="nose",
                                 wing="high", cr=2.4, ct=1.5, dihedral=2, gear="spats", canopy="glass", blades=3, pitch=12),
     "recon_south_american": dict(label="Vought O2U Corsair (Argentina)", L=7.8, span=10.97, fw=1.0, fh=1.3, engine="radial", engines="nose",
                                  wing="biplane", cr=1.6, ct=1.5, dihedral=2, gear="fixed", canopy="open", blades=2, pitch=12),
@@ -915,7 +915,7 @@ def plane(name):
             rod(m, (x_le - 0.4, yc - fh * 0.35, sd * fw * 0.9), (x_le - s["cr"] + 0.4, wy + 0.02, sd * zs), 0.06, top)
     ty = tail(m, s, yc, L, top, under)
     # engines and propellers
-    spinner = top if culture not in ("anglo_american",) else "spinner_black"
+    spinner = top if culture not in ("british",) else "spinner_black"
     if s["engines"] in ("nose", "three"):
         R = fw * 0.95
         if s["engine"] == "radial":
@@ -1016,7 +1016,7 @@ def plane(name):
 
 
 # models rebuilt by hand from reference photographs (tools/ww2_tanks.py, tools/ww2_planes.py)
-HAND_BUILT = {"tank_anglo_american", "fighter_anglo_american"}
+HAND_BUILT = {"tank_british", "fighter_british"}
 # every combat vehicle is now built from reference photographs and drawings: tools/ww2_tanks.py (Sherman),
 # tools/ww2_planes.py (P-51D), tools/ww2_air.py (the other aircraft), tools/ww2_armour.py (the other ground vehicles)
 COMBAT_KINDS = {"tank", "apc", "jeep", "cas", "fighter", "bomber", "recon"}

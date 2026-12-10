@@ -1,0 +1,17 @@
+{
+  "name": "Kazakhs",
+  "style": "mongol",
+  "color": "#4AA8C8",
+  "villages": [
+    {
+      "name": "Sary-Arka",
+      "lon": 71.0,
+      "lat": 48.0
+    },
+    {
+      "name": "Semirechye",
+      "lon": 78.0,
+      "lat": 44.5
+    }
+  ]
+}

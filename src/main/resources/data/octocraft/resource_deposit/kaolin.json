@@ -1,0 +1,48 @@
+{
+  "name": "China Clay",
+  "color": "#F2EDE2",
+  "deposits": [
+    {
+      "name": "Jingdezhen (Gaoling)",
+      "lon": 117.2,
+      "lat": 29.3,
+      "radius_km": 60,
+      "richness": 2.5
+    },
+    {
+      "name": "Arita",
+      "lon": 129.9,
+      "lat": 33.2,
+      "radius_km": 30,
+      "richness": 1.2
+    },
+    {
+      "name": "Limoges (Saint-Yrieix)",
+      "lon": 1.2,
+      "lat": 45.5,
+      "radius_km": 40,
+      "richness": 1.4
+    },
+    {
+      "name": "Cornwall (St Austell)",
+      "lon": -4.8,
+      "lat": 50.35,
+      "radius_km": 25,
+      "richness": 1.6
+    },
+    {
+      "name": "Meissen and Saxony",
+      "lon": 13.47,
+      "lat": 51.16,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "Bohemia (Karlsbad)",
+      "lon": 12.87,
+      "lat": 50.23,
+      "radius_km": 40,
+      "richness": 0.8
+    }
+  ]
+}

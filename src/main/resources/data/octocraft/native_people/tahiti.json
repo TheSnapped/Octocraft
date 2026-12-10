@@ -1,0 +1,12 @@
+{
+  "name": "Tahiti",
+  "style": "polynesian",
+  "color": "#6A8A2A",
+  "villages": [
+    {
+      "name": "Papeete",
+      "lon": -149.57,
+      "lat": -17.54
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "name": "Foundry",
+  "category": "industry",
+  "structures": {
+    "": [
+      "octocraft:industry/iron_foundry",
+      "octocraft:resources/steelworks",
+      "octocraft:works/copper_smelter",
+      "octocraft:works/smelter",
+      "octocraft:works/mint",
+      "octocraft:works/engine_works"
+    ]
+  },
+  "description": "Furnaces, forges and rolling mills: iron, steel, copper, tin, lead, silver, gold, bronze and brass; coins, rails and steam engines once the town is large enough.",
+  "cost": {
+    "stone": 120,
+    "brick": 100
+  },
+  "production": {
+    "workers": 6,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "iron",
+        "name": "Iron",
+        "family": "foundry",
+        "cycle_seconds": 15,
+        "inputs": {
+          "minecraft:raw_iron": 3,
+          "#minecraft:coals": 1
+        },
+        "outputs": {
+          "minecraft:iron_ingot": 3
+        },
+        "design": 0
+      },
+      {
+        "id": "steel",
+        "name": "Steel",
+        "family": "foundry",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:raw_iron": 3,
+          "octocraft:coke": 2
+        },
+        "outputs": {
+          "octocraft:steel_ingot": 3
+        },
+        "design": 1
+      },
+      {
+        "id": "copper",
+        "name": "Copper",
+        "family": "foundry",
+        "cycle_seconds": 15,
+        "inputs": {
+          "minecraft:raw_copper": 3,
+          "#minecraft:coals": 1
+        },
+        "outputs": {
+          "minecraft:copper_ingot": 3
+        },
+        "design": 2
+      },
+      {
+        "id": "silver",
+        "name": "Silver",
+        "family": "smelting",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:raw_silver": 3,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "octocraft:silver_ingot": 2
+        },
+        "design": 3
+      },
+      {
+        "id": "gold",
+        "name": "Gold",
+        "family": "smelting",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:raw_gold": 2,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "minecraft:gold_ingot": 2
+        },
+        "design": 3
+      },
+      {
+        "id": "tin",
+        "name": "Tin",
+        "family": "smelting",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:raw_tin": 3,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "octocraft:tin_ingot": 3
+        },
+        "design": 3
+      },
+      {
+        "id": "lead",
+        "name": "Lead",
+        "family": "smelting",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:raw_lead": 3,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "octocraft:lead_ingot": 3
+        },
+        "design": 3
+      },
+      {
+        "id": "bronze",
+        "name": "Bronze",
+        "family": "alloys",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:copper_ingot": 3,
+          "octocraft:tin_ingot": 1
+        },
+        "outputs": {
+          "octocraft:bronze_ingot": 4
+        },
+        "design": 3
+      },
+      {
+        "id": "brass",
+        "name": "Brass",
+        "family": "alloys",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:copper_ingot": 2,
+          "octocraft:zinc": 1
+        },
+        "outputs": {
+          "octocraft:brass_ingot": 3
+        },
+        "design": 3
+      },
+      {
+        "id": "gold_coin",
+        "name": "Gold coin",
+        "family": "coin",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:gold_ingot": 1
+        },
+        "outputs": {
+          "octocraft:coin": 40
+        },
+        "design": 4
+      },
+      {
+        "id": "silver_coin",
+        "name": "Silver coin",
+        "family": "coin",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:silver_ingot": 1
+        },
+        "outputs": {
+          "octocraft:coin": 12
+        },
+        "design": 4
+      },
+      {
+        "id": "steam_engine",
+        "name": "Steam engines",
+        "family": "engineering",
+        "cycle_seconds": 60,
+        "inputs": {
+          "minecraft:iron_ingot": 6,
+          "octocraft:brass_ingot": 2,
+          "minecraft:coal": 2
+        },
+        "outputs": {
+          "octocraft:steam_engine": 1
+        },
+        "design": 5
+      },
+      {
+        "id": "rails",
+        "name": "Rails",
+        "family": "engineering",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:iron_ingot": 3,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "octocraft:rails": 4
+        },
+        "design": 5
+      }
+    ]
+  }
+}

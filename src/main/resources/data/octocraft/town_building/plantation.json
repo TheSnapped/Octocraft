@@ -1,0 +1,279 @@
+{
+  "name": "Plantation",
+  "category": "resources",
+  "structures": {
+    "": [
+      "octocraft:farm/cotton_plantation",
+      "octocraft:farm/sugar_plantation",
+      "octocraft:farm/tobacco_plantation",
+      "octocraft:farm/coffee_plantation",
+      "octocraft:farm/tea_garden",
+      "octocraft:farm/rice_paddies",
+      "octocraft:farm/spice_garden",
+      "octocraft:farm/indigo_plantation",
+      "octocraft:farm/cocoa_plantation",
+      "octocraft:farm/poppy_fields",
+      "octocraft:farm/sericulture_farm",
+      "octocraft:farm/vineyard",
+      "octocraft:farm/olive_grove",
+      "octocraft:farm/rubber_plantation",
+      "octocraft:farm/jute_fields",
+      "octocraft:farm/palm_oil_groves",
+      "octocraft:farm/cochineal_farm",
+      "octocraft:farm/madder_farm",
+      "octocraft:farm/logwood_camp",
+      "octocraft:farm/cinchona_camp",
+      "octocraft:farm/gum_gardens",
+      "octocraft:farm/camphor_grove",
+      "octocraft:farm/cattle_ranch"
+    ]
+  },
+  "description": "An estate on a crop deposit (world map: Resources): cotton, sugar, tobacco, coffee, tea, rice, spices, dyes, silk, wine, olives, rubber, quinine and the rest. It can only grow what its ground carries, and takes the look of the first crop there.",
+  "national": true,
+  "cost": {
+    "wood": 140,
+    "stone": 40
+  },
+  "production": {
+    "workers": 10,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "cotton",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:cotton": 6
+        },
+        "deposit": "cotton",
+        "design": 0
+      },
+      {
+        "id": "sugar",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "minecraft:sugar_cane": 8
+        },
+        "deposit": "sugar",
+        "design": 1
+      },
+      {
+        "id": "tobacco",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:tobacco": 4
+        },
+        "deposit": "tobacco",
+        "design": 2
+      },
+      {
+        "id": "coffee",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:coffee": 4
+        },
+        "deposit": "coffee",
+        "design": 3
+      },
+      {
+        "id": "tea_garden",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:tea": 4
+        },
+        "deposit": "tea",
+        "design": 4
+      },
+      {
+        "id": "rice_paddies",
+        "family": "plantation",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:rice": 10
+        },
+        "deposit": "rice",
+        "design": 5
+      },
+      {
+        "id": "spice_garden",
+        "family": "plantation",
+        "cycle_seconds": 40,
+        "outputs": {
+          "octocraft:spices": 3
+        },
+        "deposit": "spices",
+        "design": 6
+      },
+      {
+        "id": "indigo",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:indigo": 4
+        },
+        "deposit": "indigo",
+        "design": 7
+      },
+      {
+        "id": "cocoa",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "minecraft:cocoa_beans": 4
+        },
+        "deposit": "cocoa",
+        "design": 8
+      },
+      {
+        "id": "poppy_fields",
+        "family": "plantation",
+        "cycle_seconds": 40,
+        "outputs": {
+          "octocraft:opium": 2
+        },
+        "deposit": "opium",
+        "design": 9
+      },
+      {
+        "id": "sericulture",
+        "family": "plantation",
+        "cycle_seconds": 40,
+        "outputs": {
+          "octocraft:raw_silk": 2
+        },
+        "deposit": "silk",
+        "design": 10
+      },
+      {
+        "id": "vineyard",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:wine": 3
+        },
+        "deposit": "wine",
+        "design": 11
+      },
+      {
+        "id": "olive_grove",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:olive_oil": 3
+        },
+        "deposit": "olives",
+        "design": 12
+      },
+      {
+        "id": "rubber",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:latex": 3
+        },
+        "deposit": "rubber",
+        "design": 13
+      },
+      {
+        "id": "jute_fields",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:jute": 6
+        },
+        "deposit": "jute",
+        "design": 14
+      },
+      {
+        "id": "palm_oil_groves",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:palm_oil": 4
+        },
+        "deposit": "palm_oil",
+        "design": 15
+      },
+      {
+        "id": "cochineal",
+        "family": "plantation",
+        "cycle_seconds": 40,
+        "outputs": {
+          "octocraft:cochineal": 2
+        },
+        "deposit": "cochineal",
+        "design": 16
+      },
+      {
+        "id": "madder",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:madder": 4
+        },
+        "deposit": "madder",
+        "design": 17
+      },
+      {
+        "id": "logwood_camp",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:logwood": 4
+        },
+        "deposit": "logwood",
+        "design": 18
+      },
+      {
+        "id": "cinchona_camp",
+        "family": "plantation",
+        "cycle_seconds": 40,
+        "outputs": {
+          "octocraft:quinine": 2
+        },
+        "deposit": "quinine",
+        "design": 19
+      },
+      {
+        "id": "gum_gardens",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:gum_arabic": 3
+        },
+        "deposit": "gum_arabic",
+        "design": 20
+      },
+      {
+        "id": "camphor_grove",
+        "family": "plantation",
+        "cycle_seconds": 40,
+        "outputs": {
+          "octocraft:camphor": 2
+        },
+        "deposit": "camphor",
+        "design": 21
+      },
+      {
+        "id": "cattle_ranching",
+        "name": "Cattle ranching",
+        "family": "plantation",
+        "cycle_seconds": 30,
+        "outputs": {
+          "minecraft:leather": 4,
+          "octocraft:jerked_beef": 4
+        },
+        "deposit": "cattle",
+        "design": 22
+      }
+    ]
+  }
+}

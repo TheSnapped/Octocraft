@@ -1,0 +1,12 @@
+{
+  "name": "Yanomami",
+  "style": "amazon",
+  "color": "#5A8A2A",
+  "villages": [
+    {
+      "name": "Parima",
+      "lon": -63.8,
+      "lat": 2.8
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Samburu",
+  "style": "maasai",
+  "color": "#C85A2A",
+  "villages": [
+    {
+      "name": "Maralal",
+      "lon": 36.7,
+      "lat": 1.1
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Tukano",
+  "style": "amazon",
+  "color": "#3A6A2A",
+  "villages": [
+    {
+      "name": "Vaupes",
+      "lon": -69.6,
+      "lat": 0.6
+    }
+  ]
+}

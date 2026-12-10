@@ -14,6 +14,9 @@ import sys
 
 import bld_anglo
 import bld_eastasian
+import bld_chinese
+import bld_indian
+import bld_native
 import bld_europe
 import bld_food
 import bld_industry
@@ -21,14 +24,16 @@ import bld_infra
 import bld_military
 import bld_defence
 import bld_resources
+import bld_plantation
+import bld_works
 import civic
 import kits
 import structlib
 
-EUROPE = ["low_countries", "french", "central_european", "mediterranean",
-          "eastern_european", "nordic", "north_african", "south_american"]
+EUROPE = ["dutch", "french", "german", "austrian", "italian", "spanish", "british",
+          "russian", "swedish", "ottoman", "south_american"]
 CIVIC = ["school", "clinic", "pub", "police_station", "market", "park"]
-INDUSTRY = ["supply_depot", "motor_pool", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
+INDUSTRY = ["supply_depot", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
             "small_arms_works", "tank_works", "munitions_plant", "explosives_works", "vehicle_plant", "aircraft_factory",
             "artillery_works", "clothing_factory"]
 
@@ -44,25 +49,32 @@ for st in EUROPE:
     for n in ["town_hall", "canteen", "church"] + CIVIC:
         BUILDINGS[f"{st}/{n}"] = _civic(n, st)
 BUILDINGS.update({
-    "anglo_american/housing_0": bld_anglo.housing,
-    "anglo_american/housing_1": bld_anglo.housing_brownstone,
-    "anglo_american/housing_2": bld_anglo.housing_painted,
-    "anglo_american/town_hall": bld_anglo.town_hall,
-    "anglo_american/canteen": bld_anglo.diner,
-    "anglo_american/church": bld_anglo.church,
-    "east_asian/housing_0": bld_eastasian.housing,
-    "east_asian/housing_1": bld_eastasian.housing_nagaya,
-    "east_asian/housing_2": bld_eastasian.housing_shophouse,
-    "east_asian/town_hall": bld_eastasian.town_hall,
-    "east_asian/canteen": bld_eastasian.canteen,
-    "east_asian/church": bld_eastasian.temple,
+    "american/housing_0": bld_anglo.housing_new_england,
+    "american/housing_1": bld_anglo.housing_federal,
+    "american/housing_2": bld_anglo.housing_brownstone,
+    "american/town_hall": bld_anglo.town_hall,
+    "american/canteen": bld_anglo.coaching_inn,
+    "american/church": bld_anglo.church,
+    "british/canteen": lambda: bld_anglo.coaching_inn(kits.KITS["british"]),
+    "japanese/housing_0": bld_eastasian.housing,
+    "japanese/housing_1": bld_eastasian.housing_nagaya,
+    "japanese/housing_2": bld_eastasian.housing_shophouse,
+    "japanese/town_hall": bld_eastasian.town_hall,
+    "japanese/canteen": bld_eastasian.canteen,
+    "japanese/church": bld_eastasian.temple,
 })
-for st in ["anglo_american", "east_asian"]:
+for st, mod in (("chinese", bld_chinese), ("indian", bld_indian)):
+    BUILDINGS[f"{st}/housing_0"] = mod.housing
+    BUILDINGS[f"{st}/housing_1"] = mod.housing_huizhou if st == "chinese" else mod.housing_bazaar
+    BUILDINGS[f"{st}/housing_2"] = mod.housing_shophouse if st == "chinese" else mod.housing_village
+    BUILDINGS[f"{st}/town_hall"] = mod.town_hall
+    BUILDINGS[f"{st}/canteen"] = mod.canteen
+    BUILDINGS[f"{st}/church"] = mod.church
+for st in ["american", "japanese", "chinese", "indian"]:
     for n in CIVIC:
         BUILDINGS[f"{st}/{n}"] = _civic(n, st)
 for n in INDUSTRY:
     BUILDINGS[f"industry/{n}"] = getattr(bld_industry, n)
-BUILDINGS["infra/airfield"] = bld_infra.airfield
 BUILDINGS["infra/port"] = bld_infra.port
 BUILDINGS["infra/naval_dockyard"] = bld_infra.naval_dockyard
 BUILDINGS["infra/railway_station"] = bld_infra.railway_station
@@ -75,6 +87,13 @@ for n in bld_resources.ALL:
     BUILDINGS[f"resources/{n}"] = getattr(bld_resources, n)
 for n in bld_food.ALL:
     BUILDINGS[f"food/{n}"] = getattr(bld_food, n)
+
+BUILDINGS.update(bld_native.buildings())
+
+for n, fn in bld_plantation.ALL.items():
+    BUILDINGS[f"farm/{n}"] = fn
+for n, fn in bld_works.ALL.items():
+    BUILDINGS[f"works/{n}"] = fn
 
 if __name__ == "__main__":
     only = sys.argv[1:]

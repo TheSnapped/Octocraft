@@ -1,0 +1,12 @@
+{
+  "name": "Swazi",
+  "style": "zulu",
+  "color": "#3A5A9A",
+  "villages": [
+    {
+      "name": "Lobamba",
+      "lon": 31.2,
+      "lat": -26.45
+    }
+  ]
+}

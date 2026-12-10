@@ -1,0 +1,22 @@
+{
+  "name": "Khalkha Mongols",
+  "style": "mongol",
+  "color": "#2A6AA8",
+  "villages": [
+    {
+      "name": "Urga",
+      "lon": 106.9,
+      "lat": 47.9
+    },
+    {
+      "name": "Uliastai",
+      "lon": 96.85,
+      "lat": 47.75
+    },
+    {
+      "name": "Kherlen",
+      "lon": 113.5,
+      "lat": 47.3
+    }
+  ]
+}

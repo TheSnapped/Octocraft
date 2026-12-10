@@ -1,12 +1,12 @@
 {
-  "description": "A metropolis: the largest land claim and the full industrial base, aircraft included.",
+  "description": "A metropolis: the largest land claim and the full industrial base.",
   "population": 250,
   "buildings": {
     "octocraft:workers_canteen": 5,
     "octocraft:school": 2,
     "octocraft:clinic": 2,
     "octocraft:police_station": 1,
-    "octocraft:tank_works": 1
+    "octocraft:mill": 2
   },
   "cost": {
     "wood": 800,

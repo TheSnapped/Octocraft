@@ -1,0 +1,17 @@
+{
+  "name": "Crow",
+  "style": "plains",
+  "color": "#4A6A9A",
+  "villages": [
+    {
+      "name": "Bighorn",
+      "lon": -107.6,
+      "lat": 45.4
+    },
+    {
+      "name": "Yellowstone",
+      "lon": -108.5,
+      "lat": 45.8
+    }
+  ]
+}

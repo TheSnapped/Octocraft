@@ -1,0 +1,12 @@
+{
+  "name": "Tonga",
+  "style": "polynesian",
+  "color": "#8A2A4A",
+  "villages": [
+    {
+      "name": "Nuku'alofa",
+      "lon": -175.2,
+      "lat": -21.13
+    }
+  ]
+}

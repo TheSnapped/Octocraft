@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:beef"
+    },
+    {
+      "item": "octocraft:maize"
+    }
+  ],
+  "result": {
+    "id": "octocraft:empanada",
+    "count": 2
+  }
+}

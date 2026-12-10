@@ -875,8 +875,8 @@ def _pal(c, deck=None, funnel=None, sub=None):
 
 CULTURES = {
     # United States: Iowa, Cleveland, Fletcher, Essex, Gato; Measure 21 navy blue and deck blue
-    "anglo_american": dict(
-        pal=_pal("anglo_american", {"deck_teak": "deck_blue", "deck_steel": "deck_blue"}, sub="hull_dark_anglo_american"),
+    "british": dict(
+        pal=_pal("british", {"deck_teak": "deck_blue", "deck_steel": "deck_blue"}, sub="hull_dark_british"),
         battleship=dict(funnels=[(6, 13, 4.4, 3.4, 0.06), (-14, 12, 4.4, 3.4, 0.06)], masts=[(14, 5, 26, "tripod"), (-26, 8.2, 14, "pole")],
                         sec=[(xx, zz, 2, 0.127) for xx in (34, 18, 2, -14, -26) for zz in (9.6, -9.6)]),
         cruiser=dict(funnels=[(14, 8.5, 2.8, 2.0, 0.02), (-8, 8.5, 2.8, 2.0, 0.02)]),
@@ -886,8 +886,8 @@ CULTURES = {
         submarine=dict(tower="fleet", guns=[(-15, 0.127, 1)]),
     ),
     # Germany: Bismarck, Admiral Hipper, a Type 1934 destroyer, Graf Zeppelin, a Type VII; light grey, Baltic stripes
-    "central_european": dict(
-        pal=_pal("central_european"), bands="baltic",
+    "german": dict(
+        pal=_pal("german"), bands="baltic",
         battleship=dict(hull=dict(Fb=15.0, flare=0.32), tower="dome", funnels=[(2, 12, 5.4, 4.2, 0.0)],
                         turrets=[(88, 0, 2, 1), (72, 1, 2, 1), (-60, 1, 2, -1), (-76, 0, 2, -1)], cal=0.38,
                         masts=[(-18, 5, 22, "pole")], aft=(-34, -10),
@@ -933,8 +933,8 @@ CULTURES = {
         submarine=dict(tower="fleet", guns=[(9, 0.203, 2)]),
     ),
     # Italy: Littorio, Zara, a Soldati destroyer, Aquila, a Marcello; light grey, red and white stripes forward
-    "mediterranean": dict(
-        pal=_pal("mediterranean"),
+    "italian": dict(
+        pal=_pal("italian"),
         battleship=dict(tower="cyl", funnels=[(6, 11, 4.2, 3.4, 0.06), (-6, 10, 4.2, 3.4, 0.06)],
                         turrets=[(82, 0, 3, 1), (64, 1, 3, 1), (-62, 0, 3, -1)], cal=0.381,
                         sec=[(20, 10.0, 3, 0.152, 1), (20, -10.0, 3, 0.152, 1), (-36, 10.0, 3, 0.152, -1), (-36, -10.0, 3, 0.152, -1)],
@@ -947,8 +947,8 @@ CULTURES = {
         submarine=dict(tower="tall", guns=[(10, 0.1, 1)]),
     ),
     # Soviet Union: Marat, Kirov, a Type 7 destroyer, a planned carrier, a Shchuka; grey-green
-    "eastern_european": dict(
-        pal=_pal("eastern_european"),
+    "russian": dict(
+        pal=_pal("russian"),
         battleship=dict(hull=dict(Fb=12.0, flare=0.1, rake=3), citadel=(-34, 46, 18), tower="tripod",
                         funnels=[(14, 12, 3.6, 3.0, 0.1), (-26, 11, 3.6, 3.0, 0.1)],
                         turrets=[(96, 0, 3, 1), (-6, 0, 3, -1), (-56, 0, 3, 1), (-96, 0, 3, -1)], cal=0.305,
@@ -961,8 +961,8 @@ CULTURES = {
         submarine=dict(tower="stepped", guns=[(9, 0.045, 1), (-15, 0.045, 1)]),
     ),
     # Sweden: a coastal defence ship (Sverige), Gotland, a Goteborg destroyer; pale grey
-    "nordic": dict(
-        pal=_pal("nordic"),
+    "swedish": dict(
+        pal=_pal("swedish"),
         battleship=dict(hull=dict(Fb=12.5, flare=0.18), citadel=(-46, 50, 24), tower="pole",
                         funnels=[(2, 15, 5.2, 4.0, 0.04)], turrets=[(80, 0, 2, 1), (-72, 0, 2, -1)], cal=0.42,
                         sec=[(xx, zz, 1, 0.152) for xx in (34, 16, -12, -30) for zz in (11.5, -11.5)],
@@ -975,8 +975,8 @@ CULTURES = {
         submarine=dict(tower="uboat", guns=[(10, 0.057, 1)]),
     ),
     # Netherlands: the 1047 battlecruiser design, De Ruyter, an Admiralen destroyer; grey, black funnel tops
-    "low_countries": dict(
-        pal=_pal("low_countries"),
+    "dutch": dict(
+        pal=_pal("dutch"),
         battleship=dict(hull=dict(Fb=14.5, flare=0.3), tower="mack", funnels=[(4, 15, 5.4, 4.2, 0.18)],
                         turrets=[(84, 0, 3, 1), (66, 1, 3, 1), (-62, 0, 3, -1)], cal=0.283,
                         sec=[(xx, zz, 2, 0.12) for xx in (20, 0, -18) for zz in (10.2, -10.2)], masts=[(-26, 6, 18, "pole")]),
@@ -988,8 +988,8 @@ CULTURES = {
         submarine=dict(tower="tall", guns=[(10, 0.088, 1)]),
     ),
     # North Africa: old ships on colonial station; white hulls and buff funnels, ram bows, pole masts, casemates
-    "north_african": dict(
-        pal=_pal("north_african", funnel="buff"),
+    "ottoman": dict(
+        pal=_pal("ottoman", funnel="buff"),
         battleship=dict(hull=dict(Fb=11.5, rake=-6, flare=0.05), citadel=(-46, 50, 26), tower="pole",
                         funnels=[(14, 14, 3.6, 3.0, 0.06), (2, 14, 3.6, 3.0, 0.06)],
                         turrets=[(90, 0, 2, 1), (72, 1, 2, 1), (-16, 0, 2, -1), (-72, 1, 2, -1), (-90, 0, 2, -1)], cal=0.34,
@@ -1105,7 +1105,7 @@ def export(name, fn, cul=None):
     if TURRETS:
         out["turret"] = list(TURRETS[0])
         out["turrets"] = [list(t) for t in TURRETS]
-    for k in ("flight_deck", "submarine", "ramp", "beach", "scale"):
+    for k in ("flight_deck", "submarine", "ramp", "beach", "scale", "muzzle"):
         if k in meta: out[k] = meta[k]
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, full + ".json"), "w") as fh:
@@ -1113,15 +1113,16 @@ def export(name, fn, cul=None):
     print("wrote", full, len(quads), "faces")
 
 
-CLASSES = [a for a in ONLY if a in SHIPS] or list(SHIPS)
-CULS = [a for a in ONLY if a in CULTURES]                       # cultures named: only theirs (and "generic" if named)
-GENERIC = "generic" in ONLY or not CULS
-if not CULS and "generic" not in ONLY:
-    CULS = list(CULTURES)                                        # none named: the generic design and every culture's
-for nm in CLASSES:
-    for cul in ([None] if GENERIC else []) + ([] if nm in GENERIC_ONLY else CULS):
-        try:
-            export(nm, SHIPS[nm], cul)
-        except Exception as e:
-            import traceback; traceback.print_exc()
-            print("FAILED", nm, cul, e)
+if __name__ == "__main__":
+    CLASSES = [a for a in ONLY if a in SHIPS] or list(SHIPS)
+    CULS = [a for a in ONLY if a in CULTURES]                       # cultures named: only theirs (and "generic" if named)
+    GENERIC = "generic" in ONLY or not CULS
+    if not CULS and "generic" not in ONLY:
+        CULS = list(CULTURES)                                        # none named: the generic design and every culture's
+    for nm in CLASSES:
+        for cul in ([None] if GENERIC else []) + ([] if nm in GENERIC_ONLY else CULS):
+            try:
+                export(nm, SHIPS[nm], cul)
+            except Exception as e:
+                import traceback; traceback.print_exc()
+                print("FAILED", nm, cul, e)

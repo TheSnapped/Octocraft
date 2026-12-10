@@ -1,0 +1,12 @@
+{
+  "name": "Ngati Porou",
+  "style": "maori",
+  "color": "#8A6A2A",
+  "villages": [
+    {
+      "name": "Waiapu",
+      "lon": 178.3,
+      "lat": -37.8
+    }
+  ]
+}

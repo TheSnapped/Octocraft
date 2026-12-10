@@ -1,0 +1,185 @@
+{
+  "name": "Armoury",
+  "category": "military",
+  "structures": {
+    "": [
+      "octocraft:works/armoury",
+      "octocraft:works/cannon_foundry",
+      "octocraft:works/powder_mill",
+      "octocraft:industry/clothing_factory"
+    ]
+  },
+  "description": "Arms works and powder mill: breech-loading rifles, rifle-muskets, carbines, cannon, powder, cartridges, shells, uniforms, field dressings and remounts.",
+  "min_tier": "town",
+  "cost": {
+    "wood": 120,
+    "stone": 100,
+    "brick": 80
+  },
+  "production": {
+    "workers": 6,
+    "lines": [
+      "town",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "rifle",
+        "name": "Breech-loading rifles",
+        "family": "small_arms",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:iron_ingot": 2,
+          "minecraft:oak_planks": 1,
+          "octocraft:brass_ingot": 1
+        },
+        "outputs": {
+          "octocraft:rifle": 2
+        },
+        "design": 0
+      },
+      {
+        "id": "musket",
+        "name": "Rifle-muskets",
+        "family": "small_arms",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:iron_ingot": 2,
+          "minecraft:oak_planks": 1,
+          "octocraft:brass_ingot": 1
+        },
+        "outputs": {
+          "octocraft:musket": 2
+        },
+        "design": 0
+      },
+      {
+        "id": "bronze_cannon",
+        "name": "Bronze cannon",
+        "family": "cannon",
+        "cycle_seconds": 60,
+        "inputs": {
+          "octocraft:bronze_ingot": 6
+        },
+        "outputs": {
+          "octocraft:cannon": 1
+        },
+        "design": 1
+      },
+      {
+        "id": "iron_cannon",
+        "name": "Iron cannon",
+        "family": "cannon",
+        "cycle_seconds": 60,
+        "inputs": {
+          "minecraft:iron_ingot": 8,
+          "minecraft:coal": 2
+        },
+        "outputs": {
+          "octocraft:cannon": 1
+        },
+        "design": 1
+      },
+      {
+        "id": "rifled_gun",
+        "name": "Rifled field guns",
+        "family": "ordnance",
+        "cycle_seconds": 60,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "minecraft:oak_planks": 2
+        },
+        "outputs": {
+          "octocraft:field_gun": 1
+        },
+        "design": 1
+      },
+      {
+        "id": "gunpowder",
+        "name": "Gunpowder",
+        "family": "powder",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:saltpetre": 3,
+          "octocraft:sulphur": 1,
+          "minecraft:charcoal": 1
+        },
+        "outputs": {
+          "minecraft:gunpowder": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "cartridges",
+        "name": "Cartridges",
+        "family": "munitions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:brass_ingot": 1,
+          "octocraft:lead_ingot": 1,
+          "minecraft:gunpowder": 1
+        },
+        "outputs": {
+          "octocraft:small_arms_ammo": 8
+        },
+        "design": 2
+      },
+      {
+        "id": "shells",
+        "name": "Shells",
+        "family": "munitions",
+        "cycle_seconds": 30,
+        "inputs": {
+          "minecraft:iron_ingot": 1,
+          "minecraft:gunpowder": 2
+        },
+        "outputs": {
+          "octocraft:artillery_shells": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "uniform",
+        "name": "Uniforms and field kit",
+        "cycle_seconds": 20,
+        "inputs": {
+          "#octocraft:cloth": 2
+        },
+        "outputs": {
+          "octocraft:uniform": 4
+        },
+        "family": "clothing_factory",
+        "design": 3
+      },
+      {
+        "id": "medical_supplies",
+        "name": "Medical supplies",
+        "cycle_seconds": 20,
+        "inputs": {
+          "#octocraft:cloth": 2,
+          "minecraft:glass": 1
+        },
+        "outputs": {
+          "octocraft:medical_supplies": 4
+        },
+        "family": "clothing_factory",
+        "design": 3
+      },
+      {
+        "id": "cavalry_horse",
+        "name": "Cavalry remounts (horses broken to the saddle, with tack)",
+        "cycle_seconds": 60,
+        "inputs": {
+          "minecraft:wheat": 8,
+          "minecraft:leather": 2
+        },
+        "outputs": {
+          "octocraft:cavalry_horse": 1
+        },
+        "family": "clothing_factory",
+        "design": 3
+      }
+    ]
+  }
+}

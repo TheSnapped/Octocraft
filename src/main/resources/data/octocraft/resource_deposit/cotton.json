@@ -1,0 +1,118 @@
+{
+  "name": "Cotton",
+  "color": "#F2EFE6",
+  "deposits": [
+    {
+      "name": "Mississippi Delta",
+      "lon": -90.6,
+      "lat": 33.5,
+      "radius_km": 180,
+      "richness": 2.5
+    },
+    {
+      "name": "Alabama Black Belt",
+      "lon": -87.3,
+      "lat": 32.4,
+      "radius_km": 180,
+      "richness": 2.2
+    },
+    {
+      "name": "Georgia and Carolina Uplands",
+      "lon": -82.5,
+      "lat": 33.6,
+      "radius_km": 220,
+      "richness": 1.8
+    },
+    {
+      "name": "Lower Louisiana",
+      "lon": -91.5,
+      "lat": 31.0,
+      "radius_km": 140,
+      "richness": 1.6
+    },
+    {
+      "name": "Tennessee Valley",
+      "lon": -87.5,
+      "lat": 35.0,
+      "radius_km": 120,
+      "richness": 1.0
+    },
+    {
+      "name": "Nile Delta (Jumel cotton)",
+      "lon": 31.0,
+      "lat": 30.8,
+      "radius_km": 120,
+      "richness": 1.8
+    },
+    {
+      "name": "Gujarat (Broach and Surat)",
+      "lon": 72.9,
+      "lat": 21.8,
+      "radius_km": 160,
+      "richness": 1.6
+    },
+    {
+      "name": "Berar and the Deccan",
+      "lon": 77.0,
+      "lat": 20.7,
+      "radius_km": 250,
+      "richness": 1.4
+    },
+    {
+      "name": "Dharwar",
+      "lon": 75.0,
+      "lat": 15.4,
+      "radius_km": 120,
+      "richness": 0.8
+    },
+    {
+      "name": "Pernambuco",
+      "lon": -36.0,
+      "lat": -8.0,
+      "radius_km": 160,
+      "richness": 1.0
+    },
+    {
+      "name": "Maranhao",
+      "lon": -44.3,
+      "lat": -4.0,
+      "radius_km": 160,
+      "richness": 0.8
+    },
+    {
+      "name": "Smyrna and the Meander",
+      "lon": 27.8,
+      "lat": 38.0,
+      "radius_km": 120,
+      "richness": 0.7
+    },
+    {
+      "name": "Adana (Cilicia)",
+      "lon": 35.3,
+      "lat": 37.0,
+      "radius_km": 90,
+      "richness": 0.6
+    },
+    {
+      "name": "Bukhara and Ferghana",
+      "lon": 66.5,
+      "lat": 39.8,
+      "radius_km": 200,
+      "richness": 0.8
+    },
+    {
+      "name": "Yangtze Delta (Nankeen cotton)",
+      "lon": 120.8,
+      "lat": 31.4,
+      "radius_km": 160,
+      "richness": 1.2
+    },
+    {
+      "name": "Hubei Plain",
+      "lon": 113.5,
+      "lat": 30.5,
+      "radius_km": 160,
+      "richness": 0.6
+    }
+  ]
+}

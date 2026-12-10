@@ -1,0 +1,17 @@
+{
+  "name": "Kalaallit",
+  "style": "arctic",
+  "color": "#9AB8C8",
+  "villages": [
+    {
+      "name": "Uummannaq",
+      "lon": -52.1,
+      "lat": 70.7
+    },
+    {
+      "name": "Ammassalik",
+      "lon": -37.6,
+      "lat": 65.6
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Zuni",
+  "style": "pueblo",
+  "color": "#A85A3A",
+  "villages": [
+    {
+      "name": "Halona",
+      "lon": -108.85,
+      "lat": 35.07
+    }
+  ]
+}

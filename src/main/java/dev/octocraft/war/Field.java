@@ -414,15 +414,6 @@ public final class Field {
         x[1] += raw * 0.00012 * casualties * (sb.hp > 0 ? 100 / Math.max(20, sb.hp) : 1);
     }
 
-    /** a's guns land on b: soft damage, mostly organisation, halved by dispersal */
-    /** attack aircraft on division b in battle (war.air.AirWar, once a second): armour shrugs off more of it */
-    public static void airAttack(Division b, double attack) {
-        double s = attack * 0.5 * (1 - 0.3 * b.entrench);
-        if (b.org < 0) b.org = b.orgMax();
-        b.org = Math.max(0, b.org - s * 0.012);
-        b.equipment = Math.max(0.05, b.equipment - s * 0.00005 * (1 - b.stats().hardness * 0.5));
-    }
-
     /** a fleet's guns on division b in battle near the coast (war.navy.Fleets, once a second) */
     public static void navalBombard(Division b, double guns) {
         double s = guns * 0.4 * b.formation.bombardment * (1 - 0.5 * b.entrench);
@@ -632,7 +623,6 @@ public final class Field {
             t.putString("roe", d.roe.name());
             t.putString("group", d.group);
             t.putFloat("entrench", (float) d.entrench);
-            t.putBoolean("airborne", dev.octocraft.war.air.AirWar.airborne(d));
             t.putFloat("xp", (float) d.xp);
             t.putString("grade", d.grade());
             t.putFloat("supply", (float) d.supply);

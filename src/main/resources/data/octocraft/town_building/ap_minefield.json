@@ -1,11 +1,12 @@
 {
-  "name": "Anti-Personnel Minefield",
+  "name": "Torpedo Field",
   "category": "defence",
   "structure": "octocraft:defence/ap_minefield",
-  "description": "Anti-personnel mines sown in a staggered pattern. Anyone of another nation who treads on one sets it off; your own people know the safe lanes. Warning pickets mark the friendly side.",
+  "description": "Loaded shells buried with friction primers, set off by anyone of another nation who steps on one. Pickets mark it on your side.",
   "min_tier": "settlement",
   "cost": {
-    "metal": 30
+    "metal": 20,
+    "wood": 10
   },
   "effects": {}
 }

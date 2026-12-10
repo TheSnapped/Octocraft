@@ -150,14 +150,11 @@ public final class Soldiers {
         return top;
     }
 
-    /** seconds after an airdrop in which a division shown near a player is still coming down under its canopies */
-    public static int DROP_SECONDS = 20;
-    private static final java.util.Random RND = new java.util.Random();
 
     static void unpack(ServerLevel level, WorldSnapshot w, Division d) {
         int n = count(d);
         Nation nation = w.nations.get(d.nation);
-        String culture = nation == null ? "central_european" : nation.culture;
+        String culture = nation == null ? "german" : nation.culture;
         List<GunItem.Spec> arms = arms(d, n);
         List<SoldierEntity> out = new ArrayList<>();
         LIVE.put(d.id, out);
@@ -167,7 +164,7 @@ public final class Soldiers {
             GunItem.Spec spec = arms.get(i);
             ItemStack gun = new ItemStack(switch (spec) {
                 case SMG -> ModItems.SUBMACHINE_GUN.get();
-                case LMG -> ModItems.MACHINE_GUN.get();
+                case MUSKET -> ModItems.MUSKET.get();
                 case MARKSMAN -> ModItems.MARKSMAN_RIFLE.get();
                 case FLAME -> ModItems.FLAMETHROWER.get();
                 default -> ModItems.RIFLE.get();
@@ -175,13 +172,6 @@ public final class Soldiers {
             s.setup(d.id, d.nation, i, culture, spec == GunItem.Spec.FLAME ? GunItem.Spec.SMG : spec, gun);
             double[] at = place(d, i, n);
             int y = standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
-            boolean jumping = d.droppedAt > 0 && level.getGameTime() - d.droppedAt < DROP_SECONDS * 20L;
-            if (jumping) {                                        // just jumped: a stick of men coming down over the zone
-                at[0] += (RND.nextDouble() - 0.5) * 24;
-                at[1] += (RND.nextDouble() - 0.5) * 24;
-                y = standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1])) + 38 + (i % 8) * 4 + RND.nextInt(3);
-                s.setChute(true);
-            }
             s.moveTo(at[0], y, at[1], d.facing, 0);
             s.setCustomName(null);
             level.addFreshEntity(s);
@@ -215,25 +205,23 @@ public final class Soldiers {
      * squads, assault and mechanised infantry a second sub-machine gun
      */
     static List<GunItem.Spec> arms(Division d, int n) {
-        int lines = 0, mg = 0, smg = 0;
+        // the force's line companies' arms, in proportion: breech-loaders, rifle-muskets, carbines, sharpshooters
+        double rifle = 0, musket = 0, carbine = 0, marks = 0;
         for (String slot : d.slots) {
             UnitType u = UnitType.ALL.get(slot);
             if (u == null || u.support()) continue;
-            lines++;
-            if (u.tags().contains(UnitType.Tag.MG)) mg++;
-            if (u.equipment().getOrDefault("octocraft:submachine_gun", 0) > 1) smg++;
+            rifle += u.equipment().getOrDefault("octocraft:rifle", 0);
+            musket += u.equipment().getOrDefault("octocraft:musket", 0);
+            carbine += u.equipment().getOrDefault("octocraft:submachine_gun", 0);
+            marks += u.equipment().getOrDefault("octocraft:marksman_rifle", 0);
         }
+        double tot = rifle + musket + carbine + marks;
         List<GunItem.Spec> out = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            GunItem.Spec s = switch (i % 8) {
-                case 1 -> GunItem.Spec.SMG;
-                case 3 -> GunItem.Spec.LMG;
-                case 6 -> GunItem.Spec.MARKSMAN;
-                case 5 -> lines > 0 && mg * 3 >= lines ? GunItem.Spec.LMG : GunItem.Spec.RIFLE;
-                case 7 -> lines > 0 && smg * 3 >= lines ? GunItem.Spec.SMG : GunItem.Spec.RIFLE;
-                default -> GunItem.Spec.RIFLE;
-            };
-            out.add(s);
+            if (tot <= 0) { out.add(GunItem.Spec.RIFLE); continue; }
+            double f = ((i * 5 + 2) % n + 0.5) / n * tot;            // spread through the ranks, not in blocks
+            out.add(f < rifle ? GunItem.Spec.RIFLE : f < rifle + musket ? GunItem.Spec.MUSKET
+                    : f < rifle + musket + carbine ? GunItem.Spec.SMG : GunItem.Spec.MARKSMAN);
         }
         return out;
     }
@@ -286,5 +274,5 @@ public final class Soldiers {
     }
 
     /** a server stop or a world change: forget everything (the entities aren't saved) */
-    public static void clear() { LIVE.clear(); Tactics.clear(); dev.octocraft.vehicle.Wrecks.clear(); dev.octocraft.vehicle.Garrisons.clear(); DivisionVehicles.clear(null); dev.octocraft.war.air.WingVisuals.clear(); }
+    public static void clear() { LIVE.clear(); Tactics.clear(); dev.octocraft.vehicle.Wrecks.clear(); dev.octocraft.vehicle.Garrisons.clear(); DivisionVehicles.clear(null); }
 }

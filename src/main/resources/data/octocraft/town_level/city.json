@@ -1,12 +1,12 @@
 {
-  "description": "An industrial city: much more land, paved roads, vehicle plants and tank works.",
+  "description": "An industrial city: much more land, paved roads, foundries and armouries.",
   "population": 80,
   "buildings": {
     "octocraft:workers_canteen": 2,
     "octocraft:school": 1,
     "octocraft:clinic": 1,
-    "octocraft:iron_foundry": 1,
-    "octocraft:small_arms_works": 1
+    "octocraft:foundry": 1,
+    "octocraft:armoury": 1
   },
   "cost": {
     "wood": 300,

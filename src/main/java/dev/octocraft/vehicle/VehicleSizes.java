@@ -189,12 +189,11 @@ public final class VehicleSizes {
         if (model.startsWith("loco_")) return model.endsWith("_tender") ? 150 : 300;
         if (model.startsWith("truck_")) return 60;
         switch (model) {                                       // warships
-            case "ship_submarine": return 900;
-            case "ship_destroyer": return 1800;
-            case "ship_landing": return 1600;
-            case "ship_cruiser": return 4500;
-            case "ship_carrier": return 7000;
-            case "ship_battleship": return 12000;
+            case "ship_clipper", "ship_steam_clipper": return 1600;
+            case "ship_man_of_war": return 4500;
+            case "ship_ironclad": return 10000;
+            case "ship_longboat": return 120;
+            case "ship_flatboat": return 300;
             default: break;
         }
         if (model.startsWith("ship_")) return 1500;

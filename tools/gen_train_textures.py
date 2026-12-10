@@ -308,21 +308,21 @@ def coat(base, seed):
 
 
 TRUCK_PAINT = {   # culture: (body paint, canvas)
-    "central_european": ("#4a4f45", "#5c5f4c"),
-    "eastern_european": ("#4b5a2f", "#5d6243"),
+    "german": ("#4a4f45", "#5c5f4c"),
+    "russian": ("#4b5a2f", "#5d6243"),
     "french": ("#55573a", "#6b6a4b"),
-    "low_countries": ("#5c5a3e", "#6c6a4e"),
-    "mediterranean": ("#b8a274", "#c4b48e"),
-    "anglo_american": ("#4b5320", "#5f6338"),
+    "dutch": ("#5c5a3e", "#6c6a4e"),
+    "italian": ("#b8a274", "#c4b48e"),
+    "british": ("#4b5320", "#5f6338"),
     "east_asian": ("#6e6142", "#7a7055"),
-    "nordic": ("#4f5b44", "#606a55"),
-    "north_african": ("#c2ad7f", "#cdbf98"),
+    "swedish": ("#4f5b44", "#606a55"),
+    "ottoman": ("#c2ad7f", "#cdbf98"),
     "south_american": ("#556045", "#666e53"),
 }
 UNIFORM = {
-    "central_european": "#5d6150", "eastern_european": "#6b6a45", "french": "#8a7d55", "low_countries": "#6e6748",
-    "mediterranean": "#6c6b55", "anglo_american": "#5a5238", "east_asian": "#7b6a40", "nordic": "#5f6460",
-    "north_african": "#b59e6e", "south_american": "#6d6b4a",
+    "german": "#5d6150", "russian": "#6b6a45", "french": "#8a7d55", "dutch": "#6e6748",
+    "italian": "#6c6b55", "british": "#5a5238", "east_asian": "#7b6a40", "swedish": "#5f6460",
+    "ottoman": "#b59e6e", "south_american": "#6d6b4a",
 }
 
 
@@ -421,15 +421,15 @@ for _c, (_p, _cv) in TRUCK_PAINT.items():
 # ships (tools/ships.py): culture -> (hull, house, funnel, funnel band); wartime grey where the navies painted
 # their merchantmen, company colours where they mostly stayed
 SHIP_PAINT = {
-    "anglo_american": ("#6b7176", "#7a8085", "#6b7176", "#1b1b1b"),
-    "north_african": ("#6e7479", "#7c8287", "#1b1b1b", "#1b1b1b"),
-    "central_european": ("#1f2022", "#d8d2c2", "#b5893a", "#1b1b1b"),
+    "british": ("#6b7176", "#7a8085", "#6b7176", "#1b1b1b"),
+    "ottoman": ("#6e7479", "#7c8287", "#1b1b1b", "#1b1b1b"),
+    "german": ("#1f2022", "#d8d2c2", "#b5893a", "#1b1b1b"),
     "east_asian": ("#5a6064", "#6c7276", "#1b1b1b", "#a5241f"),
-    "eastern_european": ("#1f2022", "#d8d2c2", "#1b1b1b", "#a5241f"),
+    "russian": ("#1f2022", "#d8d2c2", "#1b1b1b", "#a5241f"),
     "french": ("#1f2022", "#d8d2c2", "#a5241f", "#1b1b1b"),
-    "low_countries": ("#20262a", "#d8d2c2", "#1b1b1b", "#e0dcd0"),
-    "mediterranean": ("#767876", "#d6d0c2", "#d0c8b8", "#1b1b1b"),
-    "nordic": ("#5d6266", "#d8d2c2", "#1b1b1b", "#24467a"),
+    "dutch": ("#20262a", "#d8d2c2", "#1b1b1b", "#e0dcd0"),
+    "italian": ("#767876", "#d6d0c2", "#d0c8b8", "#1b1b1b"),
+    "swedish": ("#5d6266", "#d8d2c2", "#1b1b1b", "#24467a"),
     "south_american": ("#1f2022", "#d8d2c2", "#b8955a", "#1b1b1b"),
 }
 

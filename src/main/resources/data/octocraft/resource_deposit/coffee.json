@@ -1,0 +1,90 @@
+{
+  "name": "Coffee",
+  "color": "#5A3A22",
+  "deposits": [
+    {
+      "name": "Paraiba Valley (Rio)",
+      "lon": -43.8,
+      "lat": -22.5,
+      "radius_km": 200,
+      "richness": 2.5
+    },
+    {
+      "name": "Java",
+      "lon": 108.5,
+      "lat": -7.2,
+      "radius_km": 220,
+      "richness": 2.0
+    },
+    {
+      "name": "Ceylon highlands",
+      "lon": 80.7,
+      "lat": 7.0,
+      "radius_km": 70,
+      "richness": 0.8
+    },
+    {
+      "name": "Eastern Cuba",
+      "lon": -75.9,
+      "lat": 20.2,
+      "radius_km": 90,
+      "richness": 0.9
+    },
+    {
+      "name": "Haiti",
+      "lon": -72.6,
+      "lat": 18.4,
+      "radius_km": 110,
+      "richness": 1.4
+    },
+    {
+      "name": "Blue Mountains (Jamaica)",
+      "lon": -76.6,
+      "lat": 18.1,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Caracas valleys",
+      "lon": -67.0,
+      "lat": 10.3,
+      "radius_km": 100,
+      "richness": 0.9
+    },
+    {
+      "name": "Costa Rica Central Valley",
+      "lon": -84.1,
+      "lat": 9.95,
+      "radius_km": 40,
+      "richness": 0.6
+    },
+    {
+      "name": "Yemen (Mocha)",
+      "lon": 43.8,
+      "lat": 14.5,
+      "radius_km": 120,
+      "richness": 0.9
+    },
+    {
+      "name": "Puerto Rico",
+      "lon": -66.7,
+      "lat": 18.2,
+      "radius_km": 50,
+      "richness": 0.6
+    },
+    {
+      "name": "Mysore and Coorg",
+      "lon": 75.8,
+      "lat": 12.4,
+      "radius_km": 90,
+      "richness": 0.5
+    },
+    {
+      "name": "Sumatra (Padang)",
+      "lon": 100.4,
+      "lat": -0.9,
+      "radius_km": 90,
+      "richness": 0.5
+    }
+  ]
+}

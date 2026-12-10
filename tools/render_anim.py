@@ -73,7 +73,7 @@ def ease_stop(t, T, v0):
 
 def train_frame(i):
     t = i / FPS
-    names = ["loco_central_european", "loco_central_european_tender", "wagon_covered", "wagon_open_coal", "wagon_tank", "brake_van"]
+    names = ["loco_german", "loco_german_tender", "wagon_covered", "wagon_open_coal", "wagon_tank", "brake_van"]
     models = [load(n) for n in names]
     v0, T = 9.0, 6.0                                  # braking from 9 m/s (~32 km/h) to a stand in 6 s
     head = 14 - ease_stop(6.0, T, v0) + ease_stop(t, T, v0)   # the engine stops with its front at x = 14
@@ -136,7 +136,7 @@ def wagon_frame(i):
     q = q_load if t < 3.8 else q_empty                # the load is taken in at the depot
     quads = R.placed(animate(q, travel), cx, 0.0, yaw)
     seat = d_empty["seat"]
-    _, dq = R.load("driver_central_european")
+    _, dq = R.load("driver_german")
     sx, sz = seat[0] * math.cos(yaw) - seat[2] * math.sin(yaw), seat[0] * math.sin(yaw) + seat[2] * math.cos(yaw)
     quads += R.placed(dq, cx + sx, sz, yaw, seat[1])
     # depot: building at the end of the road, door facing the wagon
@@ -153,8 +153,8 @@ def wagon_frame(i):
 
 def truck_frame(i):
     t = i / FPS
-    d, q = load("truck_central_european")
-    _, dq = R.load("driver_central_european")
+    d, q = load("truck_german")
+    _, dq = R.load("driver_german")
     L = d["length"]
     seat = d["seat"]
     speed = 7.0
@@ -173,7 +173,7 @@ def truck_frame(i):
 
 # ---------------------------------------------------------------- the run round (same moves as vehicle/RunAround.java)
 
-RA_NAMES = ["loco_central_european", "loco_central_european_tender", "wagon_covered", "wagon_open_coal", "brake_van"]
+RA_NAMES = ["loco_german", "loco_german_tender", "wagon_covered", "wagon_open_coal", "brake_van"]
 RA_IDX = json.load(open(os.path.join(R.MODELS, "index.json")))
 RA_LEN = [RA_IDX[n]["length"] for n in RA_NAMES]
 RA_T, RA_G, RA_LOCO = sum(RA_LEN), RA_LEN[0] + RA_LEN[1], RA_LEN[0]
@@ -331,7 +331,7 @@ def runaround_frame(i):
 
 # ---------------------------------------------------------------- a ship comes in to the quay
 
-SHIP = "ship_anglo_american"
+SHIP = "ship_british"
 SHIP_V0, SHIP_BRAKE, SHIP_SECONDS = 4.5, 14.0, 20.0
 
 

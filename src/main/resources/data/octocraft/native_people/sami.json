@@ -1,0 +1,22 @@
+{
+  "name": "Sami",
+  "style": "sami",
+  "color": "#2A5AA8",
+  "villages": [
+    {
+      "name": "Guovdageaidnu",
+      "lon": 23.04,
+      "lat": 69.0
+    },
+    {
+      "name": "Karesuando",
+      "lon": 22.5,
+      "lat": 68.44
+    },
+    {
+      "name": "Jokkmokk",
+      "lon": 19.83,
+      "lat": 66.6
+    }
+  ]
+}

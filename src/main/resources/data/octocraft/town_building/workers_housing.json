@@ -2,55 +2,165 @@
   "name": "Workers' Housing",
   "category": "housing",
   "structures": {
-    "low_countries": [
-      "octocraft:low_countries/housing_0",
-      "octocraft:low_countries/housing_1",
-      "octocraft:low_countries/housing_2"
+    "dutch": [
+      "octocraft:dutch/housing_0",
+      "octocraft:dutch/housing_1",
+      "octocraft:dutch/housing_2"
     ],
     "french": [
       "octocraft:french/housing_0",
       "octocraft:french/housing_1",
       "octocraft:french/housing_2"
     ],
-    "central_european": [
-      "octocraft:central_european/housing_0",
-      "octocraft:central_european/housing_1",
-      "octocraft:central_european/housing_2"
+    "german": [
+      "octocraft:german/housing_0",
+      "octocraft:german/housing_1",
+      "octocraft:german/housing_2"
     ],
-    "mediterranean": [
-      "octocraft:mediterranean/housing_0",
-      "octocraft:mediterranean/housing_1",
-      "octocraft:mediterranean/housing_2"
+    "italian": [
+      "octocraft:italian/housing_0",
+      "octocraft:italian/housing_1",
+      "octocraft:italian/housing_2"
     ],
-    "anglo_american": [
-      "octocraft:anglo_american/housing_0",
-      "octocraft:anglo_american/housing_1",
-      "octocraft:anglo_american/housing_2"
+    "british": [
+      "octocraft:british/housing_0",
+      "octocraft:british/housing_1",
+      "octocraft:british/housing_2"
     ],
-    "east_asian": [
-      "octocraft:east_asian/housing_0",
-      "octocraft:east_asian/housing_1",
-      "octocraft:east_asian/housing_2"
+    "japanese": [
+      "octocraft:japanese/housing_0",
+      "octocraft:japanese/housing_1",
+      "octocraft:japanese/housing_2"
     ],
-    "eastern_european": [
-      "octocraft:eastern_european/housing_0",
-      "octocraft:eastern_european/housing_1",
-      "octocraft:eastern_european/housing_2"
+    "russian": [
+      "octocraft:russian/housing_0",
+      "octocraft:russian/housing_1",
+      "octocraft:russian/housing_2"
     ],
-    "nordic": [
-      "octocraft:nordic/housing_0",
-      "octocraft:nordic/housing_1",
-      "octocraft:nordic/housing_2"
+    "swedish": [
+      "octocraft:swedish/housing_0",
+      "octocraft:swedish/housing_1",
+      "octocraft:swedish/housing_2"
     ],
-    "north_african": [
-      "octocraft:north_african/housing_0",
-      "octocraft:north_african/housing_1",
-      "octocraft:north_african/housing_2"
+    "ottoman": [
+      "octocraft:ottoman/housing_0",
+      "octocraft:ottoman/housing_1",
+      "octocraft:ottoman/housing_2"
     ],
     "south_american": [
       "octocraft:south_american/housing_0",
       "octocraft:south_american/housing_1",
       "octocraft:south_american/housing_2"
+    ],
+    "chinese": [
+      "octocraft:chinese/housing_0",
+      "octocraft:chinese/housing_1",
+      "octocraft:chinese/housing_2"
+    ],
+    "indian": [
+      "octocraft:indian/housing_0",
+      "octocraft:indian/housing_1",
+      "octocraft:indian/housing_2"
+    ],
+    "american": [
+      "octocraft:american/housing_0",
+      "octocraft:american/housing_1",
+      "octocraft:american/housing_2"
+    ],
+    "austrian": [
+      "octocraft:austrian/housing_0",
+      "octocraft:austrian/housing_1",
+      "octocraft:austrian/housing_2"
+    ],
+    "spanish": [
+      "octocraft:spanish/housing_0",
+      "octocraft:spanish/housing_1",
+      "octocraft:spanish/housing_2"
+    ],
+    "native_plains": [
+      "octocraft:native_plains/housing_0",
+      "octocraft:native_plains/housing_1",
+      "octocraft:native_plains/housing_2"
+    ],
+    "native_woodland": [
+      "octocraft:native_woodland/housing_0",
+      "octocraft:native_woodland/housing_1",
+      "octocraft:native_woodland/housing_2"
+    ],
+    "native_northwest": [
+      "octocraft:native_northwest/housing_0",
+      "octocraft:native_northwest/housing_1",
+      "octocraft:native_northwest/housing_2"
+    ],
+    "native_pueblo": [
+      "octocraft:native_pueblo/housing_0",
+      "octocraft:native_pueblo/housing_1",
+      "octocraft:native_pueblo/housing_2"
+    ],
+    "native_southeast": [
+      "octocraft:native_southeast/housing_0",
+      "octocraft:native_southeast/housing_1",
+      "octocraft:native_southeast/housing_2"
+    ],
+    "native_arctic": [
+      "octocraft:native_arctic/housing_0",
+      "octocraft:native_arctic/housing_1",
+      "octocraft:native_arctic/housing_2"
+    ],
+    "native_zulu": [
+      "octocraft:native_zulu/housing_0",
+      "octocraft:native_zulu/housing_1",
+      "octocraft:native_zulu/housing_2"
+    ],
+    "native_maasai": [
+      "octocraft:native_maasai/housing_0",
+      "octocraft:native_maasai/housing_1",
+      "octocraft:native_maasai/housing_2"
+    ],
+    "native_maori": [
+      "octocraft:native_maori/housing_0",
+      "octocraft:native_maori/housing_1",
+      "octocraft:native_maori/housing_2"
+    ],
+    "native_amazon": [
+      "octocraft:native_amazon/housing_0",
+      "octocraft:native_amazon/housing_1",
+      "octocraft:native_amazon/housing_2"
+    ],
+    "native_mapuche": [
+      "octocraft:native_mapuche/housing_0",
+      "octocraft:native_mapuche/housing_1",
+      "octocraft:native_mapuche/housing_2"
+    ],
+    "native_polynesian": [
+      "octocraft:native_polynesian/housing_0",
+      "octocraft:native_polynesian/housing_1",
+      "octocraft:native_polynesian/housing_2"
+    ],
+    "native_sami": [
+      "octocraft:native_sami/housing_0",
+      "octocraft:native_sami/housing_1",
+      "octocraft:native_sami/housing_2"
+    ],
+    "native_mongol": [
+      "octocraft:native_mongol/housing_0",
+      "octocraft:native_mongol/housing_1",
+      "octocraft:native_mongol/housing_2"
+    ],
+    "native_desert": [
+      "octocraft:native_desert/housing_0",
+      "octocraft:native_desert/housing_1",
+      "octocraft:native_desert/housing_2"
+    ],
+    "native_ainu": [
+      "octocraft:native_ainu/housing_0",
+      "octocraft:native_ainu/housing_1",
+      "octocraft:native_ainu/housing_2"
+    ],
+    "native_dayak": [
+      "octocraft:native_dayak/housing_0",
+      "octocraft:native_dayak/housing_1",
+      "octocraft:native_dayak/housing_2"
     ]
   },
   "description": "Homes for factory workers in the town's style. Each placement picks one of three designs (V cycles).",

@@ -121,7 +121,7 @@ def atgun_east_asian():
     towed_gun(0.047, 2.5, wr=0.4, ww=0.16, track=0.7, shield=(1.0, 0.65), slope=0.1, trail=2.1, recoil=(0.07, 1.0), elev=2)
 
 
-def atgun_nordic():
+def atgun_swedish():
     """Bofors 37 mm pansarvärnskanon m/34: spoked wheels, low shield with a turned-back top"""
     towed_gun(0.037, 1.65, wr=0.38, ww=0.09, spokes=True, track=0.62, shield=(0.95, 0.6), trail=1.9, recoil=(0.055, 0.8),
               breech=0.28, elev=3)
@@ -134,12 +134,12 @@ def fgun_french():
               recoil=(0.12, 1.6), breech=0.32, elev=6)
 
 
-def fgun_mediterranean():
+def fgun_italian():
     """Obice da 75/18 mod. 35: short howitzer, split trails, pneumatic tyres"""
     towed_gun(0.075, 1.4, wr=0.46, ww=0.2, track=0.75, shield=(1.25, 0.7), trail=2.4, recoil=(0.1, 1.1), breech=0.32, elev=12)
 
 
-def fgun_anglo_american():
+def fgun_british():
     """105 mm howitzer M2A1: split trails, big pneumatic tyres, recoil sleeve under the tube"""
     towed_gun(0.105, 2.55, wr=0.52, ww=0.26, track=0.95, shield=(1.5, 0.6), slope=0.2, trail=3.0, spread=0.38,
               recoil=(0.14, 1.3), breech=0.4, elev=10)
@@ -151,7 +151,7 @@ def fgun_east_asian():
               breech=0.34, elev=8)
 
 
-def fgun_nordic():
+def fgun_swedish():
     """7,5 cm kanon m/02-33: spoked wheels, box trail, modernised shield"""
     towed_gun(0.075, 2.3, wr=0.62, ww=0.09, spokes=True, track=0.75, shield=(1.3, 0.8), trail=2.6, split=False,
               recoil=(0.1, 1.3), breech=0.3, elev=6)
@@ -245,7 +245,7 @@ def aagun_east_asian():
     autocannon(0.0, 0.3, 1.3, mag="top", shield=(0.7, 0.5), elev=20)
 
 
-def haa_north_african():
+def haa_ottoman():
     """QF 3.7-inch AA gun Mk I on its four-wheel mobile carriage, deployed: side outriggers out on their jacks, levelling
     jacks down at the corners, the gun on its pedestal (from the Duxford museum gun and wartime photographs)"""
     box((0, 0.62, 0), (5.2, 0.34, 0.8), 0.03)                                # the carriage girders
@@ -361,7 +361,7 @@ def _mg_body(y, recv=0.45, water=None, air=None, fins=0, grips=True, stock=False
             box((-0.05, 0.22, 0.38), (0.06, 0.03, 0.05), 0.0)
 
 
-def mg_central_european():
+def mg_german():
     """MG 34 on the Lafette 34 tripod: air-cooled, perforated jacket, drum, butt stock"""
     tripod(0.42, 0.55, 0.9)
     with fin("mount"):
@@ -371,7 +371,7 @@ def mg_central_european():
         box((-0.05, 0.6, 0.0), (0.14, 0.05, 0.08), 0.006)                   # MG-Zieleinrichtung 34
 
 
-def mg_eastern_european():
+def mg_russian():
     """Maxim M1910 on the Sokolov mount: two small wheels, U trail, flat shield, corrugated jacket"""
     for sg in (1, -1):
         spoked((0.05, 0.2, sg * 0.25), 0.2, 0.05, n=8, tyre="mount", spokes="mount")
@@ -397,7 +397,7 @@ def mg_vickers():
         cyl((0.42, 0.15, 0.38), 0.1, 0.3, "y", seg=12)
 
 
-def mg_anglo_american():
+def mg_british():
     """Browning M1917A1: slim water jacket, low tripod, pistol-grip traverse"""
     tripod(0.42, 0.62, 0.95)
     mg_body(0.52, recv=0.45, water=(0.05, 0.56))
@@ -413,7 +413,7 @@ def mg_french():
     mg_body(0.65, recv=0.42, air=(0.025, 0.65), fins=5, strip=True)
 
 
-def mg_mediterranean():
+def mg_italian():
     """Breda mod. 37: heavy air-cooled barrel, strip feed through the side, tripod"""
     tripod(0.45, 0.6, 0.85)
     mg_body(0.55, recv=0.5, air=(0.03, 0.6), strip=True, stock=False)
@@ -472,11 +472,11 @@ def _mortar(L=1.27, cal=0.081, plate="rect", ang=58, bipod=0.5, crate=True):
                 cyl((-0.75 + k * 0.15, 0.25, 0.55), cal * 0.5, 0.32, "z", seg=10)
 
 
-def mortar_central_european():
+def mortar_german():
     mortar(1.14, 0.081, "rect", 60, 0.55)
 
 
-def mortar_eastern_european():
+def mortar_russian():
     mortar(1.32, 0.082, "round", 58, 0.6)
 
 
@@ -484,15 +484,15 @@ def mortar_french():
     mortar(1.27, 0.081, "rect", 55, 0.5)
 
 
-def mortar_north_african():
+def mortar_ottoman():
     mortar(1.3, 0.0762, "rect", 62, 0.5)
 
 
-def mortar_mediterranean():
+def mortar_italian():
     mortar(1.15, 0.081, "rect", 56, 0.55)
 
 
-def mortar_anglo_american():
+def mortar_british():
     mortar(1.26, 0.081, "rect", 60, 0.5)
 
 
@@ -500,7 +500,7 @@ def mortar_east_asian():
     mortar(1.26, 0.081, "rect", 55, 0.6)
 
 
-def mortar_nordic():
+def mortar_swedish():
     mortar(1.2, 0.081, "round", 58, 0.55)
 
 
@@ -619,11 +619,11 @@ def _rest(sidecar, sc_mg, scabbard, bags, r, zb, xf, bags_fin, saddle):
             mg((0.15, 0.98, zs), (1, 0, 0), 0.9)
 
 
-def moto_central_european():
+def moto_german():
     moto(sidecar=True, engine="boxer", sc_mg=True, plates=True)
 
 
-def moto_eastern_european():
+def moto_russian():
     moto(sidecar=True, engine="boxer", sc_mg=True, tank=(0.48, 0.17, 0.22))
 
 
@@ -631,19 +631,19 @@ def moto_french():
     moto(sidecar=True, engine="boxer", tank=(0.5, 0.17, 0.22))
 
 
-def moto_low_countries():
+def moto_dutch():
     moto(sidecar=True, engine="boxer", tank=(0.46, 0.17, 0.24))
 
 
-def moto_mediterranean():
+def moto_italian():
     moto(engine="single_h", tank=(0.48, 0.17, 0.22), r=0.34, plates=True)
 
 
-def moto_anglo_american():
+def moto_british():
     moto(engine="vtwin", scabbard=True, tank=(0.52, 0.19, 0.26), r=0.34, wb=1.5)
 
 
-def moto_north_african():
+def moto_ottoman():
     moto(engine="single", tank=(0.46, 0.17, 0.22))
 
 
@@ -651,7 +651,7 @@ def moto_east_asian():
     moto(sidecar=True, engine="vtwin", tank=(0.52, 0.19, 0.26), r=0.34, wb=1.5)
 
 
-def moto_nordic():
+def moto_swedish():
     moto(engine="single", tank=(0.48, 0.18, 0.22), r=0.34)
 
 
@@ -703,7 +703,7 @@ def ltank_east_asian():
     box((T - 0.05, 2.04, z0), (0.36, 0.03, 0.3), 0.008)                      # hatch
 
 
-def ltank_nordic():
+def ltank_swedish():
     """Stridsvagn m/38 (Landsverk L-60): torsion-bar road wheels, faceted turret with a long bustle, 37 mm Bofors"""
     _l60_hull()
     part("turret")
@@ -761,7 +761,7 @@ def _m42_hull(engine_deck=True):
     jerrycan((-2.0, 1.6, 0.85))
 
 
-def htank_nordic():
+def htank_swedish():
     """Stridsvagn m/42: 22 t, six road wheels in pairs, big cast-and-welded turret, 75 mm L/31 and two coaxial MGs"""
     _m42_hull()
     box((1.85, 1.3, 0.4), (0.05, 0.14, 0.36), 0.008, rz=0.9)
@@ -783,7 +783,7 @@ def htank_nordic():
         box((T - 0.95, 1.8, z * 0.8), (0.3, 0.25, 0.05), 0.008)             # stowage bins
 
 
-def td_nordic():
+def td_swedish():
     """Pansarvärnskanonvagn m/43: m/42 chassis under a fixed sloped casemate with a long 75 mm gun"""
     _m42_hull(engine_deck=False)
     hull([(2.15, [(1.15, 1.0), (1.3, 0.95)]), (1.55, [(1.15, 1.08), (1.95, 0.85)]),
@@ -828,7 +828,7 @@ def td_east_asian():
 
 # ---------------------------------------------------------------- SPAA
 
-def spaa_nordic():
+def spaa_swedish():
     """Luftvärnskanonvagn fm/43 (Landsverk L-62 Anti II): L-60 chassis, open-topped turret, 40 mm Bofors"""
     _l60_hull()
     part("turret")
@@ -931,13 +931,13 @@ def spaa_french():
 
 
 VEHICLES = {f.__name__: f for f in (
-    atgun_french, atgun_east_asian, atgun_nordic, fgun_french, fgun_mediterranean, fgun_anglo_american, fgun_east_asian,
-    fgun_nordic, aagun_bofors, aagun_east_asian, mg_central_european, mg_eastern_european, mg_vickers, mg_anglo_american,
-    mg_french, mg_mediterranean, mg_east_asian, mortar_central_european, mortar_eastern_european, mortar_french,
-    mortar_north_african, mortar_mediterranean, mortar_anglo_american, mortar_east_asian, mortar_nordic,
-    moto_central_european, moto_eastern_european, moto_french, moto_low_countries, moto_mediterranean, moto_anglo_american,
-    moto_north_african, moto_east_asian, moto_nordic, ltank_east_asian, ltank_nordic, htank_nordic, td_nordic, td_east_asian,
-    spaa_nordic, spaa_east_asian, spaa_french, haa_north_african)}
+    atgun_french, atgun_east_asian, atgun_swedish, fgun_french, fgun_italian, fgun_british, fgun_east_asian,
+    fgun_swedish, aagun_bofors, aagun_east_asian, mg_german, mg_russian, mg_vickers, mg_british,
+    mg_french, mg_italian, mg_east_asian, mortar_german, mortar_russian, mortar_french,
+    mortar_ottoman, mortar_italian, mortar_british, mortar_east_asian, mortar_swedish,
+    moto_german, moto_russian, moto_french, moto_dutch, moto_italian, moto_british,
+    moto_ottoman, moto_east_asian, moto_swedish, ltank_east_asian, ltank_swedish, htank_swedish, td_swedish, td_east_asian,
+    spaa_swedish, spaa_east_asian, spaa_french, haa_ottoman)}
 
 
 if __name__ == "__main__":

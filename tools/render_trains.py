@@ -223,8 +223,8 @@ def main(out):
 
     # locomotives
     panels = []
-    for culture in ["central_european", "eastern_european", "french", "low_countries", "mediterranean",
-                    "anglo_american", "east_asian", "nordic", "north_african", "south_american"]:
+    for culture in ["german", "russian", "french", "dutch", "italian",
+                    "british", "east_asian", "swedish", "ottoman", "south_american"]:
         name = "loco_" + culture
         quads, d = loco_scene(name)
         im = render(quads, yaw=-0.55, pitch=0.38, ppb=13)
@@ -250,7 +250,7 @@ def main(out):
     sheet(panels, 3, "Octocraft - goods wagons and coaches (shared by every culture)").save(os.path.join(out, "wagons.png"))
 
     # a full goods train
-    cars = (["loco_central_european", "loco_central_european_tender"] + ["wagon_covered"] * 4 + ["wagon_open_coal"] * 5
+    cars = (["loco_german", "loco_german_tender"] + ["wagon_covered"] * 4 + ["wagon_open_coal"] * 5
             + ["wagon_tank"] * 3 + ["wagon_flat_tarp"] * 2 + ["wagon_open_ore"] * 3 + ["coach"] + ["brake_van"])
     quads, length = consist(cars)
     quads += ballast(length + 10, -length / 2) + track_quads(length + 10, -length / 2)

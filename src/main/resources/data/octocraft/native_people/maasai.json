@@ -1,0 +1,22 @@
+{
+  "name": "Maasai",
+  "style": "maasai",
+  "color": "#B82A2A",
+  "villages": [
+    {
+      "name": "Loita",
+      "lon": 35.8,
+      "lat": -1.8
+    },
+    {
+      "name": "Ngorongoro",
+      "lon": 35.6,
+      "lat": -3.2
+    },
+    {
+      "name": "Naivasha",
+      "lon": 36.4,
+      "lat": -0.7
+    }
+  ]
+}

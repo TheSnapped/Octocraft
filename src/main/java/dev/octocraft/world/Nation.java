@@ -88,7 +88,10 @@ public final class Nation {
         n.members.clear();
         for (Tag u : t.getList("members", Tag.TAG_INT_ARRAY)) n.members.add(NbtUtils.loadUUID(u));
         for (Tag u : t.getList("allianceOffers", Tag.TAG_INT_ARRAY)) n.allianceOffers.add(NbtUtils.loadUUID(u));
-        if (t.contains("culture")) n.culture = Culture.byId(t.getString("culture")).id();
+        if (t.contains("culture")) {
+            String c = t.getString("culture");
+            n.culture = c.startsWith("native_") ? c : Culture.byId(c).id();             // a native people keeps its own
+        }
         if (t.contains("pp")) n.politicalPower = t.getDouble("pp");
         if (t.contains("treasury")) n.treasury = t.getDouble("treasury");
         n.income = t.getDouble("income");

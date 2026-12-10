@@ -1,4 +1,4 @@
-"""Generates citizen skins (64x64, standard player skin layout), four 1940s outfits per town style.
+"""Generates citizen skins (64x64, standard player skin layout), four 1850-1880 outfits per culture.
 
     python tools/gen_skins.py
 
@@ -97,6 +97,9 @@ def head(s, skin, hair, style="short", eyes="#3b2a1a"):
             return hr if y < (8 if long_back else 6) else sk
 
     s.paint("head", f)
+    if style == "queue":                                            # shaved forehead, long braid down the back
+        s.paint("head", lambda face, x, y, w, h: sk if (face == "front" and y <= 1) else None)
+        s.paint("body", lambda face, x, y, w, h: hr if (face == "back" and x in (3, 4) and y <= 7) else None, overlay=True)
     if style == "bun":
         s.paint("head", lambda face, x, y, w, h: hr if (face == "back" and 1 <= y <= 3 and 2 <= x <= 5) else None, overlay=True)
 
@@ -133,6 +136,48 @@ def hat(s, kind, c1, c2="#222222"):
             if face == "front":
                 return a if y <= 1 else (shade(a, 0.75) if y == 2 else None)
             return a if y <= 2 else None
+        if kind == "tophat":                                        # tall silk hat: the band, then the crown on the overlay
+            if face == "top":
+                return a
+            return (b if y == 1 else a) if y <= 1 else None
+        if kind == "bowler":
+            if face == "top":
+                return a
+            return a if y <= 1 else (shade(a, 0.7) if y == 2 and face == "front" else None)
+        if kind == "bonnet":                                        # poke bonnet framing the face, ribbon under the chin
+            if face == "top":
+                return a
+            if face == "front":
+                return a if (y <= 1 or x in (0, 7)) and y <= 5 else (b if y == 7 and x in (2, 5) else None)
+            return a if y <= 5 else None
+        if kind == "fez":
+            if face == "top":
+                return b if 3 <= x <= 4 and 3 <= y <= 4 else a
+            return a if y <= 2 else (b if face == "back" and x == 3 and y <= 5 else None)
+        if kind == "turban":
+            if face == "top":
+                return a
+            return (shade(a, 0.85) if (x + y) % 3 == 0 else a) if y <= 2 else None
+        if kind == "kasa":                                          # straw hat, its brim drawn as a band
+            if face == "top":
+                return a if (x + y) % 2 else shade(a, 0.9)
+            return a if y <= 1 else None
+        if kind == "kerchief":                                      # neckerchief only (painted at the chin)
+            return a if face != "top" and y == 7 else None
+        if kind == "papakha":                                       # tall fur cap
+            if face == "top":
+                return b
+            return (a if (x + y) % 2 else shade(a, 0.8)) if y <= 2 else None
+        if kind == "feather":                                       # a beaded headband, an eagle feather at the back
+            if face == "back":
+                return b if x in (3, 4) and y <= 2 else (a if y == 3 else None)
+            return a if face != "top" and y == 3 else None
+        if kind == "hood":                                          # fur-trimmed parka hood
+            if face == "top":
+                return a
+            if face == "front":
+                return b if (y == 0 or x in (0, 7)) else None
+            return a
         if kind == "hachimaki":
             return b if face != "top" and face != "bottom" and y == 1 else None
         if kind == "bandana":                                       # red polka-dot work bandana
@@ -205,6 +250,52 @@ def torso(s, kind, main, second="#e8e4d8", third="#7a1f1f"):
             if face == "front" and y <= 1 and x in (3, 4):
                 return n
             return m
+        if kind == "frock":                                         # frock coat over a waistcoat, white shirt, cravat
+            if face == "front":
+                if x in (3, 4) and y <= 1:
+                    return n
+                if x in (3, 4) and y == 2:
+                    return t
+                if x in (3, 4) and y <= 6:
+                    return t if y in (3, 5) else shade(t, 0.8)
+            return m
+        if kind == "smock":                                         # countryman's smock, gathered across the chest
+            if face == "front" and 1 <= y <= 4 and x % 2 == 0:
+                return shade(m, 0.85)
+            return m
+        if kind == "bodice":                                        # dress bodice under a shawl crossed on the chest
+            if face == "front":
+                if (x == y or x == 7 - y) and y <= 5:
+                    return n
+                if y <= 2:
+                    return n
+            if face in ("back", "left", "right") and y <= 3:
+                return n
+            return m
+        if kind == "sari":                                          # sari over a short blouse, the pallu over one shoulder
+            if face == "front":
+                if x - 2 <= y // 2 <= x and y <= 11:
+                    return n
+                return m if y > 4 else t
+            if face == "back" and x >= 5:
+                return n
+            return m
+        if kind == "kurta":                                         # long kurta with a placket
+            if face == "front" and x == 4 and y <= 4:
+                return shade(m, 0.8)
+            return m
+        if kind == "changshan":                                     # long gown with a side fastening
+            if face == "front" and (x == 7 - y // 2) and y <= 6:
+                return n
+            if face == "front" and y == 0:
+                return n
+            return m
+        if kind == "bare":                                          # bare chest, a bead or bone necklace, a cloth belt
+            if face == "front" and y in (1, 2) and 1 <= x <= 6 and (x + y) % 2:
+                return n
+            if y >= 10:
+                return t
+            return None
         if kind == "workshirt":
             if face == "front" and x == 4 and y in (1, 4, 7):
                 return shade(m, 0.7)
@@ -263,6 +354,12 @@ def legs(s, kind, main, shoes="#2a2520", third=None, skin="#e0b090"):
             if y >= 7:
                 return t if (x + y) % 2 else shade(t, 0.85)
             return m
+        if kind == "longskirt":                                     # floor-length skirt over petticoats
+            return sh if y == 11 and x % 2 else m
+        if kind == "boots":                                         # trousers tucked into high boots
+            return sh if y >= 7 else m
+        if kind == "hakama":
+            return sh if y >= 11 else (shade(m, 0.85) if x % 2 else m)
         if kind == "monpe":                                         # patterned work trousers gathered at the ankle
             if y >= 11:
                 return sh
@@ -287,188 +384,229 @@ def outfit(seed, skin, hair, hair_style, hat_kind, hat_c, hat_c2, torso_kind, t_
     return s
 
 
+def o(skin, hair, hs, hat, hc, hc2, torso, t1, t2, t3, sleeve, leg, l1, shoes, short=False, cuff=None, l3=None):
+    return dict(skin=skin, hair=hair, hair_style=hs, hat_kind=hat, hat_c=hc, hat_c2=hc2, torso_kind=torso, t_main=t1,
+                t_second=t2, t_third=t3, sleeve=sleeve, short=short, cuff=cuff, leg_kind=leg, l_main=l1, shoes=shoes,
+                l_third=l3)
+
+
+FAIR, MID, OLIVE, BROWN, DARK = "#f0c8a4", "#e2b48c", "#c8946a", "#a8764e", "#7a5234"
+EAST = "#e2bc92"
+
+# four people per culture from period photographs and genre paintings of 1850-1880: a working man, a working woman, a
+# townsman or official and a townswoman (top hats, bowlers, frock coats, crinolines and bonnets in the West)
 STYLES = {
-    "low_countries": [
-        # dock worker: navy wool cap, blue-grey workshirt, dark trousers
-        dict(skin="#efc6a2", hair="#c8a060", hair_style="short", hat_kind="flatcap", hat_c="#26324a", hat_c2="#222",
-             torso_kind="workshirt", t_main="#5a6e86", t_second="#5a6e86", t_third="#5a6e86", sleeve="#5a6e86", short=False,
-             cuff=None, leg_kind="trousers", l_main="#2c3038", shoes="#2a2018"),
-        # woman: white cap (headscarf), brown dress, apron colours
-        dict(skin="#f4d0b0", hair="#d0a868", hair_style="long", hat_kind="headscarf", hat_c="#ece8dc", hat_c2="#222",
-             torso_kind="dress", t_main="#6a4a32", t_second="#f0ece0", t_third="#ece8dc", sleeve="#6a4a32", short=False,
-             cuff=None, leg_kind="skirt", l_main="#6a4a32", shoes="#2a2018"),
-        # clerk: grey fedora, charcoal suit, orange tie
-        dict(skin="#ecc19c", hair="#8a6a40", hair_style="short", hat_kind="fedora", hat_c="#5a5a5a", hat_c2="#151515",
-             torso_kind="suit", t_main="#3c3e44", t_second="#e8e4d8", t_third="#c86a20", sleeve="#3c3e44", short=False,
-             cuff=None, leg_kind="trousers", l_main="#3c3e44", shoes="#151210"),
-        # factory man: brown overalls over a striped shirt
-        dict(skin="#e0b090", hair="#4a3020", hair_style="short", hat_kind="flatcap", hat_c="#4a4036", hat_c2="#222",
-             torso_kind="overalls", t_main="#6a5038", t_second="#d8d0c0", t_third="#4e3a28", sleeve="#d8d0c0", short=False,
-             cuff=None, leg_kind="trousers", l_main="#6a5038", shoes="#201a16"),
+    "british": [
+        o(FAIR, "#5a3a22", "short", "flatcap", "#4a4036", "#222", "workshirt", "#8a6a4a", "#8a6a4a", "#8a6a4a", "#8a6a4a",
+          "trousers", "#4a4038", "#201a16", cuff="#e8e4d8"),
+        o(FAIR, "#7a4a22", "bun", "bonnet", "#e8e0cc", "#6a2a2a", "bodice", "#5a3a5a", "#c8b89a", "#5a3a5a", "#5a3a5a",
+          "longskirt", "#5a3a5a", "#2a1a12"),
+        o(FAIR, "#3a2a1e", "short", "tophat", "#151515", "#2a2a2a", "frock", "#1e1e22", "#f4f0e6", "#6a5a4a", "#1e1e22",
+          "trousers", "#5a5a5e", "#151210"),
+        o(FAIR, "#a0602a", "bun", None, "#000", "#000", "dress", "#2e4a6a", "#f4f0e6", "#2e4a6a", "#2e4a6a",
+          "longskirt", "#2e4a6a", "#2a1a12"),
+    ],
+    "american": [
+        o(MID, "#5a3a22", "short", "bowler", "#3a2a1e", "#222", "workshirt", "#a8322c", "#a8322c", "#a8322c", "#a8322c",
+          "boots", "#3a3a3e", "#3a2416"),
+        o(FAIR, "#7a4a22", "bun", "bonnet", "#c8b890", "#3a5a8a", "dress", "#6a7a5a", "#f4f0e6", "#6a7a5a", "#6a7a5a",
+          "longskirt", "#6a7a5a", "#2a1a12"),
+        o(FAIR, "#3a2a1e", "short", "tophat", "#2a2a2a", "#151515", "frock", "#2a2a30", "#f4f0e6", "#8a6a3a", "#2a2a30",
+          "trousers", "#4a4a50", "#151210"),
+        o(DARK, "#141210", "short", "flatcap", "#4a4036", "#222", "overalls", "#3a5a8a", "#d8d0c0", "#2c4466", "#d8d0c0",
+          "trousers", "#3a5a8a", "#201a16"),
     ],
     "french": [
-        # worker: beret, blue work jacket (bleu de travail)
-        dict(skin="#d9a982", hair="#22180f", hair_style="short", hat_kind="beret", hat_c="#1e1e24", hat_c2="#222",
-             torso_kind="workshirt", t_main="#2f4f86", t_second="#2f4f86", t_third="#2f4f86", sleeve="#2f4f86", short=False,
-             cuff=None, leg_kind="trousers", l_main="#2a467a", shoes="#1c1814"),
-        # woman: wine-red dress, dark hair
-        dict(skin="#f0c8a4", hair="#2a1a12", hair_style="long", hat_kind=None, hat_c="#000", hat_c2="#000",
-             torso_kind="dress", t_main="#7a2a36", t_second="#f0ece0", t_third="#2a2a2a", sleeve="#7a2a36", short=True,
-             cuff=None, leg_kind="skirt", l_main="#7a2a36", shoes="#2a1a12"),
-        # gentleman: black fedora, long camel overcoat
-        dict(skin="#ecc19c", hair="#3a2a1e", hair_style="short", hat_kind="fedora", hat_c="#222226", hat_c2="#5a1a1a",
-             torso_kind="coat", t_main="#a08560", t_second="#e8e4d8", t_third="#222", sleeve="#a08560", short=False,
-             cuff=None, leg_kind="trousers", l_main="#4a4038", shoes="#151210"),
-        # baker / shop assistant: white shirt, black waistcoat look (suit), beret
-        dict(skin="#e8bb94", hair="#5a3a22", hair_style="short", hat_kind="beret", hat_c="#3a2f2a", hat_c2="#222",
-             torso_kind="suit", t_main="#26262a", t_second="#f4f0e6", t_third="#26262a", sleeve="#f0ece4", short=False,
-             cuff=None, leg_kind="trousers", l_main="#3a3c40", shoes="#151210"),
+        o(MID, "#22180f", "short", "beret", "#1e1e24", "#222", "smock", "#3a5a9a", "#3a5a9a", "#3a5a9a", "#3a5a9a",
+          "trousers", "#4a4038", "#1c1814"),
+        o(FAIR, "#2a1a12", "bun", "headscarf", "#f0ece0", "#222", "bodice", "#7a2a36", "#e8d8b8", "#7a2a36", "#7a2a36",
+          "longskirt", "#5a3a2a", "#2a1a12"),
+        o(FAIR, "#3a2a1e", "short", "tophat", "#222226", "#151515", "frock", "#2a2a3a", "#f4f0e6", "#a08a5a", "#2a2a3a",
+          "trousers", "#6a6a6e", "#151210"),
+        o(FAIR, "#5a3a22", "bun", None, "#000", "#000", "dress", "#5a7a6a", "#f4f0e6", "#3a4a3a", "#5a7a6a",
+          "longskirt", "#5a7a6a", "#2a1a12"),
     ],
-    "central_european": [
-        # factory man: tweed flat cap, brown jacket, shirt and tie, grey trousers
-        dict(skin="#e8bb94", hair="#4a3020", hair_style="short", hat_kind="flatcap", hat_c="#6b6458", hat_c2="#222",
-             torso_kind="suit", t_main="#5a4632", t_second="#e8e4d8", t_third="#6a2020", sleeve="#5a4632", short=False,
-             cuff=None, leg_kind="trousers", l_main="#55585c", shoes="#201a16"),
-        # woman: red headscarf, blue dress with belt
-        dict(skin="#f0c8a4", hair="#7a4a22", hair_style="long", hat_kind="headscarf", hat_c="#a8322c", hat_c2="#222",
-             torso_kind="dress", t_main="#3e5a8a", t_second="#f0ece0", t_third="#2a2a2a", sleeve="#3e5a8a", short=True,
-             cuff=None, leg_kind="skirt", l_main="#3e5a8a", shoes="#3a2a1c"),
-        # rail/postal worker: grey-green tunic and field cap
-        dict(skin="#e6c09a", hair="#3a2a1a", hair_style="short", hat_kind="fieldcap", hat_c="#4e5a4a", hat_c2="#222",
-             torso_kind="tunic", t_main="#5a6650", t_second="#5a6650", t_third="#5a6650", sleeve="#5a6650", short=False,
-             cuff=None, leg_kind="trousers", l_main="#3e463a", shoes="#1c1814"),
-        # clerk: fedora and dark grey overcoat
-        dict(skin="#ecc19c", hair="#3a2a1e", hair_style="short", hat_kind="fedora", hat_c="#3a3630", hat_c2="#151515",
-             torso_kind="coat", t_main="#45474a", t_second="#e8e4d8", t_third="#222", sleeve="#45474a", short=False,
-             cuff=None, leg_kind="trousers", l_main="#3a3c40", shoes="#151210"),
+    "german": [
+        o(FAIR, "#c8a060", "short", "flatcap", "#2a3a5a", "#222", "workshirt", "#ece6d6", "#ece6d6", "#3a3a3a", "#ece6d6",
+          "boots", "#4a4038", "#1c1814", cuff="#5a4a3a"),
+        o(FAIR, "#c8a060", "bun", "headscarf", "#3a5a3a", "#222", "bodice", "#2a2a3a", "#e8e0cc", "#a8322c", "#e8e0cc",
+          "longskirt", "#7a2a2a", "#2a1a12"),
+        o(FAIR, "#7a5a30", "short", "tophat", "#2a2a2c", "#151515", "frock", "#3a3a40", "#f4f0e6", "#6a2a2a", "#3a3a40",
+          "trousers", "#55585c", "#151210"),
+        o(FAIR, "#7a4a22", "bun", None, "#000", "#000", "dress", "#4a3a5a", "#f4f0e6", "#4a3a5a", "#4a3a5a",
+          "longskirt", "#4a3a5a", "#2a1a12"),
     ],
-    "mediterranean": [
-        # labourer: white shirt with rolled sleeves, braces look (overalls), dark trousers
-        dict(skin="#c8946a", hair="#1a1410", hair_style="short", hat_kind="flatcap", hat_c="#5a5048", hat_c2="#222",
-             torso_kind="overalls", t_main="#3a3a3e", t_second="#f0ece4", t_third="#3a3a3e", sleeve="#f0ece4", short=True,
-             cuff=None, leg_kind="trousers", l_main="#3a3a3e", shoes="#2a1c14"),
-        # woman: black headscarf, black dress (widow's black / southern village)
-        dict(skin="#d4a078", hair="#1a1410", hair_style="bun", hat_kind="headscarf", hat_c="#1e1c1c", hat_c2="#222",
-             torso_kind="dress", t_main="#262428", t_second="#e8e4d8", t_third="#262428", sleeve="#262428", short=False,
-             cuff=None, leg_kind="skirt", l_main="#262428", shoes="#1a1410"),
-        # young woman: yellow summer dress
-        dict(skin="#d8a880", hair="#3a2414", hair_style="long", hat_kind=None, hat_c="#000", hat_c2="#000",
-             torso_kind="dress", t_main="#d0a838", t_second="#f4f0e6", t_third="#6a4a20", sleeve="#d0a838", short=True,
-             cuff=None, leg_kind="skirt", l_main="#d0a838", shoes="#5a3a1e"),
-        # gentleman: straw-coloured fedora, cream linen suit
-        dict(skin="#d0a07a", hair="#1a1410", hair_style="short", hat_kind="fedora", hat_c="#d8c890", hat_c2="#3a2a1a",
-             torso_kind="suit", t_main="#e0d6bc", t_second="#f4f0e6", t_third="#4a3a6a", sleeve="#e0d6bc", short=False,
-             cuff=None, leg_kind="trousers", l_main="#d0c6ac", shoes="#5a3a1e"),
+    "austrian": [
+        o(MID, "#4a3020", "short", "flatcap", "#3a4a2a", "#222", "workshirt", "#ece6d6", "#ece6d6", "#3a5a2a", "#ece6d6",
+          "boots", "#5a4a34", "#1c1814", cuff="#3a5a2a"),
+        o(FAIR, "#7a4a22", "bun", "headscarf", "#a8322c", "#222", "bodice", "#2a4a3a", "#f0ece0", "#a8322c", "#f0ece0",
+          "longskirt", "#7a2a2a", "#2a1a12"),
+        o(FAIR, "#3a2a1e", "short", "tophat", "#2a2a2c", "#151515", "frock", "#2a3a2a", "#f4f0e6", "#c8a838", "#2a3a2a",
+          "trousers", "#6a6a6e", "#151210"),
+        o(FAIR, "#5a3a22", "bun", "bonnet", "#e8d8b8", "#3a5a8a", "dress", "#c8a840", "#f4f0e6", "#c8a840", "#c8a840",
+          "longskirt", "#c8a840", "#2a1a12"),
     ],
-    "anglo_american": [
-        # businessman: brown fedora, tan suit, red tie
-        dict(skin="#efc4a0", hair="#5a3a22", hair_style="short", hat_kind="fedora", hat_c="#6a4a30", hat_c2="#2a1a10",
-             torso_kind="suit", t_main="#a8926a", t_second="#f4f0e6", t_third="#a02a2a", sleeve="#a8926a", short=False,
-             cuff=None, leg_kind="trousers", l_main="#8e7a58", shoes="#3a2416"),
-        # woman: curled hair, green dress
-        dict(skin="#f2cba8", hair="#a0602a", hair_style="long", hat_kind=None, hat_c="#000", hat_c2="#000",
-             torso_kind="dress", t_main="#3f7a52", t_second="#f4f0e6", t_third="#2a2a2a", sleeve="#3f7a52", short=True,
-             cuff=None, leg_kind="skirt", l_main="#3f7a52", shoes="#5a1e1e"),
-        # factory worker: denim overalls over a red plaid shirt, cap
-        dict(skin="#c99a70", hair="#2a1c12", hair_style="short", hat_kind="flatcap", hat_c="#3a4a6a", hat_c2="#222",
-             torso_kind="overalls", t_main="#3a5a8a", t_second="#b03a30", t_third="#2c4466", sleeve="#b03a30", short=False,
-             cuff="#8a2a22", leg_kind="trousers", l_main="#3a5a8a", shoes="#2a2018"),
-        # war worker: red polka-dot bandana, blue work shirt, trousers
-        dict(skin="#f0c6a2", hair="#3a2414", hair_style="bun", hat_kind="bandana", hat_c="#c0302a", hat_c2="#f4f0e6",
-             torso_kind="workshirt", t_main="#4a6a9a", t_second="#4a6a9a", t_third="#4a6a9a", sleeve="#4a6a9a", short=True,
-             cuff=None, leg_kind="trousers", l_main="#2e3e5a", shoes="#2a2018"),
+    "italian": [
+        o(OLIVE, "#1a1410", "short", "kerchief", "#a8322c", "#222", "workshirt", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6",
+          "trousers", "#4a3a2a", "#2a1c14", short=True),
+        o(OLIVE, "#1a1410", "bun", "headscarf", "#1e1c1c", "#222", "bodice", "#262428", "#e8e4d8", "#262428", "#262428",
+          "longskirt", "#5a2a2a", "#1a1410"),
+        o(OLIVE, "#1a1410", "short", "tophat", "#2a2a2c", "#151515", "frock", "#2a2a2e", "#f4f0e6", "#6a6a3a", "#2a2a2e",
+          "trousers", "#5a5a5e", "#151210"),
+        o(OLIVE, "#3a2414", "bun", None, "#000", "#000", "dress", "#3a6a5a", "#f4f0e6", "#3a6a5a", "#3a6a5a",
+          "longskirt", "#3a6a5a", "#5a3a1e"),
     ],
-    "east_asian": [
-        # man in khaki national-uniform tunic, field cap, puttees
-        dict(skin="#e6bf94", hair="#141210", hair_style="short", hat_kind="fieldcap", hat_c="#7a7048", hat_c2="#222",
-             torso_kind="tunic", t_main="#857a50", t_second="#857a50", t_third="#857a50", sleeve="#857a50", short=False,
-             cuff=None, leg_kind="puttees", l_main="#7a7048", shoes="#2a2018", l_third="#9a8e60"),
-        # woman: light kimono top, indigo monpe trousers, hair bun
-        dict(skin="#f0cfaa", hair="#141210", hair_style="bun", hat_kind=None, hat_c="#000", hat_c2="#000",
-             torso_kind="kimono", t_main="#c9b48a", t_second="#f4f0e6", t_third="#6a3a4a", sleeve="#c9b48a", short=False,
-             cuff=None, leg_kind="monpe", l_main="#2e3a5e", shoes="#3a2a1c", l_third="#c8ccd8"),
-        # man in dark kimono with obi and white tabi
-        dict(skin="#e2b88c", hair="#141210", hair_style="short", hat_kind=None, hat_c="#000", hat_c2="#000",
-             torso_kind="kimono", t_main="#2e3440", t_second="#d8d4c8", t_third="#6a5a3a", sleeve="#2e3440", short=False,
-             cuff=None, leg_kind="robe", l_main="#2e3440", shoes="#2e3440"),
-        # worker: indigo happi coat, white headband, dark trousers
-        dict(skin="#d6aa7e", hair="#141210", hair_style="short", hat_kind="hachimaki", hat_c="#f4f0e6", hat_c2="#f4f0e6",
-             torso_kind="happi", t_main="#26355a", t_second="#e8e4d8", t_third="#a02a2a", sleeve="#26355a", short=False,
-             cuff=None, leg_kind="trousers", l_main="#24262c", shoes="#3a2a1c"),
+    "spanish": [
+        o(OLIVE, "#1a1410", "short", "kerchief", "#a8322c", "#222", "workshirt", "#ece6d6", "#ece6d6", "#2a2a2a", "#ece6d6",
+          "trousers", "#2a2a2e", "#3a2416", cuff="#a8322c"),
+        o(OLIVE, "#1a1410", "bun", "headscarf", "#1e1c1c", "#222", "bodice", "#262428", "#a8322c", "#262428", "#262428",
+          "longskirt", "#262428", "#1a1410"),
+        o(OLIVE, "#1a1410", "short", "bowler", "#1e1c1c", "#151515", "frock", "#2a2a2e", "#f4f0e6", "#a8322c", "#2a2a2e",
+          "trousers", "#3a3a3e", "#151210"),
+        o(OLIVE, "#1a1410", "bun", "headscarf", "#141414", "#222", "dress", "#a8322c", "#141414", "#a8322c", "#a8322c",
+          "longskirt", "#a8322c", "#1a1410"),
     ],
-    "eastern_european": [
-        # peasant worker: flat cap, embroidered white shirt (workshirt), dark trousers tucked into boots
-        dict(skin="#efc6a2", hair="#7a5a30", hair_style="short", hat_kind="flatcap", hat_c="#3a3a3a", hat_c2="#222",
-             torso_kind="workshirt", t_main="#ece6d6", t_second="#ece6d6", t_third="#a8322c", sleeve="#ece6d6", short=False,
-             cuff="#a8322c", leg_kind="trousers", l_main="#2e2e30", shoes="#1a1612"),
-        # woman: flowered red headscarf, dark green dress with white blouse
-        dict(skin="#f2cba8", hair="#c8a060", hair_style="long", hat_kind="headscarf", hat_c="#b8302a", hat_c2="#222",
-             torso_kind="dress", t_main="#2e5a3a", t_second="#f0ece0", t_third="#b8302a", sleeve="#f0ece0", short=False,
-             cuff=None, leg_kind="skirt", l_main="#2e5a3a", shoes="#2a1c14"),
-        # factory worker: grey-green quilted jacket and field cap
-        dict(skin="#e8bb94", hair="#4a3420", hair_style="short", hat_kind="fieldcap", hat_c="#5a6048", hat_c2="#222",
-             torso_kind="tunic", t_main="#5e6450", t_second="#5e6450", t_third="#5e6450", sleeve="#5e6450", short=False,
-             cuff=None, leg_kind="trousers", l_main="#3a3c34", shoes="#1c1814"),
-        # clerk: dark fedora, long grey overcoat
-        dict(skin="#ecc19c", hair="#2a2016", hair_style="short", hat_kind="fedora", hat_c="#2a2a2c", hat_c2="#151515",
-             torso_kind="coat", t_main="#55575c", t_second="#e8e4d8", t_third="#222", sleeve="#55575c", short=False,
-             cuff=None, leg_kind="trousers", l_main="#3a3c40", shoes="#151210"),
+    "russian": [
+        o(FAIR, "#7a5a30", "short", "flatcap", "#2a2a2a", "#222", "workshirt", "#a8322c", "#a8322c", "#2a2a2a", "#a8322c",
+          "boots", "#2e2e30", "#1a1612"),
+        o(FAIR, "#c8a060", "long", "headscarf", "#b8302a", "#222", "bodice", "#2e5a3a", "#f0ece0", "#b8302a", "#f0ece0",
+          "longskirt", "#2e5a3a", "#2a1c14"),
+        o(FAIR, "#3a2a1e", "short", "papakha", "#2a2a2a", "#3a3a3a", "coat", "#2a2a2e", "#e8e4d8", "#222", "#2a2a2e",
+          "boots", "#3a3c40", "#151210"),
+        o(FAIR, "#7a4a22", "bun", "bonnet", "#5a3a5a", "#e8e0cc", "dress", "#5a3a5a", "#f4f0e6", "#5a3a5a", "#5a3a5a",
+          "longskirt", "#5a3a5a", "#2a1a12"),
     ],
-    "nordic": [
-        # fisherman: navy knitted sweater, flat cap
-        dict(skin="#f4d2b4", hair="#e0c890", hair_style="short", hat_kind="flatcap", hat_c="#26324a", hat_c2="#222",
-             torso_kind="workshirt", t_main="#26344e", t_second="#26344e", t_third="#26344e", sleeve="#26344e", short=False,
-             cuff="#e8e4d8", leg_kind="trousers", l_main="#3a3c40", shoes="#2a2018"),
-        # woman: blonde, blue dress with white apron
-        dict(skin="#f6d8bc", hair="#ead29a", hair_style="long", hat_kind=None, hat_c="#000", hat_c2="#000",
-             torso_kind="dress", t_main="#3a5a9a", t_second="#f4f0e6", t_third="#f4f0e6", sleeve="#3a5a9a", short=False,
-             cuff=None, leg_kind="skirt", l_main="#3a5a9a", shoes="#2a2018"),
-        # timber worker: red check shirt under overalls
-        dict(skin="#efc6a2", hair="#c89a5a", hair_style="short", hat_kind="flatcap", hat_c="#5a4a3a", hat_c2="#222",
-             torso_kind="overalls", t_main="#4a5a6a", t_second="#a8322c", t_third="#3a4a5a", sleeve="#a8322c", short=False,
-             cuff=None, leg_kind="trousers", l_main="#4a5a6a", shoes="#2a2018"),
-        # clerk: grey suit and fedora
-        dict(skin="#f2cba8", hair="#d8b880", hair_style="short", hat_kind="fedora", hat_c="#4a4a4e", hat_c2="#151515",
-             torso_kind="suit", t_main="#5a5c62", t_second="#f4f0e6", t_third="#26344e", sleeve="#5a5c62", short=False,
-             cuff=None, leg_kind="trousers", l_main="#5a5c62", shoes="#151210"),
+    "swedish": [
+        o(FAIR, "#e0c890", "short", "flatcap", "#26324a", "#222", "workshirt", "#26344e", "#26344e", "#26344e", "#26344e",
+          "trousers", "#4a4038", "#2a2018", cuff="#e8e4d8"),
+        o(FAIR, "#ead29a", "long", "headscarf", "#f4f0e6", "#222", "bodice", "#2a2a3a", "#f4f0e6", "#a8322c", "#f4f0e6",
+          "longskirt", "#3a5a9a", "#2a2018"),
+        o(FAIR, "#d8b880", "short", "tophat", "#2a2a2c", "#151515", "frock", "#2a3040", "#f4f0e6", "#5a5a5a", "#2a3040",
+          "trousers", "#5a5c62", "#151210"),
+        o(FAIR, "#d8b880", "bun", "bonnet", "#e8e0cc", "#3a5a8a", "dress", "#5a6a4a", "#f4f0e6", "#5a6a4a", "#5a6a4a",
+          "longskirt", "#5a6a4a", "#2a2018"),
     ],
-    "north_african": [
-        # man in a long striped djellaba with a red fez
-        dict(skin="#b8835a", hair="#1a1410", hair_style="short", hat_kind="beret", hat_c="#a02828", hat_c2="#1a1a1a",
-             torso_kind="coat", t_main="#c8b89a", t_second="#e8e0cc", t_third="#6a5a40", sleeve="#c8b89a", short=False,
-             cuff=None, leg_kind="robe", l_main="#c8b89a", shoes="#e0d8c0"),
-        # woman: white headscarf, long blue-grey robe
-        dict(skin="#c8946a", hair="#1a1410", hair_style="long", hat_kind="headscarf", hat_c="#f0ece0", hat_c2="#222",
-             torso_kind="dress", t_main="#5a6a86", t_second="#f0ece0", t_third="#3a4a66", sleeve="#5a6a86", short=False,
-             cuff=None, leg_kind="robe", l_main="#5a6a86", shoes="#6a4a2a"),
-        # labourer: white head wrap, white shirt, wide brown trousers
-        dict(skin="#a8764e", hair="#141210", hair_style="short", hat_kind="hachimaki", hat_c="#f0ece0", hat_c2="#f0ece0",
-             torso_kind="workshirt", t_main="#e8e2d2", t_second="#e8e2d2", t_third="#e8e2d2", sleeve="#e8e2d2", short=True,
-             cuff=None, leg_kind="trousers", l_main="#7a5a3a", shoes="#5a3a1e"),
-        # merchant: fez and cream suit
-        dict(skin="#c08c62", hair="#1a1410", hair_style="short", hat_kind="beret", hat_c="#9a2626", hat_c2="#1a1a1a",
-             torso_kind="suit", t_main="#e0d6bc", t_second="#f4f0e6", t_third="#2a4a3a", sleeve="#e0d6bc", short=False,
-             cuff=None, leg_kind="trousers", l_main="#d0c6ac", shoes="#5a3a1e"),
+    "dutch": [
+        o(FAIR, "#c8a060", "short", "flatcap", "#26324a", "#222", "workshirt", "#5a6e86", "#5a6e86", "#5a6e86", "#5a6e86",
+          "trousers", "#2c3038", "#4a3a20"),
+        o(FAIR, "#d0a868", "long", "headscarf", "#ece8dc", "#222", "bodice", "#6a4a32", "#f0ece0", "#2a4a6a", "#6a4a32",
+          "longskirt", "#2a4a6a", "#4a3a20"),
+        o(FAIR, "#8a6a40", "short", "tophat", "#151515", "#2a2a2a", "frock", "#1e1e22", "#f4f0e6", "#5a5a5a", "#1e1e22",
+          "trousers", "#3c3e44", "#151210"),
+        o(FAIR, "#c8a060", "bun", "bonnet", "#f4f0e6", "#f4f0e6", "dress", "#262428", "#f4f0e6", "#262428", "#262428",
+          "longskirt", "#262428", "#151210"),
+    ],
+    "ottoman": [
+        o(BROWN, "#1a1410", "short", "turban", "#e8e0cc", "#222", "coat", "#c8b89a", "#e8e0cc", "#6a5a40", "#c8b89a",
+          "trousers", "#5a4a3a", "#5a3a1e"),
+        o(OLIVE, "#1a1410", "long", "headscarf", "#f0ece0", "#222", "dress", "#5a6a86", "#f0ece0", "#3a4a66", "#5a6a86",
+          "robe", "#5a6a86", "#6a4a2a"),
+        o(OLIVE, "#1a1410", "short", "fez", "#a02828", "#1a1a1a", "frock", "#1e2a3a", "#f4f0e6", "#2a3a4a", "#1e2a3a",
+          "trousers", "#2a2a2e", "#151210"),
+        o(BROWN, "#141210", "short", "fez", "#9a2626", "#1a1a1a", "workshirt", "#e8e2d2", "#e8e2d2", "#a8322c", "#e8e2d2",
+          "trousers", "#3a4a6a", "#5a3a1e", short=True),
     ],
     "south_american": [
-        # gaucho / farm hand: black hat, white shirt, red neckerchief (third), dark bombachas
-        dict(skin="#c8946a", hair="#1a1410", hair_style="short", hat_kind="fedora", hat_c="#1e1c1c", hat_c2="#a8322c",
-             torso_kind="workshirt", t_main="#ece6d6", t_second="#ece6d6", t_third="#a8322c", sleeve="#ece6d6", short=False,
-             cuff=None, leg_kind="trousers", l_main="#2e2a26", shoes="#3a2416"),
-        # woman: bright yellow dress, dark hair
-        dict(skin="#d4a078", hair="#1a1410", hair_style="long", hat_kind=None, hat_c="#000", hat_c2="#000",
-             torso_kind="dress", t_main="#d8b030", t_second="#f4f0e6", t_third="#a8322c", sleeve="#d8b030", short=True,
-             cuff=None, leg_kind="skirt", l_main="#d8b030", shoes="#5a3a1e"),
-        # port worker: blue overalls, cap
-        dict(skin="#a87a52", hair="#141210", hair_style="short", hat_kind="flatcap", hat_c="#3a4a6a", hat_c2="#222",
-             torso_kind="overalls", t_main="#3a5a8a", t_second="#e8e2d2", t_third="#2c4466", sleeve="#e8e2d2", short=True,
-             cuff=None, leg_kind="trousers", l_main="#3a5a8a", shoes="#2a2018"),
-        # gentleman: straw fedora, white linen suit
-        dict(skin="#d8a880", hair="#2a1c12", hair_style="short", hat_kind="fedora", hat_c="#d8c890", hat_c2="#2a2a2a",
-             torso_kind="suit", t_main="#ece6d6", t_second="#f4f0e6", t_third="#2a3a6a", sleeve="#ece6d6", short=False,
-             cuff=None, leg_kind="trousers", l_main="#e0dacb", shoes="#3a2416"),
+        o(OLIVE, "#1a1410", "short", "bowler", "#1e1c1c", "#a8322c", "workshirt", "#ece6d6", "#ece6d6", "#a8322c", "#ece6d6",
+          "boots", "#2e2a26", "#3a2416"),
+        o(BROWN, "#1a1410", "long", "headscarf", "#a8322c", "#222", "bodice", "#2a6a5a", "#e8c840", "#a8322c", "#2a6a5a",
+          "longskirt", "#a8322c", "#5a3a1e"),
+        o(MID, "#2a1c12", "short", "tophat", "#2a2a2a", "#151515", "frock", "#2a2a30", "#f4f0e6", "#e8e4d8", "#2a2a30",
+          "trousers", "#e0dacb", "#3a2416"),
+        o(DARK, "#141210", "bun", "headscarf", "#f4f0e6", "#222", "dress", "#ece6d6", "#f4f0e6", "#3a6a9a", "#ece6d6",
+          "longskirt", "#3a6a9a", "#3a2416"),
+    ],
+    "japanese": [
+        o(EAST, "#141210", "bun", "hachimaki", "#f4f0e6", "#f4f0e6", "happi", "#26355a", "#e8e4d8", "#a02a2a", "#26355a",
+          "trousers", "#24262c", "#3a2a1c"),
+        o(EAST, "#141210", "bun", None, "#000", "#000", "kimono", "#6a3a4a", "#f4f0e6", "#c8a838", "#6a3a4a",
+          "robe", "#6a3a4a", "#6a3a4a"),
+        o(EAST, "#141210", "bun", None, "#000", "#000", "kimono", "#2e3440", "#d8d4c8", "#6a5a3a", "#2e3440",
+          "hakama", "#4a4a5a", "#2e3440"),
+        o(EAST, "#141210", "short", "kasa", "#c8b070", "#8a6a3a", "kimono", "#5a6a7a", "#d8d4c8", "#3a3a4a", "#5a6a7a",
+          "monpe", "#2e3a5e", "#3a2a1c", l3="#c8ccd8"),
+    ],
+    "chinese": [
+        o(EAST, "#141210", "queue", "kasa", "#c8b070", "#8a6a3a", "workshirt", "#3a4a6a", "#3a4a6a", "#3a4a6a", "#3a4a6a",
+          "trousers", "#2a2a2e", "#2a2018", short=False),
+        o(EAST, "#141210", "bun", None, "#000", "#000", "changshan", "#5a7a9a", "#f4f0e6", "#5a7a9a", "#5a7a9a",
+          "trousers", "#2a2a3a", "#3a2a1c"),
+        o(EAST, "#141210", "queue", "fez", "#1e1e22", "#a8322c", "changshan", "#3a4a6a", "#1e1e22", "#3a4a6a", "#3a4a6a",
+          "robe", "#3a4a6a", "#1e1e22"),
+        o(EAST, "#141210", "bun", None, "#000", "#000", "changshan", "#a8322c", "#e8c840", "#a8322c", "#a8322c",
+          "trousers", "#2a2a3a", "#3a2a1c"),
+    ],
+    "indian": [
+        o(BROWN, "#141210", "short", "turban", "#f0ece0", "#222", "kurta", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6",
+          "robe", "#ece6d6", "#5a3a1e"),
+        o(BROWN, "#141210", "long", None, "#000", "#000", "sari", "#c8302a", "#e8c040", "#c8302a", "#c8302a",
+          "longskirt", "#c8302a", "#5a3a1e", short=True),
+        o(BROWN, "#141210", "short", "turban", "#c8302a", "#222", "kurta", "#2a4a6a", "#2a4a6a", "#2a4a6a", "#2a4a6a",
+          "trousers", "#ece6d6", "#5a3a1e"),
+        o(DARK, "#141210", "long", None, "#000", "#000", "sari", "#2a6a5a", "#e8c040", "#2a6a5a", "#2a6a5a",
+          "longskirt", "#2a6a5a", "#5a3a1e", short=True),
     ],
 }
+
+
+# ---- native peoples (AI tribes): three outfits each, from 1850-1880 photographs and museum dress
+RED_BROWN, COPPER = "#b07a52", "#9a6440"
+BUCK, BUCK2, HIDE = "#b8925e", "#9a7448", "#7a5a3a"
+NATIVE = {
+    "plains": [o(RED_BROWN, "#141210", "long", "feather", "#c8302a", "#f0ece0", "smock", BUCK, BUCK, BUCK, BUCK, "trousers", BUCK2, "#7a5a3a"),
+               o(RED_BROWN, "#141210", "long", None, "#000", "#000", "smock", BUCK, "#3a6aa8", BUCK, BUCK, "longskirt", BUCK, "#7a5a3a"),
+               o(RED_BROWN, "#141210", "long", "feather", "#2a4a8a", "#f0ece0", "coat", "#8a2a2a", "#e8e0c8", "#222", "#8a2a2a", "trousers", BUCK2, "#7a5a3a")],
+    "woodland": [o(RED_BROWN, "#141210", "long", "feather", "#2a6a3a", "#e8e0c8", "smock", HIDE, "#c8302a", HIDE, HIDE, "trousers", "#2a3a4a", "#7a5a3a"),
+                 o(RED_BROWN, "#141210", "long", None, "#000", "#000", "bodice", "#2a3a5a", "#c8302a", "#2a3a5a", "#2a3a5a", "longskirt", "#2a3a5a", "#7a5a3a"),
+                 o(RED_BROWN, "#141210", "short", "headscarf", "#c8302a", "#222", "workshirt", "#c8b89a", "#c8b89a", "#c8b89a", "#c8b89a", "trousers", HIDE, "#7a5a3a")],
+    "northwest": [o(COPPER, "#141210", "long", "kasa", "#a8885a", "#6a4a2a", "coat", "#1a2030", "#c8302a", "#c8302a", "#1a2030", "robe", "#1a2030", "#3a2a1c"),
+                  o(COPPER, "#141210", "long", None, "#000", "#000", "changshan", "#a88a5a", "#c8302a", "#a88a5a", "#a88a5a", "robe", "#a88a5a", "#3a2a1c"),
+                  o(COPPER, "#141210", "long", None, "#000", "#000", "workshirt", "#c8b89a", "#c8b89a", "#c8b89a", "#c8b89a", "trousers", "#3a3a3a", "#3a2a1c")],
+    "pueblo": [o(COPPER, "#141210", "bun", "headscarf", "#c8302a", "#222", "workshirt", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6", "trousers", "#ece6d6", "#8a5a3a"),
+               o(COPPER, "#141210", "bun", None, "#000", "#000", "sari", "#1a1a1a", "#c8302a", "#1a1a1a", "#1a1a1a", "skirt", "#1a1a1a", "#ece6d6", short=True),
+               o(COPPER, "#141210", "short", "headscarf", "#2a6a8a", "#222", "kurta", "#8a2a2a", "#8a2a2a", "#8a2a2a", "#8a2a2a", "trousers", "#ece6d6", "#8a5a3a")],
+    "southeast": [o(COPPER, "#141210", "short", "turban", "#c8302a", "#222", "kurta", "#d8a83a", "#c8302a", "#2a4a8a", "#d8a83a", "trousers", "#3a3a5a", "#5a3a1e"),
+                  o(COPPER, "#141210", "bun", None, "#000", "#000", "bodice", "#2a6a8a", "#c8302a", "#2a6a8a", "#2a6a8a", "longskirt", "#c8302a", "#5a3a1e"),
+                  o(COPPER, "#141210", "short", "turban", "#2a6a3a", "#222", "kurta", "#c8302a", "#d8a83a", "#c8302a", "#c8302a", "trousers", "#3a3a5a", "#5a3a1e")],
+    "arctic": [o(MID, "#141210", "short", "hood", "#e0d8c4", "#f4f0e6", "smock", "#c8b08a", "#c8b08a", "#c8b08a", "#c8b08a", "boots", "#8a6a4a", "#5a4030"),
+               o(MID, "#141210", "bun", "hood", "#a88a62", "#f4f0e6", "smock", "#a88a62", "#a88a62", "#a88a62", "#a88a62", "boots", "#6a5038", "#5a4030"),
+               o(MID, "#141210", "short", "hood", "#5a4a3a", "#d8d0c0", "smock", "#5a4a3a", "#5a4a3a", "#5a4a3a", "#5a4a3a", "boots", "#3a3028", "#2a2018")],
+    "zulu": [o(DARK, "#100c0a", "short", "feather", "#1a1a1a", "#f0ece0", "bare", DARK, "#e8e0c8", "#5a3a22", DARK, "skirt", "#5a3a22", DARK),
+             o(DARK, "#100c0a", "short", None, "#000", "#000", "bare", DARK, "#c8302a", "#7a5a3a", DARK, "skirt", "#7a5a3a", DARK),
+             o(DARK, "#100c0a", "bun", "kasa", "#c8302a", "#7a2a1a", "bare", DARK, "#3a6aa8", "#3a2a1a", DARK, "longskirt", "#3a2a1a", DARK)],
+    "maasai": [o(DARK, "#100c0a", "short", None, "#000", "#000", "sari", "#c8302a", "#2a4a8a", "#c8302a", DARK, "robe", "#c8302a", "#5a3a1e", short=True),
+               o(DARK, "#100c0a", "short", "kerchief", "#e8e0c8", "#222", "sari", "#a82a2a", "#e8e0c8", "#a82a2a", DARK, "robe", "#a82a2a", "#5a3a1e", short=True),
+               o(DARK, "#100c0a", "short", None, "#000", "#000", "bare", DARK, "#2a6aa8", "#c8302a", DARK, "robe", "#c8302a", "#5a3a1e")],
+    "maori": [o(BROWN, "#141210", "bun", "feather", "#1a1a1a", "#f0ece0", "smock", "#c8b48a", "#c8b48a", "#c8b48a", "#c8b48a", "skirt", "#8a6a3a", BROWN),
+              o(BROWN, "#141210", "long", None, "#000", "#000", "bodice", "#3a3a3a", "#c8b48a", "#3a3a3a", "#3a3a3a", "longskirt", "#3a3a3a", "#3a2a1c"),
+              o(BROWN, "#141210", "short", None, "#000", "#000", "bare", BROWN, "#2a8a6a", "#8a6a3a", BROWN, "skirt", "#8a6a3a", BROWN)],
+    "amazon": [o(COPPER, "#100c0a", "long", "feather", "#d8a83a", "#c8302a", "bare", COPPER, "#e8e0c8", "#c8302a", COPPER, "skirt", "#c8302a", COPPER),
+               o(COPPER, "#100c0a", "long", None, "#000", "#000", "bare", COPPER, "#d8a83a", "#5a3a22", COPPER, "skirt", "#5a3a22", COPPER),
+               o(COPPER, "#100c0a", "short", "feather", "#2a8a4a", "#d8a83a", "bare", COPPER, "#e8e0c8", "#7a5a3a", COPPER, "skirt", "#7a5a3a", COPPER)],
+    "mapuche": [o(COPPER, "#141210", "long", "headscarf", "#c8302a", "#222", "smock", "#2a2a3a", "#c8302a", "#2a2a3a", "#2a2a3a", "trousers", "#3a3a3a", "#3a2a1c"),
+                o(COPPER, "#141210", "long", None, "#000", "#000", "sari", "#1a1a2a", "#c8c8d0", "#1a1a2a", "#1a1a2a", "longskirt", "#1a1a2a", "#3a2a1c"),
+                o(COPPER, "#141210", "short", "headscarf", "#2a4a8a", "#222", "smock", "#8a6a3a", "#e8e0c8", "#8a6a3a", "#8a6a3a", "trousers", "#3a3a3a", "#3a2a1c")],
+    "polynesian": [o(BROWN, "#141210", "short", None, "#000", "#000", "bare", BROWN, "#e8e0c8", "#c8a878", BROWN, "skirt", "#c8a878", BROWN),
+                   o(BROWN, "#141210", "long", "kerchief", "#c8302a", "#222", "dress", "#e8e0c8", "#c8302a", "#e8e0c8", BROWN, "skirt", "#c8a878", BROWN),
+                   o(BROWN, "#141210", "short", None, "#000", "#000", "bare", BROWN, "#d8a83a", "#5a3a22", BROWN, "skirt", "#5a3a22", BROWN)],
+    "sami": [o(FAIR, "#5a3a22", "short", "fez", "#2a4aa8", "#c8302a", "kurta", "#2a4aa8", "#c8302a", "#d8a83a", "#2a4aa8", "boots", "#3a3a5a", "#6a5038"),
+             o(FAIR, "#7a4a22", "bun", "bonnet", "#c8302a", "#d8a83a", "kurta", "#2a4aa8", "#c8302a", "#d8a83a", "#2a4aa8", "longskirt", "#2a4aa8", "#6a5038"),
+             o(FAIR, "#3a2a1e", "short", "papakha", "#e0d8c4", "#c8302a", "smock", "#c8b08a", "#c8b08a", "#c8b08a", "#c8b08a", "boots", "#3a3a5a", "#6a5038")],
+    "mongol": [o(MID, "#141210", "queue", "papakha", "#8a5a2a", "#c8302a", "changshan", "#2a4a8a", "#d8a83a", "#2a4a8a", "#2a4a8a", "boots", "#2a4a8a", "#3a2a1c"),
+               o(MID, "#141210", "bun", "papakha", "#5a3a22", "#c8302a", "changshan", "#8a2a3a", "#d8a83a", "#8a2a3a", "#8a2a3a", "boots", "#8a2a3a", "#3a2a1c"),
+               o(MID, "#141210", "short", "fez", "#d8a83a", "#c8302a", "changshan", "#6a4a2a", "#e8e0c8", "#6a4a2a", "#6a4a2a", "boots", "#6a4a2a", "#3a2a1c")],
+    "desert": [o(OLIVE, "#141210", "short", "headscarf", "#ece6d6", "#222", "kurta", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6", "robe", "#ece6d6", "#8a5a3a"),
+               o(OLIVE, "#141210", "long", "headscarf", "#1a1a2a", "#222", "kurta", "#1a1a2a", "#1a1a2a", "#1a1a2a", "#1a1a2a", "robe", "#1a1a2a", "#8a5a3a"),
+               o(BROWN, "#141210", "short", "turban", "#2a3a6a", "#222", "kurta", "#2a3a6a", "#2a3a6a", "#2a3a6a", "#2a3a6a", "robe", "#2a3a6a", "#8a5a3a")],
+    "ainu": [o(MID, "#141210", "long", "hachimaki", "#2a2a3a", "#2a2a3a", "kimono", "#a8906a", "#1a1a2a", "#1a1a2a", "#a8906a", "robe", "#a8906a", "#5a4030"),
+             o(MID, "#141210", "long", "kerchief", "#2a2a3a", "#222", "kimono", "#2a2a3a", "#e8e0c8", "#e8e0c8", "#2a2a3a", "robe", "#2a2a3a", "#5a4030"),
+             o(MID, "#141210", "long", None, "#000", "#000", "kimono", "#8a7a5a", "#2a3a5a", "#2a3a5a", "#8a7a5a", "robe", "#8a7a5a", "#5a4030")],
+    "dayak": [o(MID, "#141210", "short", "feather", "#1a1a1a", "#f0ece0", "bare", MID, "#d8a83a", "#c8302a", MID, "skirt", "#c8302a", MID),
+              o(MID, "#141210", "long", None, "#000", "#000", "bodice", "#1a1a1a", "#d8a83a", "#1a1a1a", MID, "skirt", "#1a1a1a", MID),
+              o(MID, "#141210", "short", "kasa", "#c8a868", "#6a4a2a", "bare", MID, "#e8e0c8", "#3a3a5a", MID, "skirt", "#3a3a5a", MID)],
+}
+for k, v in NATIVE.items():
+    STYLES["native_" + k] = v
 
 if __name__ == "__main__":
     for style, outfits in STYLES.items():

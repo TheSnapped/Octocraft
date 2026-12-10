@@ -1,30 +1,37 @@
 """Civic buildings built from a style kit: town hall, canteen, school, clinic, pub, police station, church,
-market, park. Every style gets its own version from the same programme; East Asian and Anglo-American
+market, park. Every style gets its own version from the same programme; Japanese and Anglo-American
 override a few (temple, steepled church) in their own modules."""
 from structlib import (B, pane, door, stairs, slab, full, hang_lantern, stand_lantern, ladder, table, chair, bed,
                        wall_banner, stair_ring, pyramid, gable_roof, gable_roof_z, solid_at, lamp_post, tree, bench,
                        clock, hip_roof)
 from kits import townhouse, side_window, window, pavement, ground_fill, bays, top_height, shop_front, dress
 
-CIVIC_TOP = {"low_countries": "eaves", "french": "hip", "central_european": "eaves", "mediterranean": "low",
-             "anglo_american": "flat", "east_asian": "eaves", "eastern_european": "flat", "nordic": "eaves",
-             "north_african": "flat", "south_american": "low"}
-CIVIC_COLOUR = {"low_countries": "brick", "french": "cream", "central_european": "ochre", "mediterranean": "ochre",
-                "anglo_american": "brick", "east_asian": "plaster", "eastern_european": "cream", "nordic": "cream",
-                "north_african": "white", "south_american": "yellow"}
+CIVIC_TOP = {"dutch": "eaves", "french": "hip", "german": "eaves", "italian": "low",
+             "british": "flat", "japanese": "eaves", "russian": "flat", "swedish": "eaves",
+             "ottoman": "flat", "south_american": "low", "chinese": "eaves", "indian": "flat",
+             "american": "flat", "austrian": "hip", "spanish": "low"}
+CIVIC_COLOUR = {"dutch": "brick", "french": "cream", "german": "ochre", "italian": "ochre",
+                "british": "brick", "japanese": "plaster", "russian": "cream", "swedish": "cream",
+                "ottoman": "white", "south_american": "yellow", "chinese": "grey",
+                "indian": "sandstone", "american": "brick", "austrian": "yellow", "spanish": "white"}
 CIVIC_FEAT = {
-    "low_countries": {"hoist": False, "win_tall": 3},
+    "dutch": {"hoist": False, "win_tall": 3},
     "french": {"shutters": "birch_trapdoor", "balcony": None},
-    "central_european": {"shutters": "spruce_trapdoor"},
-    "mediterranean": {"win": "arched"},
-    "eastern_european": {"rustic": "polished_granite", "pilasters": "smooth_quartz"},
-    "nordic": {"roof": "waxed_cut_copper"},
-    "north_african": {"win": "arched", "balcony": None},
+    "german": {"shutters": "spruce_trapdoor"},
+    "italian": {"win": "arched"},
+    "russian": {"rustic": "polished_granite", "pilasters": "smooth_quartz"},
+    "swedish": {"roof": "waxed_cut_copper"},
+    "ottoman": {"win": "arched", "balcony": None},
     "south_american": {"balcony": "wood"},
+    "indian": {"win": "arched", "balcony": "mashrabiya", "balcony_mat": "dark_oak"},
+    "british": {"win_tall": 3},
+    "austrian": {"shutters": None},
+    "spanish": {"win": "arched", "grille_ground": False},
 }
-TREE = {"low_countries": "oak", "french": "birch", "central_european": "oak", "mediterranean": "spruce",
-        "anglo_american": "oak", "east_asian": "cherry", "eastern_european": "birch", "nordic": "spruce",
-        "north_african": "acacia", "south_american": "jungle"}
+TREE = {"dutch": "oak", "french": "birch", "german": "oak", "italian": "spruce",
+        "british": "oak", "japanese": "cherry", "russian": "birch", "swedish": "spruce",
+        "ottoman": "acacia", "south_american": "jungle",
+        "chinese": "dark_oak", "indian": "jungle", "american": "oak", "austrian": "oak", "spanish": "acacia"}
 
 
 def detached(kit, w, d, floors, colour=None, top=None, ground="door", front=3, back=1, side=1, extra_h=0,
@@ -70,7 +77,7 @@ def tower(b, kit, cx, z0, y0, size, top_y, cap, colour):
     wallb = kit.wall(colour)
     b.walls(a, y0, z0, c, top_y, z1, wallb)
     for (x, z) in ((a, z0), (c, z0), (a, z1), (c, z1)):
-        b.fill(x, y0, z, x, top_y, z, kit.trim if kit.name != "east_asian" else kit.trim, **({"axis": "y"} if "log" in kit.trim else {}))
+        b.fill(x, y0, z, x, top_y, z, kit.trim if kit.name != "japanese" else kit.trim, **({"axis": "y"} if "log" in kit.trim else {}))
     b.air(a + 1, y0, z0 + 1, c - 1, top_y - 1, z1 - 1)
     b.room(a + 1, y0, z0 + 1, c - 1, top_y - 1, z1 - 1)
     for y in range(y0 + 3, top_y, 4):
@@ -214,32 +221,43 @@ def tower(b, kit, cx, z0, y0, size, top_y, cap, colour):
     return y
 
 
-TOWER_CAP = {"low_countries": "belfry", "french": "dome", "central_european": "spire", "mediterranean": "tuscan",
-             "anglo_american": "dome", "east_asian": "pagoda", "eastern_european": "star", "nordic": "copper",
-             "north_african": "green", "south_american": "cupola"}
+TOWER_CAP = {"dutch": "belfry", "french": "dome", "german": "spire", "italian": "tuscan",
+             "british": "dome", "japanese": "pagoda", "russian": "star", "swedish": "copper",
+             "ottoman": "green", "south_american": "cupola", "chinese": "pagoda", "indian": "green",
+             "american": "dome", "austrian": "baroque", "spanish": "cupola"}
 
 # Town halls from period photographs: a Flemish belfry hall, a French mairie with a clock pediment, a German
 # Rathaus (stone arcade, half-timbered upper floor, roof turret), a Soviet hall with a red-star tower, a Stockholm
 # brick hall with a copper-crowned corner tower, an Italian palazzo comunale with a crenellated tower, a Moorish
 # colonial hall with a green-tiled tower, a Spanish colonial cabildo with an arcade, a balcony and a clock tower.
 HALL = {
-    "low_countries": dict(w=15, floors=2, top="eaves", colour="brick", tower="front", tower_h=16,
+    "dutch": dict(w=15, floors=2, top="eaves", colour="brick", tower="front", tower_h=16,
                           feat={"win_tall": 3, "hoist": False, "trim": "quartz_block"}),
     "french": dict(w=17, floors=2, top="hip", colour="cream", tower=None, pediment=True, flags=("blue", "white", "red"),
                    feat={"shutters": "birch_trapdoor", "balcony": None, "win_tall": 3, "chimney": "bricks"}),
-    "central_european": dict(w=15, floors=2, top="eaves", colour="white", tower="ridge",
+    "german": dict(w=15, floors=2, top="eaves", colour="white", tower="ridge",
                              feat={"arcade": "stone_bricks", "arcade_mat": "stone_brick", "timber": "stripped_dark_oak_log",
                                    "timber_mat": "dark_oak", "timber_upper": True, "win": "frame", "dormers": False}),
-    "eastern_european": dict(w=17, floors=3, top="flat", colour="cream", tower="front", tower_h=14, flags=("red", "red"),
+    "russian": dict(w=17, floors=3, top="flat", colour="cream", tower="front", tower_h=14, flags=("red", "red"),
                              feat={"rustic": "polished_granite", "pilasters": "smooth_quartz"}),
-    "nordic": dict(w=15, floors=2, top="eaves", colour="brick", tower="corner", tower_h=18,
+    "swedish": dict(w=15, floors=2, top="eaves", colour="brick", tower="corner", tower_h=18,
                    feat={"corner": None, "win": "arched", "roof": "oxidized_cut_copper", "chimney": None, "dormers": False}),
-    "mediterranean": dict(w=15, floors=2, top="low", colour="stone", tower="corner", tower_h=16,
+    "italian": dict(w=15, floors=2, top="low", colour="stone", tower="corner", tower_h=16,
                           feat={"arcade": "stone_bricks", "arcade_mat": "stone_brick", "win": "arched", "shutters": None,
                                 "trim": "stone_bricks", "trim_mat": "stone_brick"}),
-    "north_african": dict(w=17, floors=2, top="flat", colour="white", tower="corner", tower_h=14,
+    "ottoman": dict(w=17, floors=2, top="flat", colour="white", tower="corner", tower_h=14,
                           feat={"arcade": "smooth_sandstone", "arcade_mat": "smooth_sandstone", "win": "arched",
                                 "balcony": None}),
+    # Victorian town hall: brick and stone, a clock tower over the entrance
+    "british": dict(w=17, floors=2, top="eaves", colour="brick", tower="front", tower_h=16,
+                    feat={"win": "arched", "win_tall": 3, "roof": "deepslate_tile", "dormers": False}),
+    # Habsburg Rathaus: yellow baroque front, a pediment with a clock, black-and-yellow flags
+    "austrian": dict(w=17, floors=2, top="hip", colour="yellow", tower=None, pediment=True, flags=("black", "yellow"),
+                     feat={"shutters": None, "win_tall": 3}),
+    # Spanish ayuntamiento: arcaded ground floor on the plaza, iron balcony, a clock tower with a slate spire
+    "spanish": dict(w=17, floors=2, top="low", colour="white", tower="front", tower_h=12, flags=("red", "yellow"),
+                    feat={"arcade": "smooth_sandstone", "arcade_mat": "smooth_sandstone", "balcony": "iron",
+                          "grille_ground": False}),
     "south_american": dict(w=19, floors=2, top="low", colour="white", tower="front", tower_h=10,
                            feat={"arcade": "smooth_quartz", "arcade_mat": "smooth_quartz", "balcony": "wood",
                                  "grille_ground": False}),
@@ -333,7 +351,7 @@ def town_hall(kit):
 # ---------------------------------------------------------------- canteen
 
 def canteen(kit):
-    """Workers' canteen: big ground-floor windows, a kitchen at the back, long tables, café tables outside."""
+    """Eating house (chop house, bouillon, Gasthaus): big ground-floor windows, a kitchen at the back, long tables, café tables outside."""
     b, x0, x1, zb, zf, H, door_x = detached(kit, 11, 9, 2, ground="shop", colour=None)
     for x in (x0 + 1, x0 + 2, x0 + 3):
         b.set(x, 1, zb + 1, "smoker", facing="south", lit=True)
@@ -379,13 +397,11 @@ def school(kit):
 def clinic(kit):
     b, x0, x1, zb, zf, H, door_x = detached(kit, 11, 10, 2, colour="white" if "white" in kit.walls else None)
     cx = (x0 + x1) // 2
-    # red cross on a white panel above the door
-    for x in range(cx - 2, cx + 3):
-        for y in range(5, 9):
-            if y < H:
-                b.set(x, y, zf, "white_concrete")
-    for (x, y) in ((cx, 5), (cx, 6), (cx, 7), (cx - 1, 6), (cx + 1, 6)):
-        b.set(x, y, zf, "red_concrete")
+    # a dispensary (1830s): the apothecary's sign and a pair of lamps by the door, no red cross (that came in 1863)
+    wall_banner(b, cx, 6, zf + 1, "green", "south")
+    for x in (cx - 2, cx + 2):
+        b.set(x, 1, zf + 1, "stone_brick_wall")
+        stand_lantern(b, x, 2, zf + 1)
     for k in range(2):
         y = 4 * k + 1
         for x in range(x0 + 1, x1 - 1, 2):
@@ -421,10 +437,10 @@ def pub(kit):
 
 def police_station(kit):
     b, x0, x1, zb, zf, H, door_x = detached(kit, 11, 10, 2)
-    # blue lamps by the door
+    # oil lamps by the door of the watch house (the blue police lamp only came in the 1860s)
     for x in (door_x - 2, door_x + 2):
         b.set(x, 1, zf + 1, "stone_brick_wall")
-        stand_lantern(b, x, 2, zf + 1, soul=True)
+        stand_lantern(b, x, 2, zf + 1)
     for x in (door_x - 1, door_x + 1):
         wall_banner(b, x, 7, zf + 1, "blue", "south")
     # cells at the back of the ground floor
@@ -438,22 +454,25 @@ def police_station(kit):
     b.set(x0 + 2, 1, zf - 2, "spruce_planks")
     chair(b, x0 + 2, 1, zf - 3, "north", kit.floor)
     b.fill(x1 - 3, 1, zf - 1, x1 - 1, 1, zf - 1, "bookshelf")
-    hang_lantern(b, (x0 + x1) // 2, 3, zb + 6, soul=True)
+    hang_lantern(b, (x0 + x1) // 2, 3, zb + 6)
     hang_lantern(b, (x0 + x1) // 2, 7, zb + 5)
     return finish(b, kit)
 
 
 # Places of worship from period photographs (see church()).
 CHURCH = {
-    "low_countries": dict(colour="brick", tower="front", tower_h=12, cap="steeple"),        # brick gothic, tall slate spire
+    "dutch": dict(colour="brick", tower="front", tower_h=12, cap="steeple"),        # brick gothic, tall slate spire
     "french": dict(colour="rubble", tower="front", tower_h=8, cap="steeple"),               # stone, slate spire
-    "central_european": dict(colour="white", tower="front", tower_h=10, cap="baroque"),     # white, Bavarian onion
-    "nordic": dict(colour="white", tower="front", tower_h=12, cap="steeple", roof="deepslate_tile"),  # white, black spire
-    "mediterranean": dict(colour="cream", tower="side", tower_h=14, cap="campanile", front_pediment=True),
+    "german": dict(colour="white", tower="front", tower_h=10, cap="baroque"),     # white, Bavarian onion
+    "swedish": dict(colour="white", tower="front", tower_h=12, cap="steeple", roof="deepslate_tile"),  # white, black spire
+    "italian": dict(colour="cream", tower="side", tower_h=14, cap="campanile", front_pediment=True),
     "south_american": dict(colour="white", tower="twin", tower_h=11, cap="cupola", dome=True, front_pediment=True),
-    "north_african": dict(colour="white", tower="front", tower_h=14, cap="minaret", mosque=True),
-    "eastern_european": dict(colour="white", orthodox=True),
-    "anglo_american": dict(colour="cream", tower="front", tower_h=10, cap="steeple", roof="deepslate_tile"),
+    "ottoman": dict(colour="white", tower="front", tower_h=14, cap="minaret", mosque=True),
+    "russian": dict(colour="white", orthodox=True),
+    "american": dict(colour="cream", tower="front", tower_h=10, cap="steeple", roof="deepslate_tile"),  # clapboard
+    "british": dict(colour="grey", tower="front", tower_h=12, cap="steeple", roof="deepslate_tile"),   # Gothic Revival stone
+    "austrian": dict(colour="yellow", tower="front", tower_h=11, cap="baroque"),                     # baroque onion
+    "spanish": dict(colour="stone", tower="twin", tower_h=11, cap="cupola", front_pediment=True),    # baroque twin towers
 }
 
 
@@ -745,10 +764,10 @@ def park(kit):
     b.open_air = True
     b.fill(0, 0, 0, W - 1, 0, D - 1, "grass_block", snowy=False)
     c = W // 2
-    path = "gravel" if kit.name != "east_asian" else "smooth_stone"
+    path = "gravel" if kit.name != "japanese" else "smooth_stone"
     b.fill(c - 1, 0, 0, c + 1, 0, D - 1, path)
     b.fill(0, 0, c - 1, W - 1, 0, c + 1, path)
-    # fountain (or a stone lantern and pond for East Asian)
+    # fountain (or a stone lantern and pond for Japanese)
     b.fill(c - 2, 0, c - 2, c + 2, 0, c + 2, "stone_bricks")
     b.walls(c - 2, 1, c - 2, c + 2, 1, c + 2, "stone_brick_slab", type="bottom", waterlogged=False)
     b.fill(c - 1, 1, c - 1, c + 1, 1, c + 1, "water", level=0)

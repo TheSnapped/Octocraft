@@ -1,19 +1,47 @@
 {
   "name": "Fishery",
   "category": "food",
-  "structure": "octocraft:food/fishery",
-  "description": "Net shed, smokehouse and a jetty on the coast or a river: fish (2 food each). Turn it so the jetty runs out over the water.",
+  "structures": {
+    "": [
+      "octocraft:works/fishery",
+      "octocraft:farm/whaling_station"
+    ]
+  },
+  "description": "Boats, nets and a jetty on the coast or a river: fish, or whale oil on whaling grounds. Turn it so the jetty runs out over the water.",
   "needs_water": 0.3,
+  "national": true,
   "cost": {
     "wood": 100,
-    "stone": 60,
-    "brick": 20
+    "stone": 60
   },
   "production": {
-    "workers": 4,
-    "cycle_seconds": 30,
-    "outputs": {
-      "minecraft:cod": 3
-    }
+    "workers": 6,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "fish",
+        "name": "Fish",
+        "family": "fishery",
+        "cycle_seconds": 30,
+        "outputs": {
+          "minecraft:cod": 3
+        },
+        "design": 0
+      },
+      {
+        "id": "whaling_station",
+        "family": "fishery",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:whale_oil": 3
+        },
+        "deposit": "whaling",
+        "design": 1
+      }
+    ]
   }
 }

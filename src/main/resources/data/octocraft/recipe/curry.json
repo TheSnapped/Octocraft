@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:rice_bowl"
+    },
+    {
+      "item": "octocraft:spices"
+    },
+    {
+      "item": "minecraft:chicken"
+    }
+  ],
+  "result": {
+    "id": "octocraft:curry",
+    "count": 1
+  }
+}

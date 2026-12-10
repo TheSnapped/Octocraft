@@ -1,0 +1,17 @@
+{
+  "name": "Fiji",
+  "style": "polynesian",
+  "color": "#4A4A8A",
+  "villages": [
+    {
+      "name": "Bau",
+      "lon": 178.6,
+      "lat": -18.0
+    },
+    {
+      "name": "Levuka",
+      "lon": 178.83,
+      "lat": -17.68
+    }
+  ]
+}

@@ -73,37 +73,34 @@ public final class DivisionStats {
         long tanks = count(l, u -> u.has(Tag.TANK));
         long mech = count(l, u -> u.has(Tag.MECHANISED) && u.has(Tag.INFANTRY));
         long foot = count(l, u -> u.has(Tag.FOOT) || u.has(Tag.CAVALRY));
-        boolean artillery = any(l, "artillery", "mortar_team") || any(s, "artillery_company");
-        boolean spotters = any(l, "scout_car", "motorcycle_recon") || any(s, "recon_company", "observers");
+        boolean artillery = any(l, "artillery", "mortar_team", "siege_battery") || any(s, "artillery_company");
+        boolean spotters = any(l, "cavalry", "rifle_company") || any(s, "recon_company", "observers");
         boolean engineers = any(l, "engineers") || any(s, "engineer_company");
 
-        // ---- combination bonuses
-        if (infantry >= 2 && tanks >= 1) {
-            d.soft *= 1.10; d.breakthrough *= 1.15;
-            d.bonuses.add(new Bonus("Combined arms", "Infantry screens the tanks from anti-tank teams, tanks break the line for the infantry: +10% soft attack, +15% breakthrough", false));
+        // ---- combination bonuses (period combined arms)
+        long cavalry = count(l, u -> u.has(Tag.CAVALRY));
+        if (infantry >= 2 && artillery && cavalry >= 1) {
+            d.soft *= 1.10; d.breakthrough *= 1.10;
+            d.bonuses.add(new Bonus("Three arms", "Infantry, guns and horse together: +10% soft attack, +10% breakthrough", false));
         }
-        if (mech >= 1 && tanks >= 1 && foot == 0) {
-            d.org *= 1.10; d.breakthrough *= 1.15;
-            d.bonuses.add(new Bonus("Panzergrenadiers", "The infantry rides with the tanks and keeps their pace: +10% organisation, +15% breakthrough", false));
+        if (any(l, "heavy_cavalry") && any(l, "artillery")) {
+            d.breakthrough *= 1.15;
+            d.bonuses.add(new Bonus("Guns and the charge", "The battery shakes the line, the heavy cavalry breaks it: +15% breakthrough", false));
         }
         if (artillery && spotters) {
             double arty = 0;
             for (UnitType u : l) if (u.has(Tag.ARTILLERY)) arty += u.stats().soft();
             for (UnitType u : s) if (u.has(Tag.ARTILLERY)) arty += u.stats().soft();
             d.soft += arty * 0.20;
-            d.bonuses.add(new Bonus("Spotted fire", "Recon finds targets for the guns: artillery and mortars +20% soft attack", false));
+            d.bonuses.add(new Bonus("Spotted fire", "Scouts find targets for the guns: batteries and mortars +20% soft attack", false));
         }
         if (engineers && infantry >= 2) {
             d.breakthrough *= 1.10; d.defence *= 1.05;
-            d.bonuses.add(new Bonus("Assault pioneers", "Engineers lead the infantry through obstacles: +10% breakthrough, +25% against fortifications, dig in faster", false));
+            d.bonuses.add(new Bonus("Sappers forward", "Sappers lead the infantry through obstacles: +10% breakthrough, +25% against works, dig in faster", false));
         }
-        if (any(l, "at_gun") && any(l, "mg_team") && infantry >= 2) {
-            d.defence *= 1.15; d.hard *= 1.10;
-            d.bonuses.add(new Bonus("Pakfront", "Anti-tank guns covered by machine guns and riflemen: +15% defence, +10% hard attack", false));
-        }
-        if (any(l, "scout_car") && any(l, "light_tank")) {
-            d.speed *= 1.10; d.recon += 2;
-            d.bonuses.add(new Bonus("Armoured cavalry", "Scout cars and light tanks range ahead together: +10% speed, +2 recon", false));
+        if (any(l, "rifle_company") && infantry >= 3) {
+            d.soft *= 1.05; d.defence *= 1.05;
+            d.bonuses.add(new Bonus("Skirmish screen", "Riflemen in open order ahead of the line: +5% soft attack and defence", false));
         }
         // ---- support companies
         if (any(s, "hq")) {
@@ -112,14 +109,14 @@ public final class DivisionStats {
         }
         if (any(s, "radio_company")) {
             d.soft *= 1.10; d.hard *= 1.10;
-            d.bonuses.add(new Bonus("Radio net", "+10% soft and hard attack, organisation recovers 25% faster", false));
+            d.bonuses.add(new Bonus("Telegraph", "+10% soft and hard attack, organisation recovers 25% faster", false));
         }
         if (any(s, "observers") && artillery) {
             double arty = 0;
             for (UnitType u : l) if (u.has(Tag.ARTILLERY)) arty += u.stats().soft();
             for (UnitType u : s) if (u.has(Tag.ARTILLERY)) arty += u.stats().soft();
             d.soft += arty * 0.15;
-            d.bonuses.add(new Bonus("Forward observers", "Artillery +15% soft attack; can call fire from friendly artillery nearby", false));
+            d.bonuses.add(new Bonus("Signallers", "Guns +15% soft attack; can call fire from friendly batteries nearby", false));
         }
         if (any(s, "engineer_company")) {
             d.defence *= 1.10;

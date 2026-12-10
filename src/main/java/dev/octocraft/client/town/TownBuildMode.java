@@ -108,8 +108,36 @@ public class TownBuildMode implements CameraMode {
         }
     }
 
+    /** true once the player picked a design with V: no more automatic design by deposit */
+    private boolean manualVariant;
+
+    /**
+     * A plantation or mine shows the design of what it would make where the cursor is: the first product whose
+     * deposit lies there (its recipe's "design").
+     */
+    private void autoVariant(BuildingTypes.Entry e) {
+        if (manualVariant || hit == null) return;
+        var p = e.type().production().orElse(null);
+        if (p == null || p.recipeDeposits().isEmpty()) return;
+        TownRecord t = town();
+        if (t == null) return;
+        var land = land(t);
+        BlockPos c = hit.getBlockPos();
+        for (BuildingType.Recipe r : p.recipes())
+            if (r.design() >= 0 && r.deposit().isPresent() && land.deposit(r.deposit().get(), c.getX(), c.getZ()) > 0) {
+                variant = Math.floorMod(r.design(), e.variantCount(style()));
+                return;
+            }
+        for (BuildingType.Recipe r : p.recipes())                // no deposit here: the look of what it can make anywhere
+            if (r.design() >= 0 && r.deposit().isEmpty()) {
+                variant = Math.floorMod(r.design(), e.variantCount(style()));
+                return;
+            }
+    }
+
     /** A random design for the next placement. */
     private void pickVariant() {
+        manualVariant = false;
         var e = selected == null ? null : types().get(selected);
         int n = e == null ? 1 : e.variantCount(style());
         variant = n <= 1 ? 0 : (int) (Math.random() * n);
@@ -328,6 +356,7 @@ public class TownBuildMode implements CameraMode {
             var e = types().get(selected);
             int n = e == null ? 1 : e.variantCount(style());
             variant = Math.floorMod(variant + (Screen.hasShiftDown() ? -1 : 1), n);
+            manualVariant = true;
             return true;
         }
         if (key == GLFW.GLFW_KEY_R && selected != null) {
@@ -555,6 +584,7 @@ public class TownBuildMode implements CameraMode {
         if (selected != null) {
             var e = types().get(selected);
             if (e != null) {
+                autoVariant(e);
                 BuildingTemplate tpl = selectedTemplate(e);
                 BlockPos origin = ghostOrigin(tpl);
                 if (origin != null) {
@@ -1353,7 +1383,14 @@ public class TownBuildMode implements CameraMode {
         var mine = dev.octocraft.client.ClientState.myNation();
         String culture = mine == null ? null : mine.culture;
         int nextAt = Math.floorMod(at + dir, n + 1);
-        for (int k = 0; k < n && nextAt != n && !dev.octocraft.town.Lines.allowed(p.recipes().get(nextAt).id(), culture); k++)
+        var e = types().get(b.type);
+        var box = b.template(e).box(b.origin, b.rotation);
+        TownRecord t = town();
+        var land = t == null ? null : land(t);
+        int cx = (box.minX() + box.maxX()) / 2, cz = (box.minZ() + box.maxZ()) / 2;
+        java.util.function.IntPredicate skip = k2 -> !dev.octocraft.town.Lines.allowed(p.recipes().get(k2).id(), culture)
+                || (land != null && !p.recipes().get(k2).usableAt(res -> land.deposit(res, cx, cz)));
+        for (int k = 0; k < n && nextAt != n && skip.test(nextAt); k++)
             nextAt = Math.floorMod(nextAt + dir, n + 1);                // past products this nation doesn't make
         String id = nextAt == n ? "" : p.recipes().get(nextAt).id();
         PacketDistributor.sendToServer(new dev.octocraft.network.SetLinePayload(townId, buildingId, line, id));

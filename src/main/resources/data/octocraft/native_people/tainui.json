@@ -1,0 +1,17 @@
+{
+  "name": "Tainui",
+  "style": "maori",
+  "color": "#2A2A2A",
+  "villages": [
+    {
+      "name": "Ngaruawahia",
+      "lon": 175.15,
+      "lat": -37.67
+    },
+    {
+      "name": "Rangiriri",
+      "lon": 175.13,
+      "lat": -37.43
+    }
+  ]
+}

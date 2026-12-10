@@ -1,0 +1,17 @@
+{
+  "name": "Hopi",
+  "style": "pueblo",
+  "color": "#C87A3A",
+  "villages": [
+    {
+      "name": "Oraibi",
+      "lon": -110.6,
+      "lat": 35.87
+    },
+    {
+      "name": "Walpi",
+      "lon": -110.38,
+      "lat": 35.83
+    }
+  ]
+}

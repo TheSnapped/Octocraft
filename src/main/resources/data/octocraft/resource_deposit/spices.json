@@ -1,0 +1,83 @@
+{
+  "name": "Spices",
+  "color": "#C0582C",
+  "deposits": [
+    {
+      "name": "Banda Islands (nutmeg, mace)",
+      "lon": 129.9,
+      "lat": -4.5,
+      "radius_km": 40,
+      "richness": 2.5
+    },
+    {
+      "name": "Ambon (cloves)",
+      "lon": 128.2,
+      "lat": -3.7,
+      "radius_km": 60,
+      "richness": 2.0
+    },
+    {
+      "name": "Zanzibar and Pemba (cloves)",
+      "lon": 39.4,
+      "lat": -5.6,
+      "radius_km": 70,
+      "richness": 2.0
+    },
+    {
+      "name": "Malabar coast (pepper)",
+      "lon": 76.0,
+      "lat": 11.0,
+      "radius_km": 160,
+      "richness": 2.2
+    },
+    {
+      "name": "Aceh and west Sumatra (pepper)",
+      "lon": 96.0,
+      "lat": 4.5,
+      "radius_km": 160,
+      "richness": 1.6
+    },
+    {
+      "name": "Ceylon (cinnamon)",
+      "lon": 80.0,
+      "lat": 6.9,
+      "radius_km": 70,
+      "richness": 1.6
+    },
+    {
+      "name": "Penang (pepper, nutmeg)",
+      "lon": 100.3,
+      "lat": 5.4,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Jamaica (allspice)",
+      "lon": -77.4,
+      "lat": 18.2,
+      "radius_km": 60,
+      "richness": 0.7
+    },
+    {
+      "name": "Papantla (vanilla)",
+      "lon": -97.3,
+      "lat": 20.4,
+      "radius_km": 60,
+      "richness": 0.6
+    },
+    {
+      "name": "Lampung (pepper)",
+      "lon": 105.2,
+      "lat": -5.0,
+      "radius_km": 90,
+      "richness": 1.0
+    },
+    {
+      "name": "Cayenne (French Guiana)",
+      "lon": -52.3,
+      "lat": 4.9,
+      "radius_km": 60,
+      "richness": 0.4
+    }
+  ]
+}

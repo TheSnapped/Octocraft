@@ -43,9 +43,7 @@ public final class WorldSnapshot {
     public final List<dev.octocraft.war.Division> divisions = new ArrayList<>();
     /** the nations' fleets (war.navy) */
     public final List<dev.octocraft.war.navy.Fleet> fleets = new ArrayList<>();
-    /** the nations' air wings (war.air) */
-    public final List<dev.octocraft.war.air.Wing> wings = new ArrayList<>();
-    /** front and objective lines, air zones and sea areas the nations' commanders have drawn (war.Region) */
+    /** sea areas the nations' commanders have drawn (war.Region) */
     public final List<dev.octocraft.war.Region> regions = new ArrayList<>();
 
     @Nullable
@@ -197,9 +195,6 @@ public final class WorldSnapshot {
         ListTag fl = new ListTag();
         fleets.forEach(x -> fl.add(x.toTag()));
         t.put("fleets", fl);
-        ListTag wl = new ListTag();
-        wings.forEach(x -> wl.add(x.toTag()));
-        t.put("wings", wl);
         ListTag rl = new ListTag();
         regions.forEach(x -> rl.add(x.toTag()));
         t.put("regions", rl);
@@ -239,8 +234,10 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("templates", Tag.TAG_COMPOUND)) s.templates.add(dev.octocraft.war.DivisionTemplate.fromTag((CompoundTag) x));
         for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) s.divisions.add(dev.octocraft.war.Division.fromTag((CompoundTag) x));
         for (Tag x : t.getList("fleets", Tag.TAG_COMPOUND)) s.fleets.add(dev.octocraft.war.navy.Fleet.fromTag((CompoundTag) x));
-        for (Tag x : t.getList("wings", Tag.TAG_COMPOUND)) s.wings.add(dev.octocraft.war.air.Wing.fromTag((CompoundTag) x));
-        for (Tag x : t.getList("regions", Tag.TAG_COMPOUND)) s.regions.add(dev.octocraft.war.Region.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("regions", Tag.TAG_COMPOUND)) {
+            var r = dev.octocraft.war.Region.fromTag((CompoundTag) x);
+            if (r.kind != null) s.regions.add(r);                 // front and objective lines are gone (2026-12-09)
+        }
         return s;
     }
 }

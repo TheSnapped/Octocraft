@@ -74,7 +74,7 @@ def port():
 
 
 def naval_dockyard():
-    """A naval dockyard on the shore: a building slip running down into the water with a grey hull on the stocks
+    """A naval dockyard on the shore: a building slip running down into the water with a wooden hull in frame on the stocks
     (keel blocks, shores along her sides), a tall travelling gantry crane over the slip, a fitting-out quay to the
     east with a hammerhead crane, and a plate shop and drawing office on land (north). Front (the slip) = south."""
     b = B(48, 22, 40)
@@ -101,11 +101,11 @@ def naval_dockyard():
     for z in range(8, 30):
         half = 3 if z < 26 else max(0, 3 - (z - 25))               # the bow narrows to the stem
         for x in range(24 - half, 24 + half + 1):
-            b.set(x, 2, z, "gray_concrete")
+            b.set(x, 2, z, "spruce_planks")
             if abs(x - 24) == half:
-                b.set(x, 3, z, "gray_concrete")
-                b.set(x, 4, z, "gray_concrete")
-        b.set(24, 2, z, "black_concrete")                           # the keel line, below the waterline paint
+                b.set(x, 3, z, "oak_planks")                         # planked up to the wale
+                b.set(x, 4, z, "stripped_oak_log" if z % 2 == 0 else "air", **({"axis": "y"} if z % 2 == 0 else {}))   # the frames above, not yet planked
+        b.set(24, 2, z, "dark_oak_planks")                          # the keel
         if z % 3 == 0 and half >= 3:
             b.set(24 - half - 1, 1, z, "stripped_spruce_log")       # shores
             b.set(24 + half + 1, 1, z, "stripped_spruce_log")
@@ -113,11 +113,11 @@ def naval_dockyard():
             b.fill(24 - half + 1, 3, z, 24 + half - 1, 3, z, "air")
             b.fill(24 - half + 1, 4, z, 24 + half - 1, 4, z, "air")
     for x in range(21, 28):
-        b.set(x, 5, 8, "light_gray_concrete")                        # the stern's half-plated deck
+        b.set(x, 5, 8, "spruce_slab", type="bottom", waterlogged=False)   # the stern's half-laid deck
     # gantry crane over the slip: legs on both walls, a girder across, a hoist hanging
     for z in (10, 20):
         for x in (18, 30):
-            b.fill(x, 2, z, x, 16, z, "iron_bars")
+            b.fill(x, 2, z, x, 16, z, "stripped_spruce_log", axis="y")
             b.set(x, 1, z, "polished_andesite")
         b.fill(18, 17, z, 30, 17, z, "dark_oak_planks")
     b.fill(24, 17, 10, 24, 17, 20, "dark_oak_planks")
@@ -125,7 +125,7 @@ def naval_dockyard():
         b.set(24, y, 15, "chain")
     b.set(24, 8, 15, "anvil", facing="east")
     # hammerhead crane on the fitting-out quay
-    b.fill(40, 1, 13, 40, 18, 13, "iron_bars")
+    b.fill(40, 1, 13, 40, 18, 13, "stripped_spruce_log", axis="y")
     b.set(40, 0, 13, "polished_andesite")
     b.fill(34, 19, 13, 46, 19, 13, "dark_oak_planks")
     for y in range(14, 19):

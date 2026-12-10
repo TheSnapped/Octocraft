@@ -1,0 +1,17 @@
+{
+  "name": "Ngai Tahu",
+  "style": "maori",
+  "color": "#2A5A5A",
+  "villages": [
+    {
+      "name": "Kaiapoi",
+      "lon": 172.65,
+      "lat": -43.38
+    },
+    {
+      "name": "Otakou",
+      "lon": 170.7,
+      "lat": -45.8
+    }
+  ]
+}

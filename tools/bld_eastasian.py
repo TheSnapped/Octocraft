@@ -1,4 +1,4 @@
-"""East Asian (Japanese, 1930s-40s) style: machiya shop-houses after the reference photo, a timber town office
+"""Japanese (Japanese, 1930s-40s) style: machiya shop-houses after the reference photo, a timber town office
 with a tiled hip roof, and a small canteen with a red noren."""
 from structlib import hang_lantern, B, pane, door, stairs, slab, fence_x, gable_roof, gable_roof_z, hip_roof  # noqa: F401
 

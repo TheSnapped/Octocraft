@@ -1,0 +1,118 @@
+{
+  "name": "Salt",
+  "color": "#F4F4F0",
+  "deposits": [
+    {
+      "name": "Cheshire",
+      "lon": -2.5,
+      "lat": 53.25,
+      "radius_km": 40,
+      "richness": 2.2
+    },
+    {
+      "name": "Wieliczka and Bochnia",
+      "lon": 20.1,
+      "lat": 49.98,
+      "radius_km": 30,
+      "richness": 2.0
+    },
+    {
+      "name": "Salzkammergut",
+      "lon": 13.6,
+      "lat": 47.7,
+      "radius_km": 50,
+      "richness": 1.6
+    },
+    {
+      "name": "Lorraine (Dieuze)",
+      "lon": 6.7,
+      "lat": 48.8,
+      "radius_km": 40,
+      "richness": 1.2
+    },
+    {
+      "name": "Halle and Stassfurt",
+      "lon": 11.8,
+      "lat": 51.6,
+      "radius_km": 60,
+      "richness": 1.4
+    },
+    {
+      "name": "Cardona",
+      "lon": 1.68,
+      "lat": 41.9,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Bay of Biscay salt marshes",
+      "lon": -1.2,
+      "lat": 46.2,
+      "radius_km": 80,
+      "richness": 1.0
+    },
+    {
+      "name": "Lake Baskunchak and Elton",
+      "lon": 46.9,
+      "lat": 48.2,
+      "radius_km": 80,
+      "richness": 1.4
+    },
+    {
+      "name": "Perm (Solikamsk)",
+      "lon": 56.75,
+      "lat": 59.65,
+      "radius_km": 70,
+      "richness": 1.2
+    },
+    {
+      "name": "Zigong (Sichuan brine)",
+      "lon": 104.8,
+      "lat": 29.35,
+      "radius_km": 60,
+      "richness": 1.8
+    },
+    {
+      "name": "Changlu (Hebei coast)",
+      "lon": 117.5,
+      "lat": 38.8,
+      "radius_km": 120,
+      "richness": 1.4
+    },
+    {
+      "name": "Salt Range (Khewra)",
+      "lon": 73.0,
+      "lat": 32.65,
+      "radius_km": 80,
+      "richness": 1.6
+    },
+    {
+      "name": "Onondaga (Syracuse)",
+      "lon": -76.15,
+      "lat": 43.05,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "Kanawha Valley",
+      "lon": -81.6,
+      "lat": 38.3,
+      "radius_km": 50,
+      "richness": 0.8
+    },
+    {
+      "name": "Cape Verde and Senegal",
+      "lon": -16.5,
+      "lat": 14.5,
+      "radius_km": 150,
+      "richness": 0.4
+    },
+    {
+      "name": "Taoudenni (Sahara)",
+      "lon": -3.98,
+      "lat": 22.68,
+      "radius_km": 60,
+      "richness": 0.6
+    }
+  ]
+}

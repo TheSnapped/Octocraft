@@ -36,6 +36,7 @@ public class StylePickerScreen extends Screen {
         this.facing = facing;
         this.presetName = name;
         styles.addAll(Defs.STYLES.client().entrySet());
+        styles.removeIf(e -> e.getValue().isNative());                // the native peoples' styles are the game's own
         styles.sort((a, b) -> a.getValue().order() - b.getValue().order());
         // a nation's towns are always built in its culture's style (the server enforces it): no choice to make
         var nation = ClientState.myNation();

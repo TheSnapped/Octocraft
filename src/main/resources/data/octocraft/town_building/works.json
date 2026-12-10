@@ -1,0 +1,126 @@
+{
+  "name": "Works",
+  "category": "industry",
+  "structures": {
+    "": [
+      "octocraft:industry/sawmill",
+      "octocraft:industry/charcoal_kiln",
+      "octocraft:industry/brickworks",
+      "octocraft:industry/glassworks",
+      "octocraft:works/glasshouse",
+      "octocraft:works/pottery_works",
+      "octocraft:resources/coke_ovens"
+    ]
+  },
+  "description": "Kilns, furnaces and saws: planks, charcoal, bricks, glass, glassware, porcelain and coke.",
+  "cost": {
+    "wood": 80,
+    "stone": 60,
+    "brick": 20
+  },
+  "production": {
+    "workers": 5,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "planks",
+        "name": "Planks",
+        "family": "works",
+        "cycle_seconds": 20,
+        "inputs": {
+          "#minecraft:logs_that_burn": 4
+        },
+        "outputs": {
+          "minecraft:oak_planks": 20
+        },
+        "design": 0
+      },
+      {
+        "id": "charcoal",
+        "name": "Charcoal",
+        "family": "works",
+        "cycle_seconds": 20,
+        "inputs": {
+          "#minecraft:logs_that_burn": 4
+        },
+        "outputs": {
+          "minecraft:charcoal": 4
+        },
+        "design": 1
+      },
+      {
+        "id": "bricks",
+        "name": "Bricks",
+        "family": "works",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:clay_ball": 4,
+          "#minecraft:coals": 1
+        },
+        "outputs": {
+          "minecraft:brick": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "glass",
+        "name": "Glass",
+        "family": "works",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:sand": 2,
+          "#minecraft:coals": 1
+        },
+        "outputs": {
+          "minecraft:glass": 2
+        },
+        "design": 3
+      },
+      {
+        "id": "glassware",
+        "name": "Glassware",
+        "family": "glass",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:glass": 2,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "octocraft:glassware": 2
+        },
+        "design": 4
+      },
+      {
+        "id": "porcelain",
+        "name": "Porcelain",
+        "family": "ceramics",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:kaolin": 3,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "octocraft:porcelain": 2
+        },
+        "design": 5
+      },
+      {
+        "id": "coke",
+        "name": "Coke",
+        "family": "works",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:coal": 4
+        },
+        "outputs": {
+          "octocraft:coke": 3
+        },
+        "design": 6
+      }
+    ]
+  }
+}

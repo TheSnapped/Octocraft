@@ -1,0 +1,17 @@
+{
+  "name": "Samoa",
+  "style": "polynesian",
+  "color": "#2A7A8A",
+  "villages": [
+    {
+      "name": "Apia",
+      "lon": -171.76,
+      "lat": -13.83
+    },
+    {
+      "name": "Savai'i",
+      "lon": -172.5,
+      "lat": -13.6
+    }
+  ]
+}

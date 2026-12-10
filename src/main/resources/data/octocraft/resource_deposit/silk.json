@@ -1,0 +1,97 @@
+{
+  "name": "Silk",
+  "color": "#E8D9B0",
+  "deposits": [
+    {
+      "name": "Huzhou and Hangzhou",
+      "lon": 120.1,
+      "lat": 30.7,
+      "radius_km": 120,
+      "richness": 2.5
+    },
+    {
+      "name": "Pearl River Delta",
+      "lon": 113.2,
+      "lat": 22.9,
+      "radius_km": 100,
+      "richness": 1.8
+    },
+    {
+      "name": "Sichuan",
+      "lon": 104.0,
+      "lat": 30.6,
+      "radius_km": 160,
+      "richness": 1.0
+    },
+    {
+      "name": "Kozuke and Shinshu",
+      "lon": 138.6,
+      "lat": 36.3,
+      "radius_km": 120,
+      "richness": 1.4
+    },
+    {
+      "name": "Murshidabad (Bengal)",
+      "lon": 88.3,
+      "lat": 24.2,
+      "radius_km": 90,
+      "richness": 1.2
+    },
+    {
+      "name": "Lombardy",
+      "lon": 9.5,
+      "lat": 45.6,
+      "radius_km": 90,
+      "richness": 1.8
+    },
+    {
+      "name": "Piedmont",
+      "lon": 7.7,
+      "lat": 44.9,
+      "radius_km": 80,
+      "richness": 1.2
+    },
+    {
+      "name": "Veneto",
+      "lon": 11.8,
+      "lat": 45.6,
+      "radius_km": 80,
+      "richness": 1.0
+    },
+    {
+      "name": "Cevennes and the Rhone",
+      "lon": 4.2,
+      "lat": 44.3,
+      "radius_km": 100,
+      "richness": 1.4
+    },
+    {
+      "name": "Bursa",
+      "lon": 29.1,
+      "lat": 40.2,
+      "radius_km": 70,
+      "richness": 1.2
+    },
+    {
+      "name": "Gilan",
+      "lon": 49.6,
+      "lat": 37.3,
+      "radius_km": 90,
+      "richness": 1.0
+    },
+    {
+      "name": "Mount Lebanon",
+      "lon": 35.7,
+      "lat": 33.9,
+      "radius_km": 50,
+      "richness": 0.8
+    },
+    {
+      "name": "Valencia and Murcia",
+      "lon": -0.8,
+      "lat": 38.6,
+      "radius_km": 90,
+      "richness": 0.6
+    }
+  ]
+}

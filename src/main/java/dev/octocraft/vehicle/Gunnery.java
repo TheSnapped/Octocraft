@@ -77,18 +77,18 @@ public final class Gunnery {
             case "apc" -> VehicleSizes.turreted(model) ? Weapon.AUTOCANNON : model.equals("apc_french") ? null : Weapon.MG;   // the UE: unarmed
             case "mg" -> Weapon.MG;
             case "jeep" -> null;                                       // staff cars and jeeps: no mounted gun on any model
-            case "moto" -> model.equals("moto_central_european") || model.equals("moto_eastern_european") ? Weapon.MG : null;
+            case "moto" -> model.equals("moto_german") || model.equals("moto_russian") ? Weapon.MG : null;
             default -> null;
         };
     }
 
     /** machine guns only: the L3/35's twin Bredas, quadruple Maxims and .50s */
-    private static final java.util.Set<String> MG_ONLY = java.util.Set.of("ltank_mediterranean", "spaa_eastern_european",
-            "spaa_anglo_american", "spaa_south_american");
+    private static final java.util.Set<String> MG_ONLY = java.util.Set.of("ltank_italian", "spaa_russian",
+            "spaa_british", "spaa_south_american");
     /** tanks with a 20 mm gun (clips of shells, fired as fast as they are fed) */
-    private static final java.util.Set<String> AUTOCANNON = java.util.Set.of("ltank_central_european", "ltank_eastern_european");
+    private static final java.util.Set<String> AUTOCANNON = java.util.Set.of("ltank_german", "ltank_russian");
     /** heavy AA guns: one big shell at a time (the 88) */
-    private static final java.util.Set<String> HEAVY_AA = java.util.Set.of("aagun_central_european");
+    private static final java.util.Set<String> HEAVY_AA = java.util.Set.of("aagun_german");
 
     /** a heavy flak gun: the 8.8 cm, or a nation's own (haa_*: 3.7-inch, 52-K, 90/53, Type 88) */
     public static boolean heavyAa(String model) { return HEAVY_AA.contains(model) || model.startsWith("haa_"); }
@@ -343,9 +343,9 @@ public final class Gunnery {
 
     /** the tracer's burning colour by the nation's practice: Soviet green, German yellow-white, Anglo-American red */
     static int tracerColour(String model) {
-        if (model.endsWith("eastern_european")) return 0x60FF60;
-        if (model.endsWith("central_european") || model.endsWith("nordic")) return 0xFFC030;
-        if (model.endsWith("mediterranean")) return 0xFFE8B0;
+        if (model.endsWith("russian")) return 0x60FF60;
+        if (model.endsWith("german") || model.endsWith("swedish")) return 0xFFC030;
+        if (model.endsWith("italian")) return 0xFFE8B0;
         return 0xFF6A30;
     }
 

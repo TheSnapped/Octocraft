@@ -40,8 +40,6 @@ public class SoldierEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DIVISION = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> SLOT = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
-    /** coming down under a parachute (an airdrop) */
-    private static final EntityDataAccessor<Boolean> CHUTE = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN);
 
     UUID division, nation;
     int slot;
@@ -78,32 +76,10 @@ public class SoldierEntity extends PathfinderMob {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(CULTURE, "central_european");
+        b.define(CULTURE, "german");
         b.define(SKIN, 0);
         b.define(DIVISION, "");
         b.define(SLOT, 0);
-        b.define(CHUTE, false);
-    }
-
-    public boolean chute() { return entityData.get(CHUTE); }
-
-    public void setChute(boolean c) { entityData.set(CHUTE, c); }
-
-    /** a parachute: down at about 5 m/s, drifting toward his place; the canopy collapses when he touches down */
-    private boolean underCanopy(Division d) {
-        if (!chute()) return false;
-        if (onGround() || isInWater() || isPassenger()) { setChute(false); return false; }
-        fallDistance = 0;
-        getNavigation().stop();
-        Vec3 v = getDeltaMovement();
-        double[] place = Soldiers.placeOf(d, slot, Soldiers.count(division));
-        double dx = 0, dz = 0;
-        if (place != null) {                                      // he steers his risers toward the rally point
-            double ex = place[0] - getX(), ez = place[1] - getZ(), e = Math.hypot(ex, ez);
-            if (e > 1) { dx = ex / e * 0.04; dz = ez / e * 0.04; }
-        }
-        setDeltaMovement(v.x * 0.8 + dx, Math.max(v.y, -0.22), v.z * 0.8 + dz);
-        return true;
     }
 
     public void setup(UUID division, UUID nation, int slot, String culture, GunItem.Spec weapon, ItemStack gun) {
@@ -228,7 +204,6 @@ public class SoldierEntity extends PathfinderMob {
         long now = level.getGameTime();
         Division d = Soldiers.division(level.getServer(), division);
         if (d == null) { discard(); return; }
-        if (underCanopy(d)) return;
         if (embus(level, d, now)) return;
         suppression = Math.max(0, suppression - 0.0025f);         // about 20 s to shake off being pinned
         double xp = d.xp;
@@ -564,7 +539,7 @@ public class SoldierEntity extends PathfinderMob {
             if (other == null || w.relation(nation, other) != Relation.WAR) continue;
             double dd = e.distanceToSqr(this);
             // a marksman picks his man: the enemy's machine gunners and marksmen first, as if they were nearer
-            if (weapon == GunItem.Spec.MARKSMAN && e instanceof SoldierEntity t && (t.weapon == GunItem.Spec.LMG || t.weapon == GunItem.Spec.MARKSMAN)) dd *= 0.3;
+            if (weapon == GunItem.Spec.MARKSMAN && e instanceof SoldierEntity t && (t.weapon == GunItem.Spec.MARKSMAN)) dd *= 0.3;
             if (dd < bd && hasLineOfSight(e)) { bd = dd; best = e; }
         }
         return best;
@@ -585,7 +560,7 @@ public class SoldierEntity extends PathfinderMob {
                 * (float) (1.4 - 0.8 * xp) + suppression * 6;
         Vec3 dir = dev.octocraft.war.GunFire.spread(aim, spread);
         dev.octocraft.war.GunFire.shot(level, this, eye, dir, weapon.damage * 0.8f, weapon.range, random.nextInt(5));
-        SoundEvent s = switch (weapon) { case SMG -> ModSounds.SMG.get(); case LMG -> ModSounds.LMG.get(); default -> ModSounds.RIFLE.get(); };
+        SoundEvent s = switch (weapon) { case SMG -> ModSounds.SMG.get(); default -> ModSounds.RIFLE.get(); };
         level.playSound(null, getX(), getEyeY(), getZ(), s, SoundSource.HOSTILE, 2.5f, 0.95f + random.nextFloat() * 0.1f);
         rounds--;
         // bursts: automatic weapons fire 3-6 rounds then pause; riflemen work their bolts

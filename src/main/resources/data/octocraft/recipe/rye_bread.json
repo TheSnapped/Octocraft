@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:rye"
+    },
+    {
+      "item": "octocraft:rye"
+    },
+    {
+      "item": "octocraft:rye"
+    }
+  ],
+  "result": {
+    "id": "octocraft:rye_bread",
+    "count": 1
+  }
+}

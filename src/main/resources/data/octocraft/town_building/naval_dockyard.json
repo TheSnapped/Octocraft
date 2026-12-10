@@ -2,8 +2,8 @@
   "name": "Naval Dockyard",
   "category": "military",
   "structure": "octocraft:infra/naval_dockyard",
-  "description": "Slipways and fitting-out quays: builds warships from steel, armour plate, engines and guns. Place it on the shore like a port; ships are launched from a port.",
-  "min_tier": "city",
+  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope, tar and sailcloth, steam clippers with an engine, and, at great cost, ironclads. Place it on the shore like a port; ships are launched from a port.",
+  "min_tier": "town",
   "national": true,
   "needs_water": 0.35,
   "cost": {
@@ -19,104 +19,76 @@
   "production": {
     "workers": 16,
     "lines": [
-      "city",
+      "town",
       "city",
       "metropolis"
     ],
     "recipes": [
       {
-        "id": "landing_ship",
-        "name": "Landing ships",
-        "cycle_seconds": 240,
-        "power": 10,
+        "id": "clipper",
+        "name": "Clippers",
+        "cycle_seconds": 300,
+        "power": 0,
         "inputs": {
-          "octocraft:steel_ingot": 40,
-          "octocraft:engine": 2,
-          "octocraft:machine_gun": 4
+          "octocraft:naval_timber": 60,
+          "octocraft:rope": 30,
+          "octocraft:tar": 12,
+          "octocraft:cloth": 40,
+          "minecraft:copper_ingot": 10
         },
         "outputs": {
-          "octocraft:landing_ship": 1
+          "octocraft:clipper": 1
         }
       },
       {
-        "id": "submarine",
-        "name": "Submarines",
-        "cycle_seconds": 360,
-        "power": 15,
+        "id": "steam_clipper",
+        "name": "Steam clippers",
+        "cycle_seconds": 420,
+        "power": 0,
         "inputs": {
-          "octocraft:steel_ingot": 50,
-          "octocraft:engine": 2,
-          "octocraft:gun_barrel": 1,
-          "octocraft:explosives": 12,
+          "octocraft:naval_timber": 60,
+          "octocraft:rope": 24,
+          "octocraft:tar": 12,
+          "octocraft:cloth": 30,
+          "octocraft:steam_engine": 1,
+          "minecraft:iron_ingot": 30
+        },
+        "outputs": {
+          "octocraft:steam_clipper": 1
+        }
+      },
+      {
+        "id": "man_of_war",
+        "name": "Men-of-war",
+        "cycle_seconds": 720,
+        "power": 0,
+        "inputs": {
+          "octocraft:naval_timber": 140,
+          "octocraft:rope": 50,
+          "octocraft:tar": 24,
+          "octocraft:cloth": 60,
+          "octocraft:cannon": 20,
           "minecraft:copper_ingot": 20
         },
         "outputs": {
-          "octocraft:submarine": 1
+          "octocraft:man_of_war": 1
         }
       },
       {
-        "id": "destroyer",
-        "name": "Destroyers",
-        "cycle_seconds": 480,
-        "power": 15,
-        "inputs": {
-          "octocraft:steel_ingot": 80,
-          "octocraft:engine": 4,
-          "octocraft:gun_barrel": 4,
-          "octocraft:explosives": 10,
-          "octocraft:machine_gun": 4
-        },
-        "outputs": {
-          "octocraft:destroyer": 1
-        }
-      },
-      {
-        "id": "cruiser",
-        "name": "Light cruisers",
-        "cycle_seconds": 900,
-        "power": 20,
-        "inputs": {
-          "octocraft:steel_ingot": 160,
-          "octocraft:armour_plate": 30,
-          "octocraft:engine": 6,
-          "octocraft:gun_barrel": 12,
-          "octocraft:machine_gun": 8
-        },
-        "outputs": {
-          "octocraft:cruiser": 1
-        }
-      },
-      {
-        "id": "battleship",
-        "name": "Battleships",
+        "id": "ironclad",
+        "name": "Ironclads",
         "cycle_seconds": 2400,
-        "power": 30,
+        "power": 0,
         "inputs": {
-          "octocraft:steel_ingot": 400,
-          "octocraft:armour_plate": 160,
-          "octocraft:engine": 10,
-          "octocraft:gun_barrel": 20,
-          "octocraft:machine_gun": 16
+          "octocraft:steel_ingot": 300,
+          "minecraft:iron_ingot": 400,
+          "octocraft:naval_timber": 80,
+          "octocraft:steam_engine": 4,
+          "octocraft:field_gun": 4,
+          "octocraft:cannon": 8
         },
         "outputs": {
-          "octocraft:battleship": 1
-        }
-      },
-      {
-        "id": "carrier",
-        "name": "Aircraft carriers",
-        "cycle_seconds": 2000,
-        "power": 30,
-        "inputs": {
-          "octocraft:steel_ingot": 320,
-          "octocraft:armour_plate": 40,
-          "octocraft:engine": 10,
-          "octocraft:gun_barrel": 8,
-          "octocraft:machine_gun": 16,
-          "octocraft:aluminium_ingot": 20
-        },
-        "outputs": {
-          "octocraft:carrier": 1
+          "octocraft:ironclad": 1
         }
       }
     ]

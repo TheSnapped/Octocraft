@@ -11,22 +11,19 @@ import java.util.UUID;
 /**
  * A line or an area a nation's commanders have drawn on the map:
  * <ul>
- * <li>FRONT: a line to hold. Divisions given to it share it out by frontage and dig in along it.</li>
- * <li>OBJECTIVE: a line to take. Its divisions attack toward their stretch of it, then dig in there.</li>
- * <li>AIR: an air zone. Wings given to it fly their mission over it and pick their own targets inside it.</li>
  * <li>SEA: a sea area. Fleets given to it patrol, hunt, escort or bombard inside it.</li>
  * </ul>
  * Lines are polylines, zones are polygons (x, z points).
  */
 public final class Region {
     public enum Kind {
-        FRONT("Front line"), OBJECTIVE("Objective line"), AIR("Air zone"), SEA("Sea area");
+        SEA("Sea area");
 
         public final String label;
 
         Kind(String label) { this.label = label; }
 
-        public boolean line() { return this == FRONT || this == OBJECTIVE; }
+        public boolean line() { return false; }
     }
 
     public final UUID id, nation;
@@ -119,7 +116,7 @@ public final class Region {
 
     public static Region fromTag(CompoundTag t) {
         Kind k;
-        try { k = Kind.valueOf(t.getString("kind")); } catch (IllegalArgumentException e) { k = Kind.FRONT; }
+        try { k = Kind.valueOf(t.getString("kind")); } catch (IllegalArgumentException e) { k = null; }
         Region r = new Region(t.getUUID("id"), t.getUUID("nation"), k, t.getString("name"));
         for (Tag x : t.getList("points", Tag.TAG_COMPOUND)) {
             CompoundTag q = (CompoundTag) x;

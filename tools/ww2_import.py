@@ -238,21 +238,21 @@ _US = {"gunmetal": ("#4a4b48", "flat"), "jacket": ("#4a4b48", "flat"), "mount": 
        "grips": ("#5e3b22", "wood"), "ammo": ("base", "metal"), "can": "base", "saddle": ("#6b4a2e", "flat"),
        "bags": ("#6b4a2e", "flat"), "bars": ("#4a4b48", "flat"), "bomb": "base", "crate": "base"}
 FINISH_BY = {
-    "central_european": {"gunmetal": ("#3a3c3e", "metal"), "stock": ("#2b211c", "flat"), "ammo": "base",
+    "german": {"gunmetal": ("#3a3c3e", "metal"), "stock": ("#2b211c", "flat"), "ammo": "base",
                          "crate": ("#c7a472", "wood"), "bomb": ("#6a2e2a", "flat"), "saddle": ("#1f1e1d", "flat"),
                          "engine": "base", "exhaust": ("#232323", "flat"), "bars": ("#8c8b84", "metal")},
-    "eastern_european": {"jacket": "base", "grips": ("#8a6038", "wood"), "ammo": "base", "saddle": ("#1f1e1d", "flat"),
+    "russian": {"jacket": "base", "grips": ("#8a6038", "wood"), "ammo": "base", "saddle": ("#1f1e1d", "flat"),
                          "engine": "base", "bomb": ("#4e504a", "flat"), "crate": ("#9c8e76", "wood")},
     "french": {"fins": ("#4a4844", "metal"), "grips": ("#7a5634", "wood"), "saddle": ("#6b4a2e", "flat"),
                "bomb": ("#555a3d", "flat"), "crate": ("#c7a472", "wood"), "ammo": "base"},
-    "low_countries": _BRIT, "north_african": _BRIT,
-    "mediterranean": {"saddle": ("#4a3020", "flat"), "bomb": ("#6a6c58", "flat"), "crate": ("#c7a472", "wood"),
+    "dutch": _BRIT, "ottoman": _BRIT,
+    "italian": {"saddle": ("#4a3020", "flat"), "bomb": ("#6a6c58", "flat"), "crate": ("#c7a472", "wood"),
                       "engine": "base", "ammo": "base", "grips": ("#7a5634", "wood")},
-    "anglo_american": _US, "south_american": _US,
+    "british": _US, "south_american": _US,
     "east_asian": {"gunmetal": ("#33363a", "metal"), "fins": ("#33363a", "metal"), "grips": ("#7a5634", "wood"),
                    "wood": ("#7a5634", "wood"), "saddle": ("#6b4a2e", "flat"), "crate": ("#c7a472", "wood"),
                    "bomb": "base", "ammo": "base", "engine": "base"},
-    "nordic": {"grips": ("#8a6038", "wood"), "saddle": ("#1f1e1d", "flat"), "ammo": "base", "crate": ("#c7a472", "wood"),
+    "swedish": {"grips": ("#8a6038", "wood"), "saddle": ("#1f1e1d", "flat"), "ammo": "base", "crate": ("#c7a472", "wood"),
                "jacket": ("#33363a", "metal")},
 }
 
@@ -386,17 +386,17 @@ def moto_marks(name, s, V, faces):
     tx, ty, tw = tank
     on_tank = lambda P: (np.abs(np.abs(P[:, 2] - zb) - tw / 2) < 0.03) & (P[:, 1] > 0.84 - ty / 2) & (np.abs(P[:, 0] - T0) < tx / 2)
     side = lambda draw_fn, test, facing=0.6: ops.extend(wp.both_sides(draw_fn, facing, "z", test))
-    if c == "central_european":          # Heer plates: black on white, WH- and a number
+    if c == "german":          # Heer plates: black on white, WH- and a number
         side(lambda sg: wp.text("WH-347912", xf + 0.02, yp, 0.027, "#161616", flip=sg < 0, minh=0.02), on_front)
         ops.append(wp.mark("x", -1, wp.text("WH-347912", zb, r + 0.12, 0.024, "#161616", minh=0.02), 0.6, on_rear))
-    elif c == "mediterranean":           # Regio Esercito plate: red RE and the number
+    elif c == "italian":           # Regio Esercito plate: red RE and the number
         side(lambda sg: wp._over(wp.text("RE", xf + 0.02 - 0.07 * sg, yp, 0.032, "#b3282d", flip=sg < 0, minh=0.02),
                                  wp.text("21706", xf + 0.02 + 0.03 * sg, yp, 0.027, "#161616", flip=sg < 0, minh=0.02)), on_front)
         ops.append(wp.mark("x", -1, wp._over(wp.text("RE", zb, r + 0.15, 0.03, "#b3282d", minh=0.02),
                                              wp.text("21706", zb, r + 0.095, 0.03, "#161616", minh=0.02)), 0.6, on_rear))
-    elif c in ("anglo_american", "south_american"):   # the white star on both sides of the tank
+    elif c in ("british", "south_american"):   # the white star on both sides of the tank
         side(lambda sg: wp.star(T0, 0.84, 0.065, "white"), on_tank)
-    elif c in ("north_african", "low_countries"):      # census number, C prefix, white on the tank sides
+    elif c in ("ottoman", "dutch"):      # census number, C prefix, white on the tank sides
         side(lambda sg: wp.text("C4378921", T0, 0.85, 0.035, "white", flip=sg < 0, minh=0.02), on_tank)
     return ops
 
@@ -627,9 +627,9 @@ def auto_marks(name, s, meta):
     def both(draw_fn, test, facing=0.55):
         ops.extend(wp.both_sides(draw_fn, facing, "z", test))
 
-    if culture == "central_european":
+    if culture == "german":
         both(lambda sg: wp.balkenkreuz(xh, yh, size * 1.6), on_hull)
-    elif culture == "anglo_american":
+    elif culture == "british":
         both(lambda sg: wp.star(xh, yh, size), on_hull)
         if tx is not None:
             both(lambda sg: wp.star(xt, yt, 0.17), on_turret, 0.5)
@@ -638,7 +638,7 @@ def auto_marks(name, s, meta):
     elif culture == "south_american":
         both(lambda sg: wp.roundel("brazil", xh, yh, size), on_hull)
         both(lambda sg: wp.text("EB", xh + size * 2.2, yh, 0.16, "white", flip=sg < 0), on_hull)
-    elif culture == "eastern_european":
+    elif culture == "russian":
         if tx is not None and kind == "tank":
             both(lambda sg: wp.text("За Родину!", xt + 0.1, yt + 0.06, 0.15, "white", flip=sg < 0), on_turret, 0.3)
             both(lambda sg: wp.text("217", xt - 0.05, yt - 0.14, 0.17, "white", flip=sg < 0), on_turret, 0.3)
@@ -648,13 +648,13 @@ def auto_marks(name, s, meta):
         if tx is not None:
             both(lambda sg: wp.roundel("france", xt, yt, 0.13), on_turret, 0.4)
         both(lambda sg: wp.roundel("france", xh, yh, min(size, 0.15)) if tx is None else wp.text("VERDUN", xh, yh, 0.14, "white", flip=sg < 0), on_hull)
-    elif culture == "low_countries":
+    elif culture == "dutch":
         nat = "belgium"
         if tx is not None:
             both(lambda sg: wp.roundel(nat, xt, yt, 0.13), on_turret, 0.4)
         else:
             both(lambda sg: wp.roundel(nat, xh, yh, min(size, 0.15)), on_hull)
-    elif culture == "mediterranean":
+    elif culture == "italian":
         both(lambda sg: wp._over(wp.rect_draw(xh, yh, 0.34, 0.2, "#b3282d"), wp.rect_draw(xh - 0.06, yh, 0.04, 0.2, "white"),
                                  wp.rect_draw(xh + 0.06, yh, 0.04, 0.2, "white")), on_hull)
         if tx is not None:
@@ -665,11 +665,11 @@ def auto_marks(name, s, meta):
             ops.append(wp.band("white", tx - 0.8, tx + 0.8, lambda P: (P[:, 1] > yt + 0.08) & (P[:, 1] < yt + 0.13)))
         else:
             both(lambda sg: wp.star(xh, yh, 0.1, "yellow"), on_hull)
-    elif culture == "nordic":
+    elif culture == "swedish":
         if tx is not None:
             both(lambda sg: wp.roundel("sweden", xt, yt, 0.14), on_turret, 0.4)
         both(lambda sg: wp.text("8205", xh, yh, 0.15, "white", flip=sg < 0), on_hull)
-    elif culture == "north_african":
+    elif culture == "ottoman":
         both(lambda sg: wp.stripes(xh, yh, 0.5, 0.2, ["white", "raf_red", "white"]), on_hull)
     return ops
 
@@ -720,16 +720,16 @@ def side(draw_fn, facing=0.5, test=None):
 
 
 SPECS = {
-    "tank_central_european": dict(
-        label="Panzerkampfwagen IV Ausf. G (Germany)", culture="central_european", kind="tank", tw=0.4, track_top=1.08,
+    "tank_german": dict(
+        label="Panzerkampfwagen IV Ausf. G (Germany)", culture="german", kind="tank", tw=0.4, track_top=1.08,
         files={"hull": ["bergman/files/pz4g/1-100 pz4g hull 1.STL"], "turret": ["bergman/files/pz4g/1-100 pz4g turret l43 1.STL"]},
         paint=dict(base="dunkelgelb", camo=["olivgruen", "rotbraun"], scale=1.1, cover=0.3, edge=0.25),
         marks=[side(lambda sg: wp.balkenkreuz(-0.6, 1.4, 0.5), 0.6, lambda P: (P[:, 1] > 1.2) & (P[:, 1] < 1.75)),
                side(lambda sg: wp.text("421", -0.2, 2.06, 0.26, "#9e1d1a", "white", flip=sg < 0), 0.6, lambda P: P[:, 1] > 1.75),
                lambda s: wp.mark("x", -1, wp.balkenkreuz(0.0, 1.3, 0.4), 0.6, lambda P: P[:, 1] < 1.75)],
         chimney=[-3.0, 0.9], crew=[[1.3, 1.25, -0.55], [1.3, 1.25, 0.55], [0.3, 1.5, 0.4], [0.3, 1.5, -0.4]]),
-    "apc_central_european": dict(
-        label="Sd.Kfz. 251/1 Ausf. D half-track (Germany)", culture="central_european", kind="apc", tw=0.32, track_top=0.95,
+    "apc_german": dict(
+        label="Sd.Kfz. 251/1 Ausf. D half-track (Germany)", culture="german", kind="apc", tw=0.32, track_top=0.95,
         track_x=(-3.0, 0.9), wheels=[(2.43, 0.40)], hull_target=6500,
         files={"hull": ["bergman/files/Sdkfz251-D1/1-100 Sdkfz 251-D1-2.STL"]},
         paint=dict(base="dunkelgelb", camo=["olivgruen"], scale=1.0, cover=0.3, edge=0.25),
@@ -737,8 +737,8 @@ SPECS = {
                lambda s: wp.mark("x", -1, wp.balkenkreuz(0.0, 1.3, 0.35), 0.6)],
         seat=[0.9, 0.95, -0.4], chimney=[2.0, 0.7],
         crew=[[0.9, 0.95, 0.4]] + [[-2.3 + i * 0.6, 1.0, sd * 0.55] for i in range(4) for sd in (1, -1)]),
-    "jeep_central_european": dict(
-        label="Volkswagen Kübelwagen Typ 82 (Germany)", culture="central_european", kind="jeep", tracks=False, hull_target=5000,
+    "jeep_german": dict(
+        label="Volkswagen Kübelwagen Typ 82 (Germany)", culture="german", kind="jeep", tracks=False, hull_target=5000,
         wheels=[(-1.18, 0.34), (1.32, 0.34)], drop_boxes=[(-0.5, 0.5, 0.95, 2.0, -0.75, 0.02)],
         files={"hull": ["bergman/files/kubelwagen/1-100 kubelwagen-open-1.STL"]},
         paint=dict(base="dunkelgelb", camo=["olivgruen"], scale=0.9, cover=0.28, edge=0.25, dust_h=0.6),
@@ -776,34 +776,34 @@ def vehicle(name, kind, label, hull, turret=(), scale=0.1, axes=BERG, **kw):
 
 
 SPECS.update({
-    "tank_anglo_american": tank("tank_anglo_american", "M4A3 Sherman (USA)", ["1-100 m4a3-late-1.STL"], ["1-100 m4a3-turret-1.STL"], 0.42, 0.98),
-    "tank_eastern_european": tank("tank_eastern_european", "T-34/76 model 1941 (USSR)", ["t-34.stl"], ["t-34-76_1941_turret_new.stl"], 0.5, 0.95,
+    "tank_british": tank("tank_british", "M4A3 Sherman (USA)", ["1-100 m4a3-late-1.STL"], ["1-100 m4a3-turret-1.STL"], 0.42, 0.98),
+    "tank_russian": tank("tank_russian", "T-34/76 model 1941 (USSR)", ["t-34.stl"], ["t-34-76_1941_turret_new.stl"], 0.5, 0.95,
                                   axes=ZUP_YBACK, placed=True),
     "tank_french": tank("tank_french", "SOMUA S35 (France)", ["1-100 somua s35-4.STL"], ["1-100 somua s-35 turret-3.STL"], 0.36, 0.62, belt_inset=0.0),
-    "tank_low_countries": tank("tank_low_countries", "Renault AMR 35 (France, Belgium)", ["amr_35.stl", "amr_35_tracks_left.stl", "amr_35_tracks_right.stl"],
+    "tank_dutch": tank("tank_dutch", "Renault AMR 35 (France, Belgium)", ["amr_35.stl", "amr_35_tracks_left.stl", "amr_35_tracks_right.stl"],
                                ["amr_35_turret.stl"], 0.22, 0.75, axes=YUP_XBACK, placed=True),
-    "tank_mediterranean": tank("tank_mediterranean", "Carro Armato M13/40 (Italy)", ["m13-40-1.STL"], ["m13-40 turret-11.STL"], 0.26, 0.95, scale=0.2),
+    "tank_italian": tank("tank_italian", "Carro Armato M13/40 (Italy)", ["m13-40-1.STL"], ["m13-40 turret-11.STL"], 0.26, 0.95, scale=0.2),
     "tank_east_asian": tank("tank_east_asian", "Type 97 Chi-Ha (Japan)", ["chi-ha 4.STL"], ["chi-ha turret 2.STL"], 0.33, 1.0, scale=0.2,
                                turret_at=(0.357, 0.284)),
-    "tank_nordic": tank("tank_nordic", "Stridsvagn m/41 (Pz 38(t) Ausf. S) (Sweden)", ["1-100 pz38t-s-3.STL"], ["1-100 pz38t-bcdefgs-turret-1.STL"], 0.29, 0.95),
-    "tank_north_african": tank("tank_north_african", "Crusader III, Cruiser Tank Mk VI (Britain)", ["crusader ii- iii-1.STL"], ["crusader iii turret.STL"],
+    "tank_swedish": tank("tank_swedish", "Stridsvagn m/41 (Pz 38(t) Ausf. S) (Sweden)", ["1-100 pz38t-s-3.STL"], ["1-100 pz38t-bcdefgs-turret-1.STL"], 0.29, 0.95),
+    "tank_ottoman": tank("tank_ottoman", "Crusader III, Cruiser Tank Mk VI (Britain)", ["crusader ii- iii-1.STL"], ["crusader iii turret.STL"],
                                0.36, 1.02, scale=0.2),
     "tank_south_american": tank("tank_south_american", "M5A1 Stuart (Brazil)", ["1-100 stuart-m5a1-1.STL"], ["1-100 stuart-m5a1-turret-1.STL"], 0.295, 1.0),
-    "apc_anglo_american": vehicle("apc_anglo_american", "apc", "M9A1 half-track (USA)", ["1-100 m9a1-roller-1.STL"], tracks=True, tw=0.31, track_top=1.02, belt_depth=0.1,
+    "apc_british": vehicle("apc_british", "apc", "M9A1 half-track (USA)", ["1-100 m9a1-roller-1.STL"], tracks=True, tw=0.31, track_top=1.02, belt_depth=0.1,
                                   track_x=(-3.5, 0.6), wheels=[(2.207, 0.46)]),
-    "apc_eastern_european": vehicle("apc_eastern_european", "apc", "BA-10 armoured car (USSR)", ["ba-10.stl"], ["ba-10_turret.stl"], axes=YUP_XBACK),
+    "apc_russian": vehicle("apc_russian", "apc", "BA-10 armoured car (USSR)", ["ba-10.stl"], ["ba-10_turret.stl"], axes=YUP_XBACK),
     "apc_french": vehicle("apc_french", "apc", "Renault UE armoured carrier (France)", ["Renault UE-1.STL"], scale=0.2, tracks=True, tw=0.18, track_top=0.55, gear_mask=False),
-    "apc_north_african": vehicle("apc_north_african", "apc", "Universal Carrier (Britain)", ["carrier-late-1.STL"], scale=0.2, tracks=True, tw=0.26, track_top=0.7),
+    "apc_ottoman": vehicle("apc_ottoman", "apc", "Universal Carrier (Britain)", ["carrier-late-1.STL"], scale=0.2, tracks=True, tw=0.26, track_top=0.7),
     "apc_south_american": vehicle("apc_south_american", "apc", "M8 Greyhound armoured car (Brazil)", ["m8 greyhound-late-2.STL"], ["m8 greyhound-turret-late-1.STL"], scale=0.2,
                                   wheels=[(-1.58, 0.47), (-0.4, 0.47), (1.69, 0.47)]),
-    "apc_low_countries": vehicle("apc_low_countries", "apc", "Daimler Armoured Car (Free Belgian and Dutch brigades)", ["daimler ac-1.STL"], ["daimler ac turret-1.STL"], scale=0.2,
+    "apc_dutch": vehicle("apc_dutch", "apc", "Daimler Armoured Car (Free Belgian and Dutch brigades)", ["daimler ac-1.STL"], ["daimler ac turret-1.STL"], scale=0.2,
                                  paint=dict(base="#5b5a3f"), wheels=[(-1.184, 0.5), (1.416, 0.5)]),
-    "jeep_anglo_american": vehicle("jeep_anglo_american", "jeep", "Willys MB jeep (USA)", ["1-100 jeep-open-window up-mg-5.STL"]),
+    "jeep_british": vehicle("jeep_british", "jeep", "Willys MB jeep (USA)", ["1-100 jeep-open-window up-mg-5.STL"]),
     "jeep_south_american": vehicle("jeep_south_american", "jeep", "Willys MB jeep (Brazil)", ["1-100 jeep-open-window up-5.STL"]),
-    "jeep_eastern_european": vehicle("jeep_eastern_european", "jeep", "Willys MB, Lend-Lease (USSR)", ["1-100 jeep-closed-5.STL"]),
+    "jeep_russian": vehicle("jeep_russian", "jeep", "Willys MB, Lend-Lease (USSR)", ["1-100 jeep-closed-5.STL"]),
     "jeep_french": vehicle("jeep_french", "jeep", "Citroën Traction Avant staff car (France)", ["citroen ta-1.STL"], scale=0.2,
                            axes=[[0, 0, -1], [0, 1, 0], [1, 0, 0]], wheels=[(-1.649, 0.33), (1.629, 0.33)]),
-    "jeep_low_countries": vehicle("jeep_low_countries", "jeep", "Dodge WC57 command car (Netherlands, Belgium)", ["dodge-wc57-open-1.STL"], scale=0.2,
+    "jeep_dutch": vehicle("jeep_dutch", "jeep", "Dodge WC57 command car (Netherlands, Belgium)", ["dodge-wc57-open-1.STL"], scale=0.2,
                                   drop_boxes=[(-0.35, 0.48, 1.25, 2.0, -0.9, -0.02)]),
 })
 
@@ -823,18 +823,18 @@ def own(name, kind, label, turret=False, **kw):
 
 
 SPECS.update({
-    "apc_mediterranean": vehicle("apc_mediterranean", "apc", "Autoblinda AB 41 (Italy)", ["ab41_assembled.stl"], ["ab41_turret.stl"],
+    "apc_italian": vehicle("apc_italian", "apc", "Autoblinda AB 41 (Italy)", ["ab41_assembled.stl"], ["ab41_turret.stl"],
                                  axes=YUP_XBACK),
-    "apc_nordic": own("apc_nordic", "apc", "Pansarbil m/39 Lynx (Sweden)", turret=True),
+    "apc_swedish": own("apc_swedish", "apc", "Pansarbil m/39 Lynx (Sweden)", turret=True),
     "apc_east_asian": own("apc_east_asian", "apc", "Type 1 Ho-Ha half-track (Japan)", tracks=True, tw=0.3, track_top=0.82, track_z=1.0,
                           track_x=(-3.1, 1.2), wheels=[(2.43, 0.45)]),
-    "jeep_mediterranean": own("jeep_mediterranean", "jeep", "Fiat 508 CM Coloniale (Italy)",
+    "jeep_italian": own("jeep_italian", "jeep", "Fiat 508 CM Coloniale (Italy)",
                               paint_boxes=[(-2.0, -1.4, 1.0, 1.3, 0.0, 0.7, CANVAS), (-1.6, 0.2, 0.6, 1.2, 0.0, 0.56, "#5a4632")]),
     "jeep_east_asian": own("jeep_east_asian", "jeep", "Type 95 Kurogane scout car (Japan)",
                            paint_boxes=[(-2.0, 0.45, 1.02, 1.7, 0.0, 0.75, CANVAS)]),
-    "jeep_nordic": own("jeep_nordic", "jeep", "Volvo TPV radio car (Sweden)",
+    "jeep_swedish": own("jeep_swedish", "jeep", "Volvo TPV radio car (Sweden)",
                        paint_boxes=[(0.62, 1.0, 1.52, 2.15, 0.0, 0.84, GLASS), (-2.1, 0.5, 1.55, 2.05, 0.9, 1.0, GLASS)]),
-    "jeep_north_african": own("jeep_north_african", "jeep", "Austin 10 light utility 'Tilly' (Britain)",
+    "jeep_ottoman": own("jeep_ottoman", "jeep", "Austin 10 light utility 'Tilly' (Britain)",
                               paint_boxes=[(-2.05, -0.45, 1.01, 1.7, 0.0, 0.75, CANVAS), (0.52, 0.75, 1.15, 1.62, 0.0, 0.62, GLASS),
                                            (-0.4, 0.4, 1.12, 1.55, 0.66, 0.75, GLASS)]),
 })
@@ -866,77 +866,77 @@ def kit(name, kind, label, hull, turret=(), src=None, scale=0.1, axes=BERG, **kw
 
 SPECS.update({
     # light tanks
-    "ltank_central_european": kit("ltank_central_european", "tank", "Panzerkampfwagen II Ausf. F (Germany)", ["pziif.stl"],
+    "ltank_german": kit("ltank_german", "tank", "Panzerkampfwagen II Ausf. F (Germany)", ["pziif.stl"],
                                   ["panzer_2_ausf_f_turret.stl"], tw=0.3, top=0.75),
-    "ltank_eastern_european": kit("ltank_eastern_european", "tank", "T-60 (USSR)", ["t-60-1.STL"], ["t-60-turret-1.STL"], scale=0.2, tw=0.26, top=0.7),
+    "ltank_russian": kit("ltank_russian", "tank", "T-60 (USSR)", ["t-60-1.STL"], ["t-60-turret-1.STL"], scale=0.2, tw=0.26, top=0.7),
     "ltank_french": kit("ltank_french", "tank", "Renault R35 (France)", ["renault r35-3.STL"], ["renault r35 turret-1.STL"], scale=0.2, tw=0.24, top=0.75),
-    "ltank_low_countries": kit("ltank_low_countries", "tank", "Hotchkiss H39 (France, Belgium)", ["1-100 Hotchkiss h39-4.STL"],
+    "ltank_dutch": kit("ltank_dutch", "tank", "Hotchkiss H39 (France, Belgium)", ["1-100 Hotchkiss h39-4.STL"],
                                ["1-100 hotchkiss h39 turret-long-1.STL"], tw=0.26, top=0.75),
-    "ltank_mediterranean": kit("ltank_mediterranean", "tank", "Carro Veloce L3/35 (Italy)", ["1-100 cv35 -1.STL"], tw=0.2, top=0.55),
-    "ltank_anglo_american": kit("ltank_anglo_american", "tank", "M24 Chaffee (USA)", ["chaffee-1.STL"], ["chaffee turret 1.STL"], scale=0.2, tw=0.4, top=0.95),
-    "ltank_north_african": kit("ltank_north_african", "tank", "Tetrarch, Light Tank Mk VII (Britain)", ["1-100 tetrarch 6.STL"],
+    "ltank_italian": kit("ltank_italian", "tank", "Carro Veloce L3/35 (Italy)", ["1-100 cv35 -1.STL"], tw=0.2, top=0.55),
+    "ltank_british": kit("ltank_british", "tank", "M24 Chaffee (USA)", ["chaffee-1.STL"], ["chaffee turret 1.STL"], scale=0.2, tw=0.4, top=0.95),
+    "ltank_ottoman": kit("ltank_ottoman", "tank", "Tetrarch, Light Tank Mk VII (Britain)", ["1-100 tetrarch 6.STL"],
                                ["1-100 tetrarch turret-1.STL"], tw=0.3, top=0.8),
     "ltank_south_american": kit("ltank_south_american", "tank", "M5A1 Stuart (Brazil)", ["1-100 stuart-m5a1-1.STL"],
                                 ["1-100 stuart-m5a1-turret-1.STL"], tw=0.295, top=1.0),
     # heavy tanks
-    "htank_central_european": kit("htank_central_european", "tank", "Tiger I (Germany)", ["1-100 Tiger i mid-1.STL"],
+    "htank_german": kit("htank_german", "tank", "Tiger I (Germany)", ["1-100 Tiger i mid-1.STL"],
                                   ["1-100 Tiger i mid turret-1.STL"], tw=0.6, top=1.1),
-    "htank_eastern_european": kit("htank_eastern_european", "tank", "KV-1 model 1939 (USSR)", ["kv-1_1939.stl"], ["kv1_turret_1939_revised.stl"],
+    "htank_russian": kit("htank_russian", "tank", "KV-1 model 1939 (USSR)", ["kv-1_1939.stl"], ["kv1_turret_1939_revised.stl"],
                                   axes=[[0, -1, 0], [-1, 0, 0], [0, 0, -1]], tw=0.62, top=1.15),
     "htank_french": kit("htank_french", "tank", "Char B1 bis (France)", ["1-100 Char B1 bis-9.STL"], ["1-100 Char B1 bis turret-1.STL"], tw=0.5, top=1.5),
-    "htank_mediterranean": kit("htank_mediterranean", "tank", "Carro Armato P26/40 (Italy)", ["p40-1.STL"], ["p40 turret-1.STL"], scale=0.2, tw=0.4, top=1.0),
-    "htank_anglo_american": kit("htank_anglo_american", "tank", "M26 Pershing (USA)", ["pershing-6.STL"], ["pershing turret 2.STL"], scale=0.2, tw=0.5, top=1.0),
-    "htank_north_african": kit("htank_north_african", "tank", "Churchill Mk VII (Britain)", ["Churchill-VII-1.STL"], ["Churchill-VII-turret-1.STL"],
+    "htank_italian": kit("htank_italian", "tank", "Carro Armato P26/40 (Italy)", ["p40-1.STL"], ["p40 turret-1.STL"], scale=0.2, tw=0.4, top=1.0),
+    "htank_british": kit("htank_british", "tank", "M26 Pershing (USA)", ["pershing-6.STL"], ["pershing turret 2.STL"], scale=0.2, tw=0.5, top=1.0),
+    "htank_ottoman": kit("htank_ottoman", "tank", "Churchill Mk VII (Britain)", ["Churchill-VII-1.STL"], ["Churchill-VII-turret-1.STL"],
                                scale=0.2, tw=0.45, top=1.55),
     "htank_east_asian": kit("htank_east_asian", "tank", "Type 97 Shinhoto Chi-Ha (Japan)", ["shinhoto chi-ha 2.STL"], ["shinhoto chi-ha turret 1.STL"],
                             scale=0.2, tw=0.33, top=1.0, turret_at=(0.353, 0.192)),
-    "htank_low_countries": kit("htank_low_countries", "tank", "Churchill Mk VII (Free Belgian and Dutch brigades)", ["Churchill-VII-1.STL"],
-                               ["Churchill-VII-turret-1.STL"], src="htank_north_african", scale=0.2, tw=0.45, top=1.55),
+    "htank_dutch": kit("htank_dutch", "tank", "Churchill Mk VII (Free Belgian and Dutch brigades)", ["Churchill-VII-1.STL"],
+                               ["Churchill-VII-turret-1.STL"], src="htank_ottoman", scale=0.2, tw=0.45, top=1.55),
     "htank_south_american": kit("htank_south_american", "tank", "M26 Pershing (Brazil)", ["pershing-6.STL"], ["pershing turret 2.STL"],
-                                src="htank_anglo_american", scale=0.2, tw=0.5, top=1.0),
+                                src="htank_british", scale=0.2, tw=0.5, top=1.0),
     # tank destroyers
-    "td_central_european": kit("td_central_european", "tank", "Jagdpanzer IV (Germany)", ["1-100 jagdpz-iv-openidler-1.STL"], tw=0.4, top=1.0),
-    "td_eastern_european": kit("td_eastern_european", "tank", "SU-85 (USSR)", ["1-100 SU-85-1.STL"], tw=0.5, top=0.95),
+    "td_german": kit("td_german", "tank", "Jagdpanzer IV (Germany)", ["1-100 jagdpz-iv-openidler-1.STL"], tw=0.4, top=1.0),
+    "td_russian": kit("td_russian", "tank", "SU-85 (USSR)", ["1-100 SU-85-1.STL"], tw=0.5, top=0.95),
     "td_french": kit("td_french", "tank", "SOMUA SAu 40 (France)", ["1-100 somua sau40-18.STL"], ["1-100 somua sau40 turret-1.STL"], tw=0.36, top=0.62,
                      belt_inset=0.0),
-    "td_mediterranean": kit("td_mediterranean", "tank", "Semovente da 75/18 (Italy)", ["semovente m41 da75-18-1.STL"], scale=0.2, tw=0.26, top=0.95),
-    "td_anglo_american": kit("td_anglo_american", "tank", "M18 Hellcat (USA)", ["m18-1.STL"], ["M18 turret 1.STL"], scale=0.2, tw=0.38, top=0.95),
-    "td_north_african": kit("td_north_african", "tank", "Archer, 17-pdr SP Valentine (Britain)", ["archer-nocrew-2.STL"], scale=0.2, tw=0.3, top=0.9,
+    "td_italian": kit("td_italian", "tank", "Semovente da 75/18 (Italy)", ["semovente m41 da75-18-1.STL"], scale=0.2, tw=0.26, top=0.95),
+    "td_british": kit("td_british", "tank", "M18 Hellcat (USA)", ["m18-1.STL"], ["M18 turret 1.STL"], scale=0.2, tw=0.38, top=0.95),
+    "td_ottoman": kit("td_ottoman", "tank", "Archer, 17-pdr SP Valentine (Britain)", ["archer-nocrew-2.STL"], scale=0.2, tw=0.3, top=0.9,
                             axes=ARCHER, chimney=[3.2, 0.9]),
-    "td_low_countries": kit("td_low_countries", "tank", "Archer (Free Belgian and Dutch brigades)", ["archer-nocrew-2.STL"], src="td_north_african",
+    "td_dutch": kit("td_dutch", "tank", "Archer (Free Belgian and Dutch brigades)", ["archer-nocrew-2.STL"], src="td_ottoman",
                             scale=0.2, tw=0.3, top=0.9, axes=ARCHER, chimney=[3.2, 0.9]),
-    "td_south_american": kit("td_south_american", "tank", "M18 Hellcat (Brazil)", ["m18-1.STL"], ["M18 turret 1.STL"], src="td_anglo_american",
+    "td_south_american": kit("td_south_american", "tank", "M18 Hellcat (Brazil)", ["m18-1.STL"], ["M18 turret 1.STL"], src="td_british",
                              scale=0.2, tw=0.38, top=0.95),
     # self-propelled AA
-    "spaa_central_european": kit("spaa_central_european", "apc", "Sd.Kfz. 10/4 with 2 cm FlaK 30 (Germany)", ["Sdkfz 10-4-1.STL"],
+    "spaa_german": kit("spaa_german", "apc", "Sd.Kfz. 10/4 with 2 cm FlaK 30 (Germany)", ["Sdkfz 10-4-1.STL"],
                                  ["sdkfz 10-4 gun-1.STL"], scale=0.2, tracks=True, tw=0.25, track_top=0.75,
                                  track_z=0.95, track_x=(-2.7, 1.3), wheels=[(2.163, 0.4)], turret_at=(-1.35, 0.0)),
-    "spaa_eastern_european": kit("spaa_eastern_european", "apc", "GAZ-AAA with 4M quadruple Maxim (USSR)", ["gaz_aaa.stl"], axes=IDENT,
+    "spaa_russian": kit("spaa_russian", "apc", "GAZ-AAA with 4M quadruple Maxim (USSR)", ["gaz_aaa.stl"], axes=IDENT,
                                  turret_scale=1.0, turret_axes=IDENT, turret_at=(-1.75, 0.0), turret_sit="base", gun_cut=0.12,
                                  wheels=[(1.97, 0.4), (-0.646, 0.39), (-1.556, 0.38)]),
-    "spaa_anglo_american": kit("spaa_anglo_american", "apc", "M17 multiple gun motor carriage (USA)", ["1-100 m17-1.STL"], ["1-100 m17-turret-1.STL"],
+    "spaa_british": kit("spaa_british", "apc", "M17 multiple gun motor carriage (USA)", ["1-100 m17-1.STL"], ["1-100 m17-turret-1.STL"],
                                tracks=True, tw=0.31, track_top=1.02, belt_depth=0.1, track_x=(-3.5, 0.6), wheels=[(2.207, 0.46)],
                                turret_target=5000, gun_target=2400),     # four .50s and their mount: 400 faces left them as shards
-    "spaa_north_african": kit("spaa_north_african", "tank", "Crusader AA Mk II (Britain)", ["crusader AA mk2-1.STL"], ["crusader AA mk2 turret-1.STL"],
+    "spaa_ottoman": kit("spaa_ottoman", "tank", "Crusader AA Mk II (Britain)", ["crusader AA mk2-1.STL"], ["crusader AA mk2 turret-1.STL"],
                               scale=0.2, tw=0.36, top=1.02, **CRUSADER_AA),
-    "spaa_low_countries": kit("spaa_low_countries", "tank", "Crusader AA Mk II (Free Belgian and Dutch brigades)", ["crusader AA mk2-1.STL"],
-                              ["crusader AA mk2 turret-1.STL"], src="spaa_north_african", scale=0.2, tw=0.36, top=1.02, **CRUSADER_AA),
+    "spaa_dutch": kit("spaa_dutch", "tank", "Crusader AA Mk II (Free Belgian and Dutch brigades)", ["crusader AA mk2-1.STL"],
+                              ["crusader AA mk2 turret-1.STL"], src="spaa_ottoman", scale=0.2, tw=0.36, top=1.02, **CRUSADER_AA),
     "spaa_south_american": kit("spaa_south_american", "apc", "M17 multiple gun motor carriage (Brazil)", ["1-100 m17-1.STL"], ["1-100 m17-turret-1.STL"],
-                               src="spaa_anglo_american", tracks=True, tw=0.31, track_top=1.02, belt_depth=0.1, track_x=(-3.5, 0.6), wheels=[(2.207, 0.46)],
+                               src="spaa_british", tracks=True, tw=0.31, track_top=1.02, belt_depth=0.1, track_x=(-3.5, 0.6), wheels=[(2.207, 0.46)],
                                turret_target=5000, gun_target=2400),
 })
-SPECS["spaa_eastern_european"]["files"]["turret"] = ["own/spaa_eastern_european/turret.stl"]   # hand-built 4M mount
-SPECS["spaa_mediterranean"] = own("spaa_mediterranean", "apc", "Camionetta AS42 Sahariana with Breda 20/65 (Italy)", turret=True,
-                                  paint=old_paint("tank_mediterranean"), gun_cut=0.14, mark_x=-0.6, mark_y=1.12, mark_deck=1.25)
+SPECS["spaa_russian"]["files"]["turret"] = ["own/spaa_russian/turret.stl"]   # hand-built 4M mount
+SPECS["spaa_italian"] = own("spaa_italian", "apc", "Camionetta AS42 Sahariana with Breda 20/65 (Italy)", turret=True,
+                                  paint=old_paint("tank_italian"), gun_cut=0.14, mark_x=-0.6, mark_y=1.12, mark_deck=1.25)
 # Brazil's medium tank: the Sherman it received (its Stuart is now the light tank)
 SPECS["tank_south_american"] = tank("tank_south_american", "M4A1(76)W Sherman (Brazil)", ["m4a1-76w-hvss-1.STL"], ["m4a1-76-turret-mg-1.STL"],
                                     0.45, 1.0, scale=0.2)
 # seats the finder can't see (closed bodies, benches along the sides)
 for _n, _seat, _crew in [
         ("jeep_french", [0.2, 0.75, -0.32], [[0.2, 0.75, 0.32], [-0.75, 0.75, -0.32], [-0.75, 0.75, 0.32]]),
-        ("jeep_north_african", [0.25, 0.75, -0.3], [[0.25, 0.75, 0.3], [-1.0, 0.95, -0.35], [-1.0, 0.95, 0.35]]),
-        ("jeep_low_countries", [0.27, 0.9, -0.32], [[0.27, 0.9, 0.32], [-0.75, 0.9, -0.32], [-0.75, 0.9, 0.32]]),
-        ("jeep_eastern_european", [0.208, 0.69, -0.32], [[0.208, 0.69, 0.32], [-0.6, 0.69, -0.32], [-0.6, 0.69, 0.32]]),
+        ("jeep_ottoman", [0.25, 0.75, -0.3], [[0.25, 0.75, 0.3], [-1.0, 0.95, -0.35], [-1.0, 0.95, 0.35]]),
+        ("jeep_dutch", [0.27, 0.9, -0.32], [[0.27, 0.9, 0.32], [-0.75, 0.9, -0.32], [-0.75, 0.9, 0.32]]),
+        ("jeep_russian", [0.208, 0.69, -0.32], [[0.208, 0.69, 0.32], [-0.6, 0.69, -0.32], [-0.6, 0.69, 0.32]]),
         ("apc_east_asian", [0.9, 1.0, -0.4], [[0.9, 1.0, 0.4]] + [[x, 1.12, z] for x in (-2.5, -1.8, -1.1, -0.4) for z in (-0.6, 0.6)])]:
     SPECS[_n]["seat"], SPECS[_n]["crew"] = _seat, _crew
 
@@ -977,76 +977,76 @@ LC, BR = "(Free Belgian and Dutch brigades)", "(Brazil)"
 
 SPECS.update({
     # anti-tank guns
-    "atgun_central_european": gun("atgun_central_european", "5 cm PaK 38 (Germany)", pack=("atgun_central_european", ["pak38.stl"]), axes=BACK),
-    "atgun_eastern_european": gun("atgun_eastern_european", "45 mm anti-tank gun M1937 (53-K) (USSR)", pack=("atgun_eastern_european", ["45mm.stl"]), axes=ZDN_X),
+    "atgun_german": gun("atgun_german", "5 cm PaK 38 (Germany)", pack=("atgun_german", ["pak38.stl"]), axes=BACK),
+    "atgun_russian": gun("atgun_russian", "45 mm anti-tank gun M1937 (53-K) (USSR)", pack=("atgun_russian", ["45mm.stl"]), axes=ZDN_X),
     "atgun_french": gun("atgun_french", "Canon de 47 mm SA mle 1937 (France)"),
-    "atgun_low_countries": gun("atgun_low_countries", "Ordnance QF 17-pounder " + LC, pack=("atgun_north_african", ["17pdr-deployed-2.STL"]), scale=0.2),
-    "atgun_mediterranean": gun("atgun_mediterranean", "Cannone da 47/32 mod. 35 (Italy)", pack=("atgun_mediterranean", ["1-100 cannone da 47-32 wheel -1.STL"], ["1-100 cannone da 47-32 -1.STL"]),
+    "atgun_dutch": gun("atgun_dutch", "Ordnance QF 17-pounder " + LC, pack=("atgun_ottoman", ["17pdr-deployed-2.STL"]), scale=0.2),
+    "atgun_italian": gun("atgun_italian", "Cannone da 47/32 mod. 35 (Italy)", pack=("atgun_italian", ["1-100 cannone da 47-32 wheel -1.STL"], ["1-100 cannone da 47-32 -1.STL"]),
                                turret_at=(0.0, 0.0), turret_sit="base"),
-    "atgun_anglo_american": gun("atgun_anglo_american", "37 mm gun M3 (USA)", pack=("atgun_shared_37mm", ["pak36.stl"]), axes=ZDN_X),
-    "atgun_north_african": gun("atgun_north_african", "Ordnance QF 17-pounder (Britain)", pack=("atgun_north_african", ["17pdr-deployed-2.STL"]), scale=0.2),
+    "atgun_british": gun("atgun_british", "37 mm gun M3 (USA)", pack=("atgun_shared_37mm", ["pak36.stl"]), axes=ZDN_X),
+    "atgun_ottoman": gun("atgun_ottoman", "Ordnance QF 17-pounder (Britain)", pack=("atgun_ottoman", ["17pdr-deployed-2.STL"]), scale=0.2),
     "atgun_east_asian": gun("atgun_east_asian", "Type 1 47 mm anti-tank gun (Japan)"),
-    "atgun_nordic": gun("atgun_nordic", "3,7 cm pansarvärnskanon m/34 (Sweden)"),
+    "atgun_swedish": gun("atgun_swedish", "3,7 cm pansarvärnskanon m/34 (Sweden)"),
     "atgun_south_american": gun("atgun_south_american", "37 mm gun M3 " + BR, pack=("atgun_shared_37mm", ["pak36.stl"]), axes=ZDN_X),
     # anti-aircraft guns
-    "aagun_central_european": gun("aagun_central_european", "8,8 cm Flak 36 (Germany)", pack=("aagun_central_european", ["88_bottom.stl"], ["flak36_shield.stl"]),
+    "aagun_german": gun("aagun_german", "8,8 cm Flak 36 (Germany)", pack=("aagun_german", ["88_bottom.stl"], ["flak36_shield.stl"]),
                                   axes=ZUP_Y, turret_at=(0.0, 0.0), turret_sit="base", seat=(-1.2, 0.3, 0.9), crew=((-1.2, 0.3, -0.9), (-2.5, 0.0, 0.0))),
-    "aagun_eastern_european": gun("aagun_eastern_european", "37 mm 61-K, Bofors pattern (USSR)", **BOFORS),
+    "aagun_russian": gun("aagun_russian", "37 mm 61-K, Bofors pattern (USSR)", **BOFORS),
     "aagun_french": gun("aagun_french", "Bofors 40 mm (France)", **BOFORS),
-    "aagun_low_countries": gun("aagun_low_countries", "Bofors 40 mm " + LC, **BOFORS),
-    "aagun_mediterranean": gun("aagun_mediterranean", "Breda 20/65 mod. 35 (Italy)", pack=("aagun_mediterranean", ["1-100 breda 20mm towed -1.STL"], ["1-100 breda 20mm 3.STL"]),
+    "aagun_dutch": gun("aagun_dutch", "Bofors 40 mm " + LC, **BOFORS),
+    "aagun_italian": gun("aagun_italian", "Breda 20/65 mod. 35 (Italy)", pack=("aagun_italian", ["1-100 breda 20mm towed -1.STL"], ["1-100 breda 20mm 3.STL"]),
                                 turret_at=(0.0, 0.0), turret_sit="base"),
-    "aagun_anglo_american": gun("aagun_anglo_american", "40 mm gun M1, Bofors (USA)", **BOFORS),
-    "aagun_north_african": gun("aagun_north_african", "Bofors 40 mm Mk I (Britain)", **BOFORS),
+    "aagun_british": gun("aagun_british", "40 mm gun M1, Bofors (USA)", **BOFORS),
+    "aagun_ottoman": gun("aagun_ottoman", "Bofors 40 mm Mk I (Britain)", **BOFORS),
     "aagun_east_asian": gun("aagun_east_asian", "Type 98 20 mm AA machine cannon (Japan)", turret=True, gun_cut=0.14, seat=(-0.25, 0.7, 0.36),
                             crew=((-0.25, 0.7, -0.36), (-1.0, 0.0, 0.8))),
-    "aagun_nordic": gun("aagun_nordic", "40 mm luftvärnsautomatkanon m/36 (Sweden)", **BOFORS),
+    "aagun_swedish": gun("aagun_swedish", "40 mm luftvärnsautomatkanon m/36 (Sweden)", **BOFORS),
     "aagun_south_american": gun("aagun_south_american", "40 mm gun M1, Bofors " + BR, **BOFORS),
     # heavy flak (the heavy flak position), TigerAce1945's packs (thing:1972117, 7257211, 5759284) at 1:100
-    "haa_eastern_european": gun("haa_eastern_european", "85 mm air defense gun M1939 (52-K) (USSR)",
-                                pack=("heavy_aa_eastern_european", ["85mm/85mm_bottom.stl"], ["85mm/85mm_top_shield.stl"]),
+    "haa_russian": gun("haa_russian", "85 mm air defense gun M1939 (52-K) (USSR)",
+                                pack=("heavy_aa_russian", ["85mm/85mm_bottom.stl"], ["85mm/85mm_top_shield.stl"]),
                                 axes=ZUP_Y, turret_at=(0.0, 0.0), turret_sit="base", seat=(-1.2, 0.3, 0.9), crew=((-1.2, 0.3, -0.9), (-2.5, 0.0, 0.0))),
-    "haa_mediterranean": gun("haa_mediterranean", "Cannone da 90/53 (Italy)",
-                             pack=("heavy_aa_mediterranean", ["Cannone da 90-53/90_53_Base.stl"], ["Cannone da 90-53/90_53_Gun.stl"]),
+    "haa_italian": gun("haa_italian", "Cannone da 90/53 (Italy)",
+                             pack=("heavy_aa_italian", ["Cannone da 90-53/90_53_Base.stl"], ["Cannone da 90-53/90_53_Gun.stl"]),
                              axes=ZUP_NX, turret_at=(0.0, 0.0), turret_sit="base", seat=(-1.2, 0.3, 0.9), crew=((-1.2, 0.3, -0.9), (-2.5, 0.0, 0.0))),
-    "haa_north_african": gun("haa_north_african", "QF 3.7-inch AA gun Mk I (Britain)", turret=True, gun_cut=0.14,
+    "haa_ottoman": gun("haa_ottoman", "QF 3.7-inch AA gun Mk I (Britain)", turret=True, gun_cut=0.14,
                              seat=(-0.55, 1.7, 0.75), crew=((-0.55, 1.7, -0.75), (-0.9, 0.0, 1.6), (-2.0, 0.0, 0.0))),
     "haa_east_asian": gun("haa_east_asian", "Type 88 75 mm AA gun (Japan)",
                           pack=("heavy_aa_east_asian", ["Type_88_75mm/Type_88_75mm_Center_Complete .stl"], ["Type_88_75mm/Type_88_75mm_Gun.stl"]),
                           axes=ZUP_NX, turret_at=(0.0, 0.0), turret_sit="base", seat=(-1.0, 0.3, 0.8), crew=((-1.0, 0.3, -0.8), (-2.2, 0.0, 0.0))),
     # field guns
-    "fgun_central_european": gun("fgun_central_european", "7,5 cm leIG 18 infantry gun (Germany)", pack=("fgun_central_european", ["ig75mm.stl"]), axes=BACK),
-    "fgun_eastern_european": gun("fgun_eastern_european", "76 mm divisional gun M1939 (USV) (USSR)", pack=("fgun_eastern_european", ["m1939_usv.stl"]), axes=BACK),
+    "fgun_german": gun("fgun_german", "7,5 cm leIG 18 infantry gun (Germany)", pack=("fgun_german", ["ig75mm.stl"]), axes=BACK),
+    "fgun_russian": gun("fgun_russian", "76 mm divisional gun M1939 (USV) (USSR)", pack=("fgun_russian", ["m1939_usv.stl"]), axes=BACK),
     "fgun_french": gun("fgun_french", "Canon de 75 mle 1897 (France)"),
-    "fgun_low_countries": gun("fgun_low_countries", "BL 5.5-inch medium gun " + LC, pack=("fgun_north_african", ["5_5inch_unlimbered_full.stl"]), axes=BACK),
-    "fgun_mediterranean": gun("fgun_mediterranean", "Obice da 75/18 mod. 35 (Italy)"),
-    "fgun_anglo_american": gun("fgun_anglo_american", "105 mm howitzer M2A1 (USA)"),
-    "fgun_north_african": gun("fgun_north_african", "BL 5.5-inch medium gun (Britain)", pack=("fgun_north_african", ["5_5inch_unlimbered_full.stl"]), axes=BACK),
+    "fgun_dutch": gun("fgun_dutch", "BL 5.5-inch medium gun " + LC, pack=("fgun_ottoman", ["5_5inch_unlimbered_full.stl"]), axes=BACK),
+    "fgun_italian": gun("fgun_italian", "Obice da 75/18 mod. 35 (Italy)"),
+    "fgun_british": gun("fgun_british", "105 mm howitzer M2A1 (USA)"),
+    "fgun_ottoman": gun("fgun_ottoman", "BL 5.5-inch medium gun (Britain)", pack=("fgun_ottoman", ["5_5inch_unlimbered_full.stl"]), axes=BACK),
     "fgun_east_asian": gun("fgun_east_asian", "Type 90 75 mm field gun (Japan)"),
-    "fgun_nordic": gun("fgun_nordic", "7,5 cm kanon m/02-33 (Sweden)"),
-    "fgun_south_american": gun("fgun_south_american", "105 mm howitzer M2A1 " + BR, mesh="fgun_anglo_american"),
+    "fgun_swedish": gun("fgun_swedish", "7,5 cm kanon m/02-33 (Sweden)"),
+    "fgun_south_american": gun("fgun_south_american", "105 mm howitzer M2A1 " + BR, mesh="fgun_british"),
     # machine guns
-    "mg_central_european": gun("mg_central_european", "MG 34 on Lafette 34 (Germany)", **MG_SEAT),
-    "mg_eastern_european": gun("mg_eastern_european", "Maxim M1910 on Sokolov mount (USSR)", **MG_SEAT),
+    "mg_german": gun("mg_german", "MG 34 on Lafette 34 (Germany)", **MG_SEAT),
+    "mg_russian": gun("mg_russian", "Maxim M1910 on Sokolov mount (USSR)", **MG_SEAT),
     "mg_french": gun("mg_french", "Hotchkiss mle 1914 (France)", **MG_SEAT),
-    "mg_low_countries": gun("mg_low_countries", "Vickers .303 " + LC, mesh="mg_vickers", **MG_SEAT),
-    "mg_mediterranean": gun("mg_mediterranean", "Breda mod. 37 (Italy)", **MG_SEAT),
-    "mg_anglo_american": gun("mg_anglo_american", "Browning M1917A1 (USA)", **MG_SEAT),
-    "mg_north_african": gun("mg_north_african", "Vickers .303 Mk I (Britain)", mesh="mg_vickers", **MG_SEAT),
+    "mg_dutch": gun("mg_dutch", "Vickers .303 " + LC, mesh="mg_vickers", **MG_SEAT),
+    "mg_italian": gun("mg_italian", "Breda mod. 37 (Italy)", **MG_SEAT),
+    "mg_british": gun("mg_british", "Browning M1917A1 (USA)", **MG_SEAT),
+    "mg_ottoman": gun("mg_ottoman", "Vickers .303 Mk I (Britain)", mesh="mg_vickers", **MG_SEAT),
     "mg_east_asian": gun("mg_east_asian", "Type 92 heavy machine gun (Japan)", **MG_SEAT),
-    "mg_nordic": gun("mg_nordic", "Kulspruta m/36, licence Browning (Sweden)", mesh="mg_anglo_american", **MG_SEAT),
-    "mg_south_american": gun("mg_south_american", "Browning M1917A1 " + BR, mesh="mg_anglo_american", **MG_SEAT),
+    "mg_swedish": gun("mg_swedish", "Kulspruta m/36, licence Browning (Sweden)", mesh="mg_british", **MG_SEAT),
+    "mg_south_american": gun("mg_south_american", "Browning M1917A1 " + BR, mesh="mg_british", **MG_SEAT),
     # mortars
-    "mortar_central_european": gun("mortar_central_european", "8 cm Granatwerfer 34 (Germany)", **MORTAR_SEAT),
-    "mortar_eastern_european": gun("mortar_eastern_european", "82-BM-37 (USSR)", **MORTAR_SEAT),
+    "mortar_german": gun("mortar_german", "8 cm Granatwerfer 34 (Germany)", **MORTAR_SEAT),
+    "mortar_russian": gun("mortar_russian", "82-BM-37 (USSR)", **MORTAR_SEAT),
     "mortar_french": gun("mortar_french", "Brandt 81 mm mle 27/31 (France)", **MORTAR_SEAT),
-    "mortar_low_countries": gun("mortar_low_countries", "Ordnance ML 3-inch mortar " + LC, mesh="mortar_north_african", **MORTAR_SEAT),
-    "mortar_mediterranean": gun("mortar_mediterranean", "Mortaio da 81/14 mod. 35 (Italy)", **MORTAR_SEAT),
-    "mortar_anglo_american": gun("mortar_anglo_american", "81 mm mortar M1 (USA)", **MORTAR_SEAT),
-    "mortar_north_african": gun("mortar_north_african", "Ordnance ML 3-inch mortar (Britain)", **MORTAR_SEAT),
+    "mortar_dutch": gun("mortar_dutch", "Ordnance ML 3-inch mortar " + LC, mesh="mortar_ottoman", **MORTAR_SEAT),
+    "mortar_italian": gun("mortar_italian", "Mortaio da 81/14 mod. 35 (Italy)", **MORTAR_SEAT),
+    "mortar_british": gun("mortar_british", "81 mm mortar M1 (USA)", **MORTAR_SEAT),
+    "mortar_ottoman": gun("mortar_ottoman", "Ordnance ML 3-inch mortar (Britain)", **MORTAR_SEAT),
     "mortar_east_asian": gun("mortar_east_asian", "Type 97 81 mm infantry mortar (Japan)", **MORTAR_SEAT),
-    "mortar_nordic": gun("mortar_nordic", "8 cm granatkastare m/29 (Sweden)", **MORTAR_SEAT),
-    "mortar_south_american": gun("mortar_south_american", "81 mm mortar M1 " + BR, mesh="mortar_anglo_american", **MORTAR_SEAT),
+    "mortar_swedish": gun("mortar_swedish", "8 cm granatkastare m/29 (Sweden)", **MORTAR_SEAT),
+    "mortar_south_american": gun("mortar_south_american", "81 mm mortar M1 " + BR, mesh="mortar_british", **MORTAR_SEAT),
 })
 
 
@@ -1057,23 +1057,23 @@ def moto(name, label, sidecar=False, mesh=None):
 
 
 SPECS.update({
-    "moto_central_european": moto("moto_central_european", "BMW R75 with sidecar (Germany)", True),
-    "moto_eastern_european": moto("moto_eastern_european", "M-72 with sidecar (USSR)", True),
+    "moto_german": moto("moto_german", "BMW R75 with sidecar (Germany)", True),
+    "moto_russian": moto("moto_russian", "M-72 with sidecar (USSR)", True),
     "moto_french": moto("moto_french", "Gnome-Rhône AX2 with sidecar (France)", True),
-    "moto_low_countries": moto("moto_low_countries", "FN M12 with sidecar (Belgium)", True),
-    "moto_mediterranean": moto("moto_mediterranean", "Moto Guzzi Alce (Italy)"),
-    "moto_anglo_american": moto("moto_anglo_american", "Harley-Davidson WLA (USA)"),
-    "moto_north_african": moto("moto_north_african", "BSA M20 (Britain)"),
+    "moto_dutch": moto("moto_dutch", "FN M12 with sidecar (Belgium)", True),
+    "moto_italian": moto("moto_italian", "Moto Guzzi Alce (Italy)"),
+    "moto_british": moto("moto_british", "Harley-Davidson WLA (USA)"),
+    "moto_ottoman": moto("moto_ottoman", "BSA M20 (Britain)"),
     "moto_east_asian": moto("moto_east_asian", "Rikuo Type 97 with sidecar (Japan)", True),
-    "moto_nordic": moto("moto_nordic", "Husqvarna mc m/42 (Sweden)"),
-    "moto_south_american": moto("moto_south_american", "Harley-Davidson WLA " + BR, mesh="moto_anglo_american"),
+    "moto_swedish": moto("moto_swedish", "Husqvarna mc m/42 (Sweden)"),
+    "moto_south_american": moto("moto_south_american", "Harley-Davidson WLA " + BR, mesh="moto_british"),
     # tracked and lorry-borne vehicles
     "ltank_east_asian": hand("ltank_east_asian", "tank", "Type 95 Ha-Go (Japan)", turret=True, tracks=True, tw=0.25, track_top=0.99, track_z=0.985),
-    "ltank_nordic": hand("ltank_nordic", "tank", "Stridsvagn m/38 (Sweden)", turret=True, tracks=True, tw=0.26, track_top=0.99, track_z=0.99),
-    "htank_nordic": hand("htank_nordic", "tank", "Stridsvagn m/42 (Sweden)", turret=True, tracks=True, tw=0.35, track_top=1.12, track_z=1.175),
+    "ltank_swedish": hand("ltank_swedish", "tank", "Stridsvagn m/38 (Sweden)", turret=True, tracks=True, tw=0.26, track_top=0.99, track_z=0.99),
+    "htank_swedish": hand("htank_swedish", "tank", "Stridsvagn m/42 (Sweden)", turret=True, tracks=True, tw=0.35, track_top=1.12, track_z=1.175),
     "td_east_asian": hand("td_east_asian", "tank", "Type 1 Ho-Ni I (Japan)", tracks=True, tw=0.33, track_top=1.06, track_z=1.145),
-    "td_nordic": hand("td_nordic", "tank", "Pansarvärnskanonvagn m/43 (Sweden)", tracks=True, tw=0.35, track_top=1.12, track_z=1.175),
-    "spaa_nordic": hand("spaa_nordic", "tank", "Luftvärnskanonvagn fm/43 (Sweden)", turret=True, tracks=True, tw=0.26, track_top=0.99,
+    "td_swedish": hand("td_swedish", "tank", "Pansarvärnskanonvagn m/43 (Sweden)", tracks=True, tw=0.35, track_top=1.12, track_z=1.175),
+    "spaa_swedish": hand("spaa_swedish", "tank", "Luftvärnskanonvagn fm/43 (Sweden)", turret=True, tracks=True, tw=0.26, track_top=0.99,
                         track_z=0.99, gun_cut=0.8),
     "spaa_east_asian": hand("spaa_east_asian", "apc", "Type 98 20 mm on an Isuzu Type 94 lorry (Japan)", turret=True, gun_cut=0.14),
     "spaa_french": hand("spaa_french", "apc", "Laffly S20TL with 25 mm Hotchkiss (France)", turret=True, gun_cut=0.14),
@@ -1083,27 +1083,27 @@ SPECS.update({
 # the motorcycles' layout as tools/blender_kit.py builds them (for plates and markings)
 _MG = lambda sc, r=0.33, wb=1.42, tank=(0.5, 0.18, 0.24): dict(xf=wb / 2, r=r, zb=-0.3 if sc else 0.0, tank=tank)
 MOTO_GEOM = {
-    "moto_central_european": _MG(True), "moto_eastern_european": _MG(True, tank=(0.48, 0.17, 0.22)),
-    "moto_french": _MG(True, tank=(0.5, 0.17, 0.22)), "moto_low_countries": _MG(True, tank=(0.46, 0.17, 0.24)),
-    "moto_mediterranean": _MG(False, 0.34, tank=(0.48, 0.17, 0.22)),
-    "moto_anglo_american": _MG(False, 0.34, 1.5, (0.52, 0.19, 0.26)), "moto_south_american": _MG(False, 0.34, 1.5, (0.52, 0.19, 0.26)),
-    "moto_north_african": _MG(False, tank=(0.46, 0.17, 0.22)), "moto_east_asian": _MG(True, 0.34, 1.5, (0.52, 0.19, 0.26)),
-    "moto_nordic": _MG(False, 0.34, tank=(0.48, 0.18, 0.22)),
+    "moto_german": _MG(True), "moto_russian": _MG(True, tank=(0.48, 0.17, 0.22)),
+    "moto_french": _MG(True, tank=(0.5, 0.17, 0.22)), "moto_dutch": _MG(True, tank=(0.46, 0.17, 0.24)),
+    "moto_italian": _MG(False, 0.34, tank=(0.48, 0.17, 0.22)),
+    "moto_british": _MG(False, 0.34, 1.5, (0.52, 0.19, 0.26)), "moto_south_american": _MG(False, 0.34, 1.5, (0.52, 0.19, 0.26)),
+    "moto_ottoman": _MG(False, tank=(0.46, 0.17, 0.22)), "moto_east_asian": _MG(True, 0.34, 1.5, (0.52, 0.19, 0.26)),
+    "moto_swedish": _MG(False, 0.34, tank=(0.48, 0.18, 0.22)),
 }
 
 # rubber on the pack guns' wheels, measured from the meshes: (x, y, r, |z| inner, |z| outer, rubber from r * this)
 _TYRES = {
-    "atgun_central_european": [(-0.05, 0.37, 0.36, 0.6, 0.75, 0.72)],
-    "atgun_eastern_european": [(0.42, 0.42, 0.42, 0.55, 0.72, 0.75)],
-    "atgun_low_countries": [(-0.15, 0.55, 0.42, 0.86, 1.0, 0.7)], "atgun_north_african": [(-0.15, 0.55, 0.42, 0.86, 1.0, 0.7)],
-    "atgun_mediterranean": [(0.68, 0.32, 0.32, 0.48, 0.63, 0.75)],
-    "atgun_anglo_american": [(0.45, 0.42, 0.4, 0.6, 0.76, 0.75)], "atgun_south_american": [(0.45, 0.42, 0.4, 0.6, 0.76, 0.75)],
-    "aagun_mediterranean": [(-0.72, 0.4, 0.34, 0.53, 0.66, 0.75)],
-    "fgun_eastern_european": [(0.05, 0.45, 0.45, 0.72, 0.92, 0.7)],
+    "atgun_german": [(-0.05, 0.37, 0.36, 0.6, 0.75, 0.72)],
+    "atgun_russian": [(0.42, 0.42, 0.42, 0.55, 0.72, 0.75)],
+    "atgun_dutch": [(-0.15, 0.55, 0.42, 0.86, 1.0, 0.7)], "atgun_ottoman": [(-0.15, 0.55, 0.42, 0.86, 1.0, 0.7)],
+    "atgun_italian": [(0.68, 0.32, 0.32, 0.48, 0.63, 0.75)],
+    "atgun_british": [(0.45, 0.42, 0.4, 0.6, 0.76, 0.75)], "atgun_south_american": [(0.45, 0.42, 0.4, 0.6, 0.76, 0.75)],
+    "aagun_italian": [(-0.72, 0.4, 0.34, 0.53, 0.66, 0.75)],
+    "fgun_russian": [(0.05, 0.45, 0.45, 0.72, 0.92, 0.7)],
 }
 for _n, _t in _TYRES.items():
     SPECS[_n]["tyres"] = _t
-for _n in ("atgun_low_countries", "atgun_north_african"):     # the 17-pounder's deep-dished wheels
+for _n in ("atgun_dutch", "atgun_ottoman"):     # the 17-pounder's deep-dished wheels
     SPECS[_n]["wheel_z"] = (0.62, 1.05)
 
 # Japanese artillery, MGs and mortars stayed in the khaki "artillery brown" after the vehicles went three-tone (1942)

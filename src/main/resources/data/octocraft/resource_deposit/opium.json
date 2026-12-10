@@ -1,0 +1,62 @@
+{
+  "name": "Opium",
+  "color": "#B04A78",
+  "deposits": [
+    {
+      "name": "Bihar (Patna agency)",
+      "lon": 85.2,
+      "lat": 25.6,
+      "radius_km": 200,
+      "richness": 2.5
+    },
+    {
+      "name": "Benares (Ghazipur agency)",
+      "lon": 83.0,
+      "lat": 25.4,
+      "radius_km": 150,
+      "richness": 1.8
+    },
+    {
+      "name": "Malwa",
+      "lon": 75.8,
+      "lat": 23.2,
+      "radius_km": 220,
+      "richness": 2.2
+    },
+    {
+      "name": "Afyon and Anatolia",
+      "lon": 30.5,
+      "lat": 38.8,
+      "radius_km": 180,
+      "richness": 1.4
+    },
+    {
+      "name": "Isfahan and Yazd",
+      "lon": 52.5,
+      "lat": 32.0,
+      "radius_km": 200,
+      "richness": 0.9
+    },
+    {
+      "name": "Yunnan",
+      "lon": 102.7,
+      "lat": 25.0,
+      "radius_km": 250,
+      "richness": 0.9
+    },
+    {
+      "name": "Sichuan",
+      "lon": 104.0,
+      "lat": 30.6,
+      "radius_km": 200,
+      "richness": 0.6
+    },
+    {
+      "name": "Upper Egypt",
+      "lon": 32.0,
+      "lat": 26.5,
+      "radius_km": 120,
+      "richness": 0.4
+    }
+  ]
+}

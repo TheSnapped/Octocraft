@@ -498,10 +498,10 @@ COMPONENTS = ["gun_parts", "gun_barrel", "explosives", "shell_casings", "engine"
 ICONS["marksman_rifle"] = ICONS["rifle"]          # drawn in the hand by its model; the flat icon is the rifle's
 
 # the marksman rifle of each culture (its model: wpn_marksman_<culture>, tools/blender_guns.py)
-MARKSMAN = {"central_european": "Karabiner 98k with ZF 39", "eastern_european": "Mosin-Nagant M91/30 with PU",
-            "north_african": "Lee-Enfield No. 4 Mk I (T)", "low_countries": "FN Mauser M1924/30 with telescope",
-            "anglo_american": "Springfield M1903A4", "mediterranean": "Carcano M91/41 with telescope",
-            "east_asian": "Arisaka Type 99 sniper", "french": "Lebel M1886/93 with APX scope", "nordic": "Gevär m/41",
+MARKSMAN = {"german": "Karabiner 98k with ZF 39", "russian": "Mosin-Nagant M91/30 with PU",
+            "ottoman": "Lee-Enfield No. 4 Mk I (T)", "dutch": "FN Mauser M1924/30 with telescope",
+            "british": "Springfield M1903A4", "italian": "Carcano M91/41 with telescope",
+            "east_asian": "Arisaka Type 99 sniper", "french": "Lebel M1886/93 with APX scope", "swedish": "Gevär m/41",
             "south_american": "Mauser Modelo 1909 with telescope"}
 
 EQUIPMENT = {
@@ -532,29 +532,29 @@ CLASSES = {"infantry": "Infantry equipment", "artillery": "Artillery", "vehicle"
 _ORDER = ["rifle", "submachine_gun", "machine_gun", "small_arms_ammo", "mortar", "field_gun", "anti_tank_gun",
           "artillery_shells", "truck", "armoured_car", "tank", "fighter", "bomber"]
 MODELS_BY_CULTURE = {
-    "central_european": ["Karabiner 98k", "MP 40", "MG 34", "7.92×57mm Mauser", "8 cm GrW 34", "10.5 cm leFH 18",
+    "german": ["Karabiner 98k", "MP 40", "MG 34", "7.92×57mm Mauser", "8 cm GrW 34", "10.5 cm leFH 18",
                          "7.5 cm PaK 40", "10.5 cm howitzer shells", "Opel Blitz 3.6-36S", "Sd.Kfz. 222", "Panzer IV",
                          "Messerschmitt Bf 109", "Heinkel He 111"],
-    "eastern_european": ["Mosin-Nagant M91/30", "PPSh-41", "DP-28", "7.62×54mmR", "82-BM-37", "76 mm ZiS-3",
+    "russian": ["Mosin-Nagant M91/30", "PPSh-41", "DP-28", "7.62×54mmR", "82-BM-37", "76 mm ZiS-3",
                          "45 mm 53-K", "76 mm shells", "ZIS-5V", "BA-64", "T-34", "Yakovlev Yak-1", "Ilyushin Il-4"],
     "french": ["MAS-36", "MAS-38", "FM 24/29", "7.5×54mm MAS", "Brandt Mle 27/31", "Canon de 75 mle 1897",
                "Canon de 47 mm SA 37", "75 mm shells", "Renault AHN", "Panhard 178", "SOMUA S35", "Dewoitine D.520",
                "LeO 451"],
-    "low_countries": ["Mauser M1889", "MP 28/II", "FN Browning FM 30", "7.65×53mm Mauser", None,
+    "dutch": ["Mauser M1889", "MP 28/II", "FN Browning FM 30", "7.65×53mm Mauser", None,
                       "7-Veld (Krupp 7.5 cm)", "47 mm FRC", "75 mm shells", "FN 63C", "DAF M39", "T-13 B3",
                       "Fokker D.XXI", "Fokker T.V"],
-    "mediterranean": ["Carcano M1891", "Beretta MAB 38A", "Breda M30", "6.5×52mm Carcano", "Mortaio da 81/14",
+    "italian": ["Carcano M1891", "Beretta MAB 38A", "Breda M30", "6.5×52mm Carcano", "Mortaio da 81/14",
                       "Obice da 75/18", "Cannone da 47/32", "75 mm shells", "Fiat 626 NLM", "AB 41", "Fiat M13/40",
                       "Macchi C.202", "Savoia-Marchetti SM.79"],
-    "anglo_american": ["M1 Garand", "Thompson M1A1", "Browning M1918A2 BAR", ".30-06 Springfield", "M1 81 mm mortar",
+    "british": ["M1 Garand", "Thompson M1A1", "Browning M1918A2 BAR", ".30-06 Springfield", "M1 81 mm mortar",
                        "M2A1 105 mm howitzer", "37 mm M3", "105 mm shells", "Ford G8T", "M8 Greyhound", "M4 Sherman",
                        "P-51 Mustang", "Boeing B-17"],
     "east_asian": ["Arisaka Type 99", "Type 100", "Type 99 light MG", "7.7×58mm Arisaka", "Type 97 81 mm mortar",
                    "Type 90 75 mm field gun", "Type 1 47 mm AT gun", "75 mm shells", "Isuzu Type 94", None,
                    "Type 97 Chi-Ha", "Mitsubishi A6M Zero", "Mitsubishi G4M"],
-    "nordic": ["Gevär m/38", "Kpist m/37-39", "Kulsprutegevär m/37", "6.5×55mm", "8 cm granatkastare m/29", None,
+    "swedish": ["Gevär m/38", "Kpist m/37-39", "Kulsprutegevär m/37", "6.5×55mm", "8 cm granatkastare m/29", None,
                "Bofors 37 mm", None, "Volvo LV", "Landsverk Lynx", "Stridsvagn m/42", "FFVS J 22", "Saab B 18"],
-    "north_african": ["Lee-Enfield No. 4", "Sten Mk II", "Bren", ".303 British", "ML 3-inch mortar", "QF 25-pounder",
+    "ottoman": ["Lee-Enfield No. 4", "Sten Mk II", "Bren", ".303 British", "ML 3-inch mortar", "QF 25-pounder",
                       "QF 6-pounder", "25-pounder shells", "Bedford OY", "Humber armoured car", "Crusader",
                       "Hawker Hurricane", "Bristol Blenheim"],
     "south_american": ["Mauser Modelo 1909", "Halcón M-1943", "Madsen", "7.65×53mm Argentine", None, None,
@@ -565,15 +565,15 @@ MODELS_BY_CULTURE = {
 # the new kinds, same rule (None where we aren't sure)
 _ORDER2 = ["light_tank", "heavy_tank", "tank_destroyer", "half_track", "spaa", "aa_gun", "motorcycle"]
 MODELS_BY_CULTURE_2 = {
-    "central_european": ["Panzer II", "Tiger I", "Marder III", "Sd.Kfz. 251", "Sd.Kfz. 7/1 Flakvierling", "8.8 cm Flak 36", "BMW R75"],
-    "eastern_european": ["T-60", "KV-1", "SU-85", None, None, "37 mm 61-K", "M-72"],
+    "german": ["Panzer II", "Tiger I", "Marder III", "Sd.Kfz. 251", "Sd.Kfz. 7/1 Flakvierling", "8.8 cm Flak 36", "BMW R75"],
+    "russian": ["T-60", "KV-1", "SU-85", None, None, "37 mm 61-K", "M-72"],
     "french": ["Renault R35", "Char B1 bis", "Laffly W15 TCC", "Unic P107", None, "Hotchkiss 25 mm", "Gnome-Rhône AX2"],
-    "low_countries": ["T-15", None, None, None, None, "Bofors 40 mm", "FN M86"],
-    "mediterranean": ["L6/40", "P26/40", "Semovente da 75/18", None, None, "Breda 20/65", "Moto Guzzi Alce"],
-    "anglo_american": ["M5 Stuart", "M26 Pershing", "M10 Wolverine", "M3 half-track", "M16 MGMC", "Bofors 40 mm M1", "Harley-Davidson WLA"],
+    "dutch": ["T-15", None, None, None, None, "Bofors 40 mm", "FN M86"],
+    "italian": ["L6/40", "P26/40", "Semovente da 75/18", None, None, "Breda 20/65", "Moto Guzzi Alce"],
+    "british": ["M5 Stuart", "M26 Pershing", "M10 Wolverine", "M3 half-track", "M16 MGMC", "Bofors 40 mm M1", "Harley-Davidson WLA"],
     "east_asian": ["Type 95 Ha-Go", None, "Type 1 Ho-Ni I", "Type 1 Ho-Ha", None, "Type 98 20 mm", "Rikuo Type 97"],
-    "nordic": ["Stridsvagn m/38", None, "Pvkv m/43", None, "Lvkv fm/43", "Bofors 40 mm", "Husqvarna m/42"],
-    "north_african": ["Light Tank Mk VI", "Churchill", "Archer", None, "Crusader AA", "Bofors 40 mm", "BSA M20"],
+    "swedish": ["Stridsvagn m/38", None, "Pvkv m/43", None, "Lvkv fm/43", "Bofors 40 mm", "Husqvarna m/42"],
+    "ottoman": ["Light Tank Mk VI", "Churchill", "Archer", None, "Crusader AA", "Bofors 40 mm", "BSA M20"],
     "south_american": ["M3 Stuart", None, None, "M3 half-track", None, "Bofors 40 mm", "Harley-Davidson WLA"],
 }
 

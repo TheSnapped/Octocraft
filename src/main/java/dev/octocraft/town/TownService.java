@@ -157,6 +157,24 @@ public final class TownService {
         recompute(st);
     }
 
+    /** a finished building of {@code e} put up at once round {@code ground} (native villages: world.Tribes) */
+    public static void placeComplete(ServerLevel level, TownRecord town, BuildingTypes.Entry e, BlockPos ground, Rotation rot, String style, int variant) {
+        TownState st = TownData.get(level.getServer()).state(town.id());
+        PlacedBuilding b = new PlacedBuilding(st.nextBuildingId++, e.id(), BlockPos.ZERO, rot, style, variant);
+        BuildingTemplate tpl = b.template(e);
+        BlockPos origin = tpl.originCentredOn(ground, rot);
+        b = new PlacedBuilding(b.id, e.id(), origin, rot, style, variant);
+        placeInstantly(level, tpl, origin, rot);
+        b.complete = true;
+        b.status = "Complete";
+        b.step = tpl.steps();
+        b.placed = tpl.solidCount;
+        st.buildings.add(b);
+        st.population += (int) e.type().effect(TownStats.HOUSING) / 2;
+        recompute(st);
+        TownData.get(level.getServer()).setDirty();
+    }
+
     /** Places a whole building at once (town centres), filling gaps under the foundation. */
     public static void placeInstantly(LevelAccessor level, BuildingTemplate tpl, BlockPos origin, Rotation rot) {
         groundwork(level, tpl, origin, rot, null);
@@ -221,7 +239,9 @@ public final class TownService {
         groundwork(m.level, entry.get().template(m.state.style, variant), origin, rot, null);
         PlacedBuilding b = new PlacedBuilding(m.state.nextBuildingId++, typeId, origin, rot, m.state.style, variant);
         b.status = "Queued";
-        entry.get().type().production().ifPresent(p -> Lines.init(b, p));
+        var bbox = entry.get().template(m.state.style, variant).box(origin, rot);
+        double bx = (bbox.minX() + bbox.maxX()) / 2.0, bz = (bbox.minZ() + bbox.maxZ()) / 2.0;
+        entry.get().type().production().ifPresent(p -> Lines.init(b, p, res -> Deposits.richness(res, bx, bz, false)));
         m.state.buildings.add(b);
         recompute(m.state);
         sync(player.server, m.town, m.state);
@@ -252,6 +272,13 @@ public final class TownService {
         var p = BuildingTypes.get(b.type).flatMap(e -> e.type().production()).orElse(null);
         if (p == null) return Component.literal("That building has no production lines.");
         var nation = m.town.nation() == null ? null : dev.octocraft.world.OctoWorldData.get(player.server).state.nations.get(m.town.nation());
+        var want = p.recipe(recipe);
+        if (want != null && want.deposit().isPresent()) {
+            var e = BuildingTypes.get(b.type).orElseThrow();
+            var box = b.template(e).box(b.origin, b.rotation);
+            if (Deposits.richness(want.deposit().get(), (box.minX() + box.maxX()) / 2.0, (box.minZ() + box.maxZ()) / 2.0, false) <= 0)
+                return Component.literal(want.label() + " needs its own deposit under the building.");
+        }
         String err = Lines.set(b, p, line, recipe, m.state.tier, nation == null ? null : nation.culture);
         if (err != null) return Component.literal(err);
         recompute(m.state);
@@ -441,6 +468,7 @@ public final class TownService {
                 produce(st);
                 Labour.gather(st);
                 Food.eat(st);
+                Luxuries.use(st);
                 Hauling.tick(st, town.centre(), reach);
                 grow(st);
                 sync(server, town, st);
@@ -855,6 +883,7 @@ public final class TownService {
         if (st.unpaid) bonus -= 10;                                                  // the state can't pay its bills
         s.happiness = TownStats.happiness(st.population, s.housing, s.employed, s.jobs, s.qualityOfLife, bonus);
         s.happiness = Math.max(0, s.happiness - (int) Math.round(30 * st.hunger));     // hungry people are unhappy
+        s.happiness = Math.min(100, s.happiness + Luxuries.bonus(st));                   // tobacco, coffee, tea, sugar...
         Defs.Supply food = Defs.SUPPLIES.server().get(Food.SUPPLY);
         s.food = food == null ? 0 : st.supply(food);
         s.foodPerMinute = (int) Math.ceil(Food.perMinute(st.population));
@@ -916,7 +945,19 @@ public final class TownService {
             int producing = 0;
             String problem = null;
             for (Lines.Active a : act) {
-                String why = runLine(st, b, p, a, rich, intact, free);
+                double lineRich = rich;
+                if (a.recipe().deposit().isPresent()) {             // this product works its own deposit
+                    var box = b.template(e.get()).box(b.origin, b.rotation);
+                    lineRich = Deposits.richness(a.recipe().deposit().get(), (box.minX() + box.maxX()) / 2.0,
+                            (box.minZ() + box.maxZ()) / 2.0, false) * dev.octocraft.OctoConfig.DEPOSIT_OUTPUT.get();
+                    if (lineRich <= 0) {
+                        a.line().status = a.recipe().label() + ": not on a deposit for it";
+                        a.line().running = false;
+                        if (problem == null) problem = a.line().status;
+                        continue;
+                    }
+                }
+                String why = runLine(st, b, p, a, lineRich, intact, free);
                 if (why == null) {
                     producing++;
                     free -= a.recipe().power();
@@ -999,7 +1040,7 @@ public final class TownService {
         if (e.isEmpty()) return 1;
         BuildingType t = e.get().type();
         double m;
-        if (t.deposit().isPresent() || t.category().equals("resources") || t.category().equals("food"))
+        if (t.usesDeposits() || t.category().equals("resources") || t.category().equals("food"))
             m = st.law(dev.octocraft.world.law.Mod.RESOURCE_OUTPUT);                 // mines, wells, farms, fisheries
         else if (t.category().equals("military") || t.category().equals("defence")) m = st.law(dev.octocraft.world.law.Mod.MIL_OUTPUT);
         else m = st.law(dev.octocraft.world.law.Mod.CIV_OUTPUT);

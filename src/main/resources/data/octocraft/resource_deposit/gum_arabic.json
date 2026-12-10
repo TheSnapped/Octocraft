@@ -1,0 +1,27 @@
+{
+  "name": "Gum Arabic",
+  "color": "#E0B860",
+  "deposits": [
+    {
+      "name": "Senegal river (Trarza)",
+      "lon": -15.5,
+      "lat": 16.5,
+      "radius_km": 200,
+      "richness": 2.0
+    },
+    {
+      "name": "Kordofan",
+      "lon": 30.2,
+      "lat": 13.2,
+      "radius_km": 250,
+      "richness": 2.5
+    },
+    {
+      "name": "Sennar",
+      "lon": 33.6,
+      "lat": 13.6,
+      "radius_km": 150,
+      "richness": 1.2
+    }
+  ]
+}

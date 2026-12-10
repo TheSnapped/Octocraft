@@ -4,7 +4,7 @@
 
 - trucks: driver, co-driver, and a squad of 8 on two benches in the bed (facing in);
 - tracked APCs (half-tracks, carriers big enough): driver, commander and a squad of 8 in the troop compartment;
-- the T-34 (tank_eastern_european): its crew plus 8 tank riders on the engine deck and round the turret;
+- the T-34 (tank_russian): its crew plus 8 tank riders on the engine deck and round the turret;
 - horse wagon: driver and one beside him.
 Seats are hip points in model metres (x forward, y up, z right). Armoured cars, jeeps, other tanks and aircraft keep
 their crew seats. Run again after re-importing models (it starts from the model's own seat/crew each time).
@@ -137,7 +137,7 @@ def main():
         elif kind == "apc" and m.get("tracks") and m["length"] > 3.5:
             m.setdefault("crew_base", m["crew"])
             m["crew"] = apc(name, m)
-        elif name == "tank_eastern_european":
+        elif name == "tank_russian":
             m.setdefault("crew_base", m["crew"])
             m["crew"] = t34(name, m)
         elif kind == "horse":

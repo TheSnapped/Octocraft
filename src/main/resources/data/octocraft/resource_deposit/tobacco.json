@@ -1,0 +1,104 @@
+{
+  "name": "Tobacco",
+  "color": "#8A6A2E",
+  "deposits": [
+    {
+      "name": "Virginia Piedmont",
+      "lon": -78.5,
+      "lat": 37.3,
+      "radius_km": 180,
+      "richness": 2.2
+    },
+    {
+      "name": "North Carolina Piedmont",
+      "lon": -79.5,
+      "lat": 36.2,
+      "radius_km": 140,
+      "richness": 1.4
+    },
+    {
+      "name": "Kentucky and Tennessee",
+      "lon": -86.5,
+      "lat": 37.0,
+      "radius_km": 200,
+      "richness": 1.8
+    },
+    {
+      "name": "Maryland",
+      "lon": -76.7,
+      "lat": 38.7,
+      "radius_km": 80,
+      "richness": 0.9
+    },
+    {
+      "name": "Vuelta Abajo (Cuba)",
+      "lon": -83.6,
+      "lat": 22.4,
+      "radius_km": 80,
+      "richness": 2.0
+    },
+    {
+      "name": "Bahia Reconcavo",
+      "lon": -38.9,
+      "lat": -12.6,
+      "radius_km": 100,
+      "richness": 1.2
+    },
+    {
+      "name": "Macedonia and Thrace",
+      "lon": 23.5,
+      "lat": 41.0,
+      "radius_km": 150,
+      "richness": 1.2
+    },
+    {
+      "name": "Latakia",
+      "lon": 35.8,
+      "lat": 35.5,
+      "radius_km": 60,
+      "richness": 0.8
+    },
+    {
+      "name": "Cagayan Valley (Philippines)",
+      "lon": 121.7,
+      "lat": 17.5,
+      "radius_km": 100,
+      "richness": 0.9
+    },
+    {
+      "name": "Shiraz and Isfahan",
+      "lon": 52.5,
+      "lat": 31.0,
+      "radius_km": 180,
+      "richness": 0.6
+    },
+    {
+      "name": "Ambalema (New Granada)",
+      "lon": -74.8,
+      "lat": 4.8,
+      "radius_km": 70,
+      "richness": 0.6
+    },
+    {
+      "name": "Palatinate and Alsace",
+      "lon": 8.0,
+      "lat": 49.0,
+      "radius_km": 90,
+      "richness": 0.5
+    },
+    {
+      "name": "Java",
+      "lon": 111.0,
+      "lat": -7.5,
+      "radius_km": 200,
+      "richness": 0.6
+    },
+    {
+      "name": "Puerto Rico",
+      "lon": -66.5,
+      "lat": 18.2,
+      "radius_km": 60,
+      "richness": 0.5
+    }
+  ]
+}

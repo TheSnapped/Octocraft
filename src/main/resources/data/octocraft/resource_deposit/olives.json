@@ -1,0 +1,83 @@
+{
+  "name": "Olive Groves",
+  "color": "#7E8F3C",
+  "deposits": [
+    {
+      "name": "Andalusia",
+      "lon": -4.5,
+      "lat": 37.6,
+      "radius_km": 160,
+      "richness": 2.5
+    },
+    {
+      "name": "Apulia",
+      "lon": 16.8,
+      "lat": 40.9,
+      "radius_km": 120,
+      "richness": 2.0
+    },
+    {
+      "name": "Tuscany and Liguria",
+      "lon": 10.0,
+      "lat": 43.6,
+      "radius_km": 100,
+      "richness": 1.2
+    },
+    {
+      "name": "Sicily",
+      "lon": 14.2,
+      "lat": 37.5,
+      "radius_km": 110,
+      "richness": 1.2
+    },
+    {
+      "name": "Provence",
+      "lon": 6.0,
+      "lat": 43.6,
+      "radius_km": 80,
+      "richness": 1.0
+    },
+    {
+      "name": "Greece and the Morea",
+      "lon": 22.3,
+      "lat": 37.8,
+      "radius_km": 130,
+      "richness": 1.4
+    },
+    {
+      "name": "Crete",
+      "lon": 24.9,
+      "lat": 35.25,
+      "radius_km": 60,
+      "richness": 1.0
+    },
+    {
+      "name": "Anatolian coast",
+      "lon": 27.5,
+      "lat": 38.5,
+      "radius_km": 140,
+      "richness": 1.2
+    },
+    {
+      "name": "Syria and Palestine",
+      "lon": 35.8,
+      "lat": 33.5,
+      "radius_km": 140,
+      "richness": 1.0
+    },
+    {
+      "name": "Tunisia (Sfax, Sahel)",
+      "lon": 10.6,
+      "lat": 35.2,
+      "radius_km": 120,
+      "richness": 1.4
+    },
+    {
+      "name": "Portugal",
+      "lon": -8.3,
+      "lat": 39.5,
+      "radius_km": 120,
+      "richness": 1.0
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "Tar and Pitch",
+  "color": "#2E2A24",
+  "deposits": [
+    {
+      "name": "North Carolina pine barrens",
+      "lon": -78.0,
+      "lat": 35.0,
+      "radius_km": 200,
+      "richness": 2.5
+    },
+    {
+      "name": "Ostrobothnia",
+      "lon": 23.5,
+      "lat": 64.0,
+      "radius_km": 200,
+      "richness": 2.0
+    },
+    {
+      "name": "Sweden (Norrland)",
+      "lon": 18.0,
+      "lat": 64.0,
+      "radius_km": 250,
+      "richness": 1.4
+    },
+    {
+      "name": "Archangel",
+      "lon": 40.5,
+      "lat": 64.5,
+      "radius_km": 200,
+      "richness": 1.4
+    },
+    {
+      "name": "Landes",
+      "lon": -0.9,
+      "lat": 44.2,
+      "radius_km": 80,
+      "richness": 0.8
+    }
+  ]
+}

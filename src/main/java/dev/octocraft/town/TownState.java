@@ -56,6 +56,8 @@ public final class TownState {
     public final List<Hauling.Trip> trips = new ArrayList<>();
     /** 0 fed .. 1 starving ({@link Food}); food owed (fraction of a unit, negative = credit). Saved. */
     public double hunger, foodAcc;
+    /** luxuries: satisfaction 0..1 and what is owed (Luxuries) */
+    public double luxury, luxAcc;
     /** Why hauling is stuck, if it is. Synced, not saved. */
     public String haulStatus = "";
     /** places in the hauling job: about the haulers the town's flows need ({@link Hauling#needed}). Not saved. */
@@ -232,6 +234,7 @@ public final class TownState {
         for (Hauling.Trip x : trips) tl.add(Hauling.saveTrip(x));
         t.put("trips", tl);
         t.putDouble("hunger", hunger);
+        t.putDouble("luxury", luxury);
         t.putDouble("foodAcc", foodAcc);
         return t;
     }
@@ -255,6 +258,7 @@ public final class TownState {
         for (String k : pi.getAllKeys()) s.piles.put(k, pi.getInt(k));
         for (Tag x : t.getList("trips", Tag.TAG_COMPOUND)) s.trips.add(Hauling.loadTrip((CompoundTag) x));
         s.hunger = t.getDouble("hunger");
+        s.luxury = t.getDouble("luxury");
         s.foodAcc = t.getDouble("foodAcc");
         return s;
     }

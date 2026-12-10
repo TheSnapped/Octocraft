@@ -75,9 +75,6 @@ public final class Division {
 
     public boolean afloat() { return landing != null; }
 
-    /** game time it last came down by parachute (0 = never): shown near a player just after, its men are still in the
-     *  air (Soldiers). Saved. */
-    public long droppedAt;
     /**
      * experience, 0..1: drill raises it to {@link #DRILL_CAP}, only fighting takes it past; it sharpens the men's
      * shooting, use of ground and nerve under fire (war.Tactics) and their weight in the battle maths (Field)
@@ -92,8 +89,6 @@ public final class Division {
         return xp < 0.15 ? "Green" : xp < 0.35 ? "Trained" : xp < 0.6 ? "Regular" : xp < 0.85 ? "Veteran" : "Elite";
     }
 
-    /** the front or objective line it is given to (null: under direct orders) */
-    public UUID front;
 
     /** the men it was raised with (losses are counted against it) */
     public int menRaised;
@@ -176,7 +171,6 @@ public final class Division {
         }
         t.putString("group", group);
         t.putString("embarked", embarked);
-        if (droppedAt > 0) t.putLong("droppedAt", droppedAt);
         if (landing != null) {
             t.putDouble("landX", landing[0]);
             t.putDouble("landZ", landing[1]);
@@ -185,7 +179,6 @@ public final class Division {
         t.putString("status", status.name());
         t.putBoolean("deployed", deployed);
         t.putInt("menRaised", menRaised);
-        if (front != null) t.putUUID("front", front);
         return t;
     }
 
@@ -207,7 +200,6 @@ public final class Division {
         if (t.contains("order")) d.order = Order.fromTag(t.getCompound("order"));
         d.formation = Doctrine.parse(Doctrine.Formation.class, t.getString("formation"), Doctrine.Formation.LINE);
         d.embarked = t.getString("embarked");
-        d.droppedAt = t.getLong("droppedAt");
         if (t.contains("landX")) d.landing = new double[] {t.getDouble("landX"), t.getDouble("landZ"), t.getDouble("landAt")};
         d.stance = Doctrine.parse(Doctrine.Stance.class, t.getString("stance"), Doctrine.Stance.BALANCED);
         d.attackTactic = Doctrine.parse(Doctrine.Tactic.class, t.getString("attackTactic"), Doctrine.Tactic.STANDARD_ATTACK);
@@ -222,7 +214,6 @@ public final class Division {
         d.status = Doctrine.parse(Status.class, t.getString("status"), Status.IDLE);
         d.deployed = t.getBoolean("deployed");
         d.menRaised = t.contains("menRaised") ? t.getInt("menRaised") : d.men;
-        if (t.hasUUID("front")) d.front = t.getUUID("front");
         return d;
     }
 }

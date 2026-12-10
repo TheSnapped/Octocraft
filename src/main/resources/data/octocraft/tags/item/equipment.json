@@ -2,7 +2,6 @@
   "values": [
     "#octocraft:equipment/infantry",
     "#octocraft:equipment/artillery",
-    "#octocraft:equipment/vehicle",
-    "#octocraft:equipment/aircraft"
+    "#octocraft:equipment/vehicle"
   ]
 }

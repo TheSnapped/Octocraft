@@ -71,6 +71,7 @@ public class Octocraft {
             e.addListener(new BuildingTypes.Loader());
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> TownService.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Tribes.tick(e.getServer()));
         // bombs, shells and grenades: the town buildings they went off by are looked over for damage to repair
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) -> {
             if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && !e.getAffectedBlocks().isEmpty())

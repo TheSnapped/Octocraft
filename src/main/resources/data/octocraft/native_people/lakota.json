@@ -1,0 +1,22 @@
+{
+  "name": "Lakota",
+  "style": "plains",
+  "color": "#9A3A2A",
+  "villages": [
+    {
+      "name": "Black Hills",
+      "lon": -103.6,
+      "lat": 44.0
+    },
+    {
+      "name": "Powder River",
+      "lon": -106.0,
+      "lat": 44.6
+    },
+    {
+      "name": "White River",
+      "lon": -101.9,
+      "lat": 43.5
+    }
+  ]
+}

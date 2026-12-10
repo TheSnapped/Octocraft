@@ -1,0 +1,48 @@
+{
+  "name": "Palm Oil",
+  "color": "#D08A1E",
+  "deposits": [
+    {
+      "name": "Niger Delta (Oil Rivers)",
+      "lon": 6.5,
+      "lat": 4.8,
+      "radius_km": 200,
+      "richness": 2.5
+    },
+    {
+      "name": "Lagos and Dahomey",
+      "lon": 3.0,
+      "lat": 6.6,
+      "radius_km": 150,
+      "richness": 1.6
+    },
+    {
+      "name": "Gold Coast",
+      "lon": -1.0,
+      "lat": 5.6,
+      "radius_km": 150,
+      "richness": 1.0
+    },
+    {
+      "name": "Sierra Leone",
+      "lon": -12.0,
+      "lat": 8.4,
+      "radius_km": 120,
+      "richness": 0.8
+    },
+    {
+      "name": "Cameroon coast",
+      "lon": 9.7,
+      "lat": 4.0,
+      "radius_km": 100,
+      "richness": 1.0
+    },
+    {
+      "name": "Angola (Luanda)",
+      "lon": 13.5,
+      "lat": -9.0,
+      "radius_km": 150,
+      "richness": 0.6
+    }
+  ]
+}

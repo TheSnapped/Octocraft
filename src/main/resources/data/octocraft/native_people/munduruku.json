@@ -1,0 +1,12 @@
+{
+  "name": "Munduruku",
+  "style": "amazon",
+  "color": "#7A6A2A",
+  "villages": [
+    {
+      "name": "Tapajos",
+      "lon": -57.0,
+      "lat": -6.3
+    }
+  ]
+}

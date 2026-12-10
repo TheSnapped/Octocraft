@@ -501,42 +501,50 @@ DEFAULTS = dict(lead=1, lead_r=0.43, drivers=4, driver_r=0.7, trail=0, trail_r=0
                 deflectors=None, domes="two", stack="plain", headlight=None, bell=False, heater=None, pilot=None,
                 tender="box", tender_bogies=False)
 
+# the railways of 1850-1880: small boilers, tall stacks, brass domes, open or weatherboard cabs, four-wheel tenders
+_P = dict(height=3.9, boiler_r=0.62, smokebox_len=1.2, cab_len=2.0, driver_r=0.8, domes="one", stack="tall",
+          bands="brass", tender="box")
 LOCOS = {
-    "central_european": dict(id="loco_central_european", label="DR Class 52 \"Kriegslok\" 2-10-0 (Germany)",
-                             drivers=5, deflectors="witte", heater="pump", tender="tub", tender_bogies=True),
-    "eastern_european": dict(id="loco_eastern_european", label="SZhD Class FD 2-10-2 (Soviet Union)",
-                             drivers=5, trail=1, driver_r=0.75, boiler_r=1.0, height=5.2, body="body_green_su",
-                             wheel="driver_wheel", door="smokebox_door_star", cab="soviet", headlight="top",
-                             heater="pump", domes="us", tender="box", tender_bogies=True),
-    "french": dict(id="loco_french", label="SNCF 141 P \"Mikado\" 2-8-2 (France)", trail=1, driver_r=0.825,
-                   boiler_r=0.88, body="body_green_fr", cab="french", deflectors="wagner", heater="acfi",
-                   stack="capuchon", tender="box", tender_bogies=True),
-    "low_countries": dict(id="loco_low_countries", label="NS 3900 4-6-0 (Netherlands)", lead=2, drivers=3,
-                          driver_r=0.925, boiler_r=0.8, body="body_green_nl", beam="frame_red", frame="loco_black",
-                          bands="bright_steel", tender="box"),
-    "mediterranean": dict(id="loco_mediterranean", label="FS Gr. 740 2-8-0 (Italy)", driver_r=0.685, boiler_r=0.8,
-                          frame="loco_black", headlight="pair_low", stack="tall", domes="one", cab="german", tender="box"),
-    "anglo_american": dict(id="loco_anglo_american", label="USATC S160 2-8-0 (USA / Britain)", driver_r=0.72,
-                           boiler_r=0.85, height=4.0, frame="loco_black", beam="loco_black", wheel="driver_wheel_black",
-                           small_wheel="small_wheel_black", cab="us", headlight="top", bell=True, domes="us",
-                           tender="us", tender_bogies=True),
-    "east_asian": dict(id="loco_east_asian", label="JNR Class D51 2-8-2 (Japan)", trail=1, boiler_r=0.82, height=4.0,
-                       frame="loco_black", beam="loco_black", wheel="driver_wheel_black", small_wheel="small_wheel_black",
-                       cab="japanese", deflectors="jnr", domes="slug", headlight="top", heater="front_deck",
-                       tender="jnr", tender_bogies=True),
-    "nordic": dict(id="loco_nordic", label="SJ Class E 2-8-0 (Sweden)", driver_r=0.65, boiler_r=0.78,
-                   cab="swedish", pilot="plough", headlight="three", stack="capuchon", tender="box"),
-    "south_american": dict(id="loco_south_american", label="Baldwin-type 2-8-0 wood-burner (Argentina / Brazil)",
-                           driver_r=0.65, boiler_r=0.78, height=4.4, frame="loco_black", beam="pilot",
+    "american": dict(_P, id="loco_american", label="4-4-0 \"American\" (Rogers, 1870)", lead=2, drivers=2,
+                     driver_r=0.78, body="frame_red", frame="loco_black", beam="pilot", wheel="driver_wheel",
+                     cab="us", headlight="top", bell=True, domes="us", stack="balloon", pilot="cowcatcher", tender="wood"),
+    "british": dict(_P, id="loco_british", label="Kirtley 0-6-0 goods engine (Midland Railway, 1863)", lead=0,
+                    drivers=3, driver_r=0.72, body="body_green_nl", frame="frame_red", beam="frame_red"),
+    "french": dict(_P, id="loco_french", label="Crampton 4-2-0 (Chemins de fer de l'Est, 1852)", lead=2, drivers=1,
+                   driver_r=1.05, body="body_green_fr", stack="capuchon", cab="french"),
+    "german": dict(_P, id="loco_german", label="Prussian G 3 0-6-0 (1877)", lead=0, drivers=3, driver_r=0.67,
+                   body="loco_black", frame="frame_red", stack="capuchon"),
+    "austrian": dict(_P, id="loco_austrian", label="kkStB 0-6-0 goods engine (1870)", lead=0, drivers=3, driver_r=0.65,
+                     body="loco_black", frame="frame_red", stack="balloon"),
+    "italian": dict(_P, id="loco_italian", label="SFAI 2-4-0 (1865)", lead=1, drivers=2, driver_r=0.85,
+                    body="body_green_af", frame="loco_black", stack="capuchon"),
+    "spanish": dict(_P, id="loco_spanish", label="MZA 0-6-0 (1860)", lead=0, drivers=3, driver_r=0.65,
+                    body="loco_black", frame="frame_red"),
+    "russian": dict(_P, id="loco_russian", label="Nikolayev Railway 0-6-0 (1868)", lead=0, drivers=3, driver_r=0.7,
+                    body="body_green_su", cab="soviet", stack="balloon", door="smokebox_door"),
+    "swedish": dict(_P, id="loco_swedish", label="SJ Class B 2-4-0 (1866)", lead=1, drivers=2, driver_r=0.8,
+                    body="body_green_af", cab="swedish", pilot="plough", stack="balloon"),
+    "dutch": dict(_P, id="loco_dutch", label="HSM 2-4-0 (1865)", lead=1, drivers=2, driver_r=0.9, body="body_green_nl",
+                  frame="loco_black", beam="frame_red"),
+    "ottoman": dict(_P, id="loco_ottoman", label="Smyrna-Aidin 2-4-0 (British-built, 1866)", lead=1, drivers=2,
+                    driver_r=0.8, body="coach_green", frame="frame_red"),
+    "south_american": dict(_P, id="loco_south_american", label="Baldwin 4-4-0 wood-burner (Argentina, 1870)", lead=2,
+                           drivers=2, driver_r=0.72, body="frame_red", frame="loco_black", beam="pilot",
                            wheel="driver_wheel_black", small_wheel="small_wheel_black", cab="us", headlight="top",
-                           bell=True, domes="us", stack="balloon", pilot="cowcatcher", bands="brass", tender="wood"),
+                           bell=True, domes="us", stack="balloon", pilot="cowcatcher", tender="wood"),
+    "japanese": dict(_P, id="loco_japanese", label="JGR Class 150 2-4-0 (Vulcan Foundry, 1871)", lead=1, drivers=2,
+                     driver_r=0.65, body="loco_black", frame="frame_red", cab="japanese"),
+    "chinese": dict(_P, id="loco_chinese", label="Kaiping Tramway 0-6-0 \"Rocket of China\" (1881)", lead=0, drivers=3,
+                    driver_r=0.6, body="loco_black", frame="frame_red", stack="balloon"),
+    "indian": dict(_P, id="loco_indian", label="East Indian Railway 0-6-0 (1865)", lead=0, drivers=3, driver_r=0.72,
+                   body="body_green_af", frame="loco_black", beam="frame_red", headlight="top"),
 }
 
 
 def garratt():
     """Beyer-Garratt 4-6-2+2-6-4 (French North Africa): two engine units (water tank ahead, coal and water
     behind) carrying a cradle with the boiler and cab slung between them. No tender."""
-    s = dict(DEFAULTS, id="loco_north_african", body="body_green_af", frame="loco_black", beam="frame_red", height=4.3,
+    s = dict(DEFAULTS, id="loco_ottoman", body="body_green_af", frame="loco_black", beam="frame_red", height=4.3,
              driver_r=0.75, boiler_r=0.95, cab="german")
     m = M(s["id"])
     body = s["body"]
@@ -754,8 +762,6 @@ def all_models():
         out[loco.name] = (loco, {"culture": culture, "label": spec["label"], "tender": ten.name if ten else None})
         if ten:
             out[ten.name] = (ten, {})
-    g = garratt()
-    out[g.name] = (g, {"culture": "north_african", "label": "CFA Beyer-Garratt 4-6-2+2-6-4 (French North Africa)", "tender": None})
     for m in [covered_wagon(), tank_wagon(), coach(), brake_van()] + [open_wagon(l) for l in (None, "coal", "ore", "stone", "sand")] \
             + [flat_wagon(l) for l in (None, "tarp", "crates")]:
         out[m.name] = (m, {})

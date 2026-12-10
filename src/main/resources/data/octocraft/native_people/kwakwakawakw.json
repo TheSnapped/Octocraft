@@ -1,0 +1,17 @@
+{
+  "name": "Kwakwaka'wakw",
+  "style": "northwest",
+  "color": "#3A6A6A",
+  "villages": [
+    {
+      "name": "Tsaxis",
+      "lon": -127.15,
+      "lat": 50.6
+    },
+    {
+      "name": "Alert Bay",
+      "lon": -126.95,
+      "lat": 50.58
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Tlingit",
+  "style": "northwest",
+  "color": "#2A3A5A",
+  "villages": [
+    {
+      "name": "Sheet'ka",
+      "lon": -135.33,
+      "lat": 57.05
+    },
+    {
+      "name": "Chilkat",
+      "lon": -135.9,
+      "lat": 59.25
+    }
+  ]
+}

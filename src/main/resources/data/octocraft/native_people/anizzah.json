@@ -1,0 +1,17 @@
+{
+  "name": "Anizzah Bedouin",
+  "style": "desert",
+  "color": "#1A1A1A",
+  "villages": [
+    {
+      "name": "Nafud",
+      "lon": 40.0,
+      "lat": 28.6
+    },
+    {
+      "name": "Syrian Desert",
+      "lon": 39.5,
+      "lat": 33.5
+    }
+  ]
+}

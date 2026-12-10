@@ -1,0 +1,22 @@
+{
+  "name": "Ojibwe",
+  "style": "woodland",
+  "color": "#4A7A4A",
+  "villages": [
+    {
+      "name": "La Pointe",
+      "lon": -90.8,
+      "lat": 46.8
+    },
+    {
+      "name": "Leech Lake",
+      "lon": -94.4,
+      "lat": 47.2
+    },
+    {
+      "name": "Sault",
+      "lon": -84.35,
+      "lat": 46.5
+    }
+  ]
+}

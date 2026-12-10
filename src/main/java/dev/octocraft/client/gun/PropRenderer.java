@@ -43,9 +43,8 @@ public final class PropRenderer extends BlockEntityWithoutLevelRenderer {
             public BlockEntityWithoutLevelRenderer getCustomRenderer() { return INSTANCE; }
         }, ModItems.FUEL.get(), ModItems.SMALL_ARMS_AMMO.get(), ModItems.ARTILLERY_SHELLS.get(), ModItems.AP_SHELLS.get(),
                 ModItems.SHELL_CASINGS.get(), ModItems.EXPLOSIVES.get(), ModItems.MEDICAL_SUPPLIES.get(), ModItems.RADIO_SET.get(),
-                ModItems.TYRES.get(), ModItems.ENGINE.get(), ModItems.AERO_ENGINE.get(), ModItems.GUN_BARREL.get(),
-                ModItems.ARMOUR_PLATE.get(), ModItems.AERIAL_BOMBS.get(), ModItems.BOMB_500KG.get(), ModItems.BOMB_1000LB.get(),
-                ModItems.BOMB_2000LB.get(), ModItems.HAND_GRENADE.get());
+                ModItems.TYRES.get(), ModItems.ENGINE.get(),  ModItems.GUN_BARREL.get(),
+                ModItems.ARMOUR_PLATE.get(),  ModItems.HAND_GRENADE.get());
     }
 
     private static float[] bounds(String name) {
@@ -79,11 +78,11 @@ public final class PropRenderer extends BlockEntityWithoutLevelRenderer {
             c = n != null ? n.culture : "";
         }
         return switch (c) {
-            case "anglo_american", "south_american" -> "mk2";
-            case "north_african", "low_countries" -> "mills";
-            case "eastern_european", "french" -> "f1";
-            case "mediterranean" -> "srcm";
-            case "east_asian" -> "type97";
+            case "british", "south_american" -> "mk2";
+            case "ottoman", "dutch" -> "mills";
+            case "russian", "french" -> "f1";
+            case "italian" -> "srcm";
+            case "japanese", "east_asian" -> "type97";
             default -> "stick";
         };
     }

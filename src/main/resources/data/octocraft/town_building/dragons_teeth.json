@@ -1,11 +1,11 @@
 {
-  "name": "Dragon's Teeth",
+  "name": "Chevaux-de-frise",
   "category": "defence",
   "structure": "octocraft:defence/dragons_teeth",
-  "description": "Three staggered rows of concrete teeth. Tanks can neither climb them nor squeeze between; infantry walk through. Unmanned.",
+  "description": "Logs bristling with sharpened stakes across the approach: horses won't face them, and men must climb through.",
   "min_tier": "settlement",
   "cost": {
-    "stone": 90
+    "wood": 40
   },
   "effects": {}
 }

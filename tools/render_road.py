@@ -14,7 +14,7 @@ def scene(name, with_figure=True):
     quads = list(q)
     seat = d.get("seat")
     if seat:
-        culture = d.get("culture", "central_european")
+        culture = d.get("culture", "german")
         _, dq = R.load("driver_" + culture)
         quads += R.placed(dq, seat[0], seat[2], 0.0, seat[1])
     L = d["length"]
@@ -31,11 +31,11 @@ def main(out):
         q, d = scene("truck_" + c)
         trucks.append(R.caption(R.render(q, yaw=-0.7, pitch=0.3, ppb=22), d["label"], c.replace("_", " ").title()))
     R.sheet(trucks, 5, "Army cargo trucks by culture").save(os.path.join(out, "trucks.png"))
-    for c in ("central_european", "east_asian", "mediterranean", "anglo_american"):
+    for c in ("german", "east_asian", "italian", "british"):
         q, d = scene("truck_" + c)
         R.caption(R.render(q, yaw=-0.75, pitch=0.25, ppb=40), d["label"]).save(os.path.join(out, f"truck_{c}.png"))
     loaded = []
-    for c in ("eastern_european", "east_asian", "south_american"):
+    for c in ("russian", "east_asian", "south_american"):
         q, d = scene("truck_" + c + "_loaded")
         loaded.append(R.caption(R.render(q, yaw=-2.3, pitch=0.35, ppb=22), d["label"], "loaded, from behind"))
     R.sheet(loaded, 3, "Open-bed trucks carrying goods").save(os.path.join(out, "trucks_loaded.png"))

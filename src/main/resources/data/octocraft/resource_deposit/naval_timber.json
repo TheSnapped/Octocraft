@@ -1,0 +1,104 @@
+{
+  "name": "Naval Timber",
+  "color": "#4E6B2E",
+  "deposits": [
+    {
+      "name": "Baltic oak and pine (Riga, Memel, Danzig)",
+      "lon": 22.0,
+      "lat": 56.0,
+      "radius_km": 300,
+      "richness": 2.5
+    },
+    {
+      "name": "Swedish and Finnish pine",
+      "lon": 22.0,
+      "lat": 62.5,
+      "radius_km": 300,
+      "richness": 1.8
+    },
+    {
+      "name": "Norway",
+      "lon": 10.0,
+      "lat": 61.0,
+      "radius_km": 200,
+      "richness": 1.4
+    },
+    {
+      "name": "New Brunswick and the Saint John",
+      "lon": -66.5,
+      "lat": 46.5,
+      "radius_km": 250,
+      "richness": 2.0
+    },
+    {
+      "name": "Quebec and the Ottawa",
+      "lon": -76.0,
+      "lat": 46.0,
+      "radius_km": 300,
+      "richness": 2.0
+    },
+    {
+      "name": "Maine",
+      "lon": -69.0,
+      "lat": 45.5,
+      "radius_km": 150,
+      "richness": 1.4
+    },
+    {
+      "name": "Georgia live oak coast",
+      "lon": -81.5,
+      "lat": 31.0,
+      "radius_km": 120,
+      "richness": 1.2
+    },
+    {
+      "name": "Malabar teak",
+      "lon": 76.0,
+      "lat": 11.5,
+      "radius_km": 150,
+      "richness": 1.6
+    },
+    {
+      "name": "Burma teak (Tenasserim, Pegu)",
+      "lon": 97.5,
+      "lat": 17.0,
+      "radius_km": 200,
+      "richness": 2.0
+    },
+    {
+      "name": "Java teak",
+      "lon": 111.5,
+      "lat": -7.0,
+      "radius_km": 150,
+      "richness": 1.0
+    },
+    {
+      "name": "Adriatic oak (Istria, Dalmatia)",
+      "lon": 14.5,
+      "lat": 45.3,
+      "radius_km": 120,
+      "richness": 1.0
+    },
+    {
+      "name": "Weald and New Forest",
+      "lon": -0.5,
+      "lat": 51.0,
+      "radius_km": 80,
+      "richness": 0.8
+    },
+    {
+      "name": "Brazilian hardwoods (Bahia)",
+      "lon": -39.5,
+      "lat": -15.0,
+      "radius_km": 200,
+      "richness": 0.8
+    },
+    {
+      "name": "Kauri (New Zealand)",
+      "lon": 174.0,
+      "lat": -35.8,
+      "radius_km": 120,
+      "richness": 0.8
+    }
+  ]
+}

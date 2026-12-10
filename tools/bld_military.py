@@ -171,4 +171,4 @@ def flak_battery():
     return b
 
 
-ALL = ["small_barracks", "barracks", "large_barracks", "flak_battery"]
+ALL = ["small_barracks", "barracks", "large_barracks"]

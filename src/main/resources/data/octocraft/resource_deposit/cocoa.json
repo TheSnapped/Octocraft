@@ -1,0 +1,62 @@
+{
+  "name": "Cocoa",
+  "color": "#6B3B1F",
+  "deposits": [
+    {
+      "name": "Caracas coast",
+      "lon": -66.5,
+      "lat": 10.5,
+      "radius_km": 90,
+      "richness": 1.8
+    },
+    {
+      "name": "Guayaquil",
+      "lon": -79.9,
+      "lat": -2.0,
+      "radius_km": 120,
+      "richness": 2.0
+    },
+    {
+      "name": "Bahia (Ilheus)",
+      "lon": -39.1,
+      "lat": -14.8,
+      "radius_km": 80,
+      "richness": 0.8
+    },
+    {
+      "name": "Para (Amazon)",
+      "lon": -50.0,
+      "lat": -1.5,
+      "radius_km": 200,
+      "richness": 0.7
+    },
+    {
+      "name": "Trinidad",
+      "lon": -61.3,
+      "lat": 10.5,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "Grenada",
+      "lon": -61.7,
+      "lat": 12.1,
+      "radius_km": 15,
+      "richness": 0.5
+    },
+    {
+      "name": "Tabasco and Soconusco",
+      "lon": -93.0,
+      "lat": 17.5,
+      "radius_km": 120,
+      "richness": 0.6
+    },
+    {
+      "name": "Sao Tome",
+      "lon": 6.6,
+      "lat": 0.3,
+      "radius_km": 25,
+      "richness": 0.4
+    }
+  ]
+}

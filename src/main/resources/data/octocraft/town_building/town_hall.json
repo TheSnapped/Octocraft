@@ -2,16 +2,72 @@
   "name": "Town Hall",
   "category": "civic",
   "structures": {
-    "low_countries": "octocraft:low_countries/town_hall",
+    "dutch": "octocraft:dutch/town_hall",
     "french": "octocraft:french/town_hall",
-    "central_european": "octocraft:central_european/town_hall",
-    "mediterranean": "octocraft:mediterranean/town_hall",
-    "anglo_american": "octocraft:anglo_american/town_hall",
-    "east_asian": "octocraft:east_asian/town_hall",
-    "eastern_european": "octocraft:eastern_european/town_hall",
-    "nordic": "octocraft:nordic/town_hall",
-    "north_african": "octocraft:north_african/town_hall",
-    "south_american": "octocraft:south_american/town_hall"
+    "german": "octocraft:german/town_hall",
+    "italian": "octocraft:italian/town_hall",
+    "british": "octocraft:british/town_hall",
+    "japanese": "octocraft:japanese/town_hall",
+    "russian": "octocraft:russian/town_hall",
+    "swedish": "octocraft:swedish/town_hall",
+    "ottoman": "octocraft:ottoman/town_hall",
+    "south_american": "octocraft:south_american/town_hall",
+    "chinese": "octocraft:chinese/town_hall",
+    "indian": "octocraft:indian/town_hall",
+    "american": "octocraft:american/town_hall",
+    "austrian": "octocraft:austrian/town_hall",
+    "spanish": "octocraft:spanish/town_hall",
+    "native_plains": [
+      "octocraft:native_plains/town_hall"
+    ],
+    "native_woodland": [
+      "octocraft:native_woodland/town_hall"
+    ],
+    "native_northwest": [
+      "octocraft:native_northwest/town_hall"
+    ],
+    "native_pueblo": [
+      "octocraft:native_pueblo/town_hall"
+    ],
+    "native_southeast": [
+      "octocraft:native_southeast/town_hall"
+    ],
+    "native_arctic": [
+      "octocraft:native_arctic/town_hall"
+    ],
+    "native_zulu": [
+      "octocraft:native_zulu/town_hall"
+    ],
+    "native_maasai": [
+      "octocraft:native_maasai/town_hall"
+    ],
+    "native_maori": [
+      "octocraft:native_maori/town_hall"
+    ],
+    "native_amazon": [
+      "octocraft:native_amazon/town_hall"
+    ],
+    "native_mapuche": [
+      "octocraft:native_mapuche/town_hall"
+    ],
+    "native_polynesian": [
+      "octocraft:native_polynesian/town_hall"
+    ],
+    "native_sami": [
+      "octocraft:native_sami/town_hall"
+    ],
+    "native_mongol": [
+      "octocraft:native_mongol/town_hall"
+    ],
+    "native_desert": [
+      "octocraft:native_desert/town_hall"
+    ],
+    "native_ainu": [
+      "octocraft:native_ainu/town_hall"
+    ],
+    "native_dayak": [
+      "octocraft:native_dayak/town_hall"
+    ]
   },
   "placeable": false,
   "unique": true,

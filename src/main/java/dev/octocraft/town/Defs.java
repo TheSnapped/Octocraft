@@ -142,12 +142,13 @@ public final class Defs {
     }
 
     /** An architectural style. {@code citizen_skins}: how many citizen skin variants exist for it. */
-    public record Style(String name, String description, int order, int citizenSkins) {
+    public record Style(String name, String description, int order, int citizenSkins, boolean isNative) {
         public static final Codec<Style> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(Style::name),
                 Codec.STRING.optionalFieldOf("description", "").forGetter(Style::description),
                 Codec.INT.optionalFieldOf("order", 0).forGetter(Style::order),
-                Codec.INT.optionalFieldOf("citizen_skins", 4).forGetter(Style::citizenSkins)
+                Codec.INT.optionalFieldOf("citizen_skins", 4).forGetter(Style::citizenSkins),
+                Codec.BOOL.optionalFieldOf("native", false).forGetter(Style::isNative)
         ).apply(i, Style::new));
     }
 
@@ -157,9 +158,10 @@ public final class Defs {
     public static final JsonDefs<Carrier> CARRIERS = new JsonDefs<>("logistics_carrier", Carrier.CODEC);
     public static final JsonDefs<Style> STYLES = new JsonDefs<>("town_style", Style.CODEC);
 
-    public static final List<JsonDefs<?>> ALL = List.of(SUPPLIES, LEVELS, ROADS, CARRIERS, STYLES, Deposits.DEFS);
+    public static final List<JsonDefs<?>> ALL = List.of(SUPPLIES, LEVELS, ROADS, CARRIERS, STYLES, Deposits.DEFS,
+            dev.octocraft.world.Tribes.DEFS);
 
-    public static final String DEFAULT_STYLE = "central_european";
+    public static final String DEFAULT_STYLE = "german";
 
     private Defs() {}
 }

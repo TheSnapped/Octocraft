@@ -1,0 +1,12 @@
+{
+  "name": "Kyrgyz",
+  "style": "mongol",
+  "color": "#C82A2A",
+  "villages": [
+    {
+      "name": "Issyk-Kul",
+      "lon": 77.0,
+      "lat": 42.4
+    }
+  ]
+}

@@ -6,8 +6,6 @@
     "octocraft:shell_casings",
     "octocraft:engine",
     "octocraft:tyres",
-    "octocraft:armour_plate",
-    "octocraft:airframe",
-    "octocraft:aero_engine"
+    "octocraft:armour_plate"
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "name": "Cheyenne",
+  "style": "plains",
+  "color": "#B8642A",
+  "villages": [
+    {
+      "name": "Republican Fork",
+      "lon": -100.6,
+      "lat": 40.0
+    },
+    {
+      "name": "Sand Creek",
+      "lon": -102.5,
+      "lat": 38.5
+    }
+  ]
+}

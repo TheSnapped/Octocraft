@@ -32,7 +32,6 @@ public final class Command {
         if (sel.isEmpty()) { reply(p, "No divisions selected (ones still training can't take orders)."); return; }
         List<double[]> points = new ArrayList<>();
         for (int i = 0; i + 1 < pts.size(); i += 2) points.add(new double[] {pts.get(i), pts.get(i + 1)});
-        if (op == Op.ORDER || op == Op.STOP) sel.forEach(d -> d.front = null);     // direct orders take them off their line
         switch (op) {
             case ORDER -> {
                 Order.Type type = Doctrine.parse(Order.Type.class, arg.split("\\|")[0], null);

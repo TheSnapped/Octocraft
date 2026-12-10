@@ -1,6 +1,7 @@
 {
   "values": [
     "#minecraft:wool",
-    "minecraft:leather"
+    "minecraft:leather",
+    "octocraft:cloth"
   ]
 }

@@ -1,12 +1,12 @@
 {
-  "name": "AT Bunker",
+  "name": "Gun Battery",
   "category": "defence",
   "structure": "octocraft:defence/at_bunker",
-  "description": "A concrete anti-tank casemate. The town's anti-tank gun inside, laid across the approach, fires armour-piercing rounds at enemy vehicles in its arc. Crew of four; fires with two.",
+  "description": "An earthen epaulement of gabions with an embrasure for one of your field guns, a magazine behind. Takes a field gun from the town's stock; four gunners serve it.",
   "min_tier": "town",
   "cost": {
-    "stone": 180,
-    "metal": 40
+    "wood": 30,
+    "stone": 60
   },
   "effects": {}
 }

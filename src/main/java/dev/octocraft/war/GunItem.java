@@ -13,9 +13,8 @@ import net.minecraft.world.level.Level;
 
 /**
  * A hand-held weapon: the infantry equipment a division is issued is also a gun a player can carry. Left click
- * fires (held: automatic fire), right click aims down the sights, R reloads from small-arms ammunition (the
- * flamethrower refills from fuel). Every nation's rifle has the same numbers (and so its SMG,
- * machine gun and marksman rifle); what it looks like follows the
+ * fires, right click aims down the sights, R reloads from cartridges.
+ * Every nation's rifle has the same numbers (and so its carbine, rifle-musket and sharpshooter's rifle); what it looks like follows the
  * culture of the nation it was issued in (custom data "culture", set the first time a nation member carries it).
  * The stack's custom data also holds the rounds in the magazine.
  */
@@ -25,11 +24,15 @@ public class GunItem extends EquipmentItem {
      * (degrees), recoil (degrees of muzzle climb), automatic, reload ticks, model prefix
      */
     public enum Spec {
-        RIFLE(11f, 22, 5, 160, 2.5f, 0.15f, 3.2f, false, 50, "rifle"),
-        SMG(5f, 2, 32, 70, 3.5f, 1.2f, 0.9f, true, 45, "smg"),
-        LMG(7f, 2, 40, 140, 5.5f, 0.7f, 1.1f, true, 80, "lmg"),
-        /** the squad's sniper: the service rifle picked for accuracy, with a telescope; slow to work, deadly far off */
-        MARKSMAN(16f, 30, 5, 320, 3.5f, 0.04f, 3.6f, false, 60, "marksman"),
+        /** the single-shot breech-loader of 1866-1880 (Chassepot, Martini-Henry, Mauser 71...): one round, a quick reload */
+        RIFLE(13f, 30, 1, 150, 2.8f, 0.2f, 3.6f, false, 28, "rifle"),
+        /** the cavalry carbine: the same action, shorter, less accurate and lighter-hitting */
+        SMG(10f, 26, 1, 100, 3.2f, 0.45f, 3.0f, false, 24, "smg"),
+        /** the muzzle-loading rifle-musket (Enfield P1853, Springfield 1861, Lorenz...): Minie ball and percussion cap,
+         *  the militia's and the reserve's arm; hits as hard as a breech-loader but takes four times as long to load */
+        MUSKET(13f, 30, 1, 130, 3.0f, 0.3f, 4.0f, false, 80, "musket"),
+        /** the sharpshooter: the service rifle with a long telescope; slow to work, deadly far off */
+        MARKSMAN(17f, 40, 1, 320, 3.5f, 0.05f, 3.8f, false, 36, "marksman"),
         FLAME(2.5f, 2, 60, 16, 7f, 5f, 0.2f, true, 70, "flamethrower");
 
         public final float damage, hipSpread, aimSpread, recoil;
@@ -77,9 +80,15 @@ public class GunItem extends EquipmentItem {
         return data(stack).getString("culture");
     }
 
+    /** the native peoples' arms came by trade: American guns in North America, Latin American in the south */
+    private static final java.util.Map<String, String> TRADE_GUNS = java.util.Map.of("native_plains", "american", "native_woodland", "american",
+            "native_northwest", "american", "native_pueblo", "american", "native_southeast", "american", "native_arctic", "american",
+            "native_amazon", "south_american", "native_mapuche", "south_american", "native_ainu", "japanese", "native_mongol", "russian");
+
     /** the model to draw: wpn_rifle_<culture> etc. */
     public String model(String culture) {
         if (spec == Spec.FLAME) return "wpn_flamethrower";
+        if (culture != null && culture.startsWith("native_")) culture = TRADE_GUNS.getOrDefault(culture, "british");   // trade guns
         return "wpn_" + spec.model + "_" + (culture == null || culture.isEmpty() ? dev.octocraft.world.Culture.DEFAULT.id() : culture);
     }
 

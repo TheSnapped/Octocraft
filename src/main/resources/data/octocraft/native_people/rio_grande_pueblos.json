@@ -1,0 +1,22 @@
+{
+  "name": "Rio Grande Pueblos",
+  "style": "pueblo",
+  "color": "#B88A5A",
+  "villages": [
+    {
+      "name": "Taos",
+      "lon": -105.55,
+      "lat": 36.44
+    },
+    {
+      "name": "Acoma",
+      "lon": -107.58,
+      "lat": 34.9
+    },
+    {
+      "name": "Santo Domingo",
+      "lon": -106.36,
+      "lat": 35.51
+    }
+  ]
+}

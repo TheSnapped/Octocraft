@@ -187,7 +187,7 @@ public final class Garrisons {
         for (TownRecord t : new ArrayList<>(OctoWorld.get(server).towns())) {
             if (t.nation() == null) continue;
             Nation n = w.nations.get(t.nation());
-            String culture = n == null ? "central_european" : n.culture;
+            String culture = n == null ? "german" : n.culture;
             TownState st = TownData.get(server).state(t.id());
             for (PlacedBuilding b : st.buildings) {
                 Def d = b.complete ? def(b.type) : null;
@@ -233,13 +233,13 @@ public final class Garrisons {
         SoldierEntity s = ModEntities.SOLDIER.get().create(level);
         if (s == null) return null;
         GunItem.Spec spec = switch (p.arm()) {
-            case "lmg" -> GunItem.Spec.LMG;
+            case "lmg", "musket" -> GunItem.Spec.MUSKET;
             case "smg" -> GunItem.Spec.SMG;
             case "marksman" -> GunItem.Spec.MARKSMAN;
             default -> GunItem.Spec.RIFLE;
         };
         ItemStack gun = new ItemStack(switch (spec) {
-            case LMG -> ModItems.MACHINE_GUN.get();
+            case MUSKET -> ModItems.MUSKET.get();
             case SMG -> ModItems.SUBMACHINE_GUN.get();
             case MARKSMAN -> ModItems.MARKSMAN_RIFLE.get();
             default -> ModItems.RIFLE.get();
@@ -280,28 +280,28 @@ public final class Garrisons {
     static String model(String kind, String culture) {
         String m = switch (kind) {
             case "heavy_aa" -> heavyAa(culture);
-            case "light_aa" -> culture.equals("central_european") ? "aagun_mediterranean" : "aagun_" + culture;
-            case "at" -> "atgun_" + culture;
+            case "light_aa" -> culture.equals("german") ? "aagun_italian" : "aagun_" + culture;
+            case "at" -> "fgun_" + culture;                          // the battery's gun: the nation's field piece
             case "mortar" -> "mortar_" + culture;
             default -> kind;
         };
-        return VehicleSizes.has(m) ? m : kind.equals("at") ? "atgun_central_european" : kind.equals("mortar") ? "mortar_central_european" : "aagun_french";
+        return VehicleSizes.has(m) ? m : kind.equals("at") ? "fgun_british" : kind.equals("mortar") ? "mortar_british" : "aagun_french";
     }
 
     /** the nation's heavy flak: its own gun, else the one it fielded (British 3.7-inch for the Allies), else the 8.8 cm */
     static String heavyAa(String culture) {
         if (VehicleSizes.has("haa_" + culture)) return "haa_" + culture;
         return switch (culture) {
-            case "anglo_american", "south_american", "low_countries", "french" ->
-                    VehicleSizes.has("haa_north_african") ? "haa_north_african" : "aagun_central_european";
-            default -> "aagun_central_european";
+            case "british", "south_american", "dutch", "french" ->
+                    VehicleSizes.has("haa_ottoman") ? "haa_ottoman" : "aagun_german";
+            default -> "aagun_german";
         };
     }
 
     /** the stock item a work's piece is: the AA gun for both flak positions, the AT gun, the mortar */
     static String stockItem(String kind) {
         return switch (kind) {
-            case "at" -> "octocraft:anti_tank_gun";
+            case "at" -> "octocraft:field_gun";
             case "mortar" -> "octocraft:mortar";
             default -> "octocraft:aa_gun";
         };
@@ -560,23 +560,6 @@ public final class Garrisons {
         static net.minecraft.sounds.SoundEvent big() { return dev.octocraft.registry.ModSounds.TANK_GUN.get(); }
 
         static net.minecraft.sounds.SoundEvent small() { return dev.octocraft.registry.ModSounds.SMALL_GUN.get(); }
-    }
-
-    /** the town works' flak strength against a raid on {@code st} (AirWar), searchlights making the night count */
-    public static double flakStrength(ServerLevel level, TownState st) {
-        double flak = 0;
-        int lights = 0;
-        for (PlacedBuilding b : st.buildings) {
-            if (!b.complete) continue;
-            if (b.type.getPath().equals("flak_battery")) { flak += 1; continue; }
-            Def d = def(b.type);
-            if (d == null) continue;
-            if (d.kind().equals("aa") && d.gun() != null)
-                flak += (d.gun().model().equals("heavy_aa") ? 0.5 : 0.3) * Math.min(1, b.staffed / (double) d.gun().min());
-            if (d.kind().equals("light") && b.staffed > 0) lights++;
-        }
-        if (level.isNight()) flak *= Math.min(1, 0.35 + 0.3 * lights);
-        return flak;
     }
 
     public static void clear() {

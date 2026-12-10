@@ -35,8 +35,7 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
             sway = (float) (Math.sin(t * 0.045) * 1.3 + Math.sin(t * 0.11) * 0.4);
             pose.mulPose(Axis.ZP.rotationDegrees((float) Math.sin(t * 0.031) * 0.35f));
         }
-        float bank = m.aircraft() ? Mth.lerp(partial, v.bankO, v.bankC) : 0;     // banked into a turn
-        pose.mulPose(Axis.XP.rotationDegrees(-v.getRoll() - bank + sway));     // lean with the ground across
+        pose.mulPose(Axis.XP.rotationDegrees(-v.getRoll() + sway));     // lean with the ground across
         boolean wreck = v.wrecked();
         java.util.UUID id = v.getUUID();
         long seed = wreck ? id.getLeastSignificantBits() ^ id.getMostSignificantBits() | 1 : 0;
@@ -44,11 +43,6 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
             pose.translate(0, -0.22, 0);
             pose.mulPose(Axis.XP.rotationDegrees((float) (dev.octocraft.vehicle.Wrecks.seed(id, 1) * 10 - 5)));
             pose.mulPose(Axis.ZP.rotationDegrees((float) (dev.octocraft.vehicle.Wrecks.seed(id, 2) * 6 - 3)));
-        }
-        if (m.aircraft() && m.pitch() != 0 && v.onGround()) {                            // a tail-dragger sits back on its tail wheel
-            pose.translate(m.gearX(), 0, 0);
-            pose.mulPose(Axis.ZP.rotationDegrees(m.pitch()));
-            pose.translate(-m.gearX(), 0, 0);
         }
         double travel = Mth.lerp(partial, v.travelO, v.travel);
         float turret = -(float) Math.toRadians(v.turretO + Mth.wrapDegrees(v.turretC - v.turretO) * partial);   // + right in degrees -> model's + left
@@ -59,7 +53,7 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         }
         boolean blown = wreck && dev.octocraft.vehicle.Wrecks.turretBlown(v);
         TrainModels.render(m, pose, buffers, light,
-                new TrainModels.Pose(travel, wreck ? 90 : 255, turret, gun, Mth.lerp(partial, v.spinO, v.spinC), Mth.lerp(partial, v.gearO, v.gearC),
+                new TrainModels.Pose(travel, wreck ? 90 : 255, turret, gun, Mth.lerp(partial, v.spinO, v.spinC), 0f,
                         Mth.lerp(partial, v.recoilO, v.recoil), seed, blown ? 1 : 0));
         if (blown) {                                                     // the turret, thrown clear by the magazine going up
             float[] pv = m.turret() == null ? new float[] {0, 0} : m.turret();

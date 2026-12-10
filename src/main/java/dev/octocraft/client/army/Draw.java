@@ -103,34 +103,25 @@ public final class Draw {
                 line(g, cx, cy - h * 0.15f, cx, cy + h * 0.25f, lw, ink);
                 line(g, x + w * 0.8f, cy - h * 0.15f, x + w * 0.8f, cy + h * 0.25f, lw, ink);
             }
-            // aircraft (air wings): a plane's outline in miniature
-            case "fighter", "cas", "bomber", "recon_air", "transport_air" -> {
-                line(g, x + w * 0.2f, cy, x + w * 0.8f, cy, lw, ink);
-                line(g, cx, y + h * 0.15f, cx, y + h * 0.85f, lw, ink);
-                if (s.equals("bomber")) line(g, x + w * 0.1f, cy + 1.5f, x + w * 0.9f, cy + 1.5f, lw, ink);
-                if (s.equals("cas")) disc(g, cx, y + h * 0.75f, h * 0.12f, ink);
-                if (s.equals("recon_air")) ring(g, cx, cy, h * 0.25f, h * 0.25f, lw * 0.8f, ink);
-                if (s.equals("transport_air")) {                    // a parachute canopy over the plane
-                    line(g, x + w * 0.3f, y + h * 0.22f, x + w * 0.7f, y + h * 0.22f, lw, ink);
-                    line(g, x + w * 0.3f, y + h * 0.22f, cx, cy, lw * 0.6f, ink);
-                    line(g, x + w * 0.7f, y + h * 0.22f, cx, cy, lw * 0.6f, ink);
-                }
-            }
             // ships: a hull, with a mark for the kind
             default -> {
                 if (s.startsWith("ship_")) {
                     float hy = cy + h * 0.15f;
                     quad(g, x + w * 0.1f, hy, x + w * 0.25f, hy + h * 0.2f, x + w * 0.75f, hy + h * 0.2f, x + w * 0.9f, hy, ink);
                     switch (s) {
-                        case "ship_submarine" -> rect(g, cx - 1, hy - h * 0.2f, cx + 1.5f, hy, ink);
-                        case "ship_carrier" -> rect(g, x + w * 0.15f, hy - 1.5f, x + w * 0.85f, hy, ink);
-                        case "ship_landing" -> line(g, x + w * 0.1f, hy - h * 0.25f, x + w * 0.1f, hy, lw, ink);
-                        default -> {
-                            int turrets = switch (s) { case "ship_battleship" -> 3; case "ship_cruiser" -> 2; default -> 1; };
-                            for (int i = 0; i < turrets; i++) {
-                                float tx = x + w * (0.3f + 0.4f * (turrets == 1 ? 0.5f : i / (float) (turrets - 1)));
-                                rect(g, tx - 1.2f, hy - h * 0.18f, tx + 1.2f, hy, ink);
+                        case "ship_ironclad" -> {                       // two turrets and a funnel
+                            rect(g, x + w * 0.25f, hy - h * 0.15f, x + w * 0.35f, hy, ink);
+                            rect(g, x + w * 0.65f, hy - h * 0.15f, x + w * 0.75f, hy, ink);
+                            rect(g, cx - 0.8f, hy - h * 0.3f, cx + 0.8f, hy, ink);
+                        }
+                        default -> {                                    // masts: three on a man-of-war or clipper, two and a funnel on a steamer
+                            int masts = s.equals("ship_steam_clipper") ? 2 : 3;
+                            for (int i = 0; i < masts; i++) {
+                                float mx = x + w * (0.3f + 0.4f * i / (float) (masts - 1));
+                                line(g, mx, hy - h * 0.45f, mx, hy, lw, ink);
                             }
+                            if (s.equals("ship_steam_clipper")) rect(g, cx - 0.8f, hy - h * 0.25f, cx + 0.8f, hy, ink);
+                            if (s.equals("ship_man_of_war")) line(g, x + w * 0.2f, hy + h * 0.1f, x + w * 0.8f, hy + h * 0.1f, lw, ink);
                         }
                     }
                 } else { line(g, x, y, x + w, y + h, lw, ink); line(g, x, y + h, x + w, y, lw, ink); }

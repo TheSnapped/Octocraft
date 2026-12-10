@@ -1,0 +1,55 @@
+{
+  "name": "Ivory Country",
+  "color": "#EEE6D0",
+  "deposits": [
+    {
+      "name": "Swahili coast and its hinterland",
+      "lon": 38.0,
+      "lat": -6.0,
+      "radius_km": 400,
+      "richness": 2.0
+    },
+    {
+      "name": "Mozambique",
+      "lon": 36.0,
+      "lat": -15.0,
+      "radius_km": 350,
+      "richness": 1.4
+    },
+    {
+      "name": "Kordofan and the Upper Nile",
+      "lon": 31.0,
+      "lat": 10.0,
+      "radius_km": 400,
+      "richness": 1.2
+    },
+    {
+      "name": "Gabon and Loango",
+      "lon": 11.0,
+      "lat": -2.0,
+      "radius_km": 300,
+      "richness": 1.0
+    },
+    {
+      "name": "Kerala and Mysore",
+      "lon": 76.5,
+      "lat": 11.5,
+      "radius_km": 150,
+      "richness": 0.6
+    },
+    {
+      "name": "Ceylon",
+      "lon": 80.8,
+      "lat": 7.8,
+      "radius_km": 80,
+      "richness": 0.5
+    },
+    {
+      "name": "Siam and Burma",
+      "lon": 99.0,
+      "lat": 16.0,
+      "radius_km": 300,
+      "richness": 0.6
+    }
+  ]
+}

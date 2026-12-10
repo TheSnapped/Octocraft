@@ -106,7 +106,7 @@ public class VehicleEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(MODEL, "truck_central_european");
+        b.define(MODEL, "truck_german");
         b.define(SKIN, "");
         b.define(WRECK, false);
         b.define(WRECK_AT, 0L);
@@ -465,10 +465,6 @@ public class VehicleEntity extends Entity {
             return;
         }
         String mdl = model();
-        if (VehicleSizes.aircraft(mdl)) {
-            fly();
-            return;
-        }
         boolean wagon = mdl.startsWith("horse_wagon"), tracked = VehicleSizes.armoured(mdl), plane = false;
         boolean emplaced = VehicleSizes.emplaced(mdl);
         // top speeds in blocks a tick: tanks ~ 30 km/h, light cars ~ 70 km/h, aircraft taxi at a walk; a towed gun
@@ -552,52 +548,6 @@ public class VehicleEntity extends Entity {
 
     private double fallSpeed;
     /** server: a shot-down aircraft's way through the air, and whether she has hit the ground */
-    private Vec3 plungeVel;
-    private boolean crashed;
-
-    /**
-     * a shot-down aircraft: no lift and no engine, she carries on along her path, drops away under gravity with the
-     * nose following it, rolling over as she goes, and hits the ground in a fireball where her path ends
-     */
-    private void plunge(ServerLevel sl) {
-        if (plungeVel == null) {
-            Vec3 m = motion.lengthSqr() > 0.01 ? motion : getDeltaMovement();
-            if (m.horizontalDistanceSqr() < 0.04) {                 // parked or crawling when hit: she just sits
-                crashed = onGround();
-                if (crashed) return;
-            }
-            plungeVel = m;
-            spin = (random.nextBoolean() ? 1 : -1) * (2f + random.nextFloat() * 5f);
-        }
-        Vec3 v = plungeVel;
-        v = new Vec3(v.x * 0.993, Math.max(-3.2, v.y - 0.035), v.z * 0.993);    // a little drag, gravity
-        plungeVel = v;
-        setDeltaMovement(v);
-        move(net.minecraft.world.entity.MoverType.SELF, v);
-        double flat = v.horizontalDistance();
-        if (flat > 0.05) setYRot((float) Math.toDegrees(Math.atan2(v.z, v.x)) - 90);
-        setXRot((float) -Math.toDegrees(Math.atan2(v.y, Math.max(0.01, flat))));  // the nose follows her path down
-        setRoll(Mth.wrapDegrees(getRoll() + spin));
-        if (onGround() || horizontalCollision || isInWater()) {
-            crashed = true;
-            double hit = v.length();
-            if (hit > 0.6)
-                sl.explode(this, getX(), getY() + 0.5, getZ(), (float) Math.min(3.5, 1.2 + hit), net.minecraft.world.level.Level.ExplosionInteraction.NONE);
-            setXRot(Mth.clamp(getXRot(), -15, 15));
-            setDeltaMovement(Vec3.ZERO);
-            plungeVel = null;
-        }
-    }
-
-    private float spin;
-
-    /** a shot-down aircraft still on her way down (tick it from outside where her chunk isn't ticking entities) */
-    public boolean falling() { return wrecked() && VehicleSizes.aircraft(model()) && !crashed && !isRemoved(); }
-
-    public void fallFromOutside(ServerLevel sl) {
-        if (falling() && !sl.isPositionEntityTicking(blockPosition())) plunge(sl);
-    }
-
     /**
      * server: a ground vehicle against the world it drives over: it leans with the ground across, flattens what's
      * soft in its way (tanks go through fences and hedges), runs down whoever doesn't get out of the way, and a drop
@@ -670,315 +620,6 @@ public class VehicleEntity extends Entity {
         }
     }
 
-    // ---------------------------------------------------------------- flight
-
-    /** client: the engine's throttle (0-1); 0 flying by the mouse, 1 looking round (the course held); the course held */
-    public float throttle;
-    public int station;
-    public float holdYaw, holdPitch;
-    /** client: whether the controls follow the mouse (War Thunder's mouse aim) */
-    public boolean mouseAim = true;
-
-    /** top speed (blocks a tick) and how fast it turns (degrees a tick) for this type */
-    private double topSpeed() {
-        String m = model();
-        return m.startsWith("bomber_") ? 2.6 : m.startsWith("transport_") ? 2.4 : m.startsWith("cas_") ? 3.0 : m.startsWith("recon_") ? 3.0 : 3.6;
-    }
-
-    private float turnRate() {
-        String m = model();
-        return m.startsWith("bomber_") ? 1.1f : m.startsWith("transport_") ? 1.0f : m.startsWith("cas_") ? 2.0f : m.startsWith("recon_") ? 2.0f : 3.2f;
-    }
-
-    /** gravity, blocks a tick squared (9.81 m/s²) */
-    private static final double G = 9.81 / 400.0;
-
-    /** the engine's pull at full throttle (blocks a tick squared): what sets climb, acceleration and top speed */
-    private double thrustMax() {
-        String m = model();
-        // multi-engined types pull harder than their top speed suggests: enough to get a load off a field runway
-        return m.startsWith("bomber_") ? 0.014 : m.startsWith("transport_") ? 0.013 : m.startsWith("cas_") ? 0.016 : m.startsWith("recon_") ? 0.014 : 0.020;
-    }
-
-    /** full-deflection roll and pitch rates (degrees a tick, at speed) and the load the airframe takes (g) */
-    private float rollRate() {
-        String m = model();
-        return m.startsWith("bomber_") ? 2.0f : m.startsWith("transport_") ? 1.8f : m.startsWith("cas_") ? 4.5f : m.startsWith("recon_") ? 4f : 7f;
-    }
-
-    private float pitchRate() {
-        String m = model();
-        return m.startsWith("bomber_") ? 0.9f : m.startsWith("transport_") ? 0.8f : m.startsWith("cas_") ? 1.8f : m.startsWith("recon_") ? 2f : 2.6f;
-    }
-
-    private double gLimit() {
-        String m = model();
-        return m.startsWith("bomber_") ? 3 : m.startsWith("transport_") ? 2.5 : m.startsWith("cas_") ? 6 : m.startsWith("recon_") ? 5 : 7;
-    }
-
-    /** the pilot's client: the aircraft's velocity (blocks a tick) and roll (degrees, + = right wing down) */
-    private Vec3 flightVel;
-    public float roll;
-    /** the pilot's client, for the instruments: the load pulled (g) and the angle of attack (degrees) */
-    public float gLoad = 1, aoa;
-
-    /** the aircraft's axes: forward, up and right, from yaw, pitch (degrees, + = nose up) and roll */
-    private static Vec3[] axes(float yaw, float pitch, float roll) {
-        double y = Math.toRadians(yaw), p = Math.toRadians(pitch), r = Math.toRadians(roll);
-        Vec3 fwd = new Vec3(-Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
-        Vec3 right0 = new Vec3(-Math.cos(y), 0, -Math.sin(y));
-        Vec3 up0 = right0.cross(fwd);
-        Vec3 up = up0.scale(Math.cos(r)).add(right0.scale(Math.sin(r)));
-        return new Vec3[] {fwd, up, fwd.cross(up)};
-    }
-
-    /**
-     * flight by forces. Thrust along the nose; drag against the motion, growing with the square of the speed and
-     * with the lift being made; lift square to the motion, from the speed and the angle the wing meets the air at,
-     * up to the stall (15 degrees), past which it falls away; weight; and the fin and tailplane turning the nose
-     * into the airflow. So the aircraft has momentum: it turns by banking and pulling, bleeds speed in a hard
-     * turn and gains it in a dive, mushes and stalls when slow, and sideslips if the rudder is crossed.
-     * <p>
-     * Flown with the mouse, a pilot model does the stick work: it rolls to put the lift toward where the pilot
-     * looks and pulls (within the airframe's g limit), wings level for small corrections. W/S throttle, A/D rudder.
-     * Looking round with the course held (or at a gunner's station) it holds its last heading and attitude.
-     * On the ground it rolls on its wheels, steers by rudder and tail wheel, brakes with the throttle shut, and
-     * lifts off when the wing carries its weight.
-     */
-    /** the stall as a share of top speed: light-winged types fly slower for their speed (Bf 109 about 0.26, a heavy bomber 0.35) */
-    private double stallShare() {
-        String m = model();
-        // flaps down on the ground and the approach: every type gets off and back onto a 66-block field runway
-        // (a loaded bomber in about 20 blocks, a fighter in about 27, each stopping in 10 to 15)
-        return m.startsWith("bomber_") ? 0.23 : m.startsWith("transport_") ? 0.24 : m.startsWith("cas_") ? 0.24 : m.startsWith("recon_") ? 0.23 : 0.24;
-    }
-
-    private boolean wasAirborne;
-    /** the pilot's client: just off the ground, the aircraft holds a climbing attitude until it has some height */
-    private boolean climbOut;
-
-    private void fly() {
-        double top = topSpeed(), stall = top * stallShare();
-        Player p = getControllingPassenger() instanceof Player pp ? pp : null;
-        boolean engine = !broken(Armour.Module.ENGINE) && !wrecked() && !dry();
-        if (inUp) throttle = Math.min(1, throttle + 0.04f);
-        if (inDown) throttle = Math.max(0, throttle - 0.04f);
-        boolean ground = onGround();
-        Vec3[] ax = axes(getYRot(), -getXRot(), roll);
-        Vec3 fwd = ax[0], up = ax[1], right = ax[2];
-        if (flightVel == null) flightVel = fwd.scale(speed);
-        Vec3 vel = flightVel;
-        double v = vel.length();
-        double authority = Mth.clamp(v / (stall * 1.4), 0.12, 1);  // the controls bite with the air over them
-        float rudder = (inRight ? 1 : 0) - (inLeft ? 1 : 0);
-        // ---- the pilot
-        Vec3 want;
-        if (station == 0 && mouseAim && p != null) {
-            float look = p.getXRot();
-            // climbing out: hold about 10 degrees nose-up unless the pilot looks well down
-            if (climbOut && !ground && look > -10 && look < 5) look = -10;
-            want = Vec3.directionFromRotation(look, p.getYRot());
-            holdYaw = getYRot();
-            holdPitch = Mth.clamp(getXRot(), -8, 8);
-        } else {
-            holdYaw += rudder * 0.6f;
-            want = Vec3.directionFromRotation(holdPitch, holdYaw);
-        }
-        if (ground) {
-            // taxiing: rudder and tail wheel steer; past flying speed the stick lifts the tail and then the nose
-            double along = new Vec3(fwd.x, 0, fwd.z).normalize().dot(vel);
-            float dyaw = rudder * 2f * (float) Math.min(1, Math.abs(along) / 0.15 + 0.3);
-            if (station == 0 && mouseAim && p != null) dyaw += Mth.clamp(Mth.wrapDegrees(p.getYRot() - getYRot()), -1.5f, 1.5f) * (float) Math.min(1, along / 0.3);
-            // past rotation speed the pilot eases the stick back: the nose comes up to the lift-off attitude
-            // (looking well down holds it on the runway)
-            float noseUp = v > stall * 1.05 && p_pitch(p) < 20 ? Mth.clamp(8 - p_pitch(p) * 0.5f, 4, 14) : 0;
-            if (v > stall * 0.6) climbOut = true;
-            setYRot(getYRot() + dyaw);
-            setXRot(getXRot() + Mth.clamp(-noseUp - getXRot(), -1, 1));
-            roll *= 0.8f;
-            ax = axes(getYRot(), -getXRot(), roll);
-            fwd = ax[0]; up = ax[1]; right = ax[2];
-        } else {
-            double eF = want.dot(fwd), eU = want.dot(up), eR = want.dot(right);
-            double off = Math.toDegrees(Math.acos(Mth.clamp(eF, -1, 1)));
-            String mdl = model();                                    // how far the type is banked in a turn
-            double maxBank = mdl.startsWith("bomber_") ? 40 : mdl.startsWith("transport_") ? 35 : mdl.startsWith("cas_") ? 70 : 85;
-            double wantRoll;
-            if (off > 75) {
-                // a hard reversal: roll the lift straight at the aim and pull
-                wantRoll = Mth.clamp(Mth.wrapDegrees(roll + Math.toDegrees(Math.atan2(eR, eU))), -maxBank, maxBank);
-            } else {
-                // as a pilot flies: bank in proportion to the change of heading wanted, the stick takes the nose
-                // up or down; small corrections with the wings near level
-                Vec3 fh = new Vec3(fwd.x, 0, fwd.z);
-                if (fh.lengthSqr() < 1e-6) fh = new Vec3(-Math.sin(Math.toRadians(getYRot())), 0, Math.cos(Math.toRadians(getYRot())));
-                fh = fh.normalize();
-                Vec3 rh = new Vec3(-fh.z, 0, fh.x);
-                double lat = Math.toDegrees(Math.atan2(want.dot(rh), want.dot(fh)));
-                wantRoll = Mth.clamp(lat * 2.5, -maxBank, maxBank);
-            }
-            double rollCmd = Mth.clamp(Mth.wrapDegrees(wantRoll - roll) * 0.3, -rollRate(), rollRate()) * authority;
-            double pull = Math.toDegrees(Math.atan2(eU, Math.max(0.05, eF)));
-            double pitchCmd = Mth.clamp(pull * 0.3, -pitchRate() * 0.6, pitchRate()) * authority;
-            double yawCmd = (Mth.clamp(Math.toDegrees(Math.atan2(eR, Math.max(0.05, eF))) * 0.06, -0.4, 0.4) + rudder * 0.7) * authority;
-            // stick and rudder: pitch about the wing's axis, yaw about the vertical of the aircraft, roll about the nose
-            double a = Math.toRadians(pitchCmd);
-            Vec3 f2 = fwd.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
-            up = up.scale(Math.cos(a)).subtract(fwd.scale(Math.sin(a)));
-            fwd = f2;
-            a = Math.toRadians(yawCmd);
-            f2 = fwd.scale(Math.cos(a)).add(right.scale(Math.sin(a)));
-            right = right.scale(Math.cos(a)).subtract(fwd.scale(Math.sin(a)));
-            fwd = f2;
-            a = Math.toRadians(rollCmd);
-            Vec3 u2 = up.scale(Math.cos(a)).add(right.scale(Math.sin(a)));
-            right = right.scale(Math.cos(a)).subtract(up.scale(Math.sin(a)));
-            up = u2;
-            // the tail weathervanes the nose into the airflow
-            if (v > 0.05) {
-                Vec3 vh = vel.scale(1 / v);
-                fwd = fwd.add(vh.subtract(fwd).scale(0.05 * authority)).normalize();
-            }
-            up = up.subtract(fwd.scale(up.dot(fwd))).normalize();
-            right = fwd.cross(up);
-        }
-        // ---- the forces (all but weight shared out over the mass: a full bomb load and full tanks make it heavier,
-        // so it takes off faster and longer, climbs slower and stalls sooner)
-        double fuelShare = Math.max(0, fuel());
-        double mass = 1 + 0.2 * entityData.get(LOAD) + 0.06 * Math.min(1, fuelShare);
-        // a propeller pulls hardest at a standstill and less as the speed builds
-        Vec3 acc = fwd.scale(engine ? throttle * thrustMax() * Math.max(0.6, 1.45 - 0.7 * v / top) : 0);
-        if (climbOut && !ground) {
-            int below = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
-            if (getY() - below > 18 || v < stall) climbOut = false;
-        }
-        gLoad = 0;
-        aoa = 0;
-        if (v > 1e-4) {
-            Vec3 vh = vel.scale(1 / v);
-            // the wing is rigged a few degrees nose-up on the fuselage; on the ground a tail-dragger sits tail-down on top
-            double alpha = Math.atan2(-vel.dot(up), vel.dot(fwd)) + Math.toRadians(ground ? 10 : 3);
-            double stallA = Math.toRadians(15), abs = Math.abs(alpha);
-            double cl = abs <= stallA ? alpha / stallA : Math.signum(alpha) * Math.max(0.35, 1 - (abs - stallA) / stallA);
-            double q = (v / stall) * (v / stall);
-            double lift = Mth.clamp(G * q * cl, -G * gLimit() * 0.5, G * gLimit());
-            Vec3 ld = up.subtract(vh.scale(up.dot(vh)));
-            if (ld.lengthSqr() > 1e-9) acc = acc.add(ld.normalize().scale(lift));
-            double beta = vel.dot(right) / v;                       // sideslip: the fin pushes the air back in line
-            acc = acc.subtract(right.scale(beta * Math.min(q, 4) * G * 1.5));
-            double k = thrustMax() / (top * top);
-            double drag = k * v * v * (1 + 0.6 * cl * cl + (abs > stallA ? 1.5 : 0)) + (ground ? 0.0015 : 0);
-            // landing flaps: throttle shut low over the ground, they come down and the drag takes her to the stall
-            // and onto the runway instead of floating the length of it
-            if (throttle < 0.05f && !ground && v > stall) {
-                int below = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
-                if (getY() - below < 15) drag += k * v * v * 2.5;
-            }
-            acc = acc.subtract(vh.scale(Math.min(drag, v)));
-            gLoad = (float) (lift / G / (1 + 0.2 * entityData.get(LOAD)));
-            aoa = (float) Math.toDegrees(alpha);
-        }
-        acc = acc.scale(1 / mass).add(0, -G, 0);
-        if (ground) {                                               // on its wheels: no sliding sideways
-            Vec3 hf = new Vec3(fwd.x, 0, fwd.z).normalize();
-            double along = vel.add(acc).dot(hf);
-            if (throttle < 0.05f) along = Math.max(0, along * 0.965 - 0.008);   // throttle closed: wheel brakes on
-            double vy = Math.max(0, vel.y) + acc.y;                // once the wing carries it, it lifts off
-            vel = hf.scale(Math.max(0, along)).add(0, vy < 0 ? -0.04 : vy, 0);
-        } else {
-            vel = vel.add(acc);
-        }
-        if (vel.length() > top * 2.2) vel = vel.normalize().scale(top * 2.2);
-        speed = vel.length();
-        setDeltaMovement(vel);
-        double before = speed;
-        move(net.minecraft.world.entity.MoverType.SELF, vel);
-        if (horizontalCollision) vel = vel.scale(before > 1.2 ? 0.05 : 0.3);   // flew into something
-        if (verticalCollision && vel.y < 0) vel = new Vec3(vel.x, -0.04, vel.z);
-        flightVel = vel;
-        speed = vel.length();
-        // the attitude back to yaw, pitch and roll
-        double fy = Mth.clamp(fwd.y, -0.996, 0.996);
-        float yaw = (float) Math.toDegrees(Math.atan2(-fwd.x, fwd.z));
-        float pitch = (float) Math.toDegrees(Math.asin(fy));
-        if (!ground) {
-            Vec3[] base = axes(yaw, pitch, 0);
-            roll = (float) Math.toDegrees(Math.atan2(up.dot(base[2]), up.dot(base[1])));
-            setYRot(yaw);
-            setXRot(-pitch);
-        }
-        bankO = bankC;
-        bankC = -roll;                                              // the renderer's bank: + = left wing down
-    }
-
-    /** the pilot's client: put the aircraft in flight at this velocity (tests, an air start) */
-    public void launch(Vec3 vel) {
-        flightVel = vel;
-        speed = vel.length();
-        wasAirborne = true;
-    }
-
-    private static float p_pitch(Player p) { return p == null ? 0 : p.getXRot(); }
-
-    /**
-     * server: an aircraft meeting the ground. Gear takes a sink of about 3 m/s (0.15 blocks a tick) as a normal
-     * landing; harder and it is damaged (the undercarriage, the airframe); a crash into the ground at 14 m/s or
-     * nose-down at speed wrecks it
-     */
-    private void touchdown(ServerLevel sl) {
-        int ground = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, getBlockX(), getBlockZ());
-        double agl = getY() - ground;
-        // the hardest sink of the last few ticks: the client may stop it a tick before the server sees it down
-        prevSink = Math.min(prevSink * 0.6, motion.y);
-        if (agl > 1.5) wasAirborne = true;
-        if (agl < 0.6 && wasAirborne) {
-            wasAirborne = false;
-            double sink = Math.max(0, -prevSink), along = Math.hypot(motion.x, motion.z);
-            if (along > 5 || sink > 5) { prevSink = 0; return; }                        // a teleport, not a landing
-            float hp = VehicleSizes.health(model());
-            if (sink > 0.7 || getXRot() > 15 && along > 1.2) {
-                Convoys.hurt(sl, this, sl.damageSources().flyIntoWall(), hp * 3);
-            } else if (sink > 0.3) {
-                Convoys.hurt(sl, this, sl.damageSources().fall(), hp * (float) ((sink - 0.3) * 1.5));
-                if (getControllingPassenger() instanceof Player p) p.displayClientMessage(net.minecraft.network.chat.Component.literal("§cHeavy landing"), true);
-            }
-            prevSink = 0;
-        }
-    }
-
-    private double prevSink;
-
-
-    /** client: landing gear, 0 down and locked .. 1 up (eased in the renderer) */
-    public float gearO, gearC;
-    private boolean gearSelected;                              // the lever: true = up
-
-    /**
-     * client: what a pilot does with the gear lever. Up once it is climbing away clear of the ground; down on the
-     * approach (descending, slowed, low) and always on the ground. Every client works it out from the motion it
-     * sees, so the pilot's and everyone else's agree closely enough. Fixed-gear types have no gear parts to move.
-     */
-    private void gear() {
-        double ground = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, getBlockX(), getBlockZ());
-        double agl = getY() - ground, climb = getY() - yo, pace = Math.hypot(getX() - xo, getZ() - zo);
-        if (onGround() || agl < 2.5 || wrecked() && agl < 6) gearSelected = false;
-        else if (!gearSelected && (agl > 6 && climb > 0.03 || agl > 45)) gearSelected = true;          // positive climb: gear up
-        else if (gearSelected && agl < 24 && climb < -0.02 && pace < topSpeed() * 0.7) gearSelected = false;   // on finals
-        // a fighter's gear ran through in about 6 seconds, a bomber's or a transport's in 10-15
-        String m = model();
-        float rate = 1f / (20 * (m.startsWith("bomber_") || m.startsWith("transport_") ? 11 : 6));
-        gearO = gearC;
-        gearC = Mth.clamp(gearC + (gearSelected ? rate : -rate), 0, 1);
-        if (gearHeld >= 0) gearO = gearC = gearHeld;
-    }
-
-    /** devtest: hold every aircraft's gear at this position (-1: off) */
-    public static float gearHeld = -1;
-
-    /** client: the visual bank of an aircraft in a turn (degrees) */
-    public float bankO, bankC;
-    private float yawSeen;
-
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
@@ -1040,7 +681,7 @@ public class VehicleEntity extends Entity {
         super.tick();
         if (puppet && !level().isClientSide) { }               // flown from outside (war.air.WingVisuals)
         else if (driven() && isControlledByLocalInstance() && (level().isClientSide || getControllingPassenger() != null)) drive();
-        else if (driven() && !level().isClientSide && aiDriving() && !ship() && !VehicleSizes.aircraft(model())) {
+        else if (driven() && !level().isClientSide && aiDriving() && !ship()) {
             ai.tick((ServerLevel) level());                    // an AI crew at the controls: the same driving as a player's
             drive();
         }
@@ -1053,14 +694,11 @@ public class VehicleEntity extends Entity {
             double y = waterAt(getX(), getZ());
             if (!Double.isNaN(y)) setPos(getX(), wrecked() ? y - 4 : y, getZ());
             setDeltaMovement(0, 0, 0);
-        } else if (driven() && !level().isClientSide && wrecked() && VehicleSizes.aircraft(model()) && !crashed) {
-            plunge((ServerLevel) level());                     // shot down: she falls on along her path into the ground
         } else if (driven() && !level().isClientSide && getControllingPassenger() == null) {
             speed = 0;                                         // parked: settle on the ground
             // pressed lightly onto the ground: a zero move would read as airborne the next tick, and it flickered
             // between the two (aircraft visibly twitched on and off their tail wheels)
             setDeltaMovement(0, onGround() ? -0.04 : Math.max(-1.5, getDeltaMovement().y - 0.08), 0);
-            if (onGround() && getXRot() != 0 && VehicleSizes.aircraft(model())) setXRot(0);
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
         }
         if (!level().isClientSide && driven() && getControllingPassenger() instanceof Player p && VehicleSizes.turreted(model())) aim(p);
@@ -1071,17 +709,9 @@ public class VehicleEntity extends Entity {
             if (lastPos != null) {
                 motion = now.subtract(lastPos);
                 double moved = motion.length();
-                // an aircraft flown into the ground or a hill at speed: the client stops it dead
-                // (a jump longer than any aircraft flies in a tick is a teleport, not flight)
-                if (VehicleSizes.aircraft(model()) && driven() && getControllingPassenger() != null && lastMoved > 1.3 && lastMoved < 5
-                        && moved < lastMoved * 0.25 && !wrecked()
-                        // something in the way: a hill or a building, not the runway under its wheels
-                        && !sl.noCollision(this, getBoundingBox().inflate(0.8, 0, 0.8).move(0, 0.6, 0)))
-                    Convoys.hurt(sl, this, sl.damageSources().flyIntoWall(), VehicleSizes.health(model()) * 2);
                 lastMoved = moved;
-                if (VehicleSizes.aircraft(model()) && driven() && getControllingPassenger() != null && !wrecked()) touchdown(sl);
                 Supply.tick(sl, this, Math.hypot(motion.x, motion.z), moved);
-                if (driven() && !ship() && !rail() && !VehicleSizes.aircraft(model()) && !puppet) groundContact(sl);
+                if (driven() && !ship() && !rail() && !puppet) groundContact(sl);
                 // a mine under its tracks or wheels (every vehicle on land, a division's too)
                 if (tickCount % 2 == 1 && !ship() && !rail() && !wrecked() && (moved > 0.01 || tickCount % 20 == 1)) MineBlock.under(sl, this);
             }
@@ -1100,7 +730,6 @@ public class VehicleEntity extends Entity {
             rev = (float) net.minecraft.util.Mth.clamp(rev + (running ? 0.02 : -0.01), 0, 1);
             spinO = spinC;
             spinC += rev;
-            if (VehicleSizes.aircraft(model())) gear();
             if (lerpSteps > 0) {
                 double t = 1.0 / lerpSteps;
                 double x = getX() + (lerpX - getX()) * t, y = getY() + (lerpY - getY()) * t, z = getZ() + (lerpZ - getZ()) * t;
@@ -1109,12 +738,6 @@ public class VehicleEntity extends Entity {
                 lerpSteps--;
                 setPos(x, y, z);
             }
-            if (VehicleSizes.aircraft(model()) && !isControlledByLocalInstance()) {   // others' aircraft bank from their turning
-                float turned = Mth.wrapDegrees(getYRot() - yawSeen);
-                bankO = bankC;
-                bankC += (Mth.clamp(-turned * 14f, -60, 60) - bankC) * 0.2f;
-            }
-            yawSeen = getYRot();
             travelO = travel;
             double mx = getX() - xo, mz = getZ() - zo, moved = Math.hypot(mx, mz);
             double[] fw = forward();

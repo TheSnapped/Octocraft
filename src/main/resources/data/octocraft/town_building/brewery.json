@@ -1,0 +1,93 @@
+{
+  "name": "Brewery",
+  "category": "industry",
+  "structures": {
+    "": [
+      "octocraft:works/brewery",
+      "octocraft:works/distillery",
+      "octocraft:works/sugar_mill"
+    ]
+  },
+  "description": "Malting floor, mash tuns and stills: beer, spirits and rum.",
+  "cost": {
+    "wood": 120,
+    "stone": 80,
+    "brick": 40
+  },
+  "production": {
+    "workers": 6,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "beer",
+        "name": "Beer",
+        "family": "drink",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:barley": 3,
+          "octocraft:hops": 1
+        },
+        "outputs": {
+          "octocraft:beer": 4
+        },
+        "design": 0
+      },
+      {
+        "id": "grain_spirits",
+        "name": "Spirits (rye)",
+        "family": "drink",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:rye": 4
+        },
+        "outputs": {
+          "octocraft:spirits": 2
+        },
+        "design": 1
+      },
+      {
+        "id": "barley_spirits",
+        "name": "Spirits (barley)",
+        "family": "drink",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:barley": 4
+        },
+        "outputs": {
+          "octocraft:spirits": 2
+        },
+        "design": 1
+      },
+      {
+        "id": "wheat_spirits",
+        "name": "Spirits (wheat)",
+        "family": "drink",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:wheat": 4
+        },
+        "outputs": {
+          "octocraft:spirits": 2
+        },
+        "design": 1
+      },
+      {
+        "id": "rum",
+        "name": "Rum",
+        "family": "sugar",
+        "cycle_seconds": 30,
+        "inputs": {
+          "minecraft:sugar_cane": 4
+        },
+        "outputs": {
+          "octocraft:rum": 2
+        },
+        "design": 2
+      }
+    ]
+  }
+}

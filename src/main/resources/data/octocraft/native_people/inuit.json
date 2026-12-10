@@ -1,0 +1,22 @@
+{
+  "name": "Inuit",
+  "style": "arctic",
+  "color": "#7A9AB8",
+  "villages": [
+    {
+      "name": "Iglulik",
+      "lon": -81.8,
+      "lat": 69.4
+    },
+    {
+      "name": "Cumberland Sound",
+      "lon": -66.0,
+      "lat": 65.5
+    },
+    {
+      "name": "Kitikmeot",
+      "lon": -105.0,
+      "lat": 69.1
+    }
+  ]
+}

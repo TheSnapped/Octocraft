@@ -1,0 +1,22 @@
+{
+  "name": "Tuareg",
+  "style": "desert",
+  "color": "#2A3A6A",
+  "villages": [
+    {
+      "name": "Ahaggar",
+      "lon": 5.5,
+      "lat": 23.0
+    },
+    {
+      "name": "Air",
+      "lon": 8.5,
+      "lat": 18.2
+    },
+    {
+      "name": "Tadmekka",
+      "lon": 1.4,
+      "lat": 18.6
+    }
+  ]
+}

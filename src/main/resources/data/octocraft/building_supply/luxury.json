@@ -1,0 +1,28 @@
+{
+  "name": "Luxuries",
+  "icon": "octocraft:tobacco",
+  "order": 7,
+  "items": {
+    "octocraft:tobacco": 2,
+    "octocraft:coffee": 2,
+    "octocraft:tea": 2,
+    "octocraft:spices": 3,
+    "octocraft:wine": 2,
+    "octocraft:rum": 2,
+    "octocraft:opium": 3,
+    "octocraft:raw_silk": 3,
+    "minecraft:sugar": 1,
+    "minecraft:cocoa_beans": 1,
+    "octocraft:beer": 1,
+    "octocraft:spirits": 2,
+    "octocraft:cigars": 3,
+    "octocraft:chocolate": 2,
+    "octocraft:porcelain": 3,
+    "octocraft:glassware": 2,
+    "octocraft:furs": 3,
+    "octocraft:ivory": 3,
+    "octocraft:fine_cloth": 3,
+    "octocraft:whale_oil": 1,
+    "octocraft:soap": 1
+  }
+}

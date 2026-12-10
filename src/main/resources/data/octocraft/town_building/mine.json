@@ -1,0 +1,197 @@
+{
+  "name": "Mine",
+  "category": "resources",
+  "structures": {
+    "": [
+      "octocraft:works/coal_mine",
+      "octocraft:works/iron_mine",
+      "octocraft:works/copper_mine",
+      "octocraft:works/tin_mine",
+      "octocraft:works/lead_mine",
+      "octocraft:works/zinc_mine",
+      "octocraft:works/gold_mine",
+      "octocraft:works/silver_mine",
+      "octocraft:works/sulphur_works",
+      "octocraft:works/saltpetre_works",
+      "octocraft:works/salt_works",
+      "octocraft:works/clay_pit",
+      "octocraft:farm/guano_diggings",
+      "octocraft:industry/quarry"
+    ]
+  },
+  "description": "Shafts, pits and quarries. Stone, clay and sand anywhere; ores, coal, salt, sulphur, saltpetre, kaolin and guano only on their deposit (world map: Resources).",
+  "national": true,
+  "cost": {
+    "wood": 160,
+    "stone": 80,
+    "brick": 40
+  },
+  "production": {
+    "workers": 8,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "coal_mine",
+        "family": "mine",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:coal": 6
+        },
+        "deposit": "coal",
+        "design": 0
+      },
+      {
+        "id": "iron_mine",
+        "family": "mine",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:raw_iron": 8
+        },
+        "deposit": "iron",
+        "design": 1
+      },
+      {
+        "id": "copper_mine",
+        "family": "mine",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:raw_copper": 6
+        },
+        "deposit": "copper",
+        "design": 2
+      },
+      {
+        "id": "tin_mine",
+        "family": "mine",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:raw_tin": 4
+        },
+        "deposit": "tin",
+        "design": 3
+      },
+      {
+        "id": "lead_mine",
+        "family": "mine",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:raw_lead": 5
+        },
+        "deposit": "lead",
+        "design": 4
+      },
+      {
+        "id": "zinc_mine",
+        "family": "mine",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:zinc": 4
+        },
+        "deposit": "zinc",
+        "design": 5
+      },
+      {
+        "id": "gold_mine",
+        "family": "mine",
+        "cycle_seconds": 40,
+        "outputs": {
+          "minecraft:raw_gold": 2
+        },
+        "deposit": "gold",
+        "design": 6
+      },
+      {
+        "id": "silver_mine",
+        "family": "mine",
+        "cycle_seconds": 40,
+        "outputs": {
+          "octocraft:raw_silver": 3
+        },
+        "deposit": "silver",
+        "design": 7
+      },
+      {
+        "id": "sulphur_works",
+        "family": "mine",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:sulphur": 4
+        },
+        "deposit": "sulphur",
+        "design": 8
+      },
+      {
+        "id": "saltpetre_works",
+        "family": "mine",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:saltpetre": 4
+        },
+        "deposit": "saltpetre",
+        "design": 9
+      },
+      {
+        "id": "salt_works",
+        "family": "mine",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:salt": 8
+        },
+        "deposit": "salt",
+        "design": 10
+      },
+      {
+        "id": "clay_pit",
+        "family": "mine",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:kaolin": 6
+        },
+        "deposit": "kaolin",
+        "design": 11
+      },
+      {
+        "id": "guano_diggings",
+        "family": "mine",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:guano": 8
+        },
+        "deposit": "guano",
+        "design": 12
+      },
+      {
+        "id": "stone",
+        "name": "Stone",
+        "family": "mine",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:cobblestone": 12
+        },
+        "design": 13
+      },
+      {
+        "id": "clay",
+        "name": "Clay",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:clay_ball": 6
+        },
+        "design": 11
+      },
+      {
+        "id": "sand",
+        "name": "Sand",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:sand": 8
+        },
+        "design": 13
+      }
+    ]
+  }
+}

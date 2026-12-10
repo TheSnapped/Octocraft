@@ -1,12 +1,12 @@
 {
-  "name": "Mortar Pit",
+  "name": "Coehorn Battery",
   "category": "defence",
   "structure": "octocraft:defence/mortar_pit",
-  "description": "A mortar dug in behind the line. Its crew bombs enemy troops and vehicles the town's men can see, within the mortar's reach.",
+  "description": "A coehorn mortar in a round pit of gabions, lobbing shells over the parapet. Takes a mortar from the town's stock.",
   "min_tier": "settlement",
   "cost": {
-    "stone": 20,
-    "metal": 20
+    "wood": 20,
+    "stone": 30
   },
   "effects": {}
 }

@@ -1,0 +1,17 @@
+{
+  "name": "Xhosa",
+  "style": "zulu",
+  "color": "#8A3A2A",
+  "villages": [
+    {
+      "name": "Butterworth",
+      "lon": 28.15,
+      "lat": -32.33
+    },
+    {
+      "name": "Peddie",
+      "lon": 27.12,
+      "lat": -33.2
+    }
+  ]
+}

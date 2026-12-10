@@ -16,29 +16,29 @@ from gen_train_textures import OUT, hexc, vary, noise, paint, canvas
 
 # culture: armour base colour and camouflage blotches (None = plain), as the armies painted them c. 1942-43
 ARMOUR = {
-    "central_european": ("#a08a56", "#4b5a3a", "#6b4a33"),     # dark yellow, olive green and red-brown
-    "eastern_european": ("#4b5a2f", None, None),               # 4BO green
+    "german": ("#a08a56", "#4b5a3a", "#6b4a33"),     # dark yellow, olive green and red-brown
+    "russian": ("#4b5a2f", None, None),               # 4BO green
     "french": ("#6b6b45", "#8a6e45", "#3a4632"),               # three-tone with dark lines
-    "low_countries": ("#5e5c40", "#7a6a48", None),
-    "mediterranean": ("#c2ad7f", "#8d8b5b", None),             # sand with green mottle
-    "anglo_american": ("#4b5320", None, None),                 # olive drab
+    "dutch": ("#5e5c40", "#7a6a48", None),
+    "italian": ("#c2ad7f", "#8d8b5b", None),             # sand with green mottle
+    "british": ("#4b5320", None, None),                 # olive drab
     "east_asian": ("#6e6142", "#3f4a33", "#b7a37a"),            # brown, green and a yellow band
-    "nordic": ("#4f5b44", "#6b5a40", "#2e3328"),               # Swedish splinter-ish three tone
-    "north_african": ("#c9b48a", "#8a7f66", None),             # light stone and slate
+    "swedish": ("#4f5b44", "#6b5a40", "#2e3328"),               # Swedish splinter-ish three tone
+    "ottoman": ("#c9b48a", "#8a7f66", None),             # light stone and slate
     "south_american": ("#556045", None, None),
 }
 
 # culture: aircraft upper surface base, mottle (or None), under surface
 WINGS = {
-    "central_european": ("#4b5543", "#3a4436", "#9eb1c0"),     # RLM 71/70 over 65
-    "eastern_european": ("#4f5d3a", "#2f3a2c", "#8ea6b7"),
+    "german": ("#4b5543", "#3a4436", "#9eb1c0"),     # RLM 71/70 over 65
+    "russian": ("#4f5d3a", "#2f3a2c", "#8ea6b7"),
     "french": ("#6e6a4b", "#4b5240", "#a3a9a4"),
-    "low_countries": ("#6b6340", "#4a5038", "#a7a89c"),
-    "mediterranean": ("#b39a6d", "#5c6644", "#a7a59e"),        # nocciola with green mottle
-    "anglo_american": ("#4f5233", None, "#8b8f8e"),            # olive drab over neutral grey
+    "dutch": ("#6b6340", "#4a5038", "#a7a89c"),
+    "italian": ("#b39a6d", "#5c6644", "#a7a59e"),        # nocciola with green mottle
+    "british": ("#4f5233", None, "#8b8f8e"),            # olive drab over neutral grey
     "east_asian": ("#3f4a33", "#2f3828", "#a9a98f"),
-    "nordic": ("#4a503a", None, "#9aa2a6"),
-    "north_african": ("#8c6b44", "#b59968", "#7d9cbc"),        # dark earth and mid stone over azure
+    "swedish": ("#4a503a", None, "#9aa2a6"),
+    "ottoman": ("#8c6b44", "#b59968", "#7d9cbc"),        # dark earth and mid stone over azure
     "south_american": ("#5a5e45", None, "#a8aaa4"),
 }
 

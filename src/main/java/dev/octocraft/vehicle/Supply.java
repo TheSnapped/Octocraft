@@ -91,7 +91,8 @@ public final class Supply {
             case "cas", "recon" -> new Tank(cans(), 25, 0, 2.2);
             case "bomber" -> new Tank(cans(), 80, 0, 6);
             case "transport" -> new Tank(cans(), 60, 0, 4.5);
-            case "ship" -> new Tank(coal(), 400, 50, 0);
+            // steamers burn coal; sailing ships and rowed boats need none
+            case "ship" -> model.startsWith("ship_steam_clipper") || model.startsWith("ship_ironclad") ? new Tank(coal(), 400, 50, 0) : null;
             default -> null;
         };
     }
@@ -409,26 +410,11 @@ public final class Supply {
     /** the equipment items that are vehicles a player can take out: item path -> model kind */
     public static final Map<String, String> VEHICLE_ITEMS = new LinkedHashMap<>();
     static {
-        VEHICLE_ITEMS.put("fighter", "fighter");
-        VEHICLE_ITEMS.put("attack_aircraft", "cas");
-        VEHICLE_ITEMS.put("recon_aircraft", "recon");
-        VEHICLE_ITEMS.put("bomber", "bomber");
-        VEHICLE_ITEMS.put("transport_aircraft", "transport");
-        VEHICLE_ITEMS.put("tank", "tank");
-        VEHICLE_ITEMS.put("light_tank", "ltank");
-        VEHICLE_ITEMS.put("heavy_tank", "htank");
-        VEHICLE_ITEMS.put("tank_destroyer", "td");
-        VEHICLE_ITEMS.put("spaa", "spaa");
-        VEHICLE_ITEMS.put("armoured_car", "apc");
-        VEHICLE_ITEMS.put("motorcycle", "moto");
+        // 1850-1880: no aircraft or motor vehicles; the supply wagon, guns on their carriages
         VEHICLE_ITEMS.put("truck", "truck");
-        VEHICLE_ITEMS.put("anti_tank_gun", "atgun");
         VEHICLE_ITEMS.put("field_gun", "fgun");
-        VEHICLE_ITEMS.put("aa_gun", "aagun");
-        VEHICLE_ITEMS.put("machine_gun", "mg");
         VEHICLE_ITEMS.put("mortar", "mortar");
-        for (String s : new String[] {"submarine", "destroyer", "cruiser", "battleship", "carrier"}) VEHICLE_ITEMS.put(s, "ship_" + s);
-        VEHICLE_ITEMS.put("landing_ship", "ship_landing");
+        for (String s : new String[] {"clipper", "steam_clipper", "man_of_war", "ironclad"}) VEHICLE_ITEMS.put(s, "ship_" + s);
     }
 
     /** where vehicles of this equipment item are kept: an airfield's hangar or a supply depot's park */
@@ -439,10 +425,11 @@ public final class Supply {
     }
 
     public static String modelFor(String kind, String culture) {
+        if (kind.equals("truck")) return "horse_wagon";                                 // the supply wagon
         if (kind.startsWith("ship_") && VehicleSizes.has(kind)) return kind;           // one design per warship class
         String m = kind + "_" + culture;
         if (VehicleSizes.has(m)) return m;
-        for (String c : new String[] {"central_european", "anglo_american", "eastern_european"}) if (VehicleSizes.has(kind + "_" + c)) return kind + "_" + c;
+        for (String c : new String[] {"german", "british", "russian"}) if (VehicleSizes.has(kind + "_" + c)) return kind + "_" + c;
         return null;
     }
 

@@ -308,13 +308,6 @@ public final class Fleets {
             f.status = Fleet.Status.SAILING;
             tell(server, w, f.nation, f.name + " has coaled and is putting back to sea.");
         }
-        // carriers take on aviation fuel and bombs for their wings
-        int carriers = f.count(ShipClass.CARRIER);
-        if (carriers > 0) {
-            String bombs = "octocraft:aerial_bombs";
-            any |= restock(st, f, dev.octocraft.vehicle.Supply.FUEL, CARRIER_FUEL * carriers);
-            any |= restock(st, f, bombs, CARRIER_BOMBS * carriers);
-        }
         if (any) dev.octocraft.vehicle.Supply.syncTown(server, f.home, st);
     }
 
@@ -525,7 +518,7 @@ public final class Fleets {
         float best = 0;
         int barrels = 0;
         for (Fleet.Ship s : f.ships) {
-            var g = dev.octocraft.vehicle.Armour.gun(s.cls.item.equals("landing_ship") ? "ship_landing" : "ship_" + s.cls.item);
+            var g = dev.octocraft.vehicle.Armour.gun(s.cls.model);
             if (g == null || s.cls.surface <= 0) continue;
             best = Math.max(best, g.heRadius());
             barrels++;
@@ -575,14 +568,9 @@ public final class Fleets {
             Fleet.Ship t = pick(b, vis);
             if (t == null) break;
             double dmg;
-            if (t.cls == ShipClass.SUBMARINE) {
-                dmg = s.cls.asw * eff * (0.5 + RND.nextDouble());          // depth charges
-            } else {
-                double pen = s.cls.piercing >= t.cls.armour ? 1 : 0.15 + 0.85 * s.cls.piercing / t.cls.armour;
-                dmg = s.cls.surface * pen * eff * (0.5 + RND.nextDouble());
-                if (s.cls.torpedo > 0 && RND.nextDouble() < (s.cls == ShipClass.SUBMARINE ? 0.3 : 0.15))
-                    dmg += s.cls.torpedo * 4 * eff;                             // a torpedo hit
-            }
+            // round shot against oak, rifled shell against iron: a broadside barely dents an ironclad
+            double pen = s.cls.piercing >= t.cls.armour ? 1 : 0.15 + 0.85 * s.cls.piercing / Math.max(0.01, t.cls.armour);
+            dmg = s.cls.surface * pen * eff * (0.5 + RND.nextDouble());
             t.hp -= dmg * 0.5;
         }
         for (Fleet.Ship s : new ArrayList<>(b.ships)) {
@@ -596,7 +584,7 @@ public final class Fleets {
     /** how likely a ship is to be the one hit: bigger ships draw fire; destroyers screen the capital ships */
     private static double visibility(Fleet.Ship s, Fleet f) {
         double v = s.cls.visibility;
-        if (s.cls.capital() && f.count(ShipClass.DESTROYER) >= 2) v *= 0.6;
+        if (s.cls == ShipClass.IRONCLAD && f.count(ShipClass.MAN_OF_WAR) >= 2) v *= 0.8;      // the wooden ships draw fire
         return v;
     }
 
@@ -650,7 +638,6 @@ public final class Fleets {
                 for (Fleet b : mine.subList(1, mine.size())) {
                     if (Math.hypot(a.x - b.x, a.z - b.z) > 120) continue;
                     a.ships.addAll(b.ships);
-                    for (var wg : w.wings) if (b.id.equals(wg.base)) wg.base = a.id;          // b's carrier wings go with her
                     a.embarked.addAll(b.embarked);
                     b.stores.forEach((k, c) -> a.stores.merge(k, c, Integer::sum));
                     b.stores.clear();
@@ -726,11 +713,6 @@ public final class Fleets {
         int n = 0;
         for (Fleet f : fleets) {
             if (f.status != Fleet.Status.IN_PORT || f.home == null || !f.embarked.isEmpty()) continue;
-            // her wings go ashore first (stood down into the port's stock); one still in the air keeps her at sea
-            List<dev.octocraft.war.air.Wing> aboard = new ArrayList<>();
-            for (var wg : w.wings) if (f.id.equals(wg.base)) aboard.add(wg);
-            if (aboard.stream().anyMatch(dev.octocraft.war.air.Wing::airborne)) continue;
-            if (!aboard.isEmpty()) dev.octocraft.war.air.AirWar.disband(server, w, aboard);
             TownState st = TownData.get(server).state(f.home);
             for (Fleet.Ship s : f.ships) st.stockpile.merge("octocraft:" + s.cls.item, 1, Integer::sum);    // laid up at the quay: always fits
             f.stores.forEach((k, c) -> st.stockpile.merge(k, c, Integer::sum));                           // and her stores ashore
@@ -769,8 +751,9 @@ public final class Fleets {
         return dev.octocraft.war.ArmyService.ordinal(k) + " Fleet";
     }
 
-    private static final String[] DESTROYER_NAMES = {"Arrow", "Blade", "Comet", "Dart", "Ember", "Falcon", "Gale", "Hawk", "Javelin", "Kite",
-            "Lance", "Meteor", "Needle", "Osprey", "Petrel", "Quiver", "Rapier", "Swift", "Tern", "Viper"};
+    /** clippers' names: the fast tea and wool ships' sort */
+    private static final String[] CLIPPER_NAMES = {"Ariel", "Taeping", "Serica", "Fiery Cross", "Flying Cloud", "Sea Witch", "Lightning",
+            "Thermopylae", "Spindrift", "Star of Hope", "Westward Ho", "Morning Star", "Golden Fleece", "Wild Dayrell", "Zephyr", "Halcyon"};
     private static final String[] BIG_NAMES = {"Resolute", "Valiant", "Sovereign", "Dauntless", "Indomitable", "Steadfast", "Vigilant",
             "Invincible", "Formidable", "Majestic", "Tenacious", "Intrepid"};
 
@@ -779,9 +762,7 @@ public final class Fleets {
         for (Fleet f : w.fleets) k += f.ships.size();
         k += RND.nextInt(1000);
         return switch (c) {
-            case SUBMARINE -> "U-" + (10 + k % 990);
-            case LANDING -> "LST-" + (100 + k % 900);
-            case DESTROYER -> DESTROYER_NAMES[k % DESTROYER_NAMES.length];
+            case CLIPPER, STEAM_CLIPPER -> CLIPPER_NAMES[k % CLIPPER_NAMES.length];
             default -> BIG_NAMES[k % BIG_NAMES.length];
         };
     }
@@ -843,7 +824,6 @@ public final class Fleets {
             if (!o.nation.equals(nation) && w.relation(o.nation, nation) != Relation.ALLIANCE) continue;
             if (sees(o, f, Math.hypot(o.x - f.x, o.z - f.z))) return true;
         }
-        if (dev.octocraft.war.air.AirWar.spotted(nation, f)) return true;              // air recon over the sea
         if (f.onlySubs() && f.fighting == null) return false;
         Nation owner = w.owner(net.minecraft.world.level.ChunkPos.asLong((int) Math.floor(f.x) >> 4, (int) Math.floor(f.z) >> 4));
         if (owner != null && (owner.id.equals(nation) || w.relation(owner.id, nation) == Relation.ALLIANCE)) return true;

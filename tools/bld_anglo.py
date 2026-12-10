@@ -1,4 +1,5 @@
-"""Anglo-American style: clapboard Victorians (after the San Francisco reference), Greek Revival civic hall, diner."""
+"""Anglo-American style of the 1830s: New England clapboard houses, Federal brick rows, Georgian terraces, a Greek
+Revival civic hall, a coaching inn."""
 from structlib import hang_lantern, B, pane, door, stairs, slab, fence_x, gable_roof, gable_roof_z, flat_roof  # noqa: F401
 
 SIDING = "birch_planks"        # clapboard
@@ -219,7 +220,7 @@ def housing_brownstone():
 TERRACE = {"chimney": "bricks", "roof": "deepslate_tile", "window": "frame", "canopy": "dark_oak", "dormers": False}
 
 
-def housing_painted():
+def housing_painted():  # superseded by the British table in bld_europe
     """British terraced street (two-up two-down): red brick, white sash frames, door canopies, a chimney stack on
     every party wall, one slate roof along the row; one house painted cream."""
     return row(KIT, [(5, 2, "brick", "eaves", None, TERRACE), (5, 2, "brick", "eaves", None, TERRACE),
@@ -230,3 +231,35 @@ def housing_painted():
 def church():
     """Parish church: pale clapboard nave and tower under slate, a tall slender spire."""
     return civic.church(KIT, colour="cream")
+
+
+NEW_ENGLAND = {"chimney": "bricks", "roof": "dark_oak", "window": "frame", "shutters": "dark_oak_trapdoor", "dormers": False}
+
+
+def housing_new_england():
+    """New England and Upstate New York village houses (Greek Revival and Federal): white and pale clapboard, black
+    shutters, gable ends to the street, centre chimneys."""
+    return row(KIT, [(7, 2, "cream", "plain", None, NEW_ENGLAND), ("gap", 2), (8, 2, "tan", "eaves", None, NEW_ENGLAND),
+                     ("gap", 2), (7, 2, "cream", "plain", "shop", NEW_ENGLAND)], seed=3)
+
+
+FEDERAL = {"chimney": "bricks", "roof": "deepslate_tile", "window": "frame", "canopy": None, "dormers": True}
+
+
+def housing_federal():
+    """Federal rowhouses (Boston's Beacon Hill, Philadelphia, New York before the brownstones): red brick, white
+    sash windows and fanlit doors, dormers in steep slate roofs."""
+    return row(KIT, [(6, 3, "brick", "eaves", None, FEDERAL), (6, 3, "brick", "eaves", "shop", FEDERAL),
+                     (6, 3, "brick", "eaves", None, FEDERAL)], seed=4)
+
+
+def coaching_inn(kit=None):
+    """A coaching inn: a long two-storey brick inn with a sign and a carriage arch to the stable yard."""
+    KIT = kit or globals()["KIT"]
+    b, x0, x1, zb, zf, H, door_x = civic.detached(KIT, 13, 9, 2, colour="brick", top="eaves", ground="shop",
+                                                   door_centre=False)
+    for x in range(x0 + 1, x1 - 1, 3):
+        civic.table(b, x, 1, zb + 3, "spruce")
+    b.set(x1 - 2, 1, zb + 1, "barrel", facing="south", open=False)
+    civic.wall_banner(b, (x0 + x1) // 2, 6, zf + 1, "red", "south")
+    return civic.finish(b, KIT)

@@ -1,0 +1,12 @@
+{
+  "name": "Ngaju",
+  "style": "dayak",
+  "color": "#3A5A2A",
+  "villages": [
+    {
+      "name": "Kahayan",
+      "lon": 113.9,
+      "lat": -2.1
+    }
+  ]
+}

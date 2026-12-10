@@ -667,8 +667,8 @@ def stuart_extras(k, s, ops):
 
 def tank_specs():
     T = {}
-    T["tank_central_european"] = dict(
-        label="Panzerkampfwagen IV Ausf. G (Germany)", culture="central_european", L=5.89, tw=0.40, zc=1.24,
+    T["tank_german"] = dict(
+        label="Panzerkampfwagen IV Ausf. G (Germany)", culture="german", L=5.89, tw=0.40, zc=1.24,
         lower=dict(prof=[(-2.95, 0.42), (2.72, 0.42), (2.97, 0.75), (2.7, 1.05), (-2.95, 1.05)], hw=0.98),
         upper=dict(prof=[(-2.95, 1.05), (2.7, 1.05), (1.65, 1.25), (1.62, 1.78), (-2.75, 1.78), (-2.95, 1.55)], hw=1.14),
         fenders=(-2.95, 2.75, 1.05, 1.14, 1.44),
@@ -688,8 +688,8 @@ def tank_specs():
                lambda s: _many(pz4_marks(s))],
         extras=[pz4_extras], chimney=[-3.05, 0.85],
         crew=[[1.3, 1.25, -0.55], [1.3, 1.25, 0.55], [0.3, 1.5, 0.4], [0.3, 1.5, -0.4]])
-    T["tank_eastern_european"] = dict(
-        label="T-34/76 model 1942 'hexagonal turret' (USSR)", culture="eastern_european", L=5.92, tw=0.50, zc=1.25,
+    T["tank_russian"] = dict(
+        label="T-34/76 model 1942 'hexagonal turret' (USSR)", culture="russian", L=5.92, tw=0.50, zc=1.25,
         lower=dict(prof=[(-2.96, 0.4), (2.6, 0.4), (2.96, 0.78), (-2.96, 0.95)], hw=0.95),
         upper=dict(prof=[(-2.96, 0.95), (2.96, 0.78), (1.82, 1.48), (-2.55, 1.48), (-2.96, 1.1)], hw=1.5, slope=40, y0=1.0),
         gear=dict(type="christie", r=0.415, dual=True, xs=[-2.05, -1.12, -0.19, 0.74, 1.67],
@@ -720,8 +720,8 @@ def tank_specs():
                hull_side(lambda sg: wp.text("VERDUN", -0.4, 1.38, 0.13, "white", flip=sg < 0)),
                lambda s: wp.grille(-2.3, -1.6, -0.6, 0.6, 0.06)],
         extras=[s35_extras], chimney=[-2.8, 1.2], crew=[[1.6, 1.25, -0.35]])
-    T["tank_low_countries"] = dict(
-        label="ACG-1 (AMC 35) (Belgium)", culture="low_countries", L=4.57, tw=0.32, zc=0.95,
+    T["tank_dutch"] = dict(
+        label="ACG-1 (AMC 35) (Belgium)", culture="dutch", L=4.57, tw=0.32, zc=0.95,
         lower=dict(prof=[(-2.28, 0.38), (1.95, 0.38), (2.25, 0.7), (2.0, 0.98), (-2.28, 0.98)], hw=0.76),
         upper=dict(prof=[(-2.28, 0.98), (2.0, 0.98), (1.8, 1.3), (-2.0, 1.36), (-2.28, 1.2)], hw=1.08),
         skirt=(-1.9, 1.7, 0.4, 0.95, 1.12),
@@ -735,8 +735,8 @@ def tank_specs():
         marks=[turret_side(lambda sg: wp.roundel("belgium", 0.15, 1.65, 0.15), None),
                lambda s: wp.rivet_rows([1.02, 1.3], 0.12, 0.72), lambda s: wp.grille(-2.0, -1.4, -0.5, 0.5, 0.06)],
         extras=[acg_extras], chimney=[-2.4, 1.05], crew=[[1.4, 1.0, -0.3]])
-    T["tank_mediterranean"] = dict(
-        label="Carro Armato M13/40 (Italy)", culture="mediterranean", L=4.92, tw=0.26, zc=0.98,
+    T["tank_italian"] = dict(
+        label="Carro Armato M13/40 (Italy)", culture="italian", L=4.92, tw=0.26, zc=0.98,
         lower=dict(prof=[(-2.46, 0.4), (2.1, 0.4), (2.46, 0.75), (2.2, 1.08), (-2.46, 1.08)], hw=0.82),
         upper=dict(prof=[(-2.46, 1.08), (2.2, 1.08), (1.65, 1.35), (1.6, 1.62), (-1.9, 1.62), (-2.46, 1.42)], hw=1.1),
         gear=dict(type="leaf", r=0.2, xs=[-1.55, -1.17, -0.79, -0.41, 0.41, 0.79, 1.17, 1.55], dual=True,
@@ -770,8 +770,8 @@ def tank_specs():
                lambda s: wp.band("white", 0.0, 0.62, lambda P: (P[:, 1] > 2.0) & (P[:, 1] < 2.06)),
                lambda s: wp.rivet_rows([1.15, 1.45], 0.12, 0.72)],
         extras=[chiha_extras], chimney=[-2.8, 1.35], crew=[[1.7, 1.2, -0.4], [1.7, 1.2, 0.4]])
-    T["tank_nordic"] = dict(
-        label="Stridsvagn m/42 (Sweden)", culture="nordic", L=6.21, tw=0.36, zc=1.0,
+    T["tank_swedish"] = dict(
+        label="Stridsvagn m/42 (Sweden)", culture="swedish", L=6.21, tw=0.36, zc=1.0,
         lower=dict(prof=[(-3.1, 0.42), (2.75, 0.42), (3.1, 0.8), (2.8, 1.12), (-3.1, 1.12)], hw=0.8),
         upper=dict(prof=[(-3.1, 1.12), (2.8, 1.12), (2.0, 1.68), (-2.7, 1.68), (-3.1, 1.4)], hw=1.17, slope=8, y0=1.12),
         gear=dict(type="leaf", r=0.3, xs=[-1.95, -1.3, -0.5, 0.15, 0.95, 1.6], dual=True,
@@ -787,8 +787,8 @@ def tank_specs():
                hull_side(lambda sg: wp.text("8205", 0.6, 1.42, 0.16, "white", flip=sg < 0)),
                lambda s: wp.grille(-2.6, -1.7, -0.7, 0.7, 0.07)],
         extras=[strv_extras], chimney=[-3.2, 1.2], crew=[[1.9, 1.3, -0.4], [1.9, 1.3, 0.4]])
-    T["tank_north_african"] = dict(
-        label="Crusader III, Cruiser Tank Mk VI (Britain)", culture="north_african", L=5.97, tw=0.36, zc=1.2,
+    T["tank_ottoman"] = dict(
+        label="Crusader III, Cruiser Tank Mk VI (Britain)", culture="ottoman", L=5.97, tw=0.36, zc=1.2,
         lower=dict(prof=[(-2.99, 0.4), (2.7, 0.4), (2.99, 0.75), (2.7, 1.05), (-2.99, 1.05)], hw=0.98),
         upper=dict(prof=[(-2.99, 1.05), (2.7, 1.05), (2.1, 1.42), (-2.6, 1.45), (-2.99, 1.25)], hw=1.3),
         gear=dict(type="christie", r=0.4, dual=True, xs=[-2.0, -1.0, 0.0, 1.0, 2.0], spokes=8,
@@ -1026,8 +1026,8 @@ def scout_car(k, s, ops):
 
 def apc_specs():
     A = {}
-    A["apc_central_european"] = dict(
-        label="Sd.Kfz. 251/1 Ausf. C half-track (Germany)", culture="central_european", L=5.8, tw=0.28, zc=0.8,
+    A["apc_german"] = dict(
+        label="Sd.Kfz. 251/1 Ausf. C half-track (Germany)", culture="german", L=5.8, tw=0.28, zc=0.8,
         body=[dict(prof=[(1.0, 0.75), (2.4, 0.75), (2.85, 1.05), (2.7, 1.3), (1.0, 1.58)], hw=0.72, slope=14, y0=0.75, part="engine"),
               dict(prof=[(-2.85, 0.75), (1.05, 0.75), (1.05, 1.82), (-2.6, 1.72), (-2.85, 1.3)], hw=1.02, slope=16, y0=0.75, open_top=True, part="body")],
         open=(-2.65, 0.95, 0.85, 1.7, 0.86), open_slope=0.25, benches=[(-2.5, 0.5)],
@@ -1039,8 +1039,8 @@ def apc_specs():
                hull_side(lambda sg: wp.text("WH-822 641", -0.2, 0.9, 0.08, "white", flip=sg < 0), 0.5, 3.0)],
         extras=[halftrack_251], chimney=[2.0, 0.7],
         crew=[[1.1, 0.95, -0.4], [1.1, 0.95, 0.4]] + [[-2.3 + i * 0.6, 1.0, sd * 0.55] for i in range(4) for sd in (1, -1)])
-    A["apc_anglo_american"] = dict(
-        label="M3A1 half-track (USA)", culture="anglo_american", L=6.18, tw=0.31, zc=0.8,
+    A["apc_british"] = dict(
+        label="M3A1 half-track (USA)", culture="british", L=6.18, tw=0.31, zc=0.8,
         body=[dict(prof=[(1.45, 0.85), (2.55, 0.85), (2.6, 1.32), (1.45, 1.55)], hw=0.62, part="hood"),
               dict(prof=[(0.75, 0.85), (1.5, 0.85), (1.5, 1.6), (0.75, 1.7)], hw=0.98, part="cab"),
               dict(prof=[(-3.0, 0.85), (0.8, 0.85), (0.8, 1.72), (-3.0, 1.72)], hw=0.98, open_top=True, part="body")],
@@ -1070,8 +1070,8 @@ def apc_specs():
                lambda s: wp.rivet_rows([0.9, 1.6], 0.13, 0.72)],
         extras=[hoha], chimney=[2.0, 0.7],
         crew=[[1.1, 0.95, -0.4], [1.1, 0.95, 0.4]] + [[-2.5 + i * 0.6, 1.0, sd * 0.55] for i in range(4) for sd in (1, -1)])
-    A["apc_eastern_european"] = dict(
-        label="BA-10M armoured car (USSR)", culture="eastern_european", L=4.65, tw=0.25, zc=0.8,
+    A["apc_russian"] = dict(
+        label="BA-10M armoured car (USSR)", culture="russian", L=4.65, tw=0.25, zc=0.8,
         body=[dict(prof=[(-2.32, 0.6), (1.45, 0.6), (2.32, 0.8), (2.3, 1.2), (1.4, 1.45), (0.8, 1.55), (-2.0, 1.55), (-2.32, 1.3)], hw=0.95, slope=10, y0=1.0)],
         wheels=[(1.55, 0.95, 0.45, 0.24), (-0.55, 0.95, 0.45, 0.24), (-1.65, 0.95, 0.45, 0.24)], spokes=0, holes=0,
         turret=dict(shape="cast", x=-0.35, z=0.0, y=1.55, l=1.35, w=1.35, h=0.6, shrink=0.88, bustle=0.3, flat=0.9,
@@ -1083,8 +1083,8 @@ def apc_specs():
         lights=[(2.35, 1.1, 0.7, 0.08), (2.35, 1.1, -0.7, 0.08)], spare=[(-0.0, 0.85, 1.07, 0.42)],
         visors=[(2.0, 1.25, -0.6, -0.2)], hull_mg=(2.0, 1.2, 0.35, 0.0), aerial=(-1.8, 1.55, 0.7, 1.4),
         extras=[armoured_car], chimney=[-2.4, 0.9], crew=[[1.6, 0.9, -0.35], [1.6, 0.9, 0.35]])
-    A["apc_low_countries"] = dict(
-        label="DAF M39 Pantserwagen (Netherlands)", culture="low_countries", L=4.63, tw=0.25, zc=0.82,
+    A["apc_dutch"] = dict(
+        label="DAF M39 Pantserwagen (Netherlands)", culture="dutch", L=4.63, tw=0.25, zc=0.82,
         body=[dict(prof=[(-2.31, 0.55), (2.0, 0.55), (2.31, 0.95), (2.0, 1.45), (-1.6, 1.6), (-2.31, 1.2)], hw=1.0, slope=14, y0=0.95)],
         wheels=[(1.55, 0.88, 0.45, 0.24), (-0.35, 0.88, 0.45, 0.24), (-1.35, 0.88, 0.45, 0.24)], holes=0, mudguards=True,
         turret=dict(shape="box", x=0.3, z=0.0, y=1.52, l=1.2, w=1.2, h=0.55, front_w=0.7, rear_w=0.85, shrink=0.8,
@@ -1096,8 +1096,8 @@ def apc_specs():
         lights=[(2.25, 1.0, 0.75, 0.08), (2.25, 1.0, -0.75, 0.08)], visors=[(1.95, 1.3, -0.55, -0.15), (-2.3, 1.2, -0.3, 0.3)],
         hull_mg=(1.95, 1.2, 0.4, 0.0), aerial=(-1.7, 1.55, -0.7, 1.4),
         extras=[armoured_car], chimney=[-2.4, 0.9], crew=[[1.4, 0.9, -0.35], [-1.6, 0.9, 0.0]])
-    A["apc_mediterranean"] = dict(
-        label="Autoblinda AB 41 (Italy)", culture="mediterranean", L=5.2, tw=0.26, zc=0.82,
+    A["apc_italian"] = dict(
+        label="Autoblinda AB 41 (Italy)", culture="italian", L=5.2, tw=0.26, zc=0.82,
         body=[dict(prof=[(-2.6, 0.6), (2.6, 0.6), (2.6, 1.1), (1.9, 1.5), (-1.9, 1.5), (-2.6, 1.1)], hw=0.96, slope=16, y0=0.95)],
         wheels=[(1.6, 0.92, 0.5, 0.26), (-1.6, 0.92, 0.5, 0.26)], holes=0,
         turret=dict(shape="box", x=0.1, z=0.0, y=1.5, l=1.2, w=1.2, h=0.5, front_w=0.78, rear_w=0.8, shrink=0.78,
@@ -1110,8 +1110,8 @@ def apc_specs():
         visors=[(2.4, 1.25, -0.5, -0.1), (-2.65, 1.2, -0.3, 0.3)], hull_mg=(-2.55, 1.15, 0.3, 180),
         tools=[(-0.9, 1.5, 0.55, 1, 1.0)], aerial=(-1.6, 1.5, -0.6, 1.5),
         extras=[armoured_car], chimney=[-2.7, 0.9], crew=[[2.0, 0.95, -0.3], [-1.9, 0.95, 0.3]])
-    A["apc_nordic"] = dict(
-        label="Pansarbil m/39 Lynx (Sweden)", culture="nordic", L=5.1, tw=0.27, zc=0.85,
+    A["apc_swedish"] = dict(
+        label="Pansarbil m/39 Lynx (Sweden)", culture="swedish", L=5.1, tw=0.27, zc=0.85,
         body=[dict(prof=[(-2.55, 0.6), (2.55, 0.6), (2.55, 1.15), (1.9, 1.6), (-1.9, 1.6), (-2.55, 1.15)], hw=1.0, slope=14, y0=1.0)],
         wheels=[(1.55, 0.92, 0.48, 0.27), (-1.55, 0.92, 0.48, 0.27)], holes=0,
         turret=dict(shape="box", x=0.15, z=0.0, y=1.6, l=1.25, w=1.25, h=0.52, front_w=0.7, rear_w=0.85, shrink=0.8,
@@ -1134,8 +1134,8 @@ def apc_specs():
         marks=[hull_side(lambda sg: wp.text("53204", -0.8, 0.85, 0.12, "white", flip=sg < 0), 0.5, 3.0)],
         crew_out=[(1.1, 1.55, -0.3)], lights=[(2.05, 1.0, 0.5, 0.07)], tarp=(-1.95, 0.6, 1.0, -0.65, 0.65), aerial=(0.9, 1.29, 0.5, 1.2),
         extras=[carrier], chimney=[-2.2, 0.8], crew=[[1.2, 0.85, -0.3], [1.2, 0.85, 0.3]])
-    A["apc_north_african"] = dict(
-        label="Universal Carrier Mk II (Britain)", culture="north_african", L=3.65, tw=0.26, zc=0.84,
+    A["apc_ottoman"] = dict(
+        label="Universal Carrier Mk II (Britain)", culture="ottoman", L=3.65, tw=0.26, zc=0.84,
         body=[dict(prof=[(-1.82, 0.3), (1.6, 0.3), (1.82, 0.65), (1.62, 1.12), (-1.82, 1.0)], hw=1.0, open_top=True, part="body")],
         open=(-1.75, 1.55, 0.45, 1.05, 0.95), benches=[],
         gear=dict(type="leaf", r=0.25, dual=False, xs=[-1.15, -0.55, 0.55], bogies=[(-1.15, -0.55)],
@@ -1314,8 +1314,8 @@ def car_windows(s, belt, h):
 def car_specs():
     J = {}
     star_hood = lambda x: (lambda s: wp.mark("y", 1, wp.star(x, 0.0, 0.25), 0.6, lambda P: P[:, 0] > x - 0.4))
-    J["jeep_anglo_american"] = dict(
-        label="Willys MB 'Jeep' (USA)", culture="anglo_american", style="jeep", L=3.36, W=1.58, wb=2.03, r=0.37, mg="pedestal",
+    J["jeep_british"] = dict(
+        label="Willys MB 'Jeep' (USA)", culture="british", style="jeep", L=3.36, W=1.58, wb=2.03, r=0.37, mg="pedestal",
         belt=0.95, hood_y=1.0, hood_w=0.38, cowl=0.75, grille="slots", spare="rear", roof="folded", screen_h=0.45,
         paint=dict(base="od", wheel="od", can="od"),
         marks=[star_hood(1.2), hull_side(lambda sg: wp.star(-0.4, 0.75, 0.2), 0.5, 3.0),
@@ -1327,8 +1327,8 @@ def car_specs():
         paint=dict(base="od", wheel="od", can="od"),
         marks=[lambda s: wp.mark("y", 1, wp.roundel("brazil", 1.2, 0.0, 0.22), 0.6, lambda P: P[:, 0] > 0.8),
                hull_side(lambda sg: wp.text("EB 7-114", -0.4, 0.75, 0.1, "white", flip=sg < 0), 0.5, 3.0)])
-    J["jeep_central_european"] = dict(
-        label="Volkswagen Kübelwagen Typ 82 (Germany)", culture="central_european", style="kubel", L=3.74, W=1.6, wb=2.4, r=0.34,
+    J["jeep_german"] = dict(
+        label="Volkswagen Kübelwagen Typ 82 (Germany)", culture="german", style="kubel", L=3.74, W=1.6, wb=2.4, r=0.34,
         belt=1.0, hood_y=0.95, hood_w=0.62, cowl=0.85, grille="none", spare="bonnet", roof="folded", fender="curved", mg="mg34",
         tub=[(-1.85, 0.32), (0.87, 0.32), (0.87, 1.0), (-1.55, 1.0), (-1.85, 0.6)], screen_h=0.38,
         paint=dict(base="dunkelgelb", camo=["olivgruen"], scale=0.9, cover=0.28, edge=0.25, wheel="dunkelgelb", can="dunkelgelb",
@@ -1336,8 +1336,8 @@ def car_specs():
         marks=[lambda s: wp.lines_x([-1.1, -0.4, 0.2], 0.7, lambda P: np.abs(P[:, 2]) > 0.7),
                lambda s: wp.mark("x", 1, wp.text("WH-345 112", 0.0, 0.5, 0.06, "white"), 0.5, lambda P: P[:, 0] > 1.7)],
         lights=[], aerial=(-1.5, 1.0, -0.6, 1.4))
-    J["jeep_eastern_european"] = dict(
-        label="GAZ-67B (USSR)", culture="eastern_european", style="jeep", L=3.35, W=1.69, wb=2.1, r=0.4, mg=False,
+    J["jeep_russian"] = dict(
+        label="GAZ-67B (USSR)", culture="russian", style="jeep", L=3.35, W=1.69, wb=2.1, r=0.4, mg=False,
         belt=0.98, hood_y=1.08, hood_w=0.36, cowl=0.7, grille="vertical", spare="rear", roof="folded", fender="flat", screen_h=0.4,
         paint=dict(base="sov_4bo", wheel="sov_4bo", can="sov_4bo"),
         marks=[lambda s: wp.mark("y", 1, wp.red_star(1.15, 0.0, 0.2), 0.6, lambda P: P[:, 0] > 0.75)])
@@ -1347,14 +1347,14 @@ def car_specs():
         paint=dict(base="fr_green", camo=["fr_brown"], scale=0.9, cover=0.3, wheel="fr_green", can="fr_green"),
         marks=[hull_side(lambda sg: wp.text("71456", -1.0, 0.85, 0.1, "white", flip=sg < 0), 0.5, 3.0),
                lambda s: wp.mark("x", 1, wp.roundel("france", 0.0, 0.85, 0.08), 0.5, lambda P: P[:, 0] > 1.9)])
-    J["jeep_low_countries"] = dict(
-        label="Ford V8 light car, DAF-built (Netherlands)", culture="low_countries", style="tourer", L=4.3, W=1.75, wb=2.7, r=0.38,
+    J["jeep_dutch"] = dict(
+        label="Ford V8 light car, DAF-built (Netherlands)", culture="dutch", style="tourer", L=4.3, W=1.75, wb=2.7, r=0.38,
         belt=1.05, hood_y=1.2, hood_w=0.42, cowl=0.55, grille="vertical", spare="rear", roof="tilt", tilt=(-1.85, 0.55), tilt_h=0.6,
         fender="curved", running_board=True, screen_h=0.45,
         paint=dict(base="nl_khaki", wheel="#2a2a28", can="nl_khaki"),
         marks=[hull_side(lambda sg: wp.text("HW-482", -1.2, 0.85, 0.1, "white", flip=sg < 0), 0.5, 3.0)])
-    J["jeep_mediterranean"] = dict(
-        label="Fiat 508 CM Coloniale (Italy)", culture="mediterranean", style="tourer", L=3.53, W=1.43, wb=2.42, r=0.33,
+    J["jeep_italian"] = dict(
+        label="Fiat 508 CM Coloniale (Italy)", culture="italian", style="tourer", L=3.53, W=1.43, wb=2.42, r=0.33,
         belt=0.95, hood_y=1.05, hood_w=0.34, cowl=0.65, grille="vertical", spare="rear", roof="folded", fender="curved", screen_h=0.4,
         paint=dict(base="it_sand", wheel="it_sand", can="it_sand", helmet="#7a6a48", uniform="#8a7a52"),
         marks=[lambda s: wp.mark("x", 1, wp.text("R.E. 21884", 0.0, 0.55, 0.06, "black"), 0.5, lambda P: P[:, 0] > 1.6)])
@@ -1365,16 +1365,16 @@ def car_specs():
         paint=dict(base="ija_sand", camo=["ija_green", "ija_brown"], scale=0.9, cover=0.33, wheel="ija_sand", can="ija_sand",
                    helmet="#6b6040", uniform="#7a6f48"),
         marks=[lambda s: wp.mark("x", 1, wp.star(0.0, 0.8, 0.07, "yellow"), 0.5, lambda P: P[:, 0] > 1.6)])
-    J["jeep_nordic"] = dict(
-        label="Volvo TPV radio car (Sweden)", culture="nordic", style="truck", L=4.6, W=2.0, wb=2.8, r=0.45, open=False,
+    J["jeep_swedish"] = dict(
+        label="Volvo TPV radio car (Sweden)", culture="swedish", style="truck", L=4.6, W=2.0, wb=2.8, r=0.45, open=False,
         belt=1.2, hood_y=1.35, hood_w=0.48, cowl=1.0, grille="vertical", spare="rear", roof="hard", roof_h=0.8, fender="curved",
         screen_h=0.42, screen_slope=15, running_board=True, tub=[(-2.3, 0.4), (1.02, 0.4), (1.02, 1.2), (-2.3, 1.2)],
         paint=dict(base="se_green", camo=["se_brown", "se_ochre"], scale=1.0, cover=0.3, wheel="se_green", can="se_green"),
         marks=[hull_side(lambda sg: wp.roundel("sweden", -0.6, 1.55, 0.16), 0.5, 3.0),
                hull_side(lambda sg: wp.text("62031", -1.6, 0.85, 0.12, "white", flip=sg < 0), 0.5, 3.0)],
         aerial=(-2.0, 2.0, 0.6, 2.5))
-    J["jeep_north_african"] = dict(
-        label="Austin 10 light utility 'Tilly' (Britain)", culture="north_african", style="pickup", L=3.96, W=1.6, wb=2.4, r=0.34,
+    J["jeep_ottoman"] = dict(
+        label="Austin 10 light utility 'Tilly' (Britain)", culture="ottoman", style="pickup", L=3.96, W=1.6, wb=2.4, r=0.34,
         belt=1.0, hood_y=1.12, hood_w=0.4, cowl=0.85, grille="vertical", spare="rear", roof="tilt", tilt=(-1.95, 0.86), tilt_h=0.75,
         fender="curved", screen_h=0.45, running_board=True,
         paint=dict(base="light_stone", wheel="light_stone", can="light_stone", helmet="#8d8466", uniform="#a39371"),

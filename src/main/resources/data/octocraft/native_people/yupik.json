@@ -1,0 +1,17 @@
+{
+  "name": "Yup'ik",
+  "style": "arctic",
+  "color": "#5A7A9A",
+  "villages": [
+    {
+      "name": "Kuskokwim",
+      "lon": -161.8,
+      "lat": 60.8
+    },
+    {
+      "name": "Nunivak",
+      "lon": -166.2,
+      "lat": 60.1
+    }
+  ]
+}

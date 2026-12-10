@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:maize"
+    },
+    {
+      "item": "octocraft:maize"
+    }
+  ],
+  "result": {
+    "id": "octocraft:tortilla",
+    "count": 2
+  }
+}

@@ -21,7 +21,7 @@ import java.util.Optional;
  *   "structure": "octocraft:x",          structure used for any style without its own entry
  *   "structures": {                      optional: structures per town style; a list = several designs
  *     "french": ["octocraft:french/housing_0", "octocraft:french/housing_1"],   (one is picked per placement)
- *     "east_asian": "octocraft:east_asian/housing_0"
+ *     "japanese": "octocraft:japanese/housing_0"
  *   },
  *   "description": "...",                optional one-liner
  *   "placeable": true,                   false = only placed by the game (e.g. the town hall)
@@ -30,6 +30,9 @@ import java.util.Optional;
  *   "cost": { "brick": 220, "wood": 90 }, building supplies (see data/.../building_supply/)
  *   "effects": { "housing": 24 },        see TownStats for the known keys
 " *   "deposit": "oil",                    optional: only on a deposit of this resource (resource_deposit/), output x richness
+ *                                        (a recipe can carry its own "deposit" instead: that product only works on that
+ *                                        deposit, output x its richness; if every recipe has one, the building must stand
+ *                                        on at least one of them: one Mine or Plantation for every ore or crop)
  *   "national": false,                   true = may be built anywhere in the nation's territory (airfields, ports)
  *   "needs_water": 0.0,                  share of the footprint that must be open water (ports: piers)
  *   "production": {                      optional: a production line run by workers
@@ -70,7 +73,7 @@ public record BuildingType(
 
     /** One product a line can make. {@code id} is unique within its building. */
     public record Recipe(String id, String name, String family, double cycleSeconds, Map<ItemReq, Integer> inputs,
-                         Map<ItemReq, Integer> outputs, int power) {
+                         Map<ItemReq, Integer> outputs, int power, Optional<String> deposit, int design) {
         public static final Codec<Recipe> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("id").forGetter(Recipe::id),
                 Codec.STRING.optionalFieldOf("name", "").forGetter(Recipe::name),
@@ -78,8 +81,15 @@ public record BuildingType(
                 Codec.DOUBLE.optionalFieldOf("cycle_seconds", 20.0).forGetter(Recipe::cycleSeconds),
                 Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("inputs", Map.of()).forGetter(Recipe::inputs),
                 Codec.unboundedMap(ItemReq.CODEC, Codec.INT).optionalFieldOf("outputs", Map.of()).forGetter(Recipe::outputs),
-                Codec.INT.optionalFieldOf("power", 0).forGetter(Recipe::power)
+                Codec.INT.optionalFieldOf("power", 0).forGetter(Recipe::power),
+                Codec.STRING.optionalFieldOf("deposit").forGetter(Recipe::deposit),
+                Codec.INT.optionalFieldOf("design", -1).forGetter(Recipe::design)
         ).apply(i, Recipe::new));
+
+        /** true when this product can be made at a spot ({@code richness}: the deposit's richness there) */
+        public boolean usableAt(java.util.function.ToDoubleFunction<String> richness) {
+            return deposit.isEmpty() || richness.applyAsDouble(deposit.get()) > 0;
+        }
 
         /** the name to show: the given one, else the first output's item name */
         public String label() {
@@ -115,7 +125,17 @@ public record BuildingType(
         public SettlementTier lineTier(int i) { return i < lines.size() ? lines.get(i) : SettlementTier.SETTLEMENT; }
 
         /** the fixed recipe of a building without a recipes list */
-        public Recipe fixed() { return new Recipe("", "", "", cycleSeconds, inputs, outputs, power); }
+        public Recipe fixed() { return new Recipe("", "", "", cycleSeconds, inputs, outputs, power, Optional.empty(), -1); }
+
+        /** true when every product needs a deposit (a mine or plantation: it must stand on at least one) */
+        public boolean depositBound() {
+            return selectable() && recipes.stream().allMatch(r -> r.deposit().isPresent());
+        }
+
+        /** the deposits its products can use, in menu order */
+        public List<String> recipeDeposits() {
+            return recipes.stream().map(Recipe::deposit).flatMap(Optional::stream).distinct().toList();
+        }
 
         /** a recipe by id ("" = the fixed recipe); null if unknown or idle */
         public Recipe recipe(String id) {
@@ -153,5 +173,10 @@ public record BuildingType(
 
     public double effect(String key) {
         return effects.getOrDefault(key, 0.0);
+    }
+
+    /** works off deposits: one fixed deposit, or recipes that carry their own */
+    public boolean usesDeposits() {
+        return deposit.isPresent() || production.map(p -> !p.recipeDeposits().isEmpty()).orElse(false);
     }
 }

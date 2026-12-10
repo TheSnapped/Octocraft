@@ -133,7 +133,7 @@ def cast(base=CAST, seed=0):
 
 def sherman():
     track_textures()
-    k = Kit("tank_anglo_american", 5.84)
+    k = Kit("tank_british", 5.84)
     zc, tw = 1.09, 0.42                    # track centre and width
     zh = 0.86                              # lower hull side
     zs = 1.31                              # sponson side (overall width 2.62)
@@ -309,7 +309,7 @@ def sherman():
         barrel(k, gx + 2.75, gx + 2.82, gy, -0.02, 0.062, 0.062, [fill(OD_DARK, 0.03, 44), bevel()])
         k.box(gx + 0.38, yt + 0.42, 0.24, gx + 0.46, yt + 0.5, 0.32, [fill("#151612")], "coax")
     seat = [round(tx - 0.32, 3), round(yt + 0.4, 3), round(tz + 0.36, 3)]
-    meta = {"label": "M4A3(75)W Sherman (USA)", "culture": "anglo_american", "kind": "tank",
+    meta = {"label": "M4A3(75)W Sherman (USA)", "culture": "british", "kind": "tank",
             "turret": [tx, tz], "seat": seat, "crew": [seat, [1.75, 1.2, -0.55], [1.75, 1.2, 0.55], [round(tx, 3), 1.6, -0.35], [round(tx - 0.3, 3), 1.6, 0.2]],
             "chimney": [-2.9, 0.9], "engine": "tank", "tracks": True, "muzzle": [round(gx + 2.82, 3), round(gy, 3)]}
     return k.build(meta)

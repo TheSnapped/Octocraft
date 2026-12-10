@@ -1,0 +1,146 @@
+{
+  "name": "Sugar Cane",
+  "color": "#7FBF4A",
+  "deposits": [
+    {
+      "name": "Western Cuba",
+      "lon": -82.0,
+      "lat": 22.8,
+      "radius_km": 160,
+      "richness": 2.5
+    },
+    {
+      "name": "Central Cuba",
+      "lon": -79.5,
+      "lat": 22.3,
+      "radius_km": 160,
+      "richness": 1.8
+    },
+    {
+      "name": "Jamaica",
+      "lon": -77.3,
+      "lat": 18.1,
+      "radius_km": 90,
+      "richness": 1.6
+    },
+    {
+      "name": "Barbados",
+      "lon": -59.55,
+      "lat": 13.15,
+      "radius_km": 25,
+      "richness": 1.2
+    },
+    {
+      "name": "Martinique and Guadeloupe",
+      "lon": -61.3,
+      "lat": 15.4,
+      "radius_km": 90,
+      "richness": 1.2
+    },
+    {
+      "name": "Haiti",
+      "lon": -72.5,
+      "lat": 19.0,
+      "radius_km": 120,
+      "richness": 0.6
+    },
+    {
+      "name": "Puerto Rico",
+      "lon": -66.3,
+      "lat": 18.1,
+      "radius_km": 70,
+      "richness": 0.9
+    },
+    {
+      "name": "Pernambuco",
+      "lon": -35.3,
+      "lat": -8.2,
+      "radius_km": 140,
+      "richness": 1.8
+    },
+    {
+      "name": "Bahia Reconcavo",
+      "lon": -38.6,
+      "lat": -12.7,
+      "radius_km": 90,
+      "richness": 1.6
+    },
+    {
+      "name": "Louisiana sugar parishes",
+      "lon": -91.0,
+      "lat": 30.0,
+      "radius_km": 110,
+      "richness": 1.2
+    },
+    {
+      "name": "Demerara (British Guiana)",
+      "lon": -58.2,
+      "lat": 6.6,
+      "radius_km": 100,
+      "richness": 1.4
+    },
+    {
+      "name": "Suriname",
+      "lon": -55.2,
+      "lat": 5.7,
+      "radius_km": 90,
+      "richness": 0.8
+    },
+    {
+      "name": "Mauritius",
+      "lon": 57.6,
+      "lat": -20.2,
+      "radius_km": 40,
+      "richness": 1.4
+    },
+    {
+      "name": "Reunion",
+      "lon": 55.5,
+      "lat": -21.1,
+      "radius_km": 35,
+      "richness": 1.0
+    },
+    {
+      "name": "Java",
+      "lon": 111.5,
+      "lat": -7.4,
+      "radius_km": 250,
+      "richness": 1.4
+    },
+    {
+      "name": "Bengal and Bihar",
+      "lon": 86.0,
+      "lat": 24.5,
+      "radius_km": 220,
+      "richness": 1.0
+    },
+    {
+      "name": "Pampanga (Luzon)",
+      "lon": 120.6,
+      "lat": 15.1,
+      "radius_km": 70,
+      "richness": 0.6
+    },
+    {
+      "name": "Peruvian coast",
+      "lon": -79.0,
+      "lat": -8.0,
+      "radius_km": 150,
+      "richness": 0.6
+    },
+    {
+      "name": "Taiwan",
+      "lon": 120.5,
+      "lat": 23.2,
+      "radius_km": 80,
+      "richness": 0.6
+    },
+    {
+      "name": "Guangdong",
+      "lon": 113.5,
+      "lat": 23.0,
+      "radius_km": 150,
+      "richness": 0.6
+    }
+  ]
+}

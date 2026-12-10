@@ -37,9 +37,9 @@ public final class Artillery {
     public static double maxRange(String model) {
         if (mortar(model)) return 250;
         return switch (model) {
-            case "fgun_central_european" -> 450;                      // leIG 18 infantry gun
-            case "fgun_mediterranean" -> 500;
-            case "fgun_low_countries", "fgun_north_african" -> 700;   // 5.5-inch medium gun
+            case "fgun_german" -> 450;                      // leIG 18 infantry gun
+            case "fgun_italian" -> 500;
+            case "fgun_dutch", "fgun_ottoman" -> 700;   // 5.5-inch medium gun
             default -> 600;
         };
     }

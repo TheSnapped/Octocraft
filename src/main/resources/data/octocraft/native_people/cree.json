@@ -1,0 +1,17 @@
+{
+  "name": "Cree",
+  "style": "woodland",
+  "color": "#7A5A2A",
+  "villages": [
+    {
+      "name": "Lake Winnipeg",
+      "lon": -97.0,
+      "lat": 52.0
+    },
+    {
+      "name": "Saskatchewan Forks",
+      "lon": -105.3,
+      "lat": 53.25
+    }
+  ]
+}

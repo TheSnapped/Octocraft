@@ -1,0 +1,12 @@
+{
+  "name": "Kayapo",
+  "style": "amazon",
+  "color": "#9A4A2A",
+  "villages": [
+    {
+      "name": "Xingu",
+      "lon": -52.0,
+      "lat": -8.0
+    }
+  ]
+}

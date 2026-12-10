@@ -1,0 +1,12 @@
+{
+  "name": "Kayan",
+  "style": "dayak",
+  "color": "#4A2A1A",
+  "villages": [
+    {
+      "name": "Baram",
+      "lon": 114.6,
+      "lat": 3.2
+    }
+  ]
+}

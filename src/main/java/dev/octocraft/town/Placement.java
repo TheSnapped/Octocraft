@@ -70,6 +70,12 @@ public final class Placement {
                 return "Must stand on a " + (set == null ? res : set.name().toLowerCase()) + " deposit (world map: Resources)";
             }
         }
+        if (type.deposit().isEmpty() && type.production().map(BuildingType.Production::depositBound).orElse(false)) {
+            int cx = (box.minX() + box.maxX()) / 2, cz = (box.minZ() + box.maxZ()) / 2;
+            var deps = type.production().get().recipeDeposits();
+            if (deps.stream().noneMatch(res -> land.deposit(res, cx, cz) > 0))
+                return "Must stand on a deposit it can work (world map: Resources)";
+        }
         if (type.needsWater() > 0) {
             int wet = 0, all = 0;
             for (int x = box.minX(); x <= box.maxX(); x += 2)

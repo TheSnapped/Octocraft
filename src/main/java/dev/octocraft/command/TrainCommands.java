@@ -65,10 +65,10 @@ public final class TrainCommands {
 
     static final List<String> COMBAT = List.of("tank", "ltank", "htank", "td", "spaa", "apc", "jeep", "moto",
             "atgun", "aagun", "fgun", "mg", "mortar", "cas", "fighter", "bomber", "recon", "transport",
-            "battleship", "cruiser", "destroyer", "carrier", "submarine", "landing", "cargoship");
+            "clipper", "steam_clipper", "man_of_war", "ironclad", "longboat", "flatboat", "cargoship");
 
     /** warships are one design each (no culture); a cargo ship is the culture's own */
-    static final java.util.Set<String> WARSHIPS = java.util.Set.of("battleship", "cruiser", "destroyer", "carrier", "submarine", "landing");
+    static final java.util.Set<String> WARSHIPS = java.util.Set.of("clipper", "steam_clipper", "man_of_war", "ironclad", "longboat", "flatboat");
 
     /** /octocraft combat spawn <type> [culture]: a combat vehicle beside you to climb into (right-click) and drive */
     public static void registerCombat(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> d) {
@@ -94,9 +94,9 @@ public final class TrainCommands {
         String cul = culture != null ? Culture.byId(culture).id() : null;
         if (cul == null) {
             Nation mine = OctoWorldData.get(src.getServer()).state.nationOf(src.getPlayer().getUUID());
-            cul = mine != null && mine.culture != null && !mine.culture.isEmpty() ? mine.culture : "central_european";
+            cul = mine != null && mine.culture != null && !mine.culture.isEmpty() ? mine.culture : "german";
         }
-        String model = WARSHIPS.contains(type) ? "ship_" + type : type.equals("cargoship") ? "ship_" + cul : type + "_" + cul;
+        String model = WARSHIPS.contains(type) ? "ship_" + type : type.equals("cargoship") ? "ship_clipper" : type + "_" + cul;
         if (!dev.octocraft.vehicle.Convoys.testUnit(src.getPlayer(), model)) {
             src.sendFailure(Component.literal("No model " + model));
             return 0;

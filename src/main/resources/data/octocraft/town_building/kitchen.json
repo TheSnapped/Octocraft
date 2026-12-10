@@ -1,0 +1,393 @@
+{
+  "name": "Kitchen",
+  "category": "food",
+  "structures": {
+    "": [
+      "octocraft:works/bakery",
+      "octocraft:works/bakehouse",
+      "octocraft:works/cookhouse",
+      "octocraft:works/smokehouse",
+      "octocraft:works/salting_house"
+    ]
+  },
+  "description": "Ovens, coppers and smoke racks: bread, hardtack, stews, curries, rice, dumplings, sausage, salt pork and every other dish your people eat.",
+  "cost": {
+    "wood": 80,
+    "stone": 40,
+    "brick": 30
+  },
+  "production": {
+    "workers": 4,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "bread",
+        "name": "Bread",
+        "family": "kitchen",
+        "cycle_seconds": 30,
+        "inputs": {
+          "minecraft:wheat": 6,
+          "#minecraft:logs_that_burn": 1
+        },
+        "outputs": {
+          "minecraft:bread": 4
+        },
+        "design": 0
+      },
+      {
+        "id": "rye_bread",
+        "name": "Rye bread",
+        "family": "bread",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:rye": 4,
+          "#minecraft:logs_that_burn": 1
+        },
+        "outputs": {
+          "octocraft:rye_bread": 3
+        },
+        "design": 1
+      },
+      {
+        "id": "cornbread",
+        "name": "Cornbread",
+        "family": "bread",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:maize": 4,
+          "#minecraft:logs_that_burn": 1
+        },
+        "outputs": {
+          "octocraft:cornbread": 3
+        },
+        "design": 1
+      },
+      {
+        "id": "naan",
+        "name": "Naan",
+        "family": "bread",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:wheat": 3,
+          "#minecraft:logs_that_burn": 1
+        },
+        "outputs": {
+          "octocraft:naan": 4
+        },
+        "design": 1
+      },
+      {
+        "id": "flatbread",
+        "name": "Flatbread",
+        "family": "bread",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:wheat": 3,
+          "#minecraft:logs_that_burn": 1
+        },
+        "outputs": {
+          "octocraft:flatbread": 4
+        },
+        "design": 1
+      },
+      {
+        "id": "hardtack",
+        "name": "Ship's biscuit",
+        "family": "biscuit",
+        "cycle_seconds": 30,
+        "inputs": {
+          "minecraft:wheat": 4,
+          "#minecraft:logs_that_burn": 1
+        },
+        "outputs": {
+          "octocraft:hardtack": 6
+        },
+        "design": 1
+      },
+      {
+        "id": "stew",
+        "name": "Stew",
+        "family": "dishes",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:beef": 2,
+          "minecraft:potato": 2,
+          "minecraft:carrot": 1
+        },
+        "outputs": {
+          "octocraft:stew": 3
+        },
+        "design": 2
+      },
+      {
+        "id": "meat_pie",
+        "name": "Meat pies",
+        "family": "dishes",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:wheat": 2,
+          "minecraft:beef": 2,
+          "minecraft:potato": 1
+        },
+        "outputs": {
+          "octocraft:meat_pie": 3
+        },
+        "design": 2
+      },
+      {
+        "id": "rice_bowl",
+        "name": "Boiled rice",
+        "family": "rice",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:rice": 4
+        },
+        "outputs": {
+          "octocraft:rice_bowl": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "curry",
+        "name": "Curry and rice",
+        "family": "rice",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:rice": 3,
+          "octocraft:spices": 1,
+          "minecraft:chicken": 2
+        },
+        "outputs": {
+          "octocraft:curry": 3
+        },
+        "design": 2
+      },
+      {
+        "id": "baozi",
+        "name": "Steamed buns",
+        "family": "dishes",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:wheat": 3,
+          "minecraft:porkchop": 2
+        },
+        "outputs": {
+          "octocraft:baozi": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "onigiri",
+        "name": "Rice balls",
+        "family": "rice",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:rice": 3,
+          "minecraft:dried_kelp": 1
+        },
+        "outputs": {
+          "octocraft:onigiri": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "couscous",
+        "name": "Couscous",
+        "family": "dishes",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:wheat": 3,
+          "minecraft:mutton": 2
+        },
+        "outputs": {
+          "octocraft:couscous": 3
+        },
+        "design": 2
+      },
+      {
+        "id": "pasta",
+        "name": "Pasta",
+        "family": "bread",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:wheat": 3,
+          "minecraft:egg": 1
+        },
+        "outputs": {
+          "octocraft:pasta": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "borscht",
+        "name": "Borscht",
+        "family": "dishes",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:beetroot": 3,
+          "minecraft:beef": 1
+        },
+        "outputs": {
+          "octocraft:borscht": 3
+        },
+        "design": 2
+      },
+      {
+        "id": "porridge",
+        "name": "Porridge",
+        "family": "bread",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:oats": 4
+        },
+        "outputs": {
+          "octocraft:porridge": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "empanada",
+        "name": "Empanadas",
+        "family": "dishes",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:wheat": 2,
+          "minecraft:beef": 2,
+          "octocraft:maize": 1
+        },
+        "outputs": {
+          "octocraft:empanada": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "tortilla",
+        "name": "Tortillas",
+        "family": "bread",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:maize": 4
+        },
+        "outputs": {
+          "octocraft:tortilla": 5
+        },
+        "design": 2
+      },
+      {
+        "id": "sausage",
+        "name": "Sausage",
+        "family": "smoked",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:porkchop": 3,
+          "octocraft:salt": 1
+        },
+        "outputs": {
+          "octocraft:sausage": 5
+        },
+        "design": 3
+      },
+      {
+        "id": "salt_pork",
+        "name": "Salt pork",
+        "family": "smoked",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:porkchop": 3,
+          "octocraft:salt": 1
+        },
+        "outputs": {
+          "octocraft:salt_pork": 4
+        },
+        "design": 3
+      },
+      {
+        "id": "dried_fish",
+        "name": "Dried fish",
+        "family": "smoked",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:cod": 4
+        },
+        "outputs": {
+          "octocraft:dried_fish": 4
+        },
+        "design": 3
+      },
+      {
+        "id": "pickled_herring",
+        "name": "Pickled herring",
+        "family": "smoked",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:cod": 3,
+          "octocraft:salt": 1
+        },
+        "outputs": {
+          "octocraft:pickled_herring": 4
+        },
+        "design": 3
+      },
+      {
+        "id": "pemmican",
+        "name": "Pemmican",
+        "family": "smoked",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:jerked_beef": 3,
+          "minecraft:sweet_berries": 1
+        },
+        "outputs": {
+          "octocraft:pemmican": 4
+        },
+        "design": 3
+      },
+      {
+        "id": "salt_beef",
+        "name": "Salt beef",
+        "family": "provisions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:beef": 3,
+          "octocraft:salt": 1
+        },
+        "outputs": {
+          "octocraft:salted_provisions": 3
+        },
+        "design": 4
+      },
+      {
+        "id": "salting_house_salt_pork",
+        "name": "Salt pork",
+        "family": "provisions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:porkchop": 3,
+          "octocraft:salt": 1
+        },
+        "outputs": {
+          "octocraft:salted_provisions": 3
+        },
+        "design": 4
+      },
+      {
+        "id": "salt_fish",
+        "name": "Salt fish",
+        "family": "provisions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:cod": 3,
+          "octocraft:salt": 1
+        },
+        "outputs": {
+          "octocraft:salted_provisions": 3
+        },
+        "design": 4
+      }
+    ]
+  }
+}

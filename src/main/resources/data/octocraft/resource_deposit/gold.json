@@ -1,0 +1,83 @@
+{
+  "name": "Gold",
+  "color": "#E8C440",
+  "deposits": [
+    {
+      "name": "Minas Gerais",
+      "lon": -43.9,
+      "lat": -19.9,
+      "radius_km": 200,
+      "richness": 2.0
+    },
+    {
+      "name": "Southern Urals (Miass)",
+      "lon": 60.1,
+      "lat": 55.0,
+      "radius_km": 200,
+      "richness": 2.0
+    },
+    {
+      "name": "Siberia (Yenisei)",
+      "lon": 92.0,
+      "lat": 58.0,
+      "radius_km": 300,
+      "richness": 1.4
+    },
+    {
+      "name": "Georgia gold belt (Dahlonega)",
+      "lon": -84.0,
+      "lat": 34.5,
+      "radius_km": 70,
+      "richness": 1.2
+    },
+    {
+      "name": "North Carolina (Charlotte)",
+      "lon": -80.8,
+      "lat": 35.3,
+      "radius_km": 70,
+      "richness": 0.8
+    },
+    {
+      "name": "Gold Coast (Ashanti)",
+      "lon": -1.6,
+      "lat": 6.5,
+      "radius_km": 150,
+      "richness": 1.6
+    },
+    {
+      "name": "Bambuk and Bure",
+      "lon": -10.0,
+      "lat": 12.5,
+      "radius_km": 150,
+      "richness": 1.0
+    },
+    {
+      "name": "Choco (New Granada)",
+      "lon": -76.6,
+      "lat": 5.7,
+      "radius_km": 120,
+      "richness": 1.0
+    },
+    {
+      "name": "Transylvania",
+      "lon": 23.0,
+      "lat": 46.2,
+      "radius_km": 70,
+      "richness": 0.8
+    },
+    {
+      "name": "Sofala and Manica",
+      "lon": 33.0,
+      "lat": -19.0,
+      "radius_km": 150,
+      "richness": 0.6
+    },
+    {
+      "name": "Sumatra and Borneo",
+      "lon": 101.5,
+      "lat": -0.5,
+      "radius_km": 200,
+      "richness": 0.6
+    }
+  ]
+}

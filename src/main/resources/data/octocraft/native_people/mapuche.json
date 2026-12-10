@@ -1,0 +1,22 @@
+{
+  "name": "Mapuche",
+  "style": "mapuche",
+  "color": "#2A4A8A",
+  "villages": [
+    {
+      "name": "Araucania",
+      "lon": -72.6,
+      "lat": -38.7
+    },
+    {
+      "name": "Toltén",
+      "lon": -73.2,
+      "lat": -39.2
+    },
+    {
+      "name": "Pitrufquén",
+      "lon": -72.65,
+      "lat": -38.98
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Blackfoot",
+  "style": "plains",
+  "color": "#3A3A3A",
+  "villages": [
+    {
+      "name": "Marias River",
+      "lon": -111.5,
+      "lat": 48.4
+    },
+    {
+      "name": "Bow River",
+      "lon": -113.3,
+      "lat": 50.9
+    }
+  ]
+}

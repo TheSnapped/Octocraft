@@ -181,18 +181,87 @@ def type90():
             C(H, (4.6, -4.8, -5), (1, 1, 10), "helm", (0, -0.25, 0.2))]
 
 
-HELMETS = {
-    "central_european": stahlhelm,
-    "nordic": m37,
-    "anglo_american": m1,
-    "north_african": brodie,
-    "eastern_european": ssh40,
-    "french": adrian,
-    "low_countries": lambda: adrian(badge=True, wide=0.4),
-    "mediterranean": m33,
-    "east_asian": type90,
-    "south_american": stahlhelm,           # the Argentine Army's Stahlhelm-pattern helmet (fibre, olive)
-}
+# ------------------------------------------------------------------------------------------------ 1850-1880 headgear
+# "helm" is the headgear's main colour, "head2" its band / plate / trim (UNIFORMS helmet and head2)
+
+def plate(face, x, y, w, h):
+    """a brass plate or cockade on the front"""
+    if face == "front" and x in (w // 2 - 1, w // 2) and 1 <= y <= h - 2:
+        return "badge"
+
+
+def band(face, x, y, w, h):
+    if face != "top" and face != "bottom" and y == h - 1:
+        return "trim"
+
+
+def shako():
+    """a stiff cylindrical shako (British 1869, Austrian, Swedish m/1845, Dutch): taller than the head, a flat top,
+    a peak, a brass plate and a pompon"""
+    H = "head"
+    return [C(H, (-4, -13, -4), (8, 5, 8), "helm", (0.35, 0, 0.35), detail=both(plate, band)),
+            C(H, (-4, -8.4, -5.6), (8, 1, 2), "boot", (0.3, -0.3, 0)),                     # the leather peak
+            C(H, (-0.5, -14.5, -4.6), (1, 2, 1), "trim", (0.1, 0, 0.1))]                    # the pompon
+
+
+def kepi(tall=True):
+    """the kepi (French, American forage cap, Italian, Spanish ros, Japanese): a crown sloping forward over a band,
+    a short flat peak"""
+    H = "head"
+    cs = [C(H, (-4, -10, -4), (8, 2, 8), "trim", (0.4, 0, 0.4)),                              # the band
+          C(H, (-3.5, -12 if tall else -11, -3.2), (7, 2 if tall else 1, 7), "helm", (0.3, 0, 0.2)),   # the crown
+          C(H, (-4, -8.2, -5.8), (8, 1, 2), "boot", (0.3, -0.35, 0))]                         # the peak
+    return cs
+
+
+def pickelhaube():
+    """Prussian M1867/1871 leather helmet: a round black shell, front and rear peaks, the brass eagle plate, the
+    spike on a cross base"""
+    H = "head"
+    return [C(H, (-4, -10, -4), (8, 3, 8), "helm", 0.6, detail=plate),
+            C(H, (-3, -11, -3), (6, 1, 6), "helm", 0.4),
+            C(H, (-4, -7.4, -6), (8, 1, 2), "helm", (0.4, -0.3, 0)),                           # front peak
+            C(H, (-4, -7.4, 4.2), (8, 1, 2), "helm", (0.4, -0.3, 0)),                          # neck peak
+            C(H, (-1, -12, -1), (2, 1, 2), "trim", 0.1),                                       # the cross base
+            C(H, (-0.5, -14.5, -0.5), (1, 3, 1), "trim", (0, 0, 0))]                           # the spike
+
+
+def cap():
+    """Russian peaked cap (furazhka) of the 1870s: a wide flat top over a coloured band, a small black peak"""
+    H = "head"
+    return [C(H, (-4, -10, -4), (8, 2, 8), "trim", (0.4, 0, 0.4)),
+            C(H, (-5, -11, -5), (10, 1, 10), "helm", (0.2, 0, 0.2)),
+            C(H, (-4, -8.2, -5.6), (8, 1, 2), "boot", (0.3, -0.35, 0))]
+
+
+def fez():
+    """the Ottoman fez: a red truncated cone, flat top, a black tassel to the back"""
+    H = "head"
+    return [C(H, (-3.5, -11, -3.5), (7, 3, 7), "helm", (0.3, 0, 0.3)),
+            C(H, (-3, -12, -3), (6, 1, 6), "helm", 0.1),
+            C(H, (-0.5, -12, 2.5), (1, 4, 1), "trim", -0.1)]
+
+
+def turban():
+    """a sepoy's turban: wound bands round the head, a coloured end"""
+    H = "head"
+    return [C(H, (-4, -10, -4), (8, 2, 8), "helm", (0.6, 0, 0.6),
+              detail=lambda f, x, y, w, h: "edge" if (x + y) % 3 == 0 and f != "top" else None),
+            C(H, (-3.5, -12, -3.5), (7, 2, 7), "helm", (0.4, 0, 0.4)),
+            C(H, (-1, -12.6, -4.2), (2, 2, 1), "trim", 0.1)]
+
+
+def kasa():
+    """the Qing soldier's conical rattan hat with a red tassel at the crown"""
+    H = "head"
+    return [C(H, (-7, -8.5, -7), (14, 1, 14), "helm", (0, -0.2, 0)),
+            C(H, (-5, -9.5, -5), (10, 1, 10), "helm", 0),
+            C(H, (-3, -10.5, -3), (6, 1, 6), "helm", 0),
+            C(H, (-1, -11.5, -1), (2, 1, 2), "trim", 0.2)]
+
+
+HELMETS = {"shako": shako, "kepi": kepi, "pickelhaube": pickelhaube, "cap": cap, "fez": fez, "turban": turban,
+           "kasa": kasa}
 
 
 # ------------------------------------------------------------------------------------------------ field kit
@@ -386,17 +455,44 @@ def plain(roll="roll"):
     return cs
 
 
+def period(knapsack=True, cross=True, side=True):
+    """1850-1880 infantry kit: the waist belt with its plate, a cartridge box at the back, the bayonet in its frog,
+    crossbelts or braces, a knapsack with the greatcoat (or blanket) rolled on top, a haversack and a canteen"""
+    cs = belt("web", metal_buckle=True)
+    cs += [C(B, (-1.5, 6.4, 2.2), (3, 2, 1), "web", 0.1, detail=flap)]                         # the cartridge box
+    cs += [C(B, (-3.5, 6.6, -2.8), (2, 1, 1), "web", 0.1), C(B, (1.5, 6.6, -2.8), (2, 1, 1), "web", 0.1)]  # front pouches
+    if cross:
+        cs += [C(B, (-3.1, -0.2, -2.8), (1, 11, 1), "web", (0, 0, -0.3), rot=(0, 0, -0.62), pivot=(-2.6, -0.2, -2.3)),
+               C(B, (2.1, -0.2, -2.8), (1, 11, 1), "web", (0, 0, -0.3), rot=(0, 0, 0.62), pivot=(2.6, -0.2, -2.3))]
+    else:
+        cs += strap(-2.6) + strap(1.6)
+    if knapsack:
+        cs += pack(-3, 1, 6, 5, 2, "canvas", roll="greatcoat")
+    if side:
+        cs += side_bag(R, "canvas")
+        cs += canteen(R, "felt", z=2.3)
+    cs += bayonet(L)
+    return cs
+
+
 KITS = {
-    "central_european": german,
-    "nordic": swedish,
-    "anglo_american": american,
-    "north_african": british,
-    "eastern_european": soviet,
-    "french": french,
-    "low_countries": belgian,
-    "mediterranean": italian,
-    "east_asian": japanese,
-    "south_american": argentine,
+    "british": lambda: period(),
+    "american": lambda: period(knapsack=False, cross=False),     # blanket roll over the shoulder instead
+    "french": lambda: period(),
+    "german": lambda: period(cross=False),
+    "austrian": lambda: period(),
+    "italian": lambda: period(),
+    "spanish": lambda: period(knapsack=False),
+    "russian": lambda: period(knapsack=False, cross=False) + [
+        C(B, (2.2, -0.3, -3.6), (2, 13, 2), "greatcoat", 0.2, rot=(0, 0, 0.55), pivot=(3.2, -0.3, -2.6)),
+        C(B, (2.2, -0.3, 1.6), (2, 13, 2), "greatcoat", 0.2, rot=(0, 0, 0.55), pivot=(3.2, -0.3, 2.6))],
+    "swedish": lambda: period(),
+    "dutch": lambda: period(),
+    "ottoman": lambda: period(knapsack=False),
+    "south_american": lambda: period(knapsack=False),
+    "japanese": lambda: period(),
+    "chinese": lambda: period(knapsack=False, cross=False, side=False),
+    "indian": lambda: period(knapsack=False),
 }
 
 
@@ -409,37 +505,26 @@ def legs(kind):
         elif kind == "gaiters":                # canvas leggings laced up the side
             cs += [C(part, (-2, 7, -2), (4, 4, 4), "gaiter", 0.25, detail=lambda f, x, y, w, h: "edge" if f in ("left", "right") and x == w // 2 else None),
                    C(part, (-2, 11, -2), (4, 1, 4), "boot", 0.3)]
-        else:                                  # puttees wound round the shin
-            cs += [C(part, (-2, 7, -2), (4, 4, 4), "puttee", 0.2,
-                     detail=lambda f, x, y, w, h: "edge" if (x + y) % 3 == 0 and f != "top" else None),
-                   C(part, (-2, 11, -2), (4, 1, 4), "boot", 0.3)]
+        # "shoes" and "cloth": trousers to the shoe, painted on the skin only
     return cs
 
 
 # ------------------------------------------------------------------------------------------------ texture
 
 # colours from the reference notes (octocraft_refs/soldiers/NOTES.md): helmet paint and webbing per army
-HELM = {"central_european": "#4f5450", "anglo_american": "#4a4c33", "eastern_european": "#4e5634", "french": "#5e5c40",
-        "low_countries": "#5c5a3e", "mediterranean": "#5b5f4c", "east_asian": "#5b5a3a", "nordic": "#4d5145",
-        "north_african": "#b59d6a", "south_american": "#6b6a4a"}
-WEB = {"central_european": "#1c1a18", "anglo_american": "#9a8a60", "eastern_european": "#5c3a20", "french": "#6b4426",
-       "low_countries": "#5e3e22", "mediterranean": "#5d5a45", "east_asian": "#6b4a2b", "nordic": "#5e3e22",
-       "north_african": "#c9bc93", "south_american": "#5e3e22"}
-
-
 def palette(u, culture):
-    helm = rgb(HELM.get(culture, u["helmet"]))
-    web = rgb(WEB.get(culture, u["web"]))
+    helm = rgb(u["helmet"])
+    web = rgb(u["web"])
     cloth = rgb(u["cloth"])
-    canvas = {"central_european": "#6e6e55", "mediterranean": "#6e6e55", "french": "#9c8b62", "eastern_european": "#8b7c55",
-              "east_asian": "#8f8160", "north_african": "#c9bc93", "low_countries": "#7a7356"}.get(culture, "#8e8560")
-    felt = {"central_european": "#6b5940", "french": "#6c7680", "eastern_european": "#7a6c48"}.get(culture, "#7c6c48")
-    boot = "#2a211b" if culture in ("central_european", "nordic", "eastern_european") else "#4a3424"
+    canvas = {"german": "#6e6e55", "italian": "#6e6e55", "french": "#9c8b62", "russian": "#8b7c55",
+              "east_asian": "#8f8160", "ottoman": "#c9bc93", "dutch": "#7a7356"}.get(culture, "#8e8560")
+    felt = {"german": "#6b5940", "french": "#6c7680", "russian": "#7a6c48"}.get(culture, "#7c6c48")
+    boot = "#2a211b" if culture in ("german", "swedish", "russian") else "#4a3424"
     return {"helm": helm, "web": web, "canvas": rgb(canvas), "felt": rgb(felt), "metal": rgb("#6e6e6a"),
             "can": rgb("#4e5546"), "wood": rgb("#7a5634"), "wool": rgb("#5e5a40"),
             "roll": shade(cloth, 0.85), "greatcoat": rgb("#6b5e4c"), "messtin": rgb("#4e5341"), "blade": rgb("#1e1e1e"),
-            "decal": rgb("#b8b8b0"), "badge": rgb("#c8a040" if culture != "eastern_european" else "#b02020"),
-            "boot": rgb(boot), "gaiter": rgb("#9a8a62"), "puttee": shade(cloth, 0.92)}
+            "decal": rgb("#b8b8b0"), "trim": rgb(u["head2"]), "badge": rgb("#c8a040"),
+            "boot": rgb(boot), "gaiter": rgb("#e8e4d8"), "puttee": shade(cloth, 0.92)}
 
 
 def paint(img, cube, pal, rnd):
@@ -461,6 +546,7 @@ def paint(img, cube, pal, rnd):
                 elif k == "metal": c = pal["metal"]
                 elif k == "badge": c = pal["badge"]
                 elif k == "decal": c = pal["decal"]
+                elif k == "trim": c = pal["trim"]
                 img[int(y0 + y)][int(x0 + x)] = c
 
 
@@ -484,7 +570,7 @@ def main():
     os.makedirs(os.path.join(ROOT, "gear"), exist_ok=True)
     os.makedirs(os.path.join(ROOT, "textures", "entity", "soldier_gear"), exist_ok=True)
     for culture, u in UNIFORMS.items():
-        cubes = HELMETS[culture]() + KITS[culture]() + legs(u["leg"])
+        cubes = HELMETS[u["shape"]]() + KITS[culture]() + legs(u["leg"])
         for c in cubes:
             c.s = tuple(int(v) for v in c.s)
         pack_uv(cubes)

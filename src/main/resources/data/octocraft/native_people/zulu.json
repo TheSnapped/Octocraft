@@ -1,0 +1,22 @@
+{
+  "name": "Zulu Kingdom",
+  "style": "zulu",
+  "color": "#2A2A2A",
+  "villages": [
+    {
+      "name": "Ulundi",
+      "lon": 31.43,
+      "lat": -28.3
+    },
+    {
+      "name": "Nodwengu",
+      "lon": 31.4,
+      "lat": -28.35
+    },
+    {
+      "name": "Eshowe",
+      "lon": 31.46,
+      "lat": -28.9
+    }
+  ]
+}

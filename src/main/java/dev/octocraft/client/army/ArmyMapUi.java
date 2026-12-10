@@ -50,16 +50,13 @@ public final class ArmyMapUi {
         boolean plainDragSelects();
     }
 
-    public enum Layer { ARMY, AIR, NAVY }
+    public enum Layer { ARMY, NAVY }
 
     public static Layer layer = Layer.ARMY;
 
     /** an order waiting for its place on the map */
     private static Order.Type pending;
     /** waiting for a click on the line to put the selected divisions on */
-    private static boolean pendingFront;
-    /** waiting for the drop zone click of an airdrop order */
-    private static boolean pendingDrop;
     private static boolean pendingGunMark;
     private static final List<double[]> pendingPts = new ArrayList<>();
     private static double boxX = Double.NaN, boxY, boxX1, boxY1, rightX = Double.NaN, rightY;
@@ -98,7 +95,6 @@ public final class ArmyMapUi {
         panelTop = Integer.MAX_VALUE;
         layerTabs(g, font, width);
         switch (layer) {
-            case AIR -> { RegionTools.render(g, font, v, mouseX, mouseY, List.of(dev.octocraft.war.Region.Kind.AIR)); AirMapUi.render(g, v, mouseX, mouseY, width, height, o -> BUTTONS.add((Btn) o)); hits(g, font, mouseX, mouseY); return; }
             case NAVY -> { RegionTools.render(g, font, v, mouseX, mouseY, List.of(dev.octocraft.war.Region.Kind.SEA)); NavyMapUi.render(g, v, mouseX, mouseY, width, height, o -> BUTTONS.add((Btn) o)); hits(g, font, mouseX, mouseY); return; }
             default -> { }
         }
@@ -107,9 +103,6 @@ public final class ArmyMapUi {
         float t = ClientArmy.progress();
         float sc = v.scale();
 
-        // the front where it stands, and the lines drawn by the commanders
-        RegionTools.liveFront(g, v);
-        RegionTools.render(g, font, v, mouseX, mouseY, List.of(dev.octocraft.war.Region.Kind.FRONT, dev.octocraft.war.Region.Kind.OBJECTIVE));
         // battles: a red line between the two sides, dashed for skirmishes
         for (Object[] b : ClientArmy.BATTLES) {
             Unit a = ClientArmy.UNITS.get((UUID) b[0]), d = ClientArmy.UNITS.get((UUID) b[1]);
@@ -156,14 +149,13 @@ public final class ArmyMapUi {
         }
         g.flush();
         panel(g, font, width, height);
-        String rp = RegionTools.prompt() != null ? RegionTools.prompt() : pendingFront ? "Click the front or objective line to put the selected divisions on (Esc cancels)" : null;
+        String rp = RegionTools.prompt();
         if (rp != null) {
             int w = font.width(rp) + 10;
             g.fill(width / 2 - w / 2, 46, width / 2 + w / 2, 60, BG);
             g.drawCenteredString(font, rp, width / 2, 49, GOLD);
-        } else if (pending != null || pendingGunMark || pendingDrop) {
+        } else if (pending != null || pendingGunMark) {
             String msg = pendingGunMark ? "Click the target for the guns you crew (lay data shows in the sight)"
-                    : pendingDrop ? "Airdrop: click the drop zone (Esc cancels)"
                     : pending == Order.Type.DEFEND_LINE || pending == Order.Type.PATROL
                     ? pending.title + ": click points along it, right click to finish (Esc cancels)"
                     : pending.title + ": click the place on the map (Esc cancels)";
@@ -178,7 +170,7 @@ public final class ArmyMapUi {
     private static void layerTabs(GuiGraphics g, Font font, int width) {
         int x = width - 3 * 52 - 6, y = 30;
         for (Layer l : Layer.values()) {
-            String label = switch (l) { case ARMY -> "Army"; case AIR -> "Air"; case NAVY -> "Navy"; };
+            String label = switch (l) { case ARMY -> "Army"; case NAVY -> "Navy"; };
             BUTTONS.add(new Btn(x, y, 50, 14, label, "Show and command your " + label.toLowerCase() + " on the map", () -> {
                 layer = l;
                 pending = null;
@@ -269,15 +261,6 @@ public final class ArmyMapUi {
         List<Unit> sel = ClientArmy.selectedUnits();
         // the division list down the right: every own division, by army group
         list(g, font, width, height);
-        if (ClientState.myNation() != null) {
-            BUTTONS.add(new Btn(170, height - 52, 74, 14, "Draw front", "Draw a line to hold: divisions you put on it share it out and dig in along it."
-                    + " Draw it with the enemy on your left as you go (the teeth point at them)", () -> RegionTools.start(dev.octocraft.war.Region.Kind.FRONT),
-                    RegionTools.drawing == dev.octocraft.war.Region.Kind.FRONT));
-            BUTTONS.add(new Btn(246, height - 52, 74, 14, "Draw objective", "Draw a line to take: divisions you put on it attack to their stretch of it, then dig in there",
-                    () -> RegionTools.start(dev.octocraft.war.Region.Kind.OBJECTIVE), RegionTools.drawing == dev.octocraft.war.Region.Kind.OBJECTIVE));
-            BUTTONS.add(new Btn(322, height - 52, 74, 14, "Front: " + (RegionTools.showFront ? "shown" : "hidden"),
-                    "The front as it stands (orange): where your divisions and the enemy's you can see meet", () -> RegionTools.showFront = !RegionTools.showFront, RegionTools.showFront));
-        }
         if (sel.isEmpty()) {
             if (ClientState.myNation() != null)
                 BUTTONS.add(new Btn(width - 160, height - 34, 150, 14, "Mark gun target", "Pick a target for guns and mortars you crew yourself:"
@@ -321,11 +304,6 @@ public final class ArmyMapUi {
             bx += bw + 2;
         }
         BUTTONS.add(new Btn(bx, by, 36, 14, "Stop", "Cancel all orders and hold where they stand", () -> ClientArmy.send(Command.Op.STOP.ordinal(), sel, List.of(), "", false), false));
-        if (sel.stream().allMatch(u -> u.own.getBoolean("airborne")))
-            BUTTONS.add(new Btn(x0 + pw - 122, y0 + 6, 58, 14, "Airdrop", "Board transport wings standing by at an airfield within "
-                    + (int) dev.octocraft.war.air.AirWar.BOARD_RANGE + " blocks and drop on the point you click ("
-                    + dev.octocraft.war.air.AirWar.MEN_PER_PLANE + " men a plane; planes shot down on the way take their men with them)",
-                    () -> { pendingDrop = true; pending = null; }, pendingDrop));
         if (sel.size() == 1 && SquadView.any())
             BUTTONS.add(new Btn(x0 + pw - 60, y0 + 6, 54, 14, "Rejoin", "Squads: click a numbered marker to pick a squad (shift adds). Right-click: hold that spot in cover; ctrl + right-click: assault it; alt + right-click: rejoin. With squads picked, F fire at will, R return fire, H hold fire, D the division's rules. This button puts every squad back in the division's formation",
                     SquadView::rejoinAll, false));
@@ -359,11 +337,6 @@ public final class ArmyMapUi {
         bx += fw + 2;
         if (sel.size() == 1)
             BUTTONS.add(new Btn(bx, by, fw, 14, "Rename", "Rename the division", () -> rename(first), false));
-        BUTTONS.add(new Btn(x0 + pw - 186, y0 + 6, 60, 14, "To line", "Put them on a front or objective line you click: they share it out and take their orders from it",
-                () -> { pendingFront = true; pending = null; }, pendingFront));
-        if (sel.stream().anyMatch(u -> u.own.hasUUID("front")))
-            BUTTONS.add(new Btn(x0 + pw - 248, y0 + 6, 60, 14, "Off line", "Take them off their line: they hold where they are, under your direct orders",
-                    () -> RegionTools.release(sel.stream().map(u -> u.id.toString()).toList()), false));
         String help = "Right click: move  ctrl: attack  alt: fall back  shift: queue  ctrl+1-9: group  keys V T H F L P R G X";
         while (font.width(help) > pw - 12) help = help.substring(0, help.lastIndexOf("  "));
         g.drawString(font, help, x0 + 6, height - 30, DIM);
@@ -505,18 +478,8 @@ public final class ArmyMapUi {
                 return true;
             }
         if (RegionTools.click(v, mx, my, button)) return true;
-        if (layer == Layer.AIR) return AirMapUi.mouseClicked(v, mx, my, button);
         if (layer == Layer.NAVY) return NavyMapUi.mouseClicked(v, mx, my, button);
         if (my >= panelTop && mx >= panelX0 && mx <= panelX1) return true;
-        if (pendingFront) {
-            if (button == 0) {
-                String r = RegionTools.pick(v, mx, my, List.of(dev.octocraft.war.Region.Kind.FRONT, dev.octocraft.war.Region.Kind.OBJECTIVE));
-                if (r == null) return true;                     // keep waiting for a line
-                RegionTools.assign(r, ClientArmy.selectedUnits().stream().map(u -> u.id.toString()).toList(), "");
-            }
-            pendingFront = false;
-            return true;
-        }
         if (button == 0) {
             if (pendingGunMark) {
                 double[] w = v.world(mx, my);
@@ -525,16 +488,6 @@ public final class ArmyMapUi {
                     ClientState.message(net.minecraft.network.chat.Component.literal(String.format("Gun target marked at %d, %d", Math.round(w[0]), Math.round(w[1]))));
                 }
                 pendingGunMark = false;
-                return true;
-            }
-            if (pendingDrop) {
-                double[] w = v.world(mx, my);
-                if (w != null) {
-                    List<String> ids = new java.util.ArrayList<>();
-                    for (Unit u : ClientArmy.selectedUnits()) ids.add(u.id.toString());
-                    ClientArmy.sendIds(100 + dev.octocraft.war.air.AirWar.Op.AIRDROP.ordinal(), ids, List.of(w[0], w[1]), "", false);
-                }
-                pendingDrop = false;
                 return true;
             }
             if (pending != null) {
@@ -658,10 +611,8 @@ public final class ArmyMapUi {
         boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0, shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
         if (layer == Layer.ARMY && SquadView.key(key)) return true;
         if (RegionTools.key(key)) return true;
-        if (key == GLFW.GLFW_KEY_ESCAPE && pendingFront) { pendingFront = false; return true; }
-        if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark || pendingDrop)) {
+        if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark)) {
             pending = null;
-            pendingDrop = false;
             pendingGunMark = false;
             pendingPts.clear();
             return true;
@@ -713,7 +664,7 @@ public final class ArmyMapUi {
         add.accept(new Btn(x, y, w, 14, label, tip, act, on));
     }
 
-    public static boolean busy() { return pendingFront || RegionTools.busy() || pending != null || pendingGunMark || pendingDrop || !Double.isNaN(boxX) || NavyMapUi.busy() || AirMapUi.busy(); }
+    public static boolean busy() { return RegionTools.busy() || pending != null || pendingGunMark || !Double.isNaN(boxX) || NavyMapUi.busy(); }
 
     static CompoundTag tag(Tag t) { return (CompoundTag) t; }
 }

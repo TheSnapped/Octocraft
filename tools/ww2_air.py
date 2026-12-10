@@ -1180,8 +1180,8 @@ GER_UNDER_YELLOW = lambda p, wings: wp.region("rlm04", lambda P, N: (np.abs(P[:,
 
 SPECS = {
     # ------------------------------------------------------------ close air support
-    "cas_central_european": dict(
-        label="Junkers Ju 87 D-1 Stuka (Germany)", culture="central_european", L=11.5, span=13.8, fw=1.1, fh=1.55,
+    "cas_german": dict(
+        label="Junkers Ju 87 D-1 Stuka (Germany)", culture="german", L=11.5, span=13.8, fw=1.1, fh=1.55,
         nose="inline", pitch=13, exhausts=6, exh_y=0.25, siren=True,
         wing=dict(pos="low", d=3.4, root=2.35, tip=1.3, dihedral=8, gull=(0.3, -12), sweep=2, thick=0.16,
                   guns=[(2.4, 0.25, 0.02)]),
@@ -1195,8 +1195,8 @@ SPECS = {
                 ("siren", 1.5)],
         scheme=sch("germany", "rlm71", splinter=["rlm70"], under="rlm65", codes=("S2", "AC"),
                    bands=[("rlm04", 7.4, 8.0)], marks=[GER_UNDER_YELLOW], fus_d=7.0, cowl="rlm70")),
-    "cas_eastern_european": dict(
-        label="Ilyushin Il-2M3 Sturmovik (USSR)", culture="eastern_european", L=11.6, span=14.6, fw=1.2, fh=1.5,
+    "cas_russian": dict(
+        label="Ilyushin Il-2M3 Sturmovik (USSR)", culture="russian", L=11.6, span=14.6, fw=1.2, fh=1.5,
         nose="inline", pitch=12, exhausts=6, exh_y=0.3,
         wing=dict(pos="low", d=3.5, root=2.9, tip=1.25, dihedral=4, sweep=8, thick=0.15,
                   guns=[(2.4, 0.95, 0.03), (2.7, 0.3, 0.02)]),
@@ -1219,8 +1219,8 @@ SPECS = {
         gear=dict(type="retract", nacelle=True, d=2.8, r=0.42, h=1.0, tail_d=9.0),
         defence=[("rear_cockpit", 4.6, dict(len=0.9)), ("ventral_hatch", 5.2, dict(len=0.8))],
         scheme=sch("france", "fr_khaki", camo=["fr_brown", "fr_bluegrey"], camo_scale=2.4, under="fr_lightgrey", number="42", fus_d=6.4)),
-    "cas_low_countries": dict(
-        label="Fokker C.X (Netherlands)", culture="low_countries", L=9.2, span=12.0, fw=1.0, fh=1.35, nose="inline", pitch=12,
+    "cas_dutch": dict(
+        label="Fokker C.X (Netherlands)", culture="dutch", L=9.2, span=12.0, fw=1.0, fh=1.35, nose="inline", pitch=12,
         exhausts=6, exh_y=0.4,
         wing=[dict(pos="upper", d=2.3, root=1.65, tip=1.4, dihedral=2, sweep=6, gap=0.85, zr=0.0, thick=0.12),
               dict(pos="low", d=2.6, root=1.45, tip=1.2, dihedral=3, sweep=6, semi=5.2, thick=0.11)],
@@ -1233,8 +1233,8 @@ SPECS = {
         defence=[("ring", 4.6, dict(len=0.8, jacket=0.04))],
         stores=[("bombs_wing", (0.35, 0.5), 0.8, 0.16)],
         scheme=sch("netherlands", "nl_khaki", camo=["nl_brown", "nl_green"], camo_scale=2.0, number="712", fus_d=5.9)),
-    "cas_mediterranean": dict(
-        label="Breda Ba.65bis (Italy)", culture="mediterranean", L=9.3, span=12.1, fw=1.15, fh=1.5, nose="radial", pitch=12,
+    "cas_italian": dict(
+        label="Breda Ba.65bis (Italy)", culture="italian", L=9.3, span=12.1, fw=1.15, fh=1.5, nose="radial", pitch=12,
         cylinders=14,
         wing=dict(pos="low", d=2.5, root=2.4, tip=1.2, dihedral=5, sweep=3, thick=0.15, guns=[(2.0, 0.35, 0.025), (2.4, 0.3, 0.02)]),
         prop=dict(blades=3, r=1.5, spinner="it_sand"),
@@ -1245,8 +1245,8 @@ SPECS = {
         stores=[("bomb_centre", 1.2, 0.3, 3.4)],
         scheme=sch("italy", "it_sand", mottle="it_green", mottle_scale=0.35, under="it_grey",
                    bands=[("white", 6.4, 6.8)], number="159-6", fus_d=6.0, cowl="it_sand")),
-    "cas_anglo_american": dict(
-        label="Republic P-47D-30 Thunderbolt (USA)", culture="anglo_american", L=11.0, span=12.4, fw=1.3, fh=1.8, nose="radial",
+    "cas_british": dict(
+        label="Republic P-47D-30 Thunderbolt (USA)", culture="british", L=11.0, span=12.4, fw=1.3, fh=1.8, nose="radial",
         pitch=11, cylinders=18,
         p_hw=[.86, .96, 1.0, 1.0, 1.0, .98, .9, .8, .68, .54, .40, .26, .10],
         p_bot=[.86, .96, 1.0, 1.04, 1.06, 1.04, .94, .80, .62, .46, .32, .20, .06],
@@ -1272,8 +1272,8 @@ SPECS = {
         stores=[("bombs_wing", (0.35,), 0.9, 0.22)],
         scheme=sch("japan", "ija_green", under="it_grey", fus_d=6.4, tail_code="27",
                    marks=[lambda p, wings: wp.region("ija_yellow", lambda P, N: ija_le(p, wings[0], P))])),
-    "cas_nordic": dict(
-        label="Saab B 17A (Sweden)", culture="nordic", L=9.8, span=13.7, fw=1.15, fh=1.5, nose="radial", pitch=11, cylinders=9,
+    "cas_swedish": dict(
+        label="Saab B 17A (Sweden)", culture="swedish", L=9.8, span=13.7, fw=1.15, fh=1.5, nose="radial", pitch=11, cylinders=9,
         wing=dict(pos="low", d=2.8, root=2.5, tip=1.2, dihedral=6, sweep=5, thick=0.15, guns=[(1.6, 0.3, 0.02)]),
         prop=dict(blades=3, r=1.5, spinner="se_green"),
         canopy=dict(type="greenhouse", d=(3.0, 5.4), h=0.42, w=0.64, crew=2),
@@ -1282,8 +1282,8 @@ SPECS = {
         defence=[("rear_cockpit", 5.2, dict(len=0.8))],
         stores=[("bomb_centre", 1.6, 0.4, 3.6)],
         scheme=sch("sweden", "se_green", under="se_lightblue", number="7", fus_d=6.4, number_col="white")),
-    "cas_north_african": dict(
-        label="Hawker Hurricane IID (Britain, Western Desert)", culture="north_african", L=9.84, span=12.19, fw=1.05, fh=1.6,
+    "cas_ottoman": dict(
+        label="Hawker Hurricane IID (Britain, Western Desert)", culture="ottoman", L=9.84, span=12.19, fw=1.05, fh=1.6,
         nose="inline", pitch=12, exhausts=6, exh_y=0.3,
         wing=dict(pos="low", d=2.9, root=2.5, tip=1.3, dihedral=6, sweep=3, thick=0.17, straight_te=False,
                   guns=[(2.2, 0.3, 0.018)]),
@@ -1308,8 +1308,8 @@ SPECS = {
         scheme=sch("argentina", "aluminium", number="A-27", fus_d=6.3)),
 
     # ------------------------------------------------------------ fighters
-    "fighter_central_european": dict(
-        label="Messerschmitt Bf 109 G-6 (Germany)", culture="central_european", L=9.0, span=9.92, fw=0.95, fh=1.35, nose="inline",
+    "fighter_german": dict(
+        label="Messerschmitt Bf 109 G-6 (Germany)", culture="german", L=9.0, span=9.92, fw=0.95, fh=1.35, nose="inline",
         pitch=12, exhausts=6, exh_y=0.0,
         wing=dict(pos="low", d=2.5, root=2.0, tip=1.05, dihedral=6.5, sweep=3, thick=0.14, slats=(0.55, 0.92)),
         prop=dict(blades=3, r=1.5, blade="rlm70", spinner="rlm70", stripes="white"),
@@ -1321,8 +1321,8 @@ SPECS = {
         scheme=sch("germany", "rlm75", splinter=["rlm74"], splinter_size=1.0, under="rlm76", mottle="rlm74",
                    bands=[("rlm04", 7.2, 7.6), ("rlm04", 0.6, 1.9, lambda P: P[:, 1] < 1.3)], marks=[GER_UNDER_YELLOW],
                    number="7", number_col="white", fus_d=5.8, cowl="rlm74")),
-    "fighter_eastern_european": dict(
-        label="Yakovlev Yak-9D (USSR)", culture="eastern_european", L=8.55, span=9.74, fw=0.95, fh=1.35, nose="inline", pitch=12,
+    "fighter_russian": dict(
+        label="Yakovlev Yak-9D (USSR)", culture="russian", L=8.55, span=9.74, fw=0.95, fh=1.35, nose="inline", pitch=12,
         exhausts=6, exh_y=0.15,
         wing=dict(pos="low", d=2.5, root=2.2, tip=1.0, dihedral=6, sweep=6, thick=0.14),
         prop=dict(blades=3, r=1.5, spinner="sov_red"),
@@ -1342,8 +1342,8 @@ SPECS = {
         fin=dict(h=1.1, chord=1.1, top=0.65, rake=0.35, round=0.6), tail=dict(span=3.2, chord=0.95, y_frac=0.3),
         gear=dict(type="retract", d=2.7, track=1.9, r=0.33, h=0.8, tail_d=8.2),
         scheme=sch("france", "fr_khaki", camo=["fr_brown", "fr_bluegrey"], camo_scale=2.0, under="fr_lightgrey", number="6", fus_d=5.6)),
-    "fighter_low_countries": dict(
-        label="Fokker D.XXI (Netherlands)", culture="low_countries", L=8.2, span=11.0, fw=1.15, fh=1.4, nose="radial", pitch=12,
+    "fighter_dutch": dict(
+        label="Fokker D.XXI (Netherlands)", culture="dutch", L=8.2, span=11.0, fw=1.15, fh=1.4, nose="radial", pitch=12,
         cylinders=9,
         wing=dict(pos="low", d=2.2, root=2.3, tip=1.1, dihedral=5, sweep=5, thick=0.15, guns=[(1.6, 0.25, 0.018), (2.0, 0.25, 0.018)]),
         prop=dict(blades=3, r=1.4, spinner="nl_khaki"),
@@ -1351,8 +1351,8 @@ SPECS = {
         fin=dict(h=1.1, chord=1.2, top=0.7, rake=0.45, round=0.6), tail=dict(span=3.4, chord=1.0, y_frac=0.3),
         gear=dict(type="spats", d=2.2, track=2.6, r=0.34, h=0.75, tail_d=7.8, skid=True),
         scheme=sch("netherlands", "nl_khaki", camo=["nl_brown", "nl_green"], camo_scale=1.8, number="241", fus_d=5.2)),
-    "fighter_mediterranean": dict(
-        label="Macchi C.202 Folgore (Italy)", culture="mediterranean", L=8.85, span=10.58, fw=0.95, fh=1.4, nose="inline", pitch=12,
+    "fighter_italian": dict(
+        label="Macchi C.202 Folgore (Italy)", culture="italian", L=8.85, span=10.58, fw=0.95, fh=1.4, nose="inline", pitch=12,
         exhausts=6, exh_y=0.15,
         wing=dict(pos="low", d=2.6, root=2.2, tip=1.0, dihedral=5, sweep=3, thick=0.14),
         prop=dict(blades=3, r=1.5, spinner="white"),
@@ -1375,16 +1375,16 @@ SPECS = {
         scheme=sch("japan", "ameiro", cowl="black", fus_d=5.8, tail_code="AI-102", code_col="black",
                    regions=[("black", lambda P, N: (P[:, 0] > 4.53 - 1.05) & (np.abs(P[:, 2]) < 0.6))],
                    bands=[("hinomaru", 6.9, 7.15)])),
-    "fighter_nordic": dict(
-        label="FFVS J 22 (Sweden)", culture="nordic", L=7.8, span=10.0, fw=1.1, fh=1.4, nose="radial", pitch=12, cylinders=14,
+    "fighter_swedish": dict(
+        label="FFVS J 22 (Sweden)", culture="swedish", L=7.8, span=10.0, fw=1.1, fh=1.4, nose="radial", pitch=12, cylinders=14,
         wing=dict(pos="low", d=2.1, root=2.1, tip=1.0, dihedral=6, sweep=5, thick=0.14, guns=[(1.7, 0.3, 0.02), (2.0, 0.3, 0.02)]),
         prop=dict(blades=3, r=1.4, spinner="se_green"),
         canopy=dict(type="framed", d=(2.8, 4.3), h=0.34, w=0.6),
         fin=dict(h=1.05, chord=1.1, top=0.6, rake=0.4, round=0.6), tail=dict(span=3.2, chord=0.95, y_frac=0.25),
         gear=dict(type="retract", d=2.3, track=2.2, r=0.32, h=0.8, tail_d=7.4),
         scheme=sch("sweden", "se_green", under="se_lightblue", number="12", number_col="white", fus_d=5.0)),
-    "fighter_north_african": dict(
-        label="Supermarine Spitfire Mk Vb trop (Britain)", culture="north_african", L=9.12, span=11.23, fw=0.95, fh=1.4,
+    "fighter_ottoman": dict(
+        label="Supermarine Spitfire Mk Vb trop (Britain)", culture="ottoman", L=9.12, span=11.23, fw=0.95, fh=1.4,
         nose="inline", pitch=12, exhausts=6, exh_y=0.25,
         wing=dict(pos="low", d=2.7, root=2.5, tip=0.5, dihedral=6, shape="ellipse", thick=0.13,
                   guns=[(1.85, 0.5, 0.028), (2.6, 0.15, 0.015), (3.0, 0.15, 0.015)]),
@@ -1407,8 +1407,8 @@ SPECS = {
         scheme=sch("argentina", "aluminium", number="C-614", fus_d=5.6)),
 
     # ------------------------------------------------------------ bombers
-    "bomber_central_european": dict(
-        label="Heinkel He 111 H-6 (Germany)", culture="central_european", L=16.4, span=22.6, fw=1.75, fh=2.2, nose="glass",
+    "bomber_german": dict(
+        label="Heinkel He 111 H-6 (Germany)", culture="german", L=16.4, span=22.6, fw=1.75, fh=2.2, nose="glass",
         glass_nose=2.2, pitch=11, upsweep=0.1,
         p_top=[.55, .75, .88, .96, 1.0, 1.0, .97, .9, .8, .7, .6, .52, .45], p_bot=[.4, .7, .9, .98, 1.0, 1.0, .95, .85, .7, .52, .36, .22, .08],
         wing=dict(pos="low", d=4.3, root=4.6, tip=1.6, dihedral=4, shape="taper", sweep=6, thick=0.14),
@@ -1419,8 +1419,8 @@ SPECS = {
         defence=[("ring", 9.4, dict(len=1.0, r=0.45, shield=True)), ("gondola", 5.9, dict(len=3.0, w=0.85, h=0.5, gun_len=0.9)),
                  ("beam", 10.4, dict(len=0.8, w=0.25))],
         scheme=sch("germany", "rlm71", splinter=["rlm70"], splinter_size=1.6, under="rlm65", codes=("1H", "GK"), fus_d=11.3)),
-    "bomber_eastern_european": dict(
-        label="Petlyakov Pe-2 (USSR)", culture="eastern_european", L=12.66, span=17.16, fw=1.3, fh=1.65, nose="glass", glass_nose=1.2,
+    "bomber_russian": dict(
+        label="Petlyakov Pe-2 (USSR)", culture="russian", L=12.66, span=17.16, fw=1.3, fh=1.65, nose="glass", glass_nose=1.2,
         pitch=11, upsweep=0.12,
         wing=dict(pos="low", d=3.6, root=3.1, tip=1.3, dihedral=6, sweep=6, thick=0.14),
         nacelles=[dict(fr=0.25, r=0.55, ahead=1.6, kind="inline", radiator=True, len=4.4)],
@@ -1443,8 +1443,8 @@ SPECS = {
         defence=[("turret_top", 12.4, dict(r=0.45, h=0.6, len=1.5, cal=0.035, yaw=180, pitch=8)),
                  ("gondola", 9.4, dict(len=1.6, w=0.7, h=0.6, gun_len=0.8)), ("nose_fixed", 0.6, dict(len=0.5, z=(0.0,), y=-0.4))],
         scheme=sch("france", "fr_khaki", camo=["fr_brown", "fr_bluegrey"], camo_scale=3.4, under="fr_lightgrey", number="3", fus_d=11.5)),
-    "bomber_low_countries": dict(
-        label="Fokker T.V (Netherlands)", culture="low_countries", L=16.0, span=21.0, fw=1.6, fh=2.0, nose="glass", glass_nose=1.6,
+    "bomber_dutch": dict(
+        label="Fokker T.V (Netherlands)", culture="dutch", L=16.0, span=21.0, fw=1.6, fh=2.0, nose="glass", glass_nose=1.6,
         pitch=10, upsweep=0.12,
         wing=dict(pos="shoulder", d=4.4, root=4.0, tip=1.8, dihedral=4, sweep=5, thick=0.15),
         nacelles=[dict(fr=0.28, r=0.66, ahead=1.6, kind="radial", len=4.8)],
@@ -1455,8 +1455,8 @@ SPECS = {
         defence=[("ring", 9.6, dict(len=0.9, shield=False)), ("ventral_hatch", 10.2, dict(len=0.8)), ("tail", 0, dict(len=0.8, r=0.28)),
                  ("blister", 8.0, dict(r=0.3, len=0.8))],
         scheme=sch("netherlands", "nl_khaki", camo=["nl_brown", "nl_green"], camo_scale=3.2, number="855", fus_d=11.4)),
-    "bomber_mediterranean": dict(
-        label="Savoia-Marchetti SM.79 Sparviero (Italy)", culture="mediterranean", L=16.2, span=21.2, fw=1.6, fh=2.0, nose="radial",
+    "bomber_italian": dict(
+        label="Savoia-Marchetti SM.79 Sparviero (Italy)", culture="italian", L=16.2, span=21.2, fw=1.6, fh=2.0, nose="radial",
         pitch=10, upsweep=0.12, cylinders=9,
         wing=dict(pos="low", d=4.6, root=4.2, tip=1.7, dihedral=3, sweep=7, thick=0.15),
         nacelles=[dict(fr=0.3, r=0.62, ahead=1.2, kind="radial", len=4.0)],
@@ -1468,8 +1468,8 @@ SPECS = {
                  ("gondola", 6.6, dict(len=2.2, w=0.7, h=0.5, gun_len=0.9)), ("beam", 9.0, dict(len=0.8, w=0.25))],
         scheme=sch("italy", "it_sand", mottle="it_green", mottle_scale=0.6, mottle_cover=0.4, under="it_grey",
                    bands=[("white", 11.0, 11.6)], number="193-4", fus_d=10.2, cowl="it_sand")),
-    "bomber_anglo_american": dict(
-        label="Boeing B-17G Flying Fortress (USA)", culture="anglo_american", L=22.66, span=31.62, fw=2.3, fh=2.6, nose="glass",
+    "bomber_british": dict(
+        label="Boeing B-17G Flying Fortress (USA)", culture="british", L=22.66, span=31.62, fw=2.3, fh=2.6, nose="glass",
         glass_nose=1.6, pitch=8, upsweep=0.1,
         p_top=[.5, .72, .86, .95, 1.0, 1.0, .97, .9, .8, .7, .6, .52, .45],
         wing=dict(pos="low", d=6.0, root=5.9, tip=2.3, dihedral=4.5, sweep=10, straight_te=False, thick=0.17),
@@ -1501,8 +1501,8 @@ SPECS = {
                  ("stinger", 0)],
         scheme=sch("japan", "ijn_green", under="aluminium", fus_d=14.4, tail_code="K-310",
                    marks=[lambda p, wings: wp.region("ija_yellow", lambda P, N: ija_le(p, wings[0], P))])),
-    "bomber_nordic": dict(
-        label="Saab B 18B (Sweden)", culture="nordic", L=13.2, span=17.0, fw=1.35, fh=1.8, nose="glass", glass_nose=1.4, pitch=10,
+    "bomber_swedish": dict(
+        label="Saab B 18B (Sweden)", culture="swedish", L=13.2, span=17.0, fw=1.35, fh=1.8, nose="glass", glass_nose=1.4, pitch=10,
         upsweep=0.12,
         wing=dict(pos="mid", d=3.8, root=3.2, tip=1.3, dihedral=6, sweep=6, thick=0.14),
         nacelles=[dict(fr=0.28, r=0.6, ahead=1.6, kind="inline", radiator=True, len=4.4)],
@@ -1512,8 +1512,8 @@ SPECS = {
         gear=dict(type="retract", nacelle=True, d=4.0, r=0.5, h=1.2, tail_d=12.4),
         defence=[("rear_cockpit", 4.2, dict(len=0.9)), ("ventral_hatch", 6.6, dict(len=0.8))],
         scheme=sch("sweden", "se_green", under="se_lightblue", number="18", number_col="white", fus_d=9.0)),
-    "bomber_north_african": dict(
-        label="Avro Lancaster B.I (Britain)", culture="north_african", L=21.1, span=31.1, fw=1.8, fh=2.6, nose="glass",
+    "bomber_ottoman": dict(
+        label="Avro Lancaster B.I (Britain)", culture="ottoman", L=21.1, span=31.1, fw=1.8, fh=2.6, nose="glass",
         glass_nose=0.0, pitch=10, upsweep=0.08,
         p_hw=[.4, .7, .9, .98, 1.0, 1.0, .98, .95, .88, .78, .64, .5, .35],
         p_top=[.4, .7, .88, .97, 1.0, 1.0, .98, .95, .9, .84, .76, .68, .58],
@@ -1541,8 +1541,8 @@ SPECS = {
         scheme=sch("argentina", "aluminium", number="B-511", fus_d=9.6)),
 
     # ------------------------------------------------------------ reconnaissance and liaison
-    "recon_central_european": dict(
-        label="Fieseler Fi 156 C-3 Storch (Germany)", culture="central_european", L=9.9, span=14.25, fw=1.0, fh=1.5, nose="inline", nose_d=0.2,
+    "recon_german": dict(
+        label="Fieseler Fi 156 C-3 Storch (Germany)", culture="german", L=9.9, span=14.25, fw=1.0, fh=1.5, nose="inline", nose_d=0.2,
         pitch=12, exhausts=4, exh_y=-0.3, upsweep=0.35,
         p_hw=[.55, .75, .9, 1.0, 1.0, .92, .7, .5, .38, .3, .24, .18, .12],
         p_top=[.4, .6, .8, 1.0, 1.0, 1.0, .85, .55, .4, .3, .24, .2, .16],
@@ -1555,8 +1555,8 @@ SPECS = {
         defence=[("rear_cockpit", 3.8, dict(len=0.7, pitch=10))],
         scheme=sch("germany", "rlm71", splinter=["rlm70"], under="rlm65", codes=("GA", "SK"), fus_d=6.2,
                    bands=[("rlm04", 7.0, 7.4)])),
-    "recon_eastern_european": dict(
-        label="Polikarpov Po-2 (USSR)", culture="eastern_european", L=8.17, span=11.4, fw=0.95, fh=1.25, nose="radial", pitch=13,
+    "recon_russian": dict(
+        label="Polikarpov Po-2 (USSR)", culture="russian", L=8.17, span=11.4, fw=0.95, fh=1.25, nose="radial", pitch=13,
         cylinders=5,
         wing=[dict(pos="upper", d=2.2, root=1.65, tip=1.65, dihedral=2, sweep=0, gap=0.9, zr=0.0, thick=0.1),
               dict(pos="low", d=2.2, root=1.65, tip=1.65, dihedral=3, sweep=0, semi=5.4, thick=0.1)],
@@ -1579,8 +1579,8 @@ SPECS = {
         gear=dict(type="retract", nacelle=True, d=3.6, r=0.42, h=1.0, tail_d=10.2),
         defence=[("rear_cockpit", 5.0, dict(len=0.8)), ("ventral_hatch", 6.2, dict(len=0.7))],
         scheme=sch("france", "fr_khaki", camo=["fr_brown", "fr_bluegrey"], camo_scale=2.6, under="fr_lightgrey", number="21", fus_d=7.4)),
-    "recon_low_countries": dict(
-        label="Fokker C.V-D (Netherlands)", culture="low_countries", L=9.3, span=15.3, fw=1.0, fh=1.3, nose="inline", pitch=12,
+    "recon_dutch": dict(
+        label="Fokker C.V-D (Netherlands)", culture="dutch", L=9.3, span=15.3, fw=1.0, fh=1.3, nose="inline", pitch=12,
         exhausts=6, exh_y=0.4,
         wing=[dict(pos="upper", d=2.4, root=1.9, tip=1.7, dihedral=1, sweep=4, gap=0.95, zr=0.0, thick=0.11),
               dict(pos="low", d=2.6, root=1.6, tip=1.4, dihedral=2, sweep=4, semi=6.2, thick=0.1)],
@@ -1592,8 +1592,8 @@ SPECS = {
         gear=dict(type="fixed", d=2.2, track=2.4, r=0.42, h=0.85, tail_d=8.8, skid=True, v_strut=True),
         defence=[("ring", 4.6, dict(len=0.8, jacket=0.04))],
         scheme=sch("netherlands", "nl_khaki", camo=["nl_brown", "nl_green"], camo_scale=2.0, number="609", fus_d=6.0)),
-    "recon_mediterranean": dict(
-        label="IMAM Ro.37bis (Italy)", culture="mediterranean", L=8.56, span=11.08, fw=1.0, fh=1.35, nose="radial", pitch=12,
+    "recon_italian": dict(
+        label="IMAM Ro.37bis (Italy)", culture="italian", L=8.56, span=11.08, fw=1.0, fh=1.35, nose="radial", pitch=12,
         cylinders=9,
         wing=[dict(pos="upper", d=2.0, root=1.7, tip=1.5, dihedral=1, sweep=4, gap=0.85, zr=0.0, thick=0.1),
               dict(pos="low", d=2.3, root=1.4, tip=1.2, dihedral=2, sweep=4, semi=4.8, thick=0.1)],
@@ -1605,8 +1605,8 @@ SPECS = {
         defence=[("ring", 4.3, dict(len=0.8)), ("nose_fixed", 1.0, dict(len=0.4, z=(0.1,), y=0.9))],
         scheme=sch("italy", "it_sand", mottle="it_green", mottle_scale=0.35, under="it_grey",
                    bands=[("white", 5.6, 5.9)], number="120-3", fus_d=5.4, cowl="it_sand")),
-    "recon_anglo_american": dict(
-        label="Piper L-4H Grasshopper (USA)", culture="anglo_american", L=6.71, span=10.73, fw=0.75, fh=1.2, nose="inline",
+    "recon_british": dict(
+        label="Piper L-4H Grasshopper (USA)", culture="british", L=6.71, span=10.73, fw=0.75, fh=1.2, nose="inline",
         pitch=12, exhausts=0, upsweep=0.3, nose_d=0.2,
         p_hw=[.7, .85, .95, 1.0, 1.0, 1.0, .9, .65, .5, .38, .28, .2, .12],
         p_top=[.4, .6, .85, 1.0, 1.0, 1.0, .85, .55, .4, .3, .24, .2, .16],
@@ -1629,8 +1629,8 @@ SPECS = {
         defence=[("rear_cockpit", 4.8, dict(len=0.7))],
         scheme=sch("japan", "ameiro", fus_d=6.0, tail_code="51",
                    marks=[lambda p, wings: wp.region("ija_yellow", lambda P, N: ija_le(p, wings[0], P))])),
-    "recon_nordic": dict(
-        label="Fieseler S 14 Storch (Sweden)", culture="nordic", L=9.9, span=14.25, fw=1.0, fh=1.5, nose="inline", nose_d=0.2, pitch=12,
+    "recon_swedish": dict(
+        label="Fieseler S 14 Storch (Sweden)", culture="swedish", L=9.9, span=14.25, fw=1.0, fh=1.5, nose="inline", nose_d=0.2, pitch=12,
         exhausts=4, exh_y=-0.3, upsweep=0.35,
         p_hw=[.55, .75, .9, 1.0, 1.0, .92, .7, .5, .38, .3, .24, .18, .12],
         p_top=[.4, .6, .8, 1.0, 1.0, 1.0, .85, .55, .4, .3, .24, .2, .16],
@@ -1641,8 +1641,8 @@ SPECS = {
         fin=dict(h=1.2, chord=1.0, top=0.7, rake=0.2, round=0.5), tail=dict(span=4.2, chord=1.0, y_frac=0.8),
         gear=dict(type="fixed", d=1.6, track=2.9, r=0.4, h=1.15, tail_d=9.4, skid=True),
         scheme=sch("sweden", "se_green", under="se_lightblue", number="3", number_col="white", fus_d=6.2)),
-    "recon_north_african": dict(
-        label="Westland Lysander Mk III (Britain)", culture="north_african", L=9.3, span=15.24, fw=1.1, fh=1.6, nose="radial",
+    "recon_ottoman": dict(
+        label="Westland Lysander Mk III (Britain)", culture="ottoman", L=9.3, span=15.24, fw=1.1, fh=1.6, nose="radial",
         pitch=12, cylinders=9, upsweep=0.3,
         p_hw=[.86, .95, 1.0, 1.0, 1.0, .95, .82, .62, .46, .34, .26, .2, .12],
         p_top=[.7, .85, 1.0, 1.05, 1.05, 1.0, .85, .6, .45, .36, .3, .26, .22],
@@ -1744,12 +1744,12 @@ def _dc3(culture, label, scheme, turret=False):
 
 
 SPECS.update({
-    "transport_central_european": _ju52("central_european", "Junkers Ju 52/3m g4e (Germany)",
+    "transport_german": _ju52("german", "Junkers Ju 52/3m g4e (Germany)",
                                         sch("germany", "rlm70", splinter=["rlm71"], splinter_size=1.8, under="rlm65", codes=("1Z", "BK"), fus_d=11.0)),
-    "transport_nordic": _ju52("nordic", "Junkers Ju 52/3m (Tp 5, Sweden)",
+    "transport_swedish": _ju52("swedish", "Junkers Ju 52/3m (Tp 5, Sweden)",
                               sch("sweden", "se_green", under="se_lightblue", number="901", number_col="white", fus_d=10.0), ring=False),
-    "transport_mediterranean": dict(
-        label="Savoia-Marchetti SM.82 Marsupiale (Italy)", culture="mediterranean", L=22.9, span=29.68, fw=2.0, fh=2.6, nose="radial",
+    "transport_italian": dict(
+        label="Savoia-Marchetti SM.82 Marsupiale (Italy)", culture="italian", L=22.9, span=29.68, fw=2.0, fh=2.6, nose="radial",
         pitch=10, upsweep=0.1, cylinders=9,
         wing=dict(pos="low", d=6.4, root=5.0, tip=2.0, dihedral=3, sweep=7, thick=0.16),
         nacelles=[dict(fr=0.3, r=0.66, ahead=1.4, kind="radial", len=4.2)],
@@ -1760,15 +1760,15 @@ SPECS.update({
         defence=[("hump", 5.2, dict(len=2.8, h=0.5, gun_len=0.9)), ("hump_front", 5.4, dict(len=0.7, dy=0.5))],
         scheme=sch("italy", "it_sand", mottle="it_green", mottle_scale=0.7, mottle_cover=0.4, under="it_grey",
                    bands=[("white", 15.6, 16.3)], number="149-3", fus_d=14.2, cowl="it_sand")),
-    "transport_anglo_american": _dc3("anglo_american", "Douglas C-47 Skytrain (USA)",
+    "transport_british": _dc3("british", "Douglas C-47 Skytrain (USA)",
                                      sch("usa", "od_air", under="neutral_grey", fus_d=11.6, serial="224064", serial_col="#d9c94a")),
-    "transport_north_african": _dc3("north_african", "Douglas Dakota Mk III (Britain)",
+    "transport_ottoman": _dc3("ottoman", "Douglas Dakota Mk III (Britain)",
                                     sch("raf", "dark_earth", camo=["dark_green"], camo_scale=3.8, cover=0.45, under="medium_sea_grey",
                                         codes=("YS", "L"), code_col="#b0261f", fus_d=11.8)),
-    "transport_low_countries": _dc3("low_countries", "Douglas C-47 Dakota (Netherlands)",
+    "transport_dutch": _dc3("dutch", "Douglas C-47 Dakota (Netherlands)",
                                     sch("netherlands", "nl_khaki", camo=["nl_brown", "nl_green"], camo_scale=3.6, number="X-5", fus_d=11.6)),
     "transport_south_american": _dc3("south_american", "Douglas C-47 (Argentina)", sch("argentina", "aluminium", number="T-21", fus_d=11.6)),
-    "transport_eastern_european": _dc3("eastern_european", "Lisunov Li-2 (USSR)",
+    "transport_russian": _dc3("russian", "Lisunov Li-2 (USSR)",
                                        sch("ussr", "amt4", camo=["amt6"], camo_scale=3.4, under="amt7", number="12", fus_d=10.8), turret=True),
     "transport_french": dict(
         label="Potez 650 (France)", culture="french", L=17.3, span=22.45, fw=1.7, fh=2.2, nose="glass", pitch=10, upsweep=0.06,
@@ -1799,17 +1799,17 @@ SPECS.update({
 # single-engined types, rearward into the nacelles for twins). 1 inward, 2 outward, 3 rearward, 4 forward;
 # +10: the wheel still showed below its pod or nacelle when up.
 RETRACT = {
-    "fighter_central_european": 2,      # Bf 109: outward into the wing, the narrow track
-    "fighter_north_african": 2,         # Spitfire: outward
-    "fighter_nordic": 3,                # J 22: rearward into the fuselage sides
-    "cas_eastern_european": 13,         # Il-2: rearward into pods, the wheels half out (belly landings)
-    "cas_mediterranean": 3,             # Ba.65: rearward into fairings under the wing
-    "bomber_anglo_american": 14,        # B-17: forward into the nacelles, the tyres showing
-    "transport_anglo_american": 14,     # C-47 and its copies: forward, the tyres showing
-    "transport_north_african": 14,
-    "transport_low_countries": 14,
+    "fighter_german": 2,      # Bf 109: outward into the wing, the narrow track
+    "fighter_ottoman": 2,         # Spitfire: outward
+    "fighter_swedish": 3,                # J 22: rearward into the fuselage sides
+    "cas_russian": 13,         # Il-2: rearward into pods, the wheels half out (belly landings)
+    "cas_italian": 3,             # Ba.65: rearward into fairings under the wing
+    "bomber_british": 14,        # B-17: forward into the nacelles, the tyres showing
+    "transport_british": 14,     # C-47 and its copies: forward, the tyres showing
+    "transport_ottoman": 14,
+    "transport_dutch": 14,
     "transport_south_american": 14,
-    "transport_eastern_european": 14,
+    "transport_russian": 14,
 }
 for _k, _v in RETRACT.items():
     SPECS[_k].setdefault("gear", {})["retract"] = _v

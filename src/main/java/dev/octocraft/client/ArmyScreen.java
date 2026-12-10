@@ -31,16 +31,13 @@ public class ArmyScreen extends Screen implements StrategicUi {
     private int W = MAX_W, H = MAX_H;
     private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A, GREEN = 0xFF7FD07F, RED = 0xFFE08060;
     private static final Map<String, String> SHORT = Map.ofEntries(
-            Map.entry("light_infantry", "Rifles"), Map.entry("motorised_infantry", "Mot. inf."),
-            Map.entry("mechanised_infantry", "Mech. inf."), Map.entry("mg_team", "MG team"), Map.entry("mortar_team", "Mortar"),
-            Map.entry("at_gun", "AT gun"), Map.entry("artillery", "Artillery"), Map.entry("scout_car", "Scout car"),
-            Map.entry("motorcycle_recon", "M/c recon"), Map.entry("light_tank", "Lt. tank"), Map.entry("medium_tank", "Med. tank"),
-            Map.entry("heavy_tank", "Hvy. tank"), Map.entry("tank_destroyer", "Tank dest."), Map.entry("spaa", "SP AA"),
-            Map.entry("engineers", "Engineers"), Map.entry("cavalry", "Cavalry"),
-            Map.entry("hq", "HQ"), Map.entry("supply_company", "Supply"), Map.entry("radio_company", "Radio"),
-            Map.entry("field_hospital", "Hospital"), Map.entry("engineer_company", "Engineers"), Map.entry("recon_company", "Recon"),
-            Map.entry("maintenance_company", "Workshop"), Map.entry("aa_company", "AA coy"), Map.entry("at_company", "AT coy"),
-            Map.entry("artillery_company", "Artillery"), Map.entry("military_police", "Mil. police"), Map.entry("observers", "Observers"));
+            Map.entry("light_infantry", "Line inf."), Map.entry("rifle_company", "Rifles"), Map.entry("grenadiers", "Grenadiers"),
+            Map.entry("militia", "Militia"), Map.entry("artillery", "Field bty"),
+            Map.entry("mortar_team", "Mortars"), Map.entry("siege_battery", "Siege bty"), Map.entry("cavalry", "Lt. cav."),
+            Map.entry("heavy_cavalry", "Hvy. cav."), Map.entry("engineers", "Sappers"), Map.entry("marines", "Marines"),
+            Map.entry("hq", "Staff"), Map.entry("supply_company", "Commissariat"), Map.entry("radio_company", "Telegraph"),
+            Map.entry("field_hospital", "Ambulance"), Map.entry("engineer_company", "Pontoons"), Map.entry("recon_company", "Scouts"),
+            Map.entry("artillery_company", "Horse arty"), Map.entry("military_police", "Provost"), Map.entry("observers", "Signallers"));
 
     private final Screen parent;
     boolean divisionsTab;

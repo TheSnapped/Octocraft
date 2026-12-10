@@ -1,0 +1,17 @@
+{
+  "name": "Mi'kmaq",
+  "style": "woodland",
+  "color": "#2A5A7A",
+  "villages": [
+    {
+      "name": "Restigouche",
+      "lon": -66.7,
+      "lat": 48.0
+    },
+    {
+      "name": "Shubenacadie",
+      "lon": -63.4,
+      "lat": 45.1
+    }
+  ]
+}

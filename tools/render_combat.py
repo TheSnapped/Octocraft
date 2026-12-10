@@ -121,7 +121,7 @@ def main(out):
     if not only or "flight" in only:
         panels = []
         for kind in ("cas", "fighter", "bomber", "recon"):
-            for c in ("anglo_american", "central_european", "north_african"):
+            for c in ("british", "german", "ottoman"):
                 name = f"{kind}_{c}"
                 d, _ = load(name)
                 q = pose(None, d, gear=False, spin=0.5)
@@ -132,14 +132,14 @@ def main(out):
         sheet(panels, 3, "Octocraft - aircraft in flight").save(os.path.join(out, "flight.png"))
     if not only or "animation" in only:
         panels = []
-        nm = "tank_anglo_american"
+        nm = "tank_british"
         for lab, kw in [("Turret ahead", dict()), ("Turret traversed 45 degrees", dict(turret=0.785)),
                         ("Turret traversed 90 degrees, gun raised 12 degrees", dict(turret=-1.57, gun=0.21)),
                         ("Driven 0.3 m: tracks and wheels move", dict(travel=0.3))]:
             d, _ = load(nm)
             q = pose(None, d, **kw)
             panels.append(caption(render(q, yaw=-0.5, pitch=0.42, ppb=44), lab, d["label"]))
-        nm = "fighter_anglo_american"
+        nm = "fighter_british"
         for lab, kw in [("Propeller at rest, gear down", dict()), ("Propeller turning", dict(spin=0.4)),
                         ("Gear up (in flight)", dict(gear=False, spin=0.8))]:
             d, _ = load(nm)

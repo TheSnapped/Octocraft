@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "octocraft:rice"
+  },
+  "result": {
+    "id": "octocraft:rice_bowl",
+    "count": 1
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

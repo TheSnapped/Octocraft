@@ -115,7 +115,7 @@ public final class Emplacements {
         if (!(e.getEntity() instanceof ServerPlayer p) || !(p.level() instanceof ServerLevel level)) return;
         ItemStack held = e.getItemStack();
         String key = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
-        String kind = key.equals("octocraft:machine_gun") ? "mg" : key.equals("octocraft:mortar") ? "mortar" : null;
+        String kind = key.equals("octocraft:mortar") ? "mortar" : null;          // no machine guns in 1850-1880
         if (kind == null || p.isShiftKeyDown()) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.CONSUME);
@@ -130,7 +130,7 @@ public final class Emplacements {
     public static VehicleEntity setUp(ServerLevel level, ServerPlayer p, String kind, double x, double z) {
         WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
         Nation mine = w.nationOf(p.getUUID());
-        String model = Supply.modelFor(kind, mine == null ? "central_european" : mine.culture);
+        String model = Supply.modelFor(kind, mine == null ? "german" : mine.culture);
         if (model == null) return null;
         return Convoys.spawnUnit(level, mine == null ? p.getUUID() : mine.id, UUID.randomUUID(), model, x, z, p.getYRot(),
                 new LinkedHashMap<>(), -1);

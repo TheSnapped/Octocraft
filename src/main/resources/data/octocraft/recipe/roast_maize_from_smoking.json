@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "octocraft:maize"
+  },
+  "result": {
+    "id": "octocraft:roast_maize",
+    "count": 1
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

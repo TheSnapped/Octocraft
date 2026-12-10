@@ -41,12 +41,10 @@ public final class ArmyService {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
             tick(e.getServer());
             Field.tick(e.getServer());
-            dev.octocraft.war.air.AirWar.tick(e.getServer());
             dev.octocraft.war.navy.Fleets.tick(e.getServer());
             Fronts.tick(e.getServer());
             Soldiers.tick(e.getServer());
             DivisionVehicles.tick(e.getServer());
-            dev.octocraft.war.air.WingVisuals.tick(e.getServer());
             dev.octocraft.vehicle.GunCrews.tick(e.getServer());
             dev.octocraft.vehicle.Wrecks.tick(e.getServer());
             dev.octocraft.vehicle.Garrisons.tick(e.getServer());

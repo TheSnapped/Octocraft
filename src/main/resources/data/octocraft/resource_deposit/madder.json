@@ -1,0 +1,48 @@
+{
+  "name": "Madder",
+  "color": "#9C3A2C",
+  "deposits": [
+    {
+      "name": "Zeeland",
+      "lon": 3.8,
+      "lat": 51.5,
+      "radius_km": 50,
+      "richness": 2.0
+    },
+    {
+      "name": "Vaucluse (Avignon)",
+      "lon": 4.8,
+      "lat": 43.95,
+      "radius_km": 50,
+      "richness": 2.2
+    },
+    {
+      "name": "Alsace",
+      "lon": 7.5,
+      "lat": 48.4,
+      "radius_km": 60,
+      "richness": 1.2
+    },
+    {
+      "name": "Smyrna and Anatolia",
+      "lon": 28.0,
+      "lat": 38.5,
+      "radius_km": 140,
+      "richness": 1.4
+    },
+    {
+      "name": "Silesia",
+      "lon": 17.0,
+      "lat": 51.0,
+      "radius_km": 80,
+      "richness": 0.8
+    },
+    {
+      "name": "Cyprus",
+      "lon": 33.2,
+      "lat": 35.0,
+      "radius_km": 60,
+      "richness": 0.6
+    }
+  ]
+}

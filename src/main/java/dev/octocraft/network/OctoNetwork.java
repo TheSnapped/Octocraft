@@ -290,7 +290,6 @@ public final class OctoNetwork {
                 }
             } else if (p.op() >= dev.octocraft.war.Fronts.OP) dev.octocraft.war.Fronts.command(sp, p.op() - dev.octocraft.war.Fronts.OP, p.ids(), p.points(), p.arg());
             else if (p.op() >= 200) dev.octocraft.war.navy.Fleets.command(sp, p.op() - 200, p.ids(), p.points(), p.arg(), p.queue());
-            else if (p.op() >= 100) dev.octocraft.war.air.AirWar.command(sp, p.op() - 100, p.ids(), p.points(), p.arg(), p.queue());
             else {
                 var ops = dev.octocraft.war.Command.Op.values();
                 if (p.op() >= 0 && p.op() < ops.length) dev.octocraft.war.Command.handle(sp, ops[p.op()], p.ids(), p.points(), p.arg(), p.queue());

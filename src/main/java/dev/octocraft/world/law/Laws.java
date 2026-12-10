@@ -33,11 +33,11 @@ public final class Laws {
             l("disarmed").cost(25).peace().mod(RECRUITABLE, 0.1).mod(WORKFORCE, 0.10).mod(STABILITY, 0.05),
             l("volunteer").cost(25).mod(RECRUITABLE, 0.2).mod(WORKFORCE, 0.05).mod(UNIT_EXPERIENCE, 0.10),
             l("limited").cost(25).mod(RECRUITABLE, 0.35),
-            l("naval_levy").culture("low_countries").cost(50).mod(RECRUITABLE, 0.4).mod(WORKFORCE, -0.02)
+            l("naval_levy").culture("dutch").cost(50).mod(RECRUITABLE, 0.4).mod(WORKFORCE, -0.02)
                     .mod(ORGANISATION, 0.05),
-            l("reserve_army").culture("central_european").cost(50).mod(RECRUITABLE, 0.45).mod(WORKFORCE, -0.05)
+            l("reserve_army").culture("german").cost(50).mod(RECRUITABLE, 0.45).mod(WORKFORCE, -0.05)
                     .mod(TRAINING_SPEED, 0.10),
-            l("mass_levy").culture("eastern_european").cost(75).mod(RECRUITABLE, 0.55).mod(WORKFORCE, -0.10)
+            l("mass_levy").culture("russian").cost(75).mod(RECRUITABLE, 0.55).mod(WORKFORCE, -0.10)
                     .mod(UNIT_QUALITY, -0.10),
             l("extensive").cost(50).warSupport(0.4).mod(RECRUITABLE, 0.42).mod(WORKFORCE, -0.05),
             l("service_by_requirement").cost(75).warSupport(0.6).mod(RECRUITABLE, 0.5).mod(WORKFORCE, -0.15)
@@ -70,7 +70,7 @@ public final class Laws {
     public static final LawCategory TRADE = new LawCategory("trade", Scope.NATION, false, "export_focus", 1,
             l("free_trade").cost(50).mod(CONSTRUCTION, 0.10).mod(RESOURCE_OUTPUT, -0.05),
             l("export_focus").cost(25).mod(CONSTRUCTION, 0.05),
-            l("merchant_fleet").culture("mediterranean").cost(50)
+            l("merchant_fleet").culture("italian").cost(50)
                     .mod(SUPPLY, 0.05),
             l("protectionism").cost(25).mod(RESOURCE_OUTPUT, 0.05),
             l("autarky").cost(50).mod(RESOURCE_OUTPUT, 0.15).mod(CONSTRUCTION, -0.10));
@@ -86,14 +86,24 @@ public final class Laws {
             l("basic_training").cost(25),
             l("methodical_battle").culture("french").cost(50).mod(ORGANISATION, 0.10).mod(UNIT_QUALITY, 0.05)
                     .mod(TRAINING_SPEED, -0.10),
-            l("winter_warfare").culture("nordic").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
+            l("winter_warfare").culture("swedish").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
                     .mod(TRAINING_SPEED, -0.05),
-            l("desert_corps").culture("north_african").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
+            l("desert_corps").culture("ottoman").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
                     .mod(TRAINING_SPEED, -0.05),
-            l("expeditionary_training").culture("anglo_american").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
+            l("expeditionary_training").culture("british").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
                     .mod(TRAINING_SPEED, -0.05),
-            l("light_infantry_school").culture("east_asian").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
+            l("light_infantry_school").culture("japanese").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.10)
                     .mod(TRAINING_SPEED, -0.05),
+            l("banner_garrisons").culture("chinese").cost(50).mod(ORGANISATION, 0.10).mod(SUPPLY, 0.10)
+                    .mod(TRAINING_SPEED, -0.05),
+            l("sepoy_drill").culture("indian").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(UNIT_QUALITY, 0.05)
+                    .mod(TRAINING_SPEED, -0.05),
+            l("volunteer_regiments").culture("american").cost(50).mod(TRAINING_SPEED, 0.20).mod(RECRUITABLE, 0.10)
+                    .mod(UNIT_EXPERIENCE, -0.05),
+            l("grenz_infantry").culture("austrian").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(ORGANISATION, 0.05)
+                    .mod(TRAINING_SPEED, -0.05),
+            l("guerrilla_tradition").culture("spanish").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.15)
+                    .mod(ORGANISATION, -0.05),
             l("advanced_training").cost(50).mod(TRAINING_SPEED, -0.15).mod(UNIT_EXPERIENCE, 0.10).mod(DAILY_COST, 0.01),
             l("elite_training").cost(75).mod(TRAINING_SPEED, -0.30).mod(UNIT_EXPERIENCE, 0.25).mod(UNIT_QUALITY, 0.05)
                     .mod(DAILY_COST, 0.03));

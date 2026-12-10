@@ -464,7 +464,7 @@ public final class Hauling {
             for (Lines.Active a : Lines.active(b, p, st.tier))
                 flow += (a.recipe().inputs().values().stream().mapToInt(Integer::intValue).sum()
                         + a.recipe().outputs().values().stream().mapToInt(Integer::intValue).sum()) / a.recipe().cycleSeconds();
-            double rich = e.get().type().deposit().isPresent() ? 1.5 : 1;
+            double rich = e.get().type().usesDeposits() ? 1.5 : 1;
             need += flow * rich * rt / LOAD;
         }
         double grounds = 2 * seconds(st, depot(st, groundsSpot(centre, reach), centre), groundsSpot(centre, reach));

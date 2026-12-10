@@ -1,0 +1,22 @@
+{
+  "name": "Ainu",
+  "style": "ainu",
+  "color": "#3A4A5A",
+  "villages": [
+    {
+      "name": "Saru",
+      "lon": 142.2,
+      "lat": 42.6
+    },
+    {
+      "name": "Ishikari",
+      "lon": 141.6,
+      "lat": 43.4
+    },
+    {
+      "name": "Sakhalin",
+      "lon": 142.7,
+      "lat": 47.0
+    }
+  ]
+}

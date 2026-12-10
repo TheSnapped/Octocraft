@@ -101,21 +101,21 @@ public final class Convoys {
     /** the models of a shipment's vehicles or cars, front first */
     public static List<String> units(Freight f, Nation n) {
         if (f.carrier.startsWith(UNIT)) return List.of(f.carrier.substring(UNIT.length()));   // a combat vehicle: its own model
-        String culture = !f.culture.isEmpty() ? f.culture : n == null ? "central_european" : n.culture;
+        String culture = !f.culture.isEmpty() ? f.culture : n == null ? "german" : n.culture;
         List<String> out = new ArrayList<>();
         Defs.Carrier c = Defs.CARRIERS.server().get(f.carrier);
         boolean loaded = !f.returning && f.dwellUntil == 0 && !f.cargo.isEmpty();
         if (c != null && c.mode().equals("rail")) {
-            String loco = VehicleSizes.has("loco_" + culture) ? "loco_" + culture : "loco_central_european";
+            String loco = VehicleSizes.has("loco_" + culture) ? "loco_" + culture : "loco_british";
             out.add(loco);
             if (VehicleSizes.has(loco + "_tender")) out.add(loco + "_tender");
             out.addAll(Consist.wagons(f.consist, !loaded));
         } else if (c != null && c.mode().equals("sea")) {
-            String base = VehicleSizes.has("ship_" + culture) ? "ship_" + culture : "ship_anglo_american";
+            String base = "ship_clipper";                       // 1850-1880: cargo goes under sail
             String model = loaded && VehicleSizes.has(base + "_loaded") ? base + "_loaded" : base;
             for (int i = 0; i < Math.max(1, f.vehicles); i++) out.add(model);
         } else {
-            String base = f.carrier.equals("wagon") ? "horse_wagon" : VehicleSizes.has("truck_" + culture) ? "truck_" + culture : "truck_central_european";
+            String base = "horse_wagon";                       // 1850-1880: every road convoy is horse-drawn
             String model = loaded && VehicleSizes.has(base + "_loaded") ? base + "_loaded" : base;
             for (int i = 0; i < Math.max(1, f.vehicles); i++) out.add(model);
         }
@@ -310,7 +310,7 @@ public final class Convoys {
     private static CitizenEntity crewman(ServerLevel level, Freight f, int key) {
         TownState st = TownData.get(level.getServer()).state(f.from);
         Defs.Style style = st == null ? null : Defs.STYLES.server().get(st.style);
-        String styleId = st != null && st.style != null ? st.style : "central_european";
+        String styleId = st != null && st.style != null ? st.style : "german";
         int skins = style == null ? 1 : Math.max(1, style.citizenSkins());
         CitizenEntity ce = ModEntities.CITIZEN.get().create(level);
         if (ce == null) return null;
@@ -961,7 +961,7 @@ public final class Convoys {
      */
     /** the warship classes drawn in each culture's own design (tools/blender_warships.py CULTURES) */
     private static final java.util.Set<String> NAVY_DESIGNS =
-            java.util.Set.of("ship_battleship", "ship_cruiser", "ship_destroyer", "ship_carrier", "ship_submarine");
+            java.util.Set.of("ship_clipper", "ship_steam_clipper", "ship_man_of_war", "ship_ironclad");
 
     public static VehicleEntity spawnUnit(ServerLevel level, UUID owner, UUID home, String model, double x, double z, float yaw,
                                    Map<String, Integer> cargo, double fuel) {

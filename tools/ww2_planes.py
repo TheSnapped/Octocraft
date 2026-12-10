@@ -65,7 +65,7 @@ def p51d():
     X = lambda d: xn - d                         # distance from the spinner tip -> model x
     yc = 1.55
     pitch = 11.5
-    k = Kit("fighter_anglo_american", L)
+    k = Kit("fighter_british", L)
 
     # ---- markings, projected onto whatever surface they fall on
     def side_star(sg):
@@ -223,7 +223,7 @@ def p51d():
         k.wheel(xt, tail_y + 0.16, 0.0, 0.16, 0.12, [disc("#1d1d1d", 0.35, "#a4a8a8", "#6d7171", 0.3)], [tread("#1d1d1d")],
                 sides=12, part="tail_wheel")
     seat = [round(px_, 3), round(yc - 0.05, 3), 0.0]
-    meta = {"label": "North American P-51D Mustang (USA)", "culture": "anglo_american", "kind": "fighter",
+    meta = {"label": "North American P-51D Mustang (USA)", "culture": "british", "kind": "fighter",
             "seat": seat, "crew": [seat], "pitch": pitch, "gear_x": round(gx, 3), "engine": "inline", "engines": 1,
             "aircraft": True, "span": span}
     return k.build(meta)

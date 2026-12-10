@@ -1,0 +1,17 @@
+{
+  "name": "Shammar",
+  "style": "desert",
+  "color": "#5A3A1A",
+  "villages": [
+    {
+      "name": "Ha'il",
+      "lon": 41.7,
+      "lat": 27.5
+    },
+    {
+      "name": "Jazira",
+      "lon": 41.5,
+      "lat": 35.8
+    }
+  ]
+}

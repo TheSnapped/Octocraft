@@ -1,0 +1,34 @@
+{
+  "name": "Logwood",
+  "color": "#5A2840",
+  "deposits": [
+    {
+      "name": "Campeche",
+      "lon": -90.5,
+      "lat": 18.8,
+      "radius_km": 150,
+      "richness": 2.5
+    },
+    {
+      "name": "Belize and the Mosquito Coast",
+      "lon": -88.5,
+      "lat": 17.2,
+      "radius_km": 150,
+      "richness": 1.8
+    },
+    {
+      "name": "Jamaica",
+      "lon": -77.5,
+      "lat": 18.1,
+      "radius_km": 70,
+      "richness": 1.0
+    },
+    {
+      "name": "Haiti",
+      "lon": -72.6,
+      "lat": 19.3,
+      "radius_km": 90,
+      "richness": 1.2
+    }
+  ]
+}

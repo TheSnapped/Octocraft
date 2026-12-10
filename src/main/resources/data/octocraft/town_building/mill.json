@@ -1,0 +1,245 @@
+{
+  "name": "Mill",
+  "category": "industry",
+  "structures": {
+    "": [
+      "octocraft:works/textile_mill",
+      "octocraft:works/dye_works",
+      "octocraft:works/ropewalk",
+      "octocraft:works/paper_mill",
+      "octocraft:works/soap_works",
+      "octocraft:works/sugar_mill",
+      "octocraft:works/cigar_factory",
+      "octocraft:works/chocolate_maker"
+    ]
+  },
+  "description": "Water- or steam-driven mill: cloth, dyed cloth, rope, paper, soap, sugar, cigars and chocolate.",
+  "cost": {
+    "wood": 120,
+    "stone": 80,
+    "brick": 60
+  },
+  "production": {
+    "workers": 8,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "cotton_cloth",
+        "name": "Cotton cloth",
+        "family": "cloth",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:cotton": 3
+        },
+        "outputs": {
+          "octocraft:cloth": 4
+        },
+        "design": 0
+      },
+      {
+        "id": "woollen_cloth",
+        "name": "Woollen cloth",
+        "family": "cloth",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:white_wool": 2
+        },
+        "outputs": {
+          "octocraft:cloth": 3
+        },
+        "design": 0
+      },
+      {
+        "id": "linen",
+        "name": "Linen",
+        "family": "cloth",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:flax": 3
+        },
+        "outputs": {
+          "octocraft:cloth": 3
+        },
+        "design": 0
+      },
+      {
+        "id": "indigo_cloth",
+        "name": "Indigo-dyed cloth",
+        "family": "dye",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:cloth": 2,
+          "octocraft:indigo": 1
+        },
+        "outputs": {
+          "octocraft:fine_cloth": 2
+        },
+        "design": 1
+      },
+      {
+        "id": "scarlet_cloth",
+        "name": "Scarlet cloth",
+        "family": "dye",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:cloth": 2,
+          "octocraft:cochineal": 1
+        },
+        "outputs": {
+          "octocraft:fine_cloth": 2
+        },
+        "design": 1
+      },
+      {
+        "id": "turkey_red",
+        "name": "Turkey red cloth",
+        "family": "dye",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:cloth": 2,
+          "octocraft:madder": 1
+        },
+        "outputs": {
+          "octocraft:fine_cloth": 2
+        },
+        "design": 1
+      },
+      {
+        "id": "black_cloth",
+        "name": "Black cloth",
+        "family": "dye",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:cloth": 2,
+          "octocraft:logwood": 1
+        },
+        "outputs": {
+          "octocraft:fine_cloth": 2
+        },
+        "design": 1
+      },
+      {
+        "id": "hemp_rope",
+        "name": "Rope (hemp)",
+        "family": "rope",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:hemp": 3
+        },
+        "outputs": {
+          "octocraft:rope": 3
+        },
+        "design": 2
+      },
+      {
+        "id": "jute_rope",
+        "name": "Rope (jute)",
+        "family": "rope",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:jute": 3
+        },
+        "outputs": {
+          "octocraft:rope": 2
+        },
+        "design": 2
+      },
+      {
+        "id": "paper",
+        "name": "Paper",
+        "family": "paper",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:cloth": 1
+        },
+        "outputs": {
+          "minecraft:paper": 6
+        },
+        "design": 3
+      },
+      {
+        "id": "palm_soap",
+        "name": "Soap (palm oil)",
+        "family": "soap",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:palm_oil": 2
+        },
+        "outputs": {
+          "octocraft:soap": 3
+        },
+        "design": 4
+      },
+      {
+        "id": "olive_soap",
+        "name": "Soap (olive oil)",
+        "family": "soap",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:olive_oil": 2
+        },
+        "outputs": {
+          "octocraft:soap": 3
+        },
+        "design": 4
+      },
+      {
+        "id": "tallow_soap",
+        "name": "Soap (tallow)",
+        "family": "soap",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:mutton": 3
+        },
+        "outputs": {
+          "octocraft:soap": 2
+        },
+        "design": 4
+      },
+      {
+        "id": "sugar",
+        "name": "Sugar",
+        "family": "sugar",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:sugar_cane": 4
+        },
+        "outputs": {
+          "minecraft:sugar": 4
+        },
+        "design": 5
+      },
+      {
+        "id": "cigars",
+        "name": "Cigars",
+        "family": "tobacco",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:tobacco": 2
+        },
+        "outputs": {
+          "octocraft:cigars": 2
+        },
+        "design": 6
+      },
+      {
+        "id": "chocolate",
+        "name": "Chocolate",
+        "family": "confection",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:cocoa_beans": 2,
+          "minecraft:sugar": 1
+        },
+        "outputs": {
+          "octocraft:chocolate": 2
+        },
+        "design": 7
+      }
+    ]
+  }
+}

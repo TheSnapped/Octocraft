@@ -1,0 +1,159 @@
+{
+  "name": "Farm",
+  "category": "food",
+  "structures": {
+    "": [
+      "octocraft:farm/wheat_farm",
+      "octocraft:farm/oat_farm",
+      "octocraft:farm/barley_farm",
+      "octocraft:farm/rye_farm",
+      "octocraft:farm/maize_farm",
+      "octocraft:farm/potato_farm",
+      "octocraft:farm/flax_farm",
+      "octocraft:farm/hemp_farm",
+      "octocraft:farm/hop_garden",
+      "octocraft:farm/hay_meadow",
+      "octocraft:food/livestock_farm",
+      "octocraft:farm/sheep_farm",
+      "octocraft:works/dairy"
+    ]
+  },
+  "description": "Fields, barns and pasture. Pick a crop or herd per line: grain, maize, potatoes, flax, hemp, hops, hay, cattle, sheep or dairy. Press V for another look.",
+  "cost": {
+    "wood": 100,
+    "stone": 30
+  },
+  "production": {
+    "workers": 6,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "wheat",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:wheat": 8
+        },
+        "design": 0
+      },
+      {
+        "id": "oat",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:oats": 8
+        },
+        "design": 1
+      },
+      {
+        "id": "barley",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:barley": 8
+        },
+        "design": 2
+      },
+      {
+        "id": "rye",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:rye": 8
+        },
+        "design": 3
+      },
+      {
+        "id": "maize",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:maize": 8
+        },
+        "design": 4
+      },
+      {
+        "id": "potato",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:potato": 10
+        },
+        "design": 5
+      },
+      {
+        "id": "flax",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:flax": 6
+        },
+        "design": 6
+      },
+      {
+        "id": "hemp",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:hemp": 6
+        },
+        "design": 7
+      },
+      {
+        "id": "hop_garden",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:hops": 4
+        },
+        "design": 8
+      },
+      {
+        "id": "hay",
+        "name": "Hay",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:hay_block": 2
+        },
+        "design": 9
+      },
+      {
+        "id": "cattle",
+        "name": "Cattle",
+        "family": "farm",
+        "cycle_seconds": 30,
+        "outputs": {
+          "minecraft:beef": 2,
+          "minecraft:leather": 1
+        },
+        "design": 10
+      },
+      {
+        "id": "sheep",
+        "name": "Sheep",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:white_wool": 4,
+          "minecraft:mutton": 2
+        },
+        "design": 11
+      },
+      {
+        "id": "cheese",
+        "name": "Cheese",
+        "family": "farm",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:cheese": 4
+        },
+        "design": 12
+      }
+    ]
+  }
+}
