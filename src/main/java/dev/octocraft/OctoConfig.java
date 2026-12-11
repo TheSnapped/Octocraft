@@ -19,6 +19,8 @@ public final class OctoConfig {
     public static final ModConfigSpec.DoubleValue DEPOSIT_SIZE;
     public static final ModConfigSpec.DoubleValue RETOOL_MINUTES;
     public static final ModConfigSpec.BooleanValue SHELL_DAMAGE, VEHICLE_CRUSH;
+    public static final ModConfigSpec.BooleanValue VEIN_MINER;
+    public static final ModConfigSpec.IntValue VEIN_MINER_MAX;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -67,6 +69,13 @@ public final class OctoConfig {
                 .define("shellBlockDamage", true);
         VEHICLE_CRUSH = b.comment("Driven vehicles flatten what's soft in their way: plants and crops.")
                 .define("vehicleCrush", true);
+        b.pop();
+        b.push("tools");
+        VEIN_MINER = b.comment("Vein mining: break an ore or a log while sneaking and the touching blocks of the same kind",
+                        "come too (each one wears the tool and costs hunger; claims and protection apply to every block).")
+                .define("veinMiner", true);
+        VEIN_MINER_MAX = b.comment("Most blocks one vein-mined break takes, the first included.")
+                .defineInRange("veinMinerMax", 64, 2, 512);
         b.pop();
         SPEC = b.build();
     }

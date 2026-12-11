@@ -78,6 +78,8 @@ public final class Labour {
             Defs.Road road = Defs.ROADS.server().get(r.type);
             out.add(new Job(build(r.id), "Lay " + (road == null ? r.type : road.name()), BUILDERS_PER_ROAD, Kind.BUILD));
         }
+        for (Earthwork w : st.works)
+            if (!w.complete) out.add(new Job(build(w.id), w.label(), Earthwork.CREW, Kind.BUILD));
         for (Resource r : RESOURCES) {
             double rich = st.richness.getOrDefault(r.key(), 1.0);
             String land = rich >= 1.4 ? " (rich land)" : rich <= 0.7 ? " (poor land)" : "";

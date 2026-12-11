@@ -36,6 +36,12 @@ public final class Network {
             if (e.length != 5) return;
             reply(pl, TownService.placeRoad(pl, p.town(), p.road(), e[0], e[1], e[2], e[3], e[4]));
         });
+        r.playToServer(PlaceEarthworkPayload.TYPE, PlaceEarthworkPayload.STREAM_CODEC, (p, ctx) -> {
+            ServerPlayer pl = (ServerPlayer) ctx.player();
+            int[] a = p.area();
+            if (a.length != 5) return;
+            reply(pl, TownService.placeEarthwork(pl, p.town(), p.kind(), a[0], a[1], a[2], a[3], a[4]));
+        });
         r.playToServer(SetJobPayload.TYPE, SetJobPayload.STREAM_CODEC, (p, ctx) -> {
             ServerPlayer pl = (ServerPlayer) ctx.player();
             reply(pl, TownService.setJob(pl, p.town(), p.job(), p.count()));

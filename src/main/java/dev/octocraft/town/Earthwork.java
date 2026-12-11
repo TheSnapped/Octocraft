@@ -1,0 +1,208 @@
+package dev.octocraft.town;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+
+import java.util.List;
+
+/**
+ * Work on the land itself, ordered over a rectangle in the town view and done by the town's labourers a block at a
+ * time (the build job "Clear land", "Level ground", ...): felling the trees, cutting and filling to a level,
+ * raising or lowering the ground to a height, digging a trench. Only natural ground and plants are ever dug
+ * ({@link TownService#natural}); buildings, roads, the town registry and anything with a block entity are left
+ * alone, and columns under a town building are skipped. What's felled or dug (logs, saplings, dirt, cobble) is
+ * left at the gathering grounds for the haulers to bring in, like the woodcutters' and quarrymen's.
+ */
+public final class Earthwork {
+    public static final int MAX_SIDE = 32, MAX_DEPTH = 24, CREW = 4;
+
+    public enum Kind {
+        CLEAR("Clear trees", "Fell every tree in the area (logs and saplings to the stockpile)"),
+        LEVEL("Level ground", "Cut and fill the ground to the height shown"),
+        RAISE("Raise ground", "Fill hollows up to the height shown; nothing is cut"),
+        LOWER("Lower ground", "Cut the ground down to the height shown; nothing is filled"),
+        TRENCH("Dig trench", "Dig the area out the depth shown below the ground");
+
+        public final String label, help;
+
+        Kind(String label, String help) {
+            this.label = label;
+            this.help = help;
+        }
+
+        public boolean usesHeight() { return this != CLEAR; }
+    }
+
+    public final int id;
+    public final Kind kind;
+    public final int x0, z0, x1, z1;
+    /** the level (LEVEL, RAISE, LOWER) or the depth (TRENCH) */
+    public final int target;
+    /** the column being worked (index into the area, row by row) */
+    public int step;
+    public boolean complete;
+    public int moved;
+    public String status = "";
+
+    public Earthwork(int id, Kind kind, int ax, int az, int bx, int bz, int target) {
+        this.id = id;
+        this.kind = kind;
+        this.x0 = Math.min(ax, bx);
+        this.z0 = Math.min(az, bz);
+        this.x1 = Math.max(ax, bx);
+        this.z1 = Math.max(az, bz);
+        this.target = target;
+    }
+
+    public int columns() { return (x1 - x0 + 1) * (z1 - z0 + 1); }
+
+    public BlockPos column(int i) {
+        int w = x1 - x0 + 1, row = i / w, k = i % w;
+        return new BlockPos(row % 2 == 0 ? x0 + k : x1 - k, 0, z0 + row);    // back and forth, as a gang works
+    }
+
+    public String label() { return kind.label + (kind.usesHeight() ? (kind == Kind.TRENCH ? " (" + target + " deep)" : " (to y " + target + ")") : ""); }
+
+    /** the ground's top at a column: the highest block that isn't air, plant, leaf, log or snow */
+    static int groundTop(ServerLevel level, int x, int z) {
+        return Ground.groundY(level, x, z);
+    }
+
+    /** one block's work, at most. Returns false once the area is finished. */
+    public boolean step(ServerLevel level, TownState st, List<BoundingBox> built) {
+        while (step < columns()) {
+            BlockPos c = column(step);
+            if (!level.isLoaded(c)) {
+                status = "Paused (area not loaded)";
+                return true;
+            }
+            if (inside(built, c) || work(level, st, c.getX(), c.getZ())) {
+                if (inside(built, c)) step++;
+                else {
+                    moved++;
+                    status = "Working (" + (step * 100 / columns()) + " %)";
+                    return true;
+                }
+                continue;
+            }
+            step++;
+        }
+        complete = true;
+        status = "Done";
+        return false;
+    }
+
+    /** does the next bit of work on a column; false when the column needs nothing more */
+    private boolean work(ServerLevel level, TownState st, int x, int z) {
+        // trees and plants first (any kind of work clears them off its ground)
+        int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+        int ground = groundTop(level, x, z);
+        for (int y = top; y > ground; y--) {
+            BlockPos p = new BlockPos(x, y, z);
+            BlockState s = level.getBlockState(p);
+            if (s.isAir() || !s.getFluidState().isEmpty()) continue;
+            if (!s.is(BlockTags.LOGS) && !s.is(BlockTags.LEAVES) && !(s.canBeReplaced() || s.is(BlockTags.SAPLINGS)
+                    || s.is(BlockTags.FLOWERS) || s.is(Blocks.SNOW) || s.is(Blocks.VINE))) return false;   // something built: stop here
+            if (!s.is(BlockTags.LOGS) && !s.is(BlockTags.LEAVES) && kind == Kind.CLEAR) continue;   // grass can stay
+            take(level, st, p, s);
+            return true;
+        }
+        if (kind == Kind.CLEAR) return false;
+        int want = kind == Kind.TRENCH ? trenchFloor(level, x, z) : target;
+        BlockPos g = new BlockPos(x, ground, z);
+        BlockState gs = level.getBlockState(g);
+        if (ground > want && kind != Kind.RAISE) {                     // cut
+            if (!diggable(gs)) return false;
+            take(level, st, g, gs);
+            return true;
+        }
+        if (ground < want && kind != Kind.LOWER && kind != Kind.TRENCH) {   // fill
+            BlockPos up = g.above();
+            BlockState us = level.getBlockState(up);
+            if (!us.isAir() && !us.canBeReplaced()) return false;
+            if (!us.getFluidState().isEmpty() && !us.getFluidState().isSource() && !us.isAir()) return false;
+            level.setBlock(up, (ground + 1 == want ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), Block.UPDATE_ALL);
+            if (gs.is(Blocks.GRASS_BLOCK)) level.setBlock(g, Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+            return true;
+        }
+        return false;
+    }
+
+    /** a trench: {@code target} blocks below where the ground was when the gang reached the column (a column is
+     *  finished before the next is begun, so the one being dug is all that needs remembering) */
+    private int trenchFloor(ServerLevel level, int x, int z) {
+        if (floorStep != step) {
+            floorStep = step;
+            floorY = groundTop(level, x, z) - target;
+        }
+        return floorY;
+    }
+
+    private int floorStep = -1, floorY;
+
+    /** natural ground the gang may dig: never anything built, a block entity or bedrock */
+    static boolean diggable(BlockState s) {
+        return !s.hasBlockEntity() && !s.is(Blocks.BEDROCK) && s.getFluidState().isEmpty() && TownService.natural(s)
+                && !s.is(dev.octocraft.registry.ModBlocks.TOWN_REGISTRY.get());
+    }
+
+    /** breaks a block, its drops left at the gathering grounds for the haulers */
+    private static void take(ServerLevel level, TownState st, BlockPos p, BlockState s) {
+        List<ItemStack> drops = Block.getDrops(s, level, p, null);
+        level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        if (s.is(BlockTags.DIRT) || s.is(Blocks.SNOW) || s.canBeReplaced()) return;   // spoil: banked on site
+        for (ItemStack d : drops) {
+            if (d.isEmpty()) continue;
+            String k = TownState.key(d.getItem());
+            int room = Math.max(0, Hauling.PILE * 4 - st.piles.getOrDefault(k, 0));
+            if (room > 0) st.piles.merge(k, Math.min(room, d.getCount()), Integer::sum);
+        }
+    }
+
+    private static boolean inside(List<BoundingBox> boxes, BlockPos c) {
+        for (BoundingBox b : boxes)
+            if (c.getX() >= b.minX() && c.getX() <= b.maxX() && c.getZ() >= b.minZ() && c.getZ() <= b.maxZ()) return true;
+        return false;
+    }
+
+    public CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        t.putInt("id", id);
+        t.putString("kind", kind.name());
+        t.putIntArray("area", new int[]{x0, z0, x1, z1, target});
+        t.putInt("step", step);
+        t.putBoolean("complete", complete);
+        t.putInt("moved", moved);
+        t.putString("status", status);
+        t.putIntArray("floor", new int[]{floorStep, floorY});
+        return t;
+    }
+
+    public static Earthwork load(CompoundTag t) {
+        int[] a = t.getIntArray("area");
+        Kind k;
+        try {
+            k = Kind.valueOf(t.getString("kind"));
+        } catch (IllegalArgumentException e) {
+            k = Kind.CLEAR;
+        }
+        Earthwork w = new Earthwork(t.getInt("id"), k, a[0], a[1], a[2], a[3], a[4]);
+        w.step = t.getInt("step");
+        w.complete = t.getBoolean("complete");
+        w.moved = t.getInt("moved");
+        w.status = t.getString("status");
+        int[] f = t.getIntArray("floor");
+        if (f.length == 2) {
+            w.floorStep = f[0];
+            w.floorY = f[1];
+        }
+        return w;
+    }
+}

@@ -152,6 +152,9 @@ public final class Citizens {
                     var tpl = b.get().template(e.get());
                     p = b.get().complete ? CitizenEntity.frontDoor(b.get(), tpl)
                             : tpl.box(b.get().origin, b.get().rotation).getCenter();
+                } else if (st.work(id).isPresent()) {
+                    var w = st.work(id).get();
+                    p = w.column(Math.min(w.step, w.columns() - 1));
                 } else {
                     var r = st.road(id);
                     if (r.isEmpty() || r.get().columns().isEmpty()) return null;

@@ -21,6 +21,8 @@ public final class TownState {
     public final Map<String, Integer> stockpile = new TreeMap<>();
     public final List<PlacedBuilding> buildings = new ArrayList<>();
     public final List<PlacedRoad> roads = new ArrayList<>();
+    /** land work ordered in the town view: tree clearing, levelling, trenches */
+    public final List<Earthwork> works = new ArrayList<>();
     /** Architectural style (a town_style id): buildings and citizens follow it. */
     public String style = Defs.DEFAULT_STYLE;
     /** The town's level, copied from its TownRecord every second (unlocks production lines). Synced, not saved. */
@@ -196,6 +198,10 @@ public final class TownState {
         return false;
     }
 
+    public Optional<Earthwork> work(int id) {
+        return works.stream().filter(w -> w.id == id).findFirst();
+    }
+
     public Optional<PlacedRoad> road(int id) {
         return roads.stream().filter(r -> r.id == id).findFirst();
     }
@@ -218,6 +224,9 @@ public final class TownState {
         ListTag rl = new ListTag();
         for (PlacedRoad r : roads) rl.add(r.save());
         t.put("roads", rl);
+        ListTag wl = new ListTag();
+        for (Earthwork w : works) wl.add(w.save());
+        t.put("works", wl);
         t.putString("style", style);
         t.putInt("population", population);
         t.putInt("enslaved", enslaved);
@@ -248,6 +257,7 @@ public final class TownState {
         for (String k : sp.getAllKeys()) s.stockpile.put(k, sp.getInt(k));
         for (Tag b : t.getList("buildings", Tag.TAG_COMPOUND)) s.buildings.add(PlacedBuilding.load((CompoundTag) b));
         for (Tag r : t.getList("roads", Tag.TAG_COMPOUND)) s.roads.add(PlacedRoad.load((CompoundTag) r));
+        for (Tag r : t.getList("works", Tag.TAG_COMPOUND)) s.works.add(Earthwork.load((CompoundTag) r));
         if (t.contains("style")) s.style = t.getString("style");
         s.population = t.getInt("population");
         s.enslaved = t.getInt("enslaved");

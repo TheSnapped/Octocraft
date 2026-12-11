@@ -289,6 +289,7 @@ final class DevDriver {
         all.add(new Scenario("uniforms", uniformSteps()));
         all.add(new Scenario("allycoal", allyCoalSteps()));
         all.add(new Scenario("repair", repairSteps()));
+        all.add(new Scenario("landwork", landworkSteps()));
         all.add(new Scenario("props", propSteps()));
         all.add(new Scenario("claims", claimSteps()));
         all.add(new Scenario("field", fieldSteps()));
@@ -1696,6 +1697,140 @@ final class DevDriver {
         st.add(step(4030, (mc, s) -> {}));
         return st;
     }
+
+    /**
+     * 0.2.8: the American town hall's front door is clear (a look from the street), the town's labourers clear
+     * trees, level a lumpy field and dig a trench a block at a time, and sneaking breaks a whole ore vein and log.
+     */
+    private static List<Step> landworkSteps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos at = new BlockPos(236000, 0, 236000);
+        java.util.UUID[] town = new java.util.UUID[1];
+        int[] ids = new int[3];
+        BlockPos[] c = new BlockPos[1];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "time set noon");
+            foundTestTown(s, at, "american", "Hopewell");
+            TownRecord t = townNamed(s, "Hopewell");
+            town[0] = t.id();
+            c[0] = t.centre();
+            TownState ts = TownData.get(s).state(t.id());
+            for (PlacedBuilding b : ts.buildings)
+                if (b.type.equals(BuildingTypes.TOWN_HALL)) {
+                    var e = BuildingTypes.get(b.type).orElseThrow();
+                    BlockPos door = dev.octocraft.citizen.CitizenEntity.frontDoor(b, b.template(e));
+                    log("landwork: town hall origin " + b.origin + " rot " + b.rotation + " front door " + door);
+                    player(s).teleportTo(s.overworld(), door.getX() + 0.5, door.getY() + 1, door.getZ() + 9.5, 180f, 8f);
+                }
+        })));
+        st.add(step(60, (mc, s) -> shot(mc, "oc_land_townhall")));
+        st.add(step(70, (mc, s) -> s.execute(() -> {
+            ServerLevel level = s.overworld();
+            TownState ts = TownData.get(s).state(town[0]);
+            ts.population = 40;
+            BlockPos o = c[0];
+            int gx = o.getX() + 24, gz = o.getZ() - 6;
+            // a grove to clear
+            for (int i = 0; i < 6; i++) {
+                int x = gx + (i % 3) * 4, z = gz + (i / 3) * 5;
+                int y = dev.octocraft.town.Ground.groundY(level, x, z);
+                level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+                command(s, "place feature minecraft:oak " + x + " " + (y + 1) + " " + z);
+            }
+            // a lumpy field to level: mounds and pits
+            int fx = o.getX() + 20, fz = o.getZ() + 4;
+            int lvl = dev.octocraft.town.Ground.groundY(level, fx + 4, fz + 4);
+            for (int x = fx; x < fx + 8; x++)
+                for (int z = fz; z < fz + 8; z++) {
+                    int h = ((x * 7 + z * 13) % 5) - 2;
+                    for (int y = lvl - 4; y <= lvl + 4; y++)
+                        level.setBlock(new BlockPos(x, y, z), y <= lvl + h ? net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState()
+                                : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+            ids[0] = ts.nextBuildingId;
+            log("landwork: clear -> " + str(TownService.placeEarthwork(player(s), town[0], 0, gx - 3, gz - 3, gx + 11, gz + 8, 0)));
+            ids[1] = ts.nextBuildingId;
+            log("landwork: level -> " + str(TownService.placeEarthwork(player(s), town[0], 1, fx, fz, fx + 7, fz + 7, lvl)));
+            ids[2] = ts.nextBuildingId;
+            log("landwork: trench -> " + str(TownService.placeEarthwork(player(s), town[0], 4, fx, fz + 10, fx + 9, fz + 11, 2)));
+            for (int id : ids) ts.assigned.put(dev.octocraft.town.Labour.build(id), 4);
+            TownService.recompute(ts);
+            player(s).teleportTo(level, gx + 4, lvl + 26, gz + 40, 180f, 45f);
+        })));
+        st.add(step(110, (mc, s) -> shot(mc, "oc_land_before")));
+        for (int t = 300; t <= 3600; t += 300) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                TownState ts = TownData.get(s).state(town[0]);
+                for (var w : ts.works)
+                    log(String.format("landwork %d s: #%d %s step %d/%d moved %d workers %d '%s' complete %s", tt / 20, w.id, w.kind,
+                            w.step, w.columns(), w.moved, ts.workers(dev.octocraft.town.Labour.build(w.id)), w.status, w.complete));
+                log("landwork piles " + ts.piles);
+            })));
+        }
+        st.add(step(3610, (mc, s) -> s.execute(() -> {
+            ServerLevel level = s.overworld();
+            TownState ts = TownData.get(s).state(town[0]);
+            int logs = 0, bumps = 0, trench = 0;
+            for (var w : ts.works) {
+                for (int i = 0; i < w.columns(); i++) {
+                    BlockPos col = w.column(i);
+                    int g = dev.octocraft.town.Ground.groundY(level, col.getX(), col.getZ());
+                    int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, col.getX(), col.getZ()) - 1;
+                    if (w.kind == dev.octocraft.town.Earthwork.Kind.CLEAR)
+                        for (int y = g + 1; y <= top; y++)
+                            if (level.getBlockState(new BlockPos(col.getX(), y, col.getZ())).is(net.minecraft.tags.BlockTags.LOGS)) logs++;
+                    if (w.kind == dev.octocraft.town.Earthwork.Kind.LEVEL && g != w.target) bumps++;
+                    if (w.kind == dev.octocraft.town.Earthwork.Kind.TRENCH) trench += 1;
+                }
+            }
+            boolean done = ts.works.stream().allMatch(w -> w.complete);
+            log("landwork: logs left " + logs + ", level columns off " + bumps + ", all done " + done + " -> "
+                    + (logs == 0 && bumps == 0 && done ? "PASS" : "FAIL"));
+            player(s).teleportTo(level, c[0].getX() + 28, c[0].getY() + 26, c[0].getZ() + 34, 180f, 45f);
+        })));
+        st.add(step(3660, (mc, s) -> shot(mc, "oc_land_after")));
+        // vein miner: a survival player sneaking with a pickaxe takes a whole vein, an axe a whole trunk
+        st.add(step(3700, (mc, s) -> s.execute(() -> {
+            ServerLevel level = s.overworld();
+            ServerPlayer p = player(s);
+            BlockPos v = c[0].offset(0, 0, 40);
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, v.getX(), v.getZ()) + 3;
+            for (int x = 0; x < 3; x++) for (int yy = 0; yy < 3; yy++) for (int z = 0; z < 3; z++)
+                level.setBlock(new BlockPos(v.getX() + x, y + yy, v.getZ() + z), net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState(), 3);
+            for (int k = 0; k < 6; k++)
+                level.setBlock(new BlockPos(v.getX() + 6, y + k, v.getZ()), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState(), 3);
+            p.setGameMode(GameType.SURVIVAL);
+            p.teleportTo(level, v.getX() + 1.5, y - 1, v.getZ() + 4.5, 180f, 0f);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+            p.setShiftKeyDown(true);
+            int food = p.getFoodData().getFoodLevel();
+            float sat = p.getFoodData().getSaturationLevel(), exh = p.getFoodData().getExhaustionLevel();
+            p.gameMode.destroyBlock(new BlockPos(v.getX(), y, v.getZ()));
+            s.tell(new net.minecraft.server.TickTask(s.getTickCount() + 3, () -> {
+                int ore = 0;
+                for (int x = 0; x < 3; x++) for (int yy = 0; yy < 3; yy++) for (int z = 0; z < 3; z++)
+                    if (level.getBlockState(new BlockPos(v.getX() + x, y + yy, v.getZ() + z)).is(net.minecraft.world.level.block.Blocks.IRON_ORE)) ore++;
+                int dmg = p.getMainHandItem().getDamageValue();
+                log("veinminer: ore left " + ore + " of 27, pickaxe damage " + dmg + ", exhaustion " + exh + " -> "
+                        + p.getFoodData().getExhaustionLevel() + " sat " + sat + " -> " + p.getFoodData().getSaturationLevel()
+                        + " -> " + (ore == 0 && dmg >= 27 ? "PASS" : "FAIL"));
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+                p.gameMode.destroyBlock(new BlockPos(v.getX() + 6, y, v.getZ()));
+                s.tell(new net.minecraft.server.TickTask(s.getTickCount() + 3, () -> {
+                    int logs = 0;
+                    for (int k = 0; k < 6; k++) if (level.getBlockState(new BlockPos(v.getX() + 6, y + k, v.getZ())).is(net.minecraft.tags.BlockTags.LOGS)) logs++;
+                    log("veinminer: logs left " + logs + " of 6 -> " + (logs == 0 ? "PASS" : "FAIL"));
+                    p.setShiftKeyDown(false);
+                    p.setGameMode(GameType.CREATIVE);
+                }));
+            }));
+        })));
+        st.add(step(3760, (mc, s) -> {}));
+        return st;
+    }
+
+    private static String str(net.minecraft.network.chat.Component c) { return c == null ? "ok" : c.getString(); }
 
     /** a fleet low on coal lying off an ally's port coals from that town's stock (decided 2026-12-09) */
     private static List<Step> allyCoalSteps() {

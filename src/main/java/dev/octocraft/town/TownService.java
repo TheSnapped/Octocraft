@@ -341,11 +341,69 @@ public final class TownService {
         return null;
     }
 
+    /** Orders work on the land over a rectangle (see {@link Earthwork}); {@code target}: the level or trench depth. */
+    public static Component placeEarthwork(ServerPlayer player, UUID townId, int kind, int ax, int az, int bx, int bz, int target) {
+        Managed m = managed(player, townId);
+        if (m == null || m.level == null) return Component.literal("That isn't your town.");
+        if (kind < 0 || kind >= Earthwork.Kind.values().length) return Component.literal("Unknown kind of work.");
+        Earthwork.Kind k = Earthwork.Kind.values()[kind];
+        if (Math.abs(bx - ax) >= Earthwork.MAX_SIDE || Math.abs(bz - az) >= Earthwork.MAX_SIDE)
+            return Component.literal("Too big: at most " + Earthwork.MAX_SIDE + " by " + Earthwork.MAX_SIDE + " blocks at a time.");
+        if (m.state.works.stream().filter(w -> !w.complete).count() >= 8)
+            return Component.literal("Eight works are under way already: finish or cancel one first.");
+        for (int x = Math.min(ax, bx) >> 4; x <= Math.max(ax, bx) >> 4; x++)
+            for (int z = Math.min(az, bz) >> 4; z <= Math.max(az, bz) >> 4; z++)
+                if (!m.town.claims(new net.minecraft.world.level.ChunkPos(x, z)))
+                    return Component.literal("The whole area must be on the town's own land.");
+        if (k == Earthwork.Kind.TRENCH) target = Math.max(1, Math.min(Earthwork.MAX_DEPTH, target));
+        else if (k.usesHeight()) {
+            int g = Ground.groundY(m.level, (ax + bx) / 2, (az + bz) / 2);
+            if (Math.abs(target - g) > Earthwork.MAX_DEPTH)
+                return Component.literal("At most " + Earthwork.MAX_DEPTH + " blocks above or below the ground there.");
+        }
+        Earthwork w = new Earthwork(m.state.nextBuildingId++, k, ax, az, bx, bz, target);
+        w.status = "Queued";
+        m.state.works.add(w);
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    /** the land works: each crew's steps, a block at a time; finished works are dropped after a while */
+    private static void works(ServerLevel level, TownState st) {
+        if (st.works.isEmpty()) return;
+        while (st.works.stream().filter(w -> w.complete).count() > 4)        // keep the last few finished ones listed
+            st.works.remove(st.works.stream().filter(w -> w.complete).findFirst().get());
+        java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> built = new java.util.ArrayList<>();
+        for (PlacedBuilding b : st.buildings) {
+            var e = BuildingTypes.get(b.type);
+            if (e.isPresent()) built.add(b.template(e.get()).box(b.origin, b.rotation));
+        }
+        boolean done = false;
+        for (Earthwork w : st.works) {
+            if (w.complete) continue;
+            int steps = builderSteps(st, w.id, Earthwork.CREW);
+            if (steps < 0) {
+                w.status = "No labourers assigned";
+                continue;
+            }
+            for (int i = 0; i < steps && !w.complete; i++) w.step(level, st, built);
+            done |= w.complete;
+        }
+        if (done) recompute(st);
+    }
+
     /** Cancels a construction site (refunds what was delivered) or demolishes a finished building/road. */
     public static Component removeBuilding(ServerPlayer player, UUID townId, int id) {
         Managed m = managed(player, townId);
         if (m == null) return Component.literal("That isn't your town.");
         TownState st = m.state;
+        if (st.work(id).isPresent()) {                     // stop a land work (what's done stays done)
+            st.works.remove(st.work(id).get());
+            recompute(st);
+            sync(player.server, m.town, st);
+            return null;
+        }
         if (st.road(id).isPresent()) {
             int route = st.road(id).get().route;
             removeRoad(player.server, m.town, st, id);
@@ -710,6 +768,7 @@ public final class TownService {
             }
             for (int i = 0; i < steps && !b.complete; i++) buildStep(level, st, b, entry.get());
         }
+        works(level, st);
         for (PlacedRoad r : st.roads) {
             if (r.complete) continue;
             if (st.queuedBehind(r)) {

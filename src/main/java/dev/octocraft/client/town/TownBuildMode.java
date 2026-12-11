@@ -17,6 +17,7 @@ import dev.octocraft.town.Hauling;
 import dev.octocraft.town.Labour;
 import dev.octocraft.town.Lines;
 import dev.octocraft.town.Defs;
+import dev.octocraft.town.Earthwork;
 import dev.octocraft.town.Ground;
 import dev.octocraft.town.ItemReq;
 import dev.octocraft.town.PlacedBuilding;
@@ -74,6 +75,12 @@ public class TownBuildMode implements CameraMode {
     private String selectedRoad;
     private int[] roadStart;
     private int roadWidth = 3;
+    /** land work being laid out: its kind, the first corner, and the level (or trench depth) */
+    private Earthwork.Kind selectedWork;
+    private int[] workStart;
+    private int workTarget = 64, workDepth = 2;
+    private boolean workTargetSet;
+    private final List<int[]> workButtons = new ArrayList<>();
     private Rotation rotation = Rotation.NONE;
     /** Design variant of the selected building (random per placement, V cycles). */
     private int variant;
@@ -108,6 +115,8 @@ public class TownBuildMode implements CameraMode {
         selected = type;
         selectedRoad = null;
         roadStart = null;
+        selectedWork = null;
+        workStart = null;
         if (type != null) {
             inspected = -1;
             pickVariant();
@@ -159,10 +168,54 @@ public class TownBuildMode implements CameraMode {
         selectedRoad = road;
         selected = null;
         roadStart = null;
+        selectedWork = null;
+        workStart = null;
         if (road != null) {
             inspected = -1;
             openCategory = ROADS;
         }
+    }
+
+    /** picks a kind of land work to lay out (null: none) */
+    public void selectWork(Earthwork.Kind k) {
+        selectRoad(null);
+        selectedWork = k;
+        workStart = null;
+        workTargetSet = false;
+        if (k != null) {
+            inspected = -1;
+            openCategory = LAND;
+        }
+    }
+
+    /** the work rectangle's far corner under the cursor (each side at most Earthwork.MAX_SIDE) */
+    private int[] workEnd() {
+        if (hit == null) return null;
+        int ex = hit.getBlockPos().getX(), ez = hit.getBlockPos().getZ();
+        if (workStart != null) {
+            int m = Earthwork.MAX_SIDE - 1;
+            ex = Math.max(workStart[0] - m, Math.min(workStart[0] + m, ex));
+            ez = Math.max(workStart[1] - m, Math.min(workStart[1] + m, ez));
+        }
+        return new int[]{ex, ez};
+    }
+
+    /** the level or depth that would be sent */
+    private int workValue() { return selectedWork == Earthwork.Kind.TRENCH ? workDepth : workTarget; }
+
+    private String workProblem(int[] a, int[] b) {
+        TownRecord t = town();
+        if (t == null) return "Town data not loaded yet";
+        if (b == null) return "Point at the ground";
+        for (int x = Math.min(a[0], b[0]) >> 4; x <= Math.max(a[0], b[0]) >> 4; x++)
+            for (int z = Math.min(a[1], b[1]) >> 4; z <= Math.max(a[1], b[1]) >> 4; z++)
+                if (!t.claims(new ChunkPos(x, z))) return "The whole area must be on the town's own land.";
+        return null;
+    }
+
+    /** test driver: lays out a work from corner to corner with the level or depth given */
+    public void orderWork(Earthwork.Kind k, int ax, int az, int bx, int bz, int value) {
+        PacketDistributor.sendToServer(new dev.octocraft.network.PlaceEarthworkPayload(townId, k.ordinal(), new int[]{ax, az, bx, bz, value}));
     }
 
     public void setRoadWidth(int w) { roadWidth = Math.max(PlacedRoad.MIN_WIDTH, Math.min(PlacedRoad.MAX_WIDTH, w)); }
@@ -187,6 +240,8 @@ public class TownBuildMode implements CameraMode {
     public String help() {
         if (selectedRoad != null)
             return (roadStart == null ? "LMB start" : "LMB end") + "  2-5 width  Shift 45 deg  RMB/Esc cancel  WASD pan";
+        if (selectedWork != null)
+            return (workStart == null ? "LMB first corner" : "LMB far corner") + (selectedWork.usesHeight() ? "  +/- or wheel over panel: " + (selectedWork == Earthwork.Kind.TRENCH ? "depth" : "level") : "") + "  RMB/Esc cancel";
         return selected != null ? "LMB place  R rotate  V design  Shift keep placing  RMB/Esc cancel"
                 : "LMB inspect  RMB remove  WASD pan  Q/E turn  scroll zoom  Esc/B leave";
     }
@@ -223,6 +278,9 @@ public class TownBuildMode implements CameraMode {
                 var e = types().get(b.type);
                 if (e != null && b.template(e).box(b.origin, b.rotation).isInside(p)) hoveredBuilding = b.id;
             }
+            if (hoveredBuilding < 0)
+                for (Earthwork w : st.works)
+                    if (!w.complete && p.getX() >= w.x0 && p.getX() <= w.x1 && p.getZ() >= w.z0 && p.getZ() <= w.z1) hoveredBuilding = w.id;
             if (hoveredBuilding < 0)
                 for (PlacedRoad r : st.roads)
                     for (PlacedRoad.Column c : r.columns())
@@ -285,6 +343,30 @@ public class TownBuildMode implements CameraMode {
     public boolean mouseClicked(double mx, double my, int button, TopDownCamera cam) {
         if (clickPanels(mx, my, button)) return true;
         TownState st = state();
+        if (selectedWork != null) {
+            if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                if (workStart != null) workStart = null;
+                else selectedWork = null;
+                return true;
+            }
+            int[] end = workEnd();
+            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && end != null) {
+                if (workStart == null) {
+                    workStart = end;
+                    if (!workTargetSet) workTarget = Ground.groundY(level(), end[0], end[1]);
+                } else {
+                    String problem = workProblem(workStart, end);
+                    if (problem != null) notice(problem);
+                    else {
+                        orderWork(selectedWork, workStart[0], workStart[1], end[0], end[1], workValue());
+                        workStart = null;
+                        workTargetSet = false;
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
         if (selectedRoad != null) {
             if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                 if (roadStart != null) roadStart = null;
@@ -350,6 +432,8 @@ public class TownBuildMode implements CameraMode {
     private String label(TownState st, int id) {
         var b = st.building(id);
         if (b.isPresent()) return name(b.get().type);
+        var wk = st.work(id);
+        if (wk.isPresent()) return wk.get().kind.label.toLowerCase();
         var r = st.road(id);
         if (r.isPresent()) {
             Defs.Road road = Defs.ROADS.client().get(r.get().type);
@@ -371,12 +455,18 @@ public class TownBuildMode implements CameraMode {
             rotation = rotation.getRotated(Screen.hasShiftDown() ? Rotation.COUNTERCLOCKWISE_90 : Rotation.CLOCKWISE_90);
             return true;
         }
+        if (selectedWork != null && selectedWork.usesHeight() && (key == GLFW.GLFW_KEY_EQUAL || key == GLFW.GLFW_KEY_KP_ADD
+                || key == GLFW.GLFW_KEY_MINUS || key == GLFW.GLFW_KEY_KP_SUBTRACT)) {
+            stepWork(key == GLFW.GLFW_KEY_EQUAL || key == GLFW.GLFW_KEY_KP_ADD ? 1 : -1);
+            return true;
+        }
         if (selectedRoad != null && key >= GLFW.GLFW_KEY_2 && key <= GLFW.GLFW_KEY_5) {
             setRoadWidth(key - GLFW.GLFW_KEY_0);
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ESCAPE && (selected != null || selectedRoad != null || inspected != -1)) {
+        if (key == GLFW.GLFW_KEY_ESCAPE && (selected != null || selectedRoad != null || selectedWork != null || inspected != -1)) {
             if (roadStart != null) roadStart = null;
+            else if (workStart != null) workStart = null;
             else {
                 select(null);
                 inspected = -1;
@@ -472,7 +562,17 @@ public class TownBuildMode implements CameraMode {
         dragging = 0;
     }
 
-    private boolean rightPanelVisible() { return selected != null || selectedRoad != null || inspected != -1; }
+    private boolean rightPanelVisible() { return selected != null || selectedRoad != null || selectedWork != null || inspected != -1; }
+
+    /** raises or lowers the work's level (or deepens the trench) */
+    private void stepWork(int d) {
+        if (selectedWork == Earthwork.Kind.TRENCH) workDepth = Math.max(1, Math.min(Earthwork.MAX_DEPTH, workDepth + d));
+        else {
+            if (!workTargetSet && hit != null && workStart == null) workTarget = Ground.groundY(level(), hit.getBlockPos().getX(), hit.getBlockPos().getZ());
+            workTarget += d;
+            workTargetSet = true;
+        }
+    }
 
     /** The "Develop" button in the top bar (virtual coordinates). */
     private int[] developButton(Font f, int w) {
@@ -530,7 +630,7 @@ public class TownBuildMode implements CameraMode {
         }
         if (inside(jobsButton(f, w), mx, my)) {
             inspected = inspected == JOBS_PANEL ? -1 : JOBS_PANEL;
-            if (inspected == JOBS_PANEL) { selected = null; selectedRoad = null; roadStart = null; }
+            if (inspected == JOBS_PANEL) { selected = null; selectedRoad = null; roadStart = null; selectedWork = null; workStart = null; }
             return true;
         }
         if (inspected == JOBS_PANEL && mx > w - RIGHT_W) {
@@ -565,6 +665,11 @@ public class TownBuildMode implements CameraMode {
             PacketDistributor.sendToServer(new DevelopPayload(townId));
             return true;
         }
+        if (selectedWork != null && mx > w - RIGHT_W) {          // level / depth buttons
+            for (int[] b : workButtons)
+                if (inside(b, mx, my)) stepWork(b[4]);
+            return true;
+        }
         if (selectedRoad != null && mx > w - RIGHT_W) {          // width buttons
             for (int[] r : roadWidthButtons)
                 if (inside(r, mx, my)) setRoadWidth(r[4]);
@@ -578,7 +683,10 @@ public class TownBuildMode implements CameraMode {
                     leftScroll = 0;
                 }
                 if (r.type != null) select(r.type.equals(selected) ? null : r.type);
-                if (r.road != null) selectRoad(r.road.equals(selectedRoad) ? null : r.road);
+                if (r.road != null && r.road.startsWith(WORK_ROW)) {
+                    Earthwork.Kind k = Earthwork.Kind.valueOf(r.road.substring(WORK_ROW.length()));
+                    selectWork(k == selectedWork ? null : k);
+                } else if (r.road != null) selectRoad(r.road.equals(selectedRoad) ? null : r.road);
                 return true;
             }
             return true;
@@ -651,6 +759,24 @@ public class TownBuildMode implements CameraMode {
                 }
             }
         }
+        if (st != null)
+            for (Earthwork w : st.works) {
+                if (w.complete) continue;
+                boolean hl = w.id == hoveredBuilding || w.id == inspected;
+                workOutline(pose, level, w.x0, w.z0, w.x1, w.z1, w.kind == Earthwork.Kind.TRENCH || w.kind == Earthwork.Kind.CLEAR ? null : w.target,
+                        hl ? 1f : 0.9f, hl ? 1f : 0.7f, hl ? 0.9f : 0.3f);
+            }
+        if (selectedWork != null) {
+            int[] end = workEnd();
+            if (end != null) {
+                int[] a = workStart != null ? workStart : end;
+                boolean ok = workProblem(a, end) == null;
+                Integer lvl = selectedWork.usesHeight() && selectedWork != Earthwork.Kind.TRENCH
+                        ? (workTargetSet || workStart != null ? workTarget : Ground.groundY(level, end[0], end[1])) : null;
+                workOutline(pose, level, Math.min(a[0], end[0]), Math.min(a[1], end[1]), Math.max(a[0], end[0]), Math.max(a[1], end[1]), lvl,
+                        ok ? 0.55f : 1f, ok ? 1f : 0.45f, ok ? 0.55f : 0.4f);
+            }
+        }
         if (selected != null) {
             var e = types().get(selected);
             if (e != null) {
@@ -685,6 +811,21 @@ public class TownBuildMode implements CameraMode {
         pose.popPose();
     }
 
+    /** a work's rectangle: its edge along the ground, and the level it works to as a flat frame */
+    private void workOutline(PoseStack pose, Level level, int x0, int z0, int x1, int z1, Integer lvl, float r, float g, float b) {
+        for (int x = x0; x <= x1; x++)
+            for (int z : new int[]{z0, z1}) {
+                int y = Ground.groundY(level, x, z);
+                WorldGfx.box(pose, new AABB(x, y + 1.01, z, x + 1, y + 1.03, z + 1), r, g, b, 0.9f);
+            }
+        for (int z = z0 + 1; z < z1; z++)
+            for (int x : new int[]{x0, x1}) {
+                int y = Ground.groundY(level, x, z);
+                WorldGfx.box(pose, new AABB(x, y + 1.01, z, x + 1, y + 1.03, z + 1), r, g, b, 0.9f);
+            }
+        if (lvl != null) WorldGfx.box(pose, new AABB(x0, lvl + 1.0, z0, x1 + 1, lvl + 1.02, z1 + 1), r, g, b, 1f);
+    }
+
     /** Town border: a line along the edge of the claimed chunks, following the terrain. */
     private void drawClaims(PoseStack pose, TownRecord t) {
         Level level = level();
@@ -711,7 +852,7 @@ public class TownBuildMode implements CameraMode {
 
     private record Row(int y, String header, String cat, ResourceLocation type, String road, int count) {}
 
-    static final String ROADS = "roads";
+    static final String ROADS = "roads", LAND = "land", WORK_ROW = "work:";
 
     private List<String> categories(Map<String, List<BuildingTypes.Entry>> byCat) {
         List<String> cats = new ArrayList<>(CATEGORY_ORDER);
@@ -726,6 +867,7 @@ public class TownBuildMode implements CameraMode {
             return t != 0 ? t : a.type().name().compareTo(b.type().name());
         });
         if (!Defs.ROADS.client().isEmpty()) cats.add(ROADS);
+        cats.add(LAND);
         return cats;
     }
 
@@ -745,12 +887,16 @@ public class TownBuildMode implements CameraMode {
         List<Map.Entry<String, Defs.Road>> roads = new ArrayList<>(Defs.ROADS.client().entrySet());
         roads.sort((a, b) -> a.getValue().order() - b.getValue().order());
         for (String cat : cats) {
-            boolean isRoads = cat.equals(ROADS);
-            int n = isRoads ? roads.size() : byCat.get(cat).size();
+            boolean isRoads = cat.equals(ROADS), isLand = cat.equals(LAND);
+            int n = isLand ? Earthwork.Kind.values().length : isRoads ? roads.size() : byCat.get(cat).size();
             out.add(new Row(y, cat.replace('_', ' ').toUpperCase(), cat, null, null, n));
             y += ROW;
             if (!cat.equals(open)) continue;
-            if (isRoads) for (var r : roads) {
+            if (isLand) for (Earthwork.Kind k : Earthwork.Kind.values()) {
+                out.add(new Row(y, null, cat, null, WORK_ROW + k.name(), 0));
+                y += ROW;
+            }
+            else if (isRoads) for (var r : roads) {
                 out.add(new Row(y, null, cat, null, r.getKey(), 0));
                 y += ROW;
             }
@@ -871,6 +1017,11 @@ public class TownBuildMode implements CameraMode {
                 label = e.type().name();
                 min = e.type().minTier();
                 sel = r.type.equals(selected);
+            } else if (r.road.startsWith(WORK_ROW)) {
+                Earthwork.Kind k = Earthwork.Kind.valueOf(r.road.substring(WORK_ROW.length()));
+                label = k.label;
+                min = SettlementTier.values()[0];
+                sel = k == selectedWork;
             } else {
                 Defs.Road road = Defs.ROADS.client().get(r.road);
                 label = road.name();
@@ -896,7 +1047,7 @@ public class TownBuildMode implements CameraMode {
             g.enableScissor((int) (x0 * sc), (int) (TOP * sc), (int) (w * sc), (int) ((h - BOTTOM) * sc));
             lineButtons.clear();
             levelButtons.clear();
-            Object subject = inspected == -1 ? (selected != null ? selected : selectedRoad) : (Object) inspected;
+            Object subject = inspected == -1 ? (selected != null ? selected : selectedRoad != null ? selectedRoad : selectedWork) : (Object) inspected;
             if (!java.util.Objects.equals(subject, rightSubject)) {   // something else shown: back to its top
                 rightSubject = subject;
                 rightScroll = 0;
@@ -906,12 +1057,14 @@ public class TownBuildMode implements CameraMode {
             if (inspected == LEVEL_PANEL && t != null) end = drawLevelPanel(g, f, x0 + 6, y0, w, h, mx, my, t, st);
             else if (inspected == JOBS_PANEL) end = drawJobsPanel(g, f, x0 + 6, y0, mx, my, st);
             else if (selectedRoad != null) end = drawRoadPanel(g, f, x0 + 6, y0, st, mx, my);
+            else if (selectedWork != null) end = drawWorkPanel(g, f, x0 + 6, y0);
             else if (selected != null && types().get(selected) != null) end = drawTypeInfo(g, f, x0 + 6, y0, types().get(selected), st, null);
             else if (st.building(inspected).isPresent()) {
                 PlacedBuilding b = st.building(inspected).get();
                 var e = types().get(b.type);
                 if (e != null) end = drawTypeInfo(g, f, x0 + 6, y0, e, st, b);
             } else if (st.road(inspected).isPresent()) end = drawPlacedRoad(g, f, x0 + 6, y0, st.road(inspected).get());
+            else if (st.work(inspected).isPresent()) end = drawPlacedWork(g, f, x0 + 6, y0, st, st.work(inspected).get());
             rightContent = end - y0 + 6;
             g.disableScissor();
             if (maxRightScroll() > 0)
@@ -950,7 +1103,7 @@ public class TownBuildMode implements CameraMode {
         }
 
         // ---- hovered building tooltip ----
-        if (hoveredBuilding >= 0 && st != null && selected == null && selectedRoad == null && !isOverUi(guiX, guiY)) {
+        if (hoveredBuilding >= 0 && st != null && selected == null && selectedRoad == null && selectedWork == null && !isOverUi(guiX, guiY)) {
             List<FormattedCharSequence> lines = new ArrayList<>();
             st.building(hoveredBuilding).ifPresent(b -> {
                 var e = types().get(b.type);
@@ -1150,6 +1303,8 @@ public class TownBuildMode implements CameraMode {
                 if (b.isPresent()) return b.get().status;
                 var r = st.road(id);
                 if (r.isPresent()) return r.get().status;
+                var wk = st.work(id);
+                if (wk.isPresent()) return wk.get().status;
             }
         } catch (NumberFormatException ignored) {
         }
@@ -1214,6 +1369,66 @@ public class TownBuildMode implements CameraMode {
             y += 10;
         }
         return y;
+    }
+
+    private int text(GuiGraphics g, Font f, int x, int y, String s, int color) {
+        for (var line : f.split(Component.literal(s), RIGHT_W - 12)) {
+            g.drawString(f, line, x, y, color, false);
+            y += 10;
+        }
+        return y;
+    }
+
+    private int drawWorkPanel(GuiGraphics g, Font f, int x, int y) {
+        g.drawString(f, selectedWork.label.toUpperCase(), x, y, PAPER, false);
+        y += 12;
+        y = text(g, f, x, y, selectedWork.help + ". The town's labourers do it a block at a time (job: "
+                + selectedWork.label + "); only natural ground and plants are dug, never anything built.", DIM) + 4;
+        workButtons.clear();
+        if (selectedWork.usesHeight()) {
+            boolean trench = selectedWork == Earthwork.Kind.TRENCH;
+            int v = trench ? workDepth : (workTargetSet || workStart != null ? workTarget
+                    : hit == null ? workTarget : Ground.groundY(level(), hit.getBlockPos().getX(), hit.getBlockPos().getZ()));
+            g.drawString(f, trench ? "Depth" : "Level (ground at y)", x, y, KHAKI, false);
+            y += 11;
+            int[][] bs = {{x, -5}, {x + 22, -1}, {x + 90, 1}, {x + 112, 5}};
+            for (int[] b : bs) {
+                workButtons.add(new int[]{b[0], y, 20, 14, b[1]});
+                g.fill(b[0], y, b[0] + 20, y + 14, 0xFF241A12);
+                g.renderOutline(b[0], y, 20, 14, EDGE);
+                String l = (b[1] > 0 ? "+" : "") + b[1];
+                g.drawString(f, l, b[0] + 10 - f.width(l) / 2, y + 3, PAPER, false);
+            }
+            String vs = trench ? v + " deep" : "y " + v;
+            g.drawString(f, vs, x + 67 - f.width(vs) / 2, y + 3, AMBER, false);
+            y += 20;
+        }
+        int[] end = workEnd();
+        if (workStart != null && end != null) {
+            int wd = Math.abs(end[0] - workStart[0]) + 1, dp = Math.abs(end[1] - workStart[1]) + 1;
+            g.drawString(f, wd + " x " + dp + " blocks", x, y, KHAKI, false);
+            y += 11;
+            String problem = workProblem(workStart, end);
+            if (problem != null) y = text(g, f, x, y, problem, RED);
+        } else y = text(g, f, x, y, "Click one corner of the area, then the other (up to " + Earthwork.MAX_SIDE + " a side).", DIM);
+        return y;
+    }
+
+    private int drawPlacedWork(GuiGraphics g, Font f, int x, int y, TownState st, Earthwork w) {
+        g.drawString(f, w.label().toUpperCase(), x, y, PAPER, false);
+        y += 12;
+        g.drawString(f, (w.x1 - w.x0 + 1) + " x " + (w.z1 - w.z0 + 1) + " blocks", x, y, KHAKI, false);
+        y += 11;
+        int pct = w.complete ? 100 : w.step * 100 / Math.max(1, w.columns());
+        g.drawString(f, "Done " + pct + "%  (" + w.moved + " blocks moved)", x, y, AMBER, false);
+        y += 10;
+        g.fill(x, y, x + RIGHT_W - 12, y + 4, 0xFF1E150F);
+        g.fill(x, y, x + (RIGHT_W - 12) * pct / 100, y + 4, AMBER);
+        y += 8;
+        g.drawString(f, "Labourers: " + st.workers(Labour.build(w.id)) + "/" + Earthwork.CREW, x, y, KHAKI, false);
+        y += 11;
+        y = text(g, f, x, y, w.status, KHAKI);
+        return text(g, f, x, y + 2, "Right-click it twice to call the work off.", DIM);
     }
 
     private int drawPlacedRoad(GuiGraphics g, Font f, int x, int y, PlacedRoad r) {
