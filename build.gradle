@@ -45,6 +45,8 @@ neoForge {
             programArgument '--nogui'
             // ./gradlew runServer -PforceUpgrade: convert every chunk of an old world (e.g. the 1.12 Earth map) up front
             if (project.hasProperty('forceUpgrade')) programArgument '--forceUpgrade'
+            // ./gradlew runServer -PworldName=<folder>: another world in run-server/ (tests on a copy of part of the map)
+            if (project.hasProperty('worldName')) programArguments.addAll('--world', project.property('worldName').toString())
             jvmArgument '-Xmx10G'
         }
         data {

@@ -5,6 +5,10 @@ license="${mod_license}"
 [[accessTransformers]]
 file="META-INF/accesstransformer.cfg"
 
+# the Earth map's chunks are kept as the map has them (no vanilla generation on top): see dev.octocraft.mixin
+[[mixins]]
+config="octocraft.mixins.json"
+
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
