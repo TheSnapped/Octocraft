@@ -268,6 +268,7 @@ final class DevDriver {
         )));
         all.add(new Scenario("gallery", gallery()));
         all.add(new Scenario("ui", uiSteps()));
+        all.add(new Scenario("scroll", scrollSteps()));
         // production / production2: retired with the WW2 factories (the armoury is checked by laws/army)
         all.add(new Scenario("ships", shipSteps()));
         all.add(new Scenario("closeups", closeupSteps()));
@@ -631,6 +632,57 @@ final class DevDriver {
             t += 140;
         }
         steps.add(step(t, (mc, s) -> org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), 1600, 900)));
+        return steps;
+    }
+
+    /** the town view's right panel and the diplomacy screen scroll instead of cutting off what doesn't fit */
+    private static List<Step> scrollSteps() {
+        List<Step> steps = new ArrayList<>();
+        steps.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Scrollland", 0x3060C0, "french");
+            for (int i = 0; i < 30; i++) {                    // enough nations to overflow the list
+                var other = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Nation " + (i + 1), 0x40A040 + i * 0x0A0A00, java.util.UUID.randomUUID());
+                w.nations.put(other.id, other);
+            }
+            foundTestTown(s, new BlockPos(0, 0, -640), "french", "Scrollton");
+            TownRecord town = OctoWorld.get(s).towns().stream().filter(t -> t.name().equals("Scrollton")).findFirst().orElseThrow();
+            OctoWorld.get(s).setTier(s, town, dev.octocraft.world.SettlementTier.CITY);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        steps.add(step(40, (mc, s) -> {                     // a big GUI scale on a 1080p screen: the tightest fit
+            org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), 1920, 1080);
+            mc.options.guiScale().set(4);
+            mc.resizeDisplay();
+        }));
+        steps.add(step(60, (mc, s) -> OctocraftClient.openTownView(mc)));
+        steps.add(step(90, (mc, s) -> mode().select(Octocraft.id("works"))));
+        steps.add(step(110, (mc, s) -> { log("scroll works panel " + mode().rightScrollInfo()); shot(mc, "oc_scroll_panel_top"); }));
+        steps.add(step(115, (mc, s) -> mode().scrollRightToEnd(true)));
+        steps.add(step(130, (mc, s) -> { log("scroll works panel " + mode().rightScrollInfo()); shot(mc, "oc_scroll_panel_end"); }));
+        steps.add(step(135, (mc, s) -> {
+            mode().select(null);
+            mode().showLevelPanel();
+        }));
+        steps.add(step(150, (mc, s) -> { mode().scrollRightToEnd(true); }));
+        steps.add(step(160, (mc, s) -> { log("scroll level panel " + mode().rightScrollInfo()); shot(mc, "oc_scroll_level_end"); }));
+        steps.add(step(170, (mc, s) -> mc.setScreen(new DiplomacyScreen(null, null))));
+        steps.add(step(190, (mc, s) -> shot(mc, "oc_scroll_diplo_top")));
+        steps.add(step(195, (mc, s) -> {
+            if (mc.screen instanceof DiplomacyScreen d) {
+                double cx = mc.getWindow().getGuiScaledWidth() / 2.0, my = mc.getWindow().getGuiScaledHeight() / 2.0;
+                for (int i = 0; i < 30; i++) d.mouseScrolled(cx + 100, my, 0, -1);     // the nation's page to its end
+                for (int i = 0; i < 30; i++) d.mouseScrolled(cx - 200, my, 0, -1);     // the list (left column) to its end
+            }
+        }));
+        steps.add(step(215, (mc, s) -> shot(mc, "oc_scroll_diplo_end")));
+        steps.add(step(220, (mc, s) -> {
+            mc.setScreen(null);
+            mc.options.guiScale().set(0);
+            org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), 1600, 900);
+            mc.resizeDisplay();
+        }));
         return steps;
     }
 

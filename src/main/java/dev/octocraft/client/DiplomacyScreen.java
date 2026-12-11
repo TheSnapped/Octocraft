@@ -45,7 +45,18 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     private int seenVersion;
     private final List<Line> lines = new ArrayList<>();     // text drawn in render()
 
-    private record Line(Component text, int x, int y, int colour) {}
+    /** a text line; {@code fixed} lines sit outside the scrolled area (always drawn) */
+    private record Line(Component text, int x, int y, int colour, boolean fixed) {
+        Line(Component text, int x, int y, int colour) { this(text, x, y, colour, false); }
+    }
+
+    /** scroll offsets (pixels) of the nation list, the nation's page and the inbox, and how far each can go */
+    private static int listScroll, detailScroll, inboxScroll;
+    private int listMax, detailMax, inboxMax;
+    /** the slider being dragged: 0 none, 1 list, 2 page, 3 inbox */
+    private int dragging;
+    private static final int BAR = 5, STEP = 18;
+    private UUID shownTarget;
 
     public DiplomacyScreen(Screen parent, @Nullable UUID focus) {
         super(Component.translatable("ui.octocraft.diplomacy"));
@@ -63,6 +74,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
 
     private int left() { return (width - W) / 2; }
     private int top() { return (height - H) / 2; }
+    private int viewTop() { return top() + 40; }
+    private int viewBottom() { return top() + H - 26; }
 
     @Override
     protected void init() {
@@ -82,7 +95,12 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
                 b -> { inbox = false; rebuild(); }).bounds(x + 8, y + 20, 80, 16).build());
         addRenderableWidget(dev.octocraft.client.Theme.button(tab(Component.translatable("ui.octocraft.diplo.inbox", incoming), inbox),
                 b -> { inbox = true; rebuild(); }).bounds(x + 92, y + 20, 80, 16).build());
+        int first = children().size();
         if (inbox) initInbox(s, mine); else initNations(s, mine);
+        // widgets scrolled out of the view are hidden (and so can't be clicked through the frame)
+        for (int i = first; i < children().size(); i++)
+            if (children().get(i) instanceof net.minecraft.client.gui.components.AbstractWidget w)
+                w.visible = w.getY() >= viewTop() && w.getY() + w.getHeight() <= viewBottom();
         back();
     }
 
@@ -103,22 +121,25 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     // ---- nations tab --------------------------------------------------------------------------------
     private void initNations(WorldSnapshot s, Nation mine) {
         int x = left(), y = top() + 42;
+        if (!java.util.Objects.equals(shownTarget, target)) detailScroll = 0;
         List<Nation> others = s.nations.values().stream().filter(n -> !n.id.equals(mine.id)).toList();
         if (target != null && !s.nations.containsKey(target)) target = null;
         if (target == null && !others.isEmpty()) target = others.get(0).id;
         if (others.isEmpty()) lines.add(new Line(Component.translatable("ui.octocraft.diplo.alone"), x + 10, y, DIM));
-        int ly = y;
+        int ly = y - listScroll;
         for (Nation n : others) {
-            if (ly > top() + H - 40) break;
             Component label = Component.literal(n.id.equals(target) ? "» " + n.name : n.name)
                     .withStyle(s.relation(mine.id, n.id) == Relation.WAR ? ChatFormatting.RED : ChatFormatting.WHITE);
-            addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { target = n.id; rebuild(); }).bounds(x + 8, ly, LIST_W - 8, 16).build());
+            addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { target = n.id; rebuild(); }).bounds(x + 8, ly, LIST_W - 12, 16).build());
             ly += 18;
         }
+        listMax = Math.max(0, ly + listScroll - viewBottom());
+        if (listScroll > listMax) { listScroll = listMax; rebuildLater = true; }
         Nation t = target == null ? null : s.nations.get(target);
+        shownTarget = target;
         if (t == null) return;
 
-        int rx = x + LIST_W + 10, ry = y;
+        int rx = x + LIST_W + 10, ry = y - detailScroll;
         boolean leader = ClientState.amLeader();
         boolean embassy = s.hasEmbassy(mine.id, t.id);
         Relation rel = s.relation(mine.id, t.id);
@@ -133,16 +154,14 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             ry += 12;
         }
         Faction tf = s.factionOf(t.id);
-        lines.add(new Line(Component.translatable("ui.octocraft.diplo.info", Culture.byId(t.culture).title(),
-                tf == null ? Component.translatable("ui.octocraft.no_faction") : Component.literal(tf.name)), rx, ry, DIM));
-        ry += 11;
+        ry = wrapped(Component.translatable("ui.octocraft.diplo.info", Culture.byId(t.culture).title(),
+                tf == null ? Component.translatable("ui.octocraft.no_faction") : Component.literal(tf.name)), rx, ry, DIM, 11);
         // embassy: see their government and political power
-        lines.add(new Line(embassy
+        ry = wrapped(embassy
                 ? Component.translatable("ui.octocraft.diplo.embassy_info",
                         Component.translatable("law.octocraft." + LawService.governmentId(t)), (int) t.politicalPower,
                         Math.round(LawService.stability(s, t) * 100), Math.round(LawService.warSupport(s, t) * 100))
-                : Component.translatable("ui.octocraft.diplo.no_embassy"), rx, ry, embassy ? TEXT : DIM));
-        ry += 14;
+                : Component.translatable("ui.octocraft.diplo.no_embassy"), rx, ry, embassy ? TEXT : DIM, 14);
 
         // agreements between us
         lines.add(new Line(Component.translatable("ui.octocraft.diplo.agreements"), rx, ry, GOLD));
@@ -158,15 +177,15 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
                 txt = txt.copy().append(Component.translatable("ui.octocraft.diplo.days_left",
                         String.format("%.1f", Math.max(0, (g.expires() - s.gameTime) / (double) LawService.DAY))));
             }
-            lines.add(new Line(txt, rx, ry + 4, TEXT));
             Component endLabel = endLabel(g, mine);
+            int textEnd = wrapped(txt, rx, ry + 4, TEXT, 11);
             if (endLabel != null && leader) {
                 Button end = addRenderableWidget(dev.octocraft.client.Theme.button(endLabel, btn -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(
                                 Op.END_AGREEMENT.ordinal(), g.id().toString(), "", "", List.of(), List.of(), "", noticeDays, 0)))
-                        .bounds(x + W - 78, ry, 70, 14).build());
+                        .bounds(x + W - 86, ry, 70, 14).build());
                 end.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.end_hint")));
             }
-            ry += 15;
+            ry = Math.max(ry + 15, textEnd);
         }
         if (!any) {
             lines.add(new Line(Component.translatable("ui.octocraft.diplo.none"), rx, ry, DIM));
@@ -268,12 +287,41 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         }
         ry += ((buttons.size() + 1) / 2) * 18 + 4;
 
-        message = new EditBox(font, rx, Math.min(ry, top() + H - 44), W - LIST_W - 26, 16, Component.translatable("ui.octocraft.diplo.message"));
+        message = new EditBox(font, rx, ry, W - LIST_W - 26, 16, Component.translatable("ui.octocraft.diplo.message"));
         message.setMaxLength(DiplomacyService.MESSAGE_MAX);
         message.setHint(Component.translatable("ui.octocraft.diplo.message_hint"));
         message.setValue(draft);
         addRenderableWidget(message);
-        lines.add(new Line(Component.translatable("ui.octocraft.diplo.mark_hint"), x + 8, top() + H - 18, DIM));
+        ry += 20;
+        detailMax = Math.max(0, ry + detailScroll - viewBottom());
+        if (detailScroll > detailMax) { detailScroll = detailMax; rebuildLater = true; }
+        lines.add(new Line(Component.translatable("ui.octocraft.diplo.mark_hint"), x + 8, top() + H - 18, DIM, true));
+    }
+
+    /** a line wrapped to end before {@code right}; returns the y below its last line */
+    private int wrappedTo(Component text, int x, int y, int colour, int right) {
+        var parts = font.split(text, Math.max(40, right - x));
+        for (var seq : parts) {
+            StringBuilder sb = new StringBuilder();
+            seq.accept((idx, style, cp) -> { sb.appendCodePoint(cp); return true; });
+            lines.add(new Line(Component.literal(sb.toString()), x, y, colour));
+            y += 10;
+        }
+        return y;
+    }
+
+    /** a line wrapped to the page's width (nothing runs off the edge); returns the y below it */
+    private int wrapped(Component text, int x, int y, int colour, int step) {
+        int maxW = left() + W - 12 - x;
+        var parts = font.split(text, maxW);
+        for (int i = 0; i < parts.size(); i++) {
+            var seq = parts.get(i);
+            StringBuilder sb = new StringBuilder();
+            seq.accept((idx, style, cp) -> { sb.appendCodePoint(cp); return true; });
+            lines.add(new Line(Component.literal(sb.toString()), x, y, colour));
+            y += i == parts.size() - 1 ? step : 10;
+        }
+        return y;
     }
 
     private static Component subjectNote(WorldSnapshot s, Nation mine, Nation t) {
@@ -338,25 +386,25 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
 
     // ---- inbox --------------------------------------------------------------------------------------
     private void initInbox(WorldSnapshot s, Nation mine) {
-        int x = left() + 10, y = top() + 44;
+        int x = left() + 10, y = top() + 44 - inboxScroll;
         boolean leader = ClientState.amLeader();
         lines.add(new Line(Component.translatable("ui.octocraft.diplo.incoming"), x, y, GOLD));
         y += 12;
         boolean any = false;
         for (Offer o : s.offers) {
-            if (!o.to().equals(mine.id) || y > top() + H - 60) continue;
+            if (!o.to().equals(mine.id)) continue;
             any = true;
             Nation from = s.nations.get(o.from());
-            lines.add(new Line(describe(s, o, from == null ? "?" : from.name), x, y + 3, TEXT));
+            int textEnd = wrappedTo(describe(s, o, from == null ? "?" : from.name), x, y + 3, TEXT, left() + W - 140);
             if (o.kind() != Kind.MESSAGE) {
                 Button a = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.offer.accept"),
-                        b -> send(Op.ACCEPT, o.id().toString())).bounds(left() + W - 128, y, 58, 14).build());
+                        b -> send(Op.ACCEPT, o.id().toString())).bounds(left() + W - 136, y, 58, 14).build());
                 a.active = leader;
             }
             Button d = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable(o.kind() == Kind.MESSAGE ? "ui.octocraft.offer.dismiss" : "ui.octocraft.offer.decline"),
-                    b -> send(Op.DECLINE, o.id().toString())).bounds(left() + W - 66, y, 58, 14).build());
+                    b -> send(Op.DECLINE, o.id().toString())).bounds(left() + W - 74, y, 58, 14).build());
             d.active = leader;
-            y += 16;
+            y = Math.max(y + 16, textEnd + 3);
             if (!o.message().isEmpty()) {
                 lines.add(new Line(Component.literal("\"" + font.plainSubstrByWidth(o.message(), W - 160) + "\"").withStyle(ChatFormatting.ITALIC), x + 8, y, DIM));
                 y += 11;
@@ -368,17 +416,19 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         y += 12;
         any = false;
         for (Offer o : s.offers) {
-            if (!o.from().equals(mine.id) || y > top() + H - 30) continue;
+            if (!o.from().equals(mine.id)) continue;
             any = true;
             Nation to = s.nations.get(o.to());
-            lines.add(new Line(Component.translatable("ui.octocraft.diplo.outgoing_line", o.kind().title(), to == null ? "?" : to.name,
-                    String.format("%.1f", Math.max(0, (o.expires() - s.gameTime) / (double) LawService.DAY))), x, y + 3, TEXT));
+            int textEnd = wrappedTo(Component.translatable("ui.octocraft.diplo.outgoing_line", o.kind().title(), to == null ? "?" : to.name,
+                    String.format("%.1f", Math.max(0, (o.expires() - s.gameTime) / (double) LawService.DAY))), x, y + 3, TEXT, left() + W - 78);
             Button c = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.cancel"),
-                    b -> send(Op.CANCEL_OFFER, o.id().toString())).bounds(left() + W - 66, y, 58, 14).build());
+                    b -> send(Op.CANCEL_OFFER, o.id().toString())).bounds(left() + W - 74, y, 58, 14).build());
             c.active = leader;
-            y += 16;
+            y = Math.max(y + 16, textEnd + 3);
         }
-        if (!any) lines.add(new Line(Component.translatable("ui.octocraft.diplo.none"), x, y, DIM));
+        if (!any) { lines.add(new Line(Component.translatable("ui.octocraft.diplo.none"), x, y, DIM)); y += 12; }
+        inboxMax = Math.max(0, y + 6 + inboxScroll - viewBottom());
+        if (inboxScroll > inboxMax) { inboxScroll = inboxMax; rebuildLater = true; }
     }
 
     static Component describe(WorldSnapshot s, Offer o, String from) {
@@ -402,7 +452,87 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     // ---- drawing ------------------------------------------------------------------------------------
     @Override
     public void tick() {
-        if (seenVersion != ClientState.version) rebuild();
+        if (seenVersion != ClientState.version || rebuildLater) {
+            rebuildLater = false;
+            rebuild();
+        }
+    }
+
+    /** a scroll offset was clamped while building: build again at the clamped place */
+    private boolean rebuildLater;
+
+    // ---- scrolling ----------------------------------------------------------------------------------
+    private int barX(int which) {
+        return switch (which) {
+            case 1 -> left() + LIST_W - 2;
+            default -> left() + W - 9;
+        };
+    }
+
+    private int region(double mx) {
+        if (inbox) return 3;
+        return mx < left() + LIST_W + 4 ? 1 : 2;
+    }
+
+    private int max(int which) { return which == 1 ? listMax : which == 2 ? detailMax : inboxMax; }
+
+    private int scroll(int which) { return which == 1 ? listScroll : which == 2 ? detailScroll : inboxScroll; }
+
+    private void setScroll(int which, int v) {
+        v = Math.max(0, Math.min(max(which), v));
+        if (v == scroll(which)) return;
+        if (which == 1) listScroll = v;
+        else if (which == 2) detailScroll = v;
+        else inboxScroll = v;
+        rebuild();
+    }
+
+    private int[] thumb(int which) {
+        int y0 = viewTop(), track = viewBottom() - y0, m = max(which);
+        int h = Math.max(14, track * track / (track + m));
+        return new int[]{y0 + (track - h) * scroll(which) / Math.max(1, m), h};
+    }
+
+    private void dragTo(int which, double my) {
+        int[] t = thumb(which);
+        int track = viewBottom() - viewTop() - t[1];
+        if (track > 0) setScroll(which, (int) Math.round((my - viewTop() - t[1] / 2.0) * max(which) / track));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (my < viewTop() || my > viewBottom() || ClientState.myNation() == null) return super.mouseScrolled(mx, my, sx, sy);
+        int r = region(mx);
+        setScroll(r, scroll(r) - (int) Math.signum(sy) * STEP);
+        return true;
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 0 && my >= viewTop() && my <= viewBottom()) {
+            for (int which : inbox ? new int[]{3} : new int[]{1, 2})
+                if (max(which) > 0 && mx >= barX(which) - 1 && mx < barX(which) + BAR + 1) {
+                    dragging = which;
+                    dragTo(which, my);
+                    return true;
+                }
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (dragging != 0) {
+            dragTo(dragging, my);
+            return true;
+        }
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        dragging = 0;
+        return super.mouseReleased(mx, my, button);
     }
 
     @Override
@@ -418,7 +548,19 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         g.renderOutline(x, y, W, H, 0xFF6B5A3A);
         g.drawString(font, title, x + 8, y + 7, GOLD);
         if (!inbox) g.fill(x + LIST_W + 4, y + 40, x + LIST_W + 5, y + H - 26, 0xFF6B5A3A);
-        for (Line l : lines) g.drawString(font, l.text, l.x, l.y, l.colour);
+        g.enableScissor(x, viewTop(), x + W, viewBottom());
+        for (Line l : lines) if (!l.fixed) g.drawString(font, l.text, l.x, l.y, l.colour);
+        g.disableScissor();
+        for (Line l : lines) if (l.fixed) g.drawString(font, l.text, l.x, l.y, l.colour);
+        for (int which : inbox ? new int[]{3} : new int[]{1, 2}) {
+            if (max(which) <= 0) continue;
+            int bx = barX(which);
+            int[] t = thumb(which);
+            boolean hot = dragging == which || (mouseX >= bx - 1 && mouseX < bx + BAR + 1 && mouseY >= viewTop() && mouseY <= viewBottom());
+            g.fill(bx, viewTop(), bx + BAR, viewBottom(), 0xFF1E150F);
+            g.fill(bx, t[0], bx + BAR, t[0] + t[1], hot ? GOLD : 0xFF6B5A3A);
+            g.fill(bx + 1, t[0] + 1, bx + BAR - 1, t[0] + t[1] - 1, hot ? GOLD : 0xFFB8A57A);
+        }
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
     }
 

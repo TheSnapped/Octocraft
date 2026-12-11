@@ -80,6 +80,14 @@ public class TownBuildMode implements CameraMode {
     /** Build menu: the expanded category ("" = all collapsed, null = the first) and the scroll offset. */
     private String openCategory;
     private int leftScroll;
+    /** the right panel's scroll offset, its content height last frame, and what it showed (a new subject starts at the top) */
+    private int rightScroll, rightContent;
+    private Object rightSubject;
+    /** the slider being dragged: 0 none, 1 the build menu's, 2 the right panel's */
+    private int dragging;
+    /** clickable width buttons of the road panel, filled while drawing: rect and width */
+    private final List<int[]> roadWidthButtons = new ArrayList<>();
+    static final int BAR_W = 5;
     private BlockHitResult hit;
     private int hoveredBuilding = -1, inspected = -1, confirmRemove = -1;
     private long confirmUntil;
@@ -384,6 +392,10 @@ public class TownBuildMode implements CameraMode {
             leftScroll = Math.max(0, Math.min(maxLeftScroll(), leftScroll - (int) Math.signum(delta) * ROW * 2));
             return true;
         }
+        if (rightPanelVisible() && mx / ui() > vw() - RIGHT_W && my / ui() > TOP && my / ui() < vh() - BOTTOM) {
+            rightScroll = Math.max(0, Math.min(maxRightScroll(), rightScroll - (int) Math.signum(delta) * 20));
+            return true;
+        }
         return isOverUi(mx, my);   // no zooming while scrolling over panels
     }
 
@@ -409,6 +421,55 @@ public class TownBuildMode implements CameraMode {
         if (my < TOP || my > h - BOTTOM) return true;
         if (mx < LEFT_W) return true;
         return rightPanelVisible() && mx > w - RIGHT_W;
+    }
+
+    /** test driver: scroll the right panel to the end (or back to the top) */
+    public void scrollRightToEnd(boolean end) { rightScroll = end ? maxRightScroll() : 0; }
+
+    /** test driver: the right panel's content height and how far it scrolls */
+    public String rightScrollInfo() { return "content " + rightContent + " max " + maxRightScroll() + " at " + rightScroll; }
+
+    private int maxRightScroll() { return Math.max(0, rightContent + 8 - (vh() - BOTTOM - TOP)); }
+
+    /** a slider: track from y0 to y1 at x, content scrolled by {@code scroll} of {@code max}; returns the thumb {y, height} */
+    private static int[] thumb(int y0, int y1, int scroll, int max) {
+        int track = y1 - y0;
+        int h = Math.max(14, track * track / (track + max));
+        return new int[]{y0 + (track - h) * scroll / Math.max(1, max), h};
+    }
+
+    private static void drawBar(GuiGraphics g, int x, int y0, int y1, int scroll, int max, boolean active) {
+        g.fill(x, y0, x + BAR_W, y1, 0xFF1E150F);
+        int[] t = thumb(y0, y1, scroll, max);
+        g.fill(x, t[0], x + BAR_W, t[0] + t[1], active ? AMBER : EDGE);
+        g.fill(x + 1, t[0] + 1, x + BAR_W - 1, t[0] + t[1] - 1, active ? AMBER : KHAKI);
+    }
+
+    /** where on a track a drag at {@code my} puts the scroll (the thumb centred under the cursor) */
+    private static int dragTo(int y0, int y1, int max, double my) {
+        int[] t = thumb(y0, y1, 0, max);
+        int track = y1 - y0 - t[1];
+        if (track <= 0) return 0;
+        return (int) Math.max(0, Math.min(max, Math.round((my - y0 - t[1] / 2.0) * max / track)));
+    }
+
+    private int leftBarY0() { return TOP + 18; }
+
+    private int rightBarY0() { return TOP + 2; }
+
+    @Override
+    public boolean mouseDragged(double guiX, double guiY, int button, TopDownCamera cam) {
+        if (dragging == 0 || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
+        double my = guiY / ui();
+        int h = vh();
+        if (dragging == 1) leftScroll = dragTo(leftBarY0(), h - BOTTOM - 2, maxLeftScroll(), my);
+        else rightScroll = dragTo(rightBarY0(), h - BOTTOM - 2, maxRightScroll(), my);
+        return true;
+    }
+
+    @Override
+    public void mouseReleased(double guiX, double guiY, int button, TopDownCamera cam) {
+        dragging = 0;
     }
 
     private boolean rightPanelVisible() { return selected != null || selectedRoad != null || inspected != -1; }
@@ -455,6 +516,18 @@ public class TownBuildMode implements CameraMode {
         double mx = guiX / ui(), my = guiY / ui();
         int w = vw(), h = vh();
         Font f = Minecraft.getInstance().font;
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && my > TOP && my < h - BOTTOM) {
+            if (maxLeftScroll() > 0 && mx >= LEFT_W - BAR_W - 2 && mx < LEFT_W) {
+                dragging = 1;
+                leftScroll = dragTo(leftBarY0(), h - BOTTOM - 2, maxLeftScroll(), my);
+                return true;
+            }
+            if (rightPanelVisible() && maxRightScroll() > 0 && mx >= w - BAR_W - 2) {
+                dragging = 2;
+                rightScroll = dragTo(rightBarY0(), h - BOTTOM - 2, maxRightScroll(), my);
+                return true;
+            }
+        }
         if (inside(jobsButton(f, w), mx, my)) {
             inspected = inspected == JOBS_PANEL ? -1 : JOBS_PANEL;
             if (inspected == JOBS_PANEL) { selected = null; selectedRoad = null; roadStart = null; }
@@ -493,11 +566,8 @@ public class TownBuildMode implements CameraMode {
             return true;
         }
         if (selectedRoad != null && mx > w - RIGHT_W) {          // width buttons
-            int bx = w - RIGHT_W + 6, by = TOP + 40;
-            for (int wd = PlacedRoad.MIN_WIDTH; wd <= PlacedRoad.MAX_WIDTH; wd++) {
-                int x0 = bx + (wd - PlacedRoad.MIN_WIDTH) * 22;
-                if (mx >= x0 && mx < x0 + 20 && my >= by && my < by + 14) setRoadWidth(wd);
-            }
+            for (int[] r : roadWidthButtons)
+                if (inside(r, mx, my)) setRoadWidth(r[4]);
             return true;
         }
         if (mx < LEFT_W && my >= TOP + 16) {
@@ -814,12 +884,9 @@ public class TownBuildMode implements CameraMode {
             if (locked) g.drawString(f, "*", LEFT_W - 10, r.y + 3, DIM, false);
         }
         g.disableScissor();
-        if (maxLeftScroll() > 0) {                                    // scroll hint
-            int track = h - BOTTOM - TOP - 20, max = maxLeftScroll();
-            int barH = Math.max(12, track * track / (track + max));
-            int barY = TOP + 18 + (track - barH) * leftScroll / max;
-            g.fill(LEFT_W - 3, barY, LEFT_W - 1, barY + barH, EDGE);
-        }
+        if (maxLeftScroll() > 0)                                      // a slider: drag it or use the wheel
+            drawBar(g, LEFT_W - BAR_W - 1, leftBarY0(), h - BOTTOM - 2, leftScroll, maxLeftScroll(),
+                    dragging == 1 || (mx >= LEFT_W - BAR_W - 2 && mx < LEFT_W && my > TOP && my < h - BOTTOM));
 
         // ---- right panel ----
         if (rightPanelVisible() && st != null) {
@@ -829,16 +896,27 @@ public class TownBuildMode implements CameraMode {
             g.enableScissor((int) (x0 * sc), (int) (TOP * sc), (int) (w * sc), (int) ((h - BOTTOM) * sc));
             lineButtons.clear();
             levelButtons.clear();
-            if (inspected == LEVEL_PANEL && t != null) drawLevelPanel(g, f, x0 + 6, TOP + 6, w, h, mx, my, t, st);
-            else if (inspected == JOBS_PANEL) drawJobsPanel(g, f, x0 + 6, TOP + 6, mx, my, st);
-            else if (selectedRoad != null) drawRoadPanel(g, f, x0 + 6, TOP + 6, st, mx, my);
-            else if (selected != null && types().get(selected) != null) drawTypeInfo(g, f, x0 + 6, TOP + 6, types().get(selected), st, null);
+            Object subject = inspected == -1 ? (selected != null ? selected : selectedRoad) : (Object) inspected;
+            if (!java.util.Objects.equals(subject, rightSubject)) {   // something else shown: back to its top
+                rightSubject = subject;
+                rightScroll = 0;
+            }
+            rightScroll = Math.min(rightScroll, maxRightScroll());
+            int y0 = TOP + 6 - rightScroll, end = y0;
+            if (inspected == LEVEL_PANEL && t != null) end = drawLevelPanel(g, f, x0 + 6, y0, w, h, mx, my, t, st);
+            else if (inspected == JOBS_PANEL) end = drawJobsPanel(g, f, x0 + 6, y0, mx, my, st);
+            else if (selectedRoad != null) end = drawRoadPanel(g, f, x0 + 6, y0, st, mx, my);
+            else if (selected != null && types().get(selected) != null) end = drawTypeInfo(g, f, x0 + 6, y0, types().get(selected), st, null);
             else if (st.building(inspected).isPresent()) {
                 PlacedBuilding b = st.building(inspected).get();
                 var e = types().get(b.type);
-                if (e != null) drawTypeInfo(g, f, x0 + 6, TOP + 6, e, st, b);
-            } else st.road(inspected).ifPresent(r -> drawPlacedRoad(g, f, x0 + 6, TOP + 6, r));
+                if (e != null) end = drawTypeInfo(g, f, x0 + 6, y0, e, st, b);
+            } else if (st.road(inspected).isPresent()) end = drawPlacedRoad(g, f, x0 + 6, y0, st.road(inspected).get());
+            rightContent = end - y0 + 6;
             g.disableScissor();
+            if (maxRightScroll() > 0)
+                drawBar(g, w - BAR_W - 1, rightBarY0(), h - BOTTOM - 2, rightScroll, maxRightScroll(),
+                        dragging == 2 || (mx >= w - BAR_W - 2 && my > TOP && my < h - BOTTOM));
         }
 
         // ---- supplies + stockpile strip ----
@@ -965,7 +1043,7 @@ public class TownBuildMode implements CameraMode {
         return TownService.missingForLevel(st, req, types(), Defs.SUPPLIES.client());
     }
 
-    private void drawLevelPanel(GuiGraphics g, Font f, int x, int y, int w, int h, int mx, int my, TownRecord t, TownState st) {
+    private int drawLevelPanel(GuiGraphics g, Font f, int x, int y, int w, int h, int mx, int my, TownRecord t, TownState st) {
         SettlementTier next = t.tier().next();
         g.drawString(f, "DEVELOP TO " + next.displayName().toUpperCase(), x, y, PAPER, false);
         y += 12;
@@ -974,7 +1052,7 @@ public class TownBuildMode implements CameraMode {
         Defs.Level req = Defs.LEVELS.client().get(next.getSerializedName());
         if (req == null) {
             g.drawString(f, "No requirements defined.", x, y, RED, false);
-            return;
+            return y + 10;
         }
         for (var line : f.split(Component.literal(req.description()), RIGHT_W - 12)) {
             g.drawString(f, line, x, y, KHAKI, false);
@@ -996,7 +1074,7 @@ public class TownBuildMode implements CameraMode {
             y = check(g, f, x, y, s == null ? c.getKey() : s.name(), s == null ? 0 : st.supply(s), c.getValue());
         }
         String missing = levelMissing(st, t);
-        int[] b = {w - RIGHT_W + 6, h - BOTTOM - 26, RIGHT_W - 12, 16};
+        int[] b = {w - RIGHT_W + 6, h - BOTTOM - 26 - rightScroll, RIGHT_W - 12, 16};
         if (y + 6 > b[1]) b[1] = y + 6;                     // never draw the button over the list
         lastLevelButtonY = b[1];
         boolean hover = inside(b, mx, my);
@@ -1004,6 +1082,7 @@ public class TownBuildMode implements CameraMode {
         g.renderOutline(b[0], b[1], b[2], b[3], missing == null ? AMBER : EDGE);
         String label = missing == null ? "DEVELOP NOW" : "Not ready";
         g.drawString(f, label, b[0] + b[2] / 2 - f.width(label) / 2, b[1] + 4, missing == null ? PAPER : DIM, false);
+        return Math.max(y, b[1] + b[3]);
     }
 
     private static int side(SettlementTier t) { return (t.claimRadius * 2 + 1) * 16; }
@@ -1019,7 +1098,7 @@ public class TownBuildMode implements CameraMode {
      * The settlement's jobs, grouped: construction sites, gathering, production, services. Each row shows the
      * villagers on it and the places; [-] [+] fix a number, the AUTO/FIXED tag toggles back to automatic.
      */
-    private void drawJobsPanel(GuiGraphics g, Font f, int x, int y, int mx, int my, TownState st) {
+    private int drawJobsPanel(GuiGraphics g, Font f, int x, int y, int mx, int my, TownState st) {
         jobButtons.clear();
         int idle = Math.max(0, st.population + st.stats.enslaved - st.stats.employed);
         g.drawString(f, "JOBS", x, y, PAPER, false);
@@ -1059,6 +1138,7 @@ public class TownBuildMode implements CameraMode {
                 g.drawString(f, f.plainSubstrByWidth(status, RIGHT_W - 84), x + 70, y + 2, DIM, false);
             y += 14;
         }
+        return y;
     }
 
     private static String jobStatus(TownState st, Labour.Job j) {
@@ -1081,9 +1161,9 @@ public class TownBuildMode implements CameraMode {
         return j.kind() == Labour.Kind.GATHER ? st.gatherStatus : "";
     }
 
-    private void drawRoadPanel(GuiGraphics g, Font f, int x, int y, TownState st, int mx, int my) {
+    private int drawRoadPanel(GuiGraphics g, Font f, int x, int y, TownState st, int mx, int my) {
         Defs.Road road = Defs.ROADS.client().get(selectedRoad);
-        if (road == null) return;
+        if (road == null) return y;
         g.drawString(f, road.name().toUpperCase(), x, y, PAPER, false);
         y += 12;
         if (road.width().isPresent()) {
@@ -1092,8 +1172,10 @@ public class TownBuildMode implements CameraMode {
         } else {
             g.drawString(f, "Width (keys 2-5)", x, y, DIM, false);
             y += 10;
+            roadWidthButtons.clear();
             for (int wd = PlacedRoad.MIN_WIDTH; wd <= PlacedRoad.MAX_WIDTH; wd++) {
                 int bx = x + (wd - PlacedRoad.MIN_WIDTH) * 22;
+                roadWidthButtons.add(new int[]{bx, y, 20, 14, wd});
                 g.fill(bx, y, bx + 20, y + 14, wd == roadWidth ? OLIVE : 0xFF241A12);
                 g.renderOutline(bx, y, 20, 14, wd == roadWidth ? AMBER : EDGE);
                 g.drawString(f, String.valueOf(wd), bx + 8, y + 3, PAPER, false);
@@ -1129,10 +1211,12 @@ public class TownBuildMode implements CameraMode {
             }
         } else {
             g.drawString(f, "Click where the road starts.", x, y, DIM, false);
+            y += 10;
         }
+        return y;
     }
 
-    private void drawPlacedRoad(GuiGraphics g, Font f, int x, int y, PlacedRoad r) {
+    private int drawPlacedRoad(GuiGraphics g, Font f, int x, int y, PlacedRoad r) {
         Defs.Road road = Defs.ROADS.client().get(r.type);
         g.drawString(f, (road == null ? r.type : road.name()).toUpperCase(), x, y, PAPER, false);
         y += 12;
@@ -1147,9 +1231,10 @@ public class TownBuildMode implements CameraMode {
             y += 8;
         }
         g.drawString(f, r.status, x, y, KHAKI, false);
+        return y + 10;
     }
 
-    private void drawTypeInfo(GuiGraphics g, Font f, int x, int y, BuildingTypes.Entry e, TownState st, PlacedBuilding placed) {
+    private int drawTypeInfo(GuiGraphics g, Font f, int x, int y, BuildingTypes.Entry e, TownState st, PlacedBuilding placed) {
         BuildingType t = e.type();
         int w = RIGHT_W - 12;
         g.drawString(f, t.name().toUpperCase(), x, y, PAPER, false);
@@ -1258,6 +1343,7 @@ public class TownBuildMode implements CameraMode {
                     y += 10;
                 }
         }
+        return y;
     }
 
     /** Production lines of a factory: per line its product (arrows to change it), inputs and outputs, status. */

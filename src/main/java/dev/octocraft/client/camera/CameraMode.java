@@ -34,6 +34,11 @@ public interface CameraMode {
     /** Return true to consume the scroll (otherwise the camera zooms). */
     default boolean mouseScrolled(double mouseX, double mouseY, double delta, TopDownCamera cam) { return false; }
 
+    /** a drag with a button held (e.g. a scroll slider); true if the mode took it */
+    default boolean mouseDragged(double mouseX, double mouseY, int button, TopDownCamera cam) { return false; }
+
+    default void mouseReleased(double mouseX, double mouseY, int button, TopDownCamera cam) {}
+
     /** Return true to consume the key. */
     default boolean keyPressed(int key, int scanCode, int modifiers, TopDownCamera cam) { return false; }
 

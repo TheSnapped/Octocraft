@@ -53,11 +53,18 @@ public class TopDownScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        if (cam.mode() != null && cam.mode().mouseDragged(mouseX, mouseY, button, cam)) return true;
         if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
             cam.rotate((float) dx * 0.6f, (float) dy * 0.4f);
             return true;
         }
         return false;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (cam.mode() != null) cam.mode().mouseReleased(mouseX, mouseY, button, cam);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
