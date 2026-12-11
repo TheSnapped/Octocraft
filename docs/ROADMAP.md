@@ -56,7 +56,7 @@ the players. A nation never loses land because its population falls.
 - Settlement tiers: camp → village → town → city, unlocking buildings and claim radius.
 
 ## Phase 3: Economy and industry (industry: TheSnapped; economy: together)  ✔ done (trade between nations open)
-- Town stockpiles, production chains and factories (citizens work shifts).
+- Town stockpiles, production chains and factories (citizens work round the clock).
 - Custom resources: steel, coal, rubber, aluminium, chromium, tungsten and **oil**: wells on the real oil fields,
   refineries (and synthetic fuel plants) making the fuel every engine burns (devtest `oil`).
 - Civilian vs military factories, construction queues, trade between towns and nations.

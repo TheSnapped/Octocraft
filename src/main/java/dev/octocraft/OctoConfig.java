@@ -14,6 +14,9 @@ public final class OctoConfig {
     public static final ModConfigSpec.IntValue GROWTH_SECONDS;
     public static final ModConfigSpec.IntValue CITIZENS_PER_TOWN;
     public static final ModConfigSpec.BooleanValue TOWNS_NEED_NATION;
+    public static final ModConfigSpec.DoubleValue CITIZEN_SPEED;
+    public static final ModConfigSpec.DoubleValue FOOD_CONSUMPTION;
+    public static final ModConfigSpec.IntValue SEA_CLAIM_DEPTH;
     public static final ModConfigSpec.IntValue MAP_SCALE;
     public static final ModConfigSpec.DoubleValue DEPOSIT_OUTPUT;
     public static final ModConfigSpec.DoubleValue DEPOSIT_SIZE;
@@ -39,6 +42,15 @@ public final class OctoConfig {
         TOWNS_NEED_NATION = b.comment("Founding or taking over a town needs a nation (the first town becomes its capital).",
                         "If false, players without a nation own towns personally (for testing the city builder alone).")
                 .define("townsNeedNation", true);
+        CITIZEN_SPEED = b.comment("How fast townspeople walk (and haulers carry), times the base pace. Crews boarding vehicles",
+                        "and soldiers are not affected.")
+                .defineInRange("citizenSpeed", 1.7, 0.5, 3.0);
+        FOOD_CONSUMPTION = b.comment("How much food townspeople eat, times the old rate (0.2 units a person a minute).",
+                        "0.5 halves it. Hunger, growth and the food readouts all follow it.")
+                .defineInRange("foodConsumption", 0.5, 0.05, 4.0);
+        SEA_CLAIM_DEPTH = b.comment("How many chunks out to sea a nation may claim from its own coast (for ports, docks and",
+                        "fisheries). Open sea further out can't be claimed. Coastal water doesn't count toward the claim cap.")
+                .defineInRange("seaClaimDepth", 3, 0, 16);
         b.pop();
         b.push("construction");
         TICKS_PER_BLOCK = b.comment("Game ticks per block placed at a construction site (20 ticks = 1 second).")

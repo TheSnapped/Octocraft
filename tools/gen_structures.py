@@ -113,5 +113,6 @@ if __name__ == "__main__":
     print()
     print(f"structure check: all {len(BUILDINGS) if not only else 'selected'} buildings clean")
     import entrancecheck                       # and every building can still be walked into and out of
-    if entrancecheck.main(only):
+    import watercheck                          # and its water stays in it
+    if entrancecheck.main(only) | watercheck.main(only):
         sys.exit(1)

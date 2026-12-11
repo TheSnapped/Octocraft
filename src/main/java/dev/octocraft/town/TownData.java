@@ -18,6 +18,7 @@ public final class TownData extends SavedData {
     private final Map<UUID, TownState> states = new LinkedHashMap<>();
 
     public static TownData get(MinecraftServer server) {
+        TownState.registries = server.registryAccess();
         return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(TownData::new, TownData::load), ID);
     }
 
@@ -44,6 +45,7 @@ public final class TownData extends SavedData {
     }
 
     private static TownData load(CompoundTag tag, HolderLookup.Provider registries) {
+        TownState.registries = registries;
         TownData d = new TownData();
         for (Tag t : tag.getList("towns", Tag.TAG_COMPOUND)) {
             TownState s = TownState.load((CompoundTag) t);

@@ -1,7 +1,8 @@
 package dev.octocraft.town;
 
 /**
- * Citizens eat from the stockpile: {@link #PER_PERSON_PER_MINUTE} food units each (the "food" building supply:
+ * Citizens eat from the stockpile: {@link #PER_PERSON_PER_MINUTE} food units each, times the foodConsumption
+ * config (default 0.5, so 0.1 a minute) (the "food" building supply:
  * bread, meat, fish, foraged berries...). When the stockpile can't feed everyone the town goes hungry: hunger
  * (0..1) rises over two minutes and falls again over one once food is back. Hungry towns don't grow, are
  * unhappier and everyone works slower ({@link #workFactor}); nobody starves to death.
@@ -19,7 +20,7 @@ public final class Food {
             st.hunger = 0;
             return;
         }
-        st.foodAcc += (st.population + st.enslaved) * PER_PERSON_PER_MINUTE / 60;
+        st.foodAcc += perMinute(st.population + st.enslaved) / 60;
         boolean shortage = false;
         if (st.foodAcc >= 1) {
             int due = (int) st.foodAcc;
@@ -41,7 +42,12 @@ public final class Food {
 
     /** food units eaten per minute */
     public static double perMinute(int population) {
-        return population * PER_PERSON_PER_MINUTE;
+        return population * rate();
+    }
+
+    /** food units one person eats a minute: the old rate scaled by the foodConsumption config */
+    public static double rate() {
+        return PER_PERSON_PER_MINUTE * dev.octocraft.OctoConfig.FOOD_CONSUMPTION.get();
     }
 
     private Food() {}

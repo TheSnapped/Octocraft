@@ -180,7 +180,33 @@ public final class TownService {
         groundwork(level, tpl, origin, rot, null, 24);
         clearAbove(level, tpl.box(origin, rot), 12);
         for (int i = 0; i < tpl.steps(); i++)
-            level.setBlock(tpl.worldPos(i, origin, rot), tpl.worldState(i, rot), BUILD_FLAGS);
+            level.setBlock(tpl.worldPos(i, origin, rot), dry(tpl.worldState(i, rot)), BUILD_FLAGS);
+        fillWater(level, tpl, origin, rot);
+    }
+
+    /**
+     * A template block without its water: a pond's water as air, a waterlogged stair dry. Water goes in only once
+     * the whole building stands ({@link #fillWater}): poured in while its basin was half built (one block a tick,
+     * layer by layer) it ran out through the gaps, and the flowing water left behind spread into the country.
+     */
+    public static BlockState dry(BlockState s) {
+        if (s.getFluidState().isEmpty()) return s;
+        if (s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) return Blocks.AIR.defaultBlockState();
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED))
+            return s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false);
+        return s;
+    }
+
+    /** the finished building's water: still source blocks, into the basins its walls now close */
+    public static void fillWater(LevelAccessor level, BuildingTemplate tpl, BlockPos origin, Rotation rot) {
+        for (int i = 0; i < tpl.steps(); i++) {
+            BlockState want = tpl.worldState(i, rot);
+            if (want.getFluidState().isEmpty()) continue;
+            if (want.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)
+                want = want.getFluidState().getType() instanceof net.minecraft.world.level.material.FlowingFluid ff
+                        ? ff.getSource(false).createLegacyBlock() : want;
+            level.setBlock(tpl.worldPos(i, origin, rot), want, BUILD_FLAGS);
+        }
     }
 
     /** Clears trees and natural terrain standing over a building's box (a hillside or a tree through the roof). */
@@ -351,10 +377,13 @@ public final class TownService {
             return Component.literal("Too big: at most " + Earthwork.MAX_SIDE + " by " + Earthwork.MAX_SIDE + " blocks at a time.");
         if (m.state.works.stream().filter(w -> !w.complete).count() >= 8)
             return Component.literal("Eight works are under way already: finish or cancel one first.");
+        var land = land(m, player.server);
         for (int x = Math.min(ax, bx) >> 4; x <= Math.max(ax, bx) >> 4; x++)
-            for (int z = Math.min(az, bz) >> 4; z <= Math.max(az, bz) >> 4; z++)
-                if (!m.town.claims(new net.minecraft.world.level.ChunkPos(x, z)))
-                    return Component.literal("The whole area must be on the town's own land.");
+            for (int z = Math.min(az, bz) >> 4; z <= Math.max(az, bz) >> 4; z++) {
+                var c = new net.minecraft.world.level.ChunkPos(x, z);
+                if (!m.town.claims(c) && !land.nationLand(c))
+                    return Component.literal("The whole area must be on the nation's own land.");
+            }
         if (k == Earthwork.Kind.TRENCH) target = Math.max(1, Math.min(Earthwork.MAX_DEPTH, target));
         else if (k.usesHeight()) {
             int g = Ground.groundY(m.level, (ax + bx) / 2, (az + bz) / 2);
@@ -503,6 +532,17 @@ public final class TownService {
     public static Component withdraw(ServerPlayer player, UUID townId, Item item, int count) {
         Managed m = managed(player, townId);
         if (m == null) return Component.literal("That isn't your town.");
+        if (count < 0) {                                       // -1 - i: the i-th kept stack, whole as it came in
+            int i = -1 - count;
+            if (i >= m.state.kept.size() || m.state.kept.get(i).getItem() != item) return Component.literal("It's gone already.");
+            ItemStack stack = m.state.kept.remove(i);
+            if (!player.getInventory().add(stack)) {
+                if (!stack.isEmpty()) m.state.kept.add(i, stack);
+                return Component.literal("Your inventory is full.");
+            }
+            sync(player.server, m.town, m.state);
+            return null;
+        }
         int got = m.state.take(item, Math.min(count, item.getDefaultMaxStackSize()));
         if (got <= 0) return Component.literal("None in the stockpile.");
         ItemStack stack = new ItemStack(item, got);
@@ -518,7 +558,9 @@ public final class TownService {
     public static int deposit(Level level, BlockPos pos, ItemStack stack, boolean simulate) {
         if (!(level instanceof ServerLevel sl) || stack.isEmpty()) return 0;
         var site = dev.octocraft.logistics.Sites.near(sl.getServer(), pos, 32);      // a crate at a remote depot: its own store
+        boolean plain = TownState.plain(stack);
         if (site != null) {
+            if (!plain) return 0;                              // a depot keeps plain stores only (a worn tool would come back new)
             int fit = Math.min(stack.getCount(), dev.octocraft.logistics.Sites.CAPACITY - dev.octocraft.logistics.Sites.total(site.b()));
             if (!simulate && fit > 0) dev.octocraft.logistics.Sites.add(site.b(), TownState.key(stack.getItem()), fit);
             return fit;
@@ -527,7 +569,10 @@ public final class TownService {
         if (town.isEmpty()) return 0;
         TownState st = TownData.get(sl.getServer()).state(town.get().id());
         int fit = Math.min(stack.getCount(), st.freeSpace());
-        if (!simulate && fit > 0) st.add(stack.getItem(), fit);
+        if (!simulate && fit > 0) {
+            if (plain) st.add(stack.getItem(), fit);
+            else st.keep(stack.copyWithCount(fit));            // worn, enchanted, named: kept whole
+        }
         return fit;
     }
 
@@ -792,7 +837,9 @@ public final class TownService {
             BlockState want = tpl.worldState(b.step, b.rotation);
             if (want.isAir()) {
                 BlockState have = level.getBlockState(p);
-                if (!have.isAir() && have.getFluidState().isEmpty()) level.setBlock(p, want, BUILD_FLAGS);
+                // clear terrain and any stray flowing water (a lake's own still water stays)
+                if (!have.isAir() && (have.getFluidState().isEmpty() || !have.getFluidState().isSource()))
+                    level.setBlock(p, want, BUILD_FLAGS);
                 b.step++;
                 continue;
             }
@@ -803,13 +850,14 @@ public final class TownService {
                     return;
                 }
             }
-            level.setBlock(p, want, BUILD_FLAGS);
+            level.setBlock(p, dry(want), BUILD_FLAGS);
             b.step++;
             b.placed++;
             b.status = "Building";
             break;
         }
         if (b.step >= tpl.steps()) {
+            fillWater(level, tpl, b.origin, b.rotation);
             b.complete = true;
             b.status = "Complete";
         }
@@ -822,9 +870,10 @@ public final class TownService {
             BlockPos p = tpl.worldPos(b.step, b.origin, b.rotation);
             BlockState want = tpl.worldState(b.step, b.rotation);
             if (want.isAir() && (level.getBlockState(p).isAir() || !level.getFluidState(p).isEmpty())) continue;
-            level.setBlock(p, want, BUILD_FLAGS);
+            level.setBlock(p, dry(want), BUILD_FLAGS);
             if (!want.isAir()) b.placed++;
         }
+        fillWater(level, tpl, b.origin, b.rotation);
         b.complete = true;
         b.status = "Complete";
     }

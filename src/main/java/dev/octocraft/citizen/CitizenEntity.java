@@ -52,7 +52,7 @@ public class CitizenEntity extends PathfinderMob {
     private BlockPos far;
     private net.minecraft.world.item.ItemStack load = net.minecraft.world.item.ItemStack.EMPTY;
     private boolean loadedOut, toFar;
-    /** the door of the house this citizen lives in; walking home for the night */
+    /** the door of the house this citizen lives in; walked back to when the town needs fewer walkers */
     private BlockPos home;
     private boolean goingHome;
     private int homeTicks;
@@ -150,9 +150,28 @@ public class CitizenEntity extends PathfinderMob {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (!level().isClientSide && tickCount % 20 == 1) pace();
         // crew who got out (their vehicle wrecked) go home once nobody is watching
         if (crewOf != null && !isPassenger() && boardTarget == null && tickCount % 100 == 0 && !level().isClientSide
                 && level().getNearestPlayer(this, 64) == null) discard();
+    }
+
+    private static final net.minecraft.resources.ResourceLocation PACE = dev.octocraft.Octocraft.id("citizen_pace");
+
+    /**
+     * Townspeople walk at the configured pace ({@code citizenSpeed}, a multiplier on the walk every goal asks
+     * for); a crew on its way to a vehicle keeps the plain pace. The modifier is transient (not saved), so a
+     * config change shows within a second.
+     */
+    private void pace() {
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        double want = isCrew() ? 0 : dev.octocraft.OctoConfig.CITIZEN_SPEED.get() - 1;
+        var have = speed.getModifier(PACE);
+        if (have != null && have.amount() == want) return;
+        speed.removeModifier(PACE);
+        if (want != 0) speed.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(PACE, want,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
     /** gives the villager a job post ({@code post} null = none) */

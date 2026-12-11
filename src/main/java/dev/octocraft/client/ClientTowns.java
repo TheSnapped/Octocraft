@@ -61,6 +61,8 @@ public final class ClientTowns {
     public static void onBuildingTypes(BuildingTypesPayload p) { BuildingTypes.acceptOnClient(p.types()); }
 
     public static void onTownState(TownStatePayload p) {
+        if (TownState.registries == null && Minecraft.getInstance().level != null)
+            TownState.registries = Minecraft.getInstance().level.registryAccess();
         TownState s = TownState.fromClient(p.data());
         states.put(s.town, s);
     }

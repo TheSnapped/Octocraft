@@ -27,8 +27,7 @@ public final class Citizens {
         List<CitizenEntity> present = level.getEntitiesOfClass(CitizenEntity.class, area, e -> town.id().equals(e.town()) && !e.isCrew());
         boolean playerNear = level.getNearestPlayer(c.getX(), c.getY(), c.getZ(), radius + 64, false) != null;
         int target = playerNear && level.isLoaded(c) ? Math.min(st.population, OctoConfig.CITIZENS_PER_TOWN.get()) : 0;
-        // night: most people are at home; a night shift of haulers and workers stays out
-        if (target > 0 && level.isNight()) target = Math.max(1, target / 8);
+        // no shifts: everyone is out at work day and night (the simulation always counted the whole workforce)
         present = new java.util.ArrayList<>(present);
         present.removeIf(CitizenEntity::goingHome);              // on their way in: not counted any more
         if (target == 0) {

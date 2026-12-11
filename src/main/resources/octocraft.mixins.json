@@ -5,7 +5,13 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ChunkGeneratorMixin",
-    "NoiseBasedChunkGeneratorMixin"
+    "NoiseBasedChunkGeneratorMixin",
+    "ChunkMapAccess",
+    "ChunkMapMixin",
+    "TrackedEntityMixin"
+  ],
+  "client": [
+    "LevelRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

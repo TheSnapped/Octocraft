@@ -32,4 +32,33 @@ public final class Seas {
         }
         return true;
     }
+
+    /**
+     * Coastal water a nation may claim: an open-sea chunk within {@code depth} chunks (in each direction) of a land
+     * chunk of the nation, already held ({@code claims}) or being claimed with it ({@code newLand}). Further out the
+     * sea stays open. {@code seaCache} keeps {@link #isOpenSea} answers for the one request.
+     */
+    public static boolean coastal(Level level, it.unimi.dsi.fastutil.longs.Long2ObjectMap<java.util.UUID> claims, java.util.UUID nation,
+                                  it.unimi.dsi.fastutil.longs.LongSet newLand, int cx, int cz, int depth,
+                                  it.unimi.dsi.fastutil.longs.Long2BooleanMap seaCache) {
+        if (depth <= 0 || nation == null) return false;
+        for (int dx = -depth; dx <= depth; dx++)
+            for (int dz = -depth; dz <= depth; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                long k = net.minecraft.world.level.ChunkPos.asLong(cx + dx, cz + dz);
+                if (!newLand.contains(k) && !nation.equals(claims.get(k))) continue;
+                int x = cx + dx, z = cz + dz;
+                if (!seaCache.computeIfAbsent(k, kk -> isOpenSea(level, x, z))) return true;
+            }
+        return false;
+    }
+
+    /** how far out to sea a nation's coast reaches (the seaClaimDepth config; 3 when not loaded) */
+    public static int depth() {
+        try {
+            return dev.octocraft.OctoConfig.SEA_CLAIM_DEPTH.get();
+        } catch (IllegalStateException e) {
+            return 3;
+        }
+    }
 }

@@ -18,6 +18,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Vector3f;
+import dev.octocraft.network.EagleViewPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Shared top-down ("eagle view") camera. While active, the game renders from an invisible marker entity
@@ -61,6 +63,9 @@ public final class TopDownCamera {
     public void exit() {
         if (!active()) return;
         Minecraft mc = Minecraft.getInstance();
+        if (far && mc.getConnection() != null) PacketDistributor.sendToServer(new EagleViewPayload(false, 0, 0));
+        far = false;
+        okSet = false;
         CameraMode m = mode;
         mode = null;
         m.onExit(this);
@@ -73,6 +78,10 @@ public final class TopDownCamera {
         tx = fx;
         tz = fz;
     }
+
+    public double focusX() { return tx; }
+
+    public double focusZ() { return tz; }
 
     public void setZoom(double d) { tDist = Mth.clamp(d, MIN_DIST, MAX_DIST); }
 
@@ -111,24 +120,72 @@ public final class TopDownCamera {
         if (down(mc.options.keyRight)) pan(0, speed);
         if (isKey(InputConstants.KEY_Q)) rotate(-4f, 0);
         if (isKey(InputConstants.KEY_E)) rotate(4f, 0);
-        // Stay inside the area the client has loaded around the player.
+        // Stay near the player, or anywhere over the nation's land (the server then sends the chunks around the camera).
         double max = Math.max(32, mc.options.getEffectiveRenderDistance() * 16 - 24);
         double dx = tx - mc.player.getX(), dz = tz - mc.player.getZ();
         double len = Math.sqrt(dx * dx + dz * dz);
-        if (len > max) {
-            tx = mc.player.getX() + dx / len * max;
-            tz = mc.player.getZ() + dz / len * max;
+        if (len > max && !NationLand.near(mc, Mth.floor(tx) >> 4, Mth.floor(tz) >> 4)) {
+            if (okSet) {                                   // back to the last place it could look
+                tx = okX;
+                tz = okZ;
+            } else {
+                tx = mc.player.getX() + dx / len * max;
+                tz = mc.player.getZ() + dz / len * max;
+            }
+        } else {
+            okX = tx;
+            okZ = tz;
+            okSet = true;
         }
+        farView(mc, len);
         float k = 0.45f;
         x += (tx - x) * k;
         z += (tz - z) * k;
         dist += (tDist - dist) * k;
         yaw += (tYaw - yaw) * k;
         pitch += (tPitch - pitch) * k;
-        y += (groundY(mc.level, Mth.floor(x), Mth.floor(z)) + 1 - y) * 0.25;
+        if (mc.level.hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4))     // not yet sent: keep the height it had
+            y += (groundY(mc.level, Mth.floor(x), Mth.floor(z)) + 1 - y) * 0.25;
         mode.tick(this);
         place(false);
     }
+
+    /** the camera's last allowed target */
+    private double okX, okZ;
+    private boolean okSet;
+    /** the server is sending the chunks around the camera (not the player): where, and when last told */
+    private boolean far;
+    private int farX, farZ;
+    private long farSent;
+
+    /**
+     * Out past what the client has loaded around the player, the server is asked to send the chunks around the
+     * camera instead (and to go back to the player's when the camera returns). Told again every few seconds.
+     */
+    private void farView(Minecraft mc, double len) {
+        double reach = mc.options.getEffectiveRenderDistance() * 16;
+        int cx = Mth.floor(tx) >> 4, cz = Mth.floor(tz) >> 4;
+        long now = mc.level.getGameTime();
+        if (!far && len > reach - 48) {
+            far = true;
+            send(cx, cz, now);
+        } else if (far && len < reach - 80) {
+            far = false;
+            PacketDistributor.sendToServer(new EagleViewPayload(false, 0, 0));
+        } else if (far && (Math.max(Math.abs(cx - farX), Math.abs(cz - farZ)) >= 2 || now - farSent > 100)) {
+            send(cx, cz, now);
+        }
+    }
+
+    private void send(int cx, int cz, long now) {
+        farX = cx;
+        farZ = cz;
+        farSent = now;
+        PacketDistributor.sendToServer(new EagleViewPayload(true, cx, cz));
+    }
+
+    /** the camera is looking from far off the player (test driver) */
+    public boolean farView() { return far; }
 
     private void place(boolean snap) {
         double p = Math.toRadians(pitch), r = Math.toRadians(yaw);

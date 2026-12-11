@@ -65,6 +65,7 @@ class B:
         self.fill(x0, y0, z0, x1, y1, z1, "air")
 
     def save(self, name):
+        contain_water(self)
         structcheck.connect_all(self)
         problems = structcheck.check_names(self) + structcheck.check(self)
         if problems:
@@ -90,6 +91,45 @@ class B:
         nbt.write(path, root)
         solid = sum(1 for v in self.blocks.values() if v[0] != "minecraft:air")
         print(f"{name}: {sx}x{sy}x{sz}, {solid} blocks, {len(palette)} states" + (f"  !! {len(problems)} problems" if problems else ""))
+
+
+def contain_water(b):
+    """Water must stay in its building (watercheck.py): water on the footprint's edge, facing the open country,
+    becomes the rim of the basin (the layer's commonest solid block: sand on a beach plot, stone elsewhere); an
+    open cell beside or under water inside the footprint is filled with the same. Repeats until closed."""
+    import watercheck
+    from collections import Counter
+    sx, sy, sz = b.size
+
+    def entry(x, y, z):
+        e = b.blocks.get((x, y, z))
+        return None if e is None or e[0] == "minecraft:air" else (e[0].split(":", 1)[1], e[1])
+
+    def rim(y):
+        c = Counter(e[0] for (x, yy, z), e in b.blocks.items()
+                    if yy == y and e[0] != "minecraft:air" and not watercheck.wet(entry(x, yy, z))
+                    and structcheck.is_full(entry(x, yy, z)))
+        return c.most_common(1)[0][0] if c else "minecraft:stone_bricks"
+
+    for _ in range(64):
+        changed = False
+        for (x, y, z) in list(b.blocks):
+            if not watercheck.wet(entry(x, y, z)):
+                continue
+            for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0)):
+                nx, ny, nz = x + dx, y + dy, z + dz
+                if ny < 0:
+                    continue
+                if not (0 <= nx < sx and 0 <= nz < sz):
+                    b.blocks[(x, y, z)] = (rim(y), {})              # the edge: this cell becomes the rim
+                    changed = True
+                    break
+                n = entry(nx, ny, nz)
+                if not watercheck.wet(n) and not watercheck.holds(n):
+                    b.blocks[(nx, ny, nz)] = (rim(ny), {})
+                    changed = True
+        if not changed:
+            return
 
 
 def window(b, x, y, z, axis_x=True):

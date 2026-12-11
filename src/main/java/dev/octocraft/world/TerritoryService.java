@@ -31,6 +31,17 @@ public final class TerritoryService {
 
     private TerritoryService() {}
 
+    /** the nation's claims that count toward the cap: all but open-sea water off its coasts */
+    public static int landClaims(Level level, WorldSnapshot s, UUID nation) {
+        int c = 0;
+        for (var e : s.claims.long2ObjectEntrySet()) {
+            if (!nation.equals(e.getValue())) continue;
+            ChunkPos cp = new ChunkPos(e.getLongKey());
+            if (!Seas.isOpenSea(level, cp.x, cp.z)) c++;
+        }
+        return c;
+    }
+
     public static int claimCap(Nation n) {
         return BASE_CLAIMS + CLAIMS_PER_RESIDENT * Math.max(0, n.population);
     }
@@ -101,23 +112,40 @@ public final class TerritoryService {
             return;
         }
 
-        // free land only, never open sea; claims need not touch existing territory (colonies are allowed)
+        // free land, and coastal water up to seaClaimDepth chunks off the nation's land (its own or claimed with it);
+        // never open sea further out, never anyone's claim (first come, first served). Claims need not touch existing
+        // territory (colonies are allowed).
         Level level = p.level();
         LongArrayList accepted = new LongArrayList();
-        LongOpenHashSet seen = new LongOpenHashSet();
+        LongArrayList water = new LongArrayList();
+        LongOpenHashSet seen = new LongOpenHashSet(), land = new LongOpenHashSet();
+        var seaCache = new it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap();
         int taken = 0, sea = 0;
         for (long c : req) {
             if (!seen.add(c)) continue;
             if (s.claims.containsKey(c)) { taken++; continue; }
             ChunkPos cp = new ChunkPos(c);
-            if (Seas.isOpenSea(level, cp.x, cp.z)) { sea++; continue; }
-            accepted.add(c);
+            boolean open = Seas.isOpenSea(level, cp.x, cp.z);
+            seaCache.put(c, open);
+            if (open) water.add(c);
+            else {
+                accepted.add(c);
+                land.add(c);
+            }
         }
-        // all or nothing against the cap, so a lassoed region never ends up half claimed
+        int depth = Seas.depth();
+        LongArrayList coast = new LongArrayList();
+        for (long c : water) {
+            ChunkPos cp = new ChunkPos(c);
+            if (Seas.coastal(level, s.claims, n.id, land, cp.x, cp.z, depth, seaCache)) coast.add(c);
+            else sea++;
+        }
+        // all or nothing against the cap, so a lassoed region never ends up half claimed; coastal water is free
         refreshPopulation(p.server, s);
-        int room = claimCap(n) - s.claimCount(n.id);
-        if (accepted.size() > room) {
-            reply(p, Component.translatable("msg.octocraft.claimed_cap", accepted.size(), Math.max(room, 0), claimCap(n)));
+        int room = claimCap(n) - landClaims(level, s, n.id);
+        accepted.addAll(coast);
+        if (accepted.size() - coast.size() > room) {
+            reply(p, Component.translatable("msg.octocraft.claimed_cap", accepted.size() - coast.size(), Math.max(room, 0), claimCap(n)));
             return;
         }
         for (long c : accepted) s.claims.put(c, n.id);

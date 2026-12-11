@@ -19,6 +19,36 @@ public final class TownState {
     public final UUID town;
     /** Item id string -> count. Sorted so the UI order is stable. */
     public final Map<String, Integer> stockpile = new TreeMap<>();
+    /**
+     * Things delivered that are more than their item: a worn or enchanted tool, a named or dyed piece. The stockpile
+     * proper is item -> count (what the economy makes, hauls and uses), which would hand them back as new; these
+     * are kept whole, stack by stack, until a player takes them out again. They take room like anything else.
+     */
+    public final List<net.minecraft.world.item.ItemStack> kept = new ArrayList<>();
+    /** the registries item components are saved with: the server's (TownData.get), the client's (ClientTowns) */
+    public static net.minecraft.core.HolderLookup.Provider registries;
+
+    /** an item with nothing but its item's defaults: it can go into the plain stockpile */
+    public static boolean plain(net.minecraft.world.item.ItemStack s) { return s.getComponentsPatch().isEmpty(); }
+
+    /** keeps a stack whole (with any like it), up to the free room; returns how many went in */
+    public int keep(net.minecraft.world.item.ItemStack stack) {
+        int left = Math.min(stack.getCount(), freeSpace()), in = left;
+        for (var k : kept) {
+            if (left <= 0) break;
+            if (!net.minecraft.world.item.ItemStack.isSameItemSameComponents(k, stack)) continue;
+            int room = k.getMaxStackSize() - k.getCount();
+            int n = Math.min(room, left);
+            k.grow(n);
+            left -= n;
+        }
+        while (left > 0) {
+            int n = Math.min(left, stack.getMaxStackSize());
+            kept.add(stack.copyWithCount(n));
+            left -= n;
+        }
+        return in;
+    }
     public final List<PlacedBuilding> buildings = new ArrayList<>();
     public final List<PlacedRoad> roads = new ArrayList<>();
     /** land work ordered in the town view: tree clearing, levelling, trenches */
@@ -108,6 +138,7 @@ public final class TownState {
     public int total() {
         int n = 0;
         for (int v : stockpile.values()) n += v;
+        for (var k : kept) n += k.getCount();
         return n;
     }
 
@@ -224,6 +255,11 @@ public final class TownState {
         ListTag rl = new ListTag();
         for (PlacedRoad r : roads) rl.add(r.save());
         t.put("roads", rl);
+        if (registries != null && !kept.isEmpty()) {
+            ListTag kl = new ListTag();
+            for (var k : kept) if (!k.isEmpty()) kl.add(k.save(registries));
+            t.put("kept", kl);
+        }
         ListTag wl = new ListTag();
         for (Earthwork w : works) wl.add(w.save());
         t.put("works", wl);
@@ -258,6 +294,9 @@ public final class TownState {
         for (Tag b : t.getList("buildings", Tag.TAG_COMPOUND)) s.buildings.add(PlacedBuilding.load((CompoundTag) b));
         for (Tag r : t.getList("roads", Tag.TAG_COMPOUND)) s.roads.add(PlacedRoad.load((CompoundTag) r));
         for (Tag r : t.getList("works", Tag.TAG_COMPOUND)) s.works.add(Earthwork.load((CompoundTag) r));
+        if (registries != null)                              // (older saves have none: nothing to migrate)
+            for (Tag k : t.getList("kept", Tag.TAG_COMPOUND))
+                net.minecraft.world.item.ItemStack.parse(registries, k).ifPresent(s.kept::add);
         if (t.contains("style")) s.style = t.getString("style");
         s.population = t.getInt("population");
         s.enslaved = t.getInt("enslaved");

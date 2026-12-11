@@ -86,12 +86,24 @@ public final class Lasso {
         WorldSnapshot s = ClientState.snapshot;
         Nation mine = ClientState.myNation();
         Minecraft mc = Minecraft.getInstance();
+        // land in the stroke first: coastal water off it (or off the nation's land) may be claimed too
+        var land = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        var seaCache = new it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap();
+        if (tool != StrategicMapScreen.Tool.UNCLAIM && tool != StrategicMapScreen.Tool.MARK && mc.level != null)
+            for (long k : brush) {
+                ChunkPos c = new ChunkPos(k);
+                boolean open = Seas.isOpenSea(mc.level, c.x, c.z);
+                seaCache.put(k, open);
+                if (!open && s.claims.get(k) == null) land.add(k);
+            }
         brush.removeIf((long k) -> {
             UUID owner = s.claims.get(k);
             if (tool == StrategicMapScreen.Tool.UNCLAIM) return mine == null || !mine.id.equals(owner);
             if (tool == StrategicMapScreen.Tool.MARK) return owner == null;     // any claimed land
             ChunkPos c = new ChunkPos(k);
-            return owner != null || mc.level == null || Seas.isOpenSea(mc.level, c.x, c.z);
+            if (owner != null || mc.level == null) return true;
+            if (!seaCache.computeIfAbsent(k, kk -> Seas.isOpenSea(mc.level, c.x, c.z))) return false;
+            return mine == null || !Seas.coastal(mc.level, s.claims, mine.id, land, c.x, c.z, Seas.depth(), seaCache);
         });
     }
 

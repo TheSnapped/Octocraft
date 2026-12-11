@@ -31,6 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -290,6 +291,9 @@ final class DevDriver {
         all.add(new Scenario("allycoal", allyCoalSteps()));
         all.add(new Scenario("repair", repairSteps()));
         all.add(new Scenario("landwork", landworkSteps()));
+        all.add(new Scenario("nationview", nationViewSteps()));
+        all.add(new Scenario("jobsui", jobsUiSteps()));
+        all.add(new Scenario("seaclaim", seaClaimSteps()));
         all.add(new Scenario("props", propSteps()));
         all.add(new Scenario("claims", claimSteps()));
         all.add(new Scenario("field", fieldSteps()));
@@ -1699,6 +1703,255 @@ final class DevDriver {
     }
 
     /**
+     * 0.2.8: one nation, two towns 50 chunks apart. From the first town's eagle view the camera flies (sites list,
+     * no teleport) to the second; the server sends the chunks there, the view plans the second town, and a
+     * building placed there is that town's. Back home, the view returns to the player's chunks. Also: the food rate.
+     */
+    private static List<Step> nationViewSteps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos a = new BlockPos(300000, 0, 300000), b = new BlockPos(300800, 0, 300000);
+        java.util.UUID[] town = new java.util.UUID[2];
+        BlockPos[] c = new BlockPos[2];
+        int[] before = new int[2];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "time set noon");
+            foundTestTown(s, a, "american", "Hopewell");
+            foundTestTown(s, b, "british", "Farbrook");
+            TownRecord ta = townNamed(s, "Hopewell"), tb = townNamed(s, "Farbrook");
+            town[0] = ta.id();
+            town[1] = tb.id();
+            c[0] = ta.centre();
+            c[1] = tb.centre();
+            log("nationview: Hopewell nation " + ta.nation() + ", Farbrook nation " + tb.nation() + " -> same " + java.util.Objects.equals(ta.nation(), tb.nation())
+                    + ", apart " + (int) Math.sqrt(ta.centre().distSqr(tb.centre())) + " blocks");
+            // a camp of Farbrook's out in the country: a site for the list
+            ServerPlayer p = player(s);
+            for (int[] off : new int[][]{{40, 0}, {0, 40}, {-40, 0}, {0, -40}}) {
+                var err = TownService.placeBuilding(p, tb.id(), Octocraft.id("camp"), 0, tb.centre().offset(off[0], 0, off[1]).atY(
+                        dev.octocraft.town.Ground.groundY(s.overworld(), tb.centre().getX() + off[0], tb.centre().getZ() + off[1]) + 1), net.minecraft.world.level.block.Rotation.NONE);
+                log("nationview: Farbrook camp at " + off[0] + "," + off[1] + " -> " + str(err));
+                if (err == null) break;
+            }
+            // food: 40 people, 400 bread
+            TownState sa = TownData.get(s).state(ta.id());
+            sa.population = 40;
+            sa.hunger = 0;
+            sa.stockpile.put("minecraft:bread", 400);
+            TownService.recompute(sa);
+            before[0] = sa.stats.food;
+            p.teleportTo(s.overworld(), c[0].getX() + 0.5, c[0].getY() + 20, c[0].getZ() + 20.5, 180f, 30f);
+        })));
+        st.add(step(160, (mc, s) -> log("nationview: open eagle view: " + OctocraftClient.openTownView(mc) + ", planning Hopewell "
+                + town[0].equals(mode().townId()) + ", view distance " + mc.options.getEffectiveRenderDistance())));
+        st.add(step(200, (mc, s) -> shot(mc, "oc_nation_home")));
+        st.add(step(220, (mc, s) -> {
+            var sites = mode().sites();
+            log("nationview: sites list " + sites.stream().map(x -> x.name() + "@" + x.town().name() + " r" + x.rank()).toList());
+            var far = sites.stream().filter(x -> x.town().id().equals(town[1])).findFirst();
+            if (far.isPresent()) {
+                mode().flyTo(far.get());
+                log("nationview: fly to " + far.get().name() + " of Farbrook");
+            } else {
+                TopDownCamera.INSTANCE.focusOn(c[1].getX() + 0.5, c[1].getZ() + 0.5);
+                log("nationview: no Farbrook site listed; flying to its centre");
+            }
+        }));
+        st.add(step(520, (mc, s) -> {
+            var cam = TopDownCamera.INSTANCE;
+            BlockPos fc = c[1];
+            boolean chunk = mc.level.hasChunk(fc.getX() >> 4, fc.getZ() >> 4);
+            s.execute(() -> log("nationview: server sends the chunks around " + dev.octocraft.world.EagleView.centre(player(s))));
+            log("nationview: far " + cam.farView() + ", planning Farbrook " + town[1].equals(mode().townId()) + ", Farbrook chunk on the client " + chunk
+                    + ", player still at " + mc.player.blockPosition());
+        }));
+        st.add(step(540, (mc, s) -> shot(mc, "oc_nation_far")));
+        int[] count = new int[1];
+        int[][] offs = {{22, 22}, {-22, 22}, {22, -22}, {-24, -24}};
+        for (int i = 0; i < offs.length; i++) {
+            final int[] off = offs[i];
+            st.add(step(560 + i * 60, (mc, s) -> {
+                TownState sb = dev.octocraft.client.ClientTowns.state(town[1]);
+                if (i0(count) > 0 || sb == null) return;
+                if (count[0] == 0) count[0] = -sb.buildings.size();
+                aim(mc, c[1].offset(off[0], 0, off[1]), Octocraft.id("park"));
+            }));
+            st.add(step(580 + i * 60, (mc, s) -> {
+                if (count[0] > 0) return;
+                clickCentre(mc);
+            }));
+            st.add(step(610 + i * 60, (mc, s) -> {
+                TownState sb = dev.octocraft.client.ClientTowns.state(town[1]);
+                if (count[0] > 0 || sb == null) return;
+                if (sb.buildings.size() > -count[0]) count[0] = sb.buildings.size();
+                log("nationview: placing a park in Farbrook at " + off[0] + "," + off[1] + ": Farbrook buildings " + sb.buildings.size());
+            }));
+        }
+        st.add(step(820, (mc, s) -> s.execute(() -> {
+            TownState sb = TownData.get(s).state(town[1]);
+            boolean park = sb.buildings.stream().anyMatch(x -> x.type.equals(Octocraft.id("park")) && !x.complete);
+            log("nationview: a park queued in Farbrook from the far view " + park + " -> " + (park ? "PASS" : "FAIL"));
+        })));
+        st.add(step(830, (mc, s) -> {
+            mode().select(null);
+            mode().debugCursor = null;
+            TopDownCamera.INSTANCE.focusOn(c[0].getX() + 0.5, c[0].getZ() + 0.5);
+        }));
+        st.add(step(1000, (mc, s) -> log("nationview: back home: far " + TopDownCamera.INSTANCE.farView() + ", planning Hopewell "
+                + town[0].equals(mode().townId()) + ", home chunk on the client " + mc.level.hasChunk(c[0].getX() >> 4, c[0].getZ() >> 4))));
+        st.add(step(1010, (mc, s) -> TopDownCamera.INSTANCE.exit()));
+        st.add(step(1060, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            boolean clear = dev.octocraft.world.EagleView.centre(p) == null;
+            var v = p.getChunkTrackingView();
+            boolean home = v instanceof net.minecraft.server.level.ChunkTrackingView.Positioned pp && pp.center().equals(p.chunkPosition());
+            log("nationview: after closing: server view cleared " + clear + ", chunks centred on the player " + home + " -> " + (clear && home ? "PASS" : "FAIL"));
+        })));
+        // food after a minute (1200 ticks from step 0)
+        st.add(step(1260, (mc, s) -> s.execute(() -> {
+            TownState sa = TownData.get(s).state(town[0]);
+            TownService.recompute(sa);
+            int now = sa.stats.food;
+            log(String.format("food: rate %.3f a person a minute (config %.2f x 0.2), 40 people -> %d/min shown; food units %d -> %d in ~63 s, hunger %.2f",
+                    dev.octocraft.town.Food.rate(), dev.octocraft.OctoConfig.FOOD_CONSUMPTION.get(), sa.stats.foodPerMinute, before[0], now, sa.hunger));
+        })));
+        return st;
+    }
+
+    private static int i0(int[] a) { return a[0]; }
+
+    /**
+     * 0.2.8: coastal water claims. A nation's coastal town; the sea east of it. Claiming a strip out to sea takes
+     * the water within seaClaimDepth chunks of the coast (free of the claim cap) and refuses open sea further out;
+     * a port then goes on the newly claimed water.
+     */
+    private static List<Step> seaClaimSteps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos at = new BlockPos(340000, 0, 340000);
+        BlockPos[] c = new BlockPos[1];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "time set noon");
+            ServerPlayer p = player(s);
+            var ws = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (ws.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Seaborne", 0x3060C0, "british");
+            log("seaclaim: nation " + (ws.nationOf(p.getUUID()) == null ? "none" : ws.nationOf(p.getUUID()).name));
+            foundTestTown(s, at, "british", "Saltcove");
+            TownRecord t = townNamed(s, "Saltcove");
+            c[0] = t.centre();
+            ServerLevel level = s.overworld();
+            ChunkPos tc = new ChunkPos(t.centre());
+            // the sea: every chunk from 3 east of the town's centre chunk outward, two blocks of water over an ocean biome
+            // (kept loaded: an unloaded chunk's biome would come from the flat generator, not from what is set here)
+            command(s, "forceload add " + (tc.x + 3) * 16 + " " + (tc.z - 5) * 16 + " " + ((tc.x + 10) * 16 + 15) + " " + ((tc.z + 5) * 16 + 15));
+            for (int cx = tc.x + 3; cx <= tc.x + 10; cx++)
+                for (int cz = tc.z - 5; cz <= tc.z + 5; cz++) {
+                    level.getChunk(cx, cz);
+                    int x0 = cx * 16, z0 = cz * 16;
+                    for (int x = x0; x < x0 + 16; x++)
+                        for (int z = z0; z < z0 + 16; z++) {
+                            int g = dev.octocraft.town.Ground.groundY(level, x, z);
+                            for (int y = g - 1; y <= g; y++)
+                                level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+                            for (int y = g + 1; y <= g + 4; y++)
+                                level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                        }
+                    command(s, "fillbiome " + x0 + " -64 " + z0 + " " + (x0 + 15) + " 100 " + (z0 + 15) + " minecraft:ocean");
+                }
+        })));
+        st.add(step(40, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var ws = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = ws.nationOf(p.getUUID());
+            ServerLevel level = s.overworld();
+            ChunkPos tc = new ChunkPos(c[0]);
+            int capBefore = dev.octocraft.world.TerritoryService.landClaims(level, ws, n.id), allBefore = ws.claimCount(n.id);
+            List<Long> req = new ArrayList<>();
+            for (int cx = tc.x + 3; cx <= tc.x + 9; cx++)
+                for (int cz = tc.z - 2; cz <= tc.z + 2; cz++) req.add(ChunkPos.asLong(cx, cz));
+            log("seaclaim: depth " + dev.octocraft.world.Seas.depth() + ", chunk 3 east is open sea " + dev.octocraft.world.Seas.isOpenSea(level, tc.x + 3, tc.z));
+            dev.octocraft.world.TerritoryService.claim(p, req, true);
+            StringBuilder cols = new StringBuilder();
+            boolean ok = true;
+            for (int cx = tc.x + 3; cx <= tc.x + 9; cx++) {
+                int got = 0;
+                for (int cz = tc.z - 2; cz <= tc.z + 2; cz++) if (n.id.equals(ws.claims.get(ChunkPos.asLong(cx, cz)))) got++;
+                cols.append(" +").append(cx - tc.x).append(':').append(got);
+                boolean want = cx - tc.x <= 2 + dev.octocraft.world.Seas.depth();
+                if (want != (got == 5)) ok = false;
+            }
+            int capAfter = dev.octocraft.world.TerritoryService.landClaims(level, ws, n.id), allAfter = ws.claimCount(n.id);
+            log("seaclaim: claimed per column (chunks east of the centre: of 5)" + cols + "; claims " + allBefore + " -> " + allAfter
+                    + ", counted to the cap " + capBefore + " -> " + capAfter + " -> " + (ok && capAfter == capBefore ? "PASS" : "FAIL"));
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            ServerLevel level = s.overworld();
+            TownRecord t = townNamed(s, "Saltcove");
+            ChunkPos tc = new ChunkPos(c[0]);
+            var e = BuildingTypes.get(Octocraft.id("port")).orElseThrow();
+            var ts = TownData.get(s).state(t.id());
+            String done = null;
+            for (int dx : new int[]{56, 60, 64, 68, 72, 48, 52, 76, 80})
+                for (net.minecraft.world.level.block.Rotation rot : net.minecraft.world.level.block.Rotation.values()) {
+                    if (done != null) break;
+                    int bx = (tc.x + 3) * 16 + dx - 48, bz = c[0].getZ();
+                    BlockPos centre = new BlockPos(bx, dev.octocraft.town.Ground.groundY(level, bx, bz) + 1, bz);
+                    BlockPos origin = e.template(ts.style, 0).originCentredOn(centre, rot);
+                    var err = TownService.placeBuilding(p, t.id(), Octocraft.id("port"), 0, origin, rot);
+                    if (err == null) {
+                        var box = e.template(ts.style, 0).box(origin, rot);
+                        boolean onSeaClaim = !t.claims(new ChunkPos(box.maxX() >> 4, box.minZ() >> 4)) || !t.claims(new ChunkPos(box.maxX() >> 4, box.maxZ() >> 4));
+                        done = "at x " + (bx - (tc.x + 3) * 16) + " from the shore, " + rot + ", reaching chunk +" + ((box.maxX() >> 4) - tc.x)
+                                + " (claimed water, outside the town's own land " + onSeaClaim + ")";
+                    }
+                }
+            log("seaclaim: port on the claimed water " + (done == null ? "could not be placed -> FAIL" : done + " -> PASS"));
+            p.teleportTo(level, c[0].getX() + 40, c[0].getY() + 60, c[0].getZ() + 60, 200f, 45f);
+        })));
+        st.add(step(120, (mc, s) -> {
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(c[0].getX() + 64, c[0].getZ(), 2.5);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(220, (mc, s) -> shot(mc, "oc_sea_claims_map")));
+        st.add(step(230, (mc, s) -> mc.setScreen(null)));
+        st.add(step(300, (mc, s) -> shot(mc, "oc_sea_port")));
+        return st;
+    }
+
+    /** 0.2.8: the jobs panel over bright snow at noon (readability), with construction, gathering and hauling jobs */
+    private static List<Step> jobsUiSteps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos at = new BlockPos(320000, 0, 320000);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "time set noon");
+            foundTestTown(s, at, "british", "Snowfield");
+            TownRecord t = townNamed(s, "Snowfield");
+            ServerLevel level = s.overworld();
+            BlockPos c = t.centre();
+            for (int x = c.getX() - 90; x <= c.getX() + 90; x++)
+                for (int z = c.getZ() - 90; z <= c.getZ() + 90; z++) {
+                    BlockPos q = new BlockPos(x, dev.octocraft.town.Ground.groundY(level, x, z), z);
+                    if (level.getBlockState(q).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK))
+                        level.setBlock(q, net.minecraft.world.level.block.Blocks.SNOW_BLOCK.defaultBlockState(), 2);
+                }
+            TownState ts = TownData.get(s).state(t.id());
+            ts.population = 30;
+            for (int[] off : new int[][]{{24, 0}, {-24, 0}, {0, 26}})
+                log("jobsui: park -> " + str(TownService.placeBuilding(player(s), t.id(), Octocraft.id("park"), 0,
+                        c.offset(off[0], 0, off[1]).atY(dev.octocraft.town.Ground.groundY(level, c.getX() + off[0], c.getZ() + off[1]) + 1),
+                        net.minecraft.world.level.block.Rotation.NONE)));
+            TownService.recompute(ts);
+            player(s).teleportTo(level, c.getX() + 0.5, c.getY() + 20, c.getZ() + 20.5, 180f, 30f);
+        })));
+        st.add(step(120, (mc, s) -> log("jobsui: open eagle view: " + OctocraftClient.openTownView(mc))));
+        st.add(step(140, (mc, s) -> {
+            mode().showJobsPanel();
+            mode().debugCursor = new double[]{mc.getWindow().getGuiScaledWidth() - 60.0, 90.0};   // hovering a row's buttons
+        }));
+        st.add(step(200, (mc, s) -> shot(mc, "oc_jobs_panel")));
+        return st;
+    }
+
+    /**
      * 0.2.8: the American town hall's front door is clear (a look from the street), the town's labourers clear
      * trees, level a lumpy field and dig a trench a block at a time, and sneaking breaks a whole ore vein and log.
      */
@@ -1826,7 +2079,102 @@ final class DevDriver {
                 }));
             }));
         })));
-        st.add(step(3760, (mc, s) -> {}));
+        // water: a park's pond and a fishery's harbour built a block at a time stay in their basins
+        PlacedBuilding[] wet = new PlacedBuilding[2];
+        st.add(step(3770, (mc, s) -> s.execute(() -> {
+            ServerLevel level = s.overworld();
+            BlockPos o = c[0];
+            String[] types = {"park", "fishery"};
+            for (int i = 0; i < 2; i++) {
+                var e = BuildingTypes.get(Octocraft.id(types[i])).orElseThrow();
+                int x = o.getX() - 60 + i * 50, z = o.getZ() + 60;
+                int y = dev.octocraft.town.Ground.groundY(level, x, z);
+                wet[i] = new PlacedBuilding(900 + i, e.id(), new BlockPos(x, y, z), net.minecraft.world.level.block.Rotation.NONE, "american", 0);
+                TownService.groundwork(level, wet[i].template(e), wet[i].origin, wet[i].rotation, null);
+            }
+            dev.octocraft.OctoConfig.REQUIRE_MATERIALS.set(false);
+            player(s).teleportTo(level, o.getX() - 50, o.getY() + 30, o.getZ() + 95, 180f, 40f);
+        })));
+        for (int t = 3780; t < 4800; t += 2)
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                for (PlacedBuilding b : wet) {
+                    var e = BuildingTypes.get(b.type).orElseThrow();
+                    for (int k = 0; k < 4 && !b.complete; k++) TownService.buildStep(s.overworld(), TownData.get(s).state(town[0]), b, e);
+                }
+            })));
+        st.add(step(5000, (mc, s) -> s.execute(() -> {
+            dev.octocraft.OctoConfig.REQUIRE_MATERIALS.set(true);
+            ServerLevel level = s.overworld();
+            for (PlacedBuilding b : wet) {
+                var e = BuildingTypes.get(b.type).orElseThrow();
+                var tpl = b.template(e);
+                var box = tpl.box(b.origin, b.rotation);
+                int outside = 0, inside = 0, want = 0;
+                for (int i = 0; i < tpl.steps(); i++) if (!tpl.worldState(i, b.rotation).getFluidState().isEmpty()) want++;
+                for (int x = box.minX() - 8; x <= box.maxX() + 8; x++)
+                    for (int z = box.minZ() - 8; z <= box.maxZ() + 8; z++)
+                        for (int y = box.minY() - 3; y <= box.maxY(); y++) {
+                            BlockPos q = new BlockPos(x, y, z);
+                            if (level.getFluidState(q).isEmpty()) continue;
+                            if (box.isInside(q)) inside++; else outside++;
+                        }
+                log("water: " + b.type.getPath() + " complete " + b.complete + " water blocks in template " + want + ", inside " + inside
+                        + ", outside the footprint " + outside + " -> " + (b.complete && outside == 0 && inside >= want ? "PASS" : "FAIL"));
+            }
+        })));
+        st.add(step(5010, (mc, s) -> shot(mc, "oc_water_after")));
+        // the stockpile keeps a worn, enchanted, named tool as it was
+        st.add(step(5030, (mc, s) -> s.execute(() -> {
+            ServerLevel level = s.overworld();
+            ServerPlayer p = player(s);
+            TownState ts = TownData.get(s).state(town[0]);
+            ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+            pick.setDamageValue(pick.getMaxDamage() - 1);
+            pick.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Old Faithful"));
+            var ench = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                    .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.EFFICIENCY);
+            pick.enchant(ench, 3);
+            ItemStack orig = pick.copy();
+            var nearSite = dev.octocraft.logistics.Sites.near(s, c[0], 32);
+            log("stockpile tool: free space " + ts.freeSpace() + " of " + ts.stats.storage + ", remote site near the centre " + (nearSite != null));
+            if (ts.freeSpace() < 1) ts.stockpile.clear();      // the earlier steps may have filled the store
+            int fit = TownService.deposit(level, c[0], pick, false);
+            boolean keptOk = ts.kept.stream().anyMatch(k -> ItemStack.isSameItemSameComponents(k, orig));
+            var round = TownState.load(ts.save());                   // the save keeps it too
+            boolean saveOk = round.kept.stream().anyMatch(k -> ItemStack.isSameItemSameComponents(k, orig));
+            int idx = -1;
+            for (int i = 0; i < ts.kept.size(); i++) if (ItemStack.isSameItemSameComponents(ts.kept.get(i), orig)) idx = i;
+            p.getInventory().clearContent();
+            var err = TownService.withdraw(p, town[0], Items.DIAMOND_PICKAXE, -1 - idx);
+            ItemStack back = p.getInventory().items.stream().filter(x -> x.is(Items.DIAMOND_PICKAXE)).findFirst().orElse(ItemStack.EMPTY);
+            boolean same = ItemStack.isSameItemSameComponents(back, orig);
+            log("stockpile tool: deposited " + fit + ", kept " + keptOk + ", survives save " + saveOk + ", withdraw " + str(err)
+                    + ", back damage " + back.getDamageValue() + "/" + back.getMaxDamage() + " name " + back.getHoverName().getString()
+                    + " -> " + (fit == 1 && keptOk && saveOk && same ? "PASS" : "FAIL"));
+        })));
+        // townspeople walk at the configured pace; a measured stroll
+        double[] walk = new double[3];
+        st.add(step(5050, (mc, s) -> s.execute(() -> {
+            var level = s.overworld();
+            var list = level.getEntitiesOfClass(dev.octocraft.citizen.CitizenEntity.class, new net.minecraft.world.phys.AABB(c[0]).inflate(200),
+                    e -> !e.isCrew());
+            if (list.isEmpty()) { log("citizen speed: no walkers"); return; }
+            var ce = list.getFirst();
+            ce.assign(null, null);
+            double a = ce.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            walk[0] = ce.getX(); walk[1] = ce.getZ();
+            walk[2] = ce.getId();
+            BlockPos far = ce.blockPosition().offset(30, 0, 0);
+            ce.getNavigation().moveTo(far.getX() + 0.5, dev.octocraft.town.Ground.groundY(level, far.getX(), far.getZ()) + 1, far.getZ() + 0.5, 0.6);
+            log(String.format("citizen speed: movement attribute %.3f (base 0.25 x citizenSpeed %.2f)", a, dev.octocraft.OctoConfig.CITIZEN_SPEED.get()));
+        })));
+        st.add(step(5090, (mc, s) -> s.execute(() -> {
+            if (s.overworld().getEntity((int) walk[2]) instanceof dev.octocraft.citizen.CitizenEntity ce) {
+                double d = Math.hypot(ce.getX() - walk[0], ce.getZ() - walk[1]);
+                log(String.format("citizen speed: walked %.1f blocks in 2 s = %.2f blocks/s (was ~%.2f at the old pace)", d, d / 2, d / 2 / dev.octocraft.OctoConfig.CITIZEN_SPEED.get()));
+            }
+        })));
+        st.add(step(5100, (mc, s) -> {}));
         return st;
     }
 

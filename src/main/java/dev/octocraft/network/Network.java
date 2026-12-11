@@ -36,6 +36,8 @@ public final class Network {
             if (e.length != 5) return;
             reply(pl, TownService.placeRoad(pl, p.town(), p.road(), e[0], e[1], e[2], e[3], e[4]));
         });
+        r.playToServer(EagleViewPayload.TYPE, EagleViewPayload.STREAM_CODEC, (p, ctx) ->
+                dev.octocraft.world.EagleView.set((ServerPlayer) ctx.player(), p.on(), p.cx(), p.cz()));
         r.playToServer(PlaceEarthworkPayload.TYPE, PlaceEarthworkPayload.STREAM_CODEC, (p, ctx) -> {
             ServerPlayer pl = (ServerPlayer) ctx.player();
             int[] a = p.area();

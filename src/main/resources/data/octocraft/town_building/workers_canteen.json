@@ -18,7 +18,7 @@
     "austrian": "octocraft:austrian/canteen",
     "spanish": "octocraft:spanish/canteen"
   },
-  "description": "Hot meals between shifts. Raises quality of life for the citizens it serves.",
+  "description": "Hot meals at the works. Raises quality of life for the citizens it serves.",
   "cost": {
     "stone": 50,
     "wood": 60,

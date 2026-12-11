@@ -70,7 +70,8 @@ public class TownBuildMode implements CameraMode {
     static final List<String> CATEGORY_ORDER = List.of("civic", "housing", "services", "food", "industry", "resources", "heavy_industry", "power", "military", "defence", "logistics", "infrastructure");
     static final int LEVEL_PANEL = -2, JOBS_PANEL = -3;
 
-    private final UUID townId;
+    /** the town being planned: follows the camera across the nation (its land, or the owner of the sites near it) */
+    private UUID townId;
     private ResourceLocation selected;
     private String selectedRoad;
     private int[] roadStart;
@@ -110,6 +111,107 @@ public class TownBuildMode implements CameraMode {
     }
 
     public UUID townId() { return townId; }
+
+    /** plans another of the nation's towns (its buildings, stockpile, jobs); a half-laid road or work is dropped */
+    public void switchTown(UUID id) {
+        if (id == null || id.equals(townId)) return;
+        townId = id;
+        inspected = -1;
+        hoveredBuilding = -1;
+        confirmRemove = -1;
+        roadStart = null;
+        workStart = null;
+        if (selected != null) pickVariant();
+    }
+
+    /** One of the nation's sites out in its land: a mine, quarry, plantation, camp, or anything built far off. */
+    public record Site(TownRecord town, PlacedBuilding b, String name, int rank, double x, double z) {}
+
+    /** the nation's sites, mines first, then other works on deposits, then anything else off the towns' own land */
+    public List<Site> sites() {
+        List<Site> out = new ArrayList<>();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return out;
+        for (TownRecord t : ClientTowns.towns()) {
+            if (!ClientTowns.ownsTown(mc.player.getUUID(), t)) continue;
+            TownState st = ClientTowns.state(t.id());
+            if (st == null) continue;
+            for (PlacedBuilding b : st.buildings) {
+                var e = types().get(b.type);
+                if (e == null) continue;
+                var box = b.template(e).box(b.origin, b.rotation);
+                boolean out_ = !t.claims(new ChunkPos(b.origin));
+                String path = b.type.getPath();
+                int rank = path.contains("mine") || path.contains("quarry") || path.contains("pit") || path.contains("diggings") ? 0
+                        : e.type().usesDeposits() || "resources".equals(e.type().category()) ? 1 : out_ ? 2 : -1;
+                if (rank < 0) continue;
+                out.add(new Site(t, b, e.type().name(), rank, (box.minX() + box.maxX() + 1) / 2.0, (box.minZ() + box.maxZ() + 1) / 2.0));
+            }
+        }
+        out.sort(java.util.Comparator.comparingInt(Site::rank).thenComparing(Site::name).thenComparing(x -> x.town().name()));
+        return out;
+    }
+
+    /** flies the camera to a site and opens its panel (its town becomes the one planned) */
+    public void flyTo(Site site) {
+        select(null);
+        selectRoad(null);
+        switchTown(site.town().id());
+        inspected = site.b().id;
+        TopDownCamera.INSTANCE.focusOn(site.x(), site.z());
+    }
+
+    private int followTick;
+
+    /**
+     * The town planned follows the camera: the town whose land it is over, else the town owning the nearest site
+     * within 48 blocks, else the nearest of the nation's towns. Not while a road or work is half laid out.
+     */
+    private void followCamera(TopDownCamera cam) {
+        if (++followTick % 10 != 0 || roadStart != null || workStart != null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        double fx = cam.focusX(), fz = cam.focusZ();
+        TownState cur = state();
+        if (inspected >= 0 && cur != null) {                   // the building whose panel is open keeps its town while in view
+            var b = cur.building(inspected).orElse(null);
+            if (b != null && Math.hypot(b.origin.getX() - fx, b.origin.getZ() - fz) < 64) return;
+        }
+        ChunkPos c = new ChunkPos(net.minecraft.core.BlockPos.containing(fx, 0, fz));
+        TownRecord best = null;
+        double bd = Double.MAX_VALUE;
+        for (TownRecord t : ClientTowns.towns()) {
+            if (!ClientTowns.ownsTown(mc.player.getUUID(), t) || !t.dimension().equals(mc.level.dimension())) continue;
+            if (t.claims(c)) {
+                switchTown(t.id());
+                return;
+            }
+            double d = Math.hypot(t.centre().getX() - fx, t.centre().getZ() - fz);
+            if (d < bd) {
+                bd = d;
+                best = t;
+            }
+        }
+        Site near = null;
+        double nd = 48;
+        for (Site st : sites()) {
+            double d = Math.hypot(st.x() - fx, st.z() - fz);
+            if (d < nd && st.town().dimension().equals(mc.level.dimension())) {
+                nd = d;
+                near = st;
+            }
+        }
+        if (near != null) switchTown(near.town().id());
+        else if (best != null && inspected < 0) switchTown(best.id());
+    }
+
+    /** the sites list in the build menu, opened and scrolled to (J) */
+    public void showSites() {
+        openCategory = SITES;
+        leftScroll = 0;
+        for (Row r : rows())
+            if (SITES.equals(r.header() == null ? null : r.cat()) && r.header() != null) leftScroll = Math.max(0, r.y() - (TOP + 18));
+    }
 
     public void select(ResourceLocation type) {
         selected = type;
@@ -209,7 +311,7 @@ public class TownBuildMode implements CameraMode {
         if (b == null) return "Point at the ground";
         for (int x = Math.min(a[0], b[0]) >> 4; x <= Math.max(a[0], b[0]) >> 4; x++)
             for (int z = Math.min(a[1], b[1]) >> 4; z <= Math.max(a[1], b[1]) >> 4; z++)
-                if (!t.claims(new ChunkPos(x, z))) return "The whole area must be on the town's own land.";
+                if (!t.claims(new ChunkPos(x, z)) && !land(t).nationLand(new ChunkPos(x, z))) return "The whole area must be on the nation's own land.";
         return null;
     }
 
@@ -224,6 +326,12 @@ public class TownBuildMode implements CameraMode {
     public void inspect(int buildingId) {
         select(null);
         inspected = buildingId;
+    }
+
+    /** opens the jobs panel (test driver) */
+    public void showJobsPanel() {
+        select(null);
+        inspected = JOBS_PANEL;
     }
 
     public void showLevelPanel() {
@@ -243,7 +351,7 @@ public class TownBuildMode implements CameraMode {
         if (selectedWork != null)
             return (workStart == null ? "LMB first corner" : "LMB far corner") + (selectedWork.usesHeight() ? "  +/- or wheel over panel: " + (selectedWork == Earthwork.Kind.TRENCH ? "depth" : "level") : "") + "  RMB/Esc cancel";
         return selected != null ? "LMB place  R rotate  V design  Shift keep placing  RMB/Esc cancel"
-                : "LMB inspect  RMB remove  WASD pan  Q/E turn  scroll zoom  Esc/B leave";
+                : "LMB inspect  RMB remove  WASD pan  Q/E turn  scroll zoom  J sites  Esc/B leave";
     }
 
     @Override
@@ -268,6 +376,7 @@ public class TownBuildMode implements CameraMode {
 
     @Override
     public void tick(TopDownCamera cam) {
+        followCamera(cam);
         double mx = debugCursor != null ? debugCursor[0] : mouseX, my = debugCursor != null ? debugCursor[1] : mouseY;
         hit = (debugCursor == null && isOverUi(mx, my)) ? null : cam.pick(mx, my);
         hoveredBuilding = -1;
@@ -444,6 +553,10 @@ public class TownBuildMode implements CameraMode {
 
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers, TopDownCamera cam) {
+        if (key == GLFW.GLFW_KEY_J) {
+            showSites();
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_V && selected != null) {
             var e = types().get(selected);
             int n = e == null ? 1 : e.variantCount(style());
@@ -683,7 +796,10 @@ public class TownBuildMode implements CameraMode {
                     leftScroll = 0;
                 }
                 if (r.type != null) select(r.type.equals(selected) ? null : r.type);
-                if (r.road != null && r.road.startsWith(WORK_ROW)) {
+                if (r.road != null && r.road.startsWith(SITE_ROW)) {
+                    Site x = site(r.road);
+                    if (x != null) flyTo(x);
+                } else if (r.road != null && r.road.startsWith(WORK_ROW)) {
                     Earthwork.Kind k = Earthwork.Kind.valueOf(r.road.substring(WORK_ROW.length()));
                     selectWork(k == selectedWork ? null : k);
                 } else if (r.road != null) selectRoad(r.road.equals(selectedRoad) ? null : r.road);
@@ -700,6 +816,13 @@ public class TownBuildMode implements CameraMode {
                     Item item = TownState.item(e.getKey());
                     PacketDistributor.sendToServer(new WithdrawPayload(townId, BuiltInRegistries.ITEM.getKey(item),
                             button == GLFW.GLFW_MOUSE_BUTTON_RIGHT ? 1 : item.getDefaultMaxStackSize()));
+                    return true;
+                }
+                x += STOCK_STEP;
+            }
+            for (int i = 0; i < st.kept.size(); i++) {             // kept whole (worn tools...): taken as they are
+                if (mx >= x && mx < x + STOCK_STEP) {
+                    PacketDistributor.sendToServer(new WithdrawPayload(townId, BuiltInRegistries.ITEM.getKey(st.kept.get(i).getItem()), -1 - i));
                     return true;
                 }
                 x += STOCK_STEP;
@@ -852,7 +975,7 @@ public class TownBuildMode implements CameraMode {
 
     private record Row(int y, String header, String cat, ResourceLocation type, String road, int count) {}
 
-    static final String ROADS = "roads", LAND = "land", WORK_ROW = "work:";
+    static final String ROADS = "roads", LAND = "land", WORK_ROW = "work:", SITES = "sites", SITE_ROW = "site:";
 
     private List<String> categories(Map<String, List<BuildingTypes.Entry>> byCat) {
         List<String> cats = new ArrayList<>(CATEGORY_ORDER);
@@ -868,6 +991,7 @@ public class TownBuildMode implements CameraMode {
         });
         if (!Defs.ROADS.client().isEmpty()) cats.add(ROADS);
         cats.add(LAND);
+        cats.add(SITES);
         return cats;
     }
 
@@ -887,12 +1011,17 @@ public class TownBuildMode implements CameraMode {
         List<Map.Entry<String, Defs.Road>> roads = new ArrayList<>(Defs.ROADS.client().entrySet());
         roads.sort((a, b) -> a.getValue().order() - b.getValue().order());
         for (String cat : cats) {
-            boolean isRoads = cat.equals(ROADS), isLand = cat.equals(LAND);
-            int n = isLand ? Earthwork.Kind.values().length : isRoads ? roads.size() : byCat.get(cat).size();
+            boolean isRoads = cat.equals(ROADS), isLand = cat.equals(LAND), isSites = cat.equals(SITES);
+            List<Site> sites = isSites ? sites() : List.of();
+            int n = isSites ? sites.size() : isLand ? Earthwork.Kind.values().length : isRoads ? roads.size() : byCat.get(cat).size();
             out.add(new Row(y, cat.replace('_', ' ').toUpperCase(), cat, null, null, n));
             y += ROW;
             if (!cat.equals(open)) continue;
-            if (isLand) for (Earthwork.Kind k : Earthwork.Kind.values()) {
+            if (isSites) for (Site x : sites) {
+                out.add(new Row(y, null, cat, null, SITE_ROW + x.town().id() + "/" + x.b().id, 0));
+                y += ROW;
+            }
+            else if (isLand) for (Earthwork.Kind k : Earthwork.Kind.values()) {
                 out.add(new Row(y, null, cat, null, WORK_ROW + k.name(), 0));
                 y += ROW;
             }
@@ -907,6 +1036,13 @@ public class TownBuildMode implements CameraMode {
             y += 3;
         }
         return out;
+    }
+
+    /** the site a menu row stands for, or null */
+    private Site site(String row) {
+        String[] p = row.substring(SITE_ROW.length()).split("/");
+        for (Site x : sites()) if (x.town().id().toString().equals(p[0]) && String.valueOf(x.b().id).equals(p[1])) return x;
+        return null;
     }
 
     private int maxLeftScroll() {
@@ -1017,6 +1153,17 @@ public class TownBuildMode implements CameraMode {
                 label = e.type().name();
                 min = e.type().minTier();
                 sel = r.type.equals(selected);
+            } else if (r.road.startsWith(SITE_ROW)) {
+                Site x = site(r.road);
+                if (x == null) continue;
+                boolean here = x.town().id().equals(townId) && inspected == x.b().id;
+                if (here) g.fill(2, r.y, LEFT_W - 3, r.y + ROW, OLIVE);
+                else if (hover) g.fill(2, r.y, LEFT_W - 3, r.y + ROW, PANEL_LIGHT);
+                int col = !x.b().complete ? AMBER : x.b().damage > 0 ? RED : KHAKI;
+                String tag = x.town().name().length() > 3 ? x.town().name().substring(0, 3) : x.town().name();
+                g.drawString(f, f.plainSubstrByWidth(x.name(), LEFT_W - 22 - f.width(tag)), 8, r.y + 3, col, false);
+                g.drawString(f, tag, LEFT_W - 8 - f.width(tag), r.y + 3, DIM, false);
+                continue;
             } else if (r.road.startsWith(WORK_ROW)) {
                 Earthwork.Kind k = Earthwork.Kind.valueOf(r.road.substring(WORK_ROW.length()));
                 label = k.label;
@@ -1098,7 +1245,21 @@ public class TownBuildMode implements CameraMode {
                             Component.literal(e.getValue() + " in stock  (LMB: take a stack, RMB: take one)").getVisualOrderText());
                 x += STOCK_STEP;
             }
-            if (st.stockpile.isEmpty()) g.drawString(f, "Empty. Deliver materials to a Supply Crate.", x, h - BOTTOM + 9, DIM, false);
+            for (ItemStack k : st.kept) {
+                if (x > w - STOCK_STEP) break;
+                drawStockCell(g, f, x, h, k, shortCount(k.getCount()), KHAKI);
+                g.renderItemDecorations(f, k, x, h - BOTTOM + 1, "");     // the tool's wear bar, as in the inventory
+                if (mx >= x && mx < x + STOCK_STEP && my > h - BOTTOM) {
+                    List<FormattedCharSequence> kt = new ArrayList<>();
+                    kt.add(k.getHoverName().getVisualOrderText());
+                    if (k.isDamageableItem())
+                        kt.add(Component.literal("Durability " + (k.getMaxDamage() - k.getDamageValue()) + "/" + k.getMaxDamage()).getVisualOrderText());
+                    kt.add(Component.literal("Kept as it came in  (click: take it)").getVisualOrderText());
+                    tip = kt;
+                }
+                x += STOCK_STEP;
+            }
+            if (st.stockpile.isEmpty() && st.kept.isEmpty()) g.drawString(f, "Empty. Deliver materials to a Supply Crate.", x, h - BOTTOM + 9, DIM, false);
             if (tip != null) drawTip(g, f, tip, mx, my - 10, 0, w, h);
         }
 
@@ -1251,45 +1412,62 @@ public class TownBuildMode implements CameraMode {
      * The settlement's jobs, grouped: construction sites, gathering, production, services. Each row shows the
      * villagers on it and the places; [-] [+] fix a number, the AUTO/FIXED tag toggles back to automatic.
      */
+    // jobs panel colours: an opaque dark desk, bright text with shadow, banded rows, three clear button states
+    static final int JOB_BG = 0xFF150F0A, JOB_ROW_A = 0xFF1F1610, JOB_ROW_B = 0xFF281D14, JOB_RULE = 0xFF6A5030,
+            JOB_HEAD_BG = 0xFF4A3220, JOB_TEXT = 0xFFF6EED6, JOB_SUB = 0xFFCDBF98, JOB_GOOD = 0xFFA6E08C,
+            JOB_WARN = 0xFFFFC04A, JOB_BAD = 0xFFFF6E56, BTN = 0xFF3A2B1E, BTN_HOVER = 0xFF6A5236, BTN_ON = 0xFF8A5A2A;
+
+    /** a button: normal (dark, brass edge), hover (lighter, bright edge), selected (amber fill and edge) */
+    private static void jobButton(GuiGraphics g, Font f, int[] r, String label, boolean hover, boolean on) {
+        g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], on ? BTN_ON : hover ? BTN_HOVER : BTN);
+        g.renderOutline(r[0], r[1], r[2], r[3], on ? JOB_WARN : hover ? dev.octocraft.client.Theme.BRASS : EDGE);
+        g.drawString(f, label, r[0] + r[2] / 2 - f.width(label) / 2 + (label.length() == 1 ? 1 : 0), r[1] + 2,
+                on || hover ? JOB_TEXT : JOB_SUB, true);
+    }
+
     private int drawJobsPanel(GuiGraphics g, Font f, int x, int y, int mx, int my, TownState st) {
         jobButtons.clear();
+        int x0 = x - 6, x1 = x0 + RIGHT_W;
+        g.fill(x0 + 1, TOP, x1, vh() - BOTTOM, JOB_BG);                       // opaque: readable over snow or sand
         int idle = Math.max(0, st.population + st.stats.enslaved - st.stats.employed);
-        g.drawString(f, "JOBS", x, y, PAPER, false);
+        g.drawString(f, "JOBS", x, y, dev.octocraft.client.Theme.BRASS, true);
         String sum = st.stats.employed + "/" + (st.population + st.stats.enslaved) + " working" + (st.stats.enslaved > 0 ? " (" + st.stats.enslaved + " bonded)" : "");
-        g.drawString(f, sum, x + RIGHT_W - 14 - f.width(sum), y, idle > 0 ? AMBER : GREEN, false);
+        g.drawString(f, sum, x + RIGHT_W - 14 - f.width(sum), y, idle > 0 ? JOB_WARN : JOB_GOOD, true);
         y += 11;
-        g.drawString(f, idle > 0 ? idle + " idle - add places or free a job" : "Set a number to fix it; others fill", x, y, DIM, false);
+        g.drawString(f, f.plainSubstrByWidth(idle > 0 ? idle + " idle - add places or free a job" : "Set a number to fix it; others fill", RIGHT_W - 12),
+                x, y, JOB_SUB, false);
         y += 13;
         String[] heads = {"CONSTRUCTION", "PRODUCTION", "GATHERING", "SERVICES", "HAULING"};
         Labour.Kind last = null;
+        int row = 0;
         for (Labour.Job j : st.jobs) {
             if (j.kind() != last) {
                 last = j.kind();
-                g.drawString(f, heads[last.ordinal()], x, y + 2, KHAKI, false);
-                y += 13;
+                g.fill(x0 + 1, y, x1, y + 12, JOB_HEAD_BG);
+                g.fill(x0 + 1, y + 12, x1, y + 13, JOB_RULE);
+                g.drawString(f, heads[last.ordinal()], x, y + 2, dev.octocraft.client.Theme.BRASS, true);
+                y += 15;
+                row = 0;
             }
+            g.fill(x0 + 1, y - 2, x1, y + 23, row++ % 2 == 0 ? JOB_ROW_A : JOB_ROW_B);
+            g.fill(x0 + 1, y + 23, x1, y + 24, 0xFF3A2C1E);
             int on = st.workers(j.key());
             boolean fixed = st.assigned.containsKey(j.key());
-            g.drawString(f, f.plainSubstrByWidth(j.label(), RIGHT_W - 50), x + 2, y, PAPER, false);
+            g.drawString(f, f.plainSubstrByWidth(j.label(), RIGHT_W - 50), x + 2, y, JOB_TEXT, true);
             String n = on + "/" + j.capacity();
-            g.drawString(f, n, x + RIGHT_W - 14 - f.width(n), y, on == 0 ? RED : on < j.capacity() ? AMBER : GREEN, false);
+            g.drawString(f, n, x + RIGHT_W - 14 - f.width(n), y, on == 0 ? JOB_BAD : on < j.capacity() ? JOB_WARN : JOB_GOOD, true);
             y += 10;
             int[] minus = {x + 2, y, 12, 11}, plus = {x + 16, y, 12, 11}, tag = {x + 32, y, 34, 11};
-            for (int[] r : new int[][]{minus, plus, tag}) {
-                g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], inside(r, mx, my) ? PANEL_LIGHT : 0xFF241A12);
-                g.renderOutline(r[0], r[1], r[2], r[3], r == tag && fixed ? AMBER : EDGE);
-            }
-            g.drawString(f, "-", minus[0] + 4, minus[1] + 2, PAPER, false);
-            g.drawString(f, "+", plus[0] + 3, plus[1] + 2, PAPER, false);
-            String tg = fixed ? "FIXED" : "AUTO";
-            g.drawString(f, tg, tag[0] + tag[2] / 2 - f.width(tg) / 2, tag[1] + 2, fixed ? AMBER : DIM, false);
+            jobButton(g, f, minus, "-", inside(minus, mx, my), false);
+            jobButton(g, f, plus, "+", inside(plus, mx, my), false);
+            jobButton(g, f, tag, fixed ? "FIXED" : "AUTO", inside(tag, mx, my), fixed);
             jobButtons.add(new JobButton(minus, j.key(), -1));
             jobButtons.add(new JobButton(plus, j.key(), 1));
             jobButtons.add(new JobButton(tag, j.key(), 0));
             String status = jobStatus(st, j);
             if (!status.isEmpty())
-                g.drawString(f, f.plainSubstrByWidth(status, RIGHT_W - 84), x + 70, y + 2, DIM, false);
-            y += 14;
+                g.drawString(f, f.plainSubstrByWidth(status, RIGHT_W - 84), x + 70, y + 2, JOB_SUB, false);
+            y += 16;
         }
         return y;
     }

@@ -314,7 +314,7 @@ public final class Hauling {
     /** seconds to walk a loaded trip one way between two points */
     public static double seconds(TownState st, BlockPos a, BlockPos b) {
         double d = Math.sqrt(a.distSqr(new BlockPos(b.getX(), a.getY(), b.getZ()))) * WINDING;
-        double speed = WALK + (ROAD - WALK) * roadShare(st, a, b);
+        double speed = (WALK + (ROAD - WALK) * roadShare(st, a, b)) * dev.octocraft.OctoConfig.CITIZEN_SPEED.get();
         return Math.max(3, d / speed);
     }
 
