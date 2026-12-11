@@ -34,6 +34,11 @@ DH_CONFIG = """# Octocraft pack: keep Distant Horizons on the pack's pinned vers
 		[client.advanced.autoUpdater]
 			enableAutoUpdater = false
 			enableSilentUpdates = false
+[common]
+	[common.worldGenerator]
+		# the Earth map is pre-built on a vanilla generator: generating would draw made-up vanilla land,
+		# so far terrain comes only from the map's real saved chunks
+		chunkGeneratorMode = "PRE_EXISTING_ONLY"
 """
 
 

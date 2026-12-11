@@ -295,6 +295,23 @@ final class DevDriver {
         all.add(new Scenario("navylooks", navyLookSteps()));
         all.add(new Scenario("tribes", tribeSteps()));
         all.add(new Scenario("tribeslope", tribeSlopeSteps()));
+        all.add(new Scenario("nomonsters", List.of(              // no monster ever enters the world; animals do
+                step(20, (mc, s) -> s.execute(() -> {
+                    command(s, "time set midnight");
+                    player(s).teleportTo(s.overworld(), 640000.5, -60, 0.5, 0, 20);
+                })),
+                step(60, (mc, s) -> s.execute(() -> {
+                    for (String m : new String[] {"zombie", "creeper", "skeleton", "spider", "cow"})
+                        command(s, "summon minecraft:" + m + " 640004 -60 4");
+                })),
+                step(100, (mc, s) -> s.execute(() -> {
+                    var box = new net.minecraft.world.phys.AABB(640000, -64, 0, 640008, -50, 8).inflate(16);
+                    var mobs = s.overworld().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, box);
+                    long monsters = mobs.stream().filter(e -> e.getType().getCategory() == net.minecraft.world.entity.MobCategory.MONSTER).count();
+                    long cows = mobs.stream().filter(e -> e.getType() == net.minecraft.world.entity.EntityType.COW).count();
+                    log("nomonsters: monsters " + monsters + ", cows " + cows + (monsters == 0 && cows == 1 ? " PASS" : " FAIL"));
+                    command(s, "time set noon");
+                })))));
         all.add(new Scenario("defences", defenceSteps()));
         all.add(new Scenario("pregen", List.of(
                 step(0, (mc, s) -> s.execute(() -> command(s, "octocraft pregen 16 200000 200000"))),
