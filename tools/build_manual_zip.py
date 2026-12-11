@@ -91,7 +91,7 @@ Minecraft {mc} with NeoForge {neoforge}. Server: {SERVER}
 
 5. Multiplayer -> Add Server -> {SERVER}
 
-Other launchers: Prism Launcher, ATLauncher and CurseForge-free launchers can import the
+Other launchers: Prism Launcher, ATLauncher and similar launchers can import the
 Octocraft-{version}.mrpack file directly (Add instance -> Import), which does all of the above for you.
 
 Updating: when a new Octocraft version comes out, replace the octocraft-*.jar in "mods" with the new one
