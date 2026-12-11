@@ -294,6 +294,7 @@ final class DevDriver {
         all.add(new Scenario("nationview", nationViewSteps()));
         all.add(new Scenario("jobsui", jobsUiSteps()));
         all.add(new Scenario("seaclaim", seaClaimSteps()));
+        all.add(new Scenario("rural", ruralSteps()));
         all.add(new Scenario("props", propSteps()));
         all.add(new Scenario("claims", claimSteps()));
         all.add(new Scenario("field", fieldSteps()));
@@ -1818,6 +1819,111 @@ final class DevDriver {
     }
 
     private static int i0(int[] a) { return a[0]; }
+
+    /**
+     * 0.2.8: a farm and a mill out on the nation's land beyond the town's limits: placed, worked by the town's people,
+     * their wheat and cloth hauled into the town's stockpile; a house there is refused.
+     */
+    private static List<Step> ruralSteps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos at = new BlockPos(360000, 0, 360000);
+        java.util.UUID[] town = new java.util.UUID[1];
+        int[] ids = {-1, -1};
+        int[] before = new int[2];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "time set noon");
+            ServerPlayer p = player(s);
+            var ws = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (ws.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Fieldmark", 0x60A040, "british");
+            foundTestTown(s, at, "british", "Ploughby");
+            TownRecord t = townNamed(s, "Ploughby");
+            town[0] = t.id();
+            ChunkPos tc = new ChunkPos(t.centre());
+            List<Long> req = new ArrayList<>();
+            for (int cx = tc.x + 3; cx <= tc.x + 8; cx++)
+                for (int cz = tc.z - 3; cz <= tc.z + 3; cz++) req.add(ChunkPos.asLong(cx, cz));
+            dev.octocraft.world.TerritoryService.claim(p, req, true);
+            ServerLevel level = s.overworld();
+            command(s, "forceload add " + (tc.x + 3) * 16 + " " + (tc.z - 3) * 16 + " " + ((tc.x + 8) * 16 + 15) + " " + ((tc.z + 3) * 16 + 15));
+            TownState ts = TownData.get(s).state(t.id());
+            String[] types = {"farm", "mill"};
+            int[][] spots = {{72, -10}, {72, 30}};
+            for (int i = 0; i < 2; i++) {
+                var e = BuildingTypes.get(Octocraft.id(types[i])).orElseThrow();
+                int bx = t.centre().getX() + spots[i][0], bz = t.centre().getZ() + spots[i][1];
+                BlockPos origin = e.template(ts.style, 0).originCentredOn(new BlockPos(bx, dev.octocraft.town.Ground.groundY(level, bx, bz) + 1, bz),
+                        net.minecraft.world.level.block.Rotation.NONE);
+                int id = ts.nextBuildingId;
+                var err = TownService.placeBuilding(p, t.id(), Octocraft.id(types[i]), 0, origin, net.minecraft.world.level.block.Rotation.NONE);
+                boolean outside = !t.claims(new ChunkPos(origin));
+                log("rural: " + types[i] + " at " + spots[i][0] + "," + spots[i][1] + " from the centre, outside the town's limits " + outside + " -> "
+                        + (err == null ? "placed" : err.getString()));
+                if (err == null) ids[i] = id;
+            }
+            var house = BuildingTypes.get(Octocraft.id("timber_cottages")).orElseThrow();
+            int hx = t.centre().getX() + 72, hz = t.centre().getZ() + 70;
+            var herr = TownService.placeBuilding(p, t.id(), Octocraft.id("timber_cottages"), 0,
+                    house.template(ts.style, 0).originCentredOn(new BlockPos(hx, dev.octocraft.town.Ground.groundY(level, hx, hz) + 1, hz),
+                            net.minecraft.world.level.block.Rotation.NONE), net.minecraft.world.level.block.Rotation.NONE);
+            log("rural: houses out there -> " + str(herr) + " -> " + (herr != null ? "PASS (refused)" : "FAIL (allowed)"));
+            for (int[] off : new int[][]{{-20, -20}, {-20, 20}, {20, 20}, {20, -24}, {-30, 0}, {0, -30}})  // homes for the workforce
+                log("rural: workers' housing in town -> " + str(TownService.placeBuilding(p, t.id(), Octocraft.id("workers_housing"), 0,
+                        BuildingTypes.get(Octocraft.id("workers_housing")).orElseThrow().template(ts.style, 0).originCentredOn(
+                                new BlockPos(t.centre().getX() + off[0], dev.octocraft.town.Ground.groundY(level, t.centre().getX() + off[0], t.centre().getZ() + off[1]) + 1,
+                                        t.centre().getZ() + off[1]), net.minecraft.world.level.block.Rotation.NONE), net.minecraft.world.level.block.Rotation.NONE)));
+            var far = TownService.ruralRange(t, BuildingTypes.get(Octocraft.id("farm")).orElseThrow(), t.centre().offset(5000, 0, 0));
+            log("rural: a farm 5000 blocks out -> " + far);
+            dev.octocraft.OctoConfig.REQUIRE_MATERIALS.set(false);     // built at once: the test is about working them
+            fastForward(s, 20000);
+            dev.octocraft.OctoConfig.REQUIRE_MATERIALS.set(true);
+            TownService.recompute(ts);
+            ts.population = Math.max(30, ts.stats.housing);
+            ts.stockpile.replaceAll((k, v) -> Math.min(v, 40));      // the test town's oversized store left room for the harvest
+            ts.stockpile.put("minecraft:white_wool", 300);
+            ts.assigned.put(dev.octocraft.town.Hauling.JOB, 6);
+            ts.stockpile.remove("minecraft:wheat");
+            ts.stockpile.remove("octocraft:cloth");
+            if (ids[0] >= 0) log("rural: farm line -> " + str(TownService.setLine(p, t.id(), ids[0], 0, "wheat")));
+            if (ids[1] >= 0) log("rural: mill line -> " + str(TownService.setLine(p, t.id(), ids[1], 0, "woollen_cloth")));
+            for (int i = 0; i < 2; i++) {                             // fully staffed, already retooled: the test is about the flow
+                if (ids[i] < 0) continue;
+                ts.assigned.put("work:" + ids[i], i == 0 ? 6 : 8);
+                ts.building(ids[i]).ifPresent(b -> b.lines.forEach(l -> l.efficiency = 1));
+            }
+            TownService.recompute(ts);
+        })));
+        for (int t = 600; t <= 4800; t += 600) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                TownState ts = TownData.get(s).state(town[0]);
+                StringBuilder b = new StringBuilder();
+                for (int id : ids) {
+                    var pb = ts.building(id).orElse(null);
+                    if (pb == null) continue;
+                    String job = ts.jobs.stream().filter(j -> j.key().contains(":" + id)).map(j -> j.key() + "=" + ts.workers(j.key())).findFirst().orElse("no job");
+                    b.append(" | ").append(pb.type.getPath()).append(" complete ").append(pb.complete).append(" staffed ").append(pb.staffed)
+                            .append(' ').append(job).append(" '").append(pb.status).append("'");
+                }
+                log("rural " + tt / 20 + " s: wheat " + ts.count(Items.WHEAT) + ", cloth " + ts.count(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Octocraft.id("cloth")))
+                        + ", stored " + ts.total() + "/" + ts.stats.storage + " '" + ts.haulStatus + "'" + b);
+            })));
+        }
+        st.add(step(4810, (mc, s) -> s.execute(() -> {
+            TownState ts = TownData.get(s).state(town[0]);
+            int wheat = ts.count(Items.WHEAT), cloth = ts.count(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Octocraft.id("cloth")));
+            boolean staffed = java.util.Arrays.stream(ids).allMatch(id -> id >= 0 && ts.building(id).map(b -> b.staffed > 0).orElse(false));
+            log("rural: housing " + ts.stats.housing + " pop " + ts.population + ", staffed " + staffed + ", wheat in the stockpile " + wheat + ", cloth " + cloth + " -> "
+                    + (staffed && wheat > 0 && cloth > 0 ? "PASS" : "FAIL"));
+        })));
+        st.add(step(4820, (mc, s) -> log("rural: open eagle view " + OctocraftClient.openTownView(mc))));
+        st.add(step(4840, (mc, s) -> {
+            var sites = mode().sites();
+            log("rural: sites list " + sites.stream().map(x -> x.name() + " r" + x.rank()).toList());
+            sites.stream().filter(x -> x.name().equals("Farm")).findFirst().ifPresent(x -> mode().flyTo(x));
+        }));
+        st.add(step(4900, (mc, s) -> shot(mc, "oc_rural_farm")));
+        return st;
+    }
 
     /**
      * 0.2.8: coastal water claims. A nation's coastal town; the sea east of it. Claiming a strip out to sea takes

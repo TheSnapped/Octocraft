@@ -290,6 +290,8 @@ public final class TownService {
         variant = Math.floorMod(variant, entry.get().variantCount(m.state.style));
         String err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), variant, origin, rot, land(m, player.server));
         if (err != null) return Component.literal(err);
+        err = ruralRange(m.town, entry.get(), origin);
+        if (err != null) return Component.literal(err);
         groundwork(m.level, entry.get().template(m.state.style, variant), origin, rot, null);
         PlacedBuilding b = new PlacedBuilding(m.state.nextBuildingId++, typeId, origin, rot, m.state.style, variant);
         b.status = "Queued";
@@ -300,6 +302,18 @@ public final class TownService {
         recompute(m.state);
         sync(player.server, m.town, m.state);
         return null;
+    }
+
+    /**
+     * Farms, mills, works and mines may stand anywhere on the nation's land, worked and hauled for by the town that
+     * places them; off the town's own land they must be within ruralBuildRange blocks of its centre (so haulers
+     * walk a sane distance). Ports, depots and stations, which aren't worked like that, have no limit.
+     */
+    public static String ruralRange(TownRecord town, BuildingTypes.Entry e, BlockPos origin) {
+        if (!e.type().national() || e.type().production().isEmpty() || town.claims(new net.minecraft.world.level.ChunkPos(origin))) return null;
+        int max = dev.octocraft.OctoConfig.RURAL_BUILD_RANGE.get();
+        double d = Math.hypot(origin.getX() - town.centre().getX(), origin.getZ() - town.centre().getZ());
+        return d > max ? "Too far from " + town.name() + " to work it (" + (int) d + " of at most " + max + " blocks)" : null;
     }
 
     /** Sets the standing level of one item at a remote supply depot (0 - the site's capacity). */
@@ -793,6 +807,11 @@ public final class TownService {
                     continue;
                 }
                 var entry = BuildingTypes.get(b.type);
+                if (steps > 0 && entry.isPresent() && entry.get().type().national()) {   // a site out in the country: load it for the crew
+                    var box = b.template(entry.get()).box(b.origin, b.rotation);
+                    for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
+                        for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) level.getChunk(cx, cz);
+                }
                 if (steps == 0 || entry.isEmpty() || !areaLoaded(level, b, b.template(entry.get()))) continue;
                 for (int i = 0; i < steps && b.damaged(); i++) repairStep(level, st, b, entry.get());
                 continue;

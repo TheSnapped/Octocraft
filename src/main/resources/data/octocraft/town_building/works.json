@@ -1,5 +1,6 @@
 {
   "name": "Works",
+  "national": true,
   "category": "industry",
   "structures": {
     "": [

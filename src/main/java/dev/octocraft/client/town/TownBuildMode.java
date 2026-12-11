@@ -413,7 +413,8 @@ public class TownBuildMode implements CameraMode {
         TownState st = state();
         if (t == null || st == null) return "Town data not loaded yet";
         if (origin == null) return "Point at the ground";
-        return Placement.check(t, st, types(), e, variant, origin, rotation, land(t));
+        String err = Placement.check(t, st, types(), e, variant, origin, rotation, land(t));
+        return err != null ? err : dev.octocraft.town.TownService.ruralRange(t, e, origin);
     }
 
     /** Current road end under the cursor (snapped to 45 degrees with Shift). */

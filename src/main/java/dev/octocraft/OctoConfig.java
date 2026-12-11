@@ -17,6 +17,7 @@ public final class OctoConfig {
     public static final ModConfigSpec.DoubleValue CITIZEN_SPEED;
     public static final ModConfigSpec.DoubleValue FOOD_CONSUMPTION;
     public static final ModConfigSpec.IntValue SEA_CLAIM_DEPTH;
+    public static final ModConfigSpec.IntValue RURAL_BUILD_RANGE;
     public static final ModConfigSpec.IntValue MAP_SCALE;
     public static final ModConfigSpec.DoubleValue DEPOSIT_OUTPUT;
     public static final ModConfigSpec.DoubleValue DEPOSIT_SIZE;
@@ -51,6 +52,9 @@ public final class OctoConfig {
         SEA_CLAIM_DEPTH = b.comment("How many chunks out to sea a nation may claim from its own coast (for ports, docks and",
                         "fisheries). Open sea further out can't be claimed. Coastal water doesn't count toward the claim cap.")
                 .defineInRange("seaClaimDepth", 3, 0, 16);
+        RURAL_BUILD_RANGE = b.comment("Farms, mills, works, mines and other worked sites may be built on the nation's land outside the",
+                        "towns; at most this many blocks from the centre of the town that works them (its haulers walk there).")
+                .defineInRange("ruralBuildRange", 2048, 64, 100000);
         b.pop();
         b.push("construction");
         TICKS_PER_BLOCK = b.comment("Game ticks per block placed at a construction site (20 ticks = 1 second).")

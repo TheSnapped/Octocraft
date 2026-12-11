@@ -1,5 +1,6 @@
 {
   "name": "Brewery",
+  "national": true,
   "category": "industry",
   "structures": {
     "": [

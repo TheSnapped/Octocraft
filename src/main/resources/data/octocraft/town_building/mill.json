@@ -1,5 +1,6 @@
 {
   "name": "Mill",
+  "national": true,
   "category": "industry",
   "structures": {
     "": [

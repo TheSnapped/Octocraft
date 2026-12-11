@@ -1,5 +1,6 @@
 {
   "name": "Foundry",
+  "national": true,
   "category": "industry",
   "structures": {
     "": [
