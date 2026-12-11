@@ -1,12 +1,12 @@
 """
-Builds the Octocraft Modrinth pack (.mrpack): the mod jar from build/libs as an override, plus Essential (client:
-hosting worlds for friends) and Distant Horizons (both sides), pinned to exact Modrinth versions with their hashes.
+Builds the Octocraft Modrinth pack (.mrpack): the mod jar from build/libs as an override, plus Distant Horizons
+(both sides), pinned to an exact Modrinth version with its hash.
 
     ./gradlew build
     python tools/build_mrpack.py [out_dir]
 
 The pack installs in the Modrinth App (and on Modrinth's server hosting, which installs the server side of a pack:
-Octocraft and Distant Horizons; Essential is client-only and skipped there). It also ships a small Distant Horizons
+Octocraft and Distant Horizons). It also ships a small Distant Horizons
 config that turns DH's self-updater off, so every player stays on the pinned, tested version.
 """
 import hashlib
@@ -24,7 +24,6 @@ MC, LOADER = "1.21.1", "neoforge"
 
 # project slug -> (exact version number on Modrinth, env)
 EXTRAS = {
-    "essential": ("1.5.3", {"client": "required", "server": "unsupported"}),
     "distanthorizons": ("3.4.0-1.21.1", {"client": "required", "server": "optional"}),
 }
 
@@ -97,7 +96,7 @@ def main():
         "versionId": version,
         "name": f"Octocraft {version}",
         "summary": "Nation builder of the age of steam and the rifle (1850-1880): towns, economy, railways, "
-                   "armies and navies. With Essential and Distant Horizons.",
+                   "armies and navies. With Distant Horizons.",
         "files": files,
         "dependencies": {"minecraft": MC, "neoforge": p["neo_version"]},
     }
