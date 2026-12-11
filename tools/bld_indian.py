@@ -122,7 +122,7 @@ def housing():
     b.set(9, 2, z1, CUT)
     chhatri(b, 3, H + 2, 3)
     chhatri(b, 13, H + 2, 3)
-    bed(b, 2, 5, 3, "north", "orange")
+    bed(b, 3, 5, 3, "north", "orange")                            # beside the ladder hole, not over it
     return b
 
 
@@ -196,11 +196,15 @@ def town_hall():
     b.walls(x0, 2, z0, x1, 7, z1, WHITE)
     b.air(x0 + 1, 2, z0 + 1, x1 - 1, 7, z1 - 1)
     b.room(x0 + 1, 2, z0 + 1, x1 - 1, 7, z1 - 1)
-    for x in range(x0, x1 + 1, 2):                            # the arcade
-        b.fill(x, 2, z1 + 2, x, 6, z1 + 2, "quartz_pillar", axis="y")
+    for x in range(x0, x1 + 1, 2):                            # the arcade, its middle bay three wide (the door's)
+        if x != 10:
+            b.fill(x, 2, z1 + 2, x, 6, z1 + 2, "quartz_pillar", axis="y")
     for x in range(x0 + 1, x1, 2):
+        if x in (9, 11):
+            continue
         b.set(x, 6, z1 + 2, "smooth_quartz_stairs", facing="east" if x % 4 == 1 else "west", half="top",
               shape="straight", waterlogged=False)
+    b.fill(9, 6, z1 + 2, 11, 6, z1 + 2, "smooth_quartz")
     b.fill(x0, 7, z1 + 1, x1, 7, z1 + 2, "smooth_quartz")
     for x in range(x0 + 2, x1 - 1, 3):
         b.set(x, 3, z1, "iron_bars")

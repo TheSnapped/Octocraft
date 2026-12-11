@@ -69,11 +69,21 @@ def dome(b, cx, cz, y0, rx, rz, h, mat, floor=None, wall=0):
     shell(b, int(cx - rx - 2), int(cx + rx + 2), y0, y0 + h + 1, int(cz - rz - 2), int(cz + rz + 2), inside, mat, floor)
 
 
-def door_cut(b, x, y, z, h=2, w=1):
-    """an opening in a shell at the front"""
-    for dx in range(w):
-        for dy in range(h):
-            b.set(x + dx, y + dy, z, "air")
+def door_cut(b, x, y, z, h=2, w=1, depth=3):
+    """an opening in a shell at the front: at least two high (a player can't crawl), and cut a few blocks
+    inward too, so a curved or thick wall (a dome's shoulder, a tunnel) doesn't close it again behind
+    (entrancecheck.py walks every building)"""
+    h = max(h, 2)
+    sx, _, sz = b.size
+    along_z = min(z, sz - 1 - z) <= min(x, sx - 1 - x)
+    step = (-1 if z >= sz / 2 else 1) if along_z else (-1 if x >= sx / 2 else 1)
+    for k in range(depth):
+        for dx in range(w):
+            for dy in range(h):
+                if along_z:
+                    b.set(x + dx, y + dy, z + k * step, "air")
+                else:
+                    b.set(x + k * step, y + dy, z + dx, "air")
     b.opening(x, y, z, x + w - 1, y + h - 1, z)
 
 
@@ -311,11 +321,10 @@ def southeast(kind):
 
 def igloo(b, cx, cz, r, h):
     dome(b, cx, cz, 1, r, r, h, "snow_block", floor=None)
-    for k in range(1, 3):                                         # the entrance tunnel
-        b.fill(cx - 1, 1, cz + r + k - 1, cx + 1, 2, cz + r + k - 1, "snow_block")
-        b.set(cx, 1, cz + r + k - 1, "air")
-    door_cut(b, cx, 1, cz + r, h=1)
-    b.set(cx, 1, cz + r + 1, "air")
+    for k in range(1, 3):                                         # the entrance tunnel (walk-in height)
+        b.fill(cx - 1, 1, cz + r + k - 1, cx + 1, 3, cz + r + k - 1, "snow_block")
+        b.fill(cx, 1, cz + r + k - 1, cx, 2, cz + r + k - 1, "air")
+    door_cut(b, cx, 1, cz + r, h=2)
     b.set(cx, 2, cz - r + 1, "ice")                               # the ice window
     b.set(cx, 1, cz, "white_carpet")
 
@@ -479,8 +488,7 @@ def mapuche(kind):
     b = new(15, 8, 11)
     ground(b)
     dome(b, 7, 5, 1, 5.5 + kind * 0.5, 3.5, 5, "hay_block", wall=1)
-    door_cut(b, 12 + kind // 2, 1, 5, h=2)
-    b.set(13, 1, 5, "air")
+    door_cut(b, 13, 1, 5, h=2, depth=4)                          # the door to the east, through the thick thatch
     fire(b, 7, 5)
     if kind == 2:
         rack(b, 1, 4, 10, wood="oak")

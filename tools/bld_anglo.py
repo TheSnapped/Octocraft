@@ -135,14 +135,14 @@ def town_hall():
             pane(b, 13, y, z, axis_x=False), pane(b, 13, y + 1, z, axis_x=False)
     door(b, 7, 1, 9, wood="dark_oak")
     pane(b, 7, 3, 9)
-    # portico: platform, four columns, entablature, pediment, steps
-    b.fill(4, 1, 10, 10, 1, 11, "smooth_quartz")
-    for x in (4, 6, 8, 10):
-        b.fill(x, 2, 11, x, 7, 11, PILLAR, axis="y")
+    # portico: a floor level with the hall's (the door opens straight onto it), paired columns either side of a
+    # three-wide middle bay, entablature, pediment; a quartz walk out to the street
+    b.fill(4, 0, 10, 10, 0, 11, "smooth_quartz")
+    b.fill(6, 0, 12, 8, 0, 13, "smooth_quartz")
+    for x in (4, 5, 9, 10):
+        b.fill(x, 1, 11, x, 7, 11, PILLAR, axis="y")
     b.fill(4, 8, 10, 10, 8, 11, TRIM)
     gable_roof_z(b, 4, 10, 10, 11, 9, mat="quartz", gable="smooth_quartz")
-    for x in range(4, 11):
-        stairs(b, x, 1, 12, "quartz", "north")
     # main roof (slate) and cupola
     gable_roof(b, 0, 14, 0, 9, 9, mat="deepslate_tile", gable=SIDING)
     b.fill(6, 14, 4, 8, 14, 6, TRIM)

@@ -123,6 +123,8 @@ def great_house(b, x0, z0, w=11, d=7, wall="white_terracotta", roof="deepslate_t
                 b.set(x, y + 1, zz, "glass_pane", east=True, west=True, north=False, south=False, waterlogged=False)
             if shutters:
                 for dx in (-1, 1):
+                    if x + dx == x0 + w // 2 and s == 0:     # never a shutter across the front door
+                        continue
                     if x0 < x + dx < x1 and (x + dx - x0) % 2 == 1:
                         for yy in (y, y + 1):
                             b.set(x + dx, yy, z1 + 1, shutters, facing="south", half="bottom", open=True, powered=False,
@@ -386,7 +388,7 @@ def tea_garden():
     # withering house at the top of the terraces
     y0 = 6
     for x in range(3, 14):
-        for z in range(1, 8):
+        for z in range(1, 9):                                 # (to z 8: the top terrace steps straight up to it)
             for yy in range(0, y0 + 1):
                 b.set(x, yy, z, "dirt" if yy < y0 else "packed_mud")
     hx, hz = 4, 2
@@ -1093,6 +1095,11 @@ def guano_diggings():
     for x in range(10, 19):                                   # the cut face
         for y in range(1, 7):
             b.set(x, y, 12, "air") if y > 1 else None
+    for x in range(2, 10):                                    # the huts' yard dug out of the heap, and a track
+        for z in range(1, 21):                                # down through it to the landing
+            if z <= 8 or x in (5, 6):
+                for y in range(1, 8):
+                    b.set(x, y, z, "air")
     tent(b, 3, 2, w=6, d=5, cloth="white_wool")
     for x in range(20, 25):
         b.set(x, 1, 16, "white_wool") if x % 2 == 0 else b.set(x, 1, 16, "birch_planks")

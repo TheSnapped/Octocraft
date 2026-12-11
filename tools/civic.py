@@ -312,6 +312,7 @@ def town_hall(kit):
         top_y = H + s.get("tower_h", 10) - 4
         tower(b, k2, tx, tz0, 1, 5, top_y, TOWER_CAP[kit.name], colour)
         b.fill(tx - 1, 1, zf, tx + 1, 2, zf, "air")              # wide opening hall <-> tower base
+        b.fill(tx - 1, 1, tz0, tx + 1, 2, tz0, "air")            # (through the tower's own back wall too)
         for x in (tx - 1, tx, tx + 1):
             b.set(x, 3, zf, k2.trim)
         door(b, tx, 1, tz0 + 4, facing="south", wood=k2.door_wood)
@@ -450,6 +451,8 @@ def police_station(kit):
         b.set(x, 3, zb + 3, "iron_bars")
     for x in (x0 + 3, x0 + 6):
         b.fill(x, 1, zb + 1, x, 3, zb + 2, "stone_bricks")
+    for x in (x0 + 1, x0 + 4, x0 + 7):       # a barred door to each cell (the back one has the ladder upstairs)
+        door(b, x, 1, zb + 3, facing="north", wood="spruce")
     b.set(x1 - 2, 1, zb + 1, "air")          # keep the ladder clear
     b.set(x0 + 2, 1, zf - 2, "spruce_planks")
     chair(b, x0 + 2, 1, zf - 3, "north", kit.floor)
@@ -607,6 +610,7 @@ def church(kit, spire=None, colour=None):
     if tw == "front":
         tower(b, k2, cx, tz0, 1, 5, th, cap, colour)
         b.fill(cx - 1, 1, zf, cx + 1, 3, zf, "air")
+        b.fill(cx - 1, 1, tz0, cx + 1, 2, tz0, "air")              # through the tower's back wall into the nave
         door(b, cx, 1, tz0 + 4, facing="south", wood=kit.door_wood)
         b.set(cx, 3, tz0 + 4, kit.glass)
     elif tw == "side":                                    # free-standing campanile beside the nave
@@ -700,6 +704,7 @@ def orthodox_church(kit):
                 if e and e[0] == "minecraft:" + kit.wall("white"):
                     b.set(x, y, z, white)
     b.fill(cx - 1, 1, zf, cx + 1, 3, zf, "air")
+    b.fill(cx - 1, 1, tz0, cx + 1, 2, tz0, "air")                  # through the tower's back wall into the nave
     door(b, cx, 1, tz0 + 4, facing="south", wood="dark_oak")
     b.set(cx, 3, tz0 + 4, "glass_pane")
     # interior: iconostasis screen with gold, candle stands; Orthodox worshippers stand (no pews)

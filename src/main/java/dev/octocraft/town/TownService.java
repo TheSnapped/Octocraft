@@ -553,14 +553,42 @@ public final class TownService {
         return have.isAir() || !have.getFluidState().isEmpty() || have.is(BlockTags.FIRE);
     }
 
+    /**
+     * Template blocks the damage check leaves alone: water and anything holding it (a park's pond read as
+     * "knocked out" every sweep, so parks and paddies sat in endless repair), plants and crops that are picked,
+     * trampled or pop off, ice that melts and snow that blows away. Only the building's fabric counts.
+     */
+    public static boolean fragile(BlockState want) {
+        return want.isAir() || !want.getFluidState().isEmpty() || want.canBeReplaced()
+                || want.is(BlockTags.CROPS) || want.is(BlockTags.FLOWERS) || want.is(BlockTags.SAPLINGS)
+                || want.is(BlockTags.LEAVES) || want.is(BlockTags.ICE) || want.is(BlockTags.SNOW)
+                || want.is(BlockTags.CANDLES) || want.is(BlockTags.WOOL_CARPETS)
+                || want.is(Blocks.FARMLAND) || want.is(Blocks.DIRT_PATH) || want.is(Blocks.SUGAR_CANE)
+                || want.is(Blocks.CACTUS) || want.is(Blocks.SWEET_BERRY_BUSH) || want.is(Blocks.COCOA)
+                || want.is(Blocks.BAMBOO) || want.is(Blocks.COBWEB) || want.is(Blocks.VINE)
+                || want.is(Blocks.FIRE) || want.is(Blocks.CAMPFIRE) || want.getBlock() instanceof net.minecraft.world.level.block.ConcretePowderBlock
+                || want.getBlock() instanceof net.minecraft.world.level.block.FallingBlock;
+    }
+
+    /** a building's template block knocked out: its fabric gone to air, fire or water */
+    private static boolean knockedOut(BlockState want, BlockState have) {
+        return !fragile(want) && gone(have);
+    }
+
+    /** the whole building's area is loaded (a read in an unloaded chunk would load it, or see nothing) */
+    private static boolean areaLoaded(ServerLevel level, PlacedBuilding b, BuildingTemplate tpl) {
+        var box = tpl.box(b.origin, b.rotation);
+        return level.hasChunksAt(box.minX(), box.minZ(), box.maxX(), box.maxZ());
+    }
+
     /** the building's blocks knocked out now (0 if its area isn't loaded) */
     public static int missing(ServerLevel level, PlacedBuilding b, BuildingTypes.Entry entry) {
-        if (!level.isLoaded(b.origin)) return 0;
         BuildingTemplate tpl = b.template(entry);
+        if (!areaLoaded(level, b, tpl)) return 0;
         int n = 0;
         for (int i = 0; i < tpl.steps(); i++) {
             BlockState want = tpl.worldState(i, b.rotation);
-            if (!want.isAir() && gone(level.getBlockState(tpl.worldPos(i, b.origin, b.rotation)))) n++;
+            if (knockedOut(want, level.getBlockState(tpl.worldPos(i, b.origin, b.rotation)))) n++;
         }
         return n;
     }
@@ -585,7 +613,7 @@ public final class TownService {
             if (!b.complete || !(b.checkDamage || b == swept)) continue;
             b.checkDamage = false;
             var entry = BuildingTypes.get(b.type);
-            if (entry.isEmpty() || !level.isLoaded(b.origin)) continue;
+            if (entry.isEmpty() || !areaLoaded(level, b, b.template(entry.get()))) continue;
             int gone = missing(level, b, entry.get());
             if (gone > 0 && b.damage == 0) {                  // fresh damage: a repair is opened
                 b.damage = gone;
@@ -593,6 +621,8 @@ public final class TownService {
                 b.repaired = 0;
                 b.repairPaid.clear();
                 repairNote(b, "Damaged: " + gone + " blocks knocked out");
+            } else if (b.damage > 0 && gone == 0) {           // nothing knocked out after all (or put back by hand)
+                repaired(st, b);
             } else if (b.damage > 0) {
                 b.damage = Math.max(b.damage, b.repaired + gone);   // hit again while being repaired
             }
@@ -612,7 +642,7 @@ public final class TownService {
         while (b.repairStep < tpl.steps()) {
             BlockPos p = tpl.worldPos(b.repairStep, b.origin, b.rotation);
             BlockState want = tpl.worldState(b.repairStep, b.rotation);
-            if (want.isAir() || !gone(level.getBlockState(p))) {
+            if (!knockedOut(want, level.getBlockState(p))) {
                 b.repairStep++;
                 continue;
             }
@@ -636,6 +666,11 @@ public final class TownService {
             b.repairStep = 0;
             return;
         }
+        repaired(st, b);
+    }
+
+    /** the repair is over: what's left on site goes back to the stockpile */
+    private static void repaired(TownState st, PlacedBuilding b) {
         b.onSite.forEach((k, n) -> st.stockpile.merge(k, n, Integer::sum));   // what's left over goes back
         b.onSite.clear();
         b.repairPaid.clear();
@@ -655,7 +690,7 @@ public final class TownService {
                     continue;
                 }
                 var entry = BuildingTypes.get(b.type);
-                if (steps == 0 || entry.isEmpty() || !level.isLoaded(b.origin)) continue;
+                if (steps == 0 || entry.isEmpty() || !areaLoaded(level, b, b.template(entry.get()))) continue;
                 for (int i = 0; i < steps && b.damaged(); i++) repairStep(level, st, b, entry.get());
                 continue;
             }

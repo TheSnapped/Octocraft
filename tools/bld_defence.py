@@ -272,6 +272,7 @@ def martello_tower():
         b.set(c, y, 9, "air"); b.set(c, y, 10, "air")
     b.opening(c, 5, 9, c, 6, 10)
     b.set(c, 5, 10, "air")
+    ladder(b, c, 1, 4, 10, "south")                                             # the ladder up to it, on the wall face
     for x in (3, 7):                                                           # loopholes, seaward
         b.set(x, 6, 1, "air"); b.opening(x, 6, 1, x, 6, 1)
     ladder(b, c, 2, 7, 2, "south")                                             # up the inside of the north wall

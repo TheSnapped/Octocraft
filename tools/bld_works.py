@@ -818,7 +818,7 @@ def dye_works():
         b.set(x, 1, 9, "cauldron")
     lx, lz = 18, 3
     house(b, lx, lz, 5, 9, H=9, wall="spruce_planks", roof="spruce", axis="z", windows=0)
-    for y in range(2, 9, 3):
+    for y in range(3, 9, 3):                                  # above head height: the loft can be walked under it
         for z in range(lz + 1, lz + 8):
             b.set(lx + 2, y, z, ("red_wool", "blue_wool", "black_wool")[(y // 3 + z) % 3])
     return b
