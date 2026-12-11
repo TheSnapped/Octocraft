@@ -83,6 +83,7 @@ public class Octocraft {
         NeoForge.EVENT_BUS.addListener(Octocraft::datapackSync);
         NeoForge.EVENT_BUS.addListener(Octocraft::login);
         dev.octocraft.world.NoMonsters.init();
+        dev.octocraft.world.RealTerrainOnly.init();
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
                 {
                     dev.octocraft.command.TownCommands.register(e.getDispatcher(), e.getBuildContext());
