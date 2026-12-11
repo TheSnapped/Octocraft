@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "octocraft:kaolin"
+  },
+  "result": {
+    "id": "octocraft:porcelain",
+    "count": 1
+  },
+  "experience": 0.5,
+  "cookingtime": 200
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S",
+    "S",
+    "S"
+  ],
+  "key": {
+    "S": {
+      "item": "octocraft:steel_ingot"
+    }
+  },
+  "result": {
+    "id": "octocraft:gun_barrel",
+    "count": 1
+  }
+}

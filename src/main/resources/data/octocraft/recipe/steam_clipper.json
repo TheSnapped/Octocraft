@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:clipper"
+    },
+    {
+      "item": "octocraft:steam_engine"
+    },
+    {
+      "item": "minecraft:coal_block"
+    }
+  ],
+  "result": {
+    "id": "octocraft:steam_clipper",
+    "count": 1
+  }
+}

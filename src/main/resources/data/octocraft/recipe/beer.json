@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:barley"
+    },
+    {
+      "item": "octocraft:barley"
+    },
+    {
+      "item": "octocraft:hops"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    }
+  ],
+  "result": {
+    "id": "octocraft:beer",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:cooked_beef"
+    },
+    {
+      "item": "octocraft:salt"
+    }
+  ],
+  "result": {
+    "id": "octocraft:jerked_beef",
+    "count": 2
+  }
+}

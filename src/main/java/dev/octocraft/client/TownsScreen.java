@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The nation's towns: capital, settlements, settlers on the road. Leaders move the capital here. */
 public class TownsScreen extends Screen implements StrategicUi {
-    private static final int W = 380, ROW = 22, MAX_ROWS = 8;
+    private static final int W = 440, ROW = 22, MAX_ROWS = 8;
     private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A, GREEN = 0xFF7FD07F;
 
     private final Screen parent;
@@ -71,6 +71,11 @@ public class TownsScreen extends Screen implements StrategicUi {
             int ry = y + 58;
             for (int i = 0; i < Math.min(towns.size(), MAX_ROWS); i++, ry += ROW) {
                 TownRecord t = towns.get(i);
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns.disband"),
+                        x2 -> confirm(Component.translatable("ui.octocraft.towns.disband_confirm", t.name()),
+                                Component.translatable("ui.octocraft.towns.disband_detail"),
+                                () -> send(SettlementService.Op.DISBAND_TOWN, t.id().toString())))
+                        .bounds(x + W - 170, ry, 58, 18).build());
                 if (t.id().equals(n.capital)) continue;
                 Button b = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns.make_capital"),
                         x2 -> send(SettlementService.Op.MOVE_CAPITAL, t.id().toString())).bounds(x + W - 108, ry, 100, 18).build());
@@ -83,10 +88,24 @@ public class TownsScreen extends Screen implements StrategicUi {
                         b -> send(SettlementService.Op.CANCEL_MOVE, "")).bounds(x + W - 108, y + 30, 100, 18).build());
             }
         }
+        if (n != null && ClientState.amLeader())
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.nation.disband"),
+                    b -> confirm(Component.translatable("ui.octocraft.nation.disband_confirm", n.name),
+                            Component.translatable("ui.octocraft.nation.disband_detail"),
+                            () -> send(SettlementService.Op.DISBAND_NATION, "")))
+                    .bounds(x + W / 2 + 50, y + h - 24, 110, 18).build());
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
                 .bounds(x + W / 2 - 126, y + h - 24, 80, 18).build());
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
                 .bounds(x + W / 2 - 40, y + h - 24, 80, 18).build());
+    }
+
+    /** asks before something that can't be undone; back here either way */
+    private void confirm(Component title, Component detail, Runnable yes) {
+        minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(ok -> {
+            if (ok) yes.run();
+            minecraft.setScreen(this);
+        }, title, detail));
     }
 
     private static void send(SettlementService.Op op, String town) {

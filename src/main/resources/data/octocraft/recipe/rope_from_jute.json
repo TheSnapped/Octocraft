@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:jute"
+    },
+    {
+      "item": "octocraft:jute"
+    },
+    {
+      "item": "octocraft:jute"
+    }
+  ],
+  "result": {
+    "id": "octocraft:rope",
+    "count": 2
+  }
+}

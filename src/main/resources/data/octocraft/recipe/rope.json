@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:hemp"
+    },
+    {
+      "item": "octocraft:hemp"
+    },
+    {
+      "item": "octocraft:hemp"
+    }
+  ],
+  "result": {
+    "id": "octocraft:rope",
+    "count": 2
+  }
+}

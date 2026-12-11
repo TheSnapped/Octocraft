@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:cannon"
+    },
+    {
+      "item": "octocraft:gun_parts"
+    },
+    {
+      "item": "octocraft:gun_parts"
+    },
+    {
+      "tag": "minecraft:logs"
+    },
+    {
+      "tag": "minecraft:logs"
+    }
+  ],
+  "result": {
+    "id": "octocraft:field_gun",
+    "count": 1
+  }
+}

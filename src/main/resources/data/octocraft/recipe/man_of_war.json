@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:naval_timber"
+    },
+    {
+      "item": "octocraft:naval_timber"
+    },
+    {
+      "item": "octocraft:naval_timber"
+    },
+    {
+      "item": "octocraft:naval_timber"
+    },
+    {
+      "item": "octocraft:cannon"
+    },
+    {
+      "item": "octocraft:cannon"
+    },
+    {
+      "item": "octocraft:cannon"
+    },
+    {
+      "item": "octocraft:cloth"
+    },
+    {
+      "item": "octocraft:rope"
+    }
+  ],
+  "result": {
+    "id": "octocraft:man_of_war",
+    "count": 1
+  }
+}

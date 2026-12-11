@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:steel_ingot"
+    },
+    {
+      "item": "octocraft:steel_ingot"
+    },
+    {
+      "item": "octocraft:steel_ingot"
+    },
+    {
+      "item": "minecraft:stick"
+    }
+  ],
+  "result": {
+    "id": "octocraft:rails",
+    "count": 8
+  }
+}

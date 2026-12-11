@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:naval_timber"
+    },
+    {
+      "item": "octocraft:naval_timber"
+    },
+    {
+      "item": "octocraft:naval_timber"
+    },
+    {
+      "item": "octocraft:naval_timber"
+    },
+    {
+      "item": "octocraft:cloth"
+    },
+    {
+      "item": "octocraft:cloth"
+    },
+    {
+      "item": "octocraft:cloth"
+    },
+    {
+      "item": "octocraft:rope"
+    },
+    {
+      "item": "octocraft:rope"
+    }
+  ],
+  "result": {
+    "id": "octocraft:clipper",
+    "count": 1
+  }
+}

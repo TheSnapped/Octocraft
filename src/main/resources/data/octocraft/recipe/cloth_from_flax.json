@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:flax"
+    },
+    {
+      "item": "octocraft:flax"
+    },
+    {
+      "item": "octocraft:flax"
+    }
+  ],
+  "result": {
+    "id": "octocraft:cloth",
+    "count": 1
+  }
+}

@@ -15,7 +15,7 @@ public final class ModBlocks {
 
     public static final DeferredBlock<TownRegistryBlock> TOWN_REGISTRY = BLOCKS.register("town_registry",
             () -> new TownRegistryBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN)
-                    .strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion()));   // unbreakable: the heart of the town
+                    .strength(4.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion()));   // only its own town breaks it (see TownRegistryBlock); shells never
 
     public static final DeferredBlock<SupplyCrateBlock> SUPPLY_CRATE = BLOCKS.register("supply_crate",
             () -> new SupplyCrateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)

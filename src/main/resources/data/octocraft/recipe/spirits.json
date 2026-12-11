@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:rye"
+    },
+    {
+      "item": "octocraft:rye"
+    },
+    {
+      "item": "octocraft:rye"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    }
+  ],
+  "result": {
+    "id": "octocraft:spirits",
+    "count": 1
+  }
+}

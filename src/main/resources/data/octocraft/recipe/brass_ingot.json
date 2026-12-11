@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "octocraft:zinc"
+    }
+  ],
+  "result": {
+    "id": "octocraft:brass_ingot",
+    "count": 3
+  }
+}

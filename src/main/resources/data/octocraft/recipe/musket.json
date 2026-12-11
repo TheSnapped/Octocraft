@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  B",
+    " P ",
+    "W  "
+  ],
+  "key": {
+    "B": {
+      "item": "octocraft:gun_barrel"
+    },
+    "P": {
+      "item": "octocraft:gun_parts"
+    },
+    "W": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "octocraft:musket",
+    "count": 1
+  }
+}

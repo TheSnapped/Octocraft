@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:cloth"
+    },
+    {
+      "item": "octocraft:cloth"
+    },
+    {
+      "item": "octocraft:cloth"
+    },
+    {
+      "item": "minecraft:leather"
+    }
+  ],
+  "result": {
+    "id": "octocraft:uniform",
+    "count": 1
+  }
+}

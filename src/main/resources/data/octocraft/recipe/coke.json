@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "minecraft:coal"
+  },
+  "result": {
+    "id": "octocraft:coke",
+    "count": 1
+  },
+  "experience": 0.5,
+  "cookingtime": 200
+}

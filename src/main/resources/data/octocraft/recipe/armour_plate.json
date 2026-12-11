@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "octocraft:steel_ingot"
+    }
+  },
+  "result": {
+    "id": "octocraft:armour_plate",
+    "count": 1
+  }
+}

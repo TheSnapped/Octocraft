@@ -57,6 +57,17 @@ public class TownRegistryBlock extends HorizontalDirectionalBlock {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
+    /** the town's own people can take their desk down (an abandoned one: anyone); others can't scratch it */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter getter, BlockPos pos) {
+        if (getter instanceof ServerLevel sl) {
+            var town = OctoWorld.get(sl.getServer()).townAt(sl.dimension(), pos);
+            if (town.isPresent() && town.get().centre().equals(pos)
+                    && !dev.octocraft.world.SettlementService.manages(sl.getServer(), player.getUUID(), town.get())) return 0f;
+        }
+        return super.getDestroyProgress(state, player, getter, pos);
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel sl) {

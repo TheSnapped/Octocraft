@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:saltpetre"
+    },
+    {
+      "item": "octocraft:saltpetre"
+    },
+    {
+      "item": "octocraft:sulphur"
+    },
+    {
+      "item": "minecraft:charcoal"
+    }
+  ],
+  "result": {
+    "id": "octocraft:explosives",
+    "count": 4
+  }
+}

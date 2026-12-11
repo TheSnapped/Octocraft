@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "W W"
+  ],
+  "key": {
+    "B": {
+      "item": "octocraft:bronze_ingot"
+    },
+    "W": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "octocraft:cannon",
+    "count": 1
+  }
+}

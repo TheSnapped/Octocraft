@@ -48,7 +48,7 @@ public final class SettlementService {
     public static final double MOVE_CAPITAL_PP = 50;
     public static final int MOVE_CAPITAL_DAYS = 3;
 
-    public enum Op { MOVE_CAPITAL, CANCEL_MOVE }
+    public enum Op { MOVE_CAPITAL, CANCEL_MOVE, DISBAND_TOWN, DISBAND_NATION }
 
     private SettlementService() {}
 
@@ -167,6 +167,7 @@ public final class SettlementService {
     public static void tookOver(ServerPlayer p, TownRecord t) {
         MinecraftServer server = p.server;
         Nation n = OctoWorldData.get(server).state.nationOf(p.getUUID());
+        if (n != null) alignCulture(server, n, t);          // the desk's old hall keeps its looks; new building follows the nation
         if (n != null && n.capital == null && townsOfNation(server, n.id).size() == 1) {
             n.capital = t.id();
             changed(server);
@@ -225,6 +226,8 @@ public final class SettlementService {
 
     // ---- capital ---------------------------------------------------------------------------------------
     public static void handle(ServerPlayer p, Op op, String townId) {
+        if (op == Op.DISBAND_TOWN) { Disband.town(p, townId); return; }
+        if (op == Op.DISBAND_NATION) { Disband.nation(p); return; }
         MinecraftServer server = p.server;
         WorldSnapshot s = OctoWorldData.get(server).state;
         Nation n = s.nationOf(p.getUUID());
@@ -261,9 +264,12 @@ public final class SettlementService {
     // ---- territory -------------------------------------------------------------------------------------
     /** a town was founded, grew or changed hands: its land becomes its nation's territory where free */
     private static void townLand(MinecraftServer server, TownRecord t) {
-        if (t.nation() == null || t.dimension() != Level.OVERWORLD) return;
+        if (t.nation() == null) return;
         WorldSnapshot s = OctoWorldData.get(server).state;
-        if (!s.nations.containsKey(t.nation())) return;
+        Nation nation = s.nations.get(t.nation());
+        if (nation == null) return;
+        alignCulture(server, nation, t);
+        if (t.dimension() != Level.OVERWORLD) return;
         boolean any = false;
         var it = t.claims().iterator();
         while (it.hasNext()) {
@@ -277,6 +283,15 @@ public final class SettlementService {
             }
         }
         if (any) changed(server);
+    }
+
+    /** a nation's towns are built, dressed and garrisoned in its culture: taken over, ceded or founded alike */
+    private static void alignCulture(MinecraftServer server, Nation n, TownRecord t) {
+        TownState st = TownData.get(server).state(t.id());
+        String want = styleFor(n, st.style);
+        if (want.equals(st.style)) return;
+        st.style = want;
+        TownService.sync(server, t, st);
     }
 
     /** chunks of the nation's towns (they can't be released while the town stands) */

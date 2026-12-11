@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:silver_ingot"
+    }
+  ],
+  "result": {
+    "id": "octocraft:coin",
+    "count": 4
+  }
+}

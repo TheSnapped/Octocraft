@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:brass_ingot"
+    },
+    {
+      "item": "octocraft:brass_ingot"
+    }
+  ],
+  "result": {
+    "id": "octocraft:shell_casings",
+    "count": 4
+  }
+}

@@ -1,6 +1,7 @@
 """
-Builds the Octocraft Modrinth pack (.mrpack): the mod jar from build/libs as an override, plus Distant Horizons
-(both sides), pinned to an exact Modrinth version with its hash.
+Builds the Octocraft Modrinth pack (.mrpack): the mod jar from build/libs as an override, plus the extra mods in
+EXTRAS (Distant Horizons, JEI, Ritchie's Betsy Ross and its dependencies), each pinned to an exact Modrinth version
+with its hash.
 
     ./gradlew build
     python tools/build_mrpack.py [out_dir]
@@ -25,6 +26,12 @@ MC, LOADER = "1.21.1", "neoforge"
 # project slug -> (exact version number on Modrinth, env)
 EXTRAS = {
     "distanthorizons": ("3.4.0-1.21.1", {"client": "required", "server": "optional"}),
+    "jei": ("19.76.1.484", {"client": "required", "server": "optional"}),
+    # Ritchie's Betsy Ross (flags) and the chain it needs, on both sides
+    "betsy-ross": ("3.1.1+mc.1.21.1-neoforge", {"client": "required", "server": "required"}),
+    "immersive-paintings": ("0.8.2+1.21.1", {"client": "required", "server": "required"}),
+    "fzzy-config": ("0.7.7+fix1+1.21+neoforge", {"client": "required", "server": "required"}),
+    "kotlin-for-forge": ("5.13.0", {"client": "required", "server": "required"}),
 }
 
 DH_CONFIG = """# Octocraft pack: keep Distant Horizons on the pack's pinned version (no self-updates).

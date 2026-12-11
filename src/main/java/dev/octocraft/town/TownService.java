@@ -532,6 +532,17 @@ public final class TownService {
         return steps;
     }
 
+    /** a townsperson was killed in the street: the town has one person fewer */
+    public static void citizenKilled(MinecraftServer server, UUID town) {
+        var rec = OctoWorld.get(server).town(town);
+        if (rec.isEmpty()) return;
+        TownState st = TownData.get(server).state(town);
+        if (st.population <= 0) return;
+        st.population--;
+        recompute(st);
+        sync(server, rec.get(), st);
+    }
+
     // ======== damage and repair ========
 
     /** seconds between the slow sweep's looks at one building of a town (explosions get a look at once) */

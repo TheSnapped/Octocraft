@@ -222,9 +222,14 @@ public class CitizenEntity extends PathfinderMob {
     @Override
     public boolean shouldBeSaved() { return false; }
 
+    /**
+     * Townsfolk don't fall, drown or suffocate on their errands, but anyone can hurt them: a player (their own
+     * nation's too), a soldier, a shell. Crew out on the roads take every kind of harm.
+     */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        if (crewOf != null) return super.isInvulnerableTo(source);       // crew out on the roads can be killed
+        if (crewOf != null) return super.isInvulnerableTo(source);
+        if (source.getEntity() != null || source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) return super.isInvulnerableTo(source);
         return !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
@@ -239,8 +244,9 @@ public class CitizenEntity extends PathfinderMob {
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (crewOf != null && level() instanceof net.minecraft.server.level.ServerLevel sl)
-            dev.octocraft.vehicle.Convoys.crewDied(sl, this, source);
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        if (crewOf != null) dev.octocraft.vehicle.Convoys.crewDied(sl, this, source);
+        else if (town != null) dev.octocraft.town.TownService.citizenKilled(sl.getServer(), town);   // one fewer in the town
     }
 
     @Override

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:cloth"
+    },
+    {
+      "item": "octocraft:quinine"
+    },
+    {
+      "item": "minecraft:paper"
+    }
+  ],
+  "result": {
+    "id": "octocraft:medical_supplies",
+    "count": 4
+  }
+}

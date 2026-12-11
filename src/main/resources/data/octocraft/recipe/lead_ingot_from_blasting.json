@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "octocraft:raw_lead"
+  },
+  "result": {
+    "id": "octocraft:lead_ingot",
+    "count": 1
+  },
+  "experience": 0.5,
+  "cookingtime": 100
+}

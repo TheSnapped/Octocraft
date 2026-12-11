@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:shell_casings"
+    },
+    {
+      "item": "octocraft:explosives"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    }
+  ],
+  "result": {
+    "id": "octocraft:artillery_shells",
+    "count": 4
+  }
+}

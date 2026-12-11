@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:armour_plate"
+    },
+    {
+      "item": "octocraft:armour_plate"
+    },
+    {
+      "item": "octocraft:armour_plate"
+    },
+    {
+      "item": "octocraft:armour_plate"
+    },
+    {
+      "item": "octocraft:steam_engine"
+    },
+    {
+      "item": "octocraft:cannon"
+    },
+    {
+      "item": "octocraft:cannon"
+    },
+    {
+      "item": "octocraft:naval_timber"
+    },
+    {
+      "item": "octocraft:naval_timber"
+    }
+  ],
+  "result": {
+    "id": "octocraft:ironclad",
+    "count": 1
+  }
+}

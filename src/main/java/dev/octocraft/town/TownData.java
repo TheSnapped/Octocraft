@@ -27,6 +27,9 @@ public final class TownData extends SavedData {
 
     public Collection<TownState> all() { return states.values(); }
 
+    /** forgets a disbanded town */
+    public void remove(UUID town) { states.remove(town); }
+
     @Override
     public boolean isDirty() {
         return true;   // towns tick constantly; always save

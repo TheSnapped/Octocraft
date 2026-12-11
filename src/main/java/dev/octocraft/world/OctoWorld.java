@@ -87,6 +87,11 @@ public final class OctoWorld extends SavedData {
         landChanged.accept(server, t);
     }
 
+    /** a disbanded town (see Disband): its record goes; the buildings stay as blocks */
+    public void removeTown(MinecraftServer server, UUID id) {
+        if (towns.remove(id) != null) changed(server);
+    }
+
     private void changed(MinecraftServer server) {
         setDirty();
         PacketDistributor.sendToAllPlayers(new TownsSyncPayload(towns.values().stream().map(TownRecord::copy).toList()));

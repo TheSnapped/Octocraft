@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:tobacco"
+    },
+    {
+      "item": "octocraft:tobacco"
+    },
+    {
+      "item": "octocraft:tobacco"
+    },
+    {
+      "item": "minecraft:paper"
+    }
+  ],
+  "result": {
+    "id": "octocraft:cigars",
+    "count": 2
+  }
+}

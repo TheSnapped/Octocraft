@@ -75,6 +75,9 @@ public final class FactionService {
         OctoNetwork.syncAll(p.server);
     }
 
+    /** takes a nation out of a faction (a disbanded nation, see Disband) */
+    static void removeMember(WorldSnapshot s, Faction f, UUID nation) { remove(s, f, nation); }
+
     private static void remove(WorldSnapshot s, Faction f, UUID nation) {
         f.members.remove(nation);
         f.memberUntil.remove(nation);

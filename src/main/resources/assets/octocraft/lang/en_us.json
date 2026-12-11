@@ -763,5 +763,13 @@
   "offer.octocraft.emancipation": "Emancipation",
   "ui.octocraft.diplo.emancipation.desc": "Peace on one term: they abolish slavery for good and free every bonded worker. Then a truce of the chosen length.",
   "ui.octocraft.diplo.keeps_slaves": "Keeps slaves",
-  "ui.octocraft.diplo.abolitionist": "Has abolished slavery"
+  "ui.octocraft.diplo.abolitionist": "Has abolished slavery",
+  "ui.octocraft.towns.disband": "Disband",
+  "ui.octocraft.towns.disband_confirm": "Disband %s?",
+  "ui.octocraft.towns.disband_detail": "The town, its land, people and everything sent to or from it are gone for good. Its buildings stay standing as plain blocks.",
+  "ui.octocraft.nation.disband": "Disband nation",
+  "ui.octocraft.nation.disband_confirm": "Disband %s?",
+  "ui.octocraft.nation.disband_detail": "Every town, all territory, armies, fleets, roads, freight and treaties of the nation are gone for good. Buildings stay standing as plain blocks. You can found a new nation afterwards.",
+  "msg.octocraft.town.disbanded": "%s has been disbanded.",
+  "msg.octocraft.nation.disbanded": "The nation of %s has been dissolved."
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  B",
+    "SP ",
+    "W  "
+  ],
+  "key": {
+    "B": {
+      "item": "octocraft:gun_barrel"
+    },
+    "S": {
+      "item": "octocraft:steel_ingot"
+    },
+    "P": {
+      "item": "octocraft:gun_parts"
+    },
+    "W": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "octocraft:rifle",
+    "count": 1
+  }
+}
