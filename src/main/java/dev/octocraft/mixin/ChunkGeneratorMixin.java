@@ -18,7 +18,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.concurrent.CompletableFuture;
 
-/** structures, biomes and decoration (trees, ores, lakes, structure pieces) are left off the Earth map's chunks: see {@link MapChunks} */
+/**
+ * structures and biomes are left off the Earth map's chunks (see {@link MapChunks}). Decoration (trees, flowers, ores) still runs:
+ * the 1.12 map was saved unpopulated and relies on it for its forests, just as 1.12 population did.
+ */
 @Mixin(ChunkGenerator.class)
 public abstract class ChunkGeneratorMixin {
     @Inject(method = "createStructures", at = @At("HEAD"), cancellable = true)
@@ -36,10 +39,5 @@ public abstract class ChunkGeneratorMixin {
     private void octocraft$keepBiomes(RandomState random, Blender blender, StructureManager structureManager, ChunkAccess chunk,
                                       CallbackInfoReturnable<CompletableFuture<ChunkAccess>> cir) {
         if (MapChunks.fromMap(chunk)) cir.setReturnValue(CompletableFuture.completedFuture(chunk));
-    }
-
-    @Inject(method = "applyBiomeDecoration", at = @At("HEAD"), cancellable = true)
-    private void octocraft$noDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, CallbackInfo ci) {
-        if (MapChunks.fromMap(chunk)) ci.cancel();
     }
 }
