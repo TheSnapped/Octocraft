@@ -27,6 +27,7 @@ MC, LOADER = "1.21.1", "neoforge"
 EXTRAS = {
     "distanthorizons": ("3.4.0-1.21.1", {"client": "required", "server": "optional"}),
     "jei": ("19.76.1.484", {"client": "required", "server": "optional"}),
+    "mezzconfig": ("0.7.3", {"client": "required", "server": "optional"}),   # JEI needs it (not listed on Modrinth)
     # Ritchie's Betsy Ross (flags) and the chain it needs, on both sides
     "betsy-ross": ("3.1.1+mc.1.21.1-neoforge", {"client": "required", "server": "required"}),
     "immersive-paintings": ("0.8.2+1.21.1", {"client": "required", "server": "required"}),
