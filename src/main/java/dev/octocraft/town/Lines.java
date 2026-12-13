@@ -45,6 +45,7 @@ public final class Lines {
 
     /** workers the building employs: {@code workers} per running line (undecided recipe: its workers, as before) */
     public static int capacity(PlacedBuilding b, BuildingType.Production p, SettlementTier tier) {
+        if (b.paused) return 0;                                  // stopped by the owner: its people work elsewhere
         if (p.noRecipe()) return p.workers();
         return p.workers() * active(b, p, tier).size();
     }

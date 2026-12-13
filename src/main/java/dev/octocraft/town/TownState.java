@@ -58,8 +58,11 @@ public final class TownState {
     /** The town's level, copied from its TownRecord every second (unlocks production lines). Synced, not saved. */
     public dev.octocraft.world.SettlementTier tier = dev.octocraft.world.SettlementTier.SETTLEMENT;
     public int population;
-    /** bonded workers (slavery, world.Bondage): work, eat, need no housing, not counted for happiness or growth */
+    /** bonded workers (slavery, world.Bondage): work plantations and mines only, eat (with their guards' share), need
+     *  no housing, not counted for happiness or growth */
     public int enslaved;
+    /** of them, how many have a place on a plantation or in a mine (Labour.allocate). Not saved. */
+    public int bondedWorking;
     /** The owning nation's law modifiers (see world/law/Mod), refreshed every second by TownService. Not saved. */
     public final double[] law = new double[dev.octocraft.world.law.Mod.values().length];
 
@@ -84,18 +87,27 @@ public final class TownState {
     public final Map<String, Double> richness = new java.util.HashMap<>();
     /** Construction: fractional block steps owed per site id. Not saved. */
     public final Map<Integer, Double> buildAcc = new java.util.HashMap<>();
-    /** Gathered goods waiting at the gathering grounds for haulers (item key -> count). Saved. */
-    public final Map<String, Integer> piles = new TreeMap<>();
-    /** Haulers under way with their loads ({@link Hauling}). Saved. */
-    public final List<Hauling.Trip> trips = new ArrayList<>();
+    /** Building sites whose builders are out fetching supplies: site id -> seconds until they're back
+     *  ({@link Hauling#supplySites}). Nothing is carried meanwhile (the goods are taken on arrival). Not saved. */
+    public final Map<Integer, Double> fetching = new java.util.HashMap<>();
+    /** seconds the server has run this town (production's walking times are refreshed by it). Not saved. */
+    public long clock;
     /** 0 fed .. 1 starving ({@link Food}); food owed (fraction of a unit, negative = credit). Saved. */
     public double hunger, foodAcc;
-    /** luxuries: satisfaction 0..1 and what is owed (Luxuries) */
+    /** luxuries: satisfaction 0..1 and what is owed (Luxuries). Saved. */
     public double luxury, luxAcc;
-    /** Why hauling is stuck, if it is. Synced, not saved. */
-    public String haulStatus = "";
-    /** places in the hauling job: about the haulers the town's flows need ({@link Hauling#needed}). Not saved. */
-    public int haulCapacity = 2;
+    /** Foods eaten lately: item key -> units, fading by a share a minute ({@link Food#variety}). Saved. */
+    public final Map<String, Double> eaten = new TreeMap<>();
+    /** whose turn it is among the foods in stock (Food.serve). Not saved. */
+    public int foodTurn;
+    /** the stockpile was cleaned of unknown keys after loading (once per server start). Not saved. */
+    public boolean cleaned;
+    /** today's number (overworld day), set every second; the ledger's rows are per day */
+    public long day;
+    /** Per-day ledger: day -> item key -> {produced, used}. The last {@link #LEDGER_DAYS} days are kept. Saved, synced
+     *  every {@link #LEDGER_SYNC} seconds. */
+    public final java.util.TreeMap<Long, Map<String, int[]>> ledger = new java.util.TreeMap<>();
+    public static final int LEDGER_DAYS = 5, LEDGER_SYNC = 10;
     /** logistics: ask the nation's other towns for building supplies this town's construction is short of */
     public boolean autoSupply = true;
     private it.unimi.dsi.fastutil.longs.LongOpenHashSet roadCols;
@@ -115,6 +127,52 @@ public final class TownState {
     }
 
     public int workers(String job) { return workers.getOrDefault(job, 0); }
+
+    // ---- ledger ----
+
+    private Map<String, int[]> today() {
+        var m = ledger.computeIfAbsent(day, d -> new TreeMap<>());
+        while (ledger.size() > LEDGER_DAYS) ledger.pollFirstEntry();
+        return m;
+    }
+
+    /** {@code n} of an item made (production, gathering, land work) */
+    public void produced(String key, int n) {
+        if (n > 0) today().computeIfAbsent(key, k -> new int[2])[0] += n;
+    }
+
+    /** {@code n} of an item used up (production inputs, food, luxuries, construction) */
+    public void consumed(String key, int n) {
+        if (n > 0) today().computeIfAbsent(key, k -> new int[2])[1] += n;
+    }
+
+    private static CompoundTag ledgerTag(java.util.TreeMap<Long, Map<String, int[]>> ledger) {
+        CompoundTag t = new CompoundTag();
+        ledger.forEach((d, m) -> {
+            CompoundTag dt = new CompoundTag();
+            m.forEach((k, v) -> dt.putIntArray(k, v));
+            t.put(Long.toString(d), dt);
+        });
+        return t;
+    }
+
+    private static void readLedger(java.util.TreeMap<Long, Map<String, int[]>> into, CompoundTag t) {
+        for (String d : t.getAllKeys()) {
+            long day;
+            try {
+                day = Long.parseLong(d);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            CompoundTag dt = t.getCompound(d);
+            Map<String, int[]> m = new TreeMap<>();
+            for (String k : dt.getAllKeys()) {
+                int[] v = dt.getIntArray(k);
+                if (v.length == 2) m.put(k, v);
+            }
+            into.put(day, m);
+        }
+    }
 
     public TownState(UUID town) {
         this.town = town;
@@ -190,6 +248,11 @@ public final class TownState {
      * pay for 4 wood). Returns the units actually taken, which can overshoot by less than one item.
      */
     public int takeSupply(Defs.Supply s, int amount) {
+        return takeSupply(s, amount, null);
+    }
+
+    /** the same, telling {@code taken} each item key and count used */
+    public int takeSupply(Defs.Supply s, int amount, java.util.function.ObjIntConsumer<String> taken) {
         int got = 0;
         List<Map.Entry<String, Integer>> matching = new ArrayList<>();
         for (var e : stockpile.entrySet()) if (s.value(item(e.getKey())) > 0) matching.add(e);
@@ -204,6 +267,7 @@ public final class TownState {
             if (n == 0) continue;
             got += n * v;
             e.setValue(e.getValue() - n);
+            if (taken != null) taken.accept(e.getKey(), n);
             if (e.getValue() <= 0) empty.add(e.getKey());
         }
         for (var e : matching) {                                  // remainder: smallest item that covers it
@@ -213,6 +277,7 @@ public final class TownState {
             int n = Math.min(e.getValue(), (amount - got + v - 1) / v);
             got += n * v;
             e.setValue(e.getValue() - n);
+            if (taken != null && n > 0) taken.accept(e.getKey(), n);
             if (e.getValue() <= 0) empty.add(e.getKey());
         }
         empty.forEach(stockpile::remove);
@@ -275,15 +340,14 @@ public final class TownState {
         CompoundTag ri = new CompoundTag();
         richness.forEach(ri::putDouble);
         t.put("richness", ri);
-        CompoundTag pi = new CompoundTag();
-        piles.forEach(pi::putInt);
-        t.put("piles", pi);
-        ListTag tl = new ListTag();
-        for (Hauling.Trip x : trips) tl.add(Hauling.saveTrip(x));
-        t.put("trips", tl);
         t.putDouble("hunger", hunger);
         t.putDouble("luxury", luxury);
+        t.putDouble("luxAcc", luxAcc);
         t.putDouble("foodAcc", foodAcc);
+        CompoundTag ea = new CompoundTag();
+        eaten.forEach(ea::putDouble);
+        t.put("eaten", ea);
+        t.put("ledger", ledgerTag(ledger));
         return t;
     }
 
@@ -307,18 +371,39 @@ public final class TownState {
         for (String k : as.getAllKeys()) s.assigned.put(k, as.getInt(k));
         CompoundTag ri = t.getCompound("richness");
         for (String k : ri.getAllKeys()) s.richness.put(k, ri.getDouble(k));
+        // saves from before 0.3 (haulers): goods at the gathering grounds, in the factories' bins and in haulers'
+        // arms go back into the stockpile, so nothing is lost (a supply id from a site trip is turned back into
+        // its item by the cleanup at the first tick, see TownService.cleanStockpile)
         CompoundTag pi = t.getCompound("piles");
-        for (String k : pi.getAllKeys()) s.piles.put(k, pi.getInt(k));
-        for (Tag x : t.getList("trips", Tag.TAG_COMPOUND)) s.trips.add(Hauling.loadTrip((CompoundTag) x));
+        for (String k : pi.getAllKeys()) s.stockpile.merge(k, pi.getInt(k), Integer::sum);
+        for (Tag x : t.getList("trips", Tag.TAG_COMPOUND)) {
+            CompoundTag tr = (CompoundTag) x;
+            if (tr.getBoolean("dropped") || tr.getInt("count") <= 0) continue;     // delivered already
+            s.stockpile.merge(tr.getString("what"), tr.getInt("count"), Integer::sum);
+        }
+        for (PlacedBuilding b : s.buildings) {
+            b.oldBins.forEach((k, n) -> s.stockpile.merge(k, n, Integer::sum));
+            b.oldBins.clear();
+        }
         s.hunger = t.getDouble("hunger");
         s.luxury = t.getDouble("luxury");
+        s.luxAcc = t.getDouble("luxAcc");
         s.foodAcc = t.getDouble("foodAcc");
+        CompoundTag ea = t.getCompound("eaten");
+        for (String k : ea.getAllKeys()) s.eaten.put(k, ea.getDouble(k));
+        readLedger(s.ledger, t.getCompound("ledger"));
         return s;
     }
 
     /** Save data plus the derived stats: what the owner's client receives. */
     public CompoundTag toClient() {
+        return toClient(true);
+    }
+
+    /** {@code withLedger} false: the ledger is left out (it goes every {@link #LEDGER_SYNC} seconds; the client keeps its last) */
+    public CompoundTag toClient(boolean withLedger) {
         CompoundTag t = save();
+        if (!withLedger) t.remove("ledger");
         t.put("stats", stats.save());
         ListTag jl = new ListTag();
         for (Labour.Job j : jobs) {
@@ -332,10 +417,15 @@ public final class TownState {
         }
         t.put("jobs", jl);
         t.putString("gatherStatus", gatherStatus);
-        t.putString("haulStatus", haulStatus);
+        CompoundTag fe = new CompoundTag();
+        fetching.forEach((k, v) -> fe.putDouble(Integer.toString(k), v));
+        t.put("fetching", fe);
         t.putInt("tier", tier.ordinal());
         return t;
     }
+
+    /** client side: this sync carried the ledger (else ClientTowns keeps the one it had) */
+    public boolean hasLedger = true;
 
     public static TownState fromClient(CompoundTag t) {
         TownState s = load(t);
@@ -347,7 +437,14 @@ public final class TownState {
             s.workers.put(jt.getString("key"), jt.getInt("on"));
         }
         s.gatherStatus = t.getString("gatherStatus");
-        s.haulStatus = t.getString("haulStatus");
+        CompoundTag fe = t.getCompound("fetching");
+        for (String k : fe.getAllKeys()) {
+            try {
+                s.fetching.put(Integer.parseInt(k), fe.getDouble(k));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        s.hasLedger = t.contains("ledger");
         var tiers = dev.octocraft.world.SettlementTier.values();
         s.tier = tiers[Math.min(Math.max(0, t.getInt("tier")), tiers.length - 1)];
         return s;

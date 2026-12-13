@@ -21,7 +21,7 @@ public final class PlacedRoad {
     public int step;
     public boolean complete;
     public final Map<String, Integer> paid = new LinkedHashMap<>();
-    /** Supplies haulers have brought to the site and builders haven't used yet (supply id -> units). */
+    /** Supplies the builders have fetched to the site and not used yet (supply id -> units). */
     public final Map<String, Integer> onSite = new LinkedHashMap<>();
     public String status = "";
     /** the world-map route this stretch belongs to (0: a town road placed in build mode) */

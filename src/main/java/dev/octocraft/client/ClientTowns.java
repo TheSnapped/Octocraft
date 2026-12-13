@@ -64,6 +64,8 @@ public final class ClientTowns {
         if (TownState.registries == null && Minecraft.getInstance().level != null)
             TownState.registries = Minecraft.getInstance().level.registryAccess();
         TownState s = TownState.fromClient(p.data());
+        TownState old = states.get(s.town);
+        if (!s.hasLedger && old != null) s.ledger.putAll(old.ledger);     // the ledger comes every few seconds only
         states.put(s.town, s);
     }
 

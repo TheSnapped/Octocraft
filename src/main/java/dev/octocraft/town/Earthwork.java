@@ -17,8 +17,9 @@ import java.util.List;
  * time (the build job "Clear land", "Level ground", ...): felling the trees, cutting and filling to a level,
  * raising or lowering the ground to a height, digging a trench. Only natural ground and plants are ever dug
  * ({@link TownService#natural}); buildings, roads, the town registry and anything with a block entity are left
- * alone, and columns under a town building are skipped. What's felled or dug (logs, saplings, dirt, cobble) is
- * left at the gathering grounds for the haulers to bring in, like the woodcutters' and quarrymen's.
+ * alone, and columns under a town building are skipped. What's felled or dug (logs, saplings, cobble) the labourers
+ * carry to the stockpile themselves, like the woodcutters and quarrymen (dirt is banked on site; with the stockpile
+ * full the rest is left lying).
  */
 public final class Earthwork {
     public static final int MAX_SIDE = 32, MAX_DEPTH = 24, CREW = 4;
@@ -153,16 +154,14 @@ public final class Earthwork {
                 && !s.is(dev.octocraft.registry.ModBlocks.TOWN_REGISTRY.get());
     }
 
-    /** breaks a block, its drops left at the gathering grounds for the haulers */
+    /** breaks a block, its drops carried to the stockpile */
     private static void take(ServerLevel level, TownState st, BlockPos p, BlockState s) {
         List<ItemStack> drops = Block.getDrops(s, level, p, null);
         level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         if (s.is(BlockTags.DIRT) || s.is(Blocks.SNOW) || s.canBeReplaced()) return;   // spoil: banked on site
         for (ItemStack d : drops) {
             if (d.isEmpty()) continue;
-            String k = TownState.key(d.getItem());
-            int room = Math.max(0, Hauling.PILE * 4 - st.piles.getOrDefault(k, 0));
-            if (room > 0) st.piles.merge(k, Math.min(room, d.getCount()), Integer::sum);
+            st.produced(TownState.key(d.getItem()), st.add(d.getItem(), d.getCount()));
         }
     }
 

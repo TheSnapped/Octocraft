@@ -75,7 +75,7 @@ public final class Citizens {
         java.util.Map<String, BlockPos> posts = new java.util.HashMap<>();
         for (var e : st.workers.entrySet()) {
             if (e.getValue() <= 0 || dev.octocraft.town.Labour.SERVICES.equals(e.getKey())) continue;
-            BlockPos p = dev.octocraft.town.Hauling.JOB.equals(e.getKey()) ? town.centre() : post(level, town, st, e.getKey());
+            BlockPos p = post(level, town, st, e.getKey());
             if (p == null) continue;
             posts.put(e.getKey(), p);
             for (int i = 0; i < e.getValue(); i++) slots.add(e.getKey());
@@ -84,7 +84,7 @@ public final class Citizens {
         walkers.removeIf(c -> c.isRemoved());
         walkers.sort(java.util.Comparator.comparing(c -> c.getUUID()));     // stable: the same walker keeps its job
         int employed = Math.min(st.stats.employed, st.population);
-        int hauler = 0;
+        java.util.Map<String, Integer> seen = new java.util.HashMap<>();
         for (int i = 0; i < walkers.size(); i++) {
             CitizenEntity c = walkers.get(i);
             // walker i stands for the villagers around i * population / walkers; past the employed ones: no job
@@ -94,41 +94,37 @@ public final class Citizens {
                 continue;
             }
             String job = slots.get(Math.min(slots.size() - 1, (int) ((long) who * slots.size() / Math.max(1, employed))));
-            if (dev.octocraft.town.Hauling.JOB.equals(job)) {
-                haul(level, town, st, c, hauler++);
-                continue;
-            }
+            int k = seen.merge(job, 1, Integer::sum);
+            if (k % 2 == 0 && fetch(level, town, st, c, job, posts.get(job))) continue;   // half a fetching crew carries
             c.assign(job, posts.get(job));                       // the post moves with the work (road step, new stand)
         }
     }
 
-    /** shows the n-th hauler walker one of the trips under way (or waiting at the depot when there are none) */
-    private static void haul(ServerLevel level, TownRecord town, TownState st, CitizenEntity c, int n) {
-        BlockPos centre = town.centre();
-        if (st.trips.isEmpty()) {
-            BlockPos d = dev.octocraft.town.Hauling.depot(st, centre, centre);
-            c.assign(dev.octocraft.town.Hauling.JOB, ground(level, d));
-            return;
+    /**
+     * A builder of a site whose crew is out fetching supplies ({@link dev.octocraft.town.Hauling#supplySites}) walks
+     * between the nearest store and the site with a load of the supply. False if the job isn't fetching.
+     */
+    private static boolean fetch(ServerLevel level, TownRecord town, TownState st, CitizenEntity c, String job, BlockPos site) {
+        if (site == null || !job.startsWith("build:")) return false;
+        int id;
+        try {
+            id = Integer.parseInt(job.substring(6));
+        } catch (NumberFormatException e) {
+            return false;
         }
-        var t = st.trips.get(n % st.trips.size());
-        BlockPos far = dev.octocraft.town.Hauling.farEnd(st, t);
-        if (far == null) {                                         // gathered goods: from where the gatherers work
-            String key = null;
-            for (var r : dev.octocraft.town.Labour.RESOURCES) if (TownState.key(r.item()).equals(t.what)) key = r.key();
-            far = key == null ? null : post(level, town, st, key);
+        if (!dev.octocraft.town.Hauling.fetching(st, id)) return false;
+        BlockPos depot = dev.octocraft.town.Hauling.depot(st, site, town.centre());
+        if (!level.isLoaded(depot) || !level.isLoaded(site)) return false;
+        net.minecraft.world.item.Item item = net.minecraft.world.item.Items.OAK_PLANKS;
+        var b = st.building(id);
+        if (b.isPresent()) {
+            var e = BuildingTypes.get(b.get().type);
+            var first = e.isEmpty() ? null : e.get().type().cost().keySet().stream().findFirst().orElse(null);
+            var sup = first == null ? null : dev.octocraft.town.Defs.SUPPLIES.server().get(first);
+            if (sup != null) item = sup.icon();
         }
-        BlockPos depot = dev.octocraft.town.Hauling.depot(st, far == null ? centre : far, centre);
-        if (far == null || !level.isLoaded(far) || !level.isLoaded(depot)) {
-            c.assign(dev.octocraft.town.Hauling.JOB, ground(level, depot));
-            return;
-        }
-        net.minecraft.world.item.Item item = TownState.item(t.what);
-        if (t.kind == dev.octocraft.town.Hauling.Kind.SITE) {
-            var sup = dev.octocraft.town.Defs.SUPPLIES.server().get(t.what);
-            item = sup == null ? net.minecraft.world.item.Items.CHEST : sup.icon();
-        }
-        boolean out = t.kind == dev.octocraft.town.Hauling.Kind.SITE || t.kind == dev.octocraft.town.Hauling.Kind.INPUT;
-        c.haul(ground(level, depot), ground(level, far), new net.minecraft.world.item.ItemStack(item), out);
+        c.haul(job, ground(level, depot), site, new net.minecraft.world.item.ItemStack(item), true);
+        return true;
     }
 
     private static BlockPos ground(ServerLevel level, BlockPos p) {

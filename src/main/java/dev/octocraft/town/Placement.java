@@ -15,6 +15,8 @@ import java.util.Map;
  * real check). Each check returns null when allowed, else the reason.
  */
 public final class Placement {
+    /** most of a site that may be open water for a building that doesn't need water (C12) */
+    public static final double MAX_WATER = 0.5;
     /**
      * What the rules need to know about the world. {@code nationLand}: the chunk belongs to the town's nation
      * (national infrastructure may go anywhere there). {@code water}: the column's surface is water.
@@ -76,15 +78,20 @@ public final class Placement {
             if (deps.stream().noneMatch(res -> land.deposit(res, cx, cz) > 0))
                 return "Must stand on a deposit it can work (world map: Resources)";
         }
-        if (type.needsWater() > 0) {
+        {
+            // the same sample both ways: water buildings (port, fishery, dockyard) need their share of open water;
+            // everything else may stand on at most MAX_WATER of it (no towns built out over a lake)
             int wet = 0, all = 0;
             for (int x = box.minX(); x <= box.maxX(); x += 2)
                 for (int z = box.minZ(); z <= box.maxZ(); z += 2) {
                     all++;
                     if (land.water(x, z)) wet++;
                 }
-            if (wet < type.needsWater() * all)
+            if (type.needsWater() > 0 && wet < type.needsWater() * all)
                 return "Needs open water under " + Math.round(type.needsWater() * 100) + "% of the site (turn it so the front faces the sea)";
+            if (type.needsWater() <= 0 && wet > MAX_WATER * all)
+                return "Too much water under the site (" + Math.round(100.0 * wet / Math.max(1, all)) + "%, at most "
+                        + Math.round(MAX_WATER * 100) + "%): only ports, fisheries and dockyards stand in the water";
         }
         for (PlacedBuilding b : state.buildings) {
             BuildingTypes.Entry other = types.get(b.type);

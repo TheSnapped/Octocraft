@@ -18,7 +18,7 @@
     "austrian": "octocraft:austrian/police_station",
     "spanish": "octocraft:spanish/police_station"
   },
-  "description": "Keeps order in a growing town.",
+  "description": "Keeps order in a growing town. Order for 200 people (a happiness need).",
   "min_tier": "town",
   "cost": {
     "brick": 140,
@@ -28,8 +28,7 @@
     "metal": 20
   },
   "effects": {
-    "happiness": 3,
-    "quality_of_life": 10,
+    "serves": 200,
     "jobs": 4
   }
 }

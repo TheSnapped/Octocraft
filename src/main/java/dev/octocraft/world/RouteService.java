@@ -27,7 +27,7 @@ import java.util.UUID;
  * Roads and railways drawn on the world map ({@link Route}). The player clicks waypoints; every straight leg is
  * cut into stretches of at most {@link #STRETCH} blocks and each stretch goes to the nation's nearest town able
  * to build that road type. That town's builders lay it (a route's stretches in one town one after another) and
- * its haulers carry the supplies out to the work face, so lines far from any town go slower. Lines may run
+ * its builders fetch the supplies out to the work face, so lines far from any town go slower. Lines may run
  * through the nation's own land and unclaimed land, never through another nation's.
  */
 public final class RouteService {

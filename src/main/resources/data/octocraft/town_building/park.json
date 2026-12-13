@@ -18,13 +18,12 @@
     "austrian": "octocraft:austrian/park",
     "spanish": "octocraft:spanish/park"
   },
-  "description": "Trees, benches and a fountain. Cheap and calming.",
+  "description": "Trees, benches and a fountain. Cheap and calming. Faith and leisure for 100 people (a happiness need).",
   "cost": {
     "stone": 40,
     "wood": 20
   },
   "effects": {
-    "happiness": 4,
-    "quality_of_life": 10
+    "serves": 100
   }
 }

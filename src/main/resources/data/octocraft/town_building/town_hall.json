@@ -75,7 +75,6 @@
   "effects": {
     "housing": 4,
     "storage": 2000,
-    "quality_of_life": 4,
     "jobs": 2
   }
 }

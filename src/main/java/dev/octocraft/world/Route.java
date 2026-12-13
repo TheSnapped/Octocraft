@@ -12,7 +12,7 @@ import java.util.UUID;
 /**
  * A road or railway drawn on the world map: the player's waypoints joined by straight legs, split into stretches
  * that the nation's nearest towns build (each stretch is an ordinary {@code PlacedRoad} in that town, laid by its
- * builders with supplies its haulers carry out). Water on the way is bridged.
+ * builders with supplies they fetch out themselves). Water on the way is bridged.
  *
  * @param points the waypoints, {@link #pack packed} x/z
  */

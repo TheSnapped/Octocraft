@@ -48,7 +48,7 @@ public class CitizenEntity extends PathfinderMob {
     /** server side: where this villager's job is (null = no job: wander and visit) */
     private BlockPos post;
     private String job;
-    /** haulers: the far end of the current trip (post = the depot), what they carry and on which leg */
+    /** carrying (builders fetching a site's supplies): the far end of the trip (post = the store), what they carry and on which leg */
     private BlockPos far;
     private net.minecraft.world.item.ItemStack load = net.minecraft.world.item.ItemStack.EMPTY;
     private boolean loadedOut, toFar;
@@ -183,10 +183,11 @@ public class CitizenEntity extends PathfinderMob {
         this.load = net.minecraft.world.item.ItemStack.EMPTY;
     }
 
-    /** a hauler's trip: between the depot ({@code depot}) and {@code far}, carrying {@code load} out or back */
-    public void haul(BlockPos depot, BlockPos far, net.minecraft.world.item.ItemStack load, boolean loadedOut) {
+    /** a worker carrying for its job ({@code job}): between the store ({@code depot}) and {@code far}, with {@code load}
+     *  out or back (builders fetching a site's supplies) */
+    public void haul(String job, BlockPos depot, BlockPos far, net.minecraft.world.item.ItemStack load, boolean loadedOut) {
         boolean same = far != null && far.equals(this.far) && depot.equals(this.post);
-        this.job = dev.octocraft.town.Hauling.JOB;
+        this.job = job;
         this.post = depot;
         this.far = far;
         this.load = load;
@@ -289,7 +290,7 @@ public class CitizenEntity extends PathfinderMob {
 
         @Override
         public void tick() {
-            if (mob.far != null) {                                   // hauler: back and forth with the load
+            if (mob.far != null) {                                   // carrying: back and forth with the load
                 BlockPos t = mob.toFar ? mob.far : mob.post;
                 boolean carrying = mob.toFar == mob.loadedOut;
                 var hand = mob.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND);

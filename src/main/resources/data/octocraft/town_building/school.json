@@ -18,7 +18,7 @@
     "austrian": "octocraft:austrian/school",
     "spanish": "octocraft:spanish/school"
   },
-  "description": "Classrooms for the workers' children. Teachers count as jobs; families are happier.",
+  "description": "Classrooms for the workers' children. Teachers count as jobs. Education for 150 people (a happiness need).",
   "min_tier": "town",
   "cost": {
     "brick": 160,
@@ -27,8 +27,7 @@
     "glass": 40
   },
   "effects": {
-    "quality_of_life": 40,
-    "happiness": 4,
+    "serves": 150,
     "jobs": 4
   }
 }
