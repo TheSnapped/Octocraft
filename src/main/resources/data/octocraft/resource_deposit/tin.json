@@ -50,6 +50,160 @@
       "lat": 8.0,
       "radius_km": 80,
       "richness": 0.8
+    },
+    {
+      "name": "Brazilian Highlands (low-grade)",
+      "lon": -45.93,
+      "lat": -16.87,
+      "radius_km": 396,
+      "richness": 0.36
+    },
+    {
+      "name": "Bolivian Altiplano (low-grade)",
+      "lon": -67.33,
+      "lat": -18.5,
+      "radius_km": 192,
+      "richness": 0.38
+    },
+    {
+      "name": "Guiana Shield (low-grade)",
+      "lon": -60.12,
+      "lat": 4.88,
+      "radius_km": 311,
+      "richness": 0.57
+    },
+    {
+      "name": "Argentine Sierras (Cordoba) (low-grade)",
+      "lon": -65.33,
+      "lat": -32.17,
+      "radius_km": 185,
+      "richness": 0.6
+    },
+    {
+      "name": "Central European uplands (low-grade)",
+      "lon": 11.75,
+      "lat": 50.17,
+      "radius_km": 240,
+      "richness": 0.36
+    },
+    {
+      "name": "Iberian meseta (low-grade)",
+      "lon": -5.8,
+      "lat": 40.9,
+      "radius_km": 240,
+      "richness": 0.41
+    },
+    {
+      "name": "Jos plateau (low-grade)",
+      "lon": 9.1,
+      "lat": 10.4,
+      "radius_km": 234,
+      "richness": 0.55
+    },
+    {
+      "name": "Katanga and the Copperbelt (low-grade)",
+      "lon": 25.17,
+      "lat": -9.93,
+      "radius_km": 352,
+      "richness": 0.3
+    },
+    {
+      "name": "Transvaal and Natal (low-grade)",
+      "lon": 29.47,
+      "lat": -26.0,
+      "radius_km": 304,
+      "richness": 0.44
+    },
+    {
+      "name": "Air and the Sahel (low-grade)",
+      "lon": 7.9,
+      "lat": 17.6,
+      "radius_km": 210,
+      "richness": 0.42
+    },
+    {
+      "name": "Great Lakes of Africa (low-grade)",
+      "lon": 31.8,
+      "lat": -4.0,
+      "radius_km": 228,
+      "richness": 0.58
+    },
+    {
+      "name": "Aldan and Yakutia (low-grade)",
+      "lon": 123.67,
+      "lat": 58.73,
+      "radius_km": 320,
+      "richness": 0.3
+    },
+    {
+      "name": "Amur and Ussuri (low-grade)",
+      "lon": 134.58,
+      "lat": 48.15,
+      "radius_km": 287,
+      "richness": 0.54
+    },
+    {
+      "name": "Burmese hills (low-grade)",
+      "lon": 96.4,
+      "lat": 22.0,
+      "radius_km": 264,
+      "richness": 0.53
+    },
+    {
+      "name": "Siamese and Malay hills (low-grade)",
+      "lon": 100.3,
+      "lat": 13.3,
+      "radius_km": 258,
+      "richness": 0.36
+    },
+    {
+      "name": "Yunnan and Guizhou (low-grade)",
+      "lon": 103.2,
+      "lat": 25.1,
+      "radius_km": 237,
+      "richness": 0.45
+    },
+    {
+      "name": "Southern China hills (low-grade)",
+      "lon": 113.2,
+      "lat": 26.3,
+      "radius_km": 210,
+      "richness": 0.55
+    },
+    {
+      "name": "Borneo (low-grade)",
+      "lon": 114.2,
+      "lat": 1.5,
+      "radius_km": 264,
+      "richness": 0.37
+    },
+    {
+      "name": "Sumatra (low-grade)",
+      "lon": 101.0,
+      "lat": 0.0,
+      "radius_km": 232,
+      "richness": 0.57
+    },
+    {
+      "name": "Western Australian shield (low-grade)",
+      "lon": 119.8,
+      "lat": -28.75,
+      "radius_km": 409,
+      "richness": 0.51
+    },
+    {
+      "name": "Queensland ranges (low-grade)",
+      "lon": 145.87,
+      "lat": -20.33,
+      "radius_km": 340,
+      "richness": 0.53
+    },
+    {
+      "name": "Tasmania (low-grade)",
+      "lon": 146.22,
+      "lat": -42.04,
+      "radius_km": 96,
+      "richness": 0.6
     }
   ]
 }

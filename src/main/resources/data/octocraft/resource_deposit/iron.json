@@ -337,6 +337,335 @@
       "lat": -16.2,
       "radius_km": 10,
       "richness": 0.6
+    },
+    {
+      "name": "Appalachian ridges (low-grade)",
+      "lon": -79.65,
+      "lat": 38.15,
+      "radius_km": 266,
+      "richness": 0.35
+    },
+    {
+      "name": "Canadian Shield (Ontario) (low-grade)",
+      "lon": -83.27,
+      "lat": 49.43,
+      "radius_km": 400,
+      "richness": 0.38
+    },
+    {
+      "name": "Canadian Shield (Quebec) (low-grade)",
+      "lon": -72.82,
+      "lat": 50.03,
+      "radius_km": 332,
+      "richness": 0.51
+    },
+    {
+      "name": "Ozark plateau (low-grade)",
+      "lon": -92.42,
+      "lat": 36.42,
+      "radius_km": 242,
+      "richness": 0.31
+    },
+    {
+      "name": "Mexican plateau (low-grade)",
+      "lon": -100.67,
+      "lat": 21.75,
+      "radius_km": 245,
+      "richness": 0.54
+    },
+    {
+      "name": "Great Lakes woods (low-grade)",
+      "lon": -87.3,
+      "lat": 46.1,
+      "radius_km": 300,
+      "richness": 0.55
+    },
+    {
+      "name": "Labrador (low-grade)",
+      "lon": -62.2,
+      "lat": 53.6,
+      "radius_km": 246,
+      "richness": 0.36
+    },
+    {
+      "name": "Brazilian Highlands (low-grade)",
+      "lon": -44.33,
+      "lat": -16.2,
+      "radius_km": 316,
+      "richness": 0.4
+    },
+    {
+      "name": "Patagonia (low-grade)",
+      "lon": -68.2,
+      "lat": -43.8,
+      "radius_km": 279,
+      "richness": 0.59
+    },
+    {
+      "name": "Guiana Shield (low-grade)",
+      "lon": -59.53,
+      "lat": 4.88,
+      "radius_km": 298,
+      "richness": 0.36
+    },
+    {
+      "name": "Colombian Andes (low-grade)",
+      "lon": -74.25,
+      "lat": 5.67,
+      "radius_km": 202,
+      "richness": 0.4
+    },
+    {
+      "name": "Scandinavian shield (low-grade)",
+      "lon": 18.17,
+      "lat": 63.93,
+      "radius_km": 256,
+      "richness": 0.58
+    },
+    {
+      "name": "Karelia and Finland (low-grade)",
+      "lon": 29.3,
+      "lat": 62.6,
+      "radius_km": 237,
+      "richness": 0.39
+    },
+    {
+      "name": "Iberian meseta (low-grade)",
+      "lon": -4.5,
+      "lat": 39.3,
+      "radius_km": 243,
+      "richness": 0.59
+    },
+    {
+      "name": "Balkan mountains (low-grade)",
+      "lon": 21.3,
+      "lat": 43.1,
+      "radius_km": 213,
+      "richness": 0.56
+    },
+    {
+      "name": "Ural mountains (low-grade)",
+      "lon": 59.8,
+      "lat": 58.67,
+      "radius_km": 304,
+      "richness": 0.39
+    },
+    {
+      "name": "Donets steppe (low-grade)",
+      "lon": 38.75,
+      "lat": 47.33,
+      "radius_km": 242,
+      "richness": 0.38
+    },
+    {
+      "name": "British uplands (low-grade)",
+      "lon": -3.33,
+      "lat": 55.03,
+      "radius_km": 154,
+      "richness": 0.59
+    },
+    {
+      "name": "Apennines (low-grade)",
+      "lon": 13.0,
+      "lat": 42.43,
+      "radius_km": 142,
+      "richness": 0.54
+    },
+    {
+      "name": "Carpathians (low-grade)",
+      "lon": 23.25,
+      "lat": 48.33,
+      "radius_km": 242,
+      "richness": 0.52
+    },
+    {
+      "name": "Russian forest belt (Vologda) (low-grade)",
+      "lon": 40.13,
+      "lat": 59.73,
+      "radius_km": 400,
+      "richness": 0.38
+    },
+    {
+      "name": "Atlas mountains (low-grade)",
+      "lon": -5.3,
+      "lat": 32.5,
+      "radius_km": 234,
+      "richness": 0.37
+    },
+    {
+      "name": "Guinea highlands (low-grade)",
+      "lon": -10.5,
+      "lat": 8.9,
+      "radius_km": 213,
+      "richness": 0.32
+    },
+    {
+      "name": "Rhodesian plateau (low-grade)",
+      "lon": 29.53,
+      "lat": -18.27,
+      "radius_km": 332,
+      "richness": 0.45
+    },
+    {
+      "name": "Transvaal and Natal (low-grade)",
+      "lon": 30.17,
+      "lat": -25.18,
+      "radius_km": 346,
+      "richness": 0.44
+    },
+    {
+      "name": "Ethiopian highlands (low-grade)",
+      "lon": 38.5,
+      "lat": 10.1,
+      "radius_km": 246,
+      "richness": 0.57
+    },
+    {
+      "name": "Eastern Desert (Egypt and Nubia) (low-grade)",
+      "lon": 33.33,
+      "lat": 24.67,
+      "radius_km": 192,
+      "richness": 0.43
+    },
+    {
+      "name": "Madagascar (low-grade)",
+      "lon": 47.5,
+      "lat": -19.67,
+      "radius_km": 220,
+      "richness": 0.4
+    },
+    {
+      "name": "Congo forest (low-grade)",
+      "lon": 19.87,
+      "lat": 0.8,
+      "radius_km": 364,
+      "richness": 0.5
+    },
+    {
+      "name": "Great Lakes of Africa (low-grade)",
+      "lon": 31.4,
+      "lat": -2.2,
+      "radius_km": 219,
+      "richness": 0.37
+    },
+    {
+      "name": "Afghan highlands (low-grade)",
+      "lon": 67.4,
+      "lat": 33.3,
+      "radius_km": 243,
+      "richness": 0.55
+    },
+    {
+      "name": "Kazakh steppe (low-grade)",
+      "lon": 72.13,
+      "lat": 47.6,
+      "radius_km": 392,
+      "richness": 0.46
+    },
+    {
+      "name": "Altai and Kuznetsk (low-grade)",
+      "lon": 86.2,
+      "lat": 51.93,
+      "radius_km": 320,
+      "richness": 0.33
+    },
+    {
+      "name": "Siberian taiga (Yenisei) (low-grade)",
+      "lon": 95.0,
+      "lat": 59.87,
+      "radius_km": 308,
+      "richness": 0.37
+    },
+    {
+      "name": "Aldan and Yakutia (low-grade)",
+      "lon": 124.6,
+      "lat": 57.67,
+      "radius_km": 384,
+      "richness": 0.36
+    },
+    {
+      "name": "Mongolian steppe (low-grade)",
+      "lon": 106.33,
+      "lat": 46.6,
+      "radius_km": 368,
+      "richness": 0.58
+    },
+    {
+      "name": "Deccan plateau (low-grade)",
+      "lon": 76.2,
+      "lat": 17.6,
+      "radius_km": 396,
+      "richness": 0.33
+    },
+    {
+      "name": "Chota Nagpur (low-grade)",
+      "lon": 84.5,
+      "lat": 22.67,
+      "radius_km": 195,
+      "richness": 0.49
+    },
+    {
+      "name": "Shanxi and Shaanxi (low-grade)",
+      "lon": 112.4,
+      "lat": 36.1,
+      "radius_km": 282,
+      "richness": 0.59
+    },
+    {
+      "name": "Manchuria (low-grade)",
+      "lon": 124.53,
+      "lat": 42.42,
+      "radius_km": 322,
+      "richness": 0.49
+    },
+    {
+      "name": "Southern China hills (low-grade)",
+      "lon": 112.8,
+      "lat": 26.0,
+      "radius_km": 249,
+      "richness": 0.57
+    },
+    {
+      "name": "Korea (low-grade)",
+      "lon": 127.1,
+      "lat": 37.4,
+      "radius_km": 186,
+      "richness": 0.47
+    },
+    {
+      "name": "Luzon (low-grade)",
+      "lon": 120.6,
+      "lat": 16.65,
+      "radius_km": 135,
+      "richness": 0.51
+    },
+    {
+      "name": "Hejaz and Asir (low-grade)",
+      "lon": 41.3,
+      "lat": 22.2,
+      "radius_km": 291,
+      "richness": 0.47
+    },
+    {
+      "name": "Western Australian shield (low-grade)",
+      "lon": 122.2,
+      "lat": -27.25,
+      "radius_km": 441,
+      "richness": 0.56
+    },
+    {
+      "name": "New South Wales (low-grade)",
+      "lon": 149.3,
+      "lat": -31.9,
+      "radius_km": 249,
+      "richness": 0.46
+    },
+    {
+      "name": "Tasmania (low-grade)",
+      "lon": 146.62,
+      "lat": -42.36,
+      "radius_km": 94,
+      "richness": 0.4
     }
   ]
 }

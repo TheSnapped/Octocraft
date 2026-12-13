@@ -3473,7 +3473,7 @@ final class DevDriver {
         st.add(step(0, (mc, s) -> s.execute(() -> {
             Object[][] where = {{"tobacco", -83.6, 22.4, true}, {"opium", 85.2, 25.6, true}, {"wine", -0.6, 44.9, true},
                     {"tea", 117.9, 27.7, true}, {"cotton", -90.6, 33.5, true}, {"sugar", -82.0, 22.8, true}, {"coffee", -43.8, -22.5, true},
-                    {"rice", 105.8, 10.0, true}, {"gold", -43.9, -19.9, true}, {"silver", -65.75, -19.6, true}, {"saltpetre", 85.4, 26.0, true}, {"furs", -95.0, 56.0, true}, {"naval_timber", 22.0, 56.0, true}, {"sulphur", 13.9, 37.45, true}, {"tin", -5.2, 50.25, true}, {"gold", -0.13, 51.5, false}, {"whaling", 13.4, 52.5, false}, {"cotton", 37.6, 55.75, false}, {"tea", 2.35, 48.85, false}, {"rubber", 101.8, 3.5, false}};
+                    {"rice", 105.8, 10.0, true}, {"gold", -43.9, -19.9, true}, {"silver", -65.75, -19.6, true}, {"saltpetre", 85.4, 26.0, true}, {"furs", -95.0, 56.0, true}, {"naval_timber", 22.0, 56.0, true}, {"sulphur", 13.9, 37.45, true}, {"tin", -5.2, 50.25, true}, {"gold", -0.13, 51.5, false}, {"whaling", 13.4, 52.5, false}, {"cotton", 37.6, 55.75, false}, {"tea", 2.35, 48.85, false}, {"rubber", 101.8, 3.5, false}, {"iron", 121.0, -28.0, true}, {"coal", 146.0, -21.0, true}, {"tin", -45.0, -17.0, true}, {"copper", 26.5, -11.0, true}};
             for (Object[] w : where) {
                 double[] b = at.apply((Double) w[1], (Double) w[2]);
                 double r = dev.octocraft.town.Deposits.richness((String) w[0], b[0], b[1], false);
