@@ -24,8 +24,8 @@ import java.util.Map;
 public final class Hauling {
     /** items a worker carries a trip; supply units a builder brings to a site a trip */
     public static final int LOAD = 16, LOAD_UNITS = 32;
-    /** loaded walking speed off and on roads, blocks per second; winding factor of real paths */
-    public static final double WALK = 3.0, ROAD = 4.5, WINDING = 1.25;
+    /** loaded walking speed off and on roads, blocks per second (raised 1.5x in 0.3, was 3 and 4.5); winding factor of real paths */
+    public static final double WALK = 4.5, ROAD = 7.0, WINDING = 1.25;
 
     // ======== building sites: the builders fetch ========
 

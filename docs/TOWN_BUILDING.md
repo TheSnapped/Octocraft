@@ -84,7 +84,7 @@ data (JSON + structure files), not Java.
    settlement of 4 can put 2 on gathering and 2 on its first houses.
 9. **Carrying (no haulers since 0.3).** Every job carries its own goods (`town/Hauling`). The stockpile
    stands at the town hall, the depots and the warehouses; workers walk to the nearest of them, faster along
-   finished town roads (3 blocks/s off road, 4.5 on, times `citizenSpeed`), so roads and a store near the
+   finished town roads (4.5 blocks/s off road, 7 on, times `citizenSpeed`; 1.5x faster since 0.3), so roads and a store near the
    works still pay.
    - **Builders** (new buildings, repairs, roads) fetch their site's supplies: when a supply the site still
      needs runs low on the site and the stockpile has some, half the crew walks to the nearest store and back

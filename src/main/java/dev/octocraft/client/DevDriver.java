@@ -2434,12 +2434,12 @@ final class DevDriver {
             walk[2] = ce.getId();
             BlockPos far = ce.blockPosition().offset(30, 0, 0);
             ce.getNavigation().moveTo(far.getX() + 0.5, dev.octocraft.town.Ground.groundY(level, far.getX(), far.getZ()) + 1, far.getZ() + 0.5, 0.6);
-            log(String.format("citizen speed: movement attribute %.3f (base 0.25 x citizenSpeed %.2f)", a, dev.octocraft.OctoConfig.CITIZEN_SPEED.get()));
+            log(String.format("citizen speed: movement attribute %.3f (base 0.25 x brisk %.1f x citizenSpeed %.2f)", a, dev.octocraft.citizen.CitizenEntity.BRISK, dev.octocraft.OctoConfig.CITIZEN_SPEED.get()));
         })));
         st.add(step(5090, (mc, s) -> s.execute(() -> {
             if (s.overworld().getEntity((int) walk[2]) instanceof dev.octocraft.citizen.CitizenEntity ce) {
                 double d = Math.hypot(ce.getX() - walk[0], ce.getZ() - walk[1]);
-                log(String.format("citizen speed: walked %.1f blocks in 2 s = %.2f blocks/s (was ~%.2f at the old pace)", d, d / 2, d / 2 / dev.octocraft.OctoConfig.CITIZEN_SPEED.get()));
+                log(String.format("citizen speed: walked %.1f blocks in 2 s = %.2f blocks/s (was ~%.2f at the old pace)", d, d / 2, d / 2 / dev.octocraft.OctoConfig.CITIZEN_SPEED.get() / dev.octocraft.citizen.CitizenEntity.BRISK));
             }
         })));
         st.add(step(5100, (mc, s) -> {}));
