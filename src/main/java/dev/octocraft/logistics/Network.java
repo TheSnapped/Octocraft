@@ -55,7 +55,7 @@ public final class Network {
         for (TownRecord t : OctoWorld.get(server).towns()) {
             if (!w.trades(nation, t.nation())) continue;
             for (PlacedRoad pr : towns.state(t.id()).roads) {
-                if (!pr.complete || pr.route != 0) continue;
+                if (!pr.complete || pr.route != 0 || pr.pathway) continue;   // 1-wide footpaths are no wagon road
                 Defs.Road road = Defs.ROADS.server().get(pr.type);
                 if (road == null || road.track().isPresent() != rail) continue;
                 segs.add(new Seg(pr.ax, pr.az, pr.bx, pr.bz, road.speed()));
