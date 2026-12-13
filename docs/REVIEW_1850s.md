@@ -65,14 +65,23 @@ Numbers are first guesses for balancing. The full decision log is `docs/1830S_CO
   - The Diplomacy screen marks nations "Keeps slaves" or "Has abolished slavery".
 
 ## 5. Natives (`world/Tribes.java`, `tools/natives.py`)
-- [ ] There are 48 peoples in 17 building styles and 96 villages at real places.
+Updated 2026-12-13 (decision 20 in `1830S_CONVERSION.md`): the natives are the game's barbarians.
+- [ ] There are 316 peoples in 18 building styles and 464 villages at real places, 40 of the peoples in India
+  (new style `native_indian`).
   - Each village is built when a player first comes within 160 blocks.
-  - Add or split peoples in `PEOPLES`, then rerun the script.
-- [ ] **War:** a foreign town within 600 blocks for 15 minutes starts a war, and peace returns after 30 minutes.
-  At war, 6 warriors turn out when an enemy comes near.
-- Natives are flavour only (decided 2026-12-10): no trading. Their villages can be raided for captives by a
-  slaving nation at war with them.
-- [ ] The Arctic, Sami and Mongol skins are the roughest.
+  - Add or split peoples in `PEOPLES` or `MORE`, then rerun the script.
+- [ ] **Homelands:** each village holds land round it (fainter on the map). Fly over North America and India on the
+  world map and check the land looks right.
+- [ ] **War:** a foreign town or claims inside a homeland starts a war in about 10 minutes, a town within 600 km in
+  15. Peace returns after 30 minutes. These timers now survive a restart.
+- [ ] **Warriors:** 8 per village, spears and bows only. Check the fight by eye: spearmen run out at you, bowmen
+  shoot arrows, and riflemen should win easily. Cavalry riding into spears should hurt.
+- [ ] **Conquest:** kill a village's warriors (or march a division in), then hold it 2 minutes. Its land becomes yours,
+  the council house stands empty to take over, and a slaving nation gets its people as captives. Take a people's last
+  village and the people are gone.
+- Natives are not traded with (decided 2026-12-10), and people are never traded.
+- [ ] The Arctic, Sami and Mongol skins are the roughest; the Indian tribal skins are new.
+- [ ] The Diplomacy screen now lists over 300 peoples.
 
 ## 6. Decided (2026-12-10)
 - Slavery stays in, and abolition is permanent. Two new forts is plenty.

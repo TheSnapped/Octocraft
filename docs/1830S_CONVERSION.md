@@ -209,6 +209,40 @@ Legend: **REMOVE** goes entirely. **REPLACE** becomes an 1830s counterpart. **AD
     their ids but are now a blockhouse, a gun battery (it mans a field gun from stock), rifle pits, a redan, a
     coehorn battery, chevaux-de-frise, an abatis and a torpedo field. The AT minefield, motor pool, airfield and
     flak battery are gone. The truck carrier is now a freight wagon train based at the supply depot.
+20. **Natives as the barbarians, native land and conquest; India native (2026-12-13, playtest Q3/Q4/Q5/C33/Q16).**
+    Replaces the war and weapons parts of decision 18 and the Indian culture of decisions 4 and 15.
+    - **Peoples:** 316 peoples with 464 villages in 18 styles (tools/natives.py `PEOPLES` + `MORE`): dense North
+      America (Plains, Plateau, Great Basin, California, Northwest, Subarctic, Woodlands, Southeast, Southwest), Mexico
+      and Central America, South America (Andes, Amazon, Gran Chaco, Pampas, Patagonia), 40 peoples of the Indian
+      subcontinent, Africa, Arabia, Central Asia, Siberia, South-East Asia, Australia, New Guinea and the Pacific. They
+      stay AI: no armies on the march, fleets, research or expansion; they defend their villages.
+    - **Homelands:** every village holds a circle of land round it (`radius_km` per people, 25-180 km, at most 10
+      chunks), on the map like a claim but drawn fainter. Stored as circles on the people's nation
+      (`Nation.homeland`: centre chunk x, z, radius), never as per-chunk claims, so the synced state stays small
+      (`WorldSnapshot.nativeLand()` expands them where needed; a nation's claims win over a homeland). All distances are
+      in km through `world/MapScale` (the map's scale and projection in one place).
+    - **Grievance:** a foreign town or claims inside a homeland is 2 points a review (every 5 minutes), a foreign town
+      within 600 km of a village 1; war at 3. Settling there is allowed; it means war within about 10 minutes. Peace
+      after 30 minutes of a war they started. Grievances, war timers, failed villages, taken villages and warriors left
+      are saved (world/TribesData) and survive restarts.
+    - **Weapons:** no firearms at all. Each village has 8 warriors, two spearmen to a bowman (a real arrow, 36-block
+      range, slow), who turn out when an enemy is within 64 blocks and come back one per review. **Pike rule**
+      (`Field.hit`, tag MELEE): spears and pikes do x2 against cavalry and down to x0.3 against foot with firearms, and
+      riflemen firing on them do up to x1.5; in the world a spear does double harm to a mounted man.
+    - **Conquest:** at war, a division or an armed player within 48 blocks of a village with no warriors left, holding
+      it 2 minutes, takes it. With no player about, a division in a village fights its warriors by the numbers every 20
+      seconds (it kills 2% of its men a round; it loses 0.6 men per warrior times the pike rule). The village's
+      homeland becomes the conqueror's claims (conquest is not counted against the claim cap; open sea and others'
+      claims are skipped); the council house stands empty for the conqueror to take over at its registry desk; a
+      people whose last village falls is gone (its nation removed). A taken village is never rebuilt.
+    - **Slavery:** a slave-holding conqueror carries the village's people off (all of them: a division takes them as
+      captives into the existing Bondage flow, a player conqueror sends them straight to their nearest town as bonded
+      workers); otherwise they scatter. No trading of people.
+    - **India:** the Indian playable culture is removed (and its Gurkhas and the sepoy_drill law). Old saves: an
+      Indian nation becomes British (`Culture.byId`), its towns keep their looks through the `indian` town style, now
+      hidden from the style picker; old Gurkha companies count as grenadiers. India is native land now: Bhil, Gond,
+      Santal, Munda, Naga, Khasi, Mizo, Pashtun and Baloch tribes and more, in the new `native_indian` style (Bengal
+      mud huts under curved thatch, from bld_indian).
 
 ## Work order
 1. Remove the air war entirely. **Done 2026-12-09:** air war package, air tab and air zones, airdrops, paratroopers
