@@ -9,11 +9,11 @@ import dev.octocraft.network.DevelopPayload;
 import dev.octocraft.network.PlaceBuildingPayload;
 import dev.octocraft.network.PlaceRoadPayload;
 import dev.octocraft.network.RemoveBuildingPayload;
+import dev.octocraft.network.TownOpPayload;
 import dev.octocraft.network.WithdrawPayload;
 import dev.octocraft.town.BuildingTemplate;
 import dev.octocraft.town.BuildingType;
 import dev.octocraft.town.BuildingTypes;
-import dev.octocraft.town.Hauling;
 import dev.octocraft.town.Labour;
 import dev.octocraft.town.Lines;
 import dev.octocraft.town.Defs;
@@ -26,6 +26,7 @@ import dev.octocraft.town.Placement;
 import dev.octocraft.town.TownService;
 import dev.octocraft.town.TownState;
 import dev.octocraft.town.TownStats;
+import dev.octocraft.town.Uses;
 import dev.octocraft.world.SettlementTier;
 import dev.octocraft.world.TownRecord;
 import net.minecraft.client.Minecraft;
@@ -68,7 +69,7 @@ public class TownBuildMode implements CameraMode {
     static final int TOP = 20, LEFT_W = 124, RIGHT_W = 160, BOTTOM = 26, ROW = 13, STOCK_X = 46, STOCK_STEP = 26;
     /** Category order in the build menu; unknown categories follow. Roads always come last. */
     static final List<String> CATEGORY_ORDER = List.of("civic", "housing", "services", "food", "industry", "resources", "heavy_industry", "power", "military", "defence", "logistics", "infrastructure");
-    static final int LEVEL_PANEL = -2, JOBS_PANEL = -3;
+    static final int LEVEL_PANEL = -2, JOBS_PANEL = -3, TOWN_PANEL = -4;
 
     /** the town being planned: follows the camera across the nation (its land, or the owner of the sites near it) */
     private UUID townId;
@@ -337,7 +338,24 @@ public class TownBuildMode implements CameraMode {
     public void showLevelPanel() {
         select(null);
         inspected = LEVEL_PANEL;
+        TownRecord t = town();
+        levelPanelTier = t == null ? null : t.tier();
     }
+
+    /** opens the town panel: happiness needs, the day's ledger, goods nothing uses (test driver too) */
+    public void showTownPanel() {
+        select(null);
+        inspected = TOWN_PANEL;
+    }
+
+    /** the level the town was at when the Develop panel opened: once it has developed the panel closes (B1) */
+    private SettlementTier levelPanelTier;
+    /** a stock item armed for throwing out (shift + right-click twice), and when */
+    private String discardArmed;
+    private long discardArmedAt;
+    /** the mouse while the HUD draws (panels drawn without it), and whether the happiness stat is hovered */
+    private int lastMx, lastMy;
+    private boolean happyTip;
 
     public ResourceLocation selected() { return selected; }
 
@@ -704,6 +722,26 @@ public class TownBuildMode implements CameraMode {
         return new int[]{(dev != null ? dev[0] : w) - bw - 4, 3, bw, TOP - 6};
     }
 
+    /** The "Town" button (happiness, ledger, unused goods), left of Jobs. */
+    private int[] townButton(Font f, int w) {
+        int[] jobs = jobsButton(f, w);
+        int bw = f.width("TOWN") + 12;
+        return new int[]{jobs[0] - bw - 4, 3, bw, TOP - 6};
+    }
+
+    /** a building order button in the right panel: pause, a line's cap, discarding the unused goods */
+    private record OpButton(int[] rect, int op, int building, int line, int value, String item) {}
+    private final List<OpButton> opButtons = new ArrayList<>();
+    /** the "stop at" steps a line's cap goes through (0 = no cap) */
+    private static final int[] CAPS = {0, 32, 64, 128, 256, 512, 1000, 2000, 5000, 10000, 25000};
+
+    private static int capStep(int cap, int dir) {
+        int i = 0;
+        while (i < CAPS.length - 1 && CAPS[i] < cap) i++;
+        if (CAPS[i] != cap && dir < 0) return CAPS[Math.max(0, i - 1)];
+        return CAPS[Math.max(0, Math.min(CAPS.length - 1, i + dir))];
+    }
+
     /** clickable parts of the jobs panel, filled while drawing: rect, job key, action (-1 less, +1 more, 0 auto/fix) */
     private record JobButton(int[] rect, String job, int action) {}
     private final List<JobButton> jobButtons = new ArrayList<>();
@@ -741,6 +779,22 @@ public class TownBuildMode implements CameraMode {
                 rightScroll = dragTo(rightBarY0(), h - BOTTOM - 2, maxRightScroll(), my);
                 return true;
             }
+        }
+        if (inside(townButton(f, w), mx, my)) {
+            if (inspected == TOWN_PANEL) inspected = -1;
+            else showTownPanel();
+            return true;
+        }
+        if ((inspected >= 0 || inspected == TOWN_PANEL) && mx > w - RIGHT_W) {
+            for (OpButton ob : opButtons)
+                if (inside(ob.rect(), mx, my)) {
+                    if (ob.op() == TownOpPayload.DISCARD && ob.item().isEmpty()) {     // every unused good
+                        TownState st = state();
+                        if (st != null) for (String k : unused(st))
+                            PacketDistributor.sendToServer(new TownOpPayload(townId, ob.op(), 0, 0, 0, k));
+                    } else PacketDistributor.sendToServer(new TownOpPayload(townId, ob.op(), ob.building(), ob.line(), ob.value(), ob.item()));
+                    return true;
+                }
         }
         if (inside(jobsButton(f, w), mx, my)) {
             inspected = inspected == JOBS_PANEL ? -1 : JOBS_PANEL;
@@ -815,6 +869,19 @@ public class TownBuildMode implements CameraMode {
             for (var e : st.stockpile.entrySet()) {
                 if (mx >= x && mx < x + STOCK_STEP) {
                     Item item = TownState.item(e.getKey());
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
+                        long now = level().getGameTime();             // shift + right-click twice: throw it all out
+                        if (e.getKey().equals(discardArmed) && now - discardArmedAt < 60) {
+                            PacketDistributor.sendToServer(new TownOpPayload(townId,
+                                    TownOpPayload.DISCARD, 0, 0, 0, e.getKey()));
+                            discardArmed = null;
+                        } else {
+                            discardArmed = e.getKey();
+                            discardArmedAt = now;
+                            notice("Shift + right-click again to throw out all " + e.getValue() + " " + new ItemStack(item).getHoverName().getString());
+                        }
+                        return true;
+                    }
                     PacketDistributor.sendToServer(new WithdrawPayload(townId, BuiltInRegistries.ITEM.getKey(item),
                             button == GLFW.GLFW_MOUSE_BUTTON_RIGHT ? 1 : item.getDefaultMaxStackSize()));
                     return true;
@@ -1074,6 +1141,11 @@ public class TownBuildMode implements CameraMode {
     private void drawHud(GuiGraphics g, Font f, Minecraft mc, int w, int h, int mx, int my, int guiX, int guiY) {
         TownRecord t = town();
         TownState st = state();
+        happyTip = false;
+        lastMx = mx;
+        lastMy = my;
+        if (inspected == LEVEL_PANEL && t != null && (t.tier().next() == null || levelPanelTier != null && t.tier() != levelPanelTier))
+            inspected = -1;                                    // developed (or at the top already): the panel's job is done
 
         // ---- top bar ----
         g.fill(0, 0, w, TOP, PANEL);
@@ -1084,32 +1156,39 @@ public class TownBuildMode implements CameraMode {
         if (st != null) {
             TownStats s = st.stats;
             int x = Math.max(6 + f.width(name) + 16, LEFT_W + 6);
-            int limit = jobsButton(f, w)[0] - 6;
+            int limit = townButton(f, w)[0] - 6;
             String[][] stats = {
                     {"Pop", "Pop", s.population + "/" + s.housing + (s.enslaved > 0 ? " +" + s.enslaved + " bonded" : "")},
                     {"Jobs", "Jobs", s.employed + "/" + s.jobs},
                     {"Happiness", "Happy", s.happiness + "%"},
-                    {"Quality of life", "QoL", s.qualityOfLife + "%"},
                     {"Stock", "Stock", s.stored + "/" + s.storage},
                     {"Sites", "Sites", String.valueOf(s.sites)},
                     {"Steam power", "Steam", s.powerUsed + "/" + s.power + " hp"},
-                    {"Food", "Food", s.food + " (-" + s.foodPerMinute + "/min)" + (s.hunger > 0 ? " HUNGRY " + s.hunger + "%" : "")},
-                    {"Haulers", "Haul", s.haulBusy + "/" + st.workers(Hauling.JOB)}};
+                    {"Food", "Food", s.food + " (-" + s.foodPerMinute + "/min)" + (s.hunger > 0 ? " HUNGRY " + s.hunger + "%" : "")}};
             int[] colors = {s.population >= s.housing && s.housing > 0 ? AMBER : KHAKI, s.employed < s.jobs ? AMBER : KHAKI,
-                    s.happiness >= 50 ? GREEN : s.happiness >= 30 ? AMBER : RED, s.qualityOfLife >= 50 ? GREEN : AMBER,
+                    s.happiness >= 50 ? GREEN : s.happiness >= 30 ? AMBER : RED,
                     s.stored >= s.storage ? RED : KHAKI, KHAKI, s.power > 0 && s.powerUsed >= s.power ? AMBER : KHAKI,
-                    s.hunger > 20 ? RED : s.hunger > 0 || s.food < s.foodPerMinute * 5 ? AMBER : GREEN,
-                    st.workers(Hauling.JOB) < s.haulNeeded ? AMBER : KHAKI};
+                    s.hunger > 20 ? RED : s.hunger > 0 || s.food < s.foodPerMinute * 5 ? AMBER : GREEN};
             int full = x;
             for (String[] st2 : stats) full += f.width(st2[0]) + 4 + f.width(st2[2]) + 12;
             int labelIdx = full <= limit ? 0 : 1;
             for (int i = 0; i < stats.length; i++) {
                 int need = f.width(stats[i][labelIdx]) + 4 + f.width(stats[i][2]);
                 if (x + need > limit) break;
+                int x0 = x;
                 x = stat(g, f, x, stats[i][labelIdx], stats[i][2], colors[i]);
+                if (i == 2 && mx >= x0 && mx < x && my < TOP) happyTip = true;       // the happiness needs, on hover
             }
         } else {
             g.drawString(f, "Waiting for town data...", LEFT_W + 6, 6, DIM, false);
+        }
+        {
+            int[] tb = townButton(f, w);
+            boolean hover = inside(tb, mx, my);
+            boolean low = st != null && st.stats.happiness < 50;
+            g.fill(tb[0], tb[1], tb[0] + tb[2], tb[1] + tb[3], inspected == TOWN_PANEL ? OLIVE : hover ? PANEL_LIGHT : 0xFF241A12);
+            g.renderOutline(tb[0], tb[1], tb[2], tb[3], low ? AMBER : EDGE);
+            g.drawString(f, "TOWN", tb[0] + 6, tb[1] + 4, low ? AMBER : KHAKI, false);
         }
         {
             int[] jb = jobsButton(f, w);
@@ -1195,6 +1274,7 @@ public class TownBuildMode implements CameraMode {
             g.enableScissor((int) (x0 * sc), (int) (TOP * sc), (int) (w * sc), (int) ((h - BOTTOM) * sc));
             lineButtons.clear();
             levelButtons.clear();
+            opButtons.clear();
             Object subject = inspected == -1 ? (selected != null ? selected : selectedRoad != null ? selectedRoad : selectedWork) : (Object) inspected;
             if (!java.util.Objects.equals(subject, rightSubject)) {   // something else shown: back to its top
                 rightSubject = subject;
@@ -1204,6 +1284,7 @@ public class TownBuildMode implements CameraMode {
             int y0 = TOP + 6 - rightScroll, end = y0;
             if (inspected == LEVEL_PANEL && t != null) end = drawLevelPanel(g, f, x0 + 6, y0, w, h, mx, my, t, st);
             else if (inspected == JOBS_PANEL) end = drawJobsPanel(g, f, x0 + 6, y0, mx, my, st);
+            else if (inspected == TOWN_PANEL) end = drawTownPanel(g, f, x0 + 6, y0, mx, my, st);
             else if (selectedRoad != null) end = drawRoadPanel(g, f, x0 + 6, y0, st, mx, my);
             else if (selectedWork != null) end = drawWorkPanel(g, f, x0 + 6, y0);
             else if (selected != null && types().get(selected) != null) end = drawTypeInfo(g, f, x0 + 6, y0, types().get(selected), st, null);
@@ -1240,10 +1321,16 @@ public class TownBuildMode implements CameraMode {
             for (var e : st.stockpile.entrySet()) {
                 if (x > w - STOCK_STEP) break;
                 ItemStack stack = new ItemStack(TownState.item(e.getKey()));
-                drawStockCell(g, f, x, h, stack, shortCount(e.getValue()), PAPER);
-                if (mx >= x && mx < x + STOCK_STEP && my > h - BOTTOM)
-                    tip = List.of(stack.getHoverName().getVisualOrderText(),
-                            Component.literal(e.getValue() + " in stock  (LMB: take a stack, RMB: take one)").getVisualOrderText());
+                boolean used = Uses.used(stack.getItem(), types(), Defs.SUPPLIES.client());
+                drawStockCell(g, f, x, h, stack, shortCount(e.getValue()), used ? PAPER : RED);
+                if (mx >= x && mx < x + STOCK_STEP && my > h - BOTTOM) {
+                    List<FormattedCharSequence> it = new ArrayList<>();
+                    it.add(stack.getHoverName().getVisualOrderText());
+                    it.add(Component.literal(e.getValue() + " in stock  (LMB: take a stack, RMB: take one)").getVisualOrderText());
+                    if (!used) it.add(Component.literal("Nothing in the economy uses this").getVisualOrderText());
+                    it.add(Component.literal("Shift + RMB twice: throw it all out").getVisualOrderText());
+                    tip = it;
+                }
                 x += STOCK_STEP;
             }
             for (ItemStack k : st.kept) {
@@ -1262,6 +1349,13 @@ public class TownBuildMode implements CameraMode {
             }
             if (st.stockpile.isEmpty() && st.kept.isEmpty()) g.drawString(f, "Empty. Deliver materials to a Supply Crate.", x, h - BOTTOM + 9, DIM, false);
             if (tip != null) drawTip(g, f, tip, mx, my - 10, 0, w, h);
+            if (happyTip) {
+                List<FormattedCharSequence> ht = new ArrayList<>();
+                ht.add(Component.literal("Happiness " + st.stats.happiness + "%: above 50 the town grows, below 30 people leave").getVisualOrderText());
+                for (String line : happinessLines(st)) ht.add(Component.literal(line).getVisualOrderText());
+                ht.add(Component.literal("TOWN: the needs, the ledger and goods nothing uses").getVisualOrderText());
+                drawTip(g, f, ht, mx, TOP + 4 + ht.size() * 10 + 8, LEFT_W, w, h - BOTTOM);
+            }
         }
 
         // ---- hovered building tooltip ----
@@ -1360,6 +1454,10 @@ public class TownBuildMode implements CameraMode {
 
     private int drawLevelPanel(GuiGraphics g, Font f, int x, int y, int w, int h, int mx, int my, TownRecord t, TownState st) {
         SettlementTier next = t.tier().next();
+        if (next == null) {                                    // a metropolis: nothing left to develop to
+            g.drawString(f, t.tier().displayName().toUpperCase() + ": THE TOP LEVEL", x, y, PAPER, false);
+            return y + 12;
+        }
         g.drawString(f, "DEVELOP TO " + next.displayName().toUpperCase(), x, y, PAPER, false);
         y += 12;
         g.drawString(f, "Land: " + side(t.tier()) + " -> " + side(next) + " blocks", x, y, DIM, false);
@@ -1438,7 +1536,7 @@ public class TownBuildMode implements CameraMode {
         g.drawString(f, f.plainSubstrByWidth(idle > 0 ? idle + " idle - add places or free a job" : "Set a number to fix it; others fill", RIGHT_W - 12),
                 x, y, JOB_SUB, false);
         y += 13;
-        String[] heads = {"CONSTRUCTION", "PRODUCTION", "GATHERING", "SERVICES", "HAULING"};
+        String[] heads = {"CONSTRUCTION", "PRODUCTION", "GATHERING", "SERVICES"};
         Labour.Kind last = null;
         int row = 0;
         for (Labour.Job j : st.jobs) {
@@ -1486,11 +1584,6 @@ public class TownBuildMode implements CameraMode {
                 if (wk.isPresent()) return wk.get().status;
             }
         } catch (NumberFormatException ignored) {
-        }
-        if (j.kind() == Labour.Kind.HAUL) {
-            if (!st.haulStatus.isEmpty()) return st.haulStatus;
-            int busy = st.stats.haulBusy, on = st.workers(k);
-            return busy + " of " + on + " under way" + (on < st.stats.haulNeeded ? ", town needs about " + st.stats.haulNeeded : "");
         }
         return j.kind() == Labour.Kind.GATHER ? st.gatherStatus : "";
     }
@@ -1711,6 +1804,13 @@ public class TownBuildMode implements CameraMode {
             }
             y += 4;
         }
+        if (placed != null && placed.complete && t.production().isPresent()) {
+            int[] pb = {x, y, w, 13};
+            boolean hov = inside(pb, lastMx, lastMy);
+            jobButton(g, f, pb, placed.paused ? "PAUSED - click to resume" : "Running - click to pause", hov, placed.paused);
+            opButtons.add(new OpButton(pb, TownOpPayload.PAUSE, placed.id, 0, placed.paused ? 0 : 1, ""));
+            y += 17;
+        }
         if (t.production().isPresent() && t.production().get().selectable()) {
             y = drawLines(g, f, x, y, w, t.production().get(), st, placed);
         } else if (t.production().isPresent()) {
@@ -1726,6 +1826,7 @@ public class TownBuildMode implements CameraMode {
             if (placed != null && placed.complete) {
                 g.drawString(f, "Workers " + placed.staffed + "/" + p.workers(), x, y + 2, placed.staffed < p.workers() ? AMBER : KHAKI, false);
                 y += 12;
+                if (!p.outputs().isEmpty()) y = capRow(g, f, x, y, w, placed, 0);
             }
             y += 4;
         }
@@ -1808,10 +1909,121 @@ public class TownBuildMode implements CameraMode {
                     g.drawString(f, line, x + 6, y, status.startsWith("Producing") ? KHAKI : AMBER, false);
                     y += 10;
                 }
+                y = capRow(g, f, x + 6, y, w - 6, placed, i);
             }
             y += 4;
         }
         return y;
+    }
+
+    /** a line's "stop at N in stock" with - and + (C15) */
+    private int capRow(GuiGraphics g, Font f, int x, int y, int w, PlacedBuilding b, int line) {
+        int cap = line < b.lines.size() ? b.lines.get(line).cap : 0;
+        g.drawString(f, "Stop at", x, y + 1, DIM, false);
+        int[] minus = {x + w - 66, y, 12, 11}, plus = {x + w - 12, y, 12, 11};
+        jobButton(g, f, minus, "-", inside(minus, lastMx, lastMy), false);
+        jobButton(g, f, plus, "+", inside(plus, lastMx, lastMy), false);
+        String v = cap <= 0 ? "no cap" : shortCount(cap);
+        g.drawString(f, v, x + w - 33 - f.width(v) / 2, y + 2, cap > 0 ? AMBER : KHAKI, false);
+        opButtons.add(new OpButton(minus, TownOpPayload.CAP, b.id, line, capStep(cap, -1), ""));
+        opButtons.add(new OpButton(plus, TownOpPayload.CAP, b.id, line, capStep(cap, 1), ""));
+        return y + 14;
+    }
+
+    /** the stock items nothing in the economy uses (item keys) */
+    private List<String> unused(TownState st) {
+        List<String> out = new ArrayList<>();
+        for (String k : st.stockpile.keySet())
+            if (!Uses.used(TownState.item(k), types(), Defs.SUPPLIES.client())) out.add(k);
+        return out;
+    }
+
+    /** the happiness score's parts, one line each */
+    private static List<String> happinessLines(TownState st) {
+        TownStats s = st.stats;
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < TownStats.NEEDS.size(); i++) {
+            var n = TownStats.NEEDS.get(i);
+            String extra = n.key().equals("variety") ? " (" + s.variety + " foods)" : "";
+            out.add(n.label() + extra + ": " + s.needCover[i] + "%  " + (s.needPoints[i] >= 0 ? "+" : "") + s.needPoints[i]);
+        }
+        if (s.jobless != 0) out.add("Out of work: " + s.jobless);
+        if (s.crowding != 0) out.add("Overcrowding: " + s.crowding);
+        if (s.laws != 0) out.add("Laws and treasury: " + (s.laws > 0 ? "+" : "") + s.laws);
+        if (s.buildings != 0) out.add("Buildings: " + (s.buildings > 0 ? "+" : "") + s.buildings);
+        return out;
+    }
+
+    /** the town panel: happiness and its needs, the per-day ledger, the goods nothing uses */
+    private int drawTownPanel(GuiGraphics g, Font f, int x, int y, int mx, int my, TownState st) {
+        int w = RIGHT_W - 12;
+        TownStats s = st.stats;
+        g.drawString(f, "HAPPINESS", x, y, PAPER, false);
+        String hv = s.happiness + "%";
+        g.drawString(f, hv, x + w - f.width(hv), y, s.happiness >= 50 ? GREEN : s.happiness >= 30 ? AMBER : RED, false);
+        y += 11;
+        y = text(g, f, x, y, "Above 50 the town grows, below 30 people leave. Needs are worth points when met and cost some "
+                + "when not (the services only once the town has grown).", DIM);
+        for (int i = 0; i < TownStats.NEEDS.size(); i++) {
+            var n = TownStats.NEEDS.get(i);
+            String label = n.label() + (n.key().equals("variety") ? " (" + s.variety + ")" : "");
+            String pts = (s.needPoints[i] >= 0 ? "+" : "") + s.needPoints[i];
+            g.drawString(f, f.plainSubstrByWidth(label, w - 60), x, y, KHAKI, false);
+            String cov = s.needCover[i] + "%";
+            g.drawString(f, cov, x + w - 30 - f.width(cov), y, s.needCover[i] >= 100 ? GREEN : s.needCover[i] >= 50 ? AMBER : RED, false);
+            g.drawString(f, pts, x + w - f.width(pts), y, s.needPoints[i] >= 0 ? GREEN : RED, false);
+            y += 10;
+        }
+        String[][] other = {{"Out of work", String.valueOf(s.jobless)}, {"Overcrowding", String.valueOf(s.crowding)},
+                {"Laws and treasury", String.valueOf(s.laws)}, {"Buildings", String.valueOf(s.buildings)}};
+        for (String[] o : other) {
+            if (o[1].equals("0")) continue;
+            int v = Integer.parseInt(o[1]);
+            g.drawString(f, o[0], x, y, KHAKI, false);
+            String pv = (v > 0 ? "+" : "") + v;
+            g.drawString(f, pv, x + w - f.width(pv), y, v >= 0 ? GREEN : RED, false);
+            y += 10;
+        }
+        y += 6;
+        g.drawString(f, "LEDGER", x, y, PAPER, false);
+        y += 11;
+        if (st.ledger.isEmpty()) y = text(g, f, x, y, "Nothing made or used yet.", DIM);
+        int shown = 0;
+        for (var day : st.ledger.descendingMap().entrySet()) {
+            if (shown++ >= 2) break;
+            g.drawString(f, (day.getKey() == st.ledger.lastKey() ? "Today" : "Day " + (day.getKey() + 1)) + "  made / used", x, y, DIM, false);
+            y += 10;
+            List<Map.Entry<String, int[]>> rows = new ArrayList<>(day.getValue().entrySet());
+            rows.sort((a, b) -> (b.getValue()[0] + b.getValue()[1]) - (a.getValue()[0] + a.getValue()[1]));
+            for (var r : rows.subList(0, Math.min(rows.size(), 16))) {
+                ItemStack icon = new ItemStack(TownState.item(r.getKey()));
+                g.pose().pushPose();
+                g.pose().translate(x, y - 1, 0);
+                g.pose().scale(0.6f, 0.6f, 1f);
+                g.renderItem(icon, 0, 0);
+                g.pose().popPose();
+                g.drawString(f, f.plainSubstrByWidth(icon.getHoverName().getString(), w - 72), x + 12, y, KHAKI, false);
+                String made = r.getValue()[0] > 0 ? "+" + shortCount(r.getValue()[0]) : "", usedN = r.getValue()[1] > 0 ? "-" + shortCount(r.getValue()[1]) : "";
+                g.drawString(f, made, x + w - 32 - f.width(made), y, GREEN, false);
+                g.drawString(f, usedN, x + w - f.width(usedN), y, RED, false);
+                y += 10;
+            }
+            if (rows.size() > 16) y = text(g, f, x, y, "+" + (rows.size() - 16) + " more", DIM);
+            y += 3;
+        }
+        y += 4;
+        List<String> idle = unused(st);
+        g.drawString(f, "NOTHING USES", x, y, PAPER, false);
+        y += 11;
+        if (idle.isEmpty()) return text(g, f, x, y, "Every good in stock has a use.", DIM);
+        StringBuilder names = new StringBuilder();
+        for (String k : idle) names.append(names.length() > 0 ? ", " : "").append(new ItemStack(TownState.item(k)).getHoverName().getString())
+                .append(" ").append(st.stockpile.getOrDefault(k, 0));
+        y = text(g, f, x, y, names.toString(), RED);
+        int[] db = {x, y + 2, w, 13};
+        jobButton(g, f, db, "Throw all of these out", inside(db, mx, my), false);
+        opButtons.add(new OpButton(db, TownOpPayload.DISCARD, 0, 0, 0, ""));
+        return y + 17;
     }
 
     /** one row: input icons with counts, an arrow, output icons with counts (power and cycle time after) */
