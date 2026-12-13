@@ -351,7 +351,7 @@ public final class Convoys {
         TownState st = TownData.get(level.getServer()).state(town);
         if (c == null || st == null) return null;
         for (var b : st.buildings) {
-            if (!b.complete || !b.type.equals(c.terminal())) continue;
+            if (!b.complete || !b.type.equals(c.terminal()) || (f.depot >= 0 && b.id != f.depot && st.building(f.depot).isPresent())) continue;
             var e = dev.octocraft.town.BuildingTypes.get(b.type);
             return e.isEmpty() ? dev.octocraft.town.Hauling.door(st, b) : CitizenEntity.frontDoor(b, b.template(e.get()));
         }

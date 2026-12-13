@@ -4466,7 +4466,7 @@ final class DevDriver {
     private static String bkLines(MinecraftServer s) {
         var w = dev.octocraft.world.OctoWorldData.get(s).state;
         StringBuilder b = new StringBuilder();
-        for (var l : w.supplyLines) b.append(" [line ").append(l.id).append(' ').append(l.item).append(": ").append(l.status).append(']');
+        for (var l : w.supplyLines) b.append(" [line ").append(l.id).append(' ').append(l.items).append(": ").append(l.status).append(']');
         int ships = 0;
         long now = s.overworld().getGameTime();
         for (var f : w.freight)

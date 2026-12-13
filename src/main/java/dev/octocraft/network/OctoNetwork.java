@@ -92,7 +92,7 @@ public final class OctoNetwork {
         public static final Type<LogisticsRequest> TYPE = new Type<>(id("logistics"));
         public static final StreamCodec<RegistryFriendlyByteBuf, LogisticsRequest> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, LogisticsRequest::op, ByteBufCodecs.stringUtf8(64), LogisticsRequest::a,
-                ByteBufCodecs.stringUtf8(64), LogisticsRequest::b, ByteBufCodecs.stringUtf8(160), LogisticsRequest::c,
+                ByteBufCodecs.stringUtf8(64), LogisticsRequest::b, ByteBufCodecs.stringUtf8(640), LogisticsRequest::c,
                 ByteBufCodecs.VAR_INT, LogisticsRequest::amount, ByteBufCodecs.VAR_INT, LogisticsRequest::flag, LogisticsRequest::new);
         @Override public Type<LogisticsRequest> type() { return TYPE; }
     }
