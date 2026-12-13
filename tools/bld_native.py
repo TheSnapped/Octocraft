@@ -19,6 +19,7 @@ council house or chief's lodge, with the town registry and the store) and three 
   desert      the Bedouin black goat-hair tent and the Tuareg leather tent
   ainu        the chise: walls and roof of reed thatch, the east window for the gods
   dayak       the Borneo longhouse on stilts with its long gallery and notched-log ladder
+  indian      the hill and forest peoples of India: Bengal mud huts under curved thatch, a headman's house, a granary
 
 Front = south (+Z).
 """
@@ -685,6 +686,34 @@ def dayak(kind):
     return b
 
 
+# ---------------------------------------------------------------- indian: the hill and forest peoples' villages
+
+def indian(kind):
+    """The village of the Indian subcontinent's tribal peoples (Bhil, Gond, Santal, Munda...): mud-walled huts under
+    curved thatch (the Bengal village of bld_indian), a headman's house and a granary."""
+    from bld_indian import bangla_hut
+    if kind == "hall":                                              # the headman's house, a byre, a granary
+        b = B(19, 10, 14)
+        b.fill(0, 0, 0, 18, 0, 13, "grass_block")
+        bangla_hut(b, 2, 2, w=9, d=7)
+        registry(b, 5, 1, 3)
+        bangla_hut(b, 13, 4, w=5, d=4)
+        for x in (14, 16):                                          # the granary: a stack of sheaves on a mud plinth
+            b.set(x, 0, 12, "mud_bricks")
+            b.set(x, 1, 12, "hay_block", axis="y")
+        b.open_air = True
+        return b
+    w, d = [(7, 6), (8, 6), (6, 5)][kind]
+    b = B(w + 5, 9, d + 4)
+    b.fill(0, 0, 0, w + 4, 0, d + 3, "grass_block")
+    bangla_hut(b, 2, 2 if kind != 2 else 1, w=w, d=d)
+    if kind == 2:                                                   # a sheaf stack by the door
+        b.set(w + 3, 1, d + 2, "hay_block", axis="y")
+    b.open_air = True
+    return b
+
+
+STYLES.append("indian")
 ALL = {s: globals()[s] for s in STYLES}
 
 

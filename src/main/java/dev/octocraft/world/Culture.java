@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
  */
 public enum Culture {
     BRITISH, AMERICAN, FRENCH, GERMAN, AUSTRIAN, ITALIAN, SPANISH, RUSSIAN, SWEDISH, DUTCH, OTTOMAN, SOUTH_AMERICAN,
-    JAPANESE, CHINESE, INDIAN;
+    JAPANESE, CHINESE;
 
     public static final Culture DEFAULT = GERMAN;
 
@@ -34,6 +34,9 @@ public enum Culture {
             case "nordic" -> SWEDISH;
             case "north_african" -> OTTOMAN;
             case "anglo_american" -> BRITISH;
+            // India is native peoples now (decision 20, 2026-12-13): an Indian nation of an old save becomes British;
+            // its towns keep their Indian buildings (the hidden "indian" town style) until they are rebuilt
+            case "indian" -> BRITISH;
             default -> DEFAULT;
         };
     }
