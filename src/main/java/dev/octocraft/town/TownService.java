@@ -327,6 +327,9 @@ public final class TownService {
         return d > max ? "Too far from " + town.name() + " to work it (" + (int) d + " of at most " + max + " blocks)" : null;
     }
 
+    /** {@link #setSiteLevel}'s level that instead switches the item on or off the depot's allow-list */
+    public static final int SITE_TOGGLE_HELD = -1;
+
     /** Sets the standing level of one item at a remote supply depot (0 - the site's capacity). */
     public static Component setSiteLevel(ServerPlayer player, UUID townId, int buildingId, String item, int level) {
         Managed m = managed(player, townId);
@@ -335,6 +338,17 @@ public final class TownService {
         if (b == null || !dev.octocraft.logistics.Sites.kind(b)) return Component.literal("Only supply depots keep stock levels.");
         Integer def = dev.octocraft.logistics.Sites.defaults(b).get(item);
         if (def == null) return Component.literal("This site doesn't stock that.");
+        if (level == SITE_TOGGLE_HELD) {                         // hold this item or not (the depot's allow-list)
+            var all = dev.octocraft.logistics.Sites.defaults(b).keySet();
+            java.util.Set<String> held = new java.util.LinkedHashSet<>();
+            for (String k : all) if (dev.octocraft.logistics.Sites.holds(b, k)) held.add(k);
+            if (!held.remove(item)) held.add(item);
+            if (held.isEmpty()) return Component.literal("A depot has to hold something.");
+            b.only.clear();
+            if (held.size() < all.size()) b.only.addAll(held);
+            sync(player.server, m.town, m.state);
+            return null;
+        }
         int v = Math.max(0, Math.min(dev.octocraft.logistics.Sites.CAPACITY, level));
         if (v == def) b.levels.remove(item); else b.levels.put(item, v);
         sync(player.server, m.town, m.state);
