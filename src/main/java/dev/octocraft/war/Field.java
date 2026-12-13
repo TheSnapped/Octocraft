@@ -141,6 +141,34 @@ public final class Field {
         return n == 0 ? 0 : k / (double) n;
     }
 
+    /** the share of a division's line units that fight with firearms (0..1) */
+    static double firearmShare(Division d) {
+        int n = 0, k = 0;
+        for (int i = 0; i < Math.min(DivisionTemplate.LINE, d.slots.size()); i++) {
+            UnitType u = UnitType.get(d.slots.get(i));
+            if (u == null) continue;
+            n++;
+            if (u.firearms()) k++;
+        }
+        return n == 0 ? 0 : k / (double) n;
+    }
+
+    /**
+     * the pike rule as a multiplier on a melee force's attack: {@code melee} share of spears and pikes, against a foe with
+     * {@code cavalry} share of horse and {@code firearms} share of firearms. Up to x2 against all-cavalry; against foot
+     * with firearms the spearmen are shot down before they close (down to x0.3); horse with carbines is in between.
+     */
+    public static double meleeEdge(double melee, double cavalry, double firearms) {
+        double vsHorse = 1 + cavalry;                                      // x2 against an all-cavalry force
+        double vsFire = 1 - 0.7 * firearms * (1 - cavalry);                // riflemen on foot: x0.3
+        return 1 + melee * (vsHorse * vsFire - 1);
+    }
+
+    /** the pike rule for the native villages' fights with a division in the field maths (world.Tribes) */
+    public static double meleeEdge(Division foe) {
+        return meleeEdge(1, armShare(foe, UnitType.Tag.CAVALRY), firearmShare(foe));
+    }
+
     /** reach of its own indirect fire, blocks (0 = none) */
     public static double fireRange(Division d) {
         if (has(d, "artillery") || has(d, "artillery_company")) return GUN_RANGE;
@@ -416,6 +444,11 @@ public final class Field {
                 orgMul *= 1 + cavA * 0.5;
             }
         }
+        // the pike rule: spears and pikes stop horsemen (x2 against cavalry), but are shot down before they close with
+        // anyone who has firearms and the range to use them; and the riflemen firing on them find easy targets
+        double meleeA = armShare(a, UnitType.Tag.MELEE), meleeB = armShare(b, UnitType.Tag.MELEE);
+        if (meleeA > 0) atk *= meleeEdge(meleeA, armShare(b, UnitType.Tag.CAVALRY), firearmShare(b));
+        if (meleeB > 0 && firearmShare(a) > 0) atk *= 1 + 0.5 * meleeB * firearmShare(a);
         if (attack && a.attackTactic == Tactic.ASSAULT && armShare(a, UnitType.Tag.FOOT) >= 0.5 && b.orgShare() < 0.4) {
             orgMul *= 1.5;                                                // the bayonet charge home: a wavering line breaks
         }

@@ -131,9 +131,14 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
 
     @Override
     public void render(SoldierEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
-        boolean gun = e.getMainHandItem().getItem() instanceof GunItem;
-        getModel().rightArmPose = gun ? HumanoidModel.ArmPose.CROSSBOW_HOLD : HumanoidModel.ArmPose.EMPTY;
-        getModel().leftArmPose = gun ? HumanoidModel.ArmPose.CROSSBOW_HOLD : HumanoidModel.ArmPose.EMPTY;
+        var held = e.getMainHandItem().getItem();
+        boolean gun = held instanceof GunItem;
+        // the native warriors (world.Tribes): the bow drawn, the spear levelled
+        HumanoidModel.ArmPose arms = gun ? HumanoidModel.ArmPose.CROSSBOW_HOLD
+                : held instanceof net.minecraft.world.item.BowItem ? HumanoidModel.ArmPose.BOW_AND_ARROW
+                : held instanceof net.minecraft.world.item.SwordItem ? HumanoidModel.ArmPose.ITEM : HumanoidModel.ArmPose.EMPTY;
+        getModel().rightArmPose = arms;
+        getModel().leftArmPose = gun || arms == HumanoidModel.ArmPose.BOW_AND_ARROW ? arms : HumanoidModel.ArmPose.EMPTY;
         super.render(e, yaw, pt, pose, buf, light);
     }
 }

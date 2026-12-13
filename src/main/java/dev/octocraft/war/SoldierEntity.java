@@ -126,6 +126,9 @@ public class SoldierEntity extends PathfinderMob {
 
     public boolean garrisoned() { return garrison != null; }
 
+    /** his garrison post key (null for a division man) */
+    public String garrisonKey() { return garrison; }
+
     /** how steady the men are: a division's experience; town garrisons are drilled militia */
     private double xp() {
         if (garrison != null) return garrisonXp;
@@ -140,7 +143,19 @@ public class SoldierEntity extends PathfinderMob {
     private void standTo(ServerLevel level, long now) {
         suppression = Math.max(0, suppression - 0.0025f);
         double dist = Math.hypot(gx - getX(), gz - getZ());
-        if (dist > 16) teleportTo(gx, gy, gz);
+        if (weapon.melee() && target != null && dist < LEASH) {
+            // a spearman doesn't hold a loophole: he runs at the enemy near his village and thrusts
+            if (now % 5 == slot % 5) getNavigation().moveTo(target, 1.25);
+            getLookControl().setLookAt(target, 60, 60);
+            if (now >= nextShot) fire(level, now);
+            if (now >= nextLook) {
+                nextLook = now + 18 + random.nextInt(12);
+                target = holdFire ? null : findTarget(level, null);
+            }
+            if (target != null && (!target.isAlive() || target.distanceTo(this) > reach() * 1.2)) target = null;
+            return;
+        }
+        if (dist > (weapon.melee() ? LEASH + 8 : 16)) teleportTo(gx, gy, gz);
         else if (dist > 0.7 && now % 10 == slot % 10) getNavigation().moveTo(gx, gy, gz, 1.0);
         else if (dist <= 0.7) {
             getNavigation().stop();
@@ -154,7 +169,7 @@ public class SoldierEntity extends PathfinderMob {
             nextLook = now + 18 + random.nextInt(12);
             target = holdFire ? null : findTarget(level, null);
         }
-        if (target != null && (!target.isAlive() || target.distanceTo(this) > weapon.range * 1.2)) target = null;
+        if (target != null && (!target.isAlive() || target.distanceTo(this) > reach() * 1.2)) target = null;
         boolean down = suppression > 0.6;
         if (down != isShiftKeyDown()) {
             setShiftKeyDown(down);
@@ -279,7 +294,7 @@ public class SoldierEntity extends PathfinderMob {
                 coverUntil = now + 200;
             }
         }
-        if (target != null && (!target.isAlive() || target.distanceTo(this) > weapon.range * 1.2)) target = null;
+        if (target != null && (!target.isAlive() || target.distanceTo(this) > reach() * 1.2)) target = null;
         // down on one knee when firing from a position or pinned; up and running when moving
         boolean moving = getNavigation().isInProgress();
         // at a window he stands to see over the sill (and ducks below it when the fire gets heavy)
@@ -468,9 +483,9 @@ public class SoldierEntity extends PathfinderMob {
         WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
         if (d != null && d.roe(slot / Soldiers.SQUAD) == Doctrine.Roe.RETURN_FIRE) {                          // only at whoever shot at us
             LivingEntity by = getLastHurtByMob();
-            return by != null && by.isAlive() && by.distanceTo(this) < weapon.range ? by : null;
+            return by != null && by.isAlive() && by.distanceTo(this) < reach() ? by : null;
         }
-        double range = weapon.range * 0.9;
+        double range = reach() * 0.9;
         LivingEntity best = null;
         double bd = range * range;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range), x -> x != this && x.isAlive())) {
@@ -500,7 +515,47 @@ public class SoldierEntity extends PathfinderMob {
         heard = d.status;
     }
 
+    /** blocks: how far a spearman runs out from his post after an enemy */
+    static final double LEASH = 28;
+
+    /** how far he looks for someone to fight: a spearman as far as he would run, the rest as far as they shoot */
+    private double reach() {
+        return weapon.melee() ? LEASH : weapon.range;
+    }
+
     private void fire(ServerLevel level, long now) {
+        if (weapon.melee()) {                                             // the spear: only hand to hand
+            if (distanceTo(target) >= 2.8) return;
+            swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            float dmg = weapon.damage * (float) (0.8 + 0.4 * xp());
+            // the pike rule (war.Field#hit): a horseman ridden onto the points takes twice the harm
+            if (target.isPassenger() || target instanceof net.minecraft.world.entity.animal.horse.AbstractHorse) dmg *= 2;
+            target.hurt(damageSources().mobAttack(this), dmg);
+            level.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 0.8f, 1.0f);
+            nextShot = now + weapon.interval + random.nextInt(10);
+            return;
+        }
+        if (weapon == GunItem.Spec.BOW) {                                 // a real arrow, dropping with distance
+            if (distanceTo(target) < 2.6) {                               // too close to draw: a blow with the bow
+                swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                target.hurt(damageSources().mobAttack(this), 3);
+                nextShot = now + 16 + random.nextInt(10);
+                return;
+            }
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, this, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+            double dx = target.getX() - getX(), dz = target.getZ() - getZ();
+            double dy = target.getY(0.33) - arrow.getY();
+            double flat = Math.sqrt(dx * dx + dz * dz);
+            float speed = 1.6f;
+            arrow.setBaseDamage(weapon.damage / speed);                 // arrow damage is base x speed
+            arrow.shoot(dx, dy + flat * 0.2, dz, speed, (float) ((weapon.aimSpread * 4) * (1.4 - 0.8 * xp()) + suppression * 6));
+            level.addFreshEntity(arrow);
+            level.playSound(null, getX(), getEyeY(), getZ(), net.minecraft.sounds.SoundEvents.ARROW_SHOOT, SoundSource.HOSTILE, 1.0f,
+                    1.0f / (random.nextFloat() * 0.4f + 0.8f));
+            nextShot = now + weapon.interval + weapon.reload + random.nextInt(20);
+            return;
+        }
         if (distanceTo(target) < 2.6) {                                   // too close to load and fire: the bayonet
             swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             float dmg = (float) (6 + 6 * xp());
@@ -545,5 +600,7 @@ public class SoldierEntity extends PathfinderMob {
         super.die(src);
         if (!level().isClientSide && division != null) Soldiers.casualty((ServerLevel) level(), this);
         if (!level().isClientSide && garrison != null) dev.octocraft.vehicle.Garrisons.fallen((ServerLevel) level(), garrison);
+        if (!level().isClientSide && garrison != null && garrison.contains(":tribe:"))
+            dev.octocraft.world.Tribes.fallen(((ServerLevel) level()).getServer(), garrison);
     }
 }

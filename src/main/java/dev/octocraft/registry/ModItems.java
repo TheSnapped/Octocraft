@@ -175,6 +175,12 @@ public final class ModItems {
                 CAVALRY_HORSE, FIELD_GUN, ARTILLERY_SHELLS, AP_SHELLS, TRUCK, CLIPPER, STEAM_CLIPPER, MAN_OF_WAR, IRONCLAD);
     }
 
+    /** the native warriors' spear (world.Tribes, war.GunItem.Spec.SPEAR); their bows are the vanilla bow */
+    public static final DeferredItem<net.minecraft.world.item.SwordItem> NATIVE_SPEAR = ITEMS.registerItem("native_spear",
+            p -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.STONE, p.attributes(
+                    net.minecraft.world.item.SwordItem.createAttributes(net.minecraft.world.item.Tiers.STONE, 3, -2.8f))),
+            new Item.Properties());
+
     /** the strategic materials, in chain order (creative tab, docs) */
     public static java.util.List<DeferredItem<Item>> materials() {
         return java.util.List.of(COKE, STEEL_INGOT, LATEX, COIN);
