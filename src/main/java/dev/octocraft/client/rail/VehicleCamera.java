@@ -98,7 +98,7 @@ public final class VehicleCamera {
         float[][] seats = v.size().seats();
         if (driver && VehicleSizes.turreted(m)) return DRIVER_EYES.computeIfAbsent(m, k -> hatch(v));
         if (seats.length == 0) return null;
-        int i = Math.max(0, Math.min(seats.length - 1, v.getPassengers().indexOf(Minecraft.getInstance().player)));
+        int i = Math.max(0, v.seatOf(Minecraft.getInstance().player));
         float[] s = seats[i];
         return new Vec3(s[0], s[1] + 1.0, s[2]);
     }

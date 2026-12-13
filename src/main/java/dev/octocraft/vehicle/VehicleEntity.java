@@ -884,15 +884,34 @@ public class VehicleEntity extends Entity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        // a ship's people walk her decks; a boat's men ride in her
-        return getPassengers().size() < (ship() && !beachCraft() ? 1 : size().seats().length);
+        // a ship's people walk her decks (a player's ship: one at the helm); a boat's men ride in her; a merchant
+        // ship under way takes passengers in her crew's places as well
+        return getPassengers().size() < (ship() && !beachCraft() && driven() ? 1 : size().seats().length);
+    }
+
+    /**
+     * the seat a passenger sits in: in order of boarding, except on a convoy's vehicle (not driven), where the crew
+     * take the seats from the front and players who rode along the ones from the back
+     */
+    public int seatOf(Entity passenger) {
+        float[][] seats = size().seats();
+        java.util.List<Entity> ps = getPassengers();
+        int i = ps.indexOf(passenger);
+        if (i < 0 || seats.length == 0) return -1;
+        if (!driven()) {
+            boolean player = passenger instanceof Player;
+            int k = 0;
+            for (int j = 0; j < i; j++) if ((ps.get(j) instanceof Player) == player) k++;
+            i = player ? seats.length - 1 - k : k;
+        }
+        return Math.max(0, Math.min(i, seats.length - 1));
     }
 
     @Override
     protected void positionRider(Entity passenger, MoveFunction move) {
         if (!hasPassenger(passenger)) return;
         float[][] seats = size().seats();
-        int i = Math.min(getPassengers().indexOf(passenger), seats.length - 1);
+        int i = seatOf(passenger);
         if (i < 0) return;
         float[] s = seats[i];
         double[] f = forward();
@@ -930,6 +949,51 @@ public class VehicleEntity extends Entity {
         float along = i >= 0 ? seats[i][0] : 0;
         float w = (size().width() / 2 + 0.8f) * side;
         return new Vec3(getX() + f[0] * along - f[1] * w, getY() + 0.5, getZ() + f[1] * along + f[0] * w);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide && reason.shouldDestroy()) setDownRiders();   // the trip is over, or it's gone
+        super.remove(reason);
+    }
+
+    /**
+     * players aboard (in a seat, or standing on a ship's decks) set down on firm ground near by: the vehicle is about
+     * to go (a convoy at the end of its trip, out of sight, a unit dropped out of it)
+     */
+    public void setDownRiders() {
+        if (!(level() instanceof ServerLevel sl)) return;
+        java.util.List<Player> riders = new java.util.ArrayList<>();
+        for (Entity p : getPassengers()) if (p instanceof Player pl) riders.add(pl);
+        if (ship() && parts != null)
+            for (Player p : sl.players()) if (!p.isPassenger() && !riders.contains(p) && p.distanceTo(this) < size().length() && onDeck(p)) riders.add(p);
+        for (Player p : riders) {
+            p.stopRiding();
+            Vec3 at = safeGround(sl, p.getX(), p.getZ(), ship() ? 64 : 16);
+            if (p instanceof net.minecraft.server.level.ServerPlayer sp) sp.connection.teleport(at.x, at.y, at.z, sp.getYRot(), sp.getXRot());
+            else p.teleportTo(at.x, at.y, at.z);
+            p.fallDistance = 0;
+        }
+    }
+
+    /** the nearest dry, solid ground within {@code reach} blocks of (x, z) (loaded chunks only), else the surface there */
+    public static Vec3 safeGround(ServerLevel level, double x, double z, int reach) {
+        int bx = Mth.floor(x), bz = Mth.floor(z);
+        var type = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+        for (int r = 0; r <= reach; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                    int cx = bx + dx, cz = bz + dz;
+                    if (!level.hasChunk(cx >> 4, cz >> 4)) continue;
+                    int y = level.getHeight(type, cx, cz);
+                    net.minecraft.core.BlockPos below = new net.minecraft.core.BlockPos(cx, y - 1, cz);
+                    var st = level.getBlockState(below);
+                    if (!st.getFluidState().isEmpty() || st.getCollisionShape(level, below).isEmpty()) continue;
+                    if (!level.getFluidState(below.above()).isEmpty()) continue;
+                    return new Vec3(cx + 0.5, y + 0.05, cz + 0.5);
+                }
+        return new Vec3(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx, bz) + 0.1, z);
     }
 
     @Override

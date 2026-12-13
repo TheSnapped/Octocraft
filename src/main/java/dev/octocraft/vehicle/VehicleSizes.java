@@ -29,7 +29,15 @@ public final class VehicleSizes {
     public static final float SHIP_SCALE = 0.5f;
     /** a ship's walkable deck: per station from stern to bow, {deck height, half beam} (game metres) */
     private static final Map<String, float[][]> decks = new HashMap<>();
-    private static final Size DEFAULT = new Size(6, 2.2f, 2.5f, new float[][] {{0, 1.2f, -0.4f}}, null);
+    /**
+     * seats the models' index has no place for, after the crew's (unscaled model metres, x forward, y up, z right): a
+     * place on the box beside a wagon's driver, and the guard's van at the back of a goods train, for players riding along
+     */
+    private static final Map<String, float[][]> PASSENGER_SEATS = Map.of(
+            "horse_wagon", new float[][] {{-0.305f, 1.55f, 0.35f}},
+            "horse_wagon_loaded", new float[][] {{-0.305f, 1.55f, 0.35f}},
+            "brake_van", new float[][] {{-3.2f, 1.35f, -0.5f}, {-3.2f, 1.35f, 0.5f}});
+    private static final Size DEFAULT =new Size(6, 2.2f, 2.5f, new float[][] {{0, 1.2f, -0.4f}}, null);
 
     public static synchronized Size get(String model) {
         if (sizes == null) load();
@@ -60,6 +68,12 @@ public final class VehicleSizes {
                     seats = new float[][] {scale(vec(m.getAsJsonArray("seat")), k)};
                 } else {
                     seats = new float[0][];
+                }
+                float[][] extra = PASSENGER_SEATS.get(e.getKey());
+                if (extra != null) {                                   // places for players riding along with a convoy
+                    float[][] all = java.util.Arrays.copyOf(seats, seats.length + extra.length);
+                    System.arraycopy(extra, 0, all, seats.length, extra.length);
+                    seats = all;
                 }
                 float[] ch = m.has("chimney") ? scale(vec(m.getAsJsonArray("chimney")), k) : null;
                 // ships: hitboxes only up to the decks and houses ("hit"), not the masts

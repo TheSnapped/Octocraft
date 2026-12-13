@@ -425,6 +425,7 @@ public final class Convoys {
     }
 
     private static void remove(VehicleEntity v) {
+        v.setDownRiders();                                       // players riding along get off on firm ground
         for (Entity p : new ArrayList<>(v.getPassengers())) {
             if (p instanceof CitizenEntity) p.discard();
             else p.stopRiding();
@@ -601,6 +602,7 @@ public final class Convoys {
         f.gone.add(unit);
         w.freight.add(left);
         if (v != null) {
+            v.setDownRiders();                                   // a rider gets off: it's not going on
             v.link(left.id, 0);
             v.setDriven(true);                                   // a free vehicle now: settles on the ground, saved
             v.setStopped(true);
@@ -689,6 +691,19 @@ public final class Convoys {
         }
         boolean stopped = v.wrecked() || (f.stopped() && !f.halt.equals("boarding"));
         if (!stopped) {
+            // ride along: the owner's people (and allies) may take a free seat on a convoy's wagon, train or ship
+            if (!player.isShiftKeyDown() && player.getVehicle() != v && f.line != Freight.TEST && mayRide(w, f, mine, player)) {
+                long riding = v.getPassengers().stream().filter(p -> p instanceof Player).count();
+                boolean room = riding < v.size().seats().length - crewKeys(f, v.unit, v.model()).size();   // the crew's places stay theirs
+                if (room && player.startRiding(v)) {
+                    player.displayClientMessage(Component.literal("Riding along" + (isRail(f) ? " in the guard's van" : "")
+                            + ": sneak to get off. You'll be set down when the trip ends."), true);
+                    return InteractionResult.CONSUME;
+                }
+                player.displayClientMessage(Component.literal(v.ship() ? "No room aboard: stand on her deck instead."
+                        : isRail(f) ? "No room here: ride in the guard's van at the back." : "No room aboard."), true);
+                return InteractionResult.CONSUME;
+            }
             player.displayClientMessage(Component.literal(f.dwellUntil > 0 ? "Unloading."
                     : "The crew won't stop for you: kill them or wreck it to get at the load."), true);
             return InteractionResult.CONSUME;
