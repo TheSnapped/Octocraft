@@ -1603,6 +1603,21 @@ final class DevDriver {
             log("townorders: " + (ok[0] ? "PASS" : "FAIL"));
         })));
         st.add(step(80, (mc, s) -> shot(mc, "oc_townorders_path")));
+        st.add(step(90, (mc, s) -> {                                   // C18: the town's stock on the world map
+            TownRecord t = dev.octocraft.client.ClientTowns.towns().stream().filter(x -> x.name().equals("Ordertown")).findFirst().orElse(null);
+            if (t == null) { log("townorders: no client copy of Ordertown"); return; }
+            var cs = dev.octocraft.client.ClientTowns.state(t.id());
+            log("townorders: client stock " + (cs == null ? "none" : cs.stockpile.size() + " goods, ledger days " + cs.ledger.size()
+                    + ", never-spend " + cs.neverSpend));
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(t.centre().getX(), t.centre().getZ(), 2);
+            dev.octocraft.client.worldmap.WorldMapScreen.pinTown(t.id());
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(150, (mc, s) -> shot(mc, "oc_townorders_stock")));
+        st.add(step(160, (mc, s) -> {
+            dev.octocraft.client.worldmap.WorldMapScreen.pinTown(null);
+            mc.setScreen(null);
+        }));
         return st;
     }
 

@@ -76,6 +76,9 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     private static final List<Long> roadPts = new ArrayList<>();
     private int roadBarEnd, widthLabelX = -1;
     @Nullable private static UUID selected;
+    /** C18: the own town whose stock panel stays up (clicked), and the one under the cursor this frame */
+    @Nullable private static UUID pinnedTown;
+    @Nullable private TownRecord hoverTown;
 
     private final Screen parent;
     private boolean dragged;
@@ -523,7 +526,12 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             }
             return true;
         }
+        if (!handled && !dragged && button == 0 && !overPanels(mx, my) && hoverTown != null) {   // C18: pin its stock
+            pinnedTown = hoverTown.id().equals(pinnedTown) ? null : hoverTown.id();
+            return true;
+        }
         if (!handled && !dragged && button == 0 && !overPanels(mx, my)) {
+            pinnedTown = null;
             UUID owner = ClientState.snapshot.ownerId(ChunkPos.asLong(Mth.floor(toX(mx)) >> 4, Mth.floor(toZ(my)) >> 4));
             selected = owner;
             StrategicMapScreen.select(owner);
@@ -614,6 +622,31 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         dev.octocraft.client.army.ArmyMapUi.listTop = selected != null ? 30 + 68 + 64 : 50;
         dev.octocraft.client.army.ArmyMapUi.focus = p -> { centreX = p[0]; centreZ = p[1]; };
         dev.octocraft.client.army.ArmyMapUi.render(g, view, mouseX, mouseY, width, height);
+        drawTownStock(g, mouseX, mouseY);
+    }
+
+    /** pins a town's stock panel (devtest) */
+    public static void pinTown(@Nullable UUID town) { pinnedTown = town; }
+
+    /** C18: an own town's stock and today's production, under the cursor or pinned by a click on its dot */
+    private void drawTownStock(GuiGraphics g, int mouseX, int mouseY) {
+        TownRecord t = hoverTown;
+        int px, py;
+        if (t != null) {
+            int ph = dev.octocraft.client.TownStockPanel.height(ClientTowns.state(t.id()));
+            px = Math.min(mouseX + 12, width - dev.octocraft.client.TownStockPanel.W - 2);
+            py = Math.max(30, Math.min(mouseY - 10, height - ph - 16));
+        } else {
+            if (pinnedTown == null) return;
+            t = ClientTowns.town(pinnedTown).orElse(null);
+            if (t == null) { pinnedTown = null; return; }
+            px = width - dev.octocraft.client.TownStockPanel.W - 6;
+            py = Math.max(30, height - 16 - dev.octocraft.client.TownStockPanel.height(ClientTowns.state(t.id())));
+        }
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        dev.octocraft.client.TownStockPanel.draw(g, font, px, py, t, ClientTowns.state(t.id()));
+        g.pose().popPose();
     }
 
     /** base tiles at the level matching the zoom; a coarser tile stands in while a finer one loads */
@@ -897,12 +930,15 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             Nation o = t.nation() == null ? null : s.nations.get(t.nation());
             return o != null && t.id().equals(o.capital) ? 0 : 1;
         }));
+        hoverTown = null;
         for (TownRecord t : towns) {
             float px = sx(t.centre().getX()), py = sy(t.centre().getZ());
             if (px < -40 || px > width + 40 || py < -20 || py > height + 20) continue;
             Nation owner = t.nation() == null ? null : s.nations.get(t.nation());
             boolean capital = owner != null && t.id().equals(owner.capital);
             int r = 1 + t.tier().ordinal();
+            if (Math.abs(mouseXNow - px) <= r + 3 && Math.abs(mouseYNow - py) <= r + 3 && ClientTowns.ownsTown(minecraft.player.getUUID(), t))
+                hoverTown = t;
             int c = owner == null ? 0xFFBBBBBB : 0xFF000000 | owner.colour;
             g.fill((int) px - r - 1, (int) py - r - 1, (int) px + r + 1, (int) py + r + 1, 0xFF000000);
             g.fill((int) px - r, (int) py - r, (int) px + r, (int) py + r, capital ? GOLD : c);

@@ -76,6 +76,9 @@ data (JSON + structure files), not Java.
    a good in the stock bar to keep it back from every generic supply (e.g. no gold for "metal"), again to allow
    it. Kept-back goods show a red x; the supply tooltips and the TOWN panel list them (click there to allow).
    Saved per town (`neverSpend`).
+   **Stock at a glance (0.3):** hover a town in the *Towns* screen, or hover / click (pins it) an own town's dot
+   on the world map, for its supplies, its biggest stocks and today's made / used (from the ledger). No build
+   menu needed; it uses the town data the client already has (`client/TownStockPanel`).
 6. **Town levels.** Settlement → Town → City → Metropolis. The **Develop** button (top right) shows what
    the next level needs (population, buildings) and costs; "Develop now" pays and expands the town land.
    Levels also unlock buildings and road types.
