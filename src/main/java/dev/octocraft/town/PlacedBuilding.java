@@ -56,6 +56,15 @@ public final class PlacedBuilding {
     final Map<String, Integer> oldBins = new LinkedHashMap<>();
     /** the owner stopped the building: its workers go to other jobs, its lines stand (saved) */
     public boolean paused;
+    /** the owner's own name for it (C8), shown instead of the type's name; "" = none (saved) */
+    public String name = "";
+    /** construction or repair priority (C19): {@link Labour#HIGH}, {@link Labour#NORMAL} or {@link Labour#LOW} (saved) */
+    public int priority;
+    /** a town pathway was already queued for it when it was finished (TownPaths), so it isn't queued again (saved) */
+    public boolean pathed;
+
+    /** the custom name if it has one, else {@code typeName} */
+    public String label(String typeName) { return name.isEmpty() ? typeName : name; }
     /** production: the round trip to the nearest store (seconds) and when it was worked out (TownState.clock). Not saved. */
     public double trip;
     public long tripAt = -1;
@@ -150,6 +159,9 @@ public final class PlacedBuilding {
         t.put("paid", p);
         t.put("onSite", tagOf(onSite));
         if (paused) t.putBoolean("paused", true);
+        if (!name.isEmpty()) t.putString("name", name);
+        if (priority != 0) t.putInt("prio", priority);
+        if (pathed) t.putBoolean("pathed", true);
         t.put("store", tagOf(store));
         t.put("levels", tagOf(levels));
         t.putInt("residents", residents);
@@ -175,6 +187,10 @@ public final class PlacedBuilding {
         for (String k : p.getAllKeys()) b.paid.put(k, p.getInt(k));
         readInto(b.onSite, t.getCompound("onSite"));
         b.paused = t.getBoolean("paused");
+        b.name = t.getString("name");
+        b.priority = Math.max(-1, Math.min(1, t.getInt("prio")));
+        // saves before 0.3: buildings already standing count as pathed, so loading never queues paths all over town
+        b.pathed = t.contains("pathed") ? t.getBoolean("pathed") : t.getBoolean("complete");
         for (String bin : new String[]{"inBin", "outBin"}) {           // saves before 0.3
             CompoundTag c = t.getCompound(bin);
             for (String k : c.getAllKeys()) b.oldBins.merge(k, c.getInt(k), Integer::sum);

@@ -616,6 +616,63 @@ public final class TownService {
         return null;
     }
 
+    /** most characters in a building's own name */
+    public static final int BUILDING_NAME_MAX = 32;
+
+    /** Gives a building its own name, shown instead of its type (C8); a blank name clears it. */
+    public static Component renameBuilding(ServerPlayer player, UUID townId, int buildingId, String raw) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        PlacedBuilding b = m.state.building(buildingId).orElse(null);
+        if (b == null) return Component.literal("No such building.");
+        String name = raw == null ? "" : raw.strip().replaceAll("\\s+", " ");
+        if (name.length() > BUILDING_NAME_MAX) return Component.literal("A name is at most " + BUILDING_NAME_MAX + " letters.");
+        if (!name.isEmpty() && !name.matches("[\\p{L}\\p{N} '\\-.,&()#]+")) return Component.literal("Letters, numbers and simple punctuation only.");
+        b.name = name;
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    /** Sets the construction priority of a site, road or earthwork (C19): 1 high, 0 normal, -1 low. */
+    public static Component setPriority(ServerPlayer player, UUID townId, int id, int priority) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        int p = Math.max(Labour.LOW, Math.min(Labour.HIGH, priority));
+        boolean found = false;
+        for (PlacedBuilding b : m.state.buildings) if (b.id == id) { b.priority = p; found = true; }
+        for (PlacedRoad r : m.state.roads) if (r.id == id) { r.priority = p; found = true; }
+        for (Earthwork w : m.state.works) if (w.id == id) { w.priority = p; found = true; }
+        if (!found) return Component.literal("No such site.");
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    /** Puts an item on (or takes it off) the town's never-spend list for generic supplies (C21). */
+    public static Component setNeverSpend(ServerPlayer player, UUID townId, String key, boolean never) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        ResourceLocation id = ResourceLocation.tryParse(key == null ? "" : key);
+        if (id == null || !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) return Component.literal("Unknown item.");
+        if (never) {
+            if (m.state.neverSpend.size() >= 64) return Component.literal("The never-spend list is full (64 items).");
+            m.state.neverSpend.add(id.toString());
+        } else m.state.neverSpend.remove(id.toString());
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    /** Turns the town's automatic pathways on or off (C35). */
+    public static Component setAutoPaths(ServerPlayer player, UUID townId, boolean on) {
+        Managed m = managed(player, townId);
+        if (m == null) return Component.literal("That isn't your town.");
+        m.state.autoPaths = on;
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
     /**
      * Once after loading: stockpile keys that aren't items (a repair's leftover supply ids such as "wood", before
      * 0.3; items of a mod no longer installed) are turned back into the supply's item where they can be, else dropped.

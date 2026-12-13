@@ -72,6 +72,10 @@ data (JSON + structure files), not Java.
    right-click twice throws all of that item out**. Items nothing in the economy uses (no production line,
    supply, unit, garrison or vehicle takes them: `town/Uses`) show their count in red; the TOWN panel lists them
    with a "throw all of these out" button.
+   **Never spend (0.3):** a building supply is paid with the most valuable matching items first; **Ctrl + click**
+   a good in the stock bar to keep it back from every generic supply (e.g. no gold for "metal"), again to allow
+   it. Kept-back goods show a red x; the supply tooltips and the TOWN panel list them (click there to allow).
+   Saved per town (`neverSpend`).
 6. **Town levels.** Settlement → Town → City → Metropolis. The **Develop** button (top right) shows what
    the next level needs (population, buildings) and costs; "Develop now" pays and expands the town land.
    Levels also unlock buildings and road types.
@@ -82,6 +86,15 @@ data (JSON + structure files), not Java.
    shows villagers on it / places. Jobs fill **automatically** (fixed jobs first, then everyone else spread
    one at a time over the rest); `-`/`+` **fixes** a number, the AUTO/FIXED tag switches back. So a new
    settlement of 4 can put 2 on gathering and 2 on its first houses.
+   **Priority (0.3):** a construction site, repair, road or earthwork has High / Normal / Low priority (buttons
+   in its panel, ▲/▼ in the jobs list). High sites get their full crews before anyone is spread and fetch
+   supplies first when stock is short; Low sites get builders only once every other site has its crew.
+   **Names (0.3):** a placed building can be renamed (Rename in its panel; blank = its type's name); the name
+   shows in its panel, tooltips, job rows and the bottleneck list.
+   **Pathways (0.3):** when a building is finished the town queues a narrow (1 wide) dirt path from its door to
+   the nearest road or the town hall door, routed around building footprints (grid A*, `town/TownPaths`), as a
+   Low priority road site; it costs builders and stone like any road. TOWN panel: *Pathways to new buildings*
+   on/off (default on, saved per town). Buildings finished before 0.3 get none.
 9. **Carrying (no haulers since 0.3).** Every job carries its own goods (`town/Hauling`). The stockpile
    stands at the town hall, the depots and the warehouses; workers walk to the nearest of them, faster along
    finished town roads (4.5 blocks/s off road, 7 on, times `citizenSpeed`; 1.5x faster since 0.3), so roads and a store near the

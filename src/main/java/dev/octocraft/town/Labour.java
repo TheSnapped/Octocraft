@@ -21,6 +21,10 @@ import net.minecraft.world.item.Items;
  * staffed/needed speed. Every job carries its own goods to and from the stockpile ({@link Hauling}): there is no
  * hauling job. The walking citizens go to their job's post ({@code Citizens}).
  * <p>
+ * Construction priority (C19, {@link #HIGH}/{@link #NORMAL}/{@link #LOW} on a site, road or earthwork): high sites get
+ * their full crews before anyone is spread; low sites get builders only once every other site has its crew; supplies
+ * are fetched for high sites first ({@link Hauling#supplySites}).
+ * <p>
  * Bonded workers (slavery, {@link TownState#enslaved}) are put only on plantations and mines ({@link #bondedWork}),
  * before the free workforce is spread; any left over stand idle.
  */
@@ -52,6 +56,27 @@ public final class Labour {
 
     public static String build(int siteId) { return "build:" + siteId; }
 
+    /** construction priorities (C19) */
+    public static final int HIGH = 1, NORMAL = 0, LOW = -1;
+
+    /** the priority of the site, road or earthwork with this id (NORMAL if none) */
+    public static int priority(TownState st, int id) {
+        for (PlacedBuilding b : st.buildings) if (b.id == id) return b.priority;
+        for (PlacedRoad r : st.roads) if (r.id == id) return r.priority;
+        for (Earthwork w : st.works) if (w.id == id) return w.priority;
+        return NORMAL;
+    }
+
+    /** a job's construction priority (NORMAL for anything that isn't building) */
+    public static int priority(TownState st, Job j) {
+        if (j.kind != Kind.BUILD) return NORMAL;
+        try {
+            return priority(st, Integer.parseInt(j.key.substring(j.key.indexOf(':') + 1)));
+        } catch (NumberFormatException e) {
+            return NORMAL;
+        }
+    }
+
     public static String work(int buildingId) { return "work:" + buildingId; }
 
     /** the town's jobs, in display (and fill) order (server side; the client gets them in the town sync) */
@@ -60,7 +85,7 @@ public final class Labour {
         int services = 0;
         for (PlacedBuilding b : st.buildings) {
             BuildingTypes.Entry e = BuildingTypes.get(b.type).orElse(null);
-            String name = e == null ? b.type.getPath() : e.type().name();
+            String name = b.label(e == null ? b.type.getPath() : e.type().name());
             if (!b.complete) {
                 out.add(new Job(build(b.id), "Build " + name, BUILDERS_PER_SITE, Kind.BUILD));
                 continue;
@@ -78,7 +103,7 @@ public final class Labour {
         for (PlacedRoad r : st.roads) {
             if (r.complete || st.queuedBehind(r)) continue;     // a route's stretches are laid one after another
             Defs.Road road = Defs.ROADS.server().get(r.type);
-            out.add(new Job(build(r.id), "Lay " + (road == null ? r.type : road.name()), BUILDERS_PER_ROAD, Kind.BUILD));
+            out.add(new Job(build(r.id), (r.pathway ? "Lay path: " : "Lay ") + (road == null ? r.type : road.name()), BUILDERS_PER_ROAD, Kind.BUILD));
         }
         for (Earthwork w : st.works)
             if (!w.complete) out.add(new Job(build(w.id), w.label(), Earthwork.CREW, Kind.BUILD));
@@ -136,7 +161,24 @@ public final class Labour {
             free -= n;
         }
         List<Job> auto = new ArrayList<>(jobs.stream().filter(j -> !st.assigned.containsKey(j.key)).toList());
+        // high-priority sites: full crews first
+        for (var it = auto.iterator(); it.hasNext() && free > 0; ) {
+            Job j = it.next();
+            if (priority(st, j) <= NORMAL) continue;
+            int have = w.getOrDefault(j.key, 0);
+            int n = Math.max(0, Math.min(j.capacity - have, free));
+            w.put(j.key, have + n);
+            free -= n;
+            it.remove();
+        }
+        // the rest one at a time, round and round; a low-priority site skips its turn while another site is short
+        // of builders (it still gets people before they'd stand idle)
+        java.util.Set<String> low = new java.util.HashSet<>();
+        for (Job j : auto) if (priority(st, j) < NORMAL) low.add(j.key);
         while (free > 0 && !auto.isEmpty()) {
+            boolean sitesShort = false;
+            for (Job j : auto) if (j.kind == Kind.BUILD && !low.contains(j.key) && w.getOrDefault(j.key, 0) < j.capacity) sitesShort = true;
+            boolean gave = false;
             for (var it = auto.iterator(); it.hasNext() && free > 0; ) {
                 Job j = it.next();
                 int n = w.getOrDefault(j.key, 0);
@@ -144,9 +186,12 @@ public final class Labour {
                     it.remove();
                     continue;
                 }
+                if (sitesShort && low.contains(j.key)) continue;
                 w.put(j.key, n + 1);
                 free--;
+                gave = true;
             }
+            if (!gave && !sitesShort) break;
         }
         st.workers = w;
     }

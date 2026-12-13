@@ -26,6 +26,10 @@ public final class PlacedRoad {
     public String status = "";
     /** the world-map route this stretch belongs to (0: a town road placed in build mode) */
     public int route;
+    /** construction priority (C19, Labour.HIGH/NORMAL/LOW) and whether the town laid it itself as a pathway to a
+     *  building's door (C35, TownPaths). Saved. */
+    public int priority;
+    public boolean pathway;
     /** water columns on the stretch (each adds the road's bridge cost), counted once before work starts */
     public int bridgeCols;
     public boolean surveyed;
@@ -163,6 +167,8 @@ public final class PlacedRoad {
         t.put("onSite", tagOf(onSite));
         t.putString("status", status);
         if (route != 0) t.putInt("route", route);
+        if (priority != 0) t.putInt("prio", priority);
+        if (pathway) t.putBoolean("pathway", true);
         t.putIntArray("bridge", new int[]{bridgeCols, surveyed ? 1 : 0});
         if (profile != null && !complete) t.putIntArray("profile", profile);
         return t;
@@ -178,6 +184,8 @@ public final class PlacedRoad {
         readInto(r.onSite, t.getCompound("onSite"));
         r.status = t.getString("status");
         r.route = t.getInt("route");
+        r.priority = Math.max(-1, Math.min(1, t.getInt("prio")));
+        r.pathway = t.getBoolean("pathway");
         int[] br = t.getIntArray("bridge");
         if (br.length == 2) {
             r.bridgeCols = br[0];

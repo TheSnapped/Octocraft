@@ -110,6 +110,10 @@ public final class TownState {
     public static final int LEDGER_DAYS = 5, LEDGER_SYNC = 10;
     /** logistics: ask the nation's other towns for building supplies this town's construction is short of */
     public boolean autoSupply = true;
+    /** items the town never spends to pay a generic building supply (C21: no gold for "metal"), item keys. Saved, synced. */
+    public final java.util.Set<String> neverSpend = new java.util.TreeSet<>();
+    /** lay pathways from finished buildings' doors to the nearest road (C35, TownPaths); costs builders and supplies. Saved. */
+    public boolean autoPaths = true;
     private it.unimi.dsi.fastutil.longs.LongOpenHashSet roadCols;
     private int roadColsFor = -1;
 
@@ -236,10 +240,11 @@ public final class TownState {
 
     // ---- building supplies ----
 
-    /** Supply units of one category in the stockpile. */
+    /** Supply units of one category in the stockpile (items on the never-spend list left out). */
     public int supply(Defs.Supply s) {
         int n = 0;
-        for (var e : stockpile.entrySet()) n += s.value(item(e.getKey())) * e.getValue();
+        for (var e : stockpile.entrySet())
+            if (!neverSpend.contains(e.getKey())) n += s.value(item(e.getKey())) * e.getValue();
         return n;
     }
 
@@ -255,7 +260,8 @@ public final class TownState {
     public int takeSupply(Defs.Supply s, int amount, java.util.function.ObjIntConsumer<String> taken) {
         int got = 0;
         List<Map.Entry<String, Integer>> matching = new ArrayList<>();
-        for (var e : stockpile.entrySet()) if (s.value(item(e.getKey())) > 0) matching.add(e);
+        for (var e : stockpile.entrySet())
+            if (s.value(item(e.getKey())) > 0 && !neverSpend.contains(e.getKey())) matching.add(e);
         matching.sort((a, b) -> s.value(item(b.getKey())) - s.value(item(a.getKey())));
         List<String> empty = new ArrayList<>();
         for (var e : matching) {
@@ -334,6 +340,12 @@ public final class TownState {
         t.putDouble("growth", growthTimer);
         t.putInt("nextId", nextBuildingId);
         t.putBoolean("noAutoSupply", !autoSupply);
+        if (!autoPaths) t.putBoolean("noAutoPaths", true);
+        if (!neverSpend.isEmpty()) {
+            ListTag ns = new ListTag();
+            for (String k : neverSpend) ns.add(net.minecraft.nbt.StringTag.valueOf(k));
+            t.put("neverSpend", ns);
+        }
         CompoundTag as = new CompoundTag();
         assigned.forEach(as::putInt);
         t.put("assigned", as);
@@ -367,6 +379,8 @@ public final class TownState {
         s.growthTimer = t.getDouble("growth");
         s.nextBuildingId = Math.max(1, t.getInt("nextId"));
         s.autoSupply = !t.getBoolean("noAutoSupply");
+        s.autoPaths = !t.getBoolean("noAutoPaths");
+        for (Tag x : t.getList("neverSpend", Tag.TAG_STRING)) s.neverSpend.add(x.getAsString());
         CompoundTag as = t.getCompound("assigned");
         for (String k : as.getAllKeys()) s.assigned.put(k, as.getInt(k));
         CompoundTag ri = t.getCompound("richness");

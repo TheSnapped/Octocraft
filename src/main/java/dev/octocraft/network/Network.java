@@ -58,6 +58,10 @@ public final class Network {
                 case TownOpPayload.DISCARD -> TownService.discard(pl, p.town(), p.item(), p.value());
                 case TownOpPayload.PAUSE -> TownService.setPaused(pl, p.town(), p.building(), p.value() != 0);
                 case TownOpPayload.CAP -> TownService.setCap(pl, p.town(), p.building(), p.line(), p.value());
+                case TownOpPayload.RENAME -> TownService.renameBuilding(pl, p.town(), p.building(), p.item());
+                case TownOpPayload.PRIORITY -> TownService.setPriority(pl, p.town(), p.building(), p.value());
+                case TownOpPayload.NEVER_SPEND -> TownService.setNeverSpend(pl, p.town(), p.item(), p.value() != 0);
+                case TownOpPayload.AUTO_PATHS -> TownService.setAutoPaths(pl, p.town(), p.value() != 0);
                 default -> null;
             });
         });

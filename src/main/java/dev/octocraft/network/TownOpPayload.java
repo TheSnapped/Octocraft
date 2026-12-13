@@ -14,10 +14,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  *   <li>{@link #DISCARD}: throw {@code value} of item {@code item} out of the stockpile (0 = all of it)</li>
  *   <li>{@link #PAUSE}: building {@code building} paused ({@code value} 1) or running (0)</li>
  *   <li>{@link #CAP}: line {@code line} of building {@code building} stops at {@code value} in stock (0 = no cap)</li>
+ *   <li>{@link #RENAME}: building {@code building} is called {@code item} ("" = its type's name again)</li>
+ *   <li>{@link #PRIORITY}: construction priority {@code value} (1 high, 0 normal, -1 low) of the site, road or
+ *       earthwork with id {@code building}</li>
+ *   <li>{@link #NEVER_SPEND}: item {@code item} is never spent for a generic supply ({@code value} 1) or may be (0)</li>
+ *   <li>{@link #AUTO_PATHS}: the town lays pathways to finished buildings ({@code value} 1) or not (0)</li>
  * </ul>
  */
 public record TownOpPayload(UUID town, int op, int building, int line, int value, String item) implements CustomPacketPayload {
-    public static final int DISCARD = 0, PAUSE = 1, CAP = 2;
+    public static final int DISCARD = 0, PAUSE = 1, CAP = 2, RENAME = 3, PRIORITY = 4, NEVER_SPEND = 5, AUTO_PATHS = 6;
     public static final Type<TownOpPayload> TYPE = new Type<>(Octocraft.id("town_order"));
     public static final StreamCodec<ByteBuf, TownOpPayload> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, TownOpPayload::town,

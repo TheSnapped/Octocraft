@@ -60,7 +60,7 @@ public class BottleneckScreen extends Screen implements StrategicUi {
             TownState st = ClientTowns.state(t.id());
             if (st == null) continue;
             for (PlacedBuilding b : st.buildings) {
-                String name = BuildingTypes.get(b.type).map(e -> e.type().name()).orElse(b.type.getPath());
+                String name = b.label(BuildingTypes.get(b.type).map(e -> e.type().name()).orElse(b.type.getPath()));
                 boolean lineIssue = false;
                 for (int i = 0; i < b.lines.size(); i++) {
                     String c = cause(b.lines.get(i).status);
