@@ -2,6 +2,7 @@
   "name": "Tainui",
   "style": "maori",
   "color": "#2A2A2A",
+  "radius_km": 70,
   "villages": [
     {
       "name": "Ngaruawahia",

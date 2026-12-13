@@ -1,0 +1,13 @@
+{
+  "name": "Mohmand",
+  "style": "indian",
+  "color": "#549B28",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Mohmand Hills",
+      "lon": 71.3,
+      "lat": 34.5
+    }
+  ]
+}

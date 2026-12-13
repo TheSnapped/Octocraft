@@ -1,0 +1,18 @@
+{
+  "name": "Miwok",
+  "style": "woodland",
+  "color": "#936E4B",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Yosemite",
+      "lon": -119.8,
+      "lat": 37.8
+    },
+    {
+      "name": "Tuolumne",
+      "lon": -120.4,
+      "lat": 37.95
+    }
+  ]
+}

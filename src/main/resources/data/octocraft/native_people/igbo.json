@@ -1,0 +1,18 @@
+{
+  "name": "Igbo",
+  "style": "zulu",
+  "color": "#2B76A8",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Onitsha Hinterland",
+      "lon": 7.0,
+      "lat": 6.0
+    },
+    {
+      "name": "Arochukwu",
+      "lon": 7.9,
+      "lat": 5.4
+    }
+  ]
+}

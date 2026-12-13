@@ -1,0 +1,13 @@
+{
+  "name": "Toda",
+  "style": "indian",
+  "color": "#9BA040",
+  "radius_km": 35,
+  "villages": [
+    {
+      "name": "Nilgiri Hills",
+      "lon": 76.7,
+      "lat": 11.4
+    }
+  ]
+}

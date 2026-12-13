@@ -2,6 +2,7 @@
   "name": "Haudenosaunee",
   "style": "woodland",
   "color": "#6A2A5A",
+  "radius_km": 110,
   "villages": [
     {
       "name": "Onondaga",

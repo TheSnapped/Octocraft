@@ -1,0 +1,13 @@
+{
+  "name": "Gros Ventre",
+  "style": "plains",
+  "color": "#46397C",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Fort Belknap",
+      "lon": -108.8,
+      "lat": 48.3
+    }
+  ]
+}

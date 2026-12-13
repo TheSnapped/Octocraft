@@ -1,0 +1,13 @@
+{
+  "name": "Modoc and Klamath",
+  "style": "woodland",
+  "color": "#342C59",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Lost River",
+      "lon": -121.5,
+      "lat": 42.0
+    }
+  ]
+}

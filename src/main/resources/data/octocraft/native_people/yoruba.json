@@ -1,0 +1,23 @@
+{
+  "name": "Yoruba",
+  "style": "zulu",
+  "color": "#843F47",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Abeokuta",
+      "lon": 3.35,
+      "lat": 7.15
+    },
+    {
+      "name": "Ibadan",
+      "lon": 3.9,
+      "lat": 7.4
+    },
+    {
+      "name": "Oyo",
+      "lon": 3.93,
+      "lat": 7.85
+    }
+  ]
+}

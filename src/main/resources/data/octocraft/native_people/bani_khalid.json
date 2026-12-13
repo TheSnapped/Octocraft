@@ -1,0 +1,13 @@
+{
+  "name": "Bani Khalid",
+  "style": "desert",
+  "color": "#419170",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Al-Hasa",
+      "lon": 49.3,
+      "lat": 25.4
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Kafirs of Kafiristan",
+  "style": "indian",
+  "color": "#708435",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Kafiristan",
+      "lon": 70.9,
+      "lat": 35.3
+    }
+  ]
+}

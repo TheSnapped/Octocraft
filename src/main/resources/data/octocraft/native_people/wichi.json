@@ -1,0 +1,13 @@
+{
+  "name": "Wichi",
+  "style": "amazon",
+  "color": "#724E34",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Chaco Salteno",
+      "lon": -62.6,
+      "lat": -23.0
+    }
+  ]
+}

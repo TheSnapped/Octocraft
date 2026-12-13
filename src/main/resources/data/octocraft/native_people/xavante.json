@@ -1,0 +1,13 @@
+{
+  "name": "Xavante",
+  "style": "amazon",
+  "color": "#3A2C59",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Rio das Mortes",
+      "lon": -52.2,
+      "lat": -13.4
+    }
+  ]
+}

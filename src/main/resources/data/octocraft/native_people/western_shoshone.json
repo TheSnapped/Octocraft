@@ -1,0 +1,13 @@
+{
+  "name": "Western Shoshone",
+  "style": "woodland",
+  "color": "#51A52B",
+  "radius_km": 140,
+  "villages": [
+    {
+      "name": "Ruby Valley",
+      "lon": -115.3,
+      "lat": 40.4
+    }
+  ]
+}

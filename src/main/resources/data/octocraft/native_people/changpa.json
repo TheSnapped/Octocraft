@@ -1,0 +1,13 @@
+{
+  "name": "Changpa",
+  "style": "mongol",
+  "color": "#6B3B82",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Changthang",
+      "lon": 78.5,
+      "lat": 33.2
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Iatmul",
+  "style": "dayak",
+  "color": "#345B2A",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Middle Sepik",
+      "lon": 142.9,
+      "lat": -4.2
+    }
+  ]
+}

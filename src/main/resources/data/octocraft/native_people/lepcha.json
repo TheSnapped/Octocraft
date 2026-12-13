@@ -1,0 +1,13 @@
+{
+  "name": "Lepcha",
+  "style": "indian",
+  "color": "#295672",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Dzongu",
+      "lon": 88.55,
+      "lat": 27.6
+    }
+  ]
+}

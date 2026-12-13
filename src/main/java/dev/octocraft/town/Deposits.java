@@ -21,7 +21,7 @@ import java.util.List;
  *   ]
  * }
  * </pre>
- * The projection matches the Earth map pipeline (tools/map/rasterize.py): x = lon * K, z = -lat * K * 1.005, with
+ * Placed through world.MapScale (the Earth map projection and scale, one place for all of it): x = lon * K, z = -lat * K * 1.005, with
  * K = 43008 * (1000 / scale) / 360 blocks per degree; distances scale with 1000 / scale blocks per km.
  */
 public final class Deposits {
@@ -35,11 +35,11 @@ public final class Deposits {
                 Codec.INT.optionalFieldOf("discovered", 0).forGetter(Deposit::discovered)
         ).apply(i, Deposit::new));
 
-        public double x() { return lon * k(); }
+        public double x() { return dev.octocraft.world.MapScale.x(lon); }
 
-        public double z() { return -lat * k() * LAT_SCALE; }
+        public double z() { return dev.octocraft.world.MapScale.z(lat); }
 
-        public double radius() { return Math.max(8, radiusKm * 1000.0 / scale() * OctoConfig.DEPOSIT_SIZE.get()); }
+        public double radius() { return Math.max(8, dev.octocraft.world.MapScale.blocks(radiusKm) * OctoConfig.DEPOSIT_SIZE.get()); }
     }
 
     public record Set(String name, String color, List<Deposit> deposits) {
@@ -59,11 +59,8 @@ public final class Deposits {
     }
 
     public static final JsonDefs<Set> DEFS = new JsonDefs<>("resource_deposit", Set.CODEC);
-    private static final double LAT_SCALE = 1.005;
 
-    private static int scale() { return OctoConfig.MAP_SCALE.get(); }
 
-    private static double k() { return 43008.0 * (1000.0 / scale()) / 360.0; }
 
     /**
      * Richness of {@code resource} at a block column: the best deposit covering it (full richness in its inner 70%,

@@ -1,0 +1,13 @@
+{
+  "name": "Botocudo (Krenak)",
+  "style": "amazon",
+  "color": "#44678E",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Rio Doce",
+      "lon": -41.5,
+      "lat": -19.3
+    }
+  ]
+}

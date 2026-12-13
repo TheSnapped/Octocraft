@@ -1,0 +1,13 @@
+{
+  "name": "Ngati Maniapoto",
+  "style": "maori",
+  "color": "#5E3B1B",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Te Kuiti",
+      "lon": 175.17,
+      "lat": -38.33
+    }
+  ]
+}

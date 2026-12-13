@@ -2,6 +2,7 @@
   "name": "Mi'kmaq",
   "style": "woodland",
   "color": "#2A5A7A",
+  "radius_km": 110,
   "villages": [
     {
       "name": "Restigouche",

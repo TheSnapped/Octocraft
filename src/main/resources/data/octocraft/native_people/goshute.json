@@ -1,0 +1,13 @@
+{
+  "name": "Goshute",
+  "style": "woodland",
+  "color": "#374072",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Deep Creek",
+      "lon": -113.9,
+      "lat": 40.0
+    }
+  ]
+}

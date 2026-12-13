@@ -1,0 +1,13 @@
+{
+  "name": "Cahuilla",
+  "style": "woodland",
+  "color": "#313175",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Coachella",
+      "lon": -116.3,
+      "lat": 33.7
+    }
+  ]
+}

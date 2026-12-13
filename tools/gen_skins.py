@@ -604,6 +604,10 @@ NATIVE = {
     "dayak": [o(MID, "#141210", "short", "feather", "#1a1a1a", "#f0ece0", "bare", MID, "#d8a83a", "#c8302a", MID, "skirt", "#c8302a", MID),
               o(MID, "#141210", "long", None, "#000", "#000", "bodice", "#1a1a1a", "#d8a83a", "#1a1a1a", MID, "skirt", "#1a1a1a", MID),
               o(MID, "#141210", "short", "kasa", "#c8a868", "#6a4a2a", "bare", MID, "#e8e0c8", "#3a3a5a", MID, "skirt", "#3a3a5a", MID)],
+    # the hill and forest peoples of India (Bhil, Gond, Santal, Naga...): dhoti and turban, bare chest, the sari
+    "indian": [o(DARK, "#141210", "short", "turban", "#e8d8b0", "#222", "bare", DARK, "#c8302a", "#e8e0c8", DARK, "skirt", "#e8e0c8", DARK),
+               o(BROWN, "#141210", "long", None, "#000", "#000", "sari", "#2a6a3a", "#e8c040", "#2a6a3a", BROWN, "longskirt", "#2a6a3a", "#5a3a1e", short=True),
+               o(BROWN, "#141210", "short", "headscarf", "#c8302a", "#222", "bare", BROWN, "#e8c040", "#7a5a3a", BROWN, "skirt", "#d8c8a0", BROWN)],
 }
 for k, v in NATIVE.items():
     STYLES["native_" + k] = v

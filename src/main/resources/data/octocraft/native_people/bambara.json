@@ -1,0 +1,13 @@
+{
+  "name": "Bambara",
+  "style": "zulu",
+  "color": "#7F3E42",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Segou",
+      "lon": -6.27,
+      "lat": 13.44
+    }
+  ]
+}

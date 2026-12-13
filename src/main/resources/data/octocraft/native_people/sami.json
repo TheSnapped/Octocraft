@@ -2,6 +2,7 @@
   "name": "Sami",
   "style": "sami",
   "color": "#2A5AA8",
+  "radius_km": 130,
   "villages": [
     {
       "name": "Guovdageaidnu",

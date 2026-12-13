@@ -1,0 +1,13 @@
+{
+  "name": "Oraon",
+  "style": "indian",
+  "color": "#6D246B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Palamau",
+      "lon": 84.1,
+      "lat": 23.9
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Marshallese",
+  "style": "polynesian",
+  "color": "#552870",
+  "radius_km": 30,
+  "villages": [
+    {
+      "name": "Majuro",
+      "lon": 171.2,
+      "lat": 7.1
+    }
+  ]
+}

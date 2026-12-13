@@ -1,0 +1,13 @@
+{
+  "name": "Fon (Dahomey)",
+  "style": "zulu",
+  "color": "#8E4362",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Abomey",
+      "lon": 1.99,
+      "lat": 7.18
+    }
+  ]
+}

@@ -2,6 +2,7 @@
   "name": "Crow",
   "style": "plains",
   "color": "#4A6A9A",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Bighorn",

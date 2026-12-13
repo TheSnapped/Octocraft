@@ -1,0 +1,18 @@
+{
+  "name": "Kurdish tribes",
+  "style": "desert",
+  "color": "#247253",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Hakkari",
+      "lon": 43.7,
+      "lat": 37.6
+    },
+    {
+      "name": "Soran",
+      "lon": 44.5,
+      "lat": 36.6
+    }
+  ]
+}

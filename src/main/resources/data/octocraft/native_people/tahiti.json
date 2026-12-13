@@ -2,6 +2,7 @@
   "name": "Tahiti",
   "style": "polynesian",
   "color": "#6A8A2A",
+  "radius_km": 40,
   "villages": [
     {
       "name": "Papeete",

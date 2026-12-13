@@ -2,6 +2,7 @@
   "name": "Hopi",
   "style": "pueblo",
   "color": "#C87A3A",
+  "radius_km": 70,
   "villages": [
     {
       "name": "Oraibi",

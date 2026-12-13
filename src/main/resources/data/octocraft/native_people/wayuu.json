@@ -1,0 +1,13 @@
+{
+  "name": "Wayuu",
+  "style": "desert",
+  "color": "#299997",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "La Guajira",
+      "lon": -72.0,
+      "lat": 11.7
+    }
+  ]
+}

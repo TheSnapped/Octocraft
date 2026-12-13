@@ -1,0 +1,13 @@
+{
+  "name": "Ho-Chunk",
+  "style": "woodland",
+  "color": "#8E457D",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Wisconsin River",
+      "lon": -89.8,
+      "lat": 43.6
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Herero",
+  "style": "zulu",
+  "color": "#82453B",
+  "radius_km": 140,
+  "villages": [
+    {
+      "name": "Okahandja",
+      "lon": 16.9,
+      "lat": -21.98
+    }
+  ]
+}

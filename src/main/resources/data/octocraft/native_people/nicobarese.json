@@ -1,0 +1,13 @@
+{
+  "name": "Nicobarese",
+  "style": "polynesian",
+  "color": "#312759",
+  "radius_km": 30,
+  "villages": [
+    {
+      "name": "Car Nicobar",
+      "lon": 92.8,
+      "lat": 9.17
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Kalkadoon",
+  "style": "woodland",
+  "color": "#612C8C",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Selwyn Ranges",
+      "lon": 140.3,
+      "lat": -20.6
+    }
+  ]
+}

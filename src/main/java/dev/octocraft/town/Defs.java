@@ -142,13 +142,15 @@ public final class Defs {
     }
 
     /** An architectural style. {@code citizen_skins}: how many citizen skin variants exist for it. */
-    public record Style(String name, String description, int order, int citizenSkins, boolean isNative) {
+    /** {@code hidden}: kept only so old towns keep their looks (the Indian style since 2026-12-13), never offered */
+    public record Style(String name, String description, int order, int citizenSkins, boolean isNative, boolean hidden) {
         public static final Codec<Style> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(Style::name),
                 Codec.STRING.optionalFieldOf("description", "").forGetter(Style::description),
                 Codec.INT.optionalFieldOf("order", 0).forGetter(Style::order),
                 Codec.INT.optionalFieldOf("citizen_skins", 4).forGetter(Style::citizenSkins),
-                Codec.BOOL.optionalFieldOf("native", false).forGetter(Style::isNative)
+                Codec.BOOL.optionalFieldOf("native", false).forGetter(Style::isNative),
+                Codec.BOOL.optionalFieldOf("hidden", false).forGetter(Style::hidden)
         ).apply(i, Style::new));
     }
 

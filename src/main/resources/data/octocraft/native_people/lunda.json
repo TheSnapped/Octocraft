@@ -1,0 +1,13 @@
+{
+  "name": "Lunda",
+  "style": "zulu",
+  "color": "#5E3F2A",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Musumba",
+      "lon": 22.5,
+      "lat": -8.5
+    }
+  ]
+}

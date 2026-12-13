@@ -1,0 +1,18 @@
+{
+  "name": "Huilliche",
+  "style": "mapuche",
+  "color": "#37A89B",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Osorno",
+      "lon": -73.2,
+      "lat": -40.6
+    },
+    {
+      "name": "Chiloe",
+      "lon": -73.8,
+      "lat": -42.6
+    }
+  ]
+}

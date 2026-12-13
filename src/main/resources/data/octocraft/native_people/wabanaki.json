@@ -1,0 +1,18 @@
+{
+  "name": "Wabanaki",
+  "style": "woodland",
+  "color": "#AF4934",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Penobscot",
+      "lon": -68.7,
+      "lat": 45.2
+    },
+    {
+      "name": "Passamaquoddy",
+      "lon": -67.1,
+      "lat": 44.95
+    }
+  ]
+}

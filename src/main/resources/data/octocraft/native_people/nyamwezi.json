@@ -1,0 +1,13 @@
+{
+  "name": "Nyamwezi",
+  "style": "zulu",
+  "color": "#50A081",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Unyanyembe",
+      "lon": 32.8,
+      "lat": -5.0
+    }
+  ]
+}

@@ -2,6 +2,7 @@
   "name": "Munduruku",
   "style": "amazon",
   "color": "#7A6A2A",
+  "radius_km": 120,
   "villages": [
     {
       "name": "Tapajos",

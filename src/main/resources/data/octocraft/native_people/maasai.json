@@ -2,6 +2,7 @@
   "name": "Maasai",
   "style": "maasai",
   "color": "#B82A2A",
+  "radius_km": 120,
   "villages": [
     {
       "name": "Loita",

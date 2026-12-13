@@ -1,0 +1,13 @@
+{
+  "name": "Yavapai",
+  "style": "woodland",
+  "color": "#31774F",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Verde Valley",
+      "lon": -111.9,
+      "lat": 34.6
+    }
+  ]
+}

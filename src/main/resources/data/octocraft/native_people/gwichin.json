@@ -1,0 +1,13 @@
+{
+  "name": "Gwich'in",
+  "style": "woodland",
+  "color": "#407C54",
+  "radius_km": 160,
+  "villages": [
+    {
+      "name": "Fort Yukon",
+      "lon": -145.3,
+      "lat": 66.6
+    }
+  ]
+}

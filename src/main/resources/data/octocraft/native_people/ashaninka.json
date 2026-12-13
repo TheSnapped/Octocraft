@@ -1,0 +1,13 @@
+{
+  "name": "Ashaninka",
+  "style": "amazon",
+  "color": "#AD3954",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Gran Pajonal",
+      "lon": -74.5,
+      "lat": -10.6
+    }
+  ]
+}

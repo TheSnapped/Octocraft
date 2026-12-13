@@ -1,0 +1,18 @@
+{
+  "name": "Yusufzai",
+  "style": "indian",
+  "color": "#8D56AF",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Swat",
+      "lon": 72.4,
+      "lat": 34.8
+    },
+    {
+      "name": "Buner",
+      "lon": 72.5,
+      "lat": 34.4
+    }
+  ]
+}

@@ -28,7 +28,7 @@ public final class BorderNotifier {
             return;
         }
         WorldSnapshot s = ClientState.snapshot;
-        UUID owner = s.claims.get(ChunkPos.asLong(mc.player.chunkPosition().x, mc.player.chunkPosition().z));
+        UUID owner = s.ownerId(ChunkPos.asLong(mc.player.chunkPosition().x, mc.player.chunkPosition().z));
         if (known && Objects.equals(owner, lastOwner)) return;
         boolean first = !known;
         known = true;

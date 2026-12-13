@@ -1,0 +1,13 @@
+{
+  "name": "Guna",
+  "style": "amazon",
+  "color": "#39632C",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "San Blas",
+      "lon": -78.8,
+      "lat": 9.4
+    }
+  ]
+}

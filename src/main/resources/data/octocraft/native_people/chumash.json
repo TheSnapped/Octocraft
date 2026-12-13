@@ -1,0 +1,13 @@
+{
+  "name": "Chumash",
+  "style": "woodland",
+  "color": "#995449",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Santa Ynez",
+      "lon": -120.1,
+      "lat": 34.6
+    }
+  ]
+}

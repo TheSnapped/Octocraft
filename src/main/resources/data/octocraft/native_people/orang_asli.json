@@ -1,0 +1,13 @@
+{
+  "name": "Orang Asli",
+  "style": "dayak",
+  "color": "#561A5E",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Pahang Highlands",
+      "lon": 101.9,
+      "lat": 4.4
+    }
+  ]
+}

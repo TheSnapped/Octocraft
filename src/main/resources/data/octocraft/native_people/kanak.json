@@ -1,0 +1,18 @@
+{
+  "name": "Kanak",
+  "style": "polynesian",
+  "color": "#5B2739",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Grande Terre North",
+      "lon": 164.9,
+      "lat": -20.9
+    },
+    {
+      "name": "Houailou",
+      "lon": 165.6,
+      "lat": -21.3
+    }
+  ]
+}

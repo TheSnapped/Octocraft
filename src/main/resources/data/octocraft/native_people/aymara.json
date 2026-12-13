@@ -1,0 +1,18 @@
+{
+  "name": "Aymara",
+  "style": "pueblo",
+  "color": "#749E48",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Lake Titicaca",
+      "lon": -69.3,
+      "lat": -16.0
+    },
+    {
+      "name": "Carangas",
+      "lon": -68.5,
+      "lat": -18.5
+    }
+  ]
+}

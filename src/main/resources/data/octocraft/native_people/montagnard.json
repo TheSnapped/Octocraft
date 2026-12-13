@@ -1,0 +1,18 @@
+{
+  "name": "Jarai and Rhade",
+  "style": "dayak",
+  "color": "#753867",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Central Highlands",
+      "lon": 108.0,
+      "lat": 13.9
+    },
+    {
+      "name": "Darlac",
+      "lon": 108.0,
+      "lat": 12.7
+    }
+  ]
+}

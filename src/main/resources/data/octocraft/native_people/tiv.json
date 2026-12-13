@@ -1,0 +1,13 @@
+{
+  "name": "Tiv",
+  "style": "zulu",
+  "color": "#3F2D59",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Benue",
+      "lon": 9.0,
+      "lat": 7.4
+    }
+  ]
+}

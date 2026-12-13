@@ -1,0 +1,13 @@
+{
+  "name": "Azande",
+  "style": "zulu",
+  "color": "#3F875E",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Uele",
+      "lon": 26.0,
+      "lat": 4.0
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Unangan (Aleut)",
+  "style": "arctic",
+  "color": "#2F577C",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Unalaska",
+      "lon": -166.5,
+      "lat": 53.9
+    },
+    {
+      "name": "Atka",
+      "lon": -174.2,
+      "lat": 52.2
+    }
+  ]
+}

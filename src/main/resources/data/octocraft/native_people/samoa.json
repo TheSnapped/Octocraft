@@ -2,6 +2,7 @@
   "name": "Samoa",
   "style": "polynesian",
   "color": "#2A7A8A",
+  "radius_km": 40,
   "villages": [
     {
       "name": "Apia",

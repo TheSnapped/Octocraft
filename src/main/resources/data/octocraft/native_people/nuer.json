@@ -1,0 +1,13 @@
+{
+  "name": "Nuer",
+  "style": "zulu",
+  "color": "#324F72",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Upper Nile",
+      "lon": 31.5,
+      "lat": 8.5
+    }
+  ]
+}

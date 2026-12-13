@@ -1,0 +1,13 @@
+{
+  "name": "Shipibo-Conibo",
+  "style": "amazon",
+  "color": "#992F7C",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Ucayali",
+      "lon": -74.5,
+      "lat": -8.4
+    }
+  ]
+}

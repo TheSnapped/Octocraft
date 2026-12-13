@@ -1,0 +1,13 @@
+{
+  "name": "Venda",
+  "style": "zulu",
+  "color": "#66AF41",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Dzata",
+      "lon": 30.4,
+      "lat": -22.9
+    }
+  ]
+}

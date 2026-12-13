@@ -1,0 +1,13 @@
+{
+  "name": "Mandan and Hidatsa",
+  "style": "plains",
+  "color": "#A55A2B",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Like-a-Fishhook",
+      "lon": -101.6,
+      "lat": 47.6
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Ngati Kahungunu",
+  "style": "maori",
+  "color": "#8E4430",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Hawke's Bay",
+      "lon": 176.8,
+      "lat": -39.5
+    }
+  ]
+}

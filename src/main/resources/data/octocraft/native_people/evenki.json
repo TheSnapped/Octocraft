@@ -1,0 +1,18 @@
+{
+  "name": "Evenki",
+  "style": "sami",
+  "color": "#9E9656",
+  "radius_km": 160,
+  "villages": [
+    {
+      "name": "Lower Tunguska",
+      "lon": 98.0,
+      "lat": 63.0
+    },
+    {
+      "name": "Vitim",
+      "lon": 113.0,
+      "lat": 57.0
+    }
+  ]
+}

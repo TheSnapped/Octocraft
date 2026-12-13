@@ -36,6 +36,12 @@ public final class Nation {
     public UUID capital;
     /** a capital move in progress, null if none */
     public CapitalMove capitalMove;
+    /**
+     * a native people's homeland (world.Tribes): one circle per village not yet taken, {centre chunk x, centre chunk z,
+     * radius in chunks} repeated; empty for player nations. Kept as circles, not chunk claims, so the synced state stays
+     * small however many peoples there are ({@link WorldSnapshot#nativeLand} turns them into chunks where needed)
+     */
+    public int[] homeland = new int[0];
 
     /** the capital moves to `town` at game time `readyAt` */
     public record CapitalMove(UUID town, long readyAt) {}
@@ -80,6 +86,7 @@ public final class Nation {
             t.putUUID("moveTo", capitalMove.town());
             t.putLong("moveAt", capitalMove.readyAt());
         }
+        if (homeland.length > 0) t.putIntArray("homeland", homeland);
         return t;
     }
 
@@ -101,6 +108,7 @@ public final class Nation {
         readLaws(t.getCompound("laws"), n.laws, n.pending);
         if (t.hasUUID("capital")) n.capital = t.getUUID("capital");
         if (t.hasUUID("moveTo")) n.capitalMove = new CapitalMove(t.getUUID("moveTo"), t.getLong("moveAt"));
+        n.homeland = t.getIntArray("homeland");
         return n;
     }
 

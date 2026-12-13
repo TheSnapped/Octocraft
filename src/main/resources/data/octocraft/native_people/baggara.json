@@ -1,0 +1,13 @@
+{
+  "name": "Baggara",
+  "style": "desert",
+  "color": "#681C50",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Kordofan",
+      "lon": 29.5,
+      "lat": 12.0
+    }
+  ]
+}

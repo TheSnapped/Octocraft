@@ -2,6 +2,7 @@
   "name": "Rio Grande Pueblos",
   "style": "pueblo",
   "color": "#B88A5A",
+  "radius_km": 70,
   "villages": [
     {
       "name": "Taos",

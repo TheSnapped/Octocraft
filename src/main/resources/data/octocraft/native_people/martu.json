@@ -1,0 +1,13 @@
+{
+  "name": "Martu",
+  "style": "woodland",
+  "color": "#AD5332",
+  "radius_km": 160,
+  "villages": [
+    {
+      "name": "Western Desert",
+      "lon": 122.5,
+      "lat": -22.5
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Atayal",
+  "style": "dayak",
+  "color": "#6B3738",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Atayal Mountains",
+      "lon": 121.3,
+      "lat": 24.5
+    }
+  ]
+}

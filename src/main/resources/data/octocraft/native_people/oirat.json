@@ -1,0 +1,13 @@
+{
+  "name": "Oirat",
+  "style": "mongol",
+  "color": "#8242AA",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Khovd",
+      "lon": 91.6,
+      "lat": 48.0
+    }
+  ]
+}

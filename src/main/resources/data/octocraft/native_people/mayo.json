@@ -1,0 +1,13 @@
+{
+  "name": "Mayo",
+  "style": "pueblo",
+  "color": "#A05330",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Rio Mayo",
+      "lon": -109.4,
+      "lat": 26.9
+    }
+  ]
+}

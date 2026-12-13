@@ -1,0 +1,13 @@
+{
+  "name": "Chin",
+  "style": "dayak",
+  "color": "#466324",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Chin Hills",
+      "lon": 93.7,
+      "lat": 22.6
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Somali",
+  "style": "desert",
+  "color": "#914446",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Ogaden",
+      "lon": 44.0,
+      "lat": 7.0
+    },
+    {
+      "name": "Mudug",
+      "lon": 47.5,
+      "lat": 6.5
+    },
+    {
+      "name": "Berbera Hinterland",
+      "lon": 45.0,
+      "lat": 9.8
+    }
+  ]
+}

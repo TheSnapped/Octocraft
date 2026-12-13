@@ -1,0 +1,13 @@
+{
+  "name": "Paiwan",
+  "style": "dayak",
+  "color": "#842253",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Paiwan Hills",
+      "lon": 120.75,
+      "lat": 22.4
+    }
+  ]
+}

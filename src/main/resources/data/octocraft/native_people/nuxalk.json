@@ -1,0 +1,13 @@
+{
+  "name": "Nuxalk",
+  "style": "northwest",
+  "color": "#4E4D91",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Bella Coola",
+      "lon": -126.75,
+      "lat": 52.4
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Itelmen",
+  "style": "sami",
+  "color": "#572265",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Kamchatka",
+      "lon": 158.5,
+      "lat": 56.0
+    }
+  ]
+}

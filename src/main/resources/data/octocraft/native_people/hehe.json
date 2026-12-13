@@ -1,0 +1,13 @@
+{
+  "name": "Hehe",
+  "style": "zulu",
+  "color": "#7F2A75",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Iringa",
+      "lon": 35.7,
+      "lat": -7.8
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Mal Paharia",
+  "style": "indian",
+  "color": "#52A588",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Rajmahal Hills",
+      "lon": 87.6,
+      "lat": 25.0
+    }
+  ]
+}

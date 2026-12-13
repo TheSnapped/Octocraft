@@ -1,0 +1,18 @@
+{
+  "name": "Ponca and Omaha",
+  "style": "plains",
+  "color": "#9FA351",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Niobrara",
+      "lon": -98.0,
+      "lat": 42.75
+    },
+    {
+      "name": "Blackbird Hills",
+      "lon": -96.3,
+      "lat": 42.1
+    }
+  ]
+}

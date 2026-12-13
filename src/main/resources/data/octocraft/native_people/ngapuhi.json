@@ -2,6 +2,7 @@
   "name": "Ngapuhi",
   "style": "maori",
   "color": "#5A2A2A",
+  "radius_km": 70,
   "villages": [
     {
       "name": "Kororareka",

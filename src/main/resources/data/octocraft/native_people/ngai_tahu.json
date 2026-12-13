@@ -2,6 +2,7 @@
   "name": "Ngai Tahu",
   "style": "maori",
   "color": "#2A5A5A",
+  "radius_km": 70,
   "villages": [
     {
       "name": "Kaiapoi",

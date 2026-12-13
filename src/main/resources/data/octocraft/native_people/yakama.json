@@ -1,0 +1,13 @@
+{
+  "name": "Yakama",
+  "style": "plains",
+  "color": "#5B283E",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Yakima Valley",
+      "lon": -120.5,
+      "lat": 46.4
+    }
+  ]
+}

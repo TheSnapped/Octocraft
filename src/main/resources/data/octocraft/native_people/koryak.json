@@ -1,0 +1,13 @@
+{
+  "name": "Koryak",
+  "style": "arctic",
+  "color": "#6B2E7A",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Penzhina",
+      "lon": 164.0,
+      "lat": 62.5
+    }
+  ]
+}

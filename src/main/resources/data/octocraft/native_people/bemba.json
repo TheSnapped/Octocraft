@@ -1,0 +1,13 @@
+{
+  "name": "Bemba",
+  "style": "zulu",
+  "color": "#4B56A8",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Chinsali",
+      "lon": 31.2,
+      "lat": -10.5
+    }
+  ]
+}

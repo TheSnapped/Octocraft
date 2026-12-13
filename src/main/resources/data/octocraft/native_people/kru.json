@@ -1,0 +1,13 @@
+{
+  "name": "Kru",
+  "style": "zulu",
+  "color": "#367C57",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Kru Coast",
+      "lon": -8.5,
+      "lat": 4.9
+    }
+  ]
+}

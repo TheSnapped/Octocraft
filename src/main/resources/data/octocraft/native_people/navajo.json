@@ -1,0 +1,23 @@
+{
+  "name": "Navajo",
+  "style": "pueblo",
+  "color": "#601F5D",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Canyon de Chelly",
+      "lon": -109.5,
+      "lat": 36.1
+    },
+    {
+      "name": "Chinle Wash",
+      "lon": -109.6,
+      "lat": 36.8
+    },
+    {
+      "name": "Fort Defiance",
+      "lon": -109.05,
+      "lat": 35.6
+    }
+  ]
+}

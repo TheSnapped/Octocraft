@@ -1,0 +1,13 @@
+{
+  "name": "Tlicho",
+  "style": "woodland",
+  "color": "#684E22",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Rae Lakes",
+      "lon": -117.0,
+      "lat": 62.8
+    }
+  ]
+}

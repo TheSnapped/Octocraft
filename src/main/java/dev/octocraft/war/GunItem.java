@@ -32,7 +32,14 @@ public class GunItem extends EquipmentItem {
         MUSKET(13f, 30, 1, 130, 3.0f, 0.3f, 4.0f, false, 80, "musket"),
         /** the sharpshooter: the service rifle with a long telescope; slow to work, deadly far off */
         MARKSMAN(17f, 40, 1, 320, 3.5f, 0.05f, 3.8f, false, 36, "marksman"),
-        FLAME(2.5f, 2, 60, 16, 7f, 5f, 0.2f, true, 70, "flamethrower");
+        FLAME(2.5f, 2, 60, 16, 7f, 5f, 0.2f, true, 70, "flamethrower"),
+        /** the native warriors' bow (world.Tribes): a real arrow in flight, short-ranged, light and slow to draw again */
+        BOW(5f, 40, 1, 36, 5f, 2f, 0f, false, 24, "bow"),
+        /** the native warriors' spear or pike: no shot at all, he closes and thrusts; twice as deadly to a horseman */
+        SPEAR(8f, 20, 1, 3, 0f, 0f, 0f, false, 0, "spear");
+
+        /** spear, pike: fights hand to hand only */
+        public boolean melee() { return this == SPEAR; }
 
         public final float damage, hipSpread, aimSpread, recoil;
         public final int interval, magazine, range, reload;
@@ -79,15 +86,11 @@ public class GunItem extends EquipmentItem {
         return data(stack).getString("culture");
     }
 
-    /** the native peoples' arms came by trade: American guns in North America, Latin American in the south */
-    private static final java.util.Map<String, String> TRADE_GUNS = java.util.Map.of("native_plains", "american", "native_woodland", "american",
-            "native_northwest", "american", "native_pueblo", "american", "native_southeast", "american", "native_arctic", "american",
-            "native_amazon", "south_american", "native_mapuche", "south_american", "native_ainu", "japanese", "native_mongol", "russian");
-
     /** the model to draw: wpn_rifle_<culture> etc. */
     public String model(String culture) {
         if (spec == Spec.FLAME) return "wpn_flamethrower";
-        if (culture != null && culture.startsWith("native_")) culture = TRADE_GUNS.getOrDefault(culture, "british");   // trade guns
+        // the native peoples carry no firearms (decided 2026-12-13); a captured gun in their hands still draws
+        if (culture != null && culture.startsWith("native_")) culture = "british";
         return "wpn_" + spec.model + "_" + (culture == null || culture.isEmpty() ? dev.octocraft.world.Culture.DEFAULT.id() : culture);
     }
 

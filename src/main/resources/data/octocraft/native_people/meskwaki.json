@@ -1,0 +1,13 @@
+{
+  "name": "Sauk and Meskwaki",
+  "style": "woodland",
+  "color": "#45892C",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Iowa River",
+      "lon": -92.6,
+      "lat": 41.95
+    }
+  ]
+}

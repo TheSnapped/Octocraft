@@ -1,0 +1,13 @@
+{
+  "name": "Makonde",
+  "style": "zulu",
+  "color": "#962D6E",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Makonde Plateau",
+      "lon": 39.6,
+      "lat": -10.8
+    }
+  ]
+}

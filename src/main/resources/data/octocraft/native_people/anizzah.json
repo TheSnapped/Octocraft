@@ -2,6 +2,7 @@
   "name": "Anizzah Bedouin",
   "style": "desert",
   "color": "#1A1A1A",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Nafud",

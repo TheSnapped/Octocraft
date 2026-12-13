@@ -1,0 +1,13 @@
+{
+  "name": "Kongo",
+  "style": "zulu",
+  "color": "#712B96",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Sao Salvador",
+      "lon": 14.24,
+      "lat": -6.27
+    }
+  ]
+}

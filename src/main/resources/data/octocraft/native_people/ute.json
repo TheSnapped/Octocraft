@@ -1,0 +1,23 @@
+{
+  "name": "Ute",
+  "style": "plains",
+  "color": "#602177",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Uncompahgre",
+      "lon": -107.9,
+      "lat": 38.4
+    },
+    {
+      "name": "White River",
+      "lon": -108.0,
+      "lat": 40.0
+    },
+    {
+      "name": "Uintah",
+      "lon": -109.9,
+      "lat": 40.4
+    }
+  ]
+}

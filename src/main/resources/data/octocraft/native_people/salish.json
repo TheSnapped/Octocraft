@@ -1,0 +1,18 @@
+{
+  "name": "Salish (Flathead)",
+  "style": "plains",
+  "color": "#26896B",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Bitterroot",
+      "lon": -114.1,
+      "lat": 46.4
+    },
+    {
+      "name": "Jocko",
+      "lon": -114.1,
+      "lat": 47.3
+    }
+  ]
+}

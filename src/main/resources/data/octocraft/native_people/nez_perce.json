@@ -1,0 +1,18 @@
+{
+  "name": "Nez Perce",
+  "style": "plains",
+  "color": "#5E5D2B",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Lapwai",
+      "lon": -116.8,
+      "lat": 46.4
+    },
+    {
+      "name": "Wallowa",
+      "lon": -117.2,
+      "lat": 45.4
+    }
+  ]
+}

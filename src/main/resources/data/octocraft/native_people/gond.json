@@ -1,0 +1,28 @@
+{
+  "name": "Gond",
+  "style": "indian",
+  "color": "#656422",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Gondwana",
+      "lon": 80.0,
+      "lat": 22.0
+    },
+    {
+      "name": "Bastar",
+      "lon": 81.9,
+      "lat": 19.1
+    },
+    {
+      "name": "Chanda",
+      "lon": 79.3,
+      "lat": 19.95
+    },
+    {
+      "name": "Mandla",
+      "lon": 80.4,
+      "lat": 22.65
+    }
+  ]
+}

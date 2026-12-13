@@ -1,0 +1,13 @@
+{
+  "name": "Chickasaw",
+  "style": "southeast",
+  "color": "#8FAD58",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Chickasaw Nation",
+      "lon": -96.9,
+      "lat": 34.6
+    }
+  ]
+}

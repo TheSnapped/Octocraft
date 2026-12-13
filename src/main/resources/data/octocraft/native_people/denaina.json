@@ -1,0 +1,13 @@
+{
+  "name": "Dena'ina",
+  "style": "woodland",
+  "color": "#205960",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Cook Inlet",
+      "lon": -151.5,
+      "lat": 61.0
+    }
+  ]
+}

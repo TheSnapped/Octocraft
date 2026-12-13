@@ -1,0 +1,13 @@
+{
+  "name": "K'iche' Maya",
+  "style": "mapuche",
+  "color": "#654A36",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Momostenango",
+      "lon": -91.4,
+      "lat": 15.04
+    }
+  ]
+}

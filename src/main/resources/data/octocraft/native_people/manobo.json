@@ -1,0 +1,13 @@
+{
+  "name": "Manobo",
+  "style": "dayak",
+  "color": "#54509B",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Bukidnon",
+      "lon": 125.0,
+      "lat": 8.0
+    }
+  ]
+}

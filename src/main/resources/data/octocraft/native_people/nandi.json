@@ -1,0 +1,13 @@
+{
+  "name": "Nandi",
+  "style": "maasai",
+  "color": "#752C33",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Nandi Hills",
+      "lon": 35.1,
+      "lat": 0.2
+    }
+  ]
+}

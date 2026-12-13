@@ -1,0 +1,23 @@
+{
+  "name": "Baloch",
+  "style": "desert",
+  "color": "#475187",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Kalat",
+      "lon": 66.6,
+      "lat": 29.0
+    },
+    {
+      "name": "Makran",
+      "lon": 63.0,
+      "lat": 26.0
+    },
+    {
+      "name": "Kharan",
+      "lon": 65.4,
+      "lat": 28.6
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Mentawai",
+  "style": "dayak",
+  "color": "#84486B",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Siberut",
+      "lon": 98.9,
+      "lat": -1.3
+    }
+  ]
+}

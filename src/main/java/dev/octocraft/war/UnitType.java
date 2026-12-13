@@ -25,7 +25,8 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
     /** may a nation of this culture raise it? (culture units: only their own nation's culture) */
     public boolean availableTo(String nationCulture) { return culture == null || culture.equals(nationCulture); }
 
-    public enum Tag { INFANTRY, FOOT, MOTORISED, MECHANISED, ARMOUR, TANK, RECON, ARTILLERY, ANTI_TANK, AA, ENGINEER, CAVALRY, MG, MARINE }
+    /** MELEE: pikes, spears and lances, no firearms (the native warriors, war.Field#hit: the pike rule) */
+    public enum Tag { INFANTRY, FOOT, MOTORISED, MECHANISED, ARMOUR, TANK, RECON, ARTILLERY, ANTI_TANK, AA, ENGINEER, CAVALRY, MG, MARINE, MELEE }
 
     public record Stats(double soft, double hard, double defence, double breakthrough, double armour, double piercing,
                         double hp, double org, double speed, double recon, double aa) {
@@ -37,7 +38,23 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
 
     public static final Map<String, UnitType> ALL = new LinkedHashMap<>();
 
-    public static UnitType get(String id) { return id == null ? null : ALL.get(id); }
+    /** the culture of the native peoples' own units: no nation has it, so no nation raises them */
+    public static final String NATIVE = "native";
+
+    public static UnitType get(String id) {
+        if (id == null) return null;
+        UnitType u = ALL.get(id);
+        if (u == null && id.equals("gurkhas")) u = ALL.get("grenadiers");   // old saves: the Indian culture's unit (removed)
+        return u;
+    }
+
+    /** does it fight with firearms (rifles, muskets, guns)? the native warriors don't */
+    public boolean firearms() {
+        if (has(Tag.MELEE)) return false;
+        for (String k : equipment.keySet())
+            if (k.endsWith(":rifle") || k.endsWith(":musket") || k.endsWith("_gun") || k.endsWith(":cannon") || k.endsWith("_rifle")) return true;
+        return has(Tag.ARTILLERY) || has(Tag.INFANTRY) || has(Tag.CAVALRY);   // every period unit carries rifles or carbines
+    }
 
     public static List<UnitType> line() { return ALL.values().stream().filter(u -> !u.support).toList(); }
 
@@ -134,8 +151,13 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
                 Stats.of(8, 1, 9, 6, 0, 4, 8, 70, 4.5, 0, 0), "Chōshū's mixed militia of samurai and commoners with Western rifles: the army of the Restoration.");
         unique("chinese", "ever_victorious", "Ever-Victorious company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 80,
                 Stats.of(8, 1.5, 10, 6, 0, 5, 8, 68, 4, 0, 0), "Western-drilled troops of the Taiping war, under Ward and Gordon.");
-        unique("indian", "gurkhas", "Gurkha company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 90,
-                Stats.of(9, 1, 11, 8, 0, 4, 9, 80, 4.5, 1, 0), "Gurkhas from the hills of Nepal with rifle and kukri: as brave as any soldiers alive.");
+        // (the Indian culture and its Gurkhas were removed 2026-12-13: India is native peoples now; see get())
+
+        // ---- the native peoples' warriors (world.Tribes): never raised by a nation, used by the field maths -------
+        unique(NATIVE, "native_warband", "Warband", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.MELEE), 8, eq(), 10,
+                Stats.of(4, 0, 6, 5, 0, 1, 7, 45, 5, 1, 0), "Warriors with spears and pikes: deadly to horsemen who ride into them, cut down by rifle fire.");
+        unique(NATIVE, "native_bowmen", "Bowmen", Set.of(Tag.INFANTRY, Tag.FOOT, Tag.MELEE, Tag.RECON), 8, eq(), 10,
+                Stats.of(3, 0, 4, 2, 0, 1, 6, 40, 5, 1, 0), "Archers: a short, slow shot, outranged by every firearm.");
 
         // ---- support companies ---------------------------------------------------------------- soft hard def brk arm pierce hp org spd rec aa
         add("hq", "Staff", true, Set.of(), 6,

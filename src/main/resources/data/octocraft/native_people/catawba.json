@@ -1,0 +1,13 @@
+{
+  "name": "Catawba",
+  "style": "southeast",
+  "color": "#6D7020",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Catawba",
+      "lon": -80.9,
+      "lat": 34.9
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Northern Paiute",
+  "style": "woodland",
+  "color": "#635F2A",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Pyramid Lake",
+      "lon": -119.6,
+      "lat": 40.0
+    },
+    {
+      "name": "Walker River",
+      "lon": -118.8,
+      "lat": 38.9
+    }
+  ]
+}

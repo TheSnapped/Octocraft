@@ -2,6 +2,7 @@
   "name": "Ngati Porou",
   "style": "maori",
   "color": "#8A6A2A",
+  "radius_km": 70,
   "villages": [
     {
       "name": "Waiapu",

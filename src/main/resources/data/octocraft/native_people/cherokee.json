@@ -1,0 +1,18 @@
+{
+  "name": "Cherokee",
+  "style": "southeast",
+  "color": "#55307F",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Qualla",
+      "lon": -83.3,
+      "lat": 35.5
+    },
+    {
+      "name": "Tahlequah",
+      "lon": -94.97,
+      "lat": 35.9
+    }
+  ]
+}

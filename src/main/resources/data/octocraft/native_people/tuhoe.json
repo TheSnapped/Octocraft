@@ -1,0 +1,13 @@
+{
+  "name": "Tuhoe",
+  "style": "maori",
+  "color": "#59682C",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Urewera",
+      "lon": 176.9,
+      "lat": -38.6
+    }
+  ]
+}

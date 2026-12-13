@@ -67,6 +67,9 @@
     ],
     "native_dayak": [
       "octocraft:native_dayak/town_hall"
+    ],
+    "native_indian": [
+      "octocraft:native_indian/town_hall"
     ]
   },
   "placeable": false,

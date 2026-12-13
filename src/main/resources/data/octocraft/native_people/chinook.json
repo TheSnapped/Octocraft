@@ -1,0 +1,13 @@
+{
+  "name": "Chinook",
+  "style": "northwest",
+  "color": "#233B5E",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Columbia Mouth",
+      "lon": -123.9,
+      "lat": 46.25
+    }
+  ]
+}

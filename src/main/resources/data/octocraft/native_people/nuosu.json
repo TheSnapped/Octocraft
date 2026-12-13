@@ -1,0 +1,13 @@
+{
+  "name": "Nuosu Yi",
+  "style": "dayak",
+  "color": "#96435F",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Liangshan",
+      "lon": 102.5,
+      "lat": 28.0
+    }
+  ]
+}

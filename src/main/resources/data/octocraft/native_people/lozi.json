@@ -1,0 +1,13 @@
+{
+  "name": "Lozi",
+  "style": "zulu",
+  "color": "#4CA54F",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Lealui",
+      "lon": 23.1,
+      "lat": -15.2
+    }
+  ]
+}

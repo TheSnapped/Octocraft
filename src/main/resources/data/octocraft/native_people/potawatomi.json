@@ -1,0 +1,13 @@
+{
+  "name": "Potawatomi",
+  "style": "woodland",
+  "color": "#433D99",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Kansas River",
+      "lon": -95.8,
+      "lat": 39.1
+    }
+  ]
+}

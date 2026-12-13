@@ -1,0 +1,18 @@
+{
+  "name": "Kali'na and Lokono",
+  "style": "amazon",
+  "color": "#7A3D49",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Essequibo",
+      "lon": -58.6,
+      "lat": 6.3
+    },
+    {
+      "name": "Maroni",
+      "lon": -54.0,
+      "lat": 5.0
+    }
+  ]
+}

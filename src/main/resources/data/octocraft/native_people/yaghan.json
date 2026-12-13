@@ -1,0 +1,13 @@
+{
+  "name": "Yaghan",
+  "style": "sami",
+  "color": "#72313E",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Beagle Channel",
+      "lon": -68.7,
+      "lat": -54.95
+    }
+  ]
+}

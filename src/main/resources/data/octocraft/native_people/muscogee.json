@@ -1,0 +1,13 @@
+{
+  "name": "Muscogee (Creek)",
+  "style": "southeast",
+  "color": "#286B43",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Creek Nation",
+      "lon": -95.9,
+      "lat": 35.5
+    }
+  ]
+}

@@ -2,6 +2,7 @@
   "name": "Seminole",
   "style": "southeast",
   "color": "#3A7A5A",
+  "radius_km": 90,
   "villages": [
     {
       "name": "Big Cypress",

@@ -2,6 +2,7 @@
   "name": "Tukano",
   "style": "amazon",
   "color": "#3A6A2A",
+  "radius_km": 120,
   "villages": [
     {
       "name": "Vaupes",

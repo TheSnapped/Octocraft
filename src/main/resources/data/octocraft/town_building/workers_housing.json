@@ -161,6 +161,11 @@
       "octocraft:native_dayak/housing_0",
       "octocraft:native_dayak/housing_1",
       "octocraft:native_dayak/housing_2"
+    ],
+    "native_indian": [
+      "octocraft:native_indian/housing_0",
+      "octocraft:native_indian/housing_1",
+      "octocraft:native_indian/housing_2"
     ]
   },
   "description": "Homes for factory workers in the town's style. Each placement picks one of three designs (V cycles).",

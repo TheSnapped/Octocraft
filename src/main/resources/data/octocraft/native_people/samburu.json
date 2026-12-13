@@ -2,6 +2,7 @@
   "name": "Samburu",
   "style": "maasai",
   "color": "#C85A2A",
+  "radius_km": 120,
   "villages": [
     {
       "name": "Maralal",

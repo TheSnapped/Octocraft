@@ -1,0 +1,13 @@
+{
+  "name": "Marri",
+  "style": "desert",
+  "color": "#1D7034",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Kohlu",
+      "lon": 69.25,
+      "lat": 29.9
+    }
+  ]
+}

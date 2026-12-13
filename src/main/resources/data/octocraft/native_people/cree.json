@@ -2,6 +2,7 @@
   "name": "Cree",
   "style": "woodland",
   "color": "#7A5A2A",
+  "radius_km": 110,
   "villages": [
     {
       "name": "Lake Winnipeg",

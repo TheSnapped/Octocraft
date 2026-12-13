@@ -1,0 +1,13 @@
+{
+  "name": "Mbuti",
+  "style": "amazon",
+  "color": "#476538",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Ituri",
+      "lon": 28.5,
+      "lat": 1.5
+    }
+  ]
+}

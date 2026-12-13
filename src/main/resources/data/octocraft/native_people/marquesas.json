@@ -1,0 +1,13 @@
+{
+  "name": "Marquesans",
+  "style": "polynesian",
+  "color": "#4E8E69",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Nuku Hiva",
+      "lon": -140.1,
+      "lat": -8.87
+    }
+  ]
+}

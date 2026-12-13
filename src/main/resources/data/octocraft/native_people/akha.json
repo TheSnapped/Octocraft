@@ -1,0 +1,13 @@
+{
+  "name": "Akha",
+  "style": "dayak",
+  "color": "#685E2B",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Chiang Rai Hills",
+      "lon": 100.0,
+      "lat": 20.3
+    }
+  ]
+}

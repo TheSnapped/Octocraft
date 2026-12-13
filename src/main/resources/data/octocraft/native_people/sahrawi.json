@@ -1,0 +1,13 @@
+{
+  "name": "Sahrawi (Reguibat)",
+  "style": "desert",
+  "color": "#43227C",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Saguia el-Hamra",
+      "lon": -12.0,
+      "lat": 27.0
+    }
+  ]
+}

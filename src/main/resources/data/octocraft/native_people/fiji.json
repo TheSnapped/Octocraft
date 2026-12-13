@@ -2,6 +2,7 @@
   "name": "Fiji",
   "style": "polynesian",
   "color": "#4A4A8A",
+  "radius_km": 40,
   "villages": [
     {
       "name": "Bau",

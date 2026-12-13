@@ -2,6 +2,7 @@
   "name": "Yup'ik",
   "style": "arctic",
   "color": "#5A7A9A",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Kuskokwim",

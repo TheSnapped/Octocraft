@@ -124,15 +124,70 @@ public final class WorldSnapshot {
         return null;
     }
 
+    /** whose land this chunk is: a nation's claim, else a native people's homeland (null = nobody's) */
     @Nullable
     public Nation owner(long chunk) {
-        UUID id = claims.get(chunk);
+        UUID id = ownerId(chunk);
         return id == null ? null : nations.get(id);
+    }
+
+    /** the owner of a chunk: its claim, else the native people whose homeland it lies in (claims win over homelands) */
+    @Nullable
+    public UUID ownerId(long chunk) {
+        UUID id = claims.get(chunk);
+        return id != null ? id : nativeLand().get(chunk);
+    }
+
+    /** the native people whose homeland holds this chunk (ignoring claims), or null */
+    @Nullable
+    public UUID nativeOwner(long chunk) {
+        return nativeLand().get(chunk);
+    }
+
+    // the native homelands as chunks, built from the peoples' circles (Nation#homeland) when first asked for. Shared
+    // between snapshots with the same circles: the client gets a new snapshot on every sync, the circles rarely change.
+    private Long2ObjectOpenHashMap<UUID> nativeLand;
+    private static Long2ObjectOpenHashMap<UUID> lastLand = new Long2ObjectOpenHashMap<>();
+    private static long lastLandHash = 0;
+
+    /** chunk -> native people, from every people's homeland circles (the first people listed wins where two overlap) */
+    public Long2ObjectOpenHashMap<UUID> nativeLand() {
+        if (nativeLand != null) return nativeLand;
+        long hash = 1;
+        for (Nation n : nations.values()) {
+            if (n.homeland.length == 0) continue;
+            hash = hash * 31 + n.id.hashCode();
+            hash = hash * 31 + java.util.Arrays.hashCode(n.homeland);
+        }
+        synchronized (WorldSnapshot.class) {
+            if (hash == lastLandHash) return nativeLand = lastLand;
+            Long2ObjectOpenHashMap<UUID> m = new Long2ObjectOpenHashMap<>();
+            for (Nation n : nations.values()) {
+                int[] h = n.homeland;
+                for (int i = 0; i + 2 < h.length; i += 3) {
+                    int cx = h[i], cz = h[i + 1], r = h[i + 2];
+                    for (int dx = -r; dx <= r; dx++)
+                        for (int dz = -r; dz <= r; dz++)
+                            if (dx * dx + dz * dz <= r * r + r) m.putIfAbsent(net.minecraft.world.level.ChunkPos.asLong(cx + dx, cz + dz), n.id);
+                }
+            }
+            lastLand = m;
+            lastLandHash = hash;
+            return nativeLand = m;
+        }
+    }
+
+    /** a people's homeland changed (server side; a client snapshot is rebuilt on every sync anyway) */
+    public void homelandChanged() {
+        nativeLand = null;
     }
 
     public int claimCount(UUID nation) {
         int c = 0;
         for (UUID u : claims.values()) if (u.equals(nation)) c++;
+        Nation n = nations.get(nation);
+        if (n != null && n.homeland.length > 0)                 // a native people: its homeland, where nobody has claimed
+            for (var e : nativeLand().long2ObjectEntrySet()) if (nation.equals(e.getValue()) && !claims.containsKey(e.getLongKey())) c++;
         return c;
     }
 

@@ -1,0 +1,13 @@
+{
+  "name": "Tiwi",
+  "style": "woodland",
+  "color": "#5830A3",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Melville Island",
+      "lon": 130.9,
+      "lat": -11.6
+    }
+  ]
+}

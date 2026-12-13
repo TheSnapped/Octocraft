@@ -2,6 +2,7 @@
   "name": "Yanomami",
   "style": "amazon",
   "color": "#5A8A2A",
+  "radius_km": 120,
   "villages": [
     {
       "name": "Parima",

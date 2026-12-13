@@ -1,0 +1,13 @@
+{
+  "name": "Yolngu",
+  "style": "woodland",
+  "color": "#A0722C",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Arnhem Land",
+      "lon": 136.0,
+      "lat": -12.3
+    }
+  ]
+}

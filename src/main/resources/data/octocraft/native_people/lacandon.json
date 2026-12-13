@@ -1,0 +1,13 @@
+{
+  "name": "Lacandon Maya",
+  "style": "amazon",
+  "color": "#46308E",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Lacandon Forest",
+      "lon": -91.3,
+      "lat": 16.8
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Afar",
+  "style": "desert",
+  "color": "#7C2A43",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Danakil",
+      "lon": 41.0,
+      "lat": 12.5
+    }
+  ]
+}

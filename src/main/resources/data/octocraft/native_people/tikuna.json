@@ -1,0 +1,13 @@
+{
+  "name": "Tikuna",
+  "style": "amazon",
+  "color": "#4D4591",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Solimoes",
+      "lon": -69.9,
+      "lat": -3.8
+    }
+  ]
+}

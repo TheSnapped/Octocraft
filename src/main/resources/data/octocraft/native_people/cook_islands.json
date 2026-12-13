@@ -1,0 +1,13 @@
+{
+  "name": "Cook Islanders",
+  "style": "polynesian",
+  "color": "#442865",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Rarotonga",
+      "lon": -159.78,
+      "lat": -21.23
+    }
+  ]
+}

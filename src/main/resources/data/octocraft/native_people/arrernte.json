@@ -1,0 +1,13 @@
+{
+  "name": "Arrernte",
+  "style": "woodland",
+  "color": "#553582",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "MacDonnell Ranges",
+      "lon": 133.9,
+      "lat": -23.7
+    }
+  ]
+}

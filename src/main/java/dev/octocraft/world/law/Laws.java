@@ -96,8 +96,6 @@ public final class Laws {
                     .mod(TRAINING_SPEED, -0.05),
             l("banner_garrisons").culture("chinese").cost(50).mod(ORGANISATION, 0.10).mod(SUPPLY, 0.10)
                     .mod(TRAINING_SPEED, -0.05),
-            l("sepoy_drill").culture("indian").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(UNIT_QUALITY, 0.05)
-                    .mod(TRAINING_SPEED, -0.05),
             l("volunteer_regiments").culture("american").cost(50).mod(TRAINING_SPEED, 0.20).mod(RECRUITABLE, 0.10)
                     .mod(UNIT_EXPERIENCE, -0.05),
             l("grenz_infantry").culture("austrian").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(ORGANISATION, 0.05)

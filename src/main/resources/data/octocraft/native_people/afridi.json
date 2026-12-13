@@ -1,0 +1,18 @@
+{
+  "name": "Afridi",
+  "style": "indian",
+  "color": "#207740",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Tirah",
+      "lon": 70.9,
+      "lat": 33.85
+    },
+    {
+      "name": "Khyber",
+      "lon": 71.25,
+      "lat": 34.15
+    }
+  ]
+}
