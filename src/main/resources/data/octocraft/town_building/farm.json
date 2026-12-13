@@ -16,10 +16,12 @@
       "octocraft:farm/hay_meadow",
       "octocraft:food/livestock_farm",
       "octocraft:farm/sheep_farm",
-      "octocraft:works/dairy"
+      "octocraft:works/dairy",
+      "octocraft:farm/poultry_farm",
+      "octocraft:works/saltpetre_works"
     ]
   },
-  "description": "Fields, barns and pasture. Pick a crop or herd per line: grain, maize, potatoes, flax, hemp, hops, hay, cattle, sheep or dairy. Press V for another look.",
+  "description": "Fields, barns and pasture. Pick a crop or herd per line: grain, maize, potatoes, flax, hemp, hops, hay, cattle, sheep, dairy, poultry, a stud farm for cavalry remounts or saltpetre beds. Press V for another look.",
   "cost": {
     "wood": 100,
     "stone": 30
@@ -154,6 +156,45 @@
           "octocraft:cheese": 4
         },
         "design": 12
+      },
+      {
+        "id": "poultry",
+        "name": "Poultry",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "outputs": {
+          "minecraft:chicken": 3,
+          "minecraft:egg": 4,
+          "minecraft:feather": 2
+        },
+        "design": 13
+      },
+      {
+        "id": "stud_farm",
+        "name": "Stud farm (cavalry remounts)",
+        "family": "livestock",
+        "cycle_seconds": 60,
+        "inputs": {
+          "minecraft:hay_block": 2,
+          "minecraft:wheat": 6
+        },
+        "outputs": {
+          "octocraft:cavalry_horse": 1
+        },
+        "design": 10
+      },
+      {
+        "id": "saltpetre_beds",
+        "name": "Saltpetre beds (nitre from manure and straw)",
+        "family": "nitre",
+        "cycle_seconds": 40,
+        "inputs": {
+          "minecraft:hay_block": 1
+        },
+        "outputs": {
+          "octocraft:saltpetre": 2
+        },
+        "design": 14
       }
     ]
   }

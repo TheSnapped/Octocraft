@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "octocraft:steel_ingot"
+    },
+    {
+      "item": "octocraft:lead_ingot"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    }
+  ],
+  "result": {
+    "id": "octocraft:small_arms_ammo",
+    "count": 6
+  }
+}

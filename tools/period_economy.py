@@ -147,7 +147,7 @@ ITEMS = {   # id: display name
     'cloth': 'Cloth', 'latex': 'Raw Rubber',
 }
 
-FOOD_ADD = {'octocraft:rice': 1, 'octocraft:maize': 1}
+FOOD_ADD = {'octocraft:rice': 1, 'octocraft:maize': 1, 'minecraft:egg': 1}   # eggs: the farm's poultry line (0.3)
 LUXURY = {   # units of the "luxuries" supply a piece covers
     'octocraft:tobacco': 2, 'octocraft:coffee': 2, 'octocraft:tea': 2, 'octocraft:spices': 3, 'octocraft:wine': 2,
     'octocraft:rum': 2, 'octocraft:opium': 3, 'octocraft:raw_silk': 3, 'minecraft:sugar': 1, 'minecraft:cocoa_beans': 1,

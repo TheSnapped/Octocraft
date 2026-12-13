@@ -130,29 +130,34 @@ shapeless("spirits", "spirits", 1, "rye", "rye", "rye", S + "glass_bottle")
 shapeless("cigars", "cigars", 2, "tobacco", "tobacco", "tobacco", S + "paper")
 shapeless("chocolate", "chocolate", 3, S + "cocoa_beans", S + "cocoa_beans", S + "sugar", S + "milk_bucket")
 shapeless("fine_cloth", "fine_cloth", 1, "cloth", "raw_silk")
-shaped("cannon", "cannon", 1, ["BBB", "W W"], {"B": "bronze_ingot", "W": "#minecraft:planks"})
+shaped("cannon", "cannon", 1, ["BBB", "BBB", "W W"], {"B": "bronze_ingot", "W": "#minecraft:planks"})   # 6 bronze, as the armoury
 
 # ---- war production ----
+# 0.3 (C23): hand recipes follow the town lines and never come out cheaper than them: muskets are iron and wood, rifles
+# add steel, cartridges take brass, lead and powder (or iron ball / steel cases, as the armoury's munitions family),
+# the supply wagon is wood, iron and a team of remounts (no steam engine), remounts are hay, grain and tack. Ships are
+# built only at a naval dockyard: their tons of timber, rope and sailcloth don't fit a crafting grid (TOWN_ONLY).
 shapeless("gun_parts", "gun_parts", 2, "steel_ingot", S + "iron_ingot", S + "iron_ingot")
 shaped("gun_barrel", "gun_barrel", 1, ["S", "S", "S"], {"S": "steel_ingot"})
 shapeless("explosives", "explosives", 4, "saltpetre", "saltpetre", "sulphur", S + "charcoal")
 shapeless("shell_casings", "shell_casings", 4, "brass_ingot", "brass_ingot")
 shaped("armour_plate", "armour_plate", 1, ["SS", "SS"], {"S": "steel_ingot"})
-shaped("musket", "musket", 1, ["  B", " P ", "W  "], {"B": "gun_barrel", "P": "gun_parts", "W": "#minecraft:planks"})
-shaped("rifle", "rifle", 1, ["  B", "SP ", "W  "], {"B": "gun_barrel", "S": "steel_ingot", "P": "gun_parts", "W": "#minecraft:planks"})
-shapeless("small_arms_ammo", "small_arms_ammo", 16, "lead_ingot", S + "gunpowder", S + "paper")
+shaped("musket", "musket", 1, ["  I", " I ", "W  "], {"I": S + "iron_ingot", "W": "#minecraft:planks"})
+shaped("rifle", "rifle", 1, ["  I", "SI ", "W  "], {"I": S + "iron_ingot", "S": "steel_ingot", "W": "#minecraft:planks"})
+shapeless("small_arms_ammo", "small_arms_ammo", 6, "brass_ingot", "lead_ingot", S + "gunpowder")
+shapeless("small_arms_ammo_iron_ball", "small_arms_ammo", 4, "brass_ingot", S + "iron_ingot", S + "gunpowder")
+shapeless("small_arms_ammo_steel_cased", "small_arms_ammo", 6, "steel_ingot", "lead_ingot", S + "gunpowder")
 shapeless("uniform", "uniform", 1, "cloth", "cloth", "cloth", S + "leather")
 shapeless("field_gun", "field_gun", 1, "cannon", "gun_parts", "gun_parts", "#minecraft:logs", "#minecraft:logs")
 shapeless("artillery_shells", "artillery_shells", 4, "shell_casings", "explosives", S + "iron_ingot")
 shapeless("ap_shells", "ap_shells", 4, "shell_casings", "explosives", "steel_ingot")
-shapeless("truck", "truck", 1, "steam_engine", S + "chest", S + "iron_ingot", S + "iron_ingot", S + "iron_ingot", S + "iron_ingot")
+shapeless("truck", "truck", 1, "cavalry_horse", "cavalry_horse", S + "chest", S + "iron_ingot", S + "iron_ingot",
+          S + "iron_ingot", S + "iron_ingot", "#minecraft:planks", "#minecraft:planks")
 shapeless("radio_set", "radio_set", 1, S + "copper_ingot", S + "copper_ingot", S + "redstone", S + "iron_ingot")
 shapeless("medical_supplies", "medical_supplies", 4, "cloth", "quinine", S + "paper")
-shapeless("cavalry_horse", "cavalry_horse", 1, S + "leather", S + "leather", S + "leather", S + "hay_block", S + "iron_ingot")
-shapeless("clipper", "clipper", 1, *(["naval_timber"] * 4 + ["cloth"] * 3 + ["rope"] * 2))
-shapeless("steam_clipper", "steam_clipper", 1, "clipper", "steam_engine", S + "coal_block")
-shapeless("man_of_war", "man_of_war", 1, *(["naval_timber"] * 4 + ["cannon"] * 3 + ["cloth", "rope"]))
-shapeless("ironclad", "ironclad", 1, *(["armour_plate"] * 4 + ["steam_engine"] + ["cannon"] * 2 + ["naval_timber"] * 2))
+shapeless("cavalry_horse", "cavalry_horse", 1, S + "hay_block", S + "hay_block", S + "wheat", S + "wheat", S + "wheat",
+          S + "wheat", S + "wheat", S + "wheat", S + "leather")
+TOWN_ONLY = ["clipper", "steam_clipper", "man_of_war", "ironclad"]   # built at a naval dockyard only (see above)
 
 # ---- a fix to the period food: sausage and salt pork both took a porkchop and salt ----
 FOOD_FIX = {"sausage.json": ["minecraft:porkchop", "minecraft:porkchop", "octocraft:salt"]}
@@ -170,6 +175,10 @@ def key(r):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    for name in TOWN_ONLY:                             # hand recipes of the dockyard's ships are gone
+        p = os.path.join(OUT, name + ".json")
+        if os.path.exists(p):
+            os.remove(p)
     for name, r in R.items():
         with open(os.path.join(OUT, name + ".json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(r, f, indent=2)
@@ -193,7 +202,7 @@ def main():
         if fname.endswith(".json"):
             all_recipes[fname[:-5]] = json.load(open(os.path.join(OUT, fname), encoding="utf-8"))
     made = {r["result"]["id"].split(":")[1] for r in all_recipes.values()}
-    missing = sorted(items - made)
+    missing = sorted(items - made - set(TOWN_ONLY))
     seen = collections.defaultdict(list)
     for n, r in all_recipes.items():
         seen[key(r)].append(n)

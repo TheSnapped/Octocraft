@@ -3,19 +3,31 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "minecraft:leather"
-    },
-    {
-      "item": "minecraft:leather"
-    },
-    {
-      "item": "minecraft:leather"
+      "item": "minecraft:hay_block"
     },
     {
       "item": "minecraft:hay_block"
     },
     {
-      "item": "minecraft:iron_ingot"
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:leather"
     }
   ],
   "result": {
