@@ -21,15 +21,62 @@ import net.minecraft.world.level.Level;
  *  - claim cap = BASE_CLAIMS + CLAIMS_PER_RESIDENT for every resident of the nation's towns.
  */
 public final class TerritoryService {
-    // sized for the 1:500 map (a chunk is 8 x 8 km): 400 chunks ~ 25,600 km2, the same land the old 100 covered at 1:1000
-    public static final int BASE_CLAIMS = 400;
-    public static final int CLAIMS_PER_RESIDENT = 2;
+    // tripled for the 0.3 playtest (was 400 + 2 per resident): a nation can hold a real country's worth of land
+    // before its towns grow. At 1:1000 a chunk is 16 x 16 km, so 1200 chunks ~ 307,000 km2 (at 1:500, ~77,000 km2)
+    public static final int BASE_CLAIMS = 1200;
+    public static final int CLAIMS_PER_RESIDENT = 6;
     public static final int MAX_BATCH = 4096;
     public static final int NAME_MIN = 3, NAME_MAX = 32;
 
     public enum DiploAction { DECLARE_WAR, MAKE_PEACE, OFFER_ALLIANCE, BREAK_ALLIANCE }
 
     private TerritoryService() {}
+
+    public static void init() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> regrowTowns(e.getServer()));
+    }
+
+    /**
+     * On server load: every town grows to its tier's claim square (radii were raised in 0.3, so older towns are
+     * smaller than their tier). Only grows, never takes land: a chunk is added only if nobody claims it (or the town's
+     * own nation does), no other town holds it, and it isn't another people's native homeland (that would be a
+     * grievance and so war, see Tribes). Returns the chunks added.
+     */
+    public static int regrowTowns(net.minecraft.server.MinecraftServer server) {
+        OctoWorldData data = OctoWorldData.get(server);
+        WorldSnapshot s = data.state;
+        OctoWorld world = OctoWorld.get(server);
+        var natives = s.nativeLand();
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet held = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (TownRecord t : world.towns()) for (ChunkPos c : t.claims()) held.add(c.toLong());
+        int added = 0;
+        for (TownRecord t : world.towns()) {
+            if (t.nation() == null || !t.dimension().equals(Level.OVERWORLD)) continue;
+            ChunkPos c = new ChunkPos(t.centre());
+            int r = t.tier().claimRadius;
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    long k = ChunkPos.asLong(c.x + dx, c.z + dz);
+                    if (held.contains(k)) continue;
+                    UUID owner = s.claims.get(k);
+                    if (owner != null && !owner.equals(t.nation())) continue;
+                    UUID people = natives.get(k);
+                    if (people != null && !people.equals(t.nation())) continue;
+                    t.claims().add(new ChunkPos(k));
+                    held.add(k);
+                    s.claims.put(k, t.nation());
+                    added++;
+                }
+            }
+        }
+        if (added > 0) {
+            world.setDirty();
+            data.setDirty();
+            dev.octocraft.Octocraft.LOGGER.info("Octocraft: towns regrown to their claim radius, {} chunks added", added);
+        }
+        return added;
+    }
 
     /** the nation's claims that count toward the cap: all but open-sea water off its coasts */
     public static int landClaims(Level level, WorldSnapshot s, UUID nation) {

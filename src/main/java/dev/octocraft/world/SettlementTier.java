@@ -8,15 +8,16 @@ import net.minecraft.util.StringRepresentable;
  * "Develop" action, requirements in data/octocraft/town_level/). The level sets the town's size.
  */
 public enum SettlementTier implements StringRepresentable {
-    SETTLEMENT("settlement", 2),
-    TOWN("town", 3),
-    CITY("city", 5),
-    METROPOLIS("metropolis", 7);
+    SETTLEMENT("settlement", 3),
+    TOWN("town", 4),
+    CITY("city", 6),
+    METROPOLIS("metropolis", 8);
 
     public static final Codec<SettlementTier> CODEC = StringRepresentable.fromEnum(SettlementTier::values);
 
     private final String name;
-    /** Claim radius in chunks around the town centre (radius 2 = 5x5 chunks = 80x80 blocks). */
+    /** Claim radius in chunks around the town centre (radius 3 = 7x7 chunks = 112x112 blocks); 3/4/6/8 since 0.3 (was 2/3/5/7),
+     *  older towns regrow on server load (TerritoryService.regrowTowns). */
     public final int claimRadius;
 
     SettlementTier(String name, int claimRadius) {

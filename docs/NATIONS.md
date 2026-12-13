@@ -22,8 +22,9 @@ rules (marked below as *now*); everything else is a recommendation to agree on b
   stroke) is claimed. Release works the same way on your own land. Only unclaimed overworld chunks.
 - *Now:* **open sea can't be claimed** (a chunk that is ocean everywhere). Coasts, islands, lakes and rivers can.
 - *Now:* territory **doesn't have to be connected**: overseas colonies and exclaves are allowed.
-- *Now:* cap of 400 chunks, +200 per extra member (placeholder; on the 1:500 map a chunk is 8 × 8 km, so 400 chunks ≈ 25,600 km²). A loop that would go over the cap is refused
-  whole rather than half-claimed.
+- *Now:* cap of **1200 chunks + 6 per resident** of the nation's towns (tripled in 0.3 from 400 + 2; on the 1:500
+  map a chunk is 8 × 8 km, so 1200 chunks ≈ 77,000 km²). A loop that would go over the cap is refused whole rather
+  than half-claimed. Open-sea water off the coast doesn't count.
 - Recommended:
   - **Claims come from towns, not just the brush.** Each town projects a *core* radius by tier (camp 2 chunks,
     village 4, town 7, city 12). Cores are free; land outside cores costs **Administration** (a national point
@@ -190,7 +191,11 @@ Towns are TheSnapped's city builder (`docs/TOWN_BUILDING.md`); this is the natio
 - **Where:** own territory or unclaimed land (a colony), never the open sea or another nation's land, and at
   least `towns.minChunksBetweenTowns` from other towns and settler sites.
 - **Town land is national territory.** It is added to the nation's claims when a town is founded or grows, and
-  it can't be released while the town stands.
+  it can't be released while the town stands. A town claims a square of chunks round its centre by level:
+  settlement 3, town 4, city 6, metropolis 8 chunks out (0.3; was 2/3/5/7). Towns founded before 0.3 regrow to
+  the new radius when the server starts, only onto land nobody holds: never another nation's claims, another
+  town's land or a native people's homeland. Towns stand at least `towns.minChunksBetweenTowns` (13) apart, so
+  cities never overlap; two metropolises can meet, and the one that grows second stops at the other's border.
 - **Style = culture.** A nation's towns are built in its culture's town style. Cultures without a style yet
   (Eastern European, Nordic, North African, South American) pick any style.
 - **Config:** `towns.townsNeedNation` (default true). Set it to false to found towns without a nation (owned

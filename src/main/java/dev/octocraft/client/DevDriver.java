@@ -1395,12 +1395,27 @@ final class DevDriver {
                 world.setTier(s, town, t);
                 report.accept("grown");
             }
-            // the national cap: 400 + 2 a resident
+            // regrowing on server load (0.3 radii): an old town with its outer ring missing, one ring chunk foreign
+            var old = world.createTown(s, "Oldtown", mine.id, new BlockPos(40008 + 16 * 40, -60, 40008), s.overworld().dimension());
+            var oc = new net.minecraft.world.level.ChunkPos(old.centre());
+            int orr = old.tier().claimRadius;
+            old.claims().removeIf(c -> Math.max(Math.abs(c.x - oc.x), Math.abs(c.z - oc.z)) == orr);
+            for (int dx = -orr; dx <= orr; dx++) for (int dz = -orr; dz <= orr; dz++)
+                if (Math.max(Math.abs(dx), Math.abs(dz)) == orr) w.claims.remove(net.minecraft.world.level.ChunkPos.asLong(oc.x + dx, oc.z + dz));
+            long foreignRing = net.minecraft.world.level.ChunkPos.asLong(oc.x + orr, oc.z);
+            w.claims.put(foreignRing, other.id);
+            int shrunk = old.claims().size();
+            int grew = dev.octocraft.world.TerritoryService.regrowTowns(s);
+            int full = (2 * orr + 1) * (2 * orr + 1);
+            log("claims regrow: radius " + orr + " town " + shrunk + " -> " + old.claims().size() + " chunks (+" + grew + "), full square " + full
+                    + ", foreign ring chunk still foreign " + other.id.equals(w.claims.get(foreignRing)));
+            log("claims regrow: " + (old.claims().size() == full - 1 && other.id.equals(w.claims.get(foreignRing)) ? "PASS" : "FAIL"));
+            // the national cap: 1200 + 6 a resident
             List<Long> wide = new ArrayList<>();
-            for (int dx = 0; dx < 30; dx++) for (int dz = 0; dz < 30; dz++) wide.add(net.minecraft.world.level.ChunkPos.asLong(cx - 60 + dx, cz + dz));
+            for (int dx = 0; dx < 40; dx++) for (int dz = 0; dz < 40; dz++) wide.add(net.minecraft.world.level.ChunkPos.asLong(cx - 70 + dx, cz + dz));
             int before = w.claimCount(mine.id);
             dev.octocraft.world.TerritoryService.claim(p, wide, true);
-            log("claims cap test: asked 900 with cap " + dev.octocraft.world.TerritoryService.claimCap(mine) + " -> nation " + before + " -> " + w.claimCount(mine.id));
+            log("claims cap test: asked 1600 with cap " + dev.octocraft.world.TerritoryService.claimCap(mine) + " -> nation " + before + " -> " + w.claimCount(mine.id));
             TownData.get(s).state(town.id()).population = 400;
             dev.octocraft.world.TerritoryService.claim(p, wide, true);
             log("claims cap test: 400 residents, cap " + dev.octocraft.world.TerritoryService.claimCap(mine) + " -> nation " + w.claimCount(mine.id));

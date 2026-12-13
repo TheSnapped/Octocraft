@@ -198,7 +198,7 @@ factories have **production lines** where the player picks each line's product: 
 |---|---|---|
 | `towns.charterFoundsTowns` | true | Charter on the ground founds a new town |
 | `towns.generateTownCentres` | true | Abandoned town centres generate in new chunks |
-| `towns.minChunksBetweenTowns` | 12 | Spacing between town centres |
+| `towns.minChunksBetweenTowns` | 13 | Spacing between town centres (claim radius 3/4/6/8 by level) |
 | `towns.growthSeconds` | 20 | Seconds between population changes |
 | `towns.citizensPerTown` | 24 | Max walking citizens per town (0 = none) |
 | `construction.ticksPerBlock` | 4 | Build speed (20 ticks = 1 s) |
