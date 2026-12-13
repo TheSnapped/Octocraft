@@ -161,7 +161,7 @@ public final class PlacedBuilding {
         if (paused) t.putBoolean("paused", true);
         if (!name.isEmpty()) t.putString("name", name);
         if (priority != 0) t.putInt("prio", priority);
-        if (pathed) t.putBoolean("pathed", true);
+        t.putBoolean("pathed", pathed);
         t.put("store", tagOf(store));
         t.put("levels", tagOf(levels));
         t.putInt("residents", residents);
