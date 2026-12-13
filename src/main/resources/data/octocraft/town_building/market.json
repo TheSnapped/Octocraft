@@ -18,15 +18,14 @@
     "austrian": "octocraft:austrian/market",
     "spanish": "octocraft:spanish/market"
   },
-  "description": "Covered stalls for food and goods. Serves many citizens.",
+  "description": "Covered stalls for food and goods. Faith and leisure for 150 people (a happiness need).",
   "cost": {
     "wood": 120,
     "stone": 60,
     "brick": 30
   },
   "effects": {
-    "quality_of_life": 50,
-    "happiness": 2,
+    "serves": 150,
     "jobs": 4,
     "storage": 500
   }

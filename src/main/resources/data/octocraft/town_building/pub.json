@@ -18,7 +18,7 @@
     "austrian": "octocraft:austrian/pub",
     "spanish": "octocraft:spanish/pub"
   },
-  "description": "A place to drink after the shift. A small boost to happiness.",
+  "description": "A place to drink after the shift. Faith and leisure for 100 people (a happiness need).",
   "cost": {
     "brick": 60,
     "stone": 30,
@@ -26,8 +26,7 @@
     "glass": 20
   },
   "effects": {
-    "happiness": 6,
-    "quality_of_life": 10,
+    "serves": 100,
     "jobs": 2
   }
 }

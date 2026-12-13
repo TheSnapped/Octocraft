@@ -27,10 +27,19 @@ def pretty(k):
 GROUPS = [
     ('farm', 'Farm', 'food',
      'Fields, barns and pasture. Pick a crop or herd per line: grain, maize, potatoes, flax, hemp, hops, hay, '
-     'cattle, sheep or dairy. Press V for another look.',
+     'cattle, sheep, dairy, poultry, a stud farm for cavalry remounts or saltpetre beds. Press V for another look.',
      {'wood': 100, 'stone': 30}, 6, ['settlement', 'town', 'city'], None, {},
      ['wheat_farm', 'oat_farm', 'barley_farm', 'rye_farm', 'maize_farm', 'potato_farm', 'flax_farm', 'hemp_farm',
-      'hop_garden', 'hay_meadow', 'livestock_farm', 'sheep_farm', 'dairy']),
+      'hop_garden', 'hay_meadow', 'livestock_farm', 'sheep_farm', 'dairy',
+      # 0.3: chickens for feathers and eggs (C13), horses (C25), nitre anywhere for powder (C23)
+      {'id': 'poultry', 'name': 'Poultry', 'family': 'farm', 'design': 'octocraft:farm/poultry_farm', 'cycle_seconds': 20,
+       'outputs': {'minecraft:chicken': 3, 'minecraft:egg': 4, 'minecraft:feather': 2}},
+      {'id': 'stud_farm', 'name': 'Stud farm (cavalry remounts)', 'family': 'livestock', 'design': 'livestock_farm',
+       'cycle_seconds': 60, 'inputs': {'minecraft:hay_block': 2, 'minecraft:wheat': 6},
+       'outputs': {'octocraft:cavalry_horse': 1}},
+      {'id': 'saltpetre_beds', 'name': 'Saltpetre beds (nitre from manure and straw)', 'family': 'nitre',
+       'design': 'octocraft:works/saltpetre_works', 'cycle_seconds': 40, 'inputs': {'minecraft:hay_block': 1},
+       'outputs': {'octocraft:saltpetre': 2}}]),
     ('plantation', 'Plantation', 'resources',
      'An estate on a crop deposit (world map: Resources): cotton, sugar, tobacco, coffee, tea, rice, spices, dyes, '
      'silk, wine, olives, rubber, quinine and the rest. It can only grow what its ground carries, and takes the look '
@@ -84,12 +93,15 @@ GROUPS = [
      ['iron_foundry', 'steelworks', 'copper_smelter', 'smelter', 'mint', 'engine_works']),
     ('armoury', 'Armoury', 'military',
      'Arms works and powder mill: rifles, muskets, Gatling guns, cannon, powder, cartridges, shells, uniforms, '
-     'field dressings and remounts.',
+     'field dressings and supply wagons.',
      {'wood': 120, 'stone': 100, 'brick': 80}, 6, ['town', 'city', 'metropolis'], 'town', {},
+     # 0.3 (C23): muskets from iron and wood only, rifles add steel; horses come from the farm's stud (C25)
      [{'id': 'rifle', 'name': 'Breech-loading rifles', 'family': 'small_arms', 'design': 'armoury',
-       'cycle_seconds': 20, 'inputs': {'minecraft:iron_ingot': 2, 'minecraft:oak_planks': 1,
-                                       'octocraft:brass_ingot': 1}, 'outputs': {'octocraft:rifle': 2}},
-      'armoury',
+       'cycle_seconds': 20, 'inputs': {'minecraft:iron_ingot': 2, 'octocraft:steel_ingot': 1,
+                                       'minecraft:oak_planks': 1}, 'outputs': {'octocraft:rifle': 2}},
+      {'id': 'musket', 'name': 'Rifle-muskets', 'family': 'small_arms', 'design': 'armoury', 'cycle_seconds': 15,
+       'inputs': {'minecraft:iron_ingot': 2, 'minecraft:oak_planks': 1}, 'outputs': {'octocraft:musket': 2}},
+      ('armoury', ()),                                   # the old armoury: its look only (its lines are above)
       {'id': 'gatling', 'name': 'Gatling guns', 'family': 'small_arms', 'design': 'armoury', 'cycle_seconds': 40,
        'inputs': {'minecraft:iron_ingot': 4, 'octocraft:brass_ingot': 2}, 'outputs': {'octocraft:machine_gun': 1}},
       'cannon_foundry',
@@ -100,9 +112,22 @@ GROUPS = [
       {'id': 'cartridges', 'name': 'Cartridges', 'family': 'munitions', 'design': 'powder_mill', 'cycle_seconds': 20,
        'inputs': {'octocraft:brass_ingot': 1, 'octocraft:lead_ingot': 1, 'minecraft:gunpowder': 1},
        'outputs': {'octocraft:small_arms_ammo': 8}},
+      # 0.3 (C24): the munitions family's alternatives when lead or brass is short
+      {'id': 'iron_ball_cartridges', 'name': 'Cartridges, iron ball (no lead)', 'family': 'munitions',
+       'design': 'powder_mill', 'cycle_seconds': 20,
+       'inputs': {'octocraft:brass_ingot': 1, 'minecraft:iron_ingot': 1, 'minecraft:gunpowder': 1},
+       'outputs': {'octocraft:small_arms_ammo': 6}},
+      {'id': 'steel_cartridges', 'name': 'Cartridges, steel-cased (no brass)', 'family': 'munitions',
+       'design': 'powder_mill', 'cycle_seconds': 20,
+       'inputs': {'octocraft:steel_ingot': 1, 'octocraft:lead_ingot': 1, 'minecraft:gunpowder': 1},
+       'outputs': {'octocraft:small_arms_ammo': 8}},
       {'id': 'shells', 'name': 'Shells', 'family': 'munitions', 'design': 'powder_mill', 'cycle_seconds': 30,
        'inputs': {'minecraft:iron_ingot': 1, 'minecraft:gunpowder': 2}, 'outputs': {'octocraft:artillery_shells': 4}},
-      ('clothing_factory', None)]),
+      ('clothing_factory', ('uniform', 'medical_supplies')),
+      # 0.3 (B9): the divisions' supply wagon, from wood, iron and a team of remounts
+      {'id': 'supply_wagon', 'name': 'Supply wagons', 'family': 'vehicles', 'design': 'clothing_factory',
+       'cycle_seconds': 60, 'inputs': {'minecraft:oak_planks': 8, 'minecraft:iron_ingot': 4, 'octocraft:cavalry_horse': 2},
+       'outputs': {'octocraft:truck': 1}}]),
 ]
 
 # the old buildings that go without a successor (20th-century plants) or are folded in above
@@ -147,7 +172,13 @@ def main():
             if isinstance(m, dict):
                 r = dict(m)
                 dk = r.pop('design')
-                d = design(dk) if dk in olds else -1
+                if ':' in dk:                                  # a structure of its own (no old building had it)
+                    if dk not in design_of:
+                        design_of[dk] = len(designs)
+                        designs.append(dk)
+                    d = design_of[dk]
+                else:
+                    d = design(dk) if dk in olds else -1
                 if d >= 0:
                     r['design'] = d
                 recipes.append(r)
@@ -155,12 +186,14 @@ def main():
             only = None
             if isinstance(m, tuple):
                 m, only = m
+                if isinstance(only, str):
+                    only = (only,)
             b = olds[m]
             p = b.get('production', {})
             d = design(m)
             if 'recipes' in p:
                 for r in p['recipes']:
-                    if only is not None and r['id'] != only:
+                    if only is not None and r['id'] not in only:
                         continue
                     r = dict(r)
                     if any(x['id'] == r['id'] for x in recipes):

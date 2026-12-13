@@ -223,6 +223,8 @@ final class DevDriver {
                     TopDownCamera.INSTANCE.setZoom(85);
                 }),
                 step(930, (mc, s) -> shot(mc, "oc_after_commands")),
+                step(1470, (mc, s) -> mode().showTownPanel()),               // 0.3: needs, ledger, unused stock
+                step(1490, (mc, s) -> shot(mc, "oc_town_panel")),
                 step(1500, (mc, s) -> s.execute(() -> logTown(s, "after 35 s"))),
                 step(1505, (mc, s) -> {
                     TopDownCamera.INSTANCE.exit();
@@ -489,7 +491,7 @@ final class DevDriver {
             TownState st = TownData.get(s).state(town.id());
             var x = st.stats;
             log(when + ": " + town.name() + " " + town.tier() + " pop " + x.population + "/" + x.housing + " jobs " + x.employed + "/" + x.jobs
-                    + " happy " + x.happiness + " qol " + x.qualityOfLife + " stored " + x.stored + "/" + x.storage);
+                    + " happy " + x.happiness + " (" + x.needsText() + ") stored " + x.stored + "/" + x.storage);
             log("  style " + st.style + ", supplies: " + dev.octocraft.town.Defs.SUPPLIES.server().entrySet().stream()
                     .map(e -> e.getKey() + "=" + st.supply(e.getValue())).toList());
             for (var r : st.roads) log("  road #" + r.id + " " + r.type + " w" + r.width + " complete=" + r.complete + " status=" + r.status);
@@ -1692,9 +1694,8 @@ final class DevDriver {
                     log(String.format("repair: %d s damage %d repaired %d missing now %d status '%s' builders %d onSite %s paid %s",
                             tt / 20, b.damage, b.repaired, TownService.missing(s.overworld(), b, e), b.status,
                             ts.workers(dev.octocraft.town.Labour.build(b.id)), b.onSite, b.repairPaid)
-                            + " | haulers " + ts.workers(dev.octocraft.town.Hauling.JOB) + " trips " + ts.trips.size() + " cap " + ts.haulCapacity
-                            + " pop " + ts.population + " store " + ts.total() + "/" + ts.stats.storage + " '" + ts.haulStatus + "' glass " + ts.stockpile.get("minecraft:glass") + " carrying "
-                            + ts.trips.stream().map(x -> x.what + "x" + x.count).toList());
+                            + " | fetching " + ts.fetching.get(b.id)
+                            + " pop " + ts.population + " store " + ts.total() + "/" + ts.stats.storage + " glass " + ts.stockpile.get("minecraft:glass"));
                     if (tt == 4000) log("repair: " + (b.damage == 0 && TownService.missing(s.overworld(), b, e) == 0 ? "PASS" : "FAIL"));
                 }
             })));
@@ -1881,7 +1882,6 @@ final class DevDriver {
             ts.population = Math.max(30, ts.stats.housing);
             ts.stockpile.replaceAll((k, v) -> Math.min(v, 40));      // the test town's oversized store left room for the harvest
             ts.stockpile.put("minecraft:white_wool", 300);
-            ts.assigned.put(dev.octocraft.town.Hauling.JOB, 6);
             ts.stockpile.remove("minecraft:wheat");
             ts.stockpile.remove("octocraft:cloth");
             if (ids[0] >= 0) log("rural: farm line -> " + str(TownService.setLine(p, t.id(), ids[0], 0, "wheat")));
@@ -1906,7 +1906,7 @@ final class DevDriver {
                             .append(' ').append(job).append(" '").append(pb.status).append("'");
                 }
                 log("rural " + tt / 20 + " s: wheat " + ts.count(Items.WHEAT) + ", cloth " + ts.count(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Octocraft.id("cloth")))
-                        + ", stored " + ts.total() + "/" + ts.stats.storage + " '" + ts.haulStatus + "'" + b);
+                        + ", stored " + ts.total() + "/" + ts.stats.storage + b);
             })));
         }
         st.add(step(4810, (mc, s) -> s.execute(() -> {
@@ -2125,7 +2125,7 @@ final class DevDriver {
                 for (var w : ts.works)
                     log(String.format("landwork %d s: #%d %s step %d/%d moved %d workers %d '%s' complete %s", tt / 20, w.id, w.kind,
                             w.step, w.columns(), w.moved, ts.workers(dev.octocraft.town.Labour.build(w.id)), w.status, w.complete));
-                log("landwork piles " + ts.piles);
+                log("landwork stock: logs " + ts.count(Items.OAK_LOG) + " cobble " + ts.count(Items.COBBLESTONE));
             })));
         }
         st.add(step(3610, (mc, s) -> s.execute(() -> {
@@ -3343,11 +3343,93 @@ final class DevDriver {
             var kitchen = BuildingTypes.get(dev.octocraft.Octocraft.id("kitchen")).orElseThrow().type().production().orElseThrow();
             check.accept(kitchen.recipe("curry") != null && kitchen.recipe("hardtack") != null && kitchen.recipe("bread") != null,
                     "kitchen makes curry, hardtack and bread");
-            TownRecord t = testCity(s, new BlockPos(600000, 0, 0), "Snuffton", false, "workers_housing", "workers_housing", "farm");
+            // ---- 0.3: lines, storage, recipes (C3, C13, C23, C24, C25, B9) ----
+            var farmT = BuildingTypes.get(dev.octocraft.Octocraft.id("farm")).orElseThrow();
+            var farmP = farmT.type().production().orElseThrow();
+            for (String id : List.of("poultry", "stud_farm", "saltpetre_beds")) {
+                var r = farmP.recipe(id);
+                check.accept(r != null && r.design() >= 0 && r.design() < farmT.variantCount(""), "farm line " + id + " with a look of its own ("
+                        + (r == null ? "missing" : "design " + r.design() + " of " + farmT.variantCount("")) + ")");
+            }
+            check.accept(farmP.recipe("poultry") != null && farmP.recipe("poultry").outputs().keySet().stream().anyMatch(q -> q.matches(Items.FEATHER)),
+                    "poultry gives feathers");
+            var armP = BuildingTypes.get(dev.octocraft.Octocraft.id("armoury")).orElseThrow().type().production().orElseThrow();
+            check.accept(armP.recipe("cavalry_horse") == null, "no horses from the armoury");
+            var wagon = armP.recipe("supply_wagon");
+            check.accept(wagon != null && wagon.outputs().keySet().stream().anyMatch(q -> q.toString().contains("truck"))
+                    && wagon.inputs().keySet().stream().noneMatch(q -> q.toString().contains("steam_engine")), "armoury makes supply wagons without an engine");
+            var musket = armP.recipe("musket");
+            check.accept(musket != null && musket.inputs().size() == 2, "muskets from iron and planks only " + (musket == null ? "" : musket.inputs().keySet()));
+            var rifle = armP.recipe("rifle");
+            check.accept(rifle != null && rifle.inputs().keySet().stream().anyMatch(q -> q.toString().contains("steel")), "rifles take steel");
+            BuildingType.Recipe iron = armP.recipe("iron_ball_cartridges"), steel = armP.recipe("steel_cartridges"), cart = armP.recipe("cartridges");
+            check.accept(iron != null && steel != null && iron.sameFamily(cart) && steel.sameFamily(cart), "cartridge alternatives in the munitions family");
+            var truckRecipe = s.getRecipeManager().byKey(dev.octocraft.Octocraft.id("truck"));
+            check.accept(truckRecipe.isPresent() && truckRecipe.get().value().getIngredients().stream()
+                    .noneMatch(i -> i.test(new net.minecraft.world.item.ItemStack(dev.octocraft.registry.ModItems.STEAM_ENGINE.get()))), "supply wagon crafted without a steam engine");
+            check.accept(BuildingTypes.get(dev.octocraft.Octocraft.id("supply_depot")).orElseThrow().type().effect("storage") == 25000
+                    && dev.octocraft.logistics.Sites.CAPACITY == 25000, "supply depot stores 25,000");
+            var wh = BuildingTypes.get(dev.octocraft.Octocraft.id("warehouse"));
+            check.accept(wh.isPresent() && wh.get().type().effect("storage") == 50000 && wh.get().template("").steps() > 0, "warehouse stores 50,000 and has a structure");
+            check.accept(Math.abs(dev.octocraft.OctoConfig.PRODUCTION_RATE.get() - 0.8) < 1e-9, "productionRate defaults to 0.8");
+            check.accept(dev.octocraft.town.Uses.used(dev.octocraft.registry.ModItems.RIFLE.get(), BuildingTypes.server(), dev.octocraft.town.Defs.SUPPLIES.server())
+                    && dev.octocraft.town.Uses.used(Items.FEATHER, BuildingTypes.server(), dev.octocraft.town.Defs.SUPPLIES.server()) == dev.octocraft.town.Uses.used(Items.FEATHER, BuildingTypes.server(), dev.octocraft.town.Defs.SUPPLIES.server())
+                    && !dev.octocraft.town.Uses.used(Items.ROTTEN_FLESH, BuildingTypes.server(), dev.octocraft.town.Defs.SUPPLIES.server()), "no-use filter: rifles used, rotten flesh not");
+            // ---- 0.3: an old save with haulers loads with nothing lost ----
+            {
+                TownState old = new TownState(java.util.UUID.randomUUID());
+                var tag = old.save();
+                var piles = new net.minecraft.nbt.CompoundTag();
+                piles.putInt("minecraft:oak_log", 40);
+                tag.put("piles", piles);
+                var trips = new net.minecraft.nbt.ListTag();
+                var trip = new net.minecraft.nbt.CompoundTag();
+                trip.putInt("kind", 0);
+                trip.putString("what", "wood");
+                trip.putInt("count", 32);
+                trips.add(trip);
+                var trip2 = new net.minecraft.nbt.CompoundTag();
+                trip2.putInt("kind", 2);
+                trip2.putString("what", "minecraft:iron_ingot");
+                trip2.putInt("count", 16);
+                trips.add(trip2);
+                tag.put("trips", trips);
+                var hall = new PlacedBuilding(1, dev.octocraft.Octocraft.id("works"), BlockPos.ZERO, net.minecraft.world.level.block.Rotation.NONE, "", 0).save();
+                var bin = new net.minecraft.nbt.CompoundTag();
+                bin.putInt("minecraft:coal", 12);
+                hall.put("outBin", bin);
+                var bl = new net.minecraft.nbt.ListTag();
+                bl.add(hall);
+                tag.put("buildings", bl);
+                TownState back = TownState.load(tag);
+                back.stockpile.put("stone", 8);                            // a repair's leftover by its supply id (B2)
+                TownService.cleanStockpile(back);
+                check.accept(back.stockpile.getOrDefault("minecraft:oak_log", 0) == 40 && back.stockpile.getOrDefault("minecraft:iron_ingot", 0) == 16
+                        && back.stockpile.getOrDefault("minecraft:coal", 0) == 12, "old save: piles, trips and bins back in the stockpile " + back.stockpile);
+                check.accept(!back.stockpile.containsKey("wood") && !back.stockpile.containsKey("stone") && back.stockpile.keySet().stream()
+                        .allMatch(key -> TownState.item(key) != Items.AIR), "old save: supply ids turned back into items, no air " + back.stockpile);
+            }
+            TownRecord t = testCity(s, new BlockPos(600000, 0, 0), "Snuffton", false, "workers_housing", "workers_housing", "farm", "supply_depot");
             TownState ts = TownData.get(s).state(t.id());
             ts.population = 100;
             ts.stockpile.merge("octocraft:tobacco", 200, Integer::sum);
             ts.stockpile.merge("minecraft:bread", 500, Integer::sum);
+            ts.stockpile.merge("minecraft:cooked_cod", 300, Integer::sum);
+            ts.stockpile.merge("octocraft:cheese", 300, Integer::sum);
+            ts.stockpile.merge("minecraft:rotten_flesh", 20, Integer::sum);
+            ts.enslaved = 6;                                          // no plantation or mine here: they stand idle, but eat
+            TownService.recompute(ts);
+            check.accept(ts.jobs.stream().noneMatch(j -> j.key().equals("haul")), "no hauling job");
+            check.accept(ts.bondedWorking == 0, "bonded workers only on plantations and mines (" + ts.bondedWorking + " working)");
+            check.accept(Math.abs(dev.octocraft.town.Food.perMinute(ts) - (100 + 6 * 1.5) * dev.octocraft.town.Food.rate()) < 1e-6, "bonded workers cost rations and guards");
+            ServerPlayer owner = s.getPlayerList().getPlayers().getFirst();
+            check.accept(TownService.discard(owner, t.id(), "minecraft:rotten_flesh", 0) == null && !ts.stockpile.containsKey("minecraft:rotten_flesh"), "rotten flesh thrown out");
+            ts.buildings.stream().filter(b -> b.type.getPath().equals("farm")).findFirst().ifPresent(b -> {
+                TownService.setLine(owner, t.id(), b.id, 0, "wheat");
+                b.lines.forEach(l -> l.efficiency = 1);
+                check.accept(TownService.setCap(owner, t.id(), b.id, 0, 16) == null && b.line(0).cap == 16, "farm line capped at 16");
+            });
+            ts.stockpile.remove("minecraft:wheat");
             TownService.recompute(ts);
             before[0] = ts.stats.happiness;
             before[1] = ts.stockpile.getOrDefault("octocraft:tobacco", 0);
@@ -3362,6 +3444,19 @@ final class DevDriver {
             check.accept(ts.luxury > 0.4, "luxury satisfaction rose (" + String.format("%.2f", ts.luxury) + ")");
             check.accept(tob < before[1], "tobacco smoked (" + before[1] + " -> " + tob + ")");
             check.accept(dev.octocraft.town.Luxuries.bonus(ts) > 0, "luxury happiness bonus " + dev.octocraft.town.Luxuries.bonus(ts));
+            check.accept(before[1] - tob >= 10, "luxuries used up at the 0.3 rate (" + (before[1] - tob) + " tobacco in 75 s)");
+            check.accept(dev.octocraft.town.Food.workFactor(ts) > 1.0, "satisfied luxuries speed work (" + String.format("%.3f", dev.octocraft.town.Food.workFactor(ts)) + ")");
+            check.accept(ts.stats.variety >= 3, "food variety: " + ts.stats.variety + " foods eaten lately " + ts.eaten.keySet());
+            var today = ts.ledger.isEmpty() ? java.util.Map.<String, int[]>of() : ts.ledger.lastEntry().getValue();
+            check.accept(today.containsKey("octocraft:tobacco") && today.get("octocraft:tobacco")[1] > 0, "ledger: tobacco used today");
+            int wheat = ts.stockpile.getOrDefault("minecraft:wheat", 0);
+            check.accept(today.containsKey("minecraft:wheat") && today.get("minecraft:wheat")[0] > 0 && wheat <= 16 + 8,
+                    "farm made wheat and stopped at its cap (" + wheat + " in stock, made " + (today.containsKey("minecraft:wheat") ? today.get("minecraft:wheat")[0] : 0) + "; "
+                            + ts.buildings.stream().filter(b -> b.type.getPath().equals("farm")).map(b -> b.complete + " " + b.paused + " "
+                            + b.lines.stream().map(l -> l.recipe + "/" + l.staffed + "/" + l.status + "/" + String.format("%.2f", l.cycle)).toList()).toList()
+                            + " pop " + ts.population + " jobs " + ts.jobs + ")");
+            int[] cov = ts.stats.needCover;
+            check.accept(ts.stats.needPoints.length == dev.octocraft.town.TownStats.NEEDS.size() && cov[0] > 50, "happiness from needs: " + ts.stats.needsText());
             pass("economy", ok[0], "crops where they grew, period buildings in, modern ones out, luxuries consumed");
         })));
         return st;

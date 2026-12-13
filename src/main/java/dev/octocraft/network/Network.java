@@ -52,6 +52,15 @@ public final class Network {
             ServerPlayer pl = (ServerPlayer) ctx.player();
             reply(pl, TownService.setLine(pl, p.town(), p.building(), p.line(), p.recipe()));
         });
+        r.playToServer(TownOpPayload.TYPE, TownOpPayload.STREAM_CODEC, (p, ctx) -> {
+            ServerPlayer pl = (ServerPlayer) ctx.player();
+            reply(pl, switch (p.op()) {
+                case TownOpPayload.DISCARD -> TownService.discard(pl, p.town(), p.item(), p.value());
+                case TownOpPayload.PAUSE -> TownService.setPaused(pl, p.town(), p.building(), p.value() != 0);
+                case TownOpPayload.CAP -> TownService.setCap(pl, p.town(), p.building(), p.line(), p.value());
+                default -> null;
+            });
+        });
         r.playToServer(SetSiteLevelPayload.TYPE, SetSiteLevelPayload.STREAM_CODEC, (p, ctx) -> {
             ServerPlayer pl = (ServerPlayer) ctx.player();
             reply(pl, TownService.setSiteLevel(pl, p.town(), p.building(), p.item(), p.level()));

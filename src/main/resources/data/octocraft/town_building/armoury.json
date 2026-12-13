@@ -9,7 +9,7 @@
       "octocraft:industry/clothing_factory"
     ]
   },
-  "description": "Arms works and powder mill: breech-loading rifles, rifle-muskets, cannon, powder, cartridges, shells, uniforms, field dressings and remounts.",
+  "description": "Arms works and powder mill: rifles, muskets, Gatling guns, cannon, powder, cartridges, shells, uniforms, field dressings and supply wagons.",
   "min_tier": "town",
   "cost": {
     "wood": 120,
@@ -31,8 +31,8 @@
         "cycle_seconds": 20,
         "inputs": {
           "minecraft:iron_ingot": 2,
-          "minecraft:oak_planks": 1,
-          "octocraft:brass_ingot": 1
+          "octocraft:steel_ingot": 1,
+          "minecraft:oak_planks": 1
         },
         "outputs": {
           "octocraft:rifle": 2
@@ -43,11 +43,10 @@
         "id": "musket",
         "name": "Rifle-muskets",
         "family": "small_arms",
-        "cycle_seconds": 20,
+        "cycle_seconds": 15,
         "inputs": {
           "minecraft:iron_ingot": 2,
-          "minecraft:oak_planks": 1,
-          "octocraft:brass_ingot": 1
+          "minecraft:oak_planks": 1
         },
         "outputs": {
           "octocraft:musket": 2
@@ -126,6 +125,36 @@
         "design": 2
       },
       {
+        "id": "iron_ball_cartridges",
+        "name": "Cartridges, iron ball (no lead)",
+        "family": "munitions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:brass_ingot": 1,
+          "minecraft:iron_ingot": 1,
+          "minecraft:gunpowder": 1
+        },
+        "outputs": {
+          "octocraft:small_arms_ammo": 6
+        },
+        "design": 2
+      },
+      {
+        "id": "steel_cartridges",
+        "name": "Cartridges, steel-cased (no brass)",
+        "family": "munitions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:steel_ingot": 1,
+          "octocraft:lead_ingot": 1,
+          "minecraft:gunpowder": 1
+        },
+        "outputs": {
+          "octocraft:small_arms_ammo": 8
+        },
+        "design": 2
+      },
+      {
         "id": "shells",
         "name": "Shells",
         "family": "munitions",
@@ -167,17 +196,18 @@
         "design": 3
       },
       {
-        "id": "cavalry_horse",
-        "name": "Cavalry remounts (horses broken to the saddle, with tack)",
+        "id": "supply_wagon",
+        "name": "Supply wagons",
+        "family": "vehicles",
         "cycle_seconds": 60,
         "inputs": {
-          "minecraft:wheat": 8,
-          "minecraft:leather": 2
+          "minecraft:oak_planks": 8,
+          "minecraft:iron_ingot": 4,
+          "octocraft:cavalry_horse": 2
         },
         "outputs": {
-          "octocraft:cavalry_horse": 1
+          "octocraft:truck": 1
         },
-        "family": "clothing_factory",
         "design": 3
       }
     ]

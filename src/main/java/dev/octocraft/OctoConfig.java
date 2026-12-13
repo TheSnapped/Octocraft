@@ -22,6 +22,7 @@ public final class OctoConfig {
     public static final ModConfigSpec.DoubleValue DEPOSIT_OUTPUT;
     public static final ModConfigSpec.DoubleValue DEPOSIT_SIZE;
     public static final ModConfigSpec.DoubleValue RETOOL_MINUTES;
+    public static final ModConfigSpec.DoubleValue PRODUCTION_RATE;
     public static final ModConfigSpec.BooleanValue SHELL_DAMAGE, VEHICLE_CRUSH;
     public static final ModConfigSpec.BooleanValue VEIN_MINER;
     public static final ModConfigSpec.IntValue VEIN_MINER_MAX;
@@ -45,7 +46,7 @@ public final class OctoConfig {
         TOWNS_NEED_NATION = b.comment("Founding or taking over a town needs a nation (the first town becomes its capital).",
                         "If false, players without a nation own towns personally (for testing the city builder alone).")
                 .define("townsNeedNation", true);
-        CITIZEN_SPEED = b.comment("How fast townspeople walk (and haulers carry), times the base pace. Crews boarding vehicles",
+        CITIZEN_SPEED = b.comment("How fast townspeople walk (and workers carry goods to and from the stockpile), times the base pace. Crews boarding vehicles",
                         "and soldiers are not affected.")
                 .defineInRange("citizenSpeed", 1.7, 0.5, 3.0);
         FOOD_CONSUMPTION = b.comment("How much food townspeople eat, times the old rate (0.2 units a person a minute).",
@@ -55,7 +56,7 @@ public final class OctoConfig {
                         "fisheries). Open sea further out can't be claimed. Coastal water doesn't count toward the claim cap.")
                 .defineInRange("seaClaimDepth", 3, 0, 16);
         RURAL_BUILD_RANGE = b.comment("Farms, mills, works, mines and other worked sites may be built on the nation's land outside the",
-                        "towns; at most this many blocks from the centre of the town that works them (its haulers walk there).")
+                        "towns; at most this many blocks from the centre of the town that works them (its workers walk there).")
                 .defineInRange("ruralBuildRange", 2048, 64, 100000);
         b.pop();
         b.push("construction");
@@ -77,6 +78,9 @@ public final class OctoConfig {
         RETOOL_MINUTES = b.comment("Minutes of work a production line needs after switching products to reach full output",
                         "(it starts at 25 %; a product of the same family keeps 60 % of the old efficiency). 0 = instant.")
                 .defineInRange("retoolMinutes", 5.0, 0.0, 120.0);
+        PRODUCTION_RATE = b.comment("Multiplies the output rate of every production line (farms, mines, mills, works, armouries...).",
+                        "1 = the rates in the building data; the default 0.8 is a fifth slower.")
+                .defineInRange("productionRate", 0.8, 0.05, 10.0);
         b.pop();
         b.push("map");
         MAP_SCALE = b.comment("Scale of the Earth map the world was made from (1:N; 1000 = earth_1-1000). Places the real",

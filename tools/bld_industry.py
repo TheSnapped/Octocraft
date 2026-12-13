@@ -97,6 +97,100 @@ def supply_depot():
     return b
 
 
+def warehouse():
+    """Brick goods warehouse of the 1850s-70s (Liverpool, Hamburg, New York's South Street): three storeys over a
+    cobbled loading apron, a wide cart bay below a stack of loading doors, a timber hoist beam with its chain under
+    the eaves, plank floors on stairs, and the goods: barrels, bales, sacks and the town's supply crates."""
+    b = B(18, 20, 15)
+    b.fill(0, 0, 0, 17, 0, 14, "cobblestone")
+    x0, x1, z0, z1 = 1, 16, 1, 10
+    hall(b, x0, x1, z0, z1, 12, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="deepslate_tile",
+         gable="bricks", floor="spruce_planks", pier_step=5, window_y=(2, 3, 6, 7, 10, 11))
+    for x in range(x0, x1 + 1):                              # stone string courses at the floor levels
+        for z in (z0, z1):
+            b.set(x, 4, z, "stone_bricks"), b.set(x, 8, z, "stone_bricks")
+    for z in range(z0, z1 + 1):
+        for x in (x0, x1):
+            b.set(x, 4, z, "stone_bricks"), b.set(x, 8, z, "stone_bricks")
+    # upper floors on the 4th and 8th layers, with stairwells along the back wall
+    for y in (4, 8):
+        b.fill(x0 + 1, y, z0 + 1, x1 - 1, y, z1 - 1, "spruce_planks")
+    for i in range(4):                                       # ground floor -> first floor, climbing east
+        stairs(b, 3 + i, 1 + i, 2, "spruce", "east")
+    b.air(3, 4, 2, 5, 4, 2)
+    for i in range(4):                                       # first floor -> second floor, climbing west
+        stairs(b, 14 - i, 5 + i, 2, "spruce", "west")
+    b.air(12, 8, 2, 14, 8, 2)
+    fence_x(b, 3, 5, 5, 3)                                   # rails round the stairwells
+    fence_x(b, 12, 14, 9, 3)
+    # the cart bay and the stack of loading doors above it
+    gate(b, 7, 10, z1, 3, lintel="stone_bricks")
+    for y in (5, 9):
+        b.set(8, y, z1, "spruce_door", facing="south", half="lower", hinge="left", open=False, powered=False)
+        b.set(8, y + 1, z1, "spruce_door", facing="south", half="upper", hinge="left", open=False, powered=False)
+        b.set(9, y, z1, "spruce_door", facing="south", half="lower", hinge="right", open=False, powered=False)
+        b.set(9, y + 1, z1, "spruce_door", facing="south", half="upper", hinge="right", open=False, powered=False)
+    # the hoist: a beam out under the eaves, a chain and a bale on the hook
+    b.set(8, 12, z1 + 1, "stripped_dark_oak_log", axis="z")
+    b.set(8, 12, z1 + 2, "stripped_dark_oak_log", axis="z")
+    for y in (9, 10, 11):
+        b.set(8, y, z1 + 2, "chain", axis="y", waterlogged=False)
+    b.set(8, 8, z1 + 2, "hay_block", axis="y")
+    # a side door for the clerks
+    b.air(x1, 1, 7, x1, 2, 7)
+    b.set(x1, 1, 7, "spruce_door", facing="east", half="lower", hinge="left", open=False, powered=False)
+    b.set(x1, 2, 7, "spruce_door", facing="east", half="upper", hinge="left", open=False, powered=False)
+    # ground floor: the supply crates, barrels along the walls, a clerk's desk
+    for x in (3, 5, 12, 14):
+        for z in (5, 7):
+            b.set(x, 1, z, "octocraft:supply_crate")
+    b.set(3, 2, 5, "octocraft:supply_crate"), b.set(14, 2, 7, "octocraft:supply_crate")
+    for z in range(3, 10):
+        if z != 7:
+            b.set(x0 + 1, 1, z, "barrel", facing="up", open=False)
+    b.set(x0 + 1, 2, 4, "barrel", facing="up", open=False), b.set(x0 + 1, 2, 6, "barrel", facing="up", open=False)
+    b.set(15, 1, 9, "barrel", facing="up", open=False)
+    table(b, 15, 1, 5), chair(b, 15, 1, 4, "north")
+    b.set(15, 1, 3, "lectern", facing="south", has_book=False, powered=False)
+    for x in (5, 12):
+        hang_lantern(b, x, 3, 8)
+    # first floor: bales and sacks
+    for x in range(2, 7):
+        b.set(x, 5, 9, "hay_block", axis="x")
+    for x in (2, 3):
+        b.set(x, 6, 9, "hay_block", axis="x")
+    for x in range(11, 16):
+        b.set(x, 5, 9, "white_wool" if x % 2 else "brown_wool")
+    b.set(12, 6, 9, "white_wool")
+    for x in (3, 5, 12, 14):
+        b.set(x, 5, 6, "barrel", facing="up", open=False)
+    b.set(3, 6, 6, "barrel", facing="up", open=False)
+    b.set(13, 5, 6, "octocraft:supply_crate"), b.set(4, 5, 6, "octocraft:supply_crate")
+    for x in (5, 12):
+        hang_lantern(b, x, 7, 6)
+    # second floor: lighter goods, a hoist wheel by the doors
+    for x in range(2, 7):
+        b.set(x, 9, 7, "barrel", facing="up", open=False)
+    for x in range(11, 16):
+        b.set(x, 9, 7, "barrel", facing="up", open=False)
+    b.set(3, 10, 7, "barrel", facing="up", open=False), b.set(14, 10, 7, "barrel", facing="up", open=False)
+    b.set(4, 9, 4, "white_wool"), b.set(5, 9, 4, "white_wool"), b.set(4, 10, 4, "white_wool")
+    b.set(7, 9, 9, "grindstone", face="floor", facing="south")
+    for x in (5, 12):
+        hang_lantern(b, x, 12, 6)
+    # the apron: a carter's load waiting, a lamp
+    for (x, z) in ((2, 12), (3, 12), (2, 13)):
+        b.set(x, 1, z, "barrel", facing="up", open=False)
+    b.set(2, 2, 12, "barrel", facing="up", open=False)
+    b.set(14, 1, 12, "octocraft:supply_crate"), b.set(15, 1, 12, "hay_block", axis="x")
+    b.set(15, 1, 13, "octocraft:supply_crate")
+    lamp_post(b, 5, 1, 13)
+    lamp_post(b, 12, 1, 13)
+    b.fill(7, 0, 11, 10, 0, 14, "stone_bricks")              # the cart way into the bay
+    ground_fill(b, "cobblestone")
+    return b
+
+
 def motor_pool():
     """Brick garage row with three roller gates onto a concrete apron, a fuel pump and drums: base for trucks."""
     b = B(19, 10, 16)

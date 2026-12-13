@@ -35,8 +35,8 @@ data (JSON + structure files), not Java.
    lines (unbuilt stretches are refunded; built road stays), Esc clears. Each leg is a straight line through
    your own or unclaimed land (never another nation's), max 64 points and 40,000 blocks per line. It's cut
    into stretches of up to 128 blocks, each handed to the nation's nearest town that may build the type; that
-   town's builders lay its stretches one after another and its haulers carry the supplies out to the work
-   face, so lines far from towns go slower. Finished stretches show on everyone's map, your unbuilt ones
+   town's builders lay its stretches one after another and fetch the supplies out to the work face
+   themselves, so lines far from towns go slower. Finished stretches show on everyone's map, your unbuilt ones
    dashed. **Water is bridged** (any road, town or world map): a deck just above the surface, piers down to
    the bed every 8 blocks on the centre line, railings on both sides of a track and on roads 4+ wide. Each
    bridge column adds the type's `bridge_cost_per_10_blocks` / 10 on top of the road cost.
@@ -66,6 +66,12 @@ data (JSON + structure files), not Java.
 5. **Stockpile and building supplies.** Deliver items to a **Supply Crate** (right-click or hoppers).
    Costs are in **building supplies** (wood, stone, brick, glass, metal); each counts several items, e.g.
    brick = bricks block 4, brick 1, mud bricks 4, terracotta 4. Supply totals show first in the stock bar.
+   Storage: town hall 2,000, market 500, port 3,000, **Supply Depot 25,000** (a forward depot over 192 blocks
+   out keeps its own store of 25,000), **Warehouse 50,000** (from town level; brick bonded store,
+   `structure/industry/warehouse`). In the stock bar: left-click takes a stack, right-click one, **shift +
+   right-click twice throws all of that item out**. Items nothing in the economy uses (no production line,
+   supply, unit, garrison or vehicle takes them: `town/Uses`) show their count in red; the TOWN panel lists them
+   with a "throw all of these out" button.
 6. **Town levels.** Settlement → Town → City → Metropolis. The **Develop** button (top right) shows what
    the next level needs (population, buildings) and costs; "Develop now" pays and expands the town land.
    Levels also unlock buildings and road types.
@@ -76,19 +82,53 @@ data (JSON + structure files), not Java.
    shows villagers on it / places. Jobs fill **automatically** (fixed jobs first, then everyone else spread
    one at a time over the rest); `-`/`+` **fixes** a number, the AUTO/FIXED tag switches back. So a new
    settlement of 4 can put 2 on gathering and 2 on its first houses.
-9. **Hauling.** Goods move physically: gathered goods pile up at the gathering grounds, factories have input
-   and output bins, building sites only use materials that were carried there. **Haulers** (the first job
-   filled) walk loads of 16 items (32 supply units for sites) between the nearest storage building (town
-   hall, depots) and the other end, faster along finished roads. Trips are saved. The job's places are an
-   estimate of what the town's flows need. Status lines say what waits: "Waiting for brick to be hauled
-   here", "Output full: needs haulers", "Gathering grounds full: needs haulers".
+9. **Carrying (no haulers since 0.3).** Every job carries its own goods (`town/Hauling`). The stockpile
+   stands at the town hall, the depots and the warehouses; workers walk to the nearest of them, faster along
+   finished town roads (3 blocks/s off road, 4.5 on, times `citizenSpeed`), so roads and a store near the
+   works still pay.
+   - **Builders** (new buildings, repairs, roads) fetch their site's supplies: when a supply the site still
+     needs runs low on the site and the stockpile has some, half the crew walks to the nearest store and back
+     (the site goes on at half speed meanwhile) and brings 32 units a builder of each supply still needed.
+     Status: "Waiting for Brick (builders fetching it from the stockpile)" / "(none in the stockpile)".
+   - **Production workers** take each cycle's inputs from the stockpile and put the outputs back: a cycle
+     costs its work plus the walk for its goods (round trip x items / (16 x workers)).
+   - **Gatherers** and **land labourers** carry what they fell or dig in loads of 16 between the work and the
+     store; with the stockpile full they wait ("Stockpile full: gatherers wait").
+   - Old saves: goods at the gathering grounds, in factories' bins and in haulers' arms go back into the
+     stockpile on load; a repair's leftovers saved under a supply id ("wood", the "air" items) are turned back
+     into items at the first tick, and anything else that isn't an item is dropped (logged).
 10. **Food.** Everyone eats 0.2 food units a minute from the stockpile (bread 2, beef 3, cod 2, berries 1...,
-   the `food` building supply). Sources: foraging (a gathering job), wheat farm → bakery (wheat + firewood →
-   bread), livestock farm (beef, leather), fishery (needs water). A capital starts with 60 bread and convoys
-   carry food. Without food the town goes **hungry**: hunger rises over two minutes, everyone works up to
-   half as fast, happiness falls (up to -30) and the town stops growing. Nobody dies; hunger fades over a
-   minute once food is back.
-11. **Homes and night.** Citizens have a home (a housing building). At night most walk home and go inside;
+   the `food` building supply), times `foodConsumption`. Meals go round the foods in stock one item at a time,
+   so a town with bread, fish and cheese eats all three; what was eaten in the last ten minutes or so counts for
+   the **food variety** need. Sources: foraging (a gathering job), farm lines (grain, potatoes, cattle, sheep,
+   dairy, **poultry**: chicken, eggs, feathers), the kitchen's dishes, fisheries (need water). A capital starts
+   with 60 bread and convoys carry food. Without food the town goes **hungry**: hunger rises over two minutes,
+   everyone works up to half as fast, the "enough food" need costs up to -30 and the town stops growing. Nobody
+   dies; hunger fades over a minute once food is back. Bonded workers eat 1.5 rations each (theirs and their
+   guards' share).
+   **Luxuries** (tobacco, coffee, tea, sugar, wine, cigars...: the `luxury` supply) are used at 0.3 units a
+   person a minute (a town of 100 goes through ~15 pieces a minute). Supplied, satisfaction rises over two
+   minutes and gives up to +12 happiness and up to +10 % work speed (all work); without, it fades over four.
+11. **Happiness** (one score, 0-100; quality of life was folded into it in 0.3). Above 50 the town grows,
+   below 30 people leave. It is 45 plus its named **needs** (`town/TownStats.NEEDS`), each worth points when
+   met and costing some when not:
+
+   | Need | Met by | Met | Missing |
+   |---|---|---|---|
+   | Enough food | not going hungry | +10 | -30 |
+   | Food variety | 4+ different foods eaten lately | +8 | -4 |
+   | Healthcare | Clinic (150 people each) | +8 | -5 |
+   | Order | Police Station (200) | +6 | -4 |
+   | Education | School (150) | +6 | -3 |
+   | Faith and leisure | Church (200), Pub, Park, Workers' Canteen (100), Market (150) | +10 | -5 |
+   | Luxuries | the luxury supply | +12 | 0 |
+
+   Coverage is partial (people served / population). The service needs (variety to leisure) are expected
+   only of a grown town: their malus is nothing at 12 people and full at 60. Then: out of work up to -30,
+   overcrowding -30, the nation's laws (`HAPPINESS` modifier) and -10 with an unpaid treasury, and the
+   buildings' flat `happiness` effects (the dockyard's -4). The building effect `serves` (people covered) replaced
+   `quality_of_life`. Hover Happiness in the top bar, or open **TOWN**, for the breakdown. No fire brigade.
+12. **Homes and night.** Citizens have a home (a housing building). At night most walk home and go inside;
    a few stay out.
    - Construction speed = builders on the site (4 on a building / 3 on a road = one block per build tick).
      A site nobody is assigned to waits ("No builders assigned").
@@ -98,7 +138,13 @@ data (JSON + structure files), not Java.
      minutes: trees for timber, bare rock for stone, water/swamp/river/clay for clay, sand/beach/desert for
      sand, hills/mountains/rugged ground for iron. Every town can gather everything, so a first settlement
      works anywhere; the job list marks "(rich land)" / "(poor land)".
-   - Production lines run at staffed/needed speed as before.
+   - Production lines run at staffed/needed speed, times the `productionRate` config (default 0.8).
+   - **Pause** (building panel, any building that makes something, fixed recipe or not): its lines stand and its
+     workers go to other jobs. **Stop at** (per line, -/+): the line stands while the stockpile holds that many
+     of its product (0 = no cap).
+   - **Ledger:** what each town made and used, per item per day (the last 5 days; `TownState.ledger`, synced
+     every 10 s). The TOWN panel shows today and the day before.
+   - **Bonded workers** (slavery) work only on plantations and mines; with neither they stand idle (and still eat).
 9. **The supply chain.** Brick, glass and metal are made, not gathered:
    | Gather | Factory | Recipe (per cycle) | Supply |
    |---|---|---|---|
@@ -191,7 +237,10 @@ Building example (format documented at the top of `town/BuildingType.java`):
 - A style without its own template falls back to another one.
 - `production` with `recipes` and `lines` makes a factory with selectable production lines (docs/PRODUCTION.md).
   Without `inputs`/`outputs`/`recipes` it hires workers and shows "awaiting production orders".
-- Effect keys: `housing`, `jobs`, `storage`, `quality_of_life`, `happiness` (see `town/TownStats.java`).
+- Effect keys: `housing`, `jobs`, `storage`, `serves` (people a service covers for its happiness need), `happiness`
+  (flat points), `soldiers`, `power` (see `town/TownStats.java`).
+- Placement: a building that doesn't need water may not stand on more than 50 % open water (`Placement.MAX_WATER`);
+  ports, fisheries and dockyards need their `needs_water` share.
 
 **New style:** add `town_style/<id>.json`, templates in `structure/<id>/`, list them under `structures`
 in each building, and skins `assets/octocraft/textures/entity/citizen/<id>_<n>.png` (n = 0 to
@@ -348,8 +397,8 @@ Screenshots go to `run-devtest/screenshots/oc_*.png`, results to the log (`DEVTE
 - Charter and town ownership: to be settled when merging with the map/RTS branch.
 - War production balance (amounts, cycle times, line counts) is a first guess; see docs/PRODUCTION.md.
 - Road access is not required for buildings yet.
-- Work is by rate (a walker at a site doesn't place the blocks itself, haulers' trips are simulated in
-  `Hauling` and the walkers only show them); the numbers live in `TownState` (`assigned`, `workers`, `trips`)
+- Work is by rate (a walker at a site doesn't place the blocks itself, the builders' fetching is simulated in
+  `Hauling` and half a fetching crew's walkers only show it); the numbers live in `TownState` (`assigned`, `workers`, `fetching`)
   and `Labour`.
 - Convoy vehicles drive on the road's centre line. Ships turn round in place at the quay whatever the room;
   out at sea, where the lane crosses land at chunk scale, they keep to the sea level. Railway beds follow the terrain block by

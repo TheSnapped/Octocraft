@@ -18,7 +18,11 @@ import net.minecraft.world.item.Items;
  * <p>
  * The effect of the numbers: construction progress per site scales with its builders (a full crew lays one
  * block per build tick), gatherers bring logs and cobblestone into the stockpile, production lines run at
- * staffed/needed speed. The walking citizens go to their job's post ({@code Citizens}).
+ * staffed/needed speed. Every job carries its own goods to and from the stockpile ({@link Hauling}): there is no
+ * hauling job. The walking citizens go to their job's post ({@code Citizens}).
+ * <p>
+ * Bonded workers (slavery, {@link TownState#enslaved}) are put only on plantations and mines ({@link #bondedWork}),
+ * before the free workforce is spread; any left over stand idle.
  */
 public final class Labour {
     /** builders a site can use; a full crew lays one block per build tick */
@@ -41,7 +45,7 @@ public final class Labour {
             new Resource("gather:iron", "Mine iron ore", Items.RAW_IRON, 1.5),
             new Resource("gather:food", "Forage, hunt and fish", Items.SWEET_BERRIES, 2));
 
-    public enum Kind { BUILD, WORK, GATHER, SERVICES, HAUL }
+    public enum Kind { BUILD, WORK, GATHER, SERVICES }
 
     /** One job row. {@code key}: "build:&lt;site id&gt;", "work:&lt;building id&gt;", "gather:wood|stone", "services". */
     public record Job(String key, String label, int capacity, Kind kind) {}
@@ -53,8 +57,6 @@ public final class Labour {
     /** the town's jobs, in display (and fill) order (server side; the client gets them in the town sync) */
     public static List<Job> jobs(TownState st) {
         List<Job> out = new ArrayList<>();
-        // first in the fill order: without haulers nothing reaches a site, a factory or the stockpile
-        out.add(new Job(Hauling.JOB, "Haul goods", Math.max(2, st.haulCapacity), Kind.HAUL));
         int services = 0;
         for (PlacedBuilding b : st.buildings) {
             BuildingTypes.Entry e = BuildingTypes.get(b.type).orElse(null);
@@ -89,16 +91,48 @@ public final class Labour {
         return out;
     }
 
-    /** fills {@link TownState#workers} from the population: fixed jobs first, then the rest spread round-robin */
+    /** a job bonded workers may be put on: the work of a plantation or a mine */
+    public static boolean bondedWork(TownState st, Job j) {
+        if (j.kind != Kind.WORK) return false;
+        try {
+            int id = Integer.parseInt(j.key.substring(j.key.indexOf(':') + 1));
+            return st.building(id).map(b -> BONDED_TYPES.contains(b.type.getPath())).orElse(false);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** building types bonded workers work in (their output bonus goes only there) */
+    public static final java.util.Set<String> BONDED_TYPES = java.util.Set.of("plantation", "mine");
+
+    /** fills {@link TownState#workers}: bonded workers on plantations and mines first, then the free population:
+     *  fixed jobs first, then the rest spread round-robin */
     public static void allocate(TownState st, List<Job> jobs) {
         Map<String, Integer> w = new LinkedHashMap<>();
         st.assigned.keySet().removeIf(k -> jobs.stream().noneMatch(j -> j.key.equals(k)));   // finished sites
+        // bonded workers: plantations and mines only, spread one at a time
+        int bonded = st.enslaved;
+        List<Job> fields = new ArrayList<>(jobs.stream().filter(j -> bondedWork(st, j)).toList());
+        while (bonded > 0 && !fields.isEmpty()) {
+            for (var it = fields.iterator(); it.hasNext() && bonded > 0; ) {
+                Job j = it.next();
+                int n = w.getOrDefault(j.key, 0);
+                if (n >= j.capacity) {
+                    it.remove();
+                    continue;
+                }
+                w.put(j.key, n + 1);
+                bonded--;
+            }
+        }
+        st.bondedWorking = st.enslaved - bonded;
         int free = workforce(st);
         for (Job j : jobs) {
             Integer fixed = st.assigned.get(j.key);
             if (fixed == null) continue;
-            int n = Math.min(Math.min(fixed, j.capacity), free);
-            w.put(j.key, n);
+            int have = w.getOrDefault(j.key, 0);
+            int n = Math.max(0, Math.min(Math.min(fixed, j.capacity) - have, free));
+            w.put(j.key, have + n);
             free -= n;
         }
         List<Job> auto = new ArrayList<>(jobs.stream().filter(j -> !st.assigned.containsKey(j.key)).toList());
@@ -121,17 +155,19 @@ public final class Labour {
      *  called-up stay home. Conscription laws move it. */
     public static double WORKFORCE_BASE = 0.9;
 
+    /** the free people who take a job (bonded workers are put to work apart, see {@link #allocate}) */
     public static int workforce(TownState st) {
         double share = Math.max(0.4, Math.min(1, WORKFORCE_BASE + st.law(dev.octocraft.world.law.Mod.WORKFORCE)));
-        return (int) Math.round(st.population * share) + st.enslaved;     // bonded workers all work
+        return (int) Math.round(st.population * share);
     }
 
-    /** gatherers' output for one second: it piles up at the gathering grounds until haulers take it in */
-    public static void gather(TownState st) {
+    /** gatherers' output for one second, carried to the stockpile by the gatherers themselves (see {@link Hauling#gatherRate}) */
+    public static void gather(TownState st, net.minecraft.core.BlockPos centre, int reach) {
         st.gatherStatus = "";
         double pace = Food.workFactor(st) * Math.max(0.2, 1 + st.law(dev.octocraft.world.law.Mod.RESOURCE_OUTPUT));
         for (Resource r : RESOURCES) {
-            double perSecond = st.workers(r.key()) * r.perMinute() * st.richness.getOrDefault(r.key(), 1.0) * pace / 60;
+            double perSecond = Hauling.gatherRate(st, centre, reach, st.workers(r.key()),
+                    r.perMinute() * st.richness.getOrDefault(r.key(), 1.0) * pace);
             st.gatherAcc.put(r.key(), gatherOne(st, st.gatherAcc.getOrDefault(r.key(), 0.0), perSecond, r.item()));
         }
     }
@@ -189,12 +225,10 @@ public final class Labour {
         acc += perSecond;
         int whole = (int) acc;
         if (whole > 0) {
-            String k = TownState.key(item);
-            int room = Math.max(0, Hauling.PILE - st.piles.getOrDefault(k, 0));
-            int added = Math.min(whole, room);
-            if (added > 0) st.piles.merge(k, added, Integer::sum);
+            int added = st.add(item, whole);
+            st.produced(TownState.key(item), added);
             if (added < whole) {
-                st.gatherStatus = "Gathering grounds full: needs haulers";
+                st.gatherStatus = "Stockpile full: gatherers wait";
                 return 0;
             }
             acc -= whole;

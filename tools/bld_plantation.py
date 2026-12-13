@@ -8,7 +8,7 @@ Front = south (+Z). All are open sites (fields), so the leak check is skipped; t
 import random
 
 from structlib import (B, fence_x, lamp_post, door, gable_roof, gable_roof_z, hip_roof, slab, stairs, tree, pane,
-                       stand_lantern)
+                       stand_lantern, hang_lantern)
 
 W, D = 28, 24          # the usual plot
 
@@ -843,6 +843,111 @@ def sheep_farm():
     return b
 
 
+def poultry_farm():
+    """Poultry (the 1850s "hen fever" in New England and Britain, the Bresse and Houdan, Dorking): a long
+    timber hen house with nest boxes and perches, a fenced run with a dust bath, a duck pond and a straw-roofed
+    ark, and a small feed store with the grain barrels and the mill."""
+    b = plot(28, 24)
+    # the run: oak paling round the hen house and yard
+    rx0, rx1, rz0, rz1 = 1, 16, 1, 21
+    rail_fence(b, rx0, rx1, rz0, rz1, post="oak_fence")
+    b.set(8, 1, rz1, "oak_fence_gate", facing="south", open=False, in_wall=False, powered=False)
+    for x in range(rx0 + 1, rx1):
+        for z in range(8, rz1):
+            if (x * 7 + z * 3) % 5 < 2:
+                b.set(x, 0, z, "coarse_dirt")
+            elif (x + z * 2) % 7 == 0:
+                b.set(x, 0, z, "dirt")
+    b.fill(3, 0, 10, 5, 0, 12, "sand")                       # dust bath
+    b.set(4, 0, 11, "gravel")
+    # the hen house: cobble footing, plank walls, nest boxes (barrels) along the back, perches
+    hx0, hx1, hz0, hz1 = 2, 13, 2, 7
+    b.fill(hx0, 0, hz0, hx1, 0, hz1, "spruce_planks")
+    b.walls(hx0, 1, hz0, hx1, 1, hz1, "cobblestone")
+    b.walls(hx0, 2, hz0, hx1, 3, hz1, "spruce_planks")
+    for (x, z) in ((hx0, hz0), (hx1, hz0), (hx0, hz1), (hx1, hz1)):
+        b.fill(x, 1, z, x, 3, z, "stripped_spruce_log", axis="y")
+    b.air(hx0 + 1, 1, hz0 + 1, hx1 - 1, 3, hz1 - 1)
+    b.room(hx0 + 1, 1, hz0 + 1, hx1 - 1, 3, hz1 - 1)
+    door(b, 7, 1, hz1, "south", wood="spruce")
+    for x in (4, 10, 12):
+        pane(b, x, 2, hz1)
+    for x in (4, 7, 10):
+        pane(b, x, 2, hz0)
+    pane(b, hx0, 2, 4, axis_x=False), pane(b, hx1, 2, 4, axis_x=False)
+    b.set(5, 1, hz1, "spruce_trapdoor", facing="south", half="bottom", open=True, powered=False,
+          waterlogged=False)                                  # the pop-hole
+    gable_roof(b, hx0 - 1, hx1 + 1, hz0 - 1, hz1 + 1, 4, mat="spruce", gable="spruce_planks")
+    b.attic(hx0 + 1, hx1 - 1, hz0 + 1, hz1 - 1, 4)
+    for x in range(hx0 + 1, hx1):                             # nest boxes, two tiers
+        b.set(x, 1, hz0 + 1, "barrel", facing="south", open=False)
+        if x % 2:
+            b.set(x, 2, hz0 + 1, "barrel", facing="south", open=False)
+    for x in range(hx0 + 2, hx1 - 1):                         # straw on the floor
+        if x != 7:
+            b.set(x, 1, hz0 + 3, "yellow_carpet") if x % 3 else None
+    for x in (9, 10, 11):                                     # perches
+        b.set(x, 1, hz0 + 3, "spruce_fence")
+        slab(b, x, 2, hz0 + 3, "spruce", top=True)
+    b.set(3, 1, hz1 - 1, "hay_block", axis="y")
+    b.set(12, 1, hz1 - 1, "composter", level=4)
+    hang_lantern(b, 7, 3, 4)
+    # in the run: hay bales, composters, a water trough and the feeders
+    for (x, z, h) in ((14, 9, 2), (15, 9, 1), (3, 18, 1), (12, 13, 1)):
+        b.fill(x, 1, z, x, h, z, "hay_block", axis="y")
+    b.set(15, 1, 11, "composter", level=6), b.set(15, 1, 12, "composter", level=3)
+    b.set(7, 1, 10, "water_cauldron", level=3)
+    for x in (9, 10):
+        b.set(x, 1, 10, "hopper", facing="down", enabled=True)
+    b.set(2, 1, 20, "oak_leaves", persistent=True, distance=1, waterlogged=False)
+    # the duck pond in the run's corner
+    for x in range(9, 15):
+        for z in range(15, 20):
+            if (x - 11.5) ** 2 / 9 + (z - 17) ** 2 / 4 <= 1.1:
+                b.set(x, 0, z, "water")
+    b.set(11, 1, 17, "lily_pad"), b.set(13, 1, 16, "lily_pad")
+    # a straw-roofed ark for the broody hens
+    ax, az = 3, 14
+    b.fill(ax, 0, az, ax + 3, 0, az + 1, "spruce_planks")
+    for x in range(ax, ax + 4):
+        stairs(b, x, 1, az, "spruce", "south")
+        stairs(b, x, 1, az + 1, "spruce", "north")
+    for x in range(ax, ax + 4):
+        b.set(x, 2, az, "hay_block", axis="x"), b.set(x, 2, az + 1, "hay_block", axis="x")
+    # the feed store: brick-footed plank shed, grain barrels, the feed mill
+    fx0, fx1, fz0, fz1 = 19, 25, 2, 8
+    b.fill(fx0, 0, fz0, fx1, 0, fz1, "cobblestone")
+    b.walls(fx0, 1, fz0, fx1, 1, fz1, "bricks")
+    b.walls(fx0, 2, fz0, fx1, 3, fz1, "oak_planks")
+    for (x, z) in ((fx0, fz0), (fx1, fz0), (fx0, fz1), (fx1, fz1)):
+        b.fill(x, 1, z, x, 3, z, "stripped_oak_log", axis="y")
+    b.air(fx0 + 1, 1, fz0 + 1, fx1 - 1, 3, fz1 - 1)
+    b.room(fx0 + 1, 1, fz0 + 1, fx1 - 1, 3, fz1 - 1)
+    door(b, 22, 1, fz1, "south", wood="oak")
+    pane(b, 20, 2, fz1), pane(b, 24, 2, fz1)
+    gable_roof(b, fx0 - 1, fx1 + 1, fz0 - 1, fz1 + 1, 4, mat="deepslate_tile", gable="oak_planks")
+    b.attic(fx0 + 1, fx1 - 1, fz0 + 1, fz1 - 1, 4)
+    for x in range(fx0 + 1, fx1):
+        b.set(x, 1, fz0 + 1, "barrel", facing="up", open=False)
+    b.set(20, 2, fz0 + 1, "barrel", facing="up", open=False), b.set(22, 2, fz0 + 1, "barrel", facing="up", open=False)
+    b.set(fx0 + 1, 1, 5, "hay_block", axis="y"), b.set(fx0 + 1, 1, 6, "hay_block", axis="y")
+    b.set(fx0 + 1, 2, 5, "hay_block", axis="y")
+    b.set(fx1 - 1, 1, 5, "grindstone", face="floor", facing="west")
+    b.set(fx1 - 1, 1, 6, "composter", level=8)
+    hang_lantern(b, 22, 3, 5)
+    # yard: tracks to the run gate and the store, a woodpile, a tree, a lamp
+    track(b, 8, 9, rz1 + 1, 23)
+    track(b, 21, 23, fz1 + 1, 23)
+    track(b, 10, 20, 22, 23)
+    for x in range(24, 27):
+        for y in (1, 2):
+            b.set(x, y, 12, "spruce_log", axis="x")
+    b.set(25, 3, 12, "spruce_log", axis="x")
+    tree(b, 25, 1, 17, kind="oak", height=4, radius=2)
+    lamp_post(b, 20, 1, 20, post="spruce_fence")
+    return b
+
+
 # ---------------------------------------------------------------- colonial camps and gardens
 
 def logwood_camp():
@@ -1226,5 +1331,5 @@ ALL = {
     "maize_farm": plain_farm(maize_rows, barn="red"), "potato_farm": plain_farm(potato_rows, barn="stone", roof="deepslate_tile"),
     "flax_farm": plain_farm(flax_rows, barn="white", roof="brick"), "hemp_farm": plain_farm(hemp_rows, barn="log"),
     "madder_farm": plain_farm(madder_rows, barn="white", roof="deepslate_tile"),
-    "hop_garden": hop_garden, "hay_meadow": hay_meadow, "sheep_farm": sheep_farm,
+    "hop_garden": hop_garden, "hay_meadow": hay_meadow, "sheep_farm": sheep_farm, "poultry_farm": poultry_farm,
 }

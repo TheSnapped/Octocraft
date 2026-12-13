@@ -2,7 +2,7 @@
   "name": "Naval Dockyard",
   "category": "military",
   "structure": "octocraft:infra/naval_dockyard",
-  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope, tar and sailcloth, steam clippers with an engine, and, at great cost, ironclads. Place it on the shore like a port; ships are launched from a port.",
+  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope and sailcloth, steam clippers with an engine, and, at great cost, ironclads of steel. Place it on the shore like a port; ships are launched from a port.",
   "min_tier": "town",
   "national": true,
   "needs_water": 0.35,
@@ -30,11 +30,9 @@
         "cycle_seconds": 300,
         "power": 0,
         "inputs": {
-          "octocraft:naval_timber": 60,
+          "octocraft:naval_timber": 70,
           "octocraft:rope": 30,
-          "octocraft:tar": 12,
-          "octocraft:cloth": 40,
-          "minecraft:copper_ingot": 10
+          "octocraft:cloth": 40
         },
         "outputs": {
           "octocraft:clipper": 1
@@ -48,10 +46,8 @@
         "inputs": {
           "octocraft:naval_timber": 60,
           "octocraft:rope": 24,
-          "octocraft:tar": 12,
           "octocraft:cloth": 30,
-          "octocraft:steam_engine": 1,
-          "minecraft:iron_ingot": 30
+          "octocraft:steam_engine": 1
         },
         "outputs": {
           "octocraft:steam_clipper": 1
@@ -63,12 +59,10 @@
         "cycle_seconds": 720,
         "power": 0,
         "inputs": {
-          "octocraft:naval_timber": 140,
+          "octocraft:naval_timber": 150,
           "octocraft:rope": 50,
-          "octocraft:tar": 24,
           "octocraft:cloth": 60,
-          "octocraft:cannon": 20,
-          "minecraft:copper_ingot": 20
+          "octocraft:cannon": 20
         },
         "outputs": {
           "octocraft:man_of_war": 1
@@ -80,12 +74,10 @@
         "cycle_seconds": 2400,
         "power": 0,
         "inputs": {
-          "octocraft:steel_ingot": 300,
-          "minecraft:iron_ingot": 400,
+          "octocraft:steel_ingot": 400,
           "octocraft:naval_timber": 80,
           "octocraft:steam_engine": 4,
-          "octocraft:field_gun": 4,
-          "octocraft:cannon": 8
+          "octocraft:cannon": 12
         },
         "outputs": {
           "octocraft:ironclad": 1

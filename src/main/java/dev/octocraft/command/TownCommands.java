@@ -165,7 +165,7 @@ public final class TownCommands {
         var s = st.stats;
         c.getSource().sendSuccess(() -> Component.literal(town.name() + " (" + town.tier().displayName() + ", " + st.style + "): pop "
                 + s.population + "/" + s.housing + ", jobs " + s.employed + "/" + s.jobs + ", happiness " + s.happiness
-                + ", QoL " + s.qualityOfLife + ", " + st.buildings.size() + " buildings, " + st.roads.size() + " roads"), false);
+                + " (" + s.needsText() + "), " + st.buildings.size() + " buildings, " + st.roads.size() + " roads"), false);
         return 1;
     }
 

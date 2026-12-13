@@ -1,0 +1,17 @@
+{
+  "name": "Warehouse",
+  "category": "logistics",
+  "structure": "octocraft:industry/warehouse",
+  "description": "Three storeys of brick bonded store with hoists and a cart bay: adds 50,000 to the town stockpile, and its crates take deliveries. Workers fetch from the nearest store, so a warehouse by the works saves them the walk.",
+  "min_tier": "town",
+  "cost": {
+    "wood": 300,
+    "stone": 200,
+    "brick": 400,
+    "metal": 60
+  },
+  "effects": {
+    "storage": 50000,
+    "jobs": 3
+  }
+}

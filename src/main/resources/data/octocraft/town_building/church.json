@@ -18,7 +18,7 @@
     "austrian": "octocraft:austrian/church",
     "spanish": "octocraft:spanish/church"
   },
-  "description": "The town's church (a temple in East Asian towns). Comfort in hard times.",
+  "description": "The town's church (a temple in East Asian towns). Comfort in hard times. Faith and leisure for 200 people (a happiness need).",
   "min_tier": "town",
   "cost": {
     "stone": 250,
@@ -27,8 +27,7 @@
     "glass": 60
   },
   "effects": {
-    "happiness": 8,
-    "quality_of_life": 20,
+    "serves": 200,
     "jobs": 1
   }
 }

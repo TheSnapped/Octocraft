@@ -15,16 +15,46 @@ Builds on the materials of RESOURCES.md (steel, coke, fuel, aluminium, rubber, c
   starts on its first product, also retooling.
 - **Workers** are hired per running line (`workers` in the JSON). An idle line hires nobody; a factory with every
   line idle has no job row and says "Idle: click the building and choose what its lines make".
-- **Lines feed each other.** A line takes its inputs from the factory's input bin *or* straight from what the
-  factory's other lines made (gun parts -> rifles in one Small Arms Works). The factory keeps two cycles' worth
-  for its own lines; the rest (and everything once the output bin is 3/4 full) is hauled out. Between
-  factories, goods go through the stockpile with the haulers, and an output another factory is waiting for
-  (barrels for the tank works) is fetched first.
-- **Haulers are the limit of a big war economy.** In the test metropolis (8 factories, 22 running lines, 27
-  haulers) most stops after a few minutes are "waiting for haulers". Keep factories close to a Supply Depot, and
-  keep the stockpile below its storage limit: haulers can't unload into a full stockpile and wait.
-- **Power** is per recipe (e.g. gun barrels 10 MW, airframes 20 MW), taken in building order while the line runs.
-- Fixed-recipe buildings (mines, kilns, steelworks...) are unchanged: they are a factory with one line.
+- **Lines feed each other through the stockpile** (0.3: there are no haulers and no factory bins any more). At the
+  end of a cycle the line's own workers take its inputs from the stockpile and put its outputs into it. Each cycle
+  costs its work (`cycle_seconds`, slowed by retooling, damage, staffing, hunger and laws, times the
+  `production.productionRate` config, default **0.8**) plus the walk for its goods: the round trip to the nearest
+  store (town hall, Supply Depot, Warehouse; faster on town roads) x the cycle's items / (16 x workers). So a
+  factory far from a store is slower, and a warehouse by the works pays. A full stockpile stops a line ("stockpile
+  full: build a depot or warehouse").
+- **Stop at N in stock** (C15): each line (a fixed-recipe building's one line too) has a cap, set with -/+ in the
+  building panel (no cap, 32, 64 ... 25,000): the line stands while the stockpile holds that many of its first
+  product.
+- **Pause** (C17): every building that makes something has a Running / PAUSED button. Paused, its lines stand and
+  its job places go away, so its workers move to other jobs.
+- **Ledger** (C17): every item made and used, per town per day (last 5 days), in `TownState.ledger`: production,
+  gathering, land work (made); production inputs, food, luxuries, construction supplies fetched (used). The TOWN
+  panel in the eagle view shows today and the day before.
+- **Power** is per recipe, taken in building order while the line runs.
+- Fixed-recipe buildings (mines, kilns, steelworks...) are a factory with one line.
+- **Bonded workers** (slavery) are put only on plantations and mines (they are those buildings' extra hands); a town
+  without either can't use them. They eat 1.5 rations each (their guards' share).
+
+## 0.3 military and farm lines (C13, C23-C25, B9)
+
+| Building | Line | Per cycle |
+|---|---|---|
+| Armoury | Rifle-muskets | 2 iron + 1 planks -> 2 muskets, 15 s (cheaper than rifles) |
+| Armoury | Breech-loading rifles | 2 iron + 1 steel + 1 planks -> 2 rifles, 20 s |
+| Armoury | Cartridges (munitions family) | 1 brass + 1 lead + 1 powder -> 8 |
+| Armoury | Cartridges, iron ball | 1 brass + 1 iron + 1 powder -> 6 (no lead) |
+| Armoury | Cartridges, steel-cased | 1 steel + 1 lead + 1 powder -> 8 (no brass) |
+| Armoury | Supply wagons | 8 planks + 4 iron + 2 cavalry remounts -> 1 Supply Wagon (`octocraft:truck`), 60 s |
+| Farm | Poultry | -> 3 chicken, 4 eggs, 2 feathers, 20 s (look: `farm/poultry_farm`) |
+| Farm | Stud farm | 2 hay + 6 wheat -> 1 cavalry remount, 60 s (the armoury no longer makes horses) |
+| Farm | Saltpetre beds | 1 hay (straw and manure) -> 2 saltpetre, 40 s, anywhere (a deposit mine: 4 per 30 s) |
+| Naval Dockyard | ships | fewer kinds, all European: clipper = timber, rope, sailcloth; steam clipper + an engine; man-of-war + 20 cannon; ironclad = steel, timber, 4 engines, 12 cannon |
+
+Hand crafting follows the lines and is never cheaper (`tools/gen_recipes.py`): muskets iron + planks, rifles add
+steel, cartridges brass + lead + powder (6; iron-ball 4, steel-cased 6), cannon 6 bronze, the supply wagon 2
+remounts + 4 iron + planks + a chest (no steam engine), remounts 2 hay + 6 wheat + leather. Ships are built only at a
+dockyard (no hand recipe: their tons of timber don't fit a grid). The farm and armoury lines are mirrored in
+`tools/consolidate_buildings.py` (GROUPS).
 
 ## The chains
 
@@ -41,8 +71,8 @@ Builds on the materials of RESOURCES.md (steel, coke, fuel, aluminium, rubber, c
 
 Also new: the **Quarry** (-> 12 cobblestone per 20 s) and the **Sawmill** (4 logs -> 20 planks).
 
-The cycle times and amounts are first guesses. Cross-factory parts (explosives, barrels, MGs for vehicles and
-aircraft) must be hauled, so factory placement and enough haulers and storage matter.
+The cycle times and amounts are first guesses. Cross-factory parts go through the stockpile, carried by each
+factory's own workers, so factory placement near a store and enough storage matter.
 
 ## Items (for the division side)
 
@@ -99,7 +129,8 @@ it). The Artillery Works and Clothing Factory buildings are in `tools/bld_indust
 | `town/Lines.java` | running lines, workers per line, combined inputs, `set` (retooling), `retool` |
 | `town/PlacedBuilding.java` | `Line` state per building (recipe, cycle, efficiency, staffed, status), saved and synced |
 | `town/TownService.java` | `produce` / `runLine` (one second of every line), `setLine` |
-| `town/Hauling.java`, `town/Labour.java` | inputs and job places from the running lines; goods for sibling lines stay |
+| `town/Hauling.java`, `town/Labour.java` | the walking times of carrying (sites, lines, gathering); job places from the running lines |
+| `network/TownOpPayload.java` | client -> server: discard stock, pause a building, a line's cap |
 | `network/SetLinePayload.java` | client -> server: set a line's product |
 | `client/town/TownBuildMode.java` | `drawLines` (line panel), `stepLine` (arrows) |
 | `war/EquipmentItem.java`, `registry/ModItems.java` | the items; tooltip with the culture model name |

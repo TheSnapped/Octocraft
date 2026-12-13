@@ -2,16 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "  B",
-    " P ",
+    "  I",
+    " I ",
     "W  "
   ],
   "key": {
-    "B": {
-      "item": "octocraft:gun_barrel"
-    },
-    "P": {
-      "item": "octocraft:gun_parts"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "W": {
       "tag": "minecraft:planks"

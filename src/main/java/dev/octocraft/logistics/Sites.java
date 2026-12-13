@@ -29,7 +29,7 @@ public final class Sites {
     /** blocks from the town's centre beyond which a depot keeps its own store */
     public static final double REMOTE = 192;
     /** most items a remote site holds */
-    public static final int CAPACITY = 1500;
+    public static final int CAPACITY = 25000;
 
     public static final ResourceLocation DEPOT = Octocraft.id("supply_depot");
 

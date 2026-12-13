@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * The nation's bottlenecks: every production line, site and road stretch in every town that is held up, grouped
- * by cause (power, missing inputs, workers, haulers and storage, construction), with the town and building.
+ * by cause (power, missing inputs, workers, storage, paused or capped, construction), with the town and building.
  */
 public class BottleneckScreen extends Screen implements StrategicUi {
     private static final int W = 440, ROW = 11;
@@ -41,7 +41,8 @@ public class BottleneckScreen extends Screen implements StrategicUi {
         if (s.contains("no power")) return "Power";
         if (s.contains("missing") || s.contains("waiting for")) return "Missing inputs and materials";
         if (s.contains("no workers") || s.contains("no builders")) return "Workers";
-        if (s.contains("output full") || s.contains("haulers") || s.contains("storage")) return "Haulers and storage";
+        if (s.contains("stockpile full") || s.contains("storage")) return "Storage";
+        if (s.contains("paused") || s.contains("its cap")) return "Paused or capped";
         if (s.startsWith("idle") || s.contains("awaiting production orders")) return "Idle (no orders)";
         if (s.contains("deposit")) return "Placement";
         if (s.contains("lines producing")) return null;                      // a summary: its lines are listed one by one
@@ -51,7 +52,7 @@ public class BottleneckScreen extends Screen implements StrategicUi {
 
     private Map<String, List<Issue>> issues() {
         Map<String, List<Issue>> out = new LinkedHashMap<>();
-        for (String c : List.of("Power", "Missing inputs and materials", "Workers", "Haulers and storage", "Idle (no orders)", "Placement", "Other"))
+        for (String c : List.of("Power", "Missing inputs and materials", "Workers", "Storage", "Paused or capped", "Idle (no orders)", "Placement", "Other"))
             out.put(c, new ArrayList<>());
         var me = minecraft.player.getUUID();
         for (TownRecord t : ClientTowns.towns()) {

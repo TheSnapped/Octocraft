@@ -18,7 +18,7 @@
     "austrian": "octocraft:austrian/clinic",
     "spanish": "octocraft:spanish/clinic"
   },
-  "description": "Doctors and nurses keep the workforce on its feet.",
+  "description": "Doctors and nurses keep the workforce on its feet. Healthcare for 150 people (a happiness need).",
   "min_tier": "town",
   "cost": {
     "brick": 120,
@@ -28,8 +28,7 @@
     "metal": 20
   },
   "effects": {
-    "quality_of_life": 40,
-    "happiness": 3,
+    "serves": 150,
     "jobs": 5
   }
 }

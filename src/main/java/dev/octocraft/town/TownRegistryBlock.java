@@ -79,7 +79,7 @@ public class TownRegistryBlock extends HorizontalDirectionalBlock {
                 TownStats s = st.stats;
                 player.displayClientMessage(Component.literal(town.get().name() + " (" + town.get().tier().displayName() + ") - population "
                         + s.population + "/" + s.housing + ", jobs " + s.employed + "/" + s.jobs + ", happiness " + s.happiness
-                        + "%, quality of life " + s.qualityOfLife + "%. Press the eagle view key to manage it."), false);
+                        + "% (" + s.needsText() + "). Press the eagle view key to manage it."), false);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

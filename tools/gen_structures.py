@@ -33,7 +33,7 @@ import structlib
 EUROPE = ["dutch", "french", "german", "austrian", "italian", "spanish", "british",
           "russian", "swedish", "ottoman", "south_american"]
 CIVIC = ["school", "clinic", "pub", "police_station", "market", "park"]
-INDUSTRY = ["supply_depot", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
+INDUSTRY = ["supply_depot", "warehouse", "charcoal_kiln", "iron_foundry", "quarry", "sawmill", "brickworks", "glassworks",
             "clothing_factory"]                 # the WW2 arms plants were removed (2026-12-10)
 
 

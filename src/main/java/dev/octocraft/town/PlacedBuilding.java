@@ -50,10 +50,15 @@ public final class PlacedBuilding {
     }
     /** Materials already delivered to the site, by item id string ("minecraft:bricks"). */
     public final Map<String, Integer> paid = new LinkedHashMap<>();
-    /** Supplies haulers have brought to the site and builders haven't used yet (supply id -> units). */
+    /** Supplies the builders have fetched to the site and not used yet (supply id -> units). */
     public final Map<String, Integer> onSite = new LinkedHashMap<>();
-    /** Production: inputs delivered and waiting, outputs made and waiting for haulers (item key -> count). */
-    public final Map<String, Integer> inBin = new LinkedHashMap<>(), outBin = new LinkedHashMap<>();
+    /** what an old save's input and output bins held (item key -> count): TownState.load puts it in the stockpile */
+    final Map<String, Integer> oldBins = new LinkedHashMap<>();
+    /** the owner stopped the building: its workers go to other jobs, its lines stand (saved) */
+    public boolean paused;
+    /** production: the round trip to the nearest store (seconds) and when it was worked out (TownState.clock). Not saved. */
+    public double trip;
+    public long tripAt = -1;
     /** A remote airfield or supply depot's own store, filled by convoy from its town ({@link dev.octocraft.logistics.Sites}). */
     public final Map<String, Integer> store = new LinkedHashMap<>();
     /** a remote site's standing levels set by its owner (item key -> count); missing items keep the default */
@@ -80,6 +85,8 @@ public final class PlacedBuilding {
         public String status = "";
         /** not saved: the last cycle had its inputs */
         public boolean running;
+        /** the owner's "stop at N in stock": the line stands while the stockpile holds this many of its product (0 = no cap) */
+        public int cap;
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
@@ -88,6 +95,7 @@ public final class PlacedBuilding {
             t.putDouble("eff", efficiency);
             t.putInt("staffed", staffed);
             t.putString("status", status);
+            if (cap > 0) t.putInt("cap", cap);
             return t;
         }
 
@@ -98,6 +106,7 @@ public final class PlacedBuilding {
             l.efficiency = t.contains("eff") ? t.getDouble("eff") : 1;
             l.staffed = t.getInt("staffed");
             l.status = t.getString("status");
+            l.cap = t.getInt("cap");
             return l;
         }
     }
@@ -140,8 +149,7 @@ public final class PlacedBuilding {
         paid.forEach(p::putInt);
         t.put("paid", p);
         t.put("onSite", tagOf(onSite));
-        t.put("inBin", tagOf(inBin));
-        t.put("outBin", tagOf(outBin));
+        if (paused) t.putBoolean("paused", true);
         t.put("store", tagOf(store));
         t.put("levels", tagOf(levels));
         t.putInt("residents", residents);
@@ -166,8 +174,11 @@ public final class PlacedBuilding {
         CompoundTag p = t.getCompound("paid");
         for (String k : p.getAllKeys()) b.paid.put(k, p.getInt(k));
         readInto(b.onSite, t.getCompound("onSite"));
-        readInto(b.inBin, t.getCompound("inBin"));
-        readInto(b.outBin, t.getCompound("outBin"));
+        b.paused = t.getBoolean("paused");
+        for (String bin : new String[]{"inBin", "outBin"}) {           // saves before 0.3
+            CompoundTag c = t.getCompound(bin);
+            for (String k : c.getAllKeys()) b.oldBins.merge(k, c.getInt(k), Integer::sum);
+        }
         readInto(b.store, t.getCompound("store"));
         readInto(b.levels, t.getCompound("levels"));
         b.residents = t.getInt("residents");
