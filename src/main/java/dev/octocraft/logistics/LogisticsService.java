@@ -636,7 +636,7 @@ public final class LogisticsService {
      * trade partner's town only when {@code t} asks abroad ({@link TownState#AUTO_ALLIES}) and {@code o} is set to share
      * (its own setting is "allies" too: the ally's consent)
      */
-    static boolean autoSource(WorldSnapshot w, TownRecord t, TownState st, TownRecord o, TownState so) {
+    public static boolean autoSource(WorldSnapshot w, TownRecord t, TownState st, TownRecord o, TownState so) {
         if (o.id().equals(t.id()) || o.nation() == null || t.nation() == null) return false;
         if (t.nation().equals(o.nation())) return true;
         return st.autoSupply == TownState.AUTO_ALLIES && so.autoSupply == TownState.AUTO_ALLIES && w.trades(o.nation(), t.nation());

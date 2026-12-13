@@ -367,6 +367,7 @@ final class DevDriver {
         all.add(new Scenario("pathing", pathingSteps()));
         all.add(new Scenario("coal", coalSteps()));
         all.add(new Scenario("blockade", blockadeSteps()));
+        all.add(new Scenario("supply03", supply03Steps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -4190,6 +4191,151 @@ final class DevDriver {
         st.add(step(440, (mc, s) -> shot(mc, "oc_roadbuild_side")));
         st.add(step(700, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), at.getX() + 15, g[0] + 8, at.getZ() - 44, 78f, 15f))));
         st.add(step(760, (mc, s) -> shot(mc, "oc_roadbuild_wagon")));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- 0.3 logistics: several goods, terminals, riding, settlers
+
+    /**
+     * 0.3 playtest logistics (C4-C6, C20, C5, C28, C34): a wagon line carrying three kinds of goods from the second of
+     * two depots; old saves' single-item line and on/off auto-supply load; a depot's allow-list; auto-supply consent
+     * between allies; riding along on a wagon and being set down when it goes; settlers sent in any number.
+     */
+    private static List<Step> supply03Steps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos at = new BlockPos(170000, 0, 0), at2 = new BlockPos(170220, 0, 0), at3 = new BlockPos(170000, 0, 300);
+        int[] depot = new int[2];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Supply Test", 0x556677, "german");
+            foundTestTown(s, at2, "german", "Zielstadt");
+            foundTestTown(s, at, "german", "Lagerstadt");
+            ServerLevel level = s.overworld();
+            int gx = ground.getX(), gz = ground.getZ();
+            TownRecord a = townNamed(s, "Lagerstadt"), b = townNamed(s, "Zielstadt");
+            depot[0] = placeAt(s, a, "supply_depot", gx - 20, gz - 22);
+            depot[1] = placeAt(s, a, "supply_depot", gx + 20, gz - 22);
+            log("supply03: depots in Lagerstadt " + depot[0] + " " + depot[1] + ", Zielstadt " + placeAt(s, b, "supply_depot", at2.getX() - 20, gz - 22));
+            for (TownState ts : TownData.get(s).all())
+                for (PlacedBuilding pb : ts.buildings) if (!pb.complete) BuildingTypes.get(pb.type).ifPresent(e -> TownService.finishSite(level, pb, e));
+            TownState sa = TownData.get(s).state(a.id());
+            sa.stockpile.put("minecraft:oak_log", 500);
+            sa.stockpile.put("minecraft:cobblestone", 300);
+            sa.stockpile.put("minecraft:iron_ingot", 60);
+            TownData.get(s).state(b.id()).stockpile.clear();
+            List<Long> pts = List.of(dev.octocraft.world.Route.pack(gx - 40, gz - 36), dev.octocraft.world.Route.pack(at2.getX() + 20, gz - 36));
+            log("supply03: world road " + dev.octocraft.world.RouteService.build(p, "gravel_road", 3, pts));
+            for (TownState ts : TownData.get(s).all()) for (var r : ts.roads) if (!r.complete) TownService.finishRoad(level, r);
+            dev.octocraft.logistics.LogisticsService.invalidate();
+            // one line, three kinds of goods, from the second depot (C6, C4); a train can't leave from a depot (refused)
+            dev.octocraft.logistics.LogisticsService.handle(p, dev.octocraft.logistics.LogisticsService.Op.ADD_LINE, a.id().toString(), b.id().toString(),
+                    "minecraft:oak_log=200,minecraft:cobblestone=150,minecraft:iron_ingot=40|wagon|" + depot[1], 1, 0);
+            dev.octocraft.logistics.LogisticsService.handle(p, dev.octocraft.logistics.LogisticsService.Op.ADD_LINE, a.id().toString(), b.id().toString(),
+                    "minecraft:oak_log|train|" + depot[1], 50, 1);
+            log("supply03: lines " + w.supplyLines.stream().map(l -> l.items + " by " + l.carrier + " from " + l.terminal).toList());
+            // a line saved before 0.3 (one item) and a town saved with auto-supply off
+            var old = new net.minecraft.nbt.CompoundTag();
+            old.putInt("id", 99); old.putUUID("nation", w.nationOf(p.getUUID()).id); old.putUUID("from", a.id()); old.putUUID("to", b.id());
+            old.putString("item", "minecraft:bread"); old.putBoolean("keep", false); old.putInt("amount", 64); old.putString("carrier", "auto");
+            old.putLong("day", 3); old.putInt("sent", 20);
+            var ol = dev.octocraft.world.SupplyLine.fromTag(old);
+            log("supply03: old line loads as " + ol.items + " sent " + ol.sentToday + " terminal " + ol.terminal + " -> saved again "
+                    + dev.octocraft.world.SupplyLine.fromTag(ol.toTag()).items);
+            var tt = sa.save();
+            tt.remove("autoSupply");
+            tt.putBoolean("noAutoSupply", true);
+            log("supply03: old town with auto-supply off loads as mode " + TownState.load(tt).autoSupply + " (0 = off); on: "
+                    + TownState.load(sa.save()).autoSupply);
+            // a depot that holds only bread (C20)
+            PlacedBuilding d0 = sa.building(depot[0]).orElse(null);
+            if (d0 != null) {
+                d0.only.add("minecraft:bread");
+                log("supply03: depot holding only bread: targets " + dev.octocraft.logistics.Sites.targets(d0));
+                d0.only.clear();
+                log("supply03: depot holding everything: targets " + dev.octocraft.logistics.Sites.targets(d0));
+            }
+            // auto-supply consent: an ally's town gives only when it is open to allies itself (C5)
+            foundTestTown(s, at3, "german", "Bundesdorf");
+            TownRecord c = townNamed(s, "Bundesdorf");
+            var ally = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Supply Ally", 0x30A050, java.util.UUID.randomUUID());
+            ally.culture = "german";
+            w.nations.put(ally.id, ally);
+            w.setRelation(w.nationOf(p.getUUID()).id, ally.id, dev.octocraft.world.Relation.ALLIANCE);
+            OctoWorld.get(s).setNation(s, c, ally.id);
+            c = townNamed(s, "Bundesdorf");
+            a = townNamed(s, "Lagerstadt");
+            TownState sc = TownData.get(s).state(c.id());
+            StringBuilder cs = new StringBuilder("supply03: ally town gives to Lagerstadt (asker mode / ally mode):");
+            for (int mine : new int[] {1, 2}) for (int theirs : new int[] {0, 1, 2}) {
+                sa.autoSupply = mine;
+                sc.autoSupply = theirs;
+                cs.append(' ').append(mine).append('/').append(theirs).append('=').append(dev.octocraft.logistics.LogisticsService.autoSource(w, a, sa, c, sc));
+            }
+            log(cs + " (only 2/2 true) ; own town always: " + dev.octocraft.logistics.LogisticsService.autoSource(w, a, sa, b, TownData.get(s).state(b.id())));
+            sa.autoSupply = TownState.AUTO_DOMESTIC;
+            p.teleportTo(level, gx + 20, ground.getY() + 14, gz - 60, 0f, 30f);
+        })));
+        st.add(step(300, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            log("supply03: line status " + w.supplyLines.stream().map(l -> l.id + ": " + l.status).toList());
+            for (var f : w.freight)
+                log("supply03: freight " + f.carrier + " x" + f.vehicles + " from depot " + f.depot + " (wanted " + depot[1] + ") cargo " + f.cargo
+                        + (f.consist.isEmpty() ? "" : " consist " + f.consist));
+            log("supply03: mixed train " + dev.octocraft.rail.Consist.of(new java.util.LinkedHashMap<>(java.util.Map.of(
+                    "minecraft:coal", 2000, "minecraft:oak_log", 900, "minecraft:cobblestone", 400))));
+        })));
+        st.add(step(320, (mc, s) -> shot(mc, "oc_supply03_depot")));
+        // ride along on a wagon (C34), then the wagon goes: set down on the ground
+        st.add(step(500, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            p.setGameMode(GameType.SURVIVAL);
+            var v = s.overworld().getEntitiesOfClass(dev.octocraft.vehicle.VehicleEntity.class, p.getBoundingBox().inflate(200),
+                    x -> !x.driven() && !x.ship()).stream().findFirst().orElse(null);
+            if (v == null) { log("supply03: ride: no wagon near"); return; }
+            p.teleportTo(s.overworld(), v.getX() + 2, v.getY() + 1, v.getZ(), 0f, 20f);
+            var r = v.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            log("supply03: ride: " + r + " riding " + (p.getVehicle() == v) + " seat " + v.seatOf(p) + " of " + v.size().seats().length
+                    + " passengers " + v.getPassengers().size());
+        })));
+        st.add(step(560, (mc, s) -> shot(mc, "oc_supply03_riding")));
+        st.add(step(600, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            if (!(p.getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity v)) { log("supply03: ride: not aboard at 600"); return; }
+            v.discard();                                                // the trip is over
+            BlockPos below = p.blockPosition().below();
+            log("supply03: set down: passenger " + p.isPassenger() + " at " + p.blockPosition().toShortString() + " on "
+                    + s.overworld().getBlockState(below).getBlock() + " in water " + p.isInWater());
+            p.setGameMode(GameType.CREATIVE);
+        })));
+        // settlers: N from a chosen town (C28); too few and too many refused
+        st.add(step(640, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            TownRecord a = townNamed(s, "Lagerstadt");
+            TownState sa = TownData.get(s).state(a.id());
+            sa.population = 14;
+            sa.stockpile.merge("minecraft:bread", 200, Integer::sum);
+            int sx = at.getX() - 300, sz = at.getZ();
+            var e1 = dev.octocraft.world.SettlementService.sendSettlers(p, a.id().toString(), 2, sx, sz, "Klein");
+            var e2 = dev.octocraft.world.SettlementService.sendSettlers(p, a.id().toString(), 12, sx, sz, "Gross");
+            var e3 = dev.octocraft.world.SettlementService.sendSettlers(p, a.id().toString(), 6, sx, sz, "Neudorf");
+            log("supply03: settlers 2 -> " + (e1 == null ? "sent" : e1.getString()) + "; 12 -> " + (e2 == null ? "sent" : e2.getString())
+                    + "; 6 -> " + (e3 == null ? "sent" : e3.getString()) + "; Lagerstadt now " + sa.population + " people");
+            for (int i = 0; i < w.convoys.size(); i++) {
+                var v = w.convoys.get(i);
+                log("supply03: convoy " + v.name() + " " + v.settlers() + " settlers supplies " + v.supplies() + " by sea " + v.bySea()
+                        + " path " + v.path().length);
+                long now = s.overworld().getGameTime();                 // hurry them there
+                w.convoys.set(i, new dev.octocraft.world.SettlerConvoy(v.id(), v.nation(), v.sourceTown(), v.from(), v.site(), v.facing(), v.style(),
+                        v.name(), v.settlers(), v.supplies(), now, now + 60, v.path(), v.seaFrom(), v.seaTo()));
+            }
+        })));
+        st.add(step(760, (mc, s) -> s.execute(() -> {
+            var t = OctoWorld.get(s).towns().stream().filter(x -> x.name().equals("Neudorf")).findFirst().orElse(null);
+            log("supply03: Neudorf " + (t == null ? "not founded" : "founded, " + TownData.get(s).state(t.id()).population + " people (6 sent)"));
+        })));
         return st;
     }
 

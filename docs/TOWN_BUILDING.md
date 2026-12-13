@@ -40,14 +40,28 @@ data (JSON + structure files), not Java.
    dashed. **Water is bridged** (any road, town or world map): a deck just above the surface, piers down to
    the bed every 8 blocks on the centre line, railings on both sides of a track and on roads 4+ wide. Each
    bridge column adds the type's `bridge_cost_per_10_blocks` / 10 on top of the road cost.
-**Logistics between towns.** Open **Logistics** on the world map (bottom left). A **supply line** moves one
-   item from one of your towns to another: *keep stocked at N* (tops the destination up) or *send N per day*,
-   by a chosen carrier or the fastest available. Each town also has **auto-supply** (on by default): when its
-   construction is short of a building supply, the nation's other towns with a surplus send it. Carriers
+**Logistics between towns.** Open **Logistics** on the world map (bottom left). A **supply line** moves
+   goods from one of your towns to another (or a trade partner's): *keep stocked at N* (tops the destination
+   up) or *send N per day*, by a chosen carrier or the fastest available. A line may carry **several kinds of
+   goods** (up to 8): pick an item and amount, *+ Add to cargo*, repeat; each dispatch fills the vehicles up
+   to their capacity across all of them (old single-item lines load as one-entry lines). **Leaves from**
+   picks which of the source town's depots, stations or ports the vehicles start from (default *any*: the one
+   with most vehicles in); fleets are counted per terminal. The form's choices are drop-down lists
+   (`client/Dropdown`), and the lines and towns lists scroll (`client/Scroller`). Each town has
+   **auto-supply**: when its construction is short of a building supply, other towns with a surplus send it.
+   *Off*, *domestic* (default: the nation's own towns) or *domestic + allies*: allies' and trade partners'
+   towns may send too, but only towns that are themselves set to *domestic + allies* (the setting is also the
+   town's consent to share). Their own wagons bring it. Carriers
    (`logistics_carrier/*.json`) need a terminal in both towns, and each terminal is the base for a fleet:
    Supply Depot - 4 horse wagons (roads, no fuel), Motor Pool - 6 trucks (roads, fuel),
    Railway Station - 2 freight trains (railways only, coal, up to 60,000 items: about 40 wagons), Port - 2
-   cargo ships (sea lanes found over the sea mask, coal). Goods physically leave the source stockpile,
+   **steamers** (the steam clipper; sea lanes found over the sea mask, 15 coal per 1000 blocks) and 2 sailing
+   **clippers** (no coal, slower; wind isn't simulated). A remote supply depot's panel has a tick box per item:
+   untick to keep it out (a depot for one resource); unticked items are kept at 0 and not delivered.
+   **Riding along**: right-click a moving convoy vehicle of your nation (or an ally's) to take a free seat (a
+   place beside a wagon's driver, the guard's van of a goods train, a merchant ship's crew places); sneak to
+   get off. When the vehicle goes (trip over, out of sight, dropped out) riders are set down on dry ground
+   near by. Goods physically leave the source stockpile,
    travel the real path at the carrier's speed (road types have a `speed` factor) and are unloaded at the
    destination (what doesn't fit goes back); the vehicles then return home. The road and rail networks are
    your nation's finished world-map lines plus town roads; ends within 4 blocks join and a line ending on

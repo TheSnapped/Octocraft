@@ -187,6 +187,13 @@ Towns are TheSnapped's city builder (`docs/TOWN_BUILDING.md`); this is the natio
   or another town is now too close, the settlers turn back and everything is returned.
   *PLACEHOLDER:* the convoy moves in a straight line at 2 blocks/s. With the logistics system it becomes real
   vehicles on the roads that can be attacked.
+- **Send settlers (any number).** *Towns* screen → *Settlers* on a town: choose the source town, how many go
+  (at least 4; the town keeps at least 4), the site (X/Z, or *Here*) and a name. The supplies scale with the
+  party (40 wood + 30 stone + 40 food per 8). The new town starts with the settlers who came.
+- **Across the sea.** If the straight way to the site crosses open sea, the source town needs a **port** by
+  deep water: the settlers sail from its quay along a sea lane (6 blocks/s) to the coast nearest the site and
+  go ashore there (drawn as a ship on the maps meanwhile). No port, no sea route: the request is refused and
+  says why. The Town Charter picks the nearest town that can reach the site. Overland they never cross open sea.
 - **Where:** own territory or unclaimed land (a colony), never the open sea or another nation's land, and at
   least `towns.minChunksBetweenTowns` from other towns and settler sites.
 - **Town land is national territory.** It is added to the nation's claims when a town is founded or grows, and
