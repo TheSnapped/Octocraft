@@ -141,7 +141,7 @@ public final class MapOverlayRenderer {
             double[] p = v.position(now);
             if (Math.abs(p[0] - mc.player.getX()) > range || Math.abs(p[1] - mc.player.getZ()) > range) continue;
             label(font, ps, buffers, cp, cam, p[0], ground(level, p[0], p[1]) + 4, p[1],
-                    "⛟ " + v.name(), own ? 0xFF9FE09F : 0xFFDDDDDD, 0.8f);
+                    (v.atSea(now) ? "⛵ " : "⛟ ") + v.name(), own ? 0xFF9FE09F : 0xFFDDDDDD, 0.8f);
             double sx = v.site().getX() + 0.5, sz = v.site().getZ() + 0.5;
             if (own) label(font, ps, buffers, cp, cam, sx, ground(level, sx, sz) + 4, sz, "◌ " + v.name(), 0xFF9FE09F, 0.7f);
             any = true;

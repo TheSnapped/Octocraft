@@ -260,7 +260,8 @@ public final class Fleets {
         for (Fleet.Ship s : f.ships) power += s.cls.surface * s.share();
         for (var fr : new ArrayList<>(w.freight)) {
             if (fr.nation == null || w.relation(fr.nation, f.nation) != Relation.WAR) continue;
-            if (!fr.carrier.contains("ship")) continue;
+            var frc = dev.octocraft.town.Defs.CARRIERS.server().get(fr.carrier);
+            if (frc == null || !frc.mode().equals("sea")) continue;
             if (!near(server, fr.from, f, 900) && !near(server, fr.to, f, 900)) continue;
             // escorts on the lane spoil the attack
             double escort = 0;
@@ -270,8 +271,8 @@ public final class Fleets {
             double chance = Math.min(0.8, power / 60.0) * (1 - Math.min(0.85, escort / 40.0));
             if (RND.nextDouble() < chance) {
                 w.freight.remove(fr);
-                tell(server, w, f.nation, f.name + " sank an enemy " + fr.carrier.replace('_', ' ') + " and its cargo.");
-                tell(server, w, fr.nation, "A " + fr.carrier.replace('_', ' ') + " of ours was sunk by enemy raiders near " + (int) f.x + ", " + (int) f.z + ".");
+                tell(server, w, f.nation, f.name + " sank an enemy " + frc.name().toLowerCase() + " and its cargo.");
+                tell(server, w, fr.nation, "A " + frc.name().toLowerCase() + " of ours was sunk by enemy raiders near " + (int) f.x + ", " + (int) f.z + ".");
                 dev.octocraft.logistics.LogisticsService.changed();
                 return;
             }

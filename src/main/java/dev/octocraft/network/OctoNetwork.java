@@ -92,7 +92,7 @@ public final class OctoNetwork {
         public static final Type<LogisticsRequest> TYPE = new Type<>(id("logistics"));
         public static final StreamCodec<RegistryFriendlyByteBuf, LogisticsRequest> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, LogisticsRequest::op, ByteBufCodecs.stringUtf8(64), LogisticsRequest::a,
-                ByteBufCodecs.stringUtf8(64), LogisticsRequest::b, ByteBufCodecs.stringUtf8(160), LogisticsRequest::c,
+                ByteBufCodecs.stringUtf8(64), LogisticsRequest::b, ByteBufCodecs.stringUtf8(640), LogisticsRequest::c,
                 ByteBufCodecs.VAR_INT, LogisticsRequest::amount, ByteBufCodecs.VAR_INT, LogisticsRequest::flag, LogisticsRequest::new);
         @Override public Type<LogisticsRequest> type() { return TYPE; }
     }
@@ -133,7 +133,7 @@ public final class OctoNetwork {
     public record TownOp(int op, String town) implements CustomPacketPayload {
         public static final Type<TownOp> TYPE = new Type<>(id("town_op"));
         public static final StreamCodec<RegistryFriendlyByteBuf, TownOp> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, TownOp::op, ByteBufCodecs.stringUtf8(40), TownOp::town, TownOp::new);
+                ByteBufCodecs.VAR_INT, TownOp::op, ByteBufCodecs.stringUtf8(160), TownOp::town, TownOp::new);
         @Override public Type<TownOp> type() { return TYPE; }
     }
 

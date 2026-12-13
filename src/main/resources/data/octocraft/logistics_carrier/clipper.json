@@ -1,0 +1,10 @@
+{
+  "name": "Clipper",
+  "mode": "sea",
+  "speed": 5.5,
+  "capacity": 10000,
+  "terminal": "octocraft:port",
+  "fleet": 2,
+  "order": 4,
+  "colour": 10521760
+}

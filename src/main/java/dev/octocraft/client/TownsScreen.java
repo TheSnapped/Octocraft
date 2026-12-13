@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The nation's towns: capital, settlements, settlers on the road. Leaders move the capital here. */
 public class TownsScreen extends Screen implements StrategicUi {
-    private static final int W = 440, ROW = 22, MAX_ROWS = 8;
+    private static final int W = 500, ROW = 22, MAX_ROWS = 8;
     private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A, GREEN = 0xFF7FD07F;
 
     private final Screen parent;
@@ -76,6 +76,9 @@ public class TownsScreen extends Screen implements StrategicUi {
                                 Component.translatable("ui.octocraft.towns.disband_detail"),
                                 () -> send(SettlementService.Op.DISBAND_TOWN, t.id().toString())))
                         .bounds(x + W - 170, ry, 58, 18).build());
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Settlers"),
+                        x2 -> minecraft.setScreen(new SendSettlersScreen(this, t.id()))).bounds(x + W - 232, ry, 58, 18).build())
+                        .setTooltip(Tooltip.create(Component.literal("Send settlers from " + t.name() + " to found a new settlement")));
                 if (t.id().equals(n.capital)) continue;
                 Button b = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns.make_capital"),
                         x2 -> send(SettlementService.Op.MOVE_CAPITAL, t.id().toString())).bounds(x + W - 108, ry, 100, 18).build());
@@ -173,7 +176,7 @@ public class TownsScreen extends Screen implements StrategicUi {
             ry += 13;
             for (SettlerConvoy v : convoys) {
                 long left = Math.max(0, v.arrives() - now);
-                g.drawString(font, Component.translatable("ui.octocraft.towns.convoy", v.name(), v.settlers(),
+                g.drawString(font, Component.translatable(v.atSea(now) ? "ui.octocraft.towns.convoy_sea" : "ui.octocraft.towns.convoy", v.name(), v.settlers(),
                         SettlementService.duration(left)), x + 12, ry, GREEN);
                 ry += 12;
             }

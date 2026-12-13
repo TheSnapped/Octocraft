@@ -63,6 +63,8 @@ public final class PlacedBuilding {
     public final Map<String, Integer> store = new LinkedHashMap<>();
     /** a remote site's standing levels set by its owner (item key -> count); missing items keep the default */
     public final Map<String, Integer> levels = new LinkedHashMap<>();
+    /** a remote depot that holds only these items (empty: all it stocks); the others are kept at 0 and not delivered */
+    public final java.util.Set<String> only = new java.util.LinkedHashSet<>();
     /** Housing: citizens living here (computed, also synced). */
     public int residents;
     /** Production lines (one for a fixed recipe; see BuildingType.Production). */
@@ -152,6 +154,7 @@ public final class PlacedBuilding {
         if (paused) t.putBoolean("paused", true);
         t.put("store", tagOf(store));
         t.put("levels", tagOf(levels));
+        if (!only.isEmpty()) t.putString("only", String.join(",", only));
         t.putInt("residents", residents);
         ListTag ls = new ListTag();
         for (Line l : lines) ls.add(l.save());
@@ -181,6 +184,7 @@ public final class PlacedBuilding {
         }
         readInto(b.store, t.getCompound("store"));
         readInto(b.levels, t.getCompound("levels"));
+        for (String k : t.getString("only").split(",")) if (!k.isBlank()) b.only.add(k);
         b.residents = t.getInt("residents");
         for (Tag x : t.getList("lines", Tag.TAG_COMPOUND)) b.lines.add(Line.load((CompoundTag) x));
         if (b.lines.isEmpty() && t.contains("cycle")) b.line(0).cycle = t.getDouble("cycle");   // saves before lines

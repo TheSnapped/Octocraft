@@ -111,8 +111,13 @@ public final class Sites {
 
     public static Map<String, Integer> targets(PlacedBuilding b) {
         Map<String, Integer> m = defaults(b);
-        m.replaceAll((k, v) -> b.levels.getOrDefault(k, v));
+        m.replaceAll((k, v) -> !holds(b, k) ? 0 : b.levels.getOrDefault(k, v));
         return m;
+    }
+
+    /** does the depot take this item? all it stocks, unless its owner limited it to some ({@link PlacedBuilding#only}) */
+    public static boolean holds(PlacedBuilding b, String item) {
+        return b.only.isEmpty() || b.only.contains(item);
     }
 
     /** the standing levels a new remote site starts with */
@@ -149,7 +154,7 @@ public final class Sites {
     public static String summary(Remote r) {
         StringBuilder s = new StringBuilder("Remote depot:");
         for (var e : targets(r).entrySet())
-            s.append(' ').append(e.getKey().replaceAll(".*:", "").replace('_', ' ')).append(' ')
+            if (holds(r.b, e.getKey())) s.append(' ').append(e.getKey().replaceAll(".*:", "").replace('_', ' ')).append(' ')
                     .append(r.b.store.getOrDefault(e.getKey(), 0)).append('/').append(e.getValue()).append(',');
         s.setLength(s.length() - 1);
         return s.toString();

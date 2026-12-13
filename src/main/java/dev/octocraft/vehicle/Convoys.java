@@ -111,7 +111,7 @@ public final class Convoys {
             if (VehicleSizes.has(loco + "_tender")) out.add(loco + "_tender");
             out.addAll(Consist.wagons(f.consist, !loaded));
         } else if (c != null && c.mode().equals("sea")) {
-            String base = "ship_clipper";                       // 1850-1880: cargo goes under sail
+            String base = shipModel(f.carrier);
             String model = loaded && VehicleSizes.has(base + "_loaded") ? base + "_loaded" : base;
             for (int i = 0; i < Math.max(1, f.vehicles); i++) out.add(model);
         } else {
@@ -120,6 +120,11 @@ public final class Convoys {
             for (int i = 0; i < Math.max(1, f.vehicles); i++) out.add(model);
         }
         return out;
+    }
+
+    /** a sea carrier's model: the coal-burning steamer ("ship") is the steam clipper, the sailing merchant the clipper */
+    public static String shipModel(String carrier) {
+        return carrier.equals("ship") ? "ship_steam_clipper" : "ship_clipper";
     }
 
     private static PathWalk walk(Freight f) {
@@ -285,6 +290,11 @@ public final class Convoys {
         VehicleEntity v = ModEntities.VEHICLE.get().create(level);
         if (v == null) return null;
         v.setModel(model);
+        if (NAVY_DESIGNS.contains(model)) {                     // a merchant in her own nation's design, like the navy's
+            Nation n = OctoWorldData.get(level.getServer()).state.nations.get(f.nation);
+            String cul = !f.culture.isEmpty() ? f.culture : n == null ? "" : n.culture;
+            if (!cul.isEmpty()) v.setSkin(cul);
+        }
         v.link(f.id, unit);
         v.setPos(x, isSea(f) ? afloat(level, x, z) : ground(level, x, z, rail, Double.NaN), z);
         level.addFreshEntity(v);
@@ -341,7 +351,7 @@ public final class Convoys {
         TownState st = TownData.get(level.getServer()).state(town);
         if (c == null || st == null) return null;
         for (var b : st.buildings) {
-            if (!b.complete || !b.type.equals(c.terminal())) continue;
+            if (!b.complete || !b.type.equals(c.terminal()) || (f.depot >= 0 && b.id != f.depot && st.building(f.depot).isPresent())) continue;
             var e = dev.octocraft.town.BuildingTypes.get(b.type);
             return e.isEmpty() ? dev.octocraft.town.Hauling.door(st, b) : CitizenEntity.frontDoor(b, b.template(e.get()));
         }
@@ -415,6 +425,7 @@ public final class Convoys {
     }
 
     private static void remove(VehicleEntity v) {
+        v.setDownRiders();                                       // players riding along get off on firm ground
         for (Entity p : new ArrayList<>(v.getPassengers())) {
             if (p instanceof CitizenEntity) p.discard();
             else p.stopRiding();
@@ -591,6 +602,7 @@ public final class Convoys {
         f.gone.add(unit);
         w.freight.add(left);
         if (v != null) {
+            v.setDownRiders();                                   // a rider gets off: it's not going on
             v.link(left.id, 0);
             v.setDriven(true);                                   // a free vehicle now: settles on the ground, saved
             v.setStopped(true);
@@ -679,6 +691,19 @@ public final class Convoys {
         }
         boolean stopped = v.wrecked() || (f.stopped() && !f.halt.equals("boarding"));
         if (!stopped) {
+            // ride along: the owner's people (and allies) may take a free seat on a convoy's wagon, train or ship
+            if (!player.isShiftKeyDown() && player.getVehicle() != v && f.line != Freight.TEST && mayRide(w, f, mine, player)) {
+                long riding = v.getPassengers().stream().filter(p -> p instanceof Player).count();
+                boolean room = riding < v.size().seats().length - crewKeys(f, v.unit, v.model()).size();   // the crew's places stay theirs
+                if (room && player.startRiding(v)) {
+                    player.displayClientMessage(Component.literal("Riding along" + (isRail(f) ? " in the guard's van" : "")
+                            + ": sneak to get off. You'll be set down when the trip ends."), true);
+                    return InteractionResult.CONSUME;
+                }
+                player.displayClientMessage(Component.literal(v.ship() ? "No room aboard: stand on her deck instead."
+                        : isRail(f) ? "No room here: ride in the guard's van at the back." : "No room aboard."), true);
+                return InteractionResult.CONSUME;
+            }
             player.displayClientMessage(Component.literal(f.dwellUntil > 0 ? "Unloading."
                     : "The crew won't stop for you: kill them or wreck it to get at the load."), true);
             return InteractionResult.CONSUME;

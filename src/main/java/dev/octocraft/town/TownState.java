@@ -108,8 +108,13 @@ public final class TownState {
      *  every {@link #LEDGER_SYNC} seconds. */
     public final java.util.TreeMap<Long, Map<String, int[]>> ledger = new java.util.TreeMap<>();
     public static final int LEDGER_DAYS = 5, LEDGER_SYNC = 10;
-    /** logistics: ask the nation's other towns for building supplies this town's construction is short of */
-    public boolean autoSupply = true;
+    /**
+     * logistics: ask other towns for building supplies this town's construction is short of: {@link #AUTO_OFF}, from the
+     * nation's own towns ({@link #AUTO_DOMESTIC}), or from allies' and trade partners' towns as well ({@link #AUTO_ALLIES};
+     * this also opens this town's own stock to theirs: only towns set to it share)
+     */
+    public int autoSupply = AUTO_DOMESTIC;
+    public static final int AUTO_OFF = 0, AUTO_DOMESTIC = 1, AUTO_ALLIES = 2;
     private it.unimi.dsi.fastutil.longs.LongOpenHashSet roadCols;
     private int roadColsFor = -1;
 
@@ -333,7 +338,8 @@ public final class TownState {
         t.putInt("enslaved", enslaved);
         t.putDouble("growth", growthTimer);
         t.putInt("nextId", nextBuildingId);
-        t.putBoolean("noAutoSupply", !autoSupply);
+        t.putBoolean("noAutoSupply", autoSupply == AUTO_OFF);
+        t.putInt("autoSupply", autoSupply);
         CompoundTag as = new CompoundTag();
         assigned.forEach(as::putInt);
         t.put("assigned", as);
@@ -366,7 +372,8 @@ public final class TownState {
         s.enslaved = t.getInt("enslaved");
         s.growthTimer = t.getDouble("growth");
         s.nextBuildingId = Math.max(1, t.getInt("nextId"));
-        s.autoSupply = !t.getBoolean("noAutoSupply");
+        s.autoSupply = t.contains("autoSupply") ? Math.max(AUTO_OFF, Math.min(AUTO_ALLIES, t.getInt("autoSupply")))
+                : t.getBoolean("noAutoSupply") ? AUTO_OFF : AUTO_DOMESTIC;     // the on / off switch from before
         CompoundTag as = t.getCompound("assigned");
         for (String k : as.getAllKeys()) s.assigned.put(k, as.getInt(k));
         CompoundTag ri = t.getCompound("richness");

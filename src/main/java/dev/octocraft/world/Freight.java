@@ -78,6 +78,8 @@ public final class Freight {
     public boolean shown;
     /** a convoy to a remote airfield or depot of its destination town: the building's id there (-1: the town itself) */
     public int site = -1;
+    /** the source town's depot, station or port (building id) the vehicles left from and go back to (-1: the first one) */
+    public int depot = -1;
 
     public Freight(UUID id, UUID nation, UUID from, UUID to, String carrier, int vehicles, int line,
                    Map<String, Integer> cargo, long[] path, long departed, long arrives, boolean returning) {
@@ -192,6 +194,7 @@ public final class Freight {
         t.putDouble("fuel", fuel);
         t.putBoolean("hub", hub);
         t.putInt("site", site);
+        t.putInt("depot", depot);
         t.putBoolean("shown", shown);
         CompoundTag d = new CompoundTag();
         damage.forEach((k, v) -> d.putFloat(Integer.toString(k), v));
@@ -224,6 +227,7 @@ public final class Freight {
         f.fuel = t.contains("fuel") ? t.getDouble("fuel") : -1;
         f.hub = t.getBoolean("hub");
         f.site = t.contains("site") ? t.getInt("site") : -1;
+        f.depot = t.contains("depot") ? t.getInt("depot") : -1;
         f.shown = t.getBoolean("shown");
         CompoundTag d = t.getCompound("damage");
         for (String k : d.getAllKeys()) f.damage.put(Integer.parseInt(k), d.getFloat(k));

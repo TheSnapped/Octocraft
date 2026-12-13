@@ -1763,22 +1763,33 @@ public class TownBuildMode implements CameraMode {
             }
             if (placed.complete && dev.octocraft.logistics.Sites.kind(placed) && placed.status.startsWith("Remote")) {
                 y += 3;                                         // the standing levels the town's lorries keep it at
-                g.drawString(f, "STOCK LEVELS (lorries keep it at)", x, y, PAPER, false);
+                g.drawString(f, "STOCK LEVELS (wagons keep it at)", x, y, PAPER, false);
                 y += 11;
                 for (var lv : dev.octocraft.logistics.Sites.targets(placed).entrySet()) {
                     String name = lv.getKey().replaceAll(".*:", "").replace('_', ' ');
                     int lvl = lv.getValue(), step = 16;
-                    int[] minus = {x + w - 46, y - 1, 10, 10}, plus = {x + w - 10, y - 1, 10, 10};
-                    g.fill(minus[0], minus[1], minus[0] + 10, minus[1] + 10, PANEL_LIGHT);
-                    g.fill(plus[0], plus[1], plus[0] + 10, plus[1] + 10, PANEL_LIGHT);
-                    g.drawString(f, "-", minus[0] + 3, y, PAPER, false);
-                    g.drawString(f, "+", plus[0] + 2, y, PAPER, false);
-                    levelButtons.add(new LevelButton(minus, placed.id, lv.getKey(), Math.max(0, lvl - step)));
-                    levelButtons.add(new LevelButton(plus, placed.id, lv.getKey(), lvl + step));
+                    boolean held = dev.octocraft.logistics.Sites.holds(placed, lv.getKey());
+                    // the box: hold this item here or not (a depot for one resource holds only what's ticked)
+                    int[] box = {x, y - 1, 9, 9};
+                    g.fill(box[0], box[1], box[0] + 9, box[1] + 9, PANEL_LIGHT);
+                    if (held) g.fill(box[0] + 2, box[1] + 2, box[0] + 7, box[1] + 7, GREEN);
+                    levelButtons.add(new LevelButton(box, placed.id, lv.getKey(), dev.octocraft.town.TownService.SITE_TOGGLE_HELD));
                     int have = placed.store.getOrDefault(lv.getKey(), 0);
-                    g.drawString(f, f.plainSubstrByWidth(name, w - 80), x, y, KHAKI, false);
-                    String v = String.valueOf(lvl);
-                    g.drawString(f, v, x + w - 23 - f.width(v) / 2, y, have >= lvl ? GREEN : AMBER, false);
+                    g.drawString(f, f.plainSubstrByWidth(name, w - 92), x + 13, y, held ? KHAKI : DIM, false);
+                    if (held) {
+                        int[] minus = {x + w - 46, y - 1, 10, 10}, plus = {x + w - 10, y - 1, 10, 10};
+                        g.fill(minus[0], minus[1], minus[0] + 10, minus[1] + 10, PANEL_LIGHT);
+                        g.fill(plus[0], plus[1], plus[0] + 10, plus[1] + 10, PANEL_LIGHT);
+                        g.drawString(f, "-", minus[0] + 3, y, PAPER, false);
+                        g.drawString(f, "+", plus[0] + 2, y, PAPER, false);
+                        levelButtons.add(new LevelButton(minus, placed.id, lv.getKey(), Math.max(0, lvl - step)));
+                        levelButtons.add(new LevelButton(plus, placed.id, lv.getKey(), lvl + step));
+                        String v = String.valueOf(lvl);
+                        g.drawString(f, v, x + w - 23 - f.width(v) / 2, y, have >= lvl ? GREEN : AMBER, false);
+                    } else {
+                        String v = have > 0 ? "not held (" + have + " left)" : "not held";
+                        g.drawString(f, v, x + w - f.width(v), y, DIM, false);
+                    }
                     y += 11;
                 }
             }
