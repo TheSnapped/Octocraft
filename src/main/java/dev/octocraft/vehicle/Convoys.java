@@ -252,16 +252,17 @@ public final class Convoys {
         return best;
     }
 
-    /**
-     * the height a wheel stands at: the top of the first solid block below (scanning down from a little above
-     * {@code hint}, the vehicle's height now, so trees, bridges and overhangs above don't lift it); rail: the rail top
-     */
     /** a ship's waterline: the water's surface, or the sea level where the lane crosses land on the map */
     static double afloat(ServerLevel level, double x, double z) {
         int y = dev.octocraft.logistics.Harbour.water(level, (int) Math.floor(x), (int) Math.floor(z));
         return y != Integer.MIN_VALUE ? y + 0.88 : level.getSeaLevel() - 0.12;
     }
 
+    /**
+     * the height a wheel stands at: the top of the first solid block below (scanning down from a little above
+     * {@code hint}, the vehicle's height now, so tree tops, bridges and overhangs above don't lift it; a trunk in
+     * the way is ground, water is its surface); rail: the rail top
+     */
     static double ground(ServerLevel level, double x, double z, boolean rail, double hint) {
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
@@ -270,9 +271,10 @@ public final class Convoys {
         for (int y = Math.min(from, top); y > from - 8; y--) {
             p.set(bx, y, bz);
             var st = level.getBlockState(p);
-            if (st.isAir() || st.is(net.minecraft.tags.BlockTags.LEAVES) || st.is(net.minecraft.tags.BlockTags.LOGS)) continue;
+            if (st.isAir() || st.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
             if (rail && st.getBlock() instanceof dev.octocraft.rail.TrackBedBlock) return y + 1 + 0.31;
             var shape = st.getCollisionShape(level, p);
+            if (shape.isEmpty() && !rail && !st.getFluidState().isEmpty()) return y + 0.9;   // on the water, never on a river bed
             if (shape.isEmpty()) continue;
             return y + shape.max(net.minecraft.core.Direction.Axis.Y) + (rail ? 0.31 : 0);
         }
@@ -443,7 +445,7 @@ public final class Convoys {
         Freight f = freight(level.getServer(), v.freight);
         if (v.wrecked()) return salvage(level, v, f, source, amount);
         if (f == null || f.wrecked.contains(v.unit)) return false;
-        warn(level.getServer(), f, source.getEntity(), v.getX(), v.getZ());
+        warn(level.getServer(), f, source, v.getX(), v.getZ());
         float d = f.damage.merge(v.unit, amount, Float::sum);
         if (d >= VehicleSizes.health(v.model())) {
             f.wrecked.add(v.unit);
@@ -537,7 +539,7 @@ public final class Convoys {
             st.population = Math.max(0, st.population - 1);
             TownService.sync(level.getServer(), town.get(), st);
         }
-        warn(level.getServer(), f, source.getEntity(), ce.getX(), ce.getZ());
+        warn(level.getServer(), f, source, ce.getX(), ce.getZ());
         if (isRail(f)) {
             if (f.crewLost.size() >= 2) f.stop(level.getGameTime(), "crew killed");
         } else {
@@ -549,7 +551,7 @@ public final class Convoys {
     /** a crew member hurt: warn the owner */
     public static void crewHurt(ServerLevel level, CitizenEntity ce, DamageSource source) {
         Freight f = freight(level.getServer(), ce.crewOf());
-        if (f != null) warn(level.getServer(), f, source.getEntity(), ce.getX(), ce.getZ());
+        if (f != null) warn(level.getServer(), f, source, ce.getX(), ce.getZ());
     }
 
     /**
@@ -597,7 +599,17 @@ public final class Convoys {
         }
     }
 
-    private static void warn(MinecraftServer server, Freight f, Entity attacker, double x, double z) {
+    /** harm that counts as an attack: a player, a soldier or a vehicle, or an explosion someone set off */
+    static boolean attack(DamageSource source) {
+        Entity e = source.getEntity();
+        if (e == null) return false;
+        return e instanceof Player || e instanceof dev.octocraft.war.SoldierEntity || e instanceof VehicleEntity
+                || source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION);
+    }
+
+    private static void warn(MinecraftServer server, Freight f, DamageSource source, double x, double z) {
+        if (!attack(source)) return;                            // falls, mobs, cactus: no alarm
+        Entity attacker = source.getEntity();
         long now = server.overworld().getGameTime();
         if (now - f.warned < 600 || f.shown) return;            // a division's own vehicles: its battle report says it
         f.warned = now;

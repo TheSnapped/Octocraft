@@ -243,11 +243,17 @@ public class CitizenEntity extends PathfinderMob {
 
     /**
      * Townsfolk don't fall, drown or suffocate on their errands, but anyone can hurt them: a player (their own
-     * nation's too), a soldier, a shell. Crew out on the roads take every kind of harm.
+     * nation's too), a soldier, a shell. Crew out on the roads take any other harm too, but not drowning, being
+     * stuck in a wall or falls (riding a vehicle that clips terrain must not stop the convoy).
      */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        if (crewOf != null) return super.isInvulnerableTo(source);
+        if (crewOf != null) {
+            if (source.is(net.minecraft.tags.DamageTypeTags.IS_DROWNING) || source.is(net.minecraft.tags.DamageTypeTags.IS_FALL)
+                    || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL))
+                return !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+            return super.isInvulnerableTo(source);
+        }
         if (source.getEntity() != null || source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) return super.isInvulnerableTo(source);
         return !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
