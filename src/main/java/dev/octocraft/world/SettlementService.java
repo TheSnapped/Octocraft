@@ -15,6 +15,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,7 +49,7 @@ public final class SettlementService {
     public static final double MOVE_CAPITAL_PP = 50;
     public static final int MOVE_CAPITAL_DAYS = 3;
 
-    public enum Op { MOVE_CAPITAL, CANCEL_MOVE, DISBAND_TOWN, DISBAND_NATION }
+    public enum Op { MOVE_CAPITAL, CANCEL_MOVE, DISBAND_TOWN, DISBAND_NATION, SEND_SETTLERS }
 
     private SettlementService() {}
 
@@ -115,38 +116,148 @@ public final class SettlementService {
             return null;
         }
 
-        // settler convoy from the nearest town that can spare people and supplies
-        TownRecord source = null;
+        // settler convoy from the nearest town that can spare people and supplies (and, over the sea, has a port)
+        List<TownRecord> sources = new ArrayList<>();
         String lacking = null;
         double best = Double.MAX_VALUE;
         for (TownRecord t : townsOfNation(server, n.id)) {
-            String why = cannotSend(server, t);
+            String why = cannotSend(server, t, SETTLERS);
             double d = t.centre().distSqr(ground);
             if (why != null) {
-                if (lacking == null || d < best) lacking = t.name() + ": " + why;
+                if (lacking == null || d < best) { lacking = t.name() + ": " + why; best = d; }
                 continue;
             }
-            if (source == null || d < source.centre().distSqr(ground)) source = t;
+            sources.add(t);
         }
-        if (source == null) return Component.translatable("msg.octocraft.town.no_source", lacking == null ? "-" : lacking);
+        if (sources.isEmpty()) return Component.translatable("msg.octocraft.town.no_source", lacking == null ? "-" : lacking);
+        sources.sort(java.util.Comparator.comparingDouble(t -> t.centre().distSqr(ground)));
+        Object first = null;
+        for (TownRecord source : sources) {
+            Object way = way(level, source, ground);
+            if (way instanceof Way w) return dispatch(server, s, n, source, SETTLERS, ground, front, st, name, w);
+            if (first == null) first = way;
+        }
+        return (Component) first;
+    }
+
+    // ---- settlers ----------------------------------------------------------------------------------
+    /** blocks a second for settlers aboard ship (a clipper's pace; placeholder like the overland speed) */
+    public static final double SHIP_BLOCKS_PER_SECOND = 6.0;
+    /** the fewest settlers that can found a settlement */
+    public static final int MIN_SETTLERS = 4;
+    private static final ResourceLocation PORT = dev.octocraft.Octocraft.id("port");
+
+    /** how settlers get from a town to a site: the points (Route.pack), the sea voyage's first and last, or straight overland */
+    record Way(long[] path, int seaFrom, int seaTo) {
+        boolean bySea() { return seaFrom >= 0; }
+    }
+
+    /** building supplies a convoy of this many settlers takes along (supply id -> units): the standard load per 8 people */
+    public static Map<String, Integer> supplies(int settlers) {
+        Map<String, Integer> out = new TreeMap<>();
+        CONVOY_SUPPLIES.forEach((k, v) -> out.put(k, (int) Math.ceil(v * settlers / (double) SETTLERS)));
+        return out;
+    }
+
+    /**
+     * the way settlers take from {@code source} to {@code site}: overland in a straight line when that crosses no open
+     * sea; otherwise aboard ship from the town's port along a sea lane to the coast nearest the site, then overland.
+     * A {@link Way}, or the reason there is none (a Component).
+     */
+    static Object way(ServerLevel level, TownRecord source, BlockPos site) {
+        BlockPos a = source.centre();
+        double len = Math.hypot(site.getX() - a.getX(), site.getZ() - a.getZ());
+        int steps = Math.max(1, (int) Math.ceil(len / 8));
+        // the sea point nearest the site along the straight line (where the ship puts them ashore)
+        int landing = -1;
+        for (int i = steps; i >= 0; i--) {
+            int x = (int) Math.round(a.getX() + (site.getX() - a.getX()) * i / (double) steps), z = (int) Math.round(a.getZ() + (site.getZ() - a.getZ()) * i / (double) steps);
+            if (Seas.isOpenSea(level, x >> 4, z >> 4)) { landing = i; break; }
+        }
+        if (landing < 0) return new Way(new long[] {Route.pack(a.getX(), a.getZ()), Route.pack(site.getX(), site.getZ())}, -1, -1);
+        int lx = (int) Math.round(a.getX() + (site.getX() - a.getX()) * landing / (double) steps);
+        int lz = (int) Math.round(a.getZ() + (site.getZ() - a.getZ()) * landing / (double) steps);
+        TownState st = TownData.get(level.getServer()).state(source.id());
+        List<dev.octocraft.town.PlacedBuilding> ports = dev.octocraft.logistics.LogisticsService.terminals(source, st, PORT);
+        if (ports.isEmpty()) return Component.translatable("msg.octocraft.town.need_port", source.name());
+        BlockPos quay = null;
+        for (var p : ports) {
+            quay = dev.octocraft.logistics.Harbour.quay(level, dev.octocraft.logistics.LogisticsService.terminal(st, p));
+            if (quay != null) break;
+        }
+        if (quay == null) return Component.translatable("msg.octocraft.town.port_shallow", source.name());
+        long[] channel = dev.octocraft.logistics.Harbour.channel(level, quay);
+        if (channel == null) return Component.translatable("msg.octocraft.town.port_shallow", source.name());
+        long end = channel[channel.length - 1];
+        long[] lane = dev.octocraft.logistics.SeaRoutes.lane(Route.x(end), Route.z(end), lx, lz);
+        if (lane == null) return Component.translatable("msg.octocraft.town.no_sea_route", source.name());
+        List<Long> pts = new ArrayList<>();
+        pts.add(Route.pack(a.getX(), a.getZ()));
+        int seaFrom = pts.size();
+        for (long p : channel) pts.add(p);                                // from the quay out to sea
+        for (int i = 1; i < lane.length; i++) pts.add(lane[i]);           // across to the coast by the site
+        int seaTo = pts.size() - 1;
+        pts.add(Route.pack(site.getX(), site.getZ()));                    // ashore and on to the site
+        return new Way(pts.stream().mapToLong(Long::longValue).toArray(), seaFrom, seaTo);
+    }
+
+    /** takes the people and supplies from the source town and starts the convoy on its way */
+    private static Component dispatch(MinecraftServer server, WorldSnapshot s, Nation n, TownRecord source, int settlers,
+                                      BlockPos ground, Direction front, String style, String name, Way way) {
         TownState from = TownData.get(server).state(source.id());
         Map<String, Integer> taken = new TreeMap<>();
-        for (var e : CONVOY_SUPPLIES.entrySet()) {
+        for (var e : supplies(settlers).entrySet()) {
             Defs.Supply sup = Defs.SUPPLIES.server().get(e.getKey());
             if (sup != null) taken.put(e.getKey(), from.takeSupply(sup, e.getValue()));
         }
-        from.population -= SETTLERS;
+        from.population -= settlers;
         TownService.recompute(from);
         TownService.sync(server, source, from);
         long now = server.overworld().getGameTime();
         double dist = Math.sqrt(source.centre().distSqr(ground));
-        long ticks = Math.max(MIN_TRAVEL_SECONDS, Math.round(dist / CONVOY_BLOCKS_PER_SECOND)) * 20L;
+        long ticks = Math.max(MIN_TRAVEL_SECONDS, Math.round(SettlerConvoy.seconds(way.path(), way.seaFrom(), way.seaTo()))) * 20L;
         s.convoys.add(new SettlerConvoy(UUID.randomUUID(), n.id, source.id(), source.centre(), ground,
-                front.get2DDataValue(), st, name, SETTLERS, taken, now, now + ticks));
+                front.get2DDataValue(), style, name, settlers, taken, now, now + ticks,
+                way.bySea() ? way.path() : new long[0], way.seaFrom(), way.seaTo()));
         changed(server);
-        tellNation(server, n, Component.translatable("msg.octocraft.town.convoy_left", source.name(), name,
-                (int) dist, duration(ticks)));
+        tellNation(server, n, Component.translatable(way.bySea() ? "msg.octocraft.town.convoy_sailed" : "msg.octocraft.town.convoy_left",
+                source.name(), name, (int) dist, duration(ticks)));
         return null;
+    }
+
+    /**
+     * "Send settlers" from the Towns screen: {@code settlers} people from one of the nation's towns found a settlement
+     * at (x, z) called {@code name}; the town must keep {@link #MIN_LEFT_BEHIND} and spare the supplies. Error or null.
+     */
+    public static Component sendSettlers(ServerPlayer p, String sourceId, int settlers, int x, int z, String name) {
+        MinecraftServer server = p.server;
+        WorldSnapshot s = OctoWorldData.get(server).state;
+        Nation n = s.nationOf(p.getUUID());
+        if (n == null) return Component.translatable("msg.octocraft.no_nation");
+        if (!n.isLeader(p.getUUID())) return Component.translatable("msg.octocraft.town.leader_only");
+        TownRecord source;
+        try {
+            source = OctoWorld.get(server).town(UUID.fromString(sourceId)).orElse(null);
+        } catch (IllegalArgumentException e) {
+            source = null;
+        }
+        if (source == null || !n.id.equals(source.nation())) return Component.translatable("msg.octocraft.town.not_yours");
+        if (settlers < MIN_SETTLERS) return Component.translatable("msg.octocraft.town.min_settlers", MIN_SETTLERS);
+        String why = cannotSend(server, source, settlers);
+        if (why != null) return Component.literal(source.name() + ": " + why);
+        name = name == null ? "" : name.strip();
+        if (name.isEmpty()) name = source.name() + " Colony";
+        if (name.length() > 32) name = name.substring(0, 32);
+        ServerLevel level = server.overworld();
+        BlockPos ground = new BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        Component bad = checkSite(server, level, s, n, ground, SettlementTier.SETTLEMENT, null);
+        if (bad != null) return bad;
+        Object way = way(level, source, ground);
+        if (!(way instanceof Way w)) return (Component) way;
+        double dx = source.centre().getX() - x, dz = source.centre().getZ() - z;
+        Direction front = Direction.getNearest(dx, 0, dz);                 // the hall faces the way they came
+        if (front.getAxis().isVertical()) front = Direction.SOUTH;
+        return dispatch(server, s, n, source, settlers, ground, front, styleFor(n, ""), name, w);
     }
 
     /** rules for taking over an abandoned town centre at `pos` (null = allowed) */
@@ -212,11 +323,11 @@ public final class SettlementService {
     }
 
     /** why this town can't send settlers (null = it can) */
-    private static String cannotSend(MinecraftServer server, TownRecord t) {
+    private static String cannotSend(MinecraftServer server, TownRecord t, int settlers) {
         TownState st = TownData.get(server).state(t.id());
-        if (st.population < SETTLERS + MIN_LEFT_BEHIND)
-            return Component.translatable("msg.octocraft.town.need_people", st.population, SETTLERS + MIN_LEFT_BEHIND).getString();
-        for (var e : CONVOY_SUPPLIES.entrySet()) {
+        if (st.population < settlers + MIN_LEFT_BEHIND)
+            return Component.translatable("msg.octocraft.town.need_people", st.population, settlers + MIN_LEFT_BEHIND).getString();
+        for (var e : supplies(settlers).entrySet()) {
             Defs.Supply sup = Defs.SUPPLIES.server().get(e.getKey());
             if (sup != null && st.supply(sup) < e.getValue())
                 return Component.translatable("msg.octocraft.town.need_supply", sup.name(), st.supply(sup), e.getValue()).getString();
@@ -228,6 +339,18 @@ public final class SettlementService {
     public static void handle(ServerPlayer p, Op op, String townId) {
         if (op == Op.DISBAND_TOWN) { Disband.town(p, townId); return; }
         if (op == Op.DISBAND_NATION) { Disband.nation(p); return; }
+        if (op == Op.SEND_SETTLERS) {                                   // "town|settlers|x|z|name"
+            String[] a = townId.split("\\|", 5);
+            Component msg;
+            try {
+                msg = a.length < 4 ? Component.literal("Bad request.") : sendSettlers(p, a[0], Integer.parseInt(a[1]),
+                        Integer.parseInt(a[2]), Integer.parseInt(a[3]), a.length > 4 ? a[4] : "");
+            } catch (NumberFormatException e) {
+                msg = Component.literal("Bad numbers.");
+            }
+            if (msg != null) OctoNetwork.feedback(p, msg);
+            return;
+        }
         MinecraftServer server = p.server;
         WorldSnapshot s = OctoWorldData.get(server).state;
         Nation n = s.nationOf(p.getUUID());
@@ -346,7 +469,7 @@ public final class SettlementService {
             var r = TownService.placeTown(level, v.site(), Direction.from2DDataValue(v.facing()), v.name(), v.style(), v.nation());
             if (r.error() == null) {
                 TownState st = TownData.get(server).state(r.town().id());
-                st.population = Math.max(st.population, v.settlers());
+                st.population = Math.max(1, v.settlers());              // the new town starts with the settlers who came
                 for (var e : v.supplies().entrySet()) refund(st, e.getKey(), e.getValue() / 2);   // half the load is left for building
                 TownService.recompute(st);
                 TownService.sync(server, r.town(), st);

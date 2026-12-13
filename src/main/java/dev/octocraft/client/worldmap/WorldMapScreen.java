@@ -831,8 +831,10 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             if (mine == null || !v.nation().equals(mine.id)) continue;
             double[] p = v.position(now);
             float px = sx(p[0]), py = sy(p[1]);
-            g.fill((int) px - 2, (int) py - 2, (int) px + 2, (int) py + 2, 0xFF9FE09F);
-            g.drawString(font, v.name(), (int) px + 4, (int) py - 4, 0xFF9FE09F, true);
+            boolean sea = v.atSea(now);                          // aboard ship: drawn as one
+            int col = sea ? 0xFF8FC8F0 : 0xFF9FE09F;
+            g.fill((int) px - 2, (int) py - 2, (int) px + 2, (int) py + 2, col);
+            g.drawString(font, (sea ? "⛵ " : "") + v.name(), (int) px + 4, (int) py - 4, col, true);
         }
         // freight of my nation on the move; details under the cursor
         String hover = null;

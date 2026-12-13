@@ -133,7 +133,7 @@ public final class OctoNetwork {
     public record TownOp(int op, String town) implements CustomPacketPayload {
         public static final Type<TownOp> TYPE = new Type<>(id("town_op"));
         public static final StreamCodec<RegistryFriendlyByteBuf, TownOp> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, TownOp::op, ByteBufCodecs.stringUtf8(40), TownOp::town, TownOp::new);
+                ByteBufCodecs.VAR_INT, TownOp::op, ByteBufCodecs.stringUtf8(160), TownOp::town, TownOp::new);
         @Override public Type<TownOp> type() { return TYPE; }
     }
 
