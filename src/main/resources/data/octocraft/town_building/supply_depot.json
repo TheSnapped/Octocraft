@@ -2,14 +2,14 @@
   "name": "Supply Depot",
   "category": "logistics",
   "structure": "octocraft:industry/supply_depot",
-  "description": "Timber warehouse and wagon yard. Expands the town stockpile; its crates accept deliveries. Base for 4 horse wagons and 3 freight wagon trains carrying goods to your other towns by road. Built out in your territory (over 192 blocks from the town) it is a forward depot: it keeps its own store, which the town's wagons keep stocked, and supplies divisions and guns near it.",
+  "description": "Timber warehouse and wagon yard. Expands the town stockpile by 25,000; its crates accept deliveries. Base for 4 horse wagons and 3 freight wagon trains carrying goods to your other towns by road. Built out in your territory (over 192 blocks from the town) it is a forward depot: it keeps its own store (25,000), which the town's wagons keep stocked, and supplies divisions and guns near it.",
   "national": true,
   "cost": {
     "wood": 160,
     "stone": 80
   },
   "effects": {
-    "storage": 6000,
+    "storage": 25000,
     "jobs": 2
   }
 }
