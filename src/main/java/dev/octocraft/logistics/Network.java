@@ -137,57 +137,62 @@ public final class Network {
         adj.get(b).add(edges.size() - 1);
     }
 
-    /** the nearest point on any edge to (x, z): {edge, t, distance}, or null when the network is empty */
-    private double[] attach(double x, double z) {
-        double[] best = null;
+    /** every edge within {@code reach} of (x, z), with the nearest point on it: {edge, t, distance} */
+    private List<double[]> attach(double x, double z, double reach) {
+        List<double[]> out = new ArrayList<>();
         for (int e = 0; e < edges.size(); e++) {
             double[] A = verts.get(edges.get(e)[0]), B = verts.get(edges.get(e)[1]);
             double dx = B[0] - A[0], dz = B[1] - A[1], l2 = dx * dx + dz * dz;
             double t = l2 == 0 ? 0 : Math.max(0, Math.min(1, ((x - A[0]) * dx + (z - A[1]) * dz) / l2));
             double d = Math.hypot(A[0] + t * dx - x, A[1] + t * dz - z);
-            if (best == null || d < best[2]) best = new double[] {e, t, d};
+            if (d <= reach) out.add(new double[] {e, t, d});
         }
-        return best;
+        return out;
     }
 
     /**
-     * The fastest way from (fx, fz) to (tx, tz) for a carrier with network speed {@code speed}: onto the nearest
-     * point of the network (at most {@code reach} blocks away, at {@code access} blocks per second), along it,
-     * and off again. Never straight across country: road and rail carriers keep to the network. Null if there's
-     * no way. The first and last legs are straight here; {@link LogisticsService} paths them over the ground.
+     * The fastest way from (fx, fz) to (tx, tz) for a carrier with network speed {@code speed}: onto the network
+     * (any line at most {@code reach} blocks away, at {@code access} blocks per second, so a nearer stub that leads
+     * nowhere doesn't block the way), along it, and off again. Never straight across country: road and rail
+     * carriers keep to the network. Null if there's no way. The first and last legs are straight here;
+     * {@link LogisticsService} paths them over the ground.
      */
     public Path route(double fx, double fz, double tx, double tz, double speed, double reach, double access) {
-        double[] s = attach(fx, fz), g = attach(tx, tz);
-        if (s == null || g == null || s[2] > reach || g[2] > reach) return null;
-        int se = (int) s[0], ge = (int) g[0];
-        double[] sp = point(se, s[1]), gp = point(ge, g[1]);
-        double onS = s[2] / access, offG = g[2] / access;
-
+        List<double[]> ss = attach(fx, fz, reach), gs = attach(tx, tz, reach);
+        if (ss.isEmpty() || gs.isEmpty()) return null;
         Path best = null;
-        if (se == ge) {                                           // both on one edge
-            double len = Math.abs(s[1] - g[1]) * edgeData.get(se)[0];
-            double secs = onS + len / (speed * edgeData.get(se)[1]) + offG;
-            if (best == null || secs < best.seconds)
+        for (double[] s : ss)                                     // both on one edge
+            for (double[] g : gs) {
+                int e = (int) s[0];
+                if (e != (int) g[0]) continue;
+                double len = Math.abs(s[1] - g[1]) * edgeData.get(e)[0];
+                double secs = s[2] / access + len / (speed * edgeData.get(e)[1]) + g[2] / access;
+                if (best != null && secs >= best.seconds) continue;
+                double[] sp = point(e, s[1]), gp = point(e, g[1]);
                 best = new Path(new long[] {pack(fx, fz), pack(sp[0], sp[1]), pack(gp[0], gp[1]), pack(tx, tz)}, secs, s[2] + len + g[2]);
-        }
-        // Dijkstra from the two ends of the start edge
+            }
+        // Dijkstra from the ends of every edge the start can get onto
         int nv = verts.size();
         double[] dist = new double[nv], lenTo = new double[nv];
-        int[] prev = new int[nv];
+        int[] prev = new int[nv], seed = new int[nv];
         Arrays.fill(dist, Double.MAX_VALUE);
         Arrays.fill(prev, -1);
         PriorityQueue<double[]> q = new PriorityQueue<>((p, r) -> Double.compare(p[0], r[0]));
-        int[] se2 = edges.get(se);
-        double sl = edgeData.get(se)[0], sf = edgeData.get(se)[1];
-        double[] startT = {s[1], 1 - s[1]};
-        for (int k = 0; k < 2; k++) {
-            int v = se2[k];
-            double d = onS + startT[k] * sl / (speed * sf);
-            if (d < dist[v]) {
-                dist[v] = d;
-                lenTo[v] = s[2] + startT[k] * sl;
-                prev[v] = -2;                                     // came from the start point
-                q.add(new double[] {d, v});
+        for (int i = 0; i < ss.size(); i++) {
+            double[] s = ss.get(i);
+            int se = (int) s[0];
+            double sl = edgeData.get(se)[0], sf = edgeData.get(se)[1];
+            double[] startT = {s[1], 1 - s[1]};
+            for (int k = 0; k < 2; k++) {
+                int v = edges.get(se)[k];
+                double d = s[2] / access + startT[k] * sl / (speed * sf);
+                if (d < dist[v]) {
+                    dist[v] = d;
+                    lenTo[v] = s[2] + startT[k] * sl;
+                    prev[v] = -2;                                 // came from the start point
+                    seed[v] = i;
+                    q.add(new double[] {d, v});
+                }
             }
         }
         while (!q.isEmpty()) {
@@ -201,26 +206,30 @@ public final class Network {
                     dist[w] = d;
                     lenTo[w] = lenTo[u] + edgeData.get(e)[0];
                     prev[w] = u;
+                    seed[w] = seed[u];
                     q.add(new double[] {d, w});
                 }
             }
         }
-        int[] ge2 = edges.get(ge);
-        double gl = edgeData.get(ge)[0], gf = edgeData.get(ge)[1];
-        double[] goalT = {g[1], 1 - g[1]};
-        for (int k = 0; k < 2; k++) {
-            int v = ge2[k];
-            if (dist[v] == Double.MAX_VALUE) continue;
-            double secs = dist[v] + goalT[k] * gl / (speed * gf) + offG;
-            if (best != null && secs >= best.seconds) continue;
-            List<Long> pts = new ArrayList<>();
-            pts.add(pack(tx, tz));
-            pts.add(pack(gp[0], gp[1]));
-            for (int x = v; x >= 0; x = prev[x]) pts.add(pack(verts.get(x)[0], verts.get(x)[1]));
-            pts.add(pack(sp[0], sp[1]));
-            pts.add(pack(fx, fz));
-            java.util.Collections.reverse(pts);
-            best = new Path(pts.stream().mapToLong(Long::longValue).toArray(), secs, lenTo[v] + goalT[k] * gl + g[2]);
+        for (double[] g : gs) {
+            int ge = (int) g[0];
+            double gl = edgeData.get(ge)[0], gf = edgeData.get(ge)[1];
+            double[] goalT = {g[1], 1 - g[1]};
+            for (int k = 0; k < 2; k++) {
+                int v = edges.get(ge)[k];
+                if (dist[v] == Double.MAX_VALUE) continue;
+                double secs = dist[v] + goalT[k] * gl / (speed * gf) + g[2] / access;
+                if (best != null && secs >= best.seconds) continue;
+                double[] s = ss.get(seed[v]), sp = point((int) s[0], s[1]), gp = point(ge, g[1]);
+                List<Long> pts = new ArrayList<>();
+                pts.add(pack(tx, tz));
+                pts.add(pack(gp[0], gp[1]));
+                for (int x = v; x >= 0; x = prev[x]) pts.add(pack(verts.get(x)[0], verts.get(x)[1]));
+                pts.add(pack(sp[0], sp[1]));
+                pts.add(pack(fx, fz));
+                java.util.Collections.reverse(pts);
+                best = new Path(pts.stream().mapToLong(Long::longValue).toArray(), secs, lenTo[v] + goalT[k] * gl + g[2]);
+            }
         }
         return best;
     }
