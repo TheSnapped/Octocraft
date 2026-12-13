@@ -401,7 +401,8 @@ public class TownBuildMode implements CameraMode {
     private BlockPos ghostOrigin(BuildingTemplate tpl) {
         if (hit == null) return null;
         BlockPos c = hit.getBlockPos();
-        int y = Ground.groundY(level(), c.getX(), c.getZ());
+        // a level pad at the footprint's median ground height
+        int y = Ground.padY(level(), tpl, c.getX(), c.getZ(), rotation, Ground.groundY(level(), c.getX(), c.getZ()));
         // over water (a port aimed at the harbour): stand on the water surface, not the sea bed
         int surface = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, c.getX(), c.getZ()) - 1;
         if (!level().getFluidState(new BlockPos(c.getX(), surface, c.getZ())).isEmpty()) y = Math.max(y, surface);
@@ -874,7 +875,7 @@ public class TownBuildMode implements CameraMode {
                 List<PlacedRoad.Column> cols = r.columns();
                 for (int i = r.complete ? cols.size() : r.step; i < cols.size(); i++) {
                     var col = cols.get(i);
-                    BlockPos p = new BlockPos(col.x(), Ground.groundY(level, col.x(), col.z()), col.z());
+                    BlockPos p = new BlockPos(col.x(), r.profile != null ? r.profile[Math.min(r.profile.length - 1, r.sampleOf(col.x(), col.z()))] : Ground.groundY(level, col.x(), col.z()), col.z());
                     WorldGfx.plate(pose, road.blockFor(col.edge(), r.width).defaultBlockState(), p, 1f, 0.8f, 0.55f, 0.7f);
                 }
                 if (hl) for (var col : cols) {

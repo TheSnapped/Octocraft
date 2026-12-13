@@ -29,6 +29,11 @@ public final class PlacedRoad {
     /** water columns on the stretch (each adds the road's bridge cost), counted once before work starts */
     public int bridgeCols;
     public boolean surveyed;
+    /**
+     * the smoothed height of the road surface block along the centre line, one per block from a to b, worked out
+     * when the road is surveyed; null until then (and for roads begun before there were profiles: surveyed again)
+     */
+    public int[] profile;
     private List<Column> columns;
     private java.util.Set<Long> track;
 
@@ -102,6 +107,23 @@ public final class PlacedRoad {
 
     public double length() { return Math.sqrt((double) (bx - ax) * (bx - ax) + (double) (bz - az) * (bz - az)); }
 
+    /** profile samples: one per block of length, ends included */
+    public int samples() { return (int) Math.ceil(length()) + 1; }
+
+    /** the block column of profile sample i, on the centre line */
+    public int[] sample(int i) {
+        int n = samples() - 1;
+        double t = n == 0 ? 0 : i / (double) n;
+        return new int[] {(int) Math.round(ax + (bx - ax) * t), (int) Math.round(az + (bz - az) * t)};
+    }
+
+    /** the profile sample a road column takes its height from (the nearest along the centre line) */
+    public int sampleOf(int x, int z) {
+        double dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
+        double t = len2 == 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2));
+        return (int) Math.round(t * (samples() - 1));
+    }
+
     /**
      * Every block column within the road: the centre line runs through block centres for odd widths and
      * along block edges for even widths, so a width-w road is exactly w blocks across when straight.
@@ -142,6 +164,7 @@ public final class PlacedRoad {
         t.putString("status", status);
         if (route != 0) t.putInt("route", route);
         t.putIntArray("bridge", new int[]{bridgeCols, surveyed ? 1 : 0});
+        if (profile != null && !complete) t.putIntArray("profile", profile);
         return t;
     }
 
@@ -160,6 +183,8 @@ public final class PlacedRoad {
             r.bridgeCols = br[0];
             r.surveyed = br[1] != 0;
         }
+        int[] pr = t.getIntArray("profile");                      // absent in old saves: surveyed again when work resumes
+        if (pr.length == r.samples()) r.profile = pr;
         return r;
     }
 

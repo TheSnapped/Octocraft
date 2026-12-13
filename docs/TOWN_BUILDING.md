@@ -14,12 +14,20 @@ data (JSON + structure files), not Java.
 2. **Press `B`** for the eagle view: a top-down camera over your town (WASD / screen edges pan, Q/E or
    middle-drag rotate, scroll zoom, Esc or `B` leaves). First person stays for looking around.
 3. **Build.** Pick a building on the left (categories fold open; scroll the list with the mouse wheel),
-   place the ghost on town land (`R` rotates, Shift+click keeps placing). Buildings with several designs
+   place the ghost on town land (`R` rotates, Shift+click keeps placing). The site gets a level pad at the median ground
+   height under it: foundations filled down to the ground and trees and natural ground over it cleared when it's placed,
+   the rest dug out as it's built; sites where the ground varies by more than `buildingMaxRelief` (8) blocks are refused. Buildings with several designs
    (housing has three per style) pick one at random; `V` cycles, Shift+`V` goes back. The site is built
    block by block in the town's style, paid from the **town stockpile**.
 4. **Roads.** Pick a road type under ROADS, set the width with keys `2`-`5` (or the panel buttons), click
-   start and end. Segments chain from the last end; Shift snaps to 45°. Right-click cancels. Roads follow
-   the terrain and wider roads get a curb/edge block. Max 64 blocks per segment. The road ghost is a
+   start and end. Segments chain from the last end; Shift snaps to 45°. Right-click cancels. When work starts
+   the road is surveyed: one height line along it (the ground averaged over 3 blocks either way, never a step of
+   more than a block, straight across water from bank to bank so bridge ends ramp up to the deck). The whole width
+   is laid at that height, built up with dirt below and cleared of natural ground, plants and tree trunks above (4
+   blocks, further up a trunk or a cutting); anything built (a player's blocks, another road where two cross) is
+   left alone. Roads that climb too steeply are refused ("Too steep: the ground rises N blocks over M"; config
+   `roadMaxGrade` 0.3 per block plus `roadMaxBump` 3, also for world-map lines). Wider roads get a curb/edge
+   block. Max 64 blocks per segment. The road ghost is a
    flat plate on the ground.
    **Long roads and railways** are drawn on the world map (N): **Roads & Rail** at the bottom left, pick
    the type and width, click waypoints (they snap to your towns, your lines' ends and points along your

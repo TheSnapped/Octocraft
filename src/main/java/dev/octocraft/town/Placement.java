@@ -24,7 +24,11 @@ public final class Placement {
         boolean water(int x, int z);
         /** richness of a resource deposit at a column (0 = none) */
         default double deposit(String resource, int x, int z) { return 0; }
+        /** the ground's height at a column for the slope rules, or {@link #NO_GROUND} (water, not loaded, unknown) */
+        default int ground(int x, int z) { return NO_GROUND; }
     }
+
+    public static final int NO_GROUND = Integer.MIN_VALUE;
 
     /** town land only (no nation data) */
     public static final Land TOWN_ONLY = new Land() {
@@ -43,7 +47,55 @@ public final class Placement {
             public double deposit(String resource, int x, int z) {
                 return Deposits.richness(resource, x, z, level.isClientSide);
             }
+            public int ground(int x, int z) {
+                if (!level.hasChunk(x >> 4, z >> 4) || water(x, z)) return NO_GROUND;
+                return Ground.groundY(level, x, z);
+            }
         };
+    }
+
+    /**
+     * Refuses a road that climbs a mountain: between any two points of the line from a to b (sampled every
+     * {@code step} blocks) the ground may rise {@code roadMaxBump} plus {@code roadMaxGrade} per block apart. Gentler
+     * ground is levelled by the road's height profile. Null if fine, else "Too steep: ...".
+     */
+    public static String steep(Land land, int ax, int az, int bx, int bz, int step) {
+        double len = Math.hypot(bx - ax, bz - az);
+        int n = Math.max(1, (int) Math.ceil(len / Math.max(1, step)));
+        int[] h = new int[n + 1];
+        for (int i = 0; i <= n; i++)
+            h[i] = land.ground((int) Math.round(ax + (bx - ax) * (double) i / n), (int) Math.round(az + (bz - az) * (double) i / n));
+        double grade = dev.octocraft.OctoConfig.ROAD_MAX_GRADE.get();
+        int bump = dev.octocraft.OctoConfig.ROAD_MAX_BUMP.get();
+        double worst = 0;
+        String why = null;
+        for (int i = 0; i < n; i++) {
+            if (h[i] == NO_GROUND) continue;
+            for (int j = i + 1; j <= n; j++) {
+                if (h[j] == NO_GROUND) continue;
+                double d = (j - i) * len / n, allowed = bump + grade * d;
+                int rise = Math.abs(h[j] - h[i]);
+                if (rise - allowed > worst) {
+                    worst = rise - allowed;
+                    why = "Too steep: the ground rises " + rise + " blocks over " + Math.round(d) + " (at most " + (int) allowed + ")";
+                }
+            }
+        }
+        return why;
+    }
+
+    /** Refuses a building site whose ground varies by more than {@code buildingMaxRelief} (water columns aside). */
+    public static String rough(Land land, BoundingBox box) {
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int x = box.minX(); x <= box.maxX(); x++)
+            for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                int g = land.ground(x, z);
+                if (g == NO_GROUND) continue;
+                lo = Math.min(lo, g);
+                hi = Math.max(hi, g);
+            }
+        int max = dev.octocraft.OctoConfig.BUILDING_MAX_RELIEF.get();
+        return hi - lo > max ? "Too rough: the ground under the site varies by " + (hi - lo) + " blocks (at most " + max + ")" : null;
     }
 
     private static boolean allowed(TownRecord town, Land land, boolean national, ChunkPos c) {
@@ -86,6 +138,8 @@ public final class Placement {
             if (wet < type.needsWater() * all)
                 return "Needs open water under " + Math.round(type.needsWater() * 100) + "% of the site (turn it so the front faces the sea)";
         }
+        String rough = rough(land, box);
+        if (rough != null) return rough;
         for (PlacedBuilding b : state.buildings) {
             BuildingTypes.Entry other = types.get(b.type);
             if (other == null) continue;
@@ -122,7 +176,7 @@ public final class Placement {
                 if (c.x() >= ob.minX() && c.x() <= ob.maxX() && c.z() >= ob.minZ() && c.z() <= ob.maxZ())
                     return "Crosses " + e.type().name();
         }
-        return null;
+        return steep(land, ax, az, bx, bz, 1);
     }
 
     private Placement() {}

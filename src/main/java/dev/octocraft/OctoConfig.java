@@ -25,6 +25,8 @@ public final class OctoConfig {
     public static final ModConfigSpec.BooleanValue SHELL_DAMAGE, VEHICLE_CRUSH;
     public static final ModConfigSpec.BooleanValue VEIN_MINER;
     public static final ModConfigSpec.IntValue VEIN_MINER_MAX;
+    public static final ModConfigSpec.DoubleValue ROAD_MAX_GRADE;
+    public static final ModConfigSpec.IntValue ROAD_MAX_BUMP, BUILDING_MAX_RELIEF;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -61,6 +63,15 @@ public final class OctoConfig {
                 .defineInRange("ticksPerBlock", 4, 1, 200);
         REQUIRE_MATERIALS = b.comment("Construction consumes the building's cost from the town stockpile.")
                 .define("requireMaterials", true);
+        ROAD_MAX_GRADE = b.comment("Roads and railways are levelled along a smoothed line, but can't climb mountains: between any two",
+                        "points of a road the ground may rise at most roadMaxBump blocks plus this many blocks per block apart",
+                        "(0.3: 9 blocks over 20, 22 over 64). Steeper ground refuses the road.")
+                .defineInRange("roadMaxGrade", 0.3, 0.05, 2.0);
+        ROAD_MAX_BUMP = b.comment("Height a road may always rise or fall, however short (a knoll or a dip it levels out).")
+                .defineInRange("roadMaxBump", 3, 0, 32);
+        BUILDING_MAX_RELIEF = b.comment("A building gets a level pad: foundations down to the ground and terrain cleared above. Sites",
+                        "where the ground under the footprint varies by more than this many blocks are refused as too rough.")
+                .defineInRange("buildingMaxRelief", 8, 1, 64);
         b.pop();
         b.push("production");
         RETOOL_MINUTES = b.comment("Minutes of work a production line needs after switching products to reach full output",

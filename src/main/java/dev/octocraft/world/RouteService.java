@@ -5,14 +5,17 @@ import dev.octocraft.town.BuildingTypes;
 import dev.octocraft.town.Defs;
 import dev.octocraft.town.PlacedBuilding;
 import dev.octocraft.town.PlacedRoad;
+import dev.octocraft.town.Placement;
 import dev.octocraft.town.TownData;
 import dev.octocraft.town.TownService;
 import dev.octocraft.town.TownState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 import java.util.ArrayList;
@@ -83,10 +86,13 @@ public final class RouteService {
         if (pieces.isEmpty()) return Component.literal("The points are too close together.");
         if (total > MAX_LENGTH) return Component.literal("Too long (" + total + " blocks; max " + MAX_LENGTH + " per line). Draw it in parts.");
 
-        // own or unclaimed land only, and around everyone's buildings
+        // own or unclaimed land only, around everyone's buildings, and not over mountains
         TownData towns = TownData.get(server);
         var types = BuildingTypes.server();
+        Placement.Land terrain = terrain(server.overworld());
         for (Piece p : pieces) {
+            String steep = Placement.steep(terrain, p.ax, p.az, p.bx, p.bz, 4);
+            if (steep != null) return Component.literal(steep + " near " + (p.ax + p.bx) / 2 + ", " + (p.az + p.bz) / 2 + ".");
             List<PlacedRoad.Column> cols = PlacedRoad.columns(p.ax, p.az, p.bx, p.bz, width);
             Set<Long> chunks = new LinkedHashSet<>();
             for (PlacedRoad.Column c : cols) chunks.add(ChunkPos.asLong(c.x() >> 4, c.z() >> 4));
@@ -150,6 +156,28 @@ public final class RouteService {
         StringBuilder by = new StringBuilder();
         share.forEach((t, n) -> by.append(by.length() == 0 ? "" : ", ").append(t.name()).append(" (").append(n).append(")"));
         return Component.literal(road.name() + " planned: " + total + " blocks in " + pieces.size() + " stretches, built by " + by + ".");
+    }
+
+    /**
+     * the ground along a planned line for the slope rule: the real ground where the chunk is loaded, else the world
+     * generator's estimate (nothing is loaded or generated for it); water is left out (it's bridged)
+     */
+    private static Placement.Land terrain(ServerLevel level) {
+        var gen = level.getChunkSource().getGenerator();
+        var rs = level.getChunkSource().randomState();
+        return new Placement.Land() {
+            public boolean nationLand(ChunkPos c) { return false; }
+            public boolean water(int x, int z) { return false; }
+            public int ground(int x, int z) {
+                if (level.hasChunk(x >> 4, z >> 4)) {
+                    if (TownService.waterY(level, x, z) != TownService.NO_WATER) return Placement.NO_GROUND;
+                    return dev.octocraft.town.Ground.groundY(level, x, z);
+                }
+                int floor = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
+                int surface = gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, rs);
+                return surface > floor ? Placement.NO_GROUND : floor - 1;
+            }
+        };
     }
 
     /** cancels a route: unbuilt stretches are dropped (supplies refunded), built road stays where it is */
