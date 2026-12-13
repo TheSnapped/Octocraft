@@ -1472,7 +1472,8 @@ public final class TownService {
         if (st.growthTimer < OctoConfig.GROWTH_SECONDS.get()) return;
         st.growthTimer = 0;
         TownStats s = st.stats;
-        if (st.population > s.housing) st.population = s.housing;                    // homeless leave
+        if (st.population > s.housing)                                                // homeless leave, a few at a time,
+            st.population -= Math.max(1, (st.population - s.housing + 4) / 5);         // so new settlers have time to build
         else if (st.hunger > 0.1) { /* hungry towns don't attract newcomers */ }
         else if (s.happiness >= 50 && st.population < s.housing)
             st.population += Math.max(1, (int) Math.round((s.housing - st.population) / 5.0
