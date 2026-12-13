@@ -2,6 +2,7 @@
   "name": "Shammar",
   "style": "desert",
   "color": "#5A3A1A",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Ha'il",

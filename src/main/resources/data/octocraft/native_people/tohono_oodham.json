@@ -1,0 +1,13 @@
+{
+  "name": "Tohono O'odham",
+  "style": "pueblo",
+  "color": "#32701F",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Papagueria",
+      "lon": -112.0,
+      "lat": 31.9
+    }
+  ]
+}

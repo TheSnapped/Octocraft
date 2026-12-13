@@ -2,6 +2,7 @@
   "name": "Khalkha Mongols",
   "style": "mongol",
   "color": "#2A6AA8",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Urga",

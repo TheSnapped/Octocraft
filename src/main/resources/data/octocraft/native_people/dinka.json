@@ -1,0 +1,18 @@
+{
+  "name": "Dinka",
+  "style": "zulu",
+  "color": "#7D4AA8",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Bahr el Ghazal",
+      "lon": 28.5,
+      "lat": 8.0
+    },
+    {
+      "name": "Bor",
+      "lon": 31.56,
+      "lat": 6.2
+    }
+  ]
+}

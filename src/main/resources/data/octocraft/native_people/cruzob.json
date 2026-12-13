@@ -1,0 +1,23 @@
+{
+  "name": "Maya of Chan Santa Cruz",
+  "style": "mapuche",
+  "color": "#7A7A37",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Chan Santa Cruz",
+      "lon": -88.05,
+      "lat": 19.58
+    },
+    {
+      "name": "Tihosuco",
+      "lon": -88.4,
+      "lat": 20.2
+    },
+    {
+      "name": "Bacalar",
+      "lon": -88.4,
+      "lat": 18.68
+    }
+  ]
+}

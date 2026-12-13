@@ -1,0 +1,13 @@
+{
+  "name": "Raramuri (Tarahumara)",
+  "style": "pueblo",
+  "color": "#613789",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Sierra Tarahumara",
+      "lon": -107.6,
+      "lat": 27.7
+    }
+  ]
+}

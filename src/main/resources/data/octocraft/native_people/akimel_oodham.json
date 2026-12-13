@@ -1,0 +1,13 @@
+{
+  "name": "Akimel O'odham (Pima)",
+  "style": "pueblo",
+  "color": "#7A753A",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Gila River",
+      "lon": -111.9,
+      "lat": 33.1
+    }
+  ]
+}

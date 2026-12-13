@@ -1,0 +1,13 @@
+{
+  "name": "Wichita",
+  "style": "plains",
+  "color": "#3F3372",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Rush Springs",
+      "lon": -97.95,
+      "lat": 34.8
+    }
+  ]
+}

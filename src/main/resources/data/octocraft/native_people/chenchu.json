@@ -1,0 +1,13 @@
+{
+  "name": "Chenchu",
+  "style": "indian",
+  "color": "#9B4594",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Nallamala",
+      "lon": 78.8,
+      "lat": 16.1
+    }
+  ]
+}

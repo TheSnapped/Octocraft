@@ -1,0 +1,13 @@
+{
+  "name": "Ayoreo",
+  "style": "amazon",
+  "color": "#639148",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Chaco Boreal",
+      "lon": -60.5,
+      "lat": -20.5
+    }
+  ]
+}

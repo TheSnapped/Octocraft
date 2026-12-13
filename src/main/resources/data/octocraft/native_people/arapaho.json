@@ -1,0 +1,18 @@
+{
+  "name": "Arapaho",
+  "style": "plains",
+  "color": "#1E4575",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Cache la Poudre",
+      "lon": -105.0,
+      "lat": 40.6
+    },
+    {
+      "name": "Smoky Hill",
+      "lon": -101.0,
+      "lat": 38.9
+    }
+  ]
+}

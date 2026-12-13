@@ -2,6 +2,7 @@
   "name": "Zulu Kingdom",
   "style": "zulu",
   "color": "#2A2A2A",
+  "radius_km": 90,
   "villages": [
     {
       "name": "Ulundi",

@@ -1,0 +1,13 @@
+{
+  "name": "Tzotzil and Tzeltal Maya",
+  "style": "mapuche",
+  "color": "#276F8C",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Chamula",
+      "lon": -92.7,
+      "lat": 16.8
+    }
+  ]
+}

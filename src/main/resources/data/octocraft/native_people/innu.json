@@ -1,0 +1,18 @@
+{
+  "name": "Innu",
+  "style": "woodland",
+  "color": "#7C9148",
+  "radius_km": 160,
+  "villages": [
+    {
+      "name": "Lac Saint-Jean",
+      "lon": -72.0,
+      "lat": 48.6
+    },
+    {
+      "name": "Labrador",
+      "lon": -61.0,
+      "lat": 53.5
+    }
+  ]
+}

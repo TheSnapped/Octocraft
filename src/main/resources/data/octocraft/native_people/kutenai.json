@@ -1,0 +1,13 @@
+{
+  "name": "Kutenai",
+  "style": "woodland",
+  "color": "#448E68",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Kootenay",
+      "lon": -116.0,
+      "lat": 49.0
+    }
+  ]
+}

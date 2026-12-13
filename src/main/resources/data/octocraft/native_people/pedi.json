@@ -1,0 +1,13 @@
+{
+  "name": "Pedi",
+  "style": "zulu",
+  "color": "#7A3C2D",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Tsate",
+      "lon": 30.0,
+      "lat": -24.6
+    }
+  ]
+}

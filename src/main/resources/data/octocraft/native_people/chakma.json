@@ -1,0 +1,13 @@
+{
+  "name": "Chakma",
+  "style": "indian",
+  "color": "#3B5275",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Rangamati",
+      "lon": 92.2,
+      "lat": 22.65
+    }
+  ]
+}

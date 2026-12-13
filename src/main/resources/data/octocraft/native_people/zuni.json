@@ -2,6 +2,7 @@
   "name": "Zuni",
   "style": "pueblo",
   "color": "#A85A3A",
+  "radius_km": 70,
   "villages": [
     {
       "name": "Halona",

@@ -1,0 +1,13 @@
+{
+  "name": "Pomo",
+  "style": "woodland",
+  "color": "#436335",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Clear Lake",
+      "lon": -122.8,
+      "lat": 39.1
+    }
+  ]
+}

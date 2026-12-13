@@ -1,0 +1,13 @@
+{
+  "name": "Mapuche of the Pampas",
+  "style": "mapuche",
+  "color": "#4899AF",
+  "radius_km": 160,
+  "villages": [
+    {
+      "name": "Salinas Grandes",
+      "lon": -63.0,
+      "lat": -37.3
+    }
+  ]
+}

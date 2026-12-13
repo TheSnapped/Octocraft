@@ -1,0 +1,13 @@
+{
+  "name": "Ranquel",
+  "style": "desert",
+  "color": "#89AF4F",
+  "radius_km": 160,
+  "villages": [
+    {
+      "name": "Leuvuco",
+      "lon": -65.3,
+      "lat": -35.6
+    }
+  ]
+}

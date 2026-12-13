@@ -1,0 +1,18 @@
+{
+  "name": "Yurok and Hupa",
+  "style": "northwest",
+  "color": "#70213D",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Klamath",
+      "lon": -123.9,
+      "lat": 41.4
+    },
+    {
+      "name": "Hoopa Valley",
+      "lon": -123.7,
+      "lat": 41.05
+    }
+  ]
+}

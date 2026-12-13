@@ -1,0 +1,13 @@
+{
+  "name": "Toubou",
+  "style": "desert",
+  "color": "#663C84",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Tibesti",
+      "lon": 18.0,
+      "lat": 21.0
+    }
+  ]
+}

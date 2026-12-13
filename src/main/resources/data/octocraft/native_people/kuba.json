@@ -1,0 +1,13 @@
+{
+  "name": "Kuba",
+  "style": "zulu",
+  "color": "#39898C",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Nsheng",
+      "lon": 21.9,
+      "lat": -4.9
+    }
+  ]
+}

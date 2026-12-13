@@ -1,0 +1,13 @@
+{
+  "name": "Paniya and Kurichiya",
+  "style": "indian",
+  "color": "#5E412C",
+  "radius_km": 35,
+  "villages": [
+    {
+      "name": "Wayanad",
+      "lon": 76.1,
+      "lat": 11.7
+    }
+  ]
+}

@@ -234,9 +234,9 @@ final class DevDriver {
         // one finished town per style with citizens: first-person street view and eagle view
         List<Step> styles = new ArrayList<>();
         String[] ids = {"british", "american", "french", "german", "austrian", "italian", "spanish", "russian", "swedish",
-                "dutch", "ottoman", "south_american", "japanese", "chinese", "indian"};
+                "dutch", "ottoman", "south_american", "japanese", "chinese"};
         String[] names = {"Hartwell", "Concord", "Beaumont", "Oberstein", "Grafenau", "Valdorf", "Almagro", "Belozersk",
-                "Norrvik", "Lindenau", "Kizilhisar", "San Telmo", "Takamura", "Huangshan", "Rampur"};
+                "Norrvik", "Lindenau", "Kizilhisar", "San Telmo", "Takamura", "Huangshan"};
         for (int i = 0; i < ids.length; i++) {
             int k = i, t0 = i * 400;
             BlockPos at = new BlockPos((i + 1) * 320, 0, 0);
@@ -301,6 +301,7 @@ final class DevDriver {
         all.add(new Scenario("navy", navySteps()));
         all.add(new Scenario("navylooks", navyLookSteps()));
         all.add(new Scenario("tribes", tribeSteps()));
+        all.add(new Scenario("conquest", conquestSteps()));
         all.add(new Scenario("tribeslope", tribeSlopeSteps()));
         all.add(new Scenario("nomonsters", List.of(              // no monster ever enters the world; animals do
                 step(20, (mc, s) -> s.execute(() -> {
@@ -1474,7 +1475,7 @@ final class DevDriver {
         List<Step> st = new ArrayList<>();
         final int X = 420000, Z = 0;
         String[] peoples = {"lakota", "haudenosaunee", "haida", "hopi", "seminole", "inuit", "zulu", "maasai", "ngapuhi",
-                "kayapo", "mapuche", "samoa", "sami", "khalkha", "tuareg", "ainu", "iban"};
+                "kayapo", "mapuche", "samoa", "sami", "khalkha", "tuareg", "ainu", "iban", "bhil", "naga"};
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode creative");
             command(s, "time set noon");
@@ -1508,9 +1509,154 @@ final class DevDriver {
         st.add(step(tw + 200, (mc, s) -> s.execute(() -> {
             var list = s.overworld().getEntitiesOfClass(dev.octocraft.war.SoldierEntity.class,
                     new net.minecraft.world.phys.AABB(X + 6 * 220, -64, Z, X + 6 * 220, 0, Z).inflate(40));
-            log("tribes: warriors out " + list.size() + (list.isEmpty() ? " FAIL" : " PASS culture " + list.get(0).culture()));
+            // decision 20: spearmen and bowmen only, never a firearm
+            long spears = list.stream().filter(x -> x.weapon() == dev.octocraft.war.GunItem.Spec.SPEAR).count();
+            long bows = list.stream().filter(x -> x.weapon() == dev.octocraft.war.GunItem.Spec.BOW).count();
+            long guns = list.stream().filter(x -> x.getMainHandItem().getItem() instanceof dev.octocraft.war.GunItem).count();
+            boolean ok = !list.isEmpty() && guns == 0 && spears > 0 && bows > 0 && spears + bows == list.size();
+            log("tribes: warriors out " + list.size() + " (" + spears + " spears, " + bows + " bows, " + guns + " guns)"
+                    + (ok ? " PASS culture " + list.get(0).culture() : " FAIL"));
         })));
         st.add(step(tw + 240, (mc, s) -> shot(mc, "oc_tribe_warriors")));
+        return st;
+    }
+
+    /**
+     * native land and conquest (decision 20): the homeland circles and the size of the synced state with every people,
+     * a claim inside a homeland starting a war, the pike rule, a division fighting a village's warriors by the numbers,
+     * holding it and taking it (land, captives for a slaver), and a people gone with its last village
+     */
+    private static List<Step> conquestSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 440000, Z = 0, HOME = 437000, ZX = 443000;
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[3];                 // my nation, the column, the second column
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("conquest: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            command(s, "weather clear");
+            player(s).teleportTo(s.overworld(), HOME, -50, Z - 40, 0, 20);
+        })));
+        st.add(step(40, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            var n = w.nationOf(p.getUUID());
+            if (n == null) {
+                n = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Conquest Test", 0xAA3355, p.getUUID());
+                w.nations.put(n.id, n);
+            }
+            n.culture = "british";
+            n.laws.put("labour", "slavery");
+            ids[0] = n.id;
+            testCity(s, new BlockPos(HOME, 0, 0), "Bondholm", false, "workers_housing");
+            giveTown(s, "Bondholm", n.id);
+            // the synced state with every people: nations, homeland circles, and its size as sent
+            var tag = w.toTag();
+            var bytes = new java.io.ByteArrayOutputStream();
+            try { net.minecraft.nbt.NbtIo.write(tag, new java.io.DataOutputStream(bytes)); } catch (java.io.IOException e) { throw new RuntimeException(e); }
+            long natives = w.nations.values().stream().filter(dev.octocraft.world.Tribes::isTribe).count();
+            int circles = w.nations.values().stream().mapToInt(x -> x.homeland.length / 3).sum();
+            int homelandBytes = 0;
+            for (var x : w.nations.values()) homelandBytes += x.homeland.length * 4;
+            log("conquest: synced state " + bytes.size() + " bytes (" + w.nations.size() + " nations, " + natives + " native peoples, "
+                    + circles + " homeland circles = " + homelandBytes + " bytes of circles, " + w.nativeLand().size() + " homeland chunks)");
+            check.accept(natives >= 300 && circles >= 450, "every people has its nation and homeland");
+            check.accept(bytes.size() < 1_000_000, "the synced state stays under the 1 MiB packet limit");
+            player(s).teleportTo(s.overworld(), X, -50, Z - 50, 0, 20);
+        })));
+        st.add(step(100, (mc, s) -> s.execute(() -> log("conquest: cheyenne " + dev.octocraft.world.Tribes.foundNow(s, "cheyenne", X, Z)))));
+        st.add(step(140, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var cheyenne = dev.octocraft.world.Tribes.nationId("cheyenne");
+            TownRecord v = OctoWorld.get(s).towns().stream().filter(t -> cheyenne.equals(t.nation())).findFirst().orElse(null);
+            check.accept(v != null, "the Cheyenne village stands" + (v == null ? "" : " at " + v.centre()));
+            if (v == null) return;
+            var c = new net.minecraft.world.level.ChunkPos(v.centre());
+            check.accept(cheyenne.equals(w.nativeOwner(c.toLong())) && cheyenne.equals(w.nativeOwner(net.minecraft.world.level.ChunkPos.asLong(c.x + 5, c.z))),
+                    "its homeland lies round it (centre and 5 chunks out); radius " + w.nations.get(cheyenne).homeland[2] + " chunks");
+            check.accept(cheyenne.equals(w.owner(c.toLong()).id), "the map shows it as Cheyenne land");
+            // a claim staked inside the homeland: a grievance of 2 a review, war at 3
+            w.claims.put(net.minecraft.world.level.ChunkPos.asLong(c.x + 4, c.z + 4), ids[0]);
+            dev.octocraft.world.Tribes.REVIEW_SECONDS = 2;
+            player(s).teleportTo(s.overworld(), X + 0.5, -40, Z - 40, 0, 20);
+        })));
+        st.add(step(160, (mc, s) -> shot(mc, "oc_conquest_village")));
+        st.add(step(400, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var cheyenne = dev.octocraft.world.Tribes.nationId("cheyenne");
+            dev.octocraft.world.Tribes.REVIEW_SECONDS = 300;
+            var data = dev.octocraft.world.TribesData.get(s);
+            check.accept(w.relation(ids[0], cheyenne) == dev.octocraft.world.Relation.WAR, "a claim in their homeland means war (" + w.relation(ids[0], cheyenne) + ")");
+            check.accept(data.warSince.containsKey(cheyenne + ">" + ids[0]), "the war's start is kept in the saved tribe data");
+            // the pike rule in the field maths
+            var cav = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], null, "", "Horse", List.of("cavalry", "cavalry"), 16, 0);
+            var foot = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], null, "", "Foot", List.of("light_infantry", "light_infantry"), 16, 0);
+            double eCav = dev.octocraft.war.Field.meleeEdge(cav), eFoot = dev.octocraft.war.Field.meleeEdge(foot);
+            check.accept(Math.abs(eCav - 2) < 1e-6 && Math.abs(eFoot - 0.3) < 1e-6, "pike rule: x" + eCav + " against cavalry, x" + eFoot + " against riflemen");
+            // a 200-man column in the village, nobody about: it fights the warriors by the numbers, then holds it
+            TownRecord v = OctoWorld.get(s).towns().stream().filter(t -> cheyenne.equals(t.nation())).findFirst().orElseThrow();
+            var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], townNamed(s, "Bondholm").id(), "", "1st Column",
+                    List.of("light_infantry", "light_infantry", "light_infantry", "cavalry"), 200, 0);
+            d.placed = true;
+            d.x = v.centre().getX() + 0.5;
+            d.z = v.centre().getZ() + 0.5;
+            w.divisions.add(d);
+            ids[1] = d.id;
+            dev.octocraft.world.Tribes.OCCUPY_SECONDS = 10;
+            dev.octocraft.world.Tribes.SKIRMISH_SECONDS = 2;
+            player(s).teleportTo(s.overworld(), HOME + 0.5, -50, Z - 40, 0, 20);
+            log("conquest: column of " + d.men + " in " + v.name() + "; warriors " + dev.octocraft.world.Tribes.warriorsLeft(data, dev.octocraft.world.Tribes.firstVillage("cheyenne")));
+        })));
+        st.add(step(1400, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var cheyenne = dev.octocraft.world.Tribes.nationId("cheyenne");
+            var data = dev.octocraft.world.TribesData.get(s);
+            String vk = dev.octocraft.world.Tribes.firstVillage("cheyenne");
+            var d = w.divisions.stream().filter(x -> x.id.equals(ids[1])).findFirst().orElse(null);
+            check.accept(ids[0].equals(data.taken.get(vk)), "the village is taken (" + data.taken.get(vk) + ")");
+            TownRecord v = townNamed(s, "Republican Fork");
+            check.accept(v != null && v.nation() == null, "its council house stands empty to be taken over");
+            if (v != null) {
+                var c = new net.minecraft.world.level.ChunkPos(v.centre());
+                check.accept(ids[0].equals(w.claims.get(c.toLong())) && ids[0].equals(w.claims.get(net.minecraft.world.level.ChunkPos.asLong(c.x + 5, c.z))),
+                        "its homeland is our land now; Cheyenne land left there: " + (w.nativeOwner(c.toLong()) != null));
+            }
+            check.accept(d != null && d.captives > 0, "a slaver's column carries its people off (" + (d == null ? "-" : d.captives + " captives, " + d.men + " men left") + ")");
+            check.accept(w.nations.containsKey(cheyenne), "the Cheyenne live on in their other villages");
+            // a people of one village: Zuni
+            player(s).teleportTo(s.overworld(), ZX, -50, Z - 50, 0, 20);
+        })));
+        st.add(step(1460, (mc, s) -> s.execute(() -> {
+            log("conquest: zuni " + dev.octocraft.world.Tribes.foundNow(s, "zuni", ZX, Z));
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var zuni = dev.octocraft.world.Tribes.nationId("zuni");
+            w.setRelation(ids[0], zuni, dev.octocraft.world.Relation.WAR);
+            TownRecord v = OctoWorld.get(s).towns().stream().filter(t -> zuni.equals(t.nation())).findFirst().orElse(null);
+            if (v == null) { check.accept(false, "the Zuni village stands"); return; }
+            var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], townNamed(s, "Bondholm").id(), "", "2nd Column",
+                    List.of("cavalry", "cavalry"), 120, 0);
+            d.placed = true;
+            d.x = v.centre().getX() + 0.5;
+            d.z = v.centre().getZ() + 0.5;
+            w.divisions.add(d);
+            ids[2] = d.id;
+            player(s).teleportTo(s.overworld(), HOME + 0.5, -50, Z - 40, 0, 20);
+        })));
+        st.add(step(2500, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var zuni = dev.octocraft.world.Tribes.nationId("zuni");
+            var d = w.divisions.stream().filter(x -> x.id.equals(ids[2])).findFirst().orElse(null);
+            check.accept(!w.nations.containsKey(zuni), "the Zuni are gone with their last village");
+            log("conquest: cavalry column against spears: " + (d == null ? "-" : d.men + " of 120 men left, " + d.captives + " captives"));
+            dev.octocraft.world.Tribes.OCCUPY_SECONDS = 120;
+            dev.octocraft.world.Tribes.SKIRMISH_SECONDS = 20;
+            log("conquest: " + (ok[0] ? "PASS" : "FAIL"));
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+        })));
         return st;
     }
 

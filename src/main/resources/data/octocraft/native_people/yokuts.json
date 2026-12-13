@@ -1,0 +1,13 @@
+{
+  "name": "Yokuts",
+  "style": "woodland",
+  "color": "#68305A",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Tulare Lake",
+      "lon": -119.8,
+      "lat": 36.0
+    }
+  ]
+}

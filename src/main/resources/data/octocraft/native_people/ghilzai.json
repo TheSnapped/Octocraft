@@ -1,0 +1,13 @@
+{
+  "name": "Ghilzai",
+  "style": "desert",
+  "color": "#2D627F",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Ghazni Hills",
+      "lon": 68.4,
+      "lat": 33.5
+    }
+  ]
+}

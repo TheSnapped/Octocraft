@@ -1,0 +1,13 @@
+{
+  "name": "Saora",
+  "style": "indian",
+  "color": "#561D60",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Gunupur",
+      "lon": 83.8,
+      "lat": 19.1
+    }
+  ]
+}

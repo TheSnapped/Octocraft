@@ -2,6 +2,7 @@
   "name": "Ainu",
   "style": "ainu",
   "color": "#3A4A5A",
+  "radius_km": 70,
   "villages": [
     {
       "name": "Saru",

@@ -1,0 +1,13 @@
+{
+  "name": "Selk'nam",
+  "style": "sami",
+  "color": "#932D31",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Isla Grande",
+      "lon": -68.3,
+      "lat": -54.0
+    }
+  ]
+}

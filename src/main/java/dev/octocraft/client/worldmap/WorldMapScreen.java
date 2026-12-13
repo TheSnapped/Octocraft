@@ -524,7 +524,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             return true;
         }
         if (!handled && !dragged && button == 0 && !overPanels(mx, my)) {
-            UUID owner = ClientState.snapshot.claims.get(ChunkPos.asLong(Mth.floor(toX(mx)) >> 4, Mth.floor(toZ(my)) >> 4));
+            UUID owner = ClientState.snapshot.ownerId(ChunkPos.asLong(Mth.floor(toX(mx)) >> 4, Mth.floor(toZ(my)) >> 4));
             selected = owner;
             StrategicMapScreen.select(owner);
             rebuildWidgets();

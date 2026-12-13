@@ -1,0 +1,13 @@
+{
+  "name": "Spokane",
+  "style": "plains",
+  "color": "#75275E",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Spokane Falls",
+      "lon": -117.4,
+      "lat": 47.7
+    }
+  ]
+}

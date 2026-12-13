@@ -1,0 +1,13 @@
+{
+  "name": "Mocovi",
+  "style": "amazon",
+  "color": "#4D3989",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Santa Fe Chaco",
+      "lon": -60.5,
+      "lat": -28.5
+    }
+  ]
+}

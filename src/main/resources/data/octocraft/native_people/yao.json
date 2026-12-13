@@ -1,0 +1,13 @@
+{
+  "name": "Yao",
+  "style": "zulu",
+  "color": "#703D49",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Mangoche",
+      "lon": 35.3,
+      "lat": -14.5
+    }
+  ]
+}

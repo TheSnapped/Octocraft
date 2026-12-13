@@ -1,0 +1,13 @@
+{
+  "name": "Hmong",
+  "style": "dayak",
+  "color": "#4EAAA4",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Xieng Khouang",
+      "lon": 103.2,
+      "lat": 19.4
+    }
+  ]
+}

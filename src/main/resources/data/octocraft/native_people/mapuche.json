@@ -2,6 +2,7 @@
   "name": "Mapuche",
   "style": "mapuche",
   "color": "#2A4A8A",
+  "radius_km": 90,
   "villages": [
     {
       "name": "Araucania",

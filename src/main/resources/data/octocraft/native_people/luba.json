@@ -1,0 +1,13 @@
+{
+  "name": "Luba",
+  "style": "zulu",
+  "color": "#7A6339",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Kabongo",
+      "lon": 25.6,
+      "lat": -7.3
+    }
+  ]
+}

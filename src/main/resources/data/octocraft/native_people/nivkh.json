@@ -1,0 +1,13 @@
+{
+  "name": "Nivkh",
+  "style": "ainu",
+  "color": "#659E34",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Amur Mouth",
+      "lon": 140.7,
+      "lat": 53.1
+    }
+  ]
+}

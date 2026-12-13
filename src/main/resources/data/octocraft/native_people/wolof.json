@@ -1,0 +1,13 @@
+{
+  "name": "Wolof",
+  "style": "zulu",
+  "color": "#846E23",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Cayor",
+      "lon": -16.5,
+      "lat": 15.2
+    }
+  ]
+}

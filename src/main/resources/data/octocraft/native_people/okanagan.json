@@ -1,0 +1,13 @@
+{
+  "name": "Okanagan and Colville",
+  "style": "plains",
+  "color": "#631F68",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Kettle Falls",
+      "lon": -118.1,
+      "lat": 48.6
+    }
+  ]
+}

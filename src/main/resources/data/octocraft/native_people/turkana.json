@@ -1,0 +1,13 @@
+{
+  "name": "Turkana",
+  "style": "maasai",
+  "color": "#4D8C38",
+  "radius_km": 140,
+  "villages": [
+    {
+      "name": "Lake Turkana",
+      "lon": 35.6,
+      "lat": 3.5
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Seri",
+  "style": "desert",
+  "color": "#AEAF46",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Tiburon",
+      "lon": -112.3,
+      "lat": 29.0
+    }
+  ]
+}

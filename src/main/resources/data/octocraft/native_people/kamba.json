@@ -1,0 +1,13 @@
+{
+  "name": "Kamba",
+  "style": "zulu",
+  "color": "#308193",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Machakos",
+      "lon": 37.26,
+      "lat": -1.5
+    }
+  ]
+}

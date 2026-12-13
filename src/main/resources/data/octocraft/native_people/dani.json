@@ -1,0 +1,13 @@
+{
+  "name": "Dani",
+  "style": "dayak",
+  "color": "#358189",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Baliem Valley",
+      "lon": 138.95,
+      "lat": -4.05
+    }
+  ]
+}

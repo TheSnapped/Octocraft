@@ -1,0 +1,13 @@
+{
+  "name": "Toraja",
+  "style": "dayak",
+  "color": "#257032",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Tana Toraja",
+      "lon": 119.85,
+      "lat": -2.97
+    }
+  ]
+}

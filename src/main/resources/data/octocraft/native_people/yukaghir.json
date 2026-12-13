@@ -1,0 +1,13 @@
+{
+  "name": "Yukaghir",
+  "style": "sami",
+  "color": "#74A54F",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Kolyma",
+      "lon": 153.0,
+      "lat": 66.0
+    }
+  ]
+}

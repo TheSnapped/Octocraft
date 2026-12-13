@@ -1,0 +1,13 @@
+{
+  "name": "Te Arawa",
+  "style": "maori",
+  "color": "#295F7C",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Rotorua",
+      "lon": 176.25,
+      "lat": -38.14
+    }
+  ]
+}

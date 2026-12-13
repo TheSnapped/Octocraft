@@ -2,6 +2,7 @@
   "name": "Kayapo",
   "style": "amazon",
   "color": "#9A4A2A",
+  "radius_km": 120,
   "villages": [
     {
       "name": "Xingu",

@@ -1,0 +1,13 @@
+{
+  "name": "Gaddi",
+  "style": "indian",
+  "color": "#403663",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Bharmour",
+      "lon": 76.5,
+      "lat": 32.4
+    }
+  ]
+}

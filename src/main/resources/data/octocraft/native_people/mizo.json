@@ -1,0 +1,18 @@
+{
+  "name": "Mizo (Lushai)",
+  "style": "indian",
+  "color": "#335D9B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Aizawl",
+      "lon": 92.7,
+      "lat": 23.7
+    },
+    {
+      "name": "Lunglei",
+      "lon": 92.75,
+      "lat": 22.9
+    }
+  ]
+}

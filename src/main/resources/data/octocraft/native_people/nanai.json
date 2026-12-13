@@ -1,0 +1,13 @@
+{
+  "name": "Nanai",
+  "style": "ainu",
+  "color": "#804D9B",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Lower Amur",
+      "lon": 136.5,
+      "lat": 49.5
+    }
+  ]
+}

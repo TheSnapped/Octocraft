@@ -1,0 +1,13 @@
+{
+  "name": "Cayuse and Umatilla",
+  "style": "plains",
+  "color": "#3E84A8",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Umatilla",
+      "lon": -118.7,
+      "lat": 45.7
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Wa",
+  "style": "dayak",
+  "color": "#225919",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Wa Hills",
+      "lon": 99.3,
+      "lat": 22.6
+    }
+  ]
+}

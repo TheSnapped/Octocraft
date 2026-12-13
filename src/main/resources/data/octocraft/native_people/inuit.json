@@ -2,6 +2,7 @@
   "name": "Inuit",
   "style": "arctic",
   "color": "#7A9AB8",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Iglulik",

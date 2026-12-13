@@ -1,0 +1,18 @@
+{
+  "name": "Shuar",
+  "style": "amazon",
+  "color": "#9B342E",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Upano",
+      "lon": -78.1,
+      "lat": -2.3
+    },
+    {
+      "name": "Cutucu",
+      "lon": -77.9,
+      "lat": -3.0
+    }
+  ]
+}

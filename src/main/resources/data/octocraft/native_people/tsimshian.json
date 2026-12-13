@@ -1,0 +1,13 @@
+{
+  "name": "Tsimshian",
+  "style": "northwest",
+  "color": "#2F49A8",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Metlakatla",
+      "lon": -130.4,
+      "lat": 54.3
+    }
+  ]
+}

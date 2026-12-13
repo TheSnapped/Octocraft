@@ -2,6 +2,7 @@
   "name": "Kyrgyz",
   "style": "mongol",
   "color": "#C82A2A",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Issyk-Kul",

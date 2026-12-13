@@ -2,6 +2,7 @@
   "name": "Ojibwe",
   "style": "woodland",
   "color": "#4A7A4A",
+  "radius_km": 110,
   "villages": [
     {
       "name": "La Pointe",

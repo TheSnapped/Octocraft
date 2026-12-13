@@ -1,0 +1,13 @@
+{
+  "name": "Palawa",
+  "style": "woodland",
+  "color": "#474199",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Cape Barren",
+      "lon": 148.0,
+      "lat": -40.4
+    }
+  ]
+}

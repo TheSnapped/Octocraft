@@ -1,0 +1,18 @@
+{
+  "name": "Inupiat",
+  "style": "arctic",
+  "color": "#244387",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Point Barrow",
+      "lon": -156.8,
+      "lat": 71.3
+    },
+    {
+      "name": "Kotzebue",
+      "lon": -162.6,
+      "lat": 66.9
+    }
+  ]
+}

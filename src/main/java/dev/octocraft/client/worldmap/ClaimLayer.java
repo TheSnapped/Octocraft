@@ -57,7 +57,11 @@ public final class ClaimLayer {
             int c = mode == MapMode.DIPLOMACY ? MapOverlayRenderer.relationColour(s, mine, n) : n.colour;
             colour.put(n.id, c);
         }
-        for (Long2ObjectMap.Entry<UUID> e : s.claims.long2ObjectEntrySet()) {
+        // the nations' claims, then the native peoples' homelands where nobody has claimed (drawn fainter)
+        var natives = s.nativeLand();
+        java.util.List<Long2ObjectMap.Entry<UUID>> cells = new java.util.ArrayList<>(s.claims.long2ObjectEntrySet());
+        for (Long2ObjectMap.Entry<UUID> e : natives.long2ObjectEntrySet()) if (!s.claims.containsKey(e.getLongKey())) cells.add(e);
+        for (Long2ObjectMap.Entry<UUID> e : cells) {
             long k = e.getLongKey();
             int cx = ChunkPos.getX(k), cz = ChunkPos.getZ(k);
             int px = cx - cx0, pz = cz - cz0;
@@ -65,10 +69,11 @@ public final class ClaimLayer {
             UUID owner = e.getValue();
             Integer c = colour.get(owner);
             if (c == null) continue;
-            boolean edge = !owner.equals(s.claims.get(ChunkPos.asLong(cx + 1, cz))) || !owner.equals(s.claims.get(ChunkPos.asLong(cx - 1, cz)))
-                    || !owner.equals(s.claims.get(ChunkPos.asLong(cx, cz + 1))) || !owner.equals(s.claims.get(ChunkPos.asLong(cx, cz - 1)));
+            boolean edge = !owner.equals(s.ownerId(ChunkPos.asLong(cx + 1, cz))) || !owner.equals(s.ownerId(ChunkPos.asLong(cx - 1, cz)))
+                    || !owner.equals(s.ownerId(ChunkPos.asLong(cx, cz + 1))) || !owner.equals(s.ownerId(ChunkPos.asLong(cx, cz - 1)));
+            boolean homeland = !s.claims.containsKey(k);
             int rgb = edge ? darker(c) : c;
-            int a = edge ? 230 : 110;
+            int a = edge ? (homeland ? 170 : 230) : (homeland ? 70 : 110);
             img.setPixelRGBA(px, pz, abgr(a, rgb));
             double[] l = labels.computeIfAbsent(owner, u -> new double[] {0, 0, 0, Double.MAX_VALUE, -Double.MAX_VALUE});
             l[0] += cx * 16 + 8;

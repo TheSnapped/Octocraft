@@ -2,6 +2,7 @@
   "name": "Cheyenne",
   "style": "plains",
   "color": "#B8642A",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Republican Fork",

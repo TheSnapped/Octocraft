@@ -1,0 +1,13 @@
+{
+  "name": "Bugti",
+  "style": "desert",
+  "color": "#7C3A34",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Dera Bugti",
+      "lon": 69.15,
+      "lat": 29.03
+    }
+  ]
+}

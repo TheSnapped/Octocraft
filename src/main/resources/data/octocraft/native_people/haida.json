@@ -2,6 +2,7 @@
   "name": "Haida",
   "style": "northwest",
   "color": "#8A2A2A",
+  "radius_km": 80,
   "villages": [
     {
       "name": "Skidegate",

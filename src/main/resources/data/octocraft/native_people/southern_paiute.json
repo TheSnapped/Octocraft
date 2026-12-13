@@ -1,0 +1,13 @@
+{
+  "name": "Southern Paiute",
+  "style": "woodland",
+  "color": "#4B6D21",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Moapa",
+      "lon": -114.6,
+      "lat": 36.7
+    }
+  ]
+}

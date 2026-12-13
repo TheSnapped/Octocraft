@@ -1,0 +1,13 @@
+{
+  "name": "Chiriguano (Ava Guarani)",
+  "style": "amazon",
+  "color": "#77416F",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Cordillera Chiriguana",
+      "lon": -63.3,
+      "lat": -20.0
+    }
+  ]
+}

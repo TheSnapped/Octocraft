@@ -1,0 +1,13 @@
+{
+  "name": "Garo",
+  "style": "indian",
+  "color": "#784A89",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Garo Hills",
+      "lon": 90.3,
+      "lat": 25.5
+    }
+  ]
+}

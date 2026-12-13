@@ -1,0 +1,13 @@
+{
+  "name": "Menominee",
+  "style": "woodland",
+  "color": "#7C427A",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Wolf River",
+      "lon": -88.7,
+      "lat": 44.9
+    }
+  ]
+}

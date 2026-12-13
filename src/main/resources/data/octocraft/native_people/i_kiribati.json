@@ -1,0 +1,13 @@
+{
+  "name": "I-Kiribati",
+  "style": "polynesian",
+  "color": "#6E4CA5",
+  "radius_km": 30,
+  "villages": [
+    {
+      "name": "Tarawa",
+      "lon": 173.0,
+      "lat": 1.45
+    }
+  ]
+}

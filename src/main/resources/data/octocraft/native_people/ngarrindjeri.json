@@ -1,0 +1,13 @@
+{
+  "name": "Ngarrindjeri",
+  "style": "woodland",
+  "color": "#315B52",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Coorong",
+      "lon": 139.4,
+      "lat": -35.7
+    }
+  ]
+}

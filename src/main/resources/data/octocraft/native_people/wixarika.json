@@ -1,0 +1,13 @@
+{
+  "name": "Wixarika (Huichol)",
+  "style": "mapuche",
+  "color": "#892552",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Sierra Huichola",
+      "lon": -104.3,
+      "lat": 22.0
+    }
+  ]
+}

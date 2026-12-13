@@ -1,0 +1,13 @@
+{
+  "name": "Bororo",
+  "style": "amazon",
+  "color": "#216B3F",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Sao Lourenco",
+      "lon": -55.0,
+      "lat": -16.2
+    }
+  ]
+}

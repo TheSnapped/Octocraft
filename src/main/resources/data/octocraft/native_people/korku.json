@@ -1,0 +1,13 @@
+{
+  "name": "Korku",
+  "style": "indian",
+  "color": "#61397A",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Melghat",
+      "lon": 77.2,
+      "lat": 21.4
+    }
+  ]
+}

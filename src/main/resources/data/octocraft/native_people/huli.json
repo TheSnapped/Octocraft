@@ -1,0 +1,13 @@
+{
+  "name": "Huli",
+  "style": "dayak",
+  "color": "#6A8442",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Tari Basin",
+      "lon": 142.95,
+      "lat": -5.85
+    }
+  ]
+}

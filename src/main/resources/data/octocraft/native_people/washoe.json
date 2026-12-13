@@ -1,0 +1,13 @@
+{
+  "name": "Washoe",
+  "style": "woodland",
+  "color": "#5A2365",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Lake Tahoe",
+      "lon": -120.0,
+      "lat": 39.0
+    }
+  ]
+}

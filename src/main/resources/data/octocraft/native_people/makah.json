@@ -1,0 +1,13 @@
+{
+  "name": "Makah",
+  "style": "northwest",
+  "color": "#9B7E3B",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Neah Bay",
+      "lon": -124.6,
+      "lat": 48.4
+    }
+  ]
+}

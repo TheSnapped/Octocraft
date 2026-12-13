@@ -1,0 +1,18 @@
+{
+  "name": "Shona",
+  "style": "zulu",
+  "color": "#398484",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Mashonaland",
+      "lon": 31.0,
+      "lat": -17.8
+    },
+    {
+      "name": "Manica",
+      "lon": 32.7,
+      "lat": -18.95
+    }
+  ]
+}

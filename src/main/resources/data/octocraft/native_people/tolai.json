@@ -1,0 +1,13 @@
+{
+  "name": "Tolai",
+  "style": "dayak",
+  "color": "#74449B",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Gazelle Peninsula",
+      "lon": 152.2,
+      "lat": -4.3
+    }
+  ]
+}

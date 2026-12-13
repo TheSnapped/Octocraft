@@ -1,0 +1,13 @@
+{
+  "name": "Li of Hainan",
+  "style": "dayak",
+  "color": "#573668",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Wuzhi Mountains",
+      "lon": 109.5,
+      "lat": 18.9
+    }
+  ]
+}

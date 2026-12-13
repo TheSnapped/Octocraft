@@ -1,0 +1,18 @@
+{
+  "name": "Odawa",
+  "style": "woodland",
+  "color": "#723157",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "L'Arbre Croche",
+      "lon": -84.95,
+      "lat": 45.5
+    },
+    {
+      "name": "Manitoulin",
+      "lon": -82.0,
+      "lat": 45.8
+    }
+  ]
+}

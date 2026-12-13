@@ -1,0 +1,18 @@
+{
+  "name": "Noongar",
+  "style": "woodland",
+  "color": "#631F4F",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Swan River",
+      "lon": 116.6,
+      "lat": -31.9
+    },
+    {
+      "name": "King George Sound",
+      "lon": 117.9,
+      "lat": -34.9
+    }
+  ]
+}

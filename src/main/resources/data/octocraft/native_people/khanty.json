@@ -1,0 +1,13 @@
+{
+  "name": "Khanty",
+  "style": "sami",
+  "color": "#7332AD",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Ob",
+      "lon": 69.0,
+      "lat": 61.0
+    }
+  ]
+}

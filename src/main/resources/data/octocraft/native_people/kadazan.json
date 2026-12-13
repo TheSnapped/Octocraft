@@ -1,0 +1,13 @@
+{
+  "name": "Kadazan-Dusun",
+  "style": "dayak",
+  "color": "#24753C",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Kinabalu",
+      "lon": 116.5,
+      "lat": 5.9
+    }
+  ]
+}

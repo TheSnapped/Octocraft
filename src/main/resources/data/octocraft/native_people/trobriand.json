@@ -1,0 +1,13 @@
+{
+  "name": "Trobriand Islanders",
+  "style": "polynesian",
+  "color": "#4C67A5",
+  "radius_km": 30,
+  "villages": [
+    {
+      "name": "Kiriwina",
+      "lon": 151.05,
+      "lat": -8.5
+    }
+  ]
+}

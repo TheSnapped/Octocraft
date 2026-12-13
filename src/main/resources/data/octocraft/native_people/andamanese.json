@@ -1,0 +1,18 @@
+{
+  "name": "Andamanese",
+  "style": "amazon",
+  "color": "#998E2F",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Great Andaman",
+      "lon": 92.75,
+      "lat": 12.5
+    },
+    {
+      "name": "Little Andaman",
+      "lon": 92.5,
+      "lat": 10.6
+    }
+  ]
+}

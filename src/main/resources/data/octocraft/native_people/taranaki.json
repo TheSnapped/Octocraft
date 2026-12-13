@@ -1,0 +1,13 @@
+{
+  "name": "Taranaki",
+  "style": "maori",
+  "color": "#395877",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Taranaki",
+      "lon": 174.1,
+      "lat": -39.3
+    }
+  ]
+}

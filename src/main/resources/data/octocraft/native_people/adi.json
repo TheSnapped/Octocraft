@@ -1,0 +1,13 @@
+{
+  "name": "Adi (Abor)",
+  "style": "indian",
+  "color": "#872E2B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Siang",
+      "lon": 95.0,
+      "lat": 28.1
+    }
+  ]
+}

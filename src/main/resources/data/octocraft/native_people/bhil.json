@@ -1,0 +1,28 @@
+{
+  "name": "Bhil",
+  "style": "indian",
+  "color": "#455E2B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Jhabua",
+      "lon": 74.6,
+      "lat": 22.8
+    },
+    {
+      "name": "Khandesh",
+      "lon": 74.6,
+      "lat": 21.4
+    },
+    {
+      "name": "Banswara",
+      "lon": 74.45,
+      "lat": 23.55
+    },
+    {
+      "name": "Dungarpur",
+      "lon": 73.7,
+      "lat": 23.85
+    }
+  ]
+}

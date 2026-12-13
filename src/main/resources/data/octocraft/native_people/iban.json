@@ -2,6 +2,7 @@
   "name": "Iban",
   "style": "dayak",
   "color": "#8A2A1A",
+  "radius_km": 80,
   "villages": [
     {
       "name": "Batang Lupar",

@@ -2,6 +2,7 @@
   "name": "Kalaallit",
   "style": "arctic",
   "color": "#9AB8C8",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Uummannaq",

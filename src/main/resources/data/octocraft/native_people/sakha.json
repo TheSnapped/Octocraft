@@ -1,0 +1,18 @@
+{
+  "name": "Sakha (Yakuts)",
+  "style": "mongol",
+  "color": "#7A3946",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Vilyuy",
+      "lon": 121.0,
+      "lat": 63.8
+    },
+    {
+      "name": "Amga",
+      "lon": 131.9,
+      "lat": 60.9
+    }
+  ]
+}

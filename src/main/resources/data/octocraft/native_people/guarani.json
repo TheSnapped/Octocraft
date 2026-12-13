@@ -1,0 +1,18 @@
+{
+  "name": "Guarani (Kaiowa and Mbya)",
+  "style": "amazon",
+  "color": "#9E4A56",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Amambay",
+      "lon": -55.7,
+      "lat": -22.7
+    },
+    {
+      "name": "Mbaracayu",
+      "lon": -55.5,
+      "lat": -24.2
+    }
+  ]
+}

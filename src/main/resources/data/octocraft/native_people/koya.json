@@ -1,0 +1,13 @@
+{
+  "name": "Koya",
+  "style": "indian",
+  "color": "#4C94AA",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Godavari Hills",
+      "lon": 81.3,
+      "lat": 17.6
+    }
+  ]
+}

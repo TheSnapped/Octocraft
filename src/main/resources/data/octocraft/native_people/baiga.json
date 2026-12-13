@@ -1,0 +1,13 @@
+{
+  "name": "Baiga",
+  "style": "indian",
+  "color": "#3B7752",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Maikal Hills",
+      "lon": 81.0,
+      "lat": 22.3
+    }
+  ]
+}

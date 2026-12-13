@@ -1,0 +1,18 @@
+{
+  "name": "Shoshone",
+  "style": "plains",
+  "color": "#30535B",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Wind River",
+      "lon": -108.8,
+      "lat": 43.0
+    },
+    {
+      "name": "Green River",
+      "lon": -110.0,
+      "lat": 41.8
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Kimberley peoples",
+  "style": "woodland",
+  "color": "#2D8969",
+  "radius_km": 140,
+  "villages": [
+    {
+      "name": "Kimberley",
+      "lon": 124.0,
+      "lat": -17.0
+    }
+  ]
+}

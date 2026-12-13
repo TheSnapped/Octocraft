@@ -1,0 +1,13 @@
+{
+  "name": "Acholi",
+  "style": "zulu",
+  "color": "#AAA13A",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Gulu",
+      "lon": 32.3,
+      "lat": 2.8
+    }
+  ]
+}

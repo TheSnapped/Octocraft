@@ -1,0 +1,13 @@
+{
+  "name": "Shilluk",
+  "style": "zulu",
+  "color": "#654F26",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Fashoda",
+      "lon": 32.1,
+      "lat": 9.9
+    }
+  ]
+}

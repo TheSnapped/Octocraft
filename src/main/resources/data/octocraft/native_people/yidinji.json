@@ -1,0 +1,13 @@
+{
+  "name": "Yidinji",
+  "style": "woodland",
+  "color": "#6B4B32",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Cairns Rainforest",
+      "lon": 145.6,
+      "lat": -17.1
+    }
+  ]
+}

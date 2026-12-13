@@ -1,0 +1,18 @@
+{
+  "name": "Karen",
+  "style": "dayak",
+  "color": "#9B9B31",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Karen Hills",
+      "lon": 97.3,
+      "lat": 18.6
+    },
+    {
+      "name": "Salween",
+      "lon": 97.6,
+      "lat": 17.4
+    }
+  ]
+}

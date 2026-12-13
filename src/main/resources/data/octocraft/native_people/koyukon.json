@@ -1,0 +1,13 @@
+{
+  "name": "Koyukon",
+  "style": "woodland",
+  "color": "#2D5084",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Nulato",
+      "lon": -158.1,
+      "lat": 64.7
+    }
+  ]
+}

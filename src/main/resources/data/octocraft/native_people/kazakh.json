@@ -2,6 +2,7 @@
   "name": "Kazakhs",
   "style": "mongol",
   "color": "#4AA8C8",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Sary-Arka",

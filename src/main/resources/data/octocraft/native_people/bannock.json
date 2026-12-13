@@ -1,0 +1,13 @@
+{
+  "name": "Bannock",
+  "style": "plains",
+  "color": "#AAAF57",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Fort Hall",
+      "lon": -112.4,
+      "lat": 43.1
+    }
+  ]
+}

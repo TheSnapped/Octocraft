@@ -1,0 +1,18 @@
+{
+  "name": "Nenets",
+  "style": "sami",
+  "color": "#3B9392",
+  "radius_km": 160,
+  "villages": [
+    {
+      "name": "Yamal",
+      "lon": 70.0,
+      "lat": 68.0
+    },
+    {
+      "name": "Bolshezemelskaya",
+      "lon": 57.0,
+      "lat": 67.5
+    }
+  ]
+}

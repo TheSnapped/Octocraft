@@ -1,0 +1,13 @@
+{
+  "name": "Even",
+  "style": "sami",
+  "color": "#37AD6A",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Okhotsk Coast",
+      "lon": 145.0,
+      "lat": 60.0
+    }
+  ]
+}

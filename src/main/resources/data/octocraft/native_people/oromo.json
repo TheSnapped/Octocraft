@@ -1,0 +1,23 @@
+{
+  "name": "Oromo",
+  "style": "zulu",
+  "color": "#5B6B1D",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Jimma",
+      "lon": 36.8,
+      "lat": 7.7
+    },
+    {
+      "name": "Arsi",
+      "lon": 39.5,
+      "lat": 7.5
+    },
+    {
+      "name": "Borana",
+      "lon": 38.5,
+      "lat": 4.5
+    }
+  ]
+}

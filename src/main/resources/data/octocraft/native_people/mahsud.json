@@ -1,0 +1,13 @@
+{
+  "name": "Mahsud",
+  "style": "indian",
+  "color": "#6B611B",
+  "radius_km": 35,
+  "villages": [
+    {
+      "name": "Kaniguram",
+      "lon": 69.8,
+      "lat": 32.55
+    }
+  ]
+}

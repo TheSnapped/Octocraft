@@ -1,0 +1,13 @@
+{
+  "name": "Motu",
+  "style": "dayak",
+  "color": "#4F99A8",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Port Moresby Coast",
+      "lon": 147.2,
+      "lat": -9.45
+    }
+  ]
+}

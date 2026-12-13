@@ -1,0 +1,13 @@
+{
+  "name": "Beja",
+  "style": "desert",
+  "color": "#9E7435",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Red Sea Hills",
+      "lon": 36.5,
+      "lat": 19.0
+    }
+  ]
+}

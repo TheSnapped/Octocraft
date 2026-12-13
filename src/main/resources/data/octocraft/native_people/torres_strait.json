@@ -1,0 +1,13 @@
+{
+  "name": "Torres Strait Islanders",
+  "style": "polynesian",
+  "color": "#6B2C4B",
+  "radius_km": 30,
+  "villages": [
+    {
+      "name": "Mer",
+      "lon": 144.0,
+      "lat": -9.9
+    }
+  ]
+}

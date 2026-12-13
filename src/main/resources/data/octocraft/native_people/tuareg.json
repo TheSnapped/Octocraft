@@ -2,6 +2,7 @@
   "name": "Tuareg",
   "style": "desert",
   "color": "#2A3A6A",
+  "radius_km": 150,
   "villages": [
     {
       "name": "Ahaggar",

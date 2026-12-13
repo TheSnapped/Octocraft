@@ -1,0 +1,13 @@
+{
+  "name": "Kadiweu (Guaicuru)",
+  "style": "amazon",
+  "color": "#4986A0",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Nabileque",
+      "lon": -57.5,
+      "lat": -20.6
+    }
+  ]
+}

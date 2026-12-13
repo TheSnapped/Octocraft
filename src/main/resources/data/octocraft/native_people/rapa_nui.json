@@ -1,0 +1,13 @@
+{
+  "name": "Rapa Nui",
+  "style": "polynesian",
+  "color": "#653E2F",
+  "radius_km": 25,
+  "villages": [
+    {
+      "name": "Rapa Nui",
+      "lon": -109.35,
+      "lat": -27.12
+    }
+  ]
+}

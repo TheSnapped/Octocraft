@@ -1,0 +1,13 @@
+{
+  "name": "Kuki",
+  "style": "indian",
+  "color": "#826F39",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Manipur Hills",
+      "lon": 93.5,
+      "lat": 24.3
+    }
+  ]
+}

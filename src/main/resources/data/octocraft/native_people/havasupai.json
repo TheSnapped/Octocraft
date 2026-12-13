@@ -1,0 +1,13 @@
+{
+  "name": "Havasupai and Hualapai",
+  "style": "woodland",
+  "color": "#376329",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Havasu Canyon",
+      "lon": -112.7,
+      "lat": 36.25
+    }
+  ]
+}

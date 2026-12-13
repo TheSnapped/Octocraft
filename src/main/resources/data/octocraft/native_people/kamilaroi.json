@@ -1,0 +1,13 @@
+{
+  "name": "Kamilaroi",
+  "style": "woodland",
+  "color": "#722166",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Gwydir",
+      "lon": 150.0,
+      "lat": -29.5
+    }
+  ]
+}

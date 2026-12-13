@@ -1,0 +1,13 @@
+{
+  "name": "Warli",
+  "style": "indian",
+  "color": "#63521D",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Thana Forests",
+      "lon": 73.0,
+      "lat": 19.9
+    }
+  ]
+}

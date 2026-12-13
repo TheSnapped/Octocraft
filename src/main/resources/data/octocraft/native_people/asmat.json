@@ -1,0 +1,13 @@
+{
+  "name": "Asmat",
+  "style": "dayak",
+  "color": "#772034",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Asmat Coast",
+      "lon": 138.5,
+      "lat": -5.5
+    }
+  ]
+}

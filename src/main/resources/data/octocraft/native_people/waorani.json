@@ -1,0 +1,13 @@
+{
+  "name": "Waorani",
+  "style": "amazon",
+  "color": "#518923",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Curaray",
+      "lon": -76.6,
+      "lat": -1.2
+    }
+  ]
+}

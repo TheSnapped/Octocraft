@@ -1,0 +1,13 @@
+{
+  "name": "Maidu",
+  "style": "woodland",
+  "color": "#814A8E",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Feather River",
+      "lon": -121.5,
+      "lat": 39.7
+    }
+  ]
+}

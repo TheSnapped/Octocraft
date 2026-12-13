@@ -235,10 +235,10 @@ public final class MapOverlayRenderer {
 
     /** a 1-block band just inside each edge of the chunk that faces a different owner (visible from above) */
     private static void borders(VertexConsumer vc, Matrix4f m, WorldSnapshot s, Nation owner, int cx, int cz, float[] h, int rgb) {
-        boolean n = !owner.id.equals(s.claims.get(ChunkPos.asLong(cx, cz - 1)));
-        boolean so = !owner.id.equals(s.claims.get(ChunkPos.asLong(cx, cz + 1)));
-        boolean w = !owner.id.equals(s.claims.get(ChunkPos.asLong(cx - 1, cz)));
-        boolean e = !owner.id.equals(s.claims.get(ChunkPos.asLong(cx + 1, cz)));
+        boolean n = !owner.id.equals(s.ownerId(ChunkPos.asLong(cx, cz - 1)));
+        boolean so = !owner.id.equals(s.ownerId(ChunkPos.asLong(cx, cz + 1)));
+        boolean w = !owner.id.equals(s.ownerId(ChunkPos.asLong(cx - 1, cz)));
+        boolean e = !owner.id.equals(s.ownerId(ChunkPos.asLong(cx + 1, cz)));
         edges(vc, m, cx, cz, h, rgb, 230, n, so, w, e, 1.2f);
     }
 

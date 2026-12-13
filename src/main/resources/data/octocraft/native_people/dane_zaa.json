@@ -1,0 +1,13 @@
+{
+  "name": "Dane-zaa",
+  "style": "woodland",
+  "color": "#36587F",
+  "radius_km": 140,
+  "villages": [
+    {
+      "name": "Peace River",
+      "lon": -118.0,
+      "lat": 56.2
+    }
+  ]
+}

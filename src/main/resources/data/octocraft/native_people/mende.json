@@ -1,0 +1,13 @@
+{
+  "name": "Mende",
+  "style": "zulu",
+  "color": "#3F7C96",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Mendeland",
+      "lon": -11.5,
+      "lat": 7.9
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Ngoni",
+  "style": "zulu",
+  "color": "#46A09F",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Mpezeni",
+      "lon": 32.6,
+      "lat": -13.6
+    }
+  ]
+}

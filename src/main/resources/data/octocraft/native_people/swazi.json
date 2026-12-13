@@ -2,6 +2,7 @@
   "name": "Swazi",
   "style": "zulu",
   "color": "#3A5A9A",
+  "radius_km": 90,
   "villages": [
     {
       "name": "Lobamba",

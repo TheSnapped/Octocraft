@@ -1,0 +1,13 @@
+{
+  "name": "Mohave",
+  "style": "woodland",
+  "color": "#581C68",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Needles",
+      "lon": -114.6,
+      "lat": 34.9
+    }
+  ]
+}

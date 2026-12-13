@@ -1,0 +1,13 @@
+{
+  "name": "Tuvans",
+  "style": "mongol",
+  "color": "#87813E",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Tannu Uriankhai",
+      "lon": 94.5,
+      "lat": 51.7
+    }
+  ]
+}
