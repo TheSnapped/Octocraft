@@ -64,7 +64,9 @@ public final class ClientTowns {
         if (TownState.registries == null && Minecraft.getInstance().level != null)
             TownState.registries = Minecraft.getInstance().level.registryAccess();
         TownState s = TownState.fromClient(p.data());
-        states.put(s.town, s);
+        TownState old = states.put(s.town, s);
+        // screens showing town toggles (Logistics auto-supply) rebuild when one changes
+        if (old == null || old.autoSupply != s.autoSupply) ClientState.version++;
     }
 
     public static void onNotice(TownNoticePayload p) {

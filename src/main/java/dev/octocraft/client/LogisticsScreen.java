@@ -183,8 +183,13 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             TownRecord t = towns.get(i);
             TownState st = ClientTowns.state(t.id());
             boolean on = st == null || st.autoSupply;
-            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(on ? "Auto-supply: on" : "Auto-supply: off"),
-                    b -> send(LogisticsService.Op.SET_AUTO, t.id().toString(), "", "", 0, on ? 0 : 1)).bounds(x + W - 106, ty, 98, 18).build());
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(on ? "Auto-supply: on" : "Auto-supply: off"), b -> {
+                TownState cur = ClientTowns.state(t.id());
+                boolean now = cur == null || cur.autoSupply;
+                send(LogisticsService.Op.SET_AUTO, t.id().toString(), "", "", 0, now ? 0 : 1);
+                if (cur != null) cur.autoSupply = !now;                     // show it at once; the server's sync confirms
+                b.setMessage(Component.literal(now ? "Auto-supply: off" : "Auto-supply: on"));
+            }).bounds(x + W - 106, ty, 98, 18).build());
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Drive"), b -> minecraft.setScreen(
                     new dev.octocraft.client.rail.VehicleScreens.DriveScreen(this, t.id()))).bounds(x + W - 156, ty, 46, 18).build());
         }
