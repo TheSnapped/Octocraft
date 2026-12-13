@@ -19,13 +19,11 @@ import net.minecraft.world.level.ChunkPos;
 /**
  * Nation territory for the whole map as one texture, one pixel per chunk: a light fill in the nation's colour
  * (or relation colour) and a strong edge where territory meets someone else's or nobody's. Rebuilt when the
- * synced state or the map mode changes. Also works out where each nation's name goes.
+ * synced state or the map mode changes. Nation names: NationLabels.
  */
 public final class ClaimLayer {
     public static final ResourceLocation TEXTURE = Octocraft.id("worldmap/claims");
 
-    /** nation -> {centre x, centre z (blocks), chunk count, min x, max x} */
-    public static final Map<UUID, double[]> labels = new HashMap<>();
     public static int cx0, cz0, w, h;                       // chunk grid covered by the texture
 
     private static DynamicTexture tex;
@@ -49,7 +47,6 @@ public final class ClaimLayer {
         }
         NativeImage img = tex.getPixels();
         img.fillRect(0, 0, w, h, 0);
-        labels.clear();
         WorldSnapshot s = ClientState.snapshot;
         Nation mine = ClientState.myNation();
         Map<UUID, Integer> colour = new HashMap<>();
@@ -75,16 +72,6 @@ public final class ClaimLayer {
             int rgb = edge ? darker(c) : c;
             int a = edge ? (homeland ? 170 : 230) : (homeland ? 70 : 110);
             img.setPixelRGBA(px, pz, abgr(a, rgb));
-            double[] l = labels.computeIfAbsent(owner, u -> new double[] {0, 0, 0, Double.MAX_VALUE, -Double.MAX_VALUE});
-            l[0] += cx * 16 + 8;
-            l[1] += cz * 16 + 8;
-            l[2]++;
-            l[3] = Math.min(l[3], cx * 16);
-            l[4] = Math.max(l[4], cx * 16 + 16);
-        }
-        for (double[] l : labels.values()) {
-            l[0] /= l[2];
-            l[1] /= l[2];
         }
         tex.upload();
     }
@@ -103,6 +90,6 @@ public final class ClaimLayer {
         if (tex != null) Minecraft.getInstance().getTextureManager().release(TEXTURE);
         tex = null;
         builtVersion = -1;
-        labels.clear();
+        NationLabels.clear();
     }
 }

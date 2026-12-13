@@ -49,7 +49,6 @@ public final class MapOverlayRenderer {
 
         int radius = mc.options.getEffectiveRenderDistance();
         int pcx = mc.player.chunkPosition().x, pcz = mc.player.chunkPosition().z;
-        Map<UUID, double[]> centroids = new HashMap<>();   // nation -> {sumX, sumZ, sumY, count}
 
         for (int cx = pcx - radius; cx <= pcx + radius; cx++) {
             for (int cz = pcz - radius; cz <= pcz + radius; cz++) {
@@ -71,8 +70,6 @@ public final class MapOverlayRenderer {
                 if (owner != null && (mode == MapMode.POLITICAL || mode == MapMode.DIPLOMACY)) {
                     int bc = mode == MapMode.POLITICAL ? owner.colour : relationColour(s, mine, owner);
                     borders(vc, m, s, owner, cx, cz, h, darker(bc));
-                    double[] c = centroids.computeIfAbsent(owner.id, k -> new double[4]);
-                    c[0] += cx * 16 + 8; c[1] += cz * 16 + 8; c[2] += h[12]; c[3]++;
                 }
             }
         }
@@ -94,25 +91,28 @@ public final class MapOverlayRenderer {
         }
         buffers.endBatch(RenderType.debugQuads());
 
-        // nation names
+        // nation names: one per piece of land in view (NationLabels: colonies get their own, at the piece's heart)
         if (mode == MapMode.POLITICAL || mode == MapMode.DIPLOMACY) {
             Font font = mc.font;
-            centroids.forEach((id, c) -> {
-                Nation n = s.nations.get(id);
-                if (n == null || c[3] == 0) return;
-                double x = c[0] / c[3], z = c[1] / c[3], y = c[2] / c[3] + 4;
+            double range = (radius + 1) * 16.0;
+            boolean any = false;
+            for (var l : dev.octocraft.client.worldmap.NationLabels.get()) {
+                if (Math.abs(l.x() - mc.player.getX()) > range || Math.abs(l.z() - mc.player.getZ()) > range) continue;
+                Nation n = s.nations.get(l.owner());
+                if (n == null) continue;
+                double x = l.x(), z = l.z(), y = ground(level, x, z) + 10;
                 double dist = cp.distanceTo(new Vec3(x, y, z));
-                float scale = (float) Math.max(0.03, dist * 0.0022) * (float) Math.min(2.5, 0.6 + Math.sqrt(c[3]) * 0.15);
+                float scale = (float) Math.max(0.03, dist * 0.0022) * (float) Math.min(2.5, 0.6 + Math.sqrt(l.cells()) * 0.15);
                 ps.pushPose();
                 ps.translate(x, y, z);
                 ps.mulPose(cam.rotation());
                 ps.scale(scale, -scale, scale);
-                String txt = n.name;
-                font.drawInBatch(txt, -font.width(txt) / 2f, 0, 0xFFFFFFFF, false, ps.last().pose(), buffers,
+                font.drawInBatch(n.name, -font.width(n.name) / 2f, 0, l.homeland() ? 0xFFF0E2C0 : 0xFFFFFFFF, false, ps.last().pose(), buffers,
                         Font.DisplayMode.SEE_THROUGH, 0x60000000, LightTexture.FULL_BRIGHT);
                 ps.popPose();
-            });
-            buffers.endBatch();
+                any = true;
+            }
+            if (any) buffers.endBatch();
         }
         towns(mc, level, s, mine, ps, buffers, cp, cam, radius);
         ps.popPose();

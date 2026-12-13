@@ -299,6 +299,7 @@ final class DevDriver {
         all.add(new Scenario("rural", ruralSteps()));
         all.add(new Scenario("props", propSteps()));
         all.add(new Scenario("claims", claimSteps()));
+        all.add(new Scenario("maplabels", mapLabelSteps()));
         all.add(new Scenario("field", fieldSteps()));
         all.add(new Scenario("navy", navySteps()));
         all.add(new Scenario("navylooks", navyLookSteps()));
@@ -1426,6 +1427,81 @@ final class DevDriver {
             dev.octocraft.world.TerritoryService.claim(p, new ArrayList<>(townIds), false);
             log("claims release town land (must stay) -> nation " + w.claimCount(mine.id));
         })));
+        return st;
+    }
+
+    /**
+     * HOI4-style nation names (C32): a nation with a long diagonal mainland and an island colony gets a label on each
+     * piece, the colony's inside the colony, the mainland's along its slant; 300 small test nations time the layout;
+     * screenshots of the world map near and far.
+     */
+    private static List<Step> mapLabelSteps() {
+        List<Step> st = new ArrayList<>();
+        final int CX = 16000 >> 4, CZ = 3000 >> 4;                 // central Australia at 1:1000
+        java.util.List<java.util.UUID> made = new ArrayList<>();
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var land = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Kingdom of Labelland", 0xC04040, java.util.UUID.randomUUID());
+            w.nations.put(land.id, land);
+            made.add(land.id);
+            for (int i = 0; i < 60; i++)                                         // a band 60 long, 8 wide, rising 1 in 2
+                for (int j = 0; j < 8; j++) w.claims.put(net.minecraft.world.level.ChunkPos.asLong(CX + i, CZ - i / 2 + j), land.id);
+            for (int i = 0; i < 10; i++)                                         // a colony 10 x 6, well away
+                for (int j = 0; j < 6; j++) w.claims.put(net.minecraft.world.level.ChunkPos.asLong(CX + 20 + i, CZ + 40 + j), land.id);
+            java.util.Random r = new java.util.Random(7);
+            for (int n = 0; n < 300; n++) {                                     // 300 small nations to time the layout
+                var o = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Testland " + n, r.nextInt(0xFFFFFF), java.util.UUID.randomUUID());
+                w.nations.put(o.id, o);
+                made.add(o.id);
+                int bx = CX - 400 + (n % 20) * 14, bz = CZ - 300 + (n / 20) * 12;
+                for (int i = 0; i < 6 + r.nextInt(6); i++) for (int j = 0; j < 4 + r.nextInt(5); j++)
+                    w.claims.put(net.minecraft.world.level.ChunkPos.asLong(bx + i, bz + j), o.id);
+            }
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(40, (mc, s) -> {
+            var snap = dev.octocraft.client.ClientState.snapshot;
+            long t0 = System.nanoTime();
+            var all = dev.octocraft.client.worldmap.NationLabels.layout(snap);
+            double ms = (System.nanoTime() - t0) / 1e6;
+            java.util.UUID land = made.get(0);
+            var mineL = all.stream().filter(l -> l.owner().equals(land)).toList();
+            log(String.format("maplabels: %d labels for %d owned chunks in %.1f ms (cached: %.1f ms at the last sync)",
+                    all.size(), snap.claims.size() + snap.nativeLand().size(), ms, dev.octocraft.client.worldmap.NationLabels.lastBuildMs));
+            for (var l : mineL) log(String.format("maplabels: Labelland piece %d chunks at %.0f,%.0f angle %.1f deg length %.0f height %.0f",
+                    l.cells(), l.x(), l.z(), Math.toDegrees(l.angle()), l.length(), l.height()));
+            boolean two = mineL.size() == 2;
+            var colony = mineL.stream().filter(l -> l.cells() == 60).findFirst().orElse(null);
+            var main = mineL.stream().filter(l -> l.cells() == 480).findFirst().orElse(null);
+            boolean colonyInside = colony != null && land.equals(snap.claims.get(net.minecraft.world.level.ChunkPos.asLong((int) Math.floor(colony.x() / 16), (int) Math.floor(colony.z() / 16))));
+            boolean slanted = main != null && Math.toDegrees(main.angle()) < -15 && Math.toDegrees(main.angle()) > -40 && main.length() > 16 * 40;
+            long natives = all.stream().filter(dev.octocraft.client.worldmap.NationLabels.Label::homeland).count();
+            log("maplabels: native homeland labels " + natives);
+            log("maplabels: " + (two && colonyInside && slanted && ms < 500 ? "PASS" : "FAIL") + " (two pieces " + two + ", colony label inside " + colonyInside + ", mainland along its slant " + slanted + ")");
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(CX * 16 + 480, CZ * 16 + 200, 4);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(100, (mc, s) -> shot(mc, "oc_maplabels_near")));
+        st.add(step(110, (mc, s) -> {
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(CX * 16 - 2000, CZ * 16 - 1500, 14);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(170, (mc, s) -> shot(mc, "oc_maplabels_many")));
+        st.add(step(180, (mc, s) -> {
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(-6000, -4000, 30);       // the Americas: native homelands
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(240, (mc, s) -> shot(mc, "oc_maplabels_natives")));
+        st.add(step(250, (mc, s) -> {
+            mc.setScreen(null);
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                w.claims.values().removeIf(made::contains);
+                made.forEach(w.nations::remove);
+                dev.octocraft.network.OctoNetwork.syncAll(s);
+            });
+        }));
         return st;
     }
 

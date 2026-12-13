@@ -212,7 +212,10 @@ Towns are TheSnapped's city builder (`docs/TOWN_BUILDING.md`); this is the natio
   it's derived from the Earth map, whose redistribution terms we haven't checked.
 - On top:
   - territory with borders (political or diplomacy colours);
-  - nation names sized to their land;
+  - nation names HOI4 style: every connected piece of land big enough (colonies and native homelands too) gets
+    its own name at its most interior point, sized to the piece, leaning along its length (at most 55°) with the
+    letters spread out over the land; bigger pieces win where names would overlap; long names shrink, then shorten
+    ("Kingdom of X" -> "X", initials, cut). The layout is cached and redone only when claims or homelands change;
   - towns: dots that grow with the level; names when zoomed in; capitals (★) always;
   - your settler convoys;
   - players: you, your nation and your allies only. Enemies never show.
