@@ -115,7 +115,7 @@ public final class Defs {
     /**
      * A freight carrier for logistics between towns (logistics_carrier/*.json). {@code mode}: road, rail or sea.
      * Speeds in blocks per second on the best surface (road types scale it by their "speed"); {@code offroad}:
-     * speed across country (0 = needs the network the whole way). {@code capacity}: items per vehicle. Fuel per
+     * speed on the short legs between a terminal and the road. {@code capacity}: items per vehicle. Fuel per
      * vehicle per 1000 blocks travelled. Each finished {@code terminal} building gives {@code fleet} vehicles;
      * a shipment needs the terminal at both ends.
      */

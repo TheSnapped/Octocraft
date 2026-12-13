@@ -21,7 +21,8 @@ import java.util.UUID;
 /**
  * One nation's road or rail network as a graph: every finished stretch of its world-map lines and every
  * finished road in its towns is an edge. Ends closer than {@link #SNAP} blocks are one vertex, and a vertex
- * lying on another edge splits it there (a junction drawn partway along a line). Edges carry the road type's
+ * lying on another edge splits it there (a junction drawn partway along a line), as does a point where two lines
+ * cross (an X junction). Edges carry the road type's
  * speed factor, so a carrier's travel time on an edge is length / (carrier speed x factor).
  */
 public final class Network {
@@ -68,6 +69,23 @@ public final class Network {
             if (a == b) continue;
             raw.add(new int[] {a, b});
             factors.add(Math.max(0.05, s.factor));
+        }
+        // lines crossing in an X meet: a vertex where they cross (the split below then joins both there)
+        int nRaw = raw.size();
+        for (int i = 0; i < nRaw; i++) {
+            double[] A = n.verts.get(raw.get(i)[0]), B = n.verts.get(raw.get(i)[1]);
+            for (int j = i + 1; j < nRaw; j++) {
+                double[] C = n.verts.get(raw.get(j)[0]), D = n.verts.get(raw.get(j)[1]);
+                if (Math.max(A[0], B[0]) < Math.min(C[0], D[0]) || Math.max(C[0], D[0]) < Math.min(A[0], B[0])
+                        || Math.max(A[1], B[1]) < Math.min(C[1], D[1]) || Math.max(C[1], D[1]) < Math.min(A[1], B[1])) continue;
+                double rx = B[0] - A[0], rz = B[1] - A[1], sx = D[0] - C[0], sz = D[1] - C[1];
+                double den = rx * sz - rz * sx;
+                if (Math.abs(den) < 1e-9) continue;                 // parallel
+                double t = ((C[0] - A[0]) * sz - (C[1] - A[1]) * sx) / den;
+                double u = ((C[0] - A[0]) * rz - (C[1] - A[1]) * rx) / den;
+                if (t <= 0.001 || t >= 0.999 || u <= 0.001 || u >= 0.999) continue;
+                n.vertex(A[0] + t * rx, A[1] + t * rz);
+            }
         }
         // split edges where another vertex lies on them (junctions partway along a line)
         for (int e = 0; e < raw.size(); e++) {
@@ -135,19 +153,17 @@ public final class Network {
     /**
      * The fastest way from (fx, fz) to (tx, tz) for a carrier with network speed {@code speed}: onto the nearest
      * point of the network (at most {@code reach} blocks away, at {@code access} blocks per second), along it,
-     * and off again. With {@code offroad} > 0 the straight line across country is also considered. Null if
-     * there's no way.
+     * and off again. Never straight across country: road and rail carriers keep to the network. Null if there's
+     * no way. The first and last legs are straight here; {@link LogisticsService} paths them over the ground.
      */
-    public Path route(double fx, double fz, double tx, double tz, double speed, double reach, double access, double offroad) {
-        Path direct = offroad > 0 ? new Path(new long[] {pack(fx, fz), pack(tx, tz)}, Math.hypot(tx - fx, tz - fz) / offroad,
-                Math.hypot(tx - fx, tz - fz)) : null;
+    public Path route(double fx, double fz, double tx, double tz, double speed, double reach, double access) {
         double[] s = attach(fx, fz), g = attach(tx, tz);
-        if (s == null || g == null || s[2] > reach || g[2] > reach) return direct;
+        if (s == null || g == null || s[2] > reach || g[2] > reach) return null;
         int se = (int) s[0], ge = (int) g[0];
         double[] sp = point(se, s[1]), gp = point(ge, g[1]);
         double onS = s[2] / access, offG = g[2] / access;
 
-        Path best = direct;
+        Path best = null;
         if (se == ge) {                                           // both on one edge
             double len = Math.abs(s[1] - g[1]) * edgeData.get(se)[0];
             double secs = onS + len / (speed * edgeData.get(se)[1]) + offG;

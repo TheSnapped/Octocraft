@@ -37,13 +37,13 @@ data (JSON + structure files), not Java.
    by a chosen carrier or the fastest available. Each town also has **auto-supply** (on by default): when its
    construction is short of a building supply, the nation's other towns with a surplus send it. Carriers
    (`logistics_carrier/*.json`) need a terminal in both towns, and each terminal is the base for a fleet:
-   Supply Depot - 4 horse wagons (roads or across country, no fuel), Motor Pool - 6 trucks (roads, fuel),
+   Supply Depot - 4 horse wagons (roads, no fuel), Motor Pool - 6 trucks (roads, fuel),
    Railway Station - 2 freight trains (railways only, coal, up to 60,000 items: about 40 wagons), Port - 2
    cargo ships (sea lanes found over the sea mask, coal). Goods physically leave the source stockpile,
    travel the real path at the carrier's speed (road types have a `speed` factor) and are unloaded at the
    destination (what doesn't fit goes back); the vehicles then return home. The road and rail networks are
    your nation's finished world-map lines plus town roads; ends within 4 blocks join and a line ending on
-   another forms a junction. Terminals must be within 96 blocks of a road (24 of a railway). Shipments show
+   another forms a junction, as do lines crossing in an X. Road carriers keep to the roads: terminals must be within 32 blocks of a road (24 of a railway), and the short way from the yard to the road is found over the ground at dispatch (round buildings, water and trunks; no way, no trip). Shipments show
    on the world map (hover for cargo and time) and, near players, in the world: real-scale models drawn
    along the shipment's path (`client.rail`). Trains are the nation's culture's locomotive and tender with
    wagons chosen by cargo (`rail.Consist`: tank, open with coal/ore/stone/sand, covered; ~1500 items a
@@ -224,7 +224,8 @@ its length (`VehiclePart`), placed on the route each tick by `Convoys` from the 
   (its share of the load with it) while the rest drive on; a train stops when both engine crew are dead.
 - **Damage.** Vehicles take hits (engine 300, tender 150, truck 60, wagon 30, other cars 120) and are wrecked:
   the crew bail out, half that vehicle's load is lost and the shipment stops. The owner's nation gets a red
-  chat warning with the place (at most every 30 s).
+  chat warning with the place (at most every 30 s) when a player, soldier, vehicle or someone's explosion hits it;
+  crew don't drown, suffocate or take fall damage.
 - **Looting.** Right-click a stopped or wrecked vehicle to open its load as a chest. Stopped shipments are
   written off after two days (48 000 ticks) or as soon as they're empty.
 - **Terminals.** Trucks and wagons stop 3 blocks out from the depot's front door; trains stop on the line beside

@@ -48,7 +48,7 @@ public final class LogisticsService {
     public static final long STRANDED_TICKS = 48000;
     public static final int DISPATCH_TICKS = 100, MIN_AUTO = 8, MAX_LINES = 64;
     /** how far a terminal may be from the road / rail network, and the speed on that last stretch */
-    public static final double ROAD_REACH = 96, RAIL_REACH = 24, ACCESS_SPEED = 1.5;
+    public static final double ROAD_REACH = 32, RAIL_REACH = 24, ACCESS_SPEED = 1.5;
 
     public enum Op { ADD_LINE, REMOVE_LINE, SET_AUTO }
 
@@ -58,7 +58,10 @@ public final class LogisticsService {
     private static int ticks;
 
     /** the road or rail network changed: rebuild the graphs on next use */
-    public static void invalidate() { nets.clear(); }
+    public static void invalidate() {
+        nets.clear();
+        Access.clear();
+    }
 
     /** how long a shipment stands at its destination while it is unloaded (and road vehicles turn round) */
     public static int dwell(MinecraftServer server, Freight f) {
@@ -90,6 +93,7 @@ public final class LogisticsService {
         long now = server.overworld().getGameTime();
         if (now - netBuilt > 1200) {                              // and once a minute anyway
             nets.clear();
+            Access.clear();                                       // buildings and terrain change too
             netBuilt = now;
         }
         return nets.computeIfAbsent(nation + (rail ? ":rail" : ":road"), k -> Network.build(server, nation, rail));
@@ -155,7 +159,7 @@ public final class LogisticsService {
         if (c == null) return null;
         BlockPos ta = terminal(a, c.terminal()), tb = terminal(b, c.terminal());
         if (ta == null || tb == null) return null;
-        Network.Path p = net(server, nation, true).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), RAIL_REACH, c.speed() * 0.3, 0);
+        Network.Path p = net(server, nation, true).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), RAIL_REACH, c.speed() * 0.3);
         return p == null ? null : onRails(p).points();
     }
 
@@ -167,6 +171,37 @@ public final class LogisticsService {
         double cut = Math.hypot(Route.x(pts[1]) - Route.x(pts[0]), Route.z(pts[1]) - Route.z(pts[0]))
                 + Math.hypot(Route.x(pts[pts.length - 1]) - Route.x(pts[pts.length - 2]), Route.z(pts[pts.length - 1]) - Route.z(pts[pts.length - 2]));
         return new Network.Path(in, p.seconds(), Math.max(1, p.length() - cut));
+    }
+
+    /**
+     * a road carrier's way from terminal {@code ta} to {@code tb}: along the road network, with the short legs
+     * between the terminals and the road found over the ground (round buildings, water and trees). The path or the
+     * reason there's none.
+     */
+    private static Object roadPath(MinecraftServer server, UUID nation, Defs.Carrier c, BlockPos ta, BlockPos tb, String aName, String bName) {
+        double access = c.offroad() > 0 ? c.offroad() : ACCESS_SPEED;
+        Network.Path p = net(server, nation, false).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), ROAD_REACH, access);
+        if (p == null) return "Not connected by road";
+        long[] pts = p.points();
+        var level = server.overworld();
+        int last = pts.length - 1;
+        long[] on = Access.leg(level, Route.x(pts[0]), Route.z(pts[0]), Route.x(pts[1]), Route.z(pts[1]));
+        if (on == null) return "No clear way from " + aName + "'s " + c.name().toLowerCase() + " yard to the road";
+        long[] off = Access.leg(level, Route.x(pts[last - 1]), Route.z(pts[last - 1]), Route.x(pts[last]), Route.z(pts[last]));
+        if (off == null) return "No clear way from the road to " + bName;
+        List<Long> out = new ArrayList<>();
+        for (long q : on) out.add(q);
+        for (int i = 2; i < last - 1; i++) out.add(pts[i]);
+        for (long q : off) out.add(q);
+        double before = legLength(new long[] {pts[0], pts[1]}) + legLength(new long[] {pts[last - 1], pts[last]});
+        double extra = Math.max(0, legLength(on) + legLength(off) - before);
+        return new Network.Path(out.stream().mapToLong(Long::longValue).toArray(), p.seconds() + extra / access, p.length() + extra);
+    }
+
+    private static double legLength(long[] pts) {
+        double l = 0;
+        for (int i = 1; i < pts.length; i++) l += Math.hypot(Route.x(pts[i]) - Route.x(pts[i - 1]), Route.z(pts[i]) - Route.z(pts[i - 1]));
+        return l;
     }
 
     // ======== planning a trip ========
@@ -205,14 +240,14 @@ public final class LogisticsService {
                     p = new Network.Path(lane, len / c.speed(), len);
                 }
                 case "rail" -> {
-                    p = net(server, nation, true).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), RAIL_REACH, c.speed() * 0.3, 0);
+                    p = net(server, nation, true).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), RAIL_REACH, c.speed() * 0.3);
                     if (p == null) { reason = "The stations aren't connected by railway"; continue; }
                     p = onRails(p);
                 }
                 default -> {
-                    p = net(server, nation, false).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), ROAD_REACH,
-                            c.offroad() > 0 ? c.offroad() : ACCESS_SPEED, c.offroad());
-                    if (p == null) { reason = "Not connected by road"; continue; }
+                    Object r = roadPath(server, nation, c, ta, tb, a.name(), b.name());
+                    if (r instanceof String why) { reason = why; continue; }
+                    p = (Network.Path) r;
                 }
             }
             if (c.fuel().isPresent()) {
@@ -384,9 +419,9 @@ public final class LogisticsService {
             int free = fleet(sa, c) - busy(w, a.id(), e.getKey());
             if (free <= 0) { reason = " (" + a.name() + "'s " + c.name().toLowerCase() + "s are all out)"; continue; }
             if (total < Math.max(1, c.capacity() / 4)) return " (gathering a load)";
-            Network.Path p = net(server, a.nation(), false).route(ta.getX(), ta.getZ(), r.door().getX(), r.door().getZ(), c.speed(), ROAD_REACH,
-                    c.offroad() > 0 ? c.offroad() : ACCESS_SPEED, c.offroad());
-            if (p == null) { reason = " (no road out to it)"; continue; }
+            Object rp = roadPath(server, a.nation(), c, ta, r.door(), a.name(), "the site");
+            if (rp instanceof String why) { reason = " (" + why.toLowerCase() + ")"; continue; }
+            Network.Path p = (Network.Path) rp;
             int vehicles = Math.min(free, (Math.min(total, room) + c.capacity() - 1) / c.capacity());
             int perFuel = c.fuelFor(p.length(), 1);
             if (c.fuel().isPresent() && perFuel > 0) vehicles = Math.min(vehicles, sa.count(c.fuel().get()) / perFuel);
