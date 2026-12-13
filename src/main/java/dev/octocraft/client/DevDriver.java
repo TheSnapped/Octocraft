@@ -300,6 +300,7 @@ final class DevDriver {
         all.add(new Scenario("props", propSteps()));
         all.add(new Scenario("claims", claimSteps()));
         all.add(new Scenario("maplabels", mapLabelSteps()));
+        all.add(new Scenario("townorders", townOrderSteps()));
         all.add(new Scenario("field", fieldSteps()));
         all.add(new Scenario("navy", navySteps()));
         all.add(new Scenario("navylooks", navyLookSteps()));
@@ -1502,6 +1503,106 @@ final class DevDriver {
                 dev.octocraft.network.OctoNetwork.syncAll(s);
             });
         }));
+        return st;
+    }
+
+    /**
+     * 0.3 town orders: a building's own name (C8), site priority deciding who gets builders (C19), the never-spend
+     * list (C21), pathways from a finished building's door to the nearest road around the footprints (C35), and
+     * all of it surviving a save round trip.
+     */
+    private static List<Step> townOrderSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("townorders: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        int[] ids = new int[3];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            foundTestTown(s, new BlockPos(720000, 0, 0), "american", "Ordertown");
+            TownRecord t = townNamed(s, "Ordertown");
+            ServerPlayer p = player(s);
+            TownState ts = TownData.get(s).state(t.id());
+            ids[0] = placeAnywhere(s, t, "workers_housing");
+            ids[1] = placeAnywhere(s, t, "workers_housing");
+            ids[2] = placeAnywhere(s, t, "workers_canteen");
+            log("townorders: sites " + java.util.Arrays.toString(ids));
+            // C8: a name, shown in the job rows; a blank name clears it
+            check.accept(TownService.renameBuilding(p, t.id(), ids[0], "Rose Row") == null && "Rose Row".equals(ts.building(ids[0]).orElseThrow().name), "renamed");
+            check.accept(ts.jobs.stream().anyMatch(j -> j.label().contains("Rose Row")), "job row uses the name: "
+                    + ts.jobs.stream().filter(j -> j.kind() == dev.octocraft.town.Labour.Kind.BUILD).map(dev.octocraft.town.Labour.Job::label).toList());
+            check.accept(TownService.renameBuilding(p, t.id(), ids[0], "x".repeat(40)) != null, "too long a name refused");
+            // C19: with 5 workers, the high site gets its full crew, the low one waits while another site is short
+            ts.population = 6;
+            TownService.setPriority(p, t.id(), ids[2], dev.octocraft.town.Labour.HIGH);
+            TownService.setPriority(p, t.id(), ids[1], dev.octocraft.town.Labour.LOW);
+            TownService.recompute(ts);
+            int hi = ts.workers(dev.octocraft.town.Labour.build(ids[2])), mid = ts.workers(dev.octocraft.town.Labour.build(ids[0])),
+                    lo = ts.workers(dev.octocraft.town.Labour.build(ids[1]));
+            log("townorders: builders high " + hi + ", normal " + mid + ", low " + lo + " of workforce " + dev.octocraft.town.Labour.workforce(ts));
+            check.accept(hi == dev.octocraft.town.Labour.BUILDERS_PER_SITE && lo == 0, "priority decides the builders");
+            ts.population = 60;
+            TownService.recompute(ts);
+            check.accept(ts.workers(dev.octocraft.town.Labour.build(ids[1])) > 0, "a low site gets builders once the others are crewed ("
+                    + ts.workers(dev.octocraft.town.Labour.build(ids[1])) + ")");
+            // C21: never spend iron ingots on metal
+            var metal = dev.octocraft.town.Defs.SUPPLIES.server().get("metal");
+            ts.stockpile.put("minecraft:copper_ingot", 50);
+            int before = ts.supply(metal);
+            TownService.setNeverSpend(p, t.id(), "minecraft:iron_ingot", true);
+            int after = ts.supply(metal);
+            int iron = ts.stockpile.getOrDefault("minecraft:iron_ingot", 0);
+            int got = ts.takeSupply(metal, 30);
+            check.accept(after < before && ts.stockpile.getOrDefault("minecraft:iron_ingot", 0) == iron && got == 30,
+                    "never-spend: metal " + before + " -> " + after + ", took " + got + " leaving the iron (" + iron + ")");
+            // save round trip
+            var back = TownState.load(ts.save());
+            var b0 = back.building(ids[0]).orElseThrow();
+            check.accept("Rose Row".equals(b0.name) && back.building(ids[2]).orElseThrow().priority == dev.octocraft.town.Labour.HIGH
+                    && back.neverSpend.contains("minecraft:iron_ingot") && back.autoPaths, "saved and loaded");
+        })));
+        st.add(step(20, (mc, s) -> s.execute(() -> {
+            // C35: the housing finished: a path from its door to the hall's door or a road, never through a building
+            TownRecord t = townNamed(s, "Ordertown");
+            TownState ts = TownData.get(s).state(t.id());
+            ServerLevel level = s.overworld();
+            var b = ts.building(ids[0]).orElseThrow();
+            var e = BuildingTypes.get(b.type).orElseThrow();
+            TownService.finishSite(level, b, e);
+            int roads = ts.roads.size();
+            dev.octocraft.town.TownPaths.tick(level, t, ts);
+            var paths = ts.roads.stream().filter(r -> r.pathway).toList();
+            int cols = paths.stream().mapToInt(r -> r.columns().size()).sum();
+            log("townorders: pathway " + paths.size() + " stretches, " + cols + " blocks, roads " + roads + " -> " + ts.roads.size());
+            boolean clear = true;
+            for (var r : paths)
+                for (var c : r.columns())
+                    for (PlacedBuilding o : ts.buildings) {
+                        var oe = BuildingTypes.get(o.type).orElse(null);
+                        if (oe == null) continue;
+                        var box = o.template(oe).box(o.origin, o.rotation);
+                        if (c.x() >= box.minX() && c.x() <= box.maxX() && c.z() >= box.minZ() && c.z() <= box.maxZ()) clear = false;
+                    }
+            check.accept(!paths.isEmpty() && clear && paths.stream().allMatch(r -> r.priority == dev.octocraft.town.Labour.LOW && r.width == 1),
+                    "a 1-wide low-priority path, clear of every building");
+            check.accept(b.pathed, "the building is marked pathed");
+            for (var r : paths) TownService.finishRoad(level, r);
+            TownService.recompute(ts);
+            check.accept(paths.stream().allMatch(r -> r.complete), "the path is laid");
+            // turned off: the next building gets none
+            TownService.setAutoPaths(player(s), t.id(), false);
+            var b2 = ts.building(ids[2]).orElseThrow();
+            TownService.finishSite(level, b2, BuildingTypes.get(b2.type).orElseThrow());
+            int n = ts.roads.size();
+            dev.octocraft.town.TownPaths.tick(level, t, ts);
+            check.accept(ts.roads.size() == n, "no path with pathways off");
+            TownService.setAutoPaths(player(s), t.id(), true);
+            var doorPos = dev.octocraft.citizen.CitizenEntity.frontDoor(b, b.template(e));
+            player(s).teleportTo(level, doorPos.getX() + 0.5, doorPos.getY() + 30, doorPos.getZ() + 10.5, 180f, 60f);
+            log("townorders: " + (ok[0] ? "PASS" : "FAIL"));
+        })));
+        st.add(step(80, (mc, s) -> shot(mc, "oc_townorders_path")));
         return st;
     }
 

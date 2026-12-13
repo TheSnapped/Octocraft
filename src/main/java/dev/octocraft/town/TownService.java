@@ -149,6 +149,7 @@ public final class TownService {
         PlacedBuilding hall = new PlacedBuilding(st.nextBuildingId++, BuildingTypes.TOWN_HALL, origin, rot, style, 0);
         hall.complete = true;
         hall.status = "Complete";
+        hall.pathed = true;                                       // the paths lead to it
         var e = BuildingTypes.get(BuildingTypes.TOWN_HALL).orElseThrow();
         hall.step = hall.template(e).steps();
         hall.placed = hall.template(e).solidCount;
@@ -167,6 +168,7 @@ public final class TownService {
         placeInstantly(level, tpl, origin, rot);
         b.complete = true;
         b.status = "Complete";
+        b.pathed = true;                                          // a native village lays no roads
         b.step = tpl.steps();
         b.placed = tpl.solidCount;
         st.buildings.add(b);
@@ -741,6 +743,7 @@ public final class TownService {
                 st.clock++;
                 st.day = server.overworld().getDayTime() / 24000L;
                 int reach = (town.tier().claimRadius + 1) * 16;
+                TownPaths.tick(level, town, st);                    // C35: pathways to newly finished buildings
                 recompute(st);
                 produce(st, town.centre());
                 Labour.gather(st, town.centre(), reach);
