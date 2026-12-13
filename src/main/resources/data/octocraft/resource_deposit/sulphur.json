@@ -43,6 +43,118 @@
       "lat": 43.0,
       "radius_km": 200,
       "richness": 0.6
+    },
+    {
+      "name": "Great Basin (low-grade)",
+      "lon": -116.77,
+      "lat": 39.47,
+      "radius_km": 336,
+      "richness": 0.32
+    },
+    {
+      "name": "Sierra Madre Occidental (low-grade)",
+      "lon": -104.45,
+      "lat": 24.45,
+      "radius_km": 245,
+      "richness": 0.43
+    },
+    {
+      "name": "Mexican plateau (low-grade)",
+      "lon": -99.25,
+      "lat": 21.5,
+      "radius_km": 225,
+      "richness": 0.5
+    },
+    {
+      "name": "Central American highlands (low-grade)",
+      "lon": -87.17,
+      "lat": 14.92,
+      "radius_km": 212,
+      "richness": 0.45
+    },
+    {
+      "name": "Atacama and Chilean Andes (low-grade)",
+      "lon": -68.8,
+      "lat": -24.7,
+      "radius_km": 258,
+      "richness": 0.5
+    },
+    {
+      "name": "Caucasus (low-grade)",
+      "lon": 43.42,
+      "lat": 43.33,
+      "radius_km": 185,
+      "richness": 0.36
+    },
+    {
+      "name": "Apennines (low-grade)",
+      "lon": 12.87,
+      "lat": 43.1,
+      "radius_km": 158,
+      "richness": 0.53
+    },
+    {
+      "name": "Ethiopian highlands (low-grade)",
+      "lon": 39.0,
+      "lat": 10.5,
+      "radius_km": 228,
+      "richness": 0.59
+    },
+    {
+      "name": "Anatolian plateau (low-grade)",
+      "lon": 33.58,
+      "lat": 37.83,
+      "radius_km": 270,
+      "richness": 0.36
+    },
+    {
+      "name": "Zagros and Persia (low-grade)",
+      "lon": 51.0,
+      "lat": 31.18,
+      "radius_km": 322,
+      "richness": 0.36
+    },
+    {
+      "name": "Turkestan (low-grade)",
+      "lon": 67.42,
+      "lat": 41.33,
+      "radius_km": 250,
+      "richness": 0.5
+    },
+    {
+      "name": "Yunnan and Guizhou (low-grade)",
+      "lon": 103.9,
+      "lat": 26.5,
+      "radius_km": 222,
+      "richness": 0.35
+    },
+    {
+      "name": "Honshu (low-grade)",
+      "lon": 137.33,
+      "lat": 36.23,
+      "radius_km": 156,
+      "richness": 0.38
+    },
+    {
+      "name": "Sumatra (low-grade)",
+      "lon": 102.25,
+      "lat": 0.0,
+      "radius_km": 175,
+      "richness": 0.36
+    },
+    {
+      "name": "Luzon (low-grade)",
+      "lon": 120.8,
+      "lat": 16.35,
+      "radius_km": 130,
+      "richness": 0.44
+    },
+    {
+      "name": "New Zealand (low-grade)",
+      "lon": 171.23,
+      "lat": -42.4,
+      "radius_km": 152,
+      "richness": 0.41
     }
   ]
 }

@@ -24,8 +24,8 @@ import java.util.Map;
 public final class Hauling {
     /** items a worker carries a trip; supply units a builder brings to a site a trip */
     public static final int LOAD = 16, LOAD_UNITS = 32;
-    /** loaded walking speed off and on roads, blocks per second; winding factor of real paths */
-    public static final double WALK = 3.0, ROAD = 4.5, WINDING = 1.25;
+    /** loaded walking speed off and on roads, blocks per second (raised 1.5x in 0.3, was 3 and 4.5); winding factor of real paths */
+    public static final double WALK = 4.5, ROAD = 7.0, WINDING = 1.25;
 
     // ======== building sites: the builders fetch ========
 
@@ -41,7 +41,14 @@ public final class Hauling {
         }
         double pace = Food.workFactor(st);
         java.util.Set<Integer> live = new java.util.HashSet<>();
+        // high-priority sites first: when stock runs short they get it (C19)
+        for (int prio = Labour.HIGH; prio >= Labour.LOW; prio--) supplySites(st, centre, pace, live, prio);
+        st.fetching.keySet().retainAll(live);
+    }
+
+    private static void supplySites(TownState st, BlockPos centre, double pace, java.util.Set<Integer> live, int prio) {
         for (PlacedBuilding b : st.buildings) {
+            if (b.priority != prio) continue;
             boolean site = !b.complete, repair = b.damaged();
             if (!site && !repair) continue;
             int crew = st.workers(Labour.build(b.id));
@@ -54,7 +61,7 @@ public final class Hauling {
             fetch(st, b.id, crew, cost, site ? b.paid : b.repairPaid, b.onSite, door(st, b), centre, pace);
         }
         for (PlacedRoad r : st.roads) {
-            if (r.complete || st.queuedBehind(r)) continue;
+            if (r.priority != prio || r.complete || st.queuedBehind(r)) continue;
             int crew = st.workers(Labour.build(r.id));
             if (crew <= 0) continue;
             Defs.Road road = Defs.ROADS.server().get(r.type);
@@ -62,7 +69,6 @@ public final class Hauling {
             live.add(r.id);
             fetch(st, r.id, crew, road.cost(r), r.paid, r.onSite, roadSpot(r), centre, pace);
         }
-        st.fetching.keySet().retainAll(live);
     }
 
     private static void fetch(TownState st, int id, int crew, Map<String, Integer> cost, Map<String, Integer> paid,

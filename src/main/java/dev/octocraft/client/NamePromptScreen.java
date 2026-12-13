@@ -14,12 +14,22 @@ public class NamePromptScreen extends Screen implements StrategicUi {
     private final Component hint;
     private final Consumer<String> done;
     private EditBox box;
+    private final String initial;
+    private final int min, max;
 
     public NamePromptScreen(Screen parent, Component title, Component hint, Consumer<String> done) {
+        this(parent, title, hint, "", TerritoryService.NAME_MIN, TerritoryService.NAME_MAX, done);
+    }
+
+    /** a prompt starting at {@code initial}, accepting {@code min}..{@code max} characters (min 0: blank clears) */
+    public NamePromptScreen(Screen parent, Component title, Component hint, String initial, int min, int max, Consumer<String> done) {
         super(title);
         this.parent = parent;
         this.hint = hint;
         this.done = done;
+        this.initial = initial;
+        this.min = min;
+        this.max = max;
     }
 
     @Override
@@ -31,12 +41,13 @@ public class NamePromptScreen extends Screen implements StrategicUi {
     protected void init() {
         int x = width / 2 - 110, y = height / 2 - 40;
         box = addRenderableWidget(new EditBox(font, x + 10, y + 24, 200, 18, title));
-        box.setMaxLength(TerritoryService.NAME_MAX);
+        box.setMaxLength(max);
+        box.setValue(initial);
         box.setHint(hint);
         setInitialFocus(box);
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.done"), b -> {
             String v = box.getValue().strip();
-            if (v.length() >= TerritoryService.NAME_MIN) {
+            if (v.length() >= min) {
                 done.accept(v);
                 onClose();
             }

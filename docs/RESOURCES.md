@@ -37,7 +37,12 @@ An **Iron Mine** on an iron ore field produces far more than gathering (8 raw ir
 
 `tools/render_resource_map.py <out>` draws the whole map and close-ups of each region with every deposit.
 
-A deposit gives full richness in its inner 70 %, fading to nothing at its edge. Extraction buildings
+A deposit is richest at its centre and thins out smoothly to nothing at its edge (1 - (d/r)^3: 88 % of its
+richness half way out, 66 % at 70 %, 27 % at 90 %), so siting a mine near the middle pays. Besides the real
+workings, every continent has large, poor fields (richness 0.3-0.6, a few hundred km across) of the strategic
+resources (iron, coal, copper, lead, zinc, tin, sulphur, saltpetre, naval timber) over its real mineral and
+forest belts, named "... (low-grade)" (`tools/lowgrade_deposits.py`, also run by `tools/period_resources.py`).
+Extraction buildings
 (`"deposit": "<resource>"` in town_building JSON) can only be placed with their centre on one, anywhere in the
 nation's territory (`"national": true`), and produce at speed x richness. The world map's **Resources** button
 shows every deposit (hover for name and richness).

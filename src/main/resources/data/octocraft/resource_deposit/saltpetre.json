@@ -57,6 +57,111 @@
       "lat": 37.0,
       "radius_km": 200,
       "richness": 0.6
+    },
+    {
+      "name": "Appalachian ridges (low-grade)",
+      "lon": -79.88,
+      "lat": 39.08,
+      "radius_km": 322,
+      "richness": 0.4
+    },
+    {
+      "name": "Great Basin (low-grade)",
+      "lon": -116.3,
+      "lat": 39.35,
+      "radius_km": 298,
+      "richness": 0.33
+    },
+    {
+      "name": "Mexican plateau (low-grade)",
+      "lon": -100.58,
+      "lat": 21.83,
+      "radius_km": 185,
+      "richness": 0.38
+    },
+    {
+      "name": "Brazilian Highlands (low-grade)",
+      "lon": -46.2,
+      "lat": -16.6,
+      "radius_km": 364,
+      "richness": 0.43
+    },
+    {
+      "name": "Atacama and Chilean Andes (low-grade)",
+      "lon": -68.8,
+      "lat": -24.1,
+      "radius_km": 282,
+      "richness": 0.57
+    },
+    {
+      "name": "Iberian meseta (low-grade)",
+      "lon": -5.7,
+      "lat": 39.1,
+      "radius_km": 243,
+      "richness": 0.5
+    },
+    {
+      "name": "Russian forest belt (Vologda) (low-grade)",
+      "lon": 39.33,
+      "lat": 60.13,
+      "radius_km": 376,
+      "richness": 0.57
+    },
+    {
+      "name": "Ethiopian highlands (low-grade)",
+      "lon": 39.8,
+      "lat": 9.0,
+      "radius_km": 261,
+      "richness": 0.57
+    },
+    {
+      "name": "Eastern Desert (Egypt and Nubia) (low-grade)",
+      "lon": 34.0,
+      "lat": 24.42,
+      "radius_km": 202,
+      "richness": 0.52
+    },
+    {
+      "name": "Air and the Sahel (low-grade)",
+      "lon": 8.0,
+      "lat": 17.4,
+      "radius_km": 210,
+      "richness": 0.57
+    },
+    {
+      "name": "Zagros and Persia (low-grade)",
+      "lon": 50.53,
+      "lat": 32.35,
+      "radius_km": 336,
+      "richness": 0.51
+    },
+    {
+      "name": "Deccan plateau (low-grade)",
+      "lon": 77.0,
+      "lat": 16.93,
+      "radius_km": 316,
+      "richness": 0.5
+    },
+    {
+      "name": "Ganges plain (low-grade)",
+      "lon": 81.4,
+      "lat": 27.1,
+      "radius_km": 285,
+      "richness": 0.3
+    },
+    {
+      "name": "Shanxi and Shaanxi (low-grade)",
+      "lon": 112.5,
+      "lat": 37.2,
+      "radius_km": 210,
+      "richness": 0.3
+    },
+    {
+      "name": "Hejaz and Asir (low-grade)",
+      "lon": 41.1,
+      "lat": 22.9,
+      "radius_km": 273,
+      "richness": 0.6
     }
   ]
 }

@@ -163,10 +163,13 @@ public class CitizenEntity extends PathfinderMob {
      * for); a crew on its way to a vehicle keeps the plain pace. The modifier is transient (not saved), so a
      * config change shows within a second.
      */
+    /** townspeople walk this much faster than the plain mob pace before the config multiplier (0.3: workers move faster) */
+    public static final double BRISK = 1.5;
+
     private void pace() {
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
-        double want = isCrew() ? 0 : dev.octocraft.OctoConfig.CITIZEN_SPEED.get() - 1;
+        double want = isCrew() ? 0 : BRISK * dev.octocraft.OctoConfig.CITIZEN_SPEED.get() - 1;
         var have = speed.getModifier(PACE);
         if (have != null && have.amount() == want) return;
         speed.removeModifier(PACE);

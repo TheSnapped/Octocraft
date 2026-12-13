@@ -146,7 +146,7 @@ public class TownBuildMode implements CameraMode {
                 int rank = path.contains("mine") || path.contains("quarry") || path.contains("pit") || path.contains("diggings") ? 0
                         : e.type().usesDeposits() || "resources".equals(e.type().category()) ? 1 : out_ ? 2 : -1;
                 if (rank < 0) continue;
-                out.add(new Site(t, b, e.type().name(), rank, (box.minX() + box.maxX() + 1) / 2.0, (box.minZ() + box.maxZ() + 1) / 2.0));
+                out.add(new Site(t, b, b.label(e.type().name()), rank, (box.minX() + box.maxX() + 1) / 2.0, (box.minZ() + box.maxZ() + 1) / 2.0));
             }
         }
         out.sort(java.util.Comparator.comparingInt(Site::rank).thenComparing(Site::name).thenComparing(x -> x.town().name()));
@@ -560,7 +560,7 @@ public class TownBuildMode implements CameraMode {
 
     private String label(TownState st, int id) {
         var b = st.building(id);
-        if (b.isPresent()) return name(b.get().type);
+        if (b.isPresent()) return b.get().label(name(b.get().type));
         var wk = st.work(id);
         if (wk.isPresent()) return wk.get().kind.label.toLowerCase();
         var r = st.road(id);
@@ -789,6 +789,14 @@ public class TownBuildMode implements CameraMode {
         if ((inspected >= 0 || inspected == TOWN_PANEL) && mx > w - RIGHT_W) {
             for (OpButton ob : opButtons)
                 if (inside(ob.rect(), mx, my)) {
+                    if (ob.op() == TownOpPayload.RENAME) {                              // C8: ask for the name
+                        Minecraft mc = Minecraft.getInstance();
+                        int id = ob.building();
+                        mc.setScreen(new dev.octocraft.client.NamePromptScreen(mc.screen, Component.literal("Name this building"),
+                                Component.literal("blank = its type's name"), ob.item(), 0, dev.octocraft.town.TownService.BUILDING_NAME_MAX,
+                                v -> PacketDistributor.sendToServer(new TownOpPayload(townId, TownOpPayload.RENAME, id, 0, 0, v))));
+                        return true;
+                    }
                     if (ob.op() == TownOpPayload.DISCARD && ob.item().isEmpty()) {     // every unused good
                         TownState st = state();
                         if (st != null) for (String k : unused(st))
@@ -870,6 +878,12 @@ public class TownBuildMode implements CameraMode {
             for (var e : st.stockpile.entrySet()) {
                 if (mx >= x && mx < x + STOCK_STEP) {
                     Item item = TownState.item(e.getKey());
+                    if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && net.minecraft.client.gui.screens.Screen.hasControlDown()) {
+                        boolean never = !st.neverSpend.contains(e.getKey());     // C21: toggle the never-spend list
+                        PacketDistributor.sendToServer(new TownOpPayload(townId, TownOpPayload.NEVER_SPEND, 0, 0, never ? 1 : 0, e.getKey()));
+                        notice((never ? "Never spending " : "May spend ") + new ItemStack(item).getHoverName().getString() + " on building supplies");
+                        return true;
+                    }
                     if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
                         long now = level().getGameTime();             // shift + right-click twice: throw it all out
                         if (e.getKey().equals(discardArmed) && now - discardArmedAt < 60) {
@@ -1312,9 +1326,18 @@ public class TownBuildMode implements CameraMode {
             for (var e : supplies()) {
                 int units = st.supply(e.getValue());
                 drawStockCell(g, f, x, h, e.getValue().iconStack(), shortCount(units), AMBER);
-                if (mx >= x && mx < x + STOCK_STEP && my > h - BOTTOM)
-                    tip = List.of(Component.literal(e.getValue().name() + " supply: " + units).getVisualOrderText(),
-                            Component.literal("Counts " + itemsText(e.getValue())).getVisualOrderText());
+                if (mx >= x && mx < x + STOCK_STEP && my > h - BOTTOM) {
+                    List<FormattedCharSequence> it = new ArrayList<>();
+                    it.add(Component.literal(e.getValue().name() + " supply: " + units).getVisualOrderText());
+                    for (var line : f.split(Component.literal("Counts " + itemsText(e.getValue())), 260)) it.add(line);
+                    List<String> never = new ArrayList<>();
+                    for (String k : st.neverSpend)
+                        if (e.getValue().value(TownState.item(k)) > 0) never.add(new ItemStack(TownState.item(k)).getHoverName().getString());
+                    if (!never.isEmpty())
+                        for (var line : f.split(Component.literal("Never spent: " + String.join(", ", never)), 260)) it.add(line);
+                    it.add(Component.literal("Ctrl + click a good in stock: never spend it on supplies").getVisualOrderText());
+                    tip = it;
+                }
                 x += STOCK_STEP;
             }
             g.fill(x + 2, h - BOTTOM + 4, x + 3, h - 3, EDGE);
@@ -1324,11 +1347,17 @@ public class TownBuildMode implements CameraMode {
                 ItemStack stack = new ItemStack(TownState.item(e.getKey()));
                 boolean used = Uses.used(stack.getItem(), types(), Defs.SUPPLIES.client());
                 drawStockCell(g, f, x, h, stack, shortCount(e.getValue()), used ? PAPER : RED);
+                boolean never = st.neverSpend.contains(e.getKey());
+                if (never) g.drawString(f, "x", x + 1, h - BOTTOM + 2, RED, true);       // C21: kept back from supplies
                 if (mx >= x && mx < x + STOCK_STEP && my > h - BOTTOM) {
                     List<FormattedCharSequence> it = new ArrayList<>();
                     it.add(stack.getHoverName().getVisualOrderText());
                     it.add(Component.literal(e.getValue() + " in stock  (LMB: take a stack, RMB: take one)").getVisualOrderText());
                     if (!used) it.add(Component.literal("Nothing in the economy uses this").getVisualOrderText());
+                    List<String> pays = new ArrayList<>();
+                    for (var sp : supplies()) if (sp.getValue().value(stack.getItem()) > 0) pays.add(sp.getValue().name().toLowerCase());
+                    if (!pays.isEmpty()) it.add(Component.literal(never ? "NEVER spent on " + String.join(", ", pays) + " supplies (Ctrl + LMB: allow)"
+                            : "Pays for " + String.join(", ", pays) + " supplies (Ctrl + LMB: never spend it)").getVisualOrderText());
                     it.add(Component.literal("Shift + RMB twice: throw it all out").getVisualOrderText());
                     tip = it;
                 }
@@ -1365,7 +1394,8 @@ public class TownBuildMode implements CameraMode {
             st.building(hoveredBuilding).ifPresent(b -> {
                 var e = types().get(b.type);
                 if (e == null) return;
-                lines.add(Component.literal(e.type().name()).getVisualOrderText());
+                lines.add(Component.literal(b.label(e.type().name())).getVisualOrderText());
+                if (!b.name.isEmpty()) lines.add(Component.literal(e.type().name()).withStyle(net.minecraft.ChatFormatting.GRAY).getVisualOrderText());
                 if (!b.complete) {
                     int solid = b.template(e).solidCount;
                     lines.add(Component.literal("Construction " + (solid == 0 ? 100 : b.placed * 100 / solid) + "%").getVisualOrderText());
@@ -1553,7 +1583,9 @@ public class TownBuildMode implements CameraMode {
             g.fill(x0 + 1, y + 23, x1, y + 24, 0xFF3A2C1E);
             int on = st.workers(j.key());
             boolean fixed = st.assigned.containsKey(j.key());
-            g.drawString(f, f.plainSubstrByWidth(j.label(), RIGHT_W - 50), x + 2, y, JOB_TEXT, true);
+            int prio = Labour.priority(st, j);                  // C19: high / low priority sites marked
+            String jl = (prio > 0 ? "▲ " : prio < 0 ? "▼ " : "") + j.label();
+            g.drawString(f, f.plainSubstrByWidth(jl, RIGHT_W - 50), x + 2, y, JOB_TEXT, true);
             String n = on + "/" + j.capacity();
             g.drawString(f, n, x + RIGHT_W - 14 - f.width(n), y, on == 0 ? JOB_BAD : on < j.capacity() ? JOB_WARN : JOB_GOOD, true);
             y += 10;
@@ -1701,6 +1733,7 @@ public class TownBuildMode implements CameraMode {
         g.drawString(f, "Labourers: " + st.workers(Labour.build(w.id)) + "/" + Earthwork.CREW, x, y, KHAKI, false);
         y += 11;
         y = text(g, f, x, y, w.status, KHAKI);
+        if (!w.complete) y = priorityRow(g, f, x, y + 2, RIGHT_W - 12, w.id, w.priority);
         return text(g, f, x, y + 2, "Right-click it twice to call the work off.", DIM);
     }
 
@@ -1708,8 +1741,9 @@ public class TownBuildMode implements CameraMode {
         Defs.Road road = Defs.ROADS.client().get(r.type);
         g.drawString(f, (road == null ? r.type : road.name()).toUpperCase(), x, y, PAPER, false);
         y += 12;
-        g.drawString(f, r.width + " wide, " + r.columns().size() + " blocks", x, y, KHAKI, false);
+        g.drawString(f, r.width + " wide, " + r.columns().size() + " blocks" + (r.pathway ? " (town pathway)" : ""), x, y, KHAKI, false);
         y += 11;
+        if (!r.complete) y = priorityRow(g, f, x, y, RIGHT_W - 12, r.id, r.priority);
         if (!r.complete) {
             int pct = r.step * 100 / Math.max(1, r.columns().size());
             g.drawString(f, "Construction " + pct + "%", x, y, AMBER, false);
@@ -1725,9 +1759,15 @@ public class TownBuildMode implements CameraMode {
     private int drawTypeInfo(GuiGraphics g, Font f, int x, int y, BuildingTypes.Entry e, TownState st, PlacedBuilding placed) {
         BuildingType t = e.type();
         int w = RIGHT_W - 12;
-        g.drawString(f, t.name().toUpperCase(), x, y, PAPER, false);
+        boolean named = placed != null && !placed.name.isEmpty();
+        g.drawString(f, f.plainSubstrByWidth((named ? placed.name : t.name()).toUpperCase(), placed != null ? w - 44 : w), x, y, PAPER, false);
+        if (placed != null) {                                   // C8: the owner's own name for it
+            int[] rb = {x + w - 40, y - 2, 40, 12};
+            jobButton(g, f, rb, "Rename", inside(rb, lastMx, lastMy), false);
+            opButtons.add(new OpButton(rb, TownOpPayload.RENAME, placed.id, 0, 0, placed.name));
+        }
         y += 11;
-        String sub = t.category() + (t.minTier().ordinal() > 0 ? " - needs " + t.minTier().displayName() : "");
+        String sub = (named ? t.name() + " - " : "") + t.category() + (t.minTier().ordinal() > 0 ? " - needs " + t.minTier().displayName() : "");
         Defs.Style style = Defs.STYLES.client().get(placed != null ? placed.style : st.style);
         if (style != null && e.hasStyle(placed != null ? placed.style : st.style)) sub += " - " + style.name();
         int designs = e.variantCount(placed != null ? placed.style : st.style);
@@ -1746,6 +1786,7 @@ public class TownBuildMode implements CameraMode {
             y += 4;
         }
         if (placed != null) {
+            if (!placed.complete || placed.damaged()) y = priorityRow(g, f, x, y, w, placed.id, placed.priority);
             if (!placed.complete) {
                 int sc = placed.template(e).solidCount;
                 int pct = sc == 0 ? 100 : placed.placed * 100 / sc;
@@ -1851,6 +1892,20 @@ public class TownBuildMode implements CameraMode {
                 }
         }
         return y;
+    }
+
+    /** C19: High / Normal / Low construction priority of a site, road or earthwork */
+    private int priorityRow(GuiGraphics g, Font f, int x, int y, int w, int id, int prio) {
+        g.drawString(f, "PRIORITY", x, y + 2, PAPER, false);
+        int bx = x + 48, bw = (w - 48) / 3;
+        String[] names = {"High", "Normal", "Low"};
+        int[] values = {Labour.HIGH, Labour.NORMAL, Labour.LOW};
+        for (int i = 0; i < 3; i++) {
+            int[] r = {bx + i * bw, y, bw - 2, 12};
+            jobButton(g, f, r, names[i], inside(r, lastMx, lastMy), prio == values[i]);
+            opButtons.add(new OpButton(r, TownOpPayload.PRIORITY, id, 0, values[i], ""));
+        }
+        return y + 16;
     }
 
     /** Production lines of a factory: per line its product (arrows to change it), inputs and outputs, status. */
@@ -2022,6 +2077,27 @@ public class TownBuildMode implements CameraMode {
             }
             if (rows.size() > 16) y = text(g, f, x, y, "+" + (rows.size() - 16) + " more", DIM);
             y += 3;
+        }
+        y += 4;
+        // C35 + C21: pathways and the goods kept back from building supplies
+        g.drawString(f, "BUILDING", x, y, PAPER, false);
+        y += 11;
+        int[] pb = {x, y, w, 13};
+        jobButton(g, f, pb, st.autoPaths ? "Pathways to new buildings: ON" : "Pathways to new buildings: OFF", inside(pb, mx, my), st.autoPaths);
+        opButtons.add(new OpButton(pb, TownOpPayload.AUTO_PATHS, 0, 0, st.autoPaths ? 0 : 1, ""));
+        y += 15;
+        y = text(g, f, x, y, "When a building is finished the builders lay a narrow path from its door to the nearest road "
+                + "(low priority; it costs work and stone).", DIM);
+        y += 2;
+        g.drawString(f, "Never spent on supplies", x, y, KHAKI, false);
+        y += 10;
+        if (st.neverSpend.isEmpty()) y = text(g, f, x, y, "None. Ctrl + click a good in the stock bar to keep it back.", DIM);
+        for (String k : st.neverSpend) {
+            int[] nb = {x, y, w, 12};
+            String nm = new ItemStack(TownState.item(k)).getHoverName().getString();
+            jobButton(g, f, nb, f.plainSubstrByWidth(nm, w - 50) + "  (click: allow)", inside(nb, mx, my), true);
+            opButtons.add(new OpButton(nb, TownOpPayload.NEVER_SPEND, 0, 0, 0, k));
+            y += 14;
         }
         y += 4;
         List<String> idle = unused(st);

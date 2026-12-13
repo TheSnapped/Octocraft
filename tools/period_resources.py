@@ -291,6 +291,8 @@ def main():
         s['items'].update(add)
         save(p, s)
     print(len(DEPOSITS), 'deposit files,', sum(len(v[2]) for v in DEPOSITS.values()), 'regions;', len(BUILDINGS), 'buildings;', len(ITEMS), 'items')
+    import lowgrade_deposits                     # the poor fields over every continent (C22): kept on every rerun
+    lowgrade_deposits.apply()
 
 
 def java():

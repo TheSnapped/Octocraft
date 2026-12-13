@@ -51,6 +51,8 @@ public final class Earthwork {
     public boolean complete;
     public int moved;
     public String status = "";
+    /** construction priority (C19, Labour.HIGH/NORMAL/LOW). Saved. */
+    public int priority;
 
     public Earthwork(int id, Kind kind, int ax, int az, int bx, int bz, int target) {
         this.id = id;
@@ -181,6 +183,7 @@ public final class Earthwork {
         t.putInt("moved", moved);
         t.putString("status", status);
         t.putIntArray("floor", new int[]{floorStep, floorY});
+        if (priority != 0) t.putInt("prio", priority);
         return t;
     }
 
@@ -197,6 +200,7 @@ public final class Earthwork {
         w.complete = t.getBoolean("complete");
         w.moved = t.getInt("moved");
         w.status = t.getString("status");
+        w.priority = Math.max(-1, Math.min(1, t.getInt("prio")));
         int[] f = t.getIntArray("floor");
         if (f.length == 2) {
             w.floorStep = f[0];

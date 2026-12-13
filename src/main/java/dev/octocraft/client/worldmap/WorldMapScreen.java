@@ -76,6 +76,9 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     private static final List<Long> roadPts = new ArrayList<>();
     private int roadBarEnd, widthLabelX = -1;
     @Nullable private static UUID selected;
+    /** C18: the own town whose stock panel stays up (clicked), and the one under the cursor this frame */
+    @Nullable private static UUID pinnedTown;
+    @Nullable private TownRecord hoverTown;
 
     private final Screen parent;
     private boolean dragged;
@@ -523,7 +526,12 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             }
             return true;
         }
+        if (!handled && !dragged && button == 0 && !overPanels(mx, my) && hoverTown != null) {   // C18: pin its stock
+            pinnedTown = hoverTown.id().equals(pinnedTown) ? null : hoverTown.id();
+            return true;
+        }
         if (!handled && !dragged && button == 0 && !overPanels(mx, my)) {
+            pinnedTown = null;
             UUID owner = ClientState.snapshot.ownerId(ChunkPos.asLong(Mth.floor(toX(mx)) >> 4, Mth.floor(toZ(my)) >> 4));
             selected = owner;
             StrategicMapScreen.select(owner);
@@ -614,6 +622,31 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         dev.octocraft.client.army.ArmyMapUi.listTop = selected != null ? 30 + 68 + 64 : 50;
         dev.octocraft.client.army.ArmyMapUi.focus = p -> { centreX = p[0]; centreZ = p[1]; };
         dev.octocraft.client.army.ArmyMapUi.render(g, view, mouseX, mouseY, width, height);
+        drawTownStock(g, mouseX, mouseY);
+    }
+
+    /** pins a town's stock panel (devtest) */
+    public static void pinTown(@Nullable UUID town) { pinnedTown = town; }
+
+    /** C18: an own town's stock and today's production, under the cursor or pinned by a click on its dot */
+    private void drawTownStock(GuiGraphics g, int mouseX, int mouseY) {
+        TownRecord t = hoverTown;
+        int px, py;
+        if (t != null) {
+            int ph = dev.octocraft.client.TownStockPanel.height(ClientTowns.state(t.id()));
+            px = Math.min(mouseX + 12, width - dev.octocraft.client.TownStockPanel.W - 2);
+            py = Math.max(30, Math.min(mouseY - 10, height - ph - 16));
+        } else {
+            if (pinnedTown == null) return;
+            t = ClientTowns.town(pinnedTown).orElse(null);
+            if (t == null) { pinnedTown = null; return; }
+            px = width - dev.octocraft.client.TownStockPanel.W - 6;
+            py = Math.max(30, height - 16 - dev.octocraft.client.TownStockPanel.height(ClientTowns.state(t.id())));
+        }
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        dev.octocraft.client.TownStockPanel.draw(g, font, px, py, t, ClientTowns.state(t.id()));
+        g.pose().popPose();
     }
 
     /** base tiles at the level matching the zoom; a coarser tile stands in while a finer one loads */
@@ -773,6 +806,110 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     /** label boxes drawn this frame: a label that would overlap one already drawn is left out */
     private final List<int[]> nationBoxes = new ArrayList<>(), townBoxes = new ArrayList<>();
 
+    /** nation labels drawn this frame as oriented boxes {centre x, centre y, axis x, axis y, half length, half height} */
+    private final List<double[]> nationObbs = new ArrayList<>();
+    /** smallest and largest text scale a nation label is drawn at (1 = the GUI font) */
+    private static final float LABEL_MIN_SCALE = 0.6f, LABEL_MAX_SCALE = 14f;
+
+    /** text, scale and letter spacing (px) chosen for one label */
+    private record LabelFit(String text, float scale, float spacing, float width) {}
+
+    private void drawNationLabels(GuiGraphics g, WorldSnapshot s) {
+        nationObbs.clear();
+        var list = NationLabels.get();
+        g.drawManaged(() -> {
+            for (NationLabels.Label l : list) {
+                Nation n = s.nations.get(l.owner());
+                if (n == null) continue;
+                double lenPx = l.length() / bpp, hPx = l.height() / bpp;
+                if (hPx < 6 || lenPx < 14) continue;                             // too small at this zoom
+                float px = sx(l.x()), py = sy(l.z());
+                double reach = lenPx / 2 + hPx;
+                if (px + reach < 0 || px - reach > width || py + reach < 0 || py - reach > height) continue;
+                LabelFit f = fitLabel(n.name, lenPx, hPx);
+                if (f == null) continue;
+                double ux = Math.cos(l.angle()), uy = Math.sin(l.angle());
+                double[] box = {px, py, ux, uy, f.width() / 2 + 2, 4.5 * f.scale() + 1};
+                if (!obbFree(box)) continue;
+                nationObbs.add(box);
+                int colour = l.homeland() ? 0xE8F0E2C0 : 0xF0FFFFFF;
+                g.pose().pushPose();
+                g.pose().translate(px, py, 0);
+                g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float) l.angle()));
+                float x = -f.width() / 2;
+                for (int i = 0; i < f.text().length(); ) {
+                    int cp = f.text().codePointAt(i);
+                    String ch = new String(Character.toChars(cp));
+                    i += Character.charCount(cp);
+                    g.pose().pushPose();
+                    g.pose().translate(x, -4.5f * f.scale(), 0);
+                    g.pose().scale(f.scale(), f.scale(), 1);
+                    g.drawString(font, ch, 0, 0, colour, true);
+                    g.pose().popPose();
+                    x += font.width(ch) * f.scale() + f.spacing();
+                }
+                g.pose().popPose();
+            }
+        });
+    }
+
+    /**
+     * The biggest text that fits a label's length and height on screen, letters spread out along the land when the
+     * height limits the size; long names shrink, then fall back to a shorter form ("X of Y" -> "Y", initials, cut).
+     */
+    @Nullable
+    private LabelFit fitLabel(String name, double lenPx, double hPx) {
+        for (String text : labelForms(name)) {
+            int fw = font.width(text), n = text.codePointCount(0, text.length());
+            if (fw <= 0) continue;
+            float scale = (float) Math.min(LABEL_MAX_SCALE, Math.min(lenPx / fw, hPx * 0.75 / 9));
+            if (scale < LABEL_MIN_SCALE) continue;
+            float left = (float) (lenPx - fw * scale);
+            float spacing = n > 1 ? Math.max(0, Math.min(left / (n - 1), 1.8f * scale * fw / n)) : 0;
+            return new LabelFit(text, scale, spacing, fw * scale + spacing * (n - 1));
+        }
+        return null;
+    }
+
+    private static List<String> labelForms(String name) {
+        List<String> out = new ArrayList<>();
+        out.add(name);
+        String rest = name;
+        int of = name.toLowerCase(java.util.Locale.ROOT).lastIndexOf(" of ");
+        if (of > 0 && of + 4 < name.length()) out.add(rest = name.substring(of + 4));
+        String[] words = rest.trim().split("\\s+");
+        if (words.length > 1) {
+            StringBuilder ini = new StringBuilder();
+            for (String w : words) if (!w.isEmpty() && Character.isUpperCase(w.charAt(0))) ini.append(w.charAt(0)).append('.');
+            if (ini.length() >= 4) out.add(ini.toString());
+            String longest = words[0];
+            for (String w : words) if (w.length() > longest.length()) longest = w;
+            out.add(rest = longest);
+        }
+        if (rest.length() > 7) out.add(rest.substring(0, 5) + ".");
+        return out;
+    }
+
+    /** true if the oriented box overlaps none drawn so far (separating axis test) */
+    private boolean obbFree(double[] a) {
+        for (double[] b : nationObbs) {
+            double dx = b[0] - a[0], dy = b[1] - a[1];
+            if (dx * dx + dy * dy > Math.pow(a[4] + a[5] + b[4] + b[5], 2)) continue;     // far apart
+            if (obbOverlap(a, b, dx, dy)) return false;
+        }
+        return true;
+    }
+
+    private static boolean obbOverlap(double[] a, double[] b, double dx, double dy) {
+        double[][] axes = {{a[2], a[3]}, {-a[3], a[2]}, {b[2], b[3]}, {-b[3], b[2]}};
+        for (double[] ax : axes) {
+            double ra = a[4] * Math.abs(a[2] * ax[0] + a[3] * ax[1]) + a[5] * Math.abs(-a[3] * ax[0] + a[2] * ax[1]);
+            double rb = b[4] * Math.abs(b[2] * ax[0] + b[3] * ax[1]) + b[5] * Math.abs(-b[3] * ax[0] + b[2] * ax[1]);
+            if (Math.abs(dx * ax[0] + dy * ax[1]) > ra + rb) return false;
+        }
+        return true;
+    }
+
     /** nation names are only checked against nation names, town names against town names */
     private static boolean labelFits(List<int[]> boxes, int x0, int y0, int x1, int y1) {
         for (int[] b : boxes) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false;
@@ -785,36 +922,23 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         Nation mine = ClientState.myNation();
         nationBoxes.clear();
         townBoxes.clear();
-        // nation names, sized by the territory's width on screen
-        if (mode != MapMode.TERRAIN) {
-            ClaimLayer.labels.forEach((id, l) -> {
-                Nation n = s.nations.get(id);
-                if (n == null) return;
-                float px = sx(l[0]), py = sy(l[1]);
-                float widthPx = (float) ((l[4] - l[3]) / bpp);
-                float scale = Mth.clamp(widthPx / Math.max(1, font.width(n.name)) * 0.8f, 0.6f, 4f);
-                if (px < -200 || px > width + 200 || py < -50 || py > height + 50) return;
-                int hw = (int) (font.width(n.name) * scale / 2), hh = (int) (5 * scale);
-                if (!labelFits(nationBoxes, (int) px - hw, (int) py - hh, (int) px + hw, (int) py + hh)) return;
-                g.pose().pushPose();
-                g.pose().translate(px, py, 0);
-                g.pose().scale(scale, scale, 1);
-                g.drawString(font, n.name, -font.width(n.name) / 2, -4, 0xFFFFFFFF, true);
-                g.pose().popPose();
-            });
-        }
+        // nation names, HOI4 style: every large enough piece of land, along its length (NationLabels)
+        if (mode != MapMode.TERRAIN) drawNationLabels(g, s);
         // towns: dots grow with the level; names once zoomed in enough (capitals always, and first)
         List<TownRecord> towns = new ArrayList<>(ClientTowns.towns());
         towns.sort(java.util.Comparator.comparingInt(t -> {
             Nation o = t.nation() == null ? null : s.nations.get(t.nation());
             return o != null && t.id().equals(o.capital) ? 0 : 1;
         }));
+        hoverTown = null;
         for (TownRecord t : towns) {
             float px = sx(t.centre().getX()), py = sy(t.centre().getZ());
             if (px < -40 || px > width + 40 || py < -20 || py > height + 20) continue;
             Nation owner = t.nation() == null ? null : s.nations.get(t.nation());
             boolean capital = owner != null && t.id().equals(owner.capital);
             int r = 1 + t.tier().ordinal();
+            if (Math.abs(mouseXNow - px) <= r + 3 && Math.abs(mouseYNow - py) <= r + 3 && ClientTowns.ownsTown(minecraft.player.getUUID(), t))
+                hoverTown = t;
             int c = owner == null ? 0xFFBBBBBB : 0xFF000000 | owner.colour;
             g.fill((int) px - r - 1, (int) py - r - 1, (int) px + r + 1, (int) py + r + 1, 0xFF000000);
             g.fill((int) px - r, (int) py - r, (int) px + r, (int) py + r, capital ? GOLD : c);
@@ -873,8 +997,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         WorldSnapshot s = ClientState.snapshot;
         // cursor readout: block and lon/lat
         double wx = toX(mouseX), wz = toZ(mouseY);
-        double k = 43008.0 * (1000.0 / MapTiles.scale) / 360.0;
-        double lon = wx / k, lat = -wz / (k * 1.005);
+        double lon = dev.octocraft.world.MapScale.lon(wx, MapTiles.scale), lat = dev.octocraft.world.MapScale.lat(wz, MapTiles.scale);
         Nation under = s.owner(ChunkPos.asLong(Mth.floor(wx) >> 4, Mth.floor(wz) >> 4));
         String where = String.format("%d, %d   %.2f°%s %.2f°%s", Mth.floor(wx), Mth.floor(wz),
                 Math.abs(lat), lat >= 0 ? "N" : "S", Math.abs(lon), lon >= 0 ? "E" : "W");

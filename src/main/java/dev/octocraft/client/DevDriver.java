@@ -299,6 +299,8 @@ final class DevDriver {
         all.add(new Scenario("rural", ruralSteps()));
         all.add(new Scenario("props", propSteps()));
         all.add(new Scenario("claims", claimSteps()));
+        all.add(new Scenario("maplabels", mapLabelSteps()));
+        all.add(new Scenario("townorders", townOrderSteps()));
         all.add(new Scenario("field", fieldSteps()));
         all.add(new Scenario("navy", navySteps()));
         all.add(new Scenario("navylooks", navyLookSteps()));
@@ -1396,12 +1398,27 @@ final class DevDriver {
                 world.setTier(s, town, t);
                 report.accept("grown");
             }
-            // the national cap: 400 + 2 a resident
+            // regrowing on server load (0.3 radii): an old town with its outer ring missing, one ring chunk foreign
+            var old = world.createTown(s, "Oldtown", mine.id, new BlockPos(40008 + 16 * 40, -60, 40008), s.overworld().dimension());
+            var oc = new net.minecraft.world.level.ChunkPos(old.centre());
+            int orr = old.tier().claimRadius;
+            old.claims().removeIf(c -> Math.max(Math.abs(c.x - oc.x), Math.abs(c.z - oc.z)) == orr);
+            for (int dx = -orr; dx <= orr; dx++) for (int dz = -orr; dz <= orr; dz++)
+                if (Math.max(Math.abs(dx), Math.abs(dz)) == orr) w.claims.remove(net.minecraft.world.level.ChunkPos.asLong(oc.x + dx, oc.z + dz));
+            long foreignRing = net.minecraft.world.level.ChunkPos.asLong(oc.x + orr, oc.z);
+            w.claims.put(foreignRing, other.id);
+            int shrunk = old.claims().size();
+            int grew = dev.octocraft.world.TerritoryService.regrowTowns(s);
+            int full = (2 * orr + 1) * (2 * orr + 1);
+            log("claims regrow: radius " + orr + " town " + shrunk + " -> " + old.claims().size() + " chunks (+" + grew + "), full square " + full
+                    + ", foreign ring chunk still foreign " + other.id.equals(w.claims.get(foreignRing)));
+            log("claims regrow: " + (old.claims().size() == full - 1 && other.id.equals(w.claims.get(foreignRing)) ? "PASS" : "FAIL"));
+            // the national cap: 1200 + 6 a resident
             List<Long> wide = new ArrayList<>();
-            for (int dx = 0; dx < 30; dx++) for (int dz = 0; dz < 30; dz++) wide.add(net.minecraft.world.level.ChunkPos.asLong(cx - 60 + dx, cz + dz));
+            for (int dx = 0; dx < 40; dx++) for (int dz = 0; dz < 40; dz++) wide.add(net.minecraft.world.level.ChunkPos.asLong(cx - 70 + dx, cz + dz));
             int before = w.claimCount(mine.id);
             dev.octocraft.world.TerritoryService.claim(p, wide, true);
-            log("claims cap test: asked 900 with cap " + dev.octocraft.world.TerritoryService.claimCap(mine) + " -> nation " + before + " -> " + w.claimCount(mine.id));
+            log("claims cap test: asked 1600 with cap " + dev.octocraft.world.TerritoryService.claimCap(mine) + " -> nation " + before + " -> " + w.claimCount(mine.id));
             TownData.get(s).state(town.id()).population = 400;
             dev.octocraft.world.TerritoryService.claim(p, wide, true);
             log("claims cap test: 400 residents, cap " + dev.octocraft.world.TerritoryService.claimCap(mine) + " -> nation " + w.claimCount(mine.id));
@@ -1412,6 +1429,196 @@ final class DevDriver {
             dev.octocraft.world.TerritoryService.claim(p, new ArrayList<>(townIds), false);
             log("claims release town land (must stay) -> nation " + w.claimCount(mine.id));
         })));
+        return st;
+    }
+
+    /**
+     * HOI4-style nation names (C32): a nation with a long diagonal mainland and an island colony gets a label on each
+     * piece, the colony's inside the colony, the mainland's along its slant; 300 small test nations time the layout;
+     * screenshots of the world map near and far.
+     */
+    private static List<Step> mapLabelSteps() {
+        List<Step> st = new ArrayList<>();
+        final int CX = 16000 >> 4, CZ = 3000 >> 4;                 // central Australia at 1:1000
+        java.util.List<java.util.UUID> made = new ArrayList<>();
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var land = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Kingdom of Labelland", 0xC04040, java.util.UUID.randomUUID());
+            w.nations.put(land.id, land);
+            made.add(land.id);
+            for (int i = 0; i < 60; i++)                                         // a band 60 long, 8 wide, rising 1 in 2
+                for (int j = 0; j < 8; j++) w.claims.put(net.minecraft.world.level.ChunkPos.asLong(CX + i, CZ - i / 2 + j), land.id);
+            for (int i = 0; i < 10; i++)                                         // a colony 10 x 6, well away
+                for (int j = 0; j < 6; j++) w.claims.put(net.minecraft.world.level.ChunkPos.asLong(CX + 20 + i, CZ + 40 + j), land.id);
+            java.util.Random r = new java.util.Random(7);
+            for (int n = 0; n < 300; n++) {                                     // 300 small nations to time the layout
+                var o = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Testland " + n, r.nextInt(0xFFFFFF), java.util.UUID.randomUUID());
+                w.nations.put(o.id, o);
+                made.add(o.id);
+                int bx = CX - 400 + (n % 20) * 14, bz = CZ - 300 + (n / 20) * 12;
+                for (int i = 0; i < 6 + r.nextInt(6); i++) for (int j = 0; j < 4 + r.nextInt(5); j++)
+                    w.claims.put(net.minecraft.world.level.ChunkPos.asLong(bx + i, bz + j), o.id);
+            }
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(40, (mc, s) -> {
+            var snap = dev.octocraft.client.ClientState.snapshot;
+            long t0 = System.nanoTime();
+            var all = dev.octocraft.client.worldmap.NationLabels.layout(snap);
+            double ms = (System.nanoTime() - t0) / 1e6;
+            java.util.UUID land = made.get(0);
+            var mineL = all.stream().filter(l -> l.owner().equals(land)).toList();
+            log(String.format("maplabels: %d labels for %d owned chunks in %.1f ms (cached: %.1f ms at the last sync)",
+                    all.size(), snap.claims.size() + snap.nativeLand().size(), ms, dev.octocraft.client.worldmap.NationLabels.lastBuildMs));
+            for (var l : mineL) log(String.format("maplabels: Labelland piece %d chunks at %.0f,%.0f angle %.1f deg length %.0f height %.0f",
+                    l.cells(), l.x(), l.z(), Math.toDegrees(l.angle()), l.length(), l.height()));
+            boolean two = mineL.size() == 2;
+            var colony = mineL.stream().filter(l -> l.cells() == 60).findFirst().orElse(null);
+            var main = mineL.stream().filter(l -> l.cells() == 480).findFirst().orElse(null);
+            boolean colonyInside = colony != null && land.equals(snap.claims.get(net.minecraft.world.level.ChunkPos.asLong((int) Math.floor(colony.x() / 16), (int) Math.floor(colony.z() / 16))));
+            boolean slanted = main != null && Math.toDegrees(main.angle()) < -15 && Math.toDegrees(main.angle()) > -40 && main.length() > 16 * 40;
+            long natives = all.stream().filter(dev.octocraft.client.worldmap.NationLabels.Label::homeland).count();
+            log("maplabels: native homeland labels " + natives);
+            log("maplabels: " + (two && colonyInside && slanted && ms < 500 ? "PASS" : "FAIL") + " (two pieces " + two + ", colony label inside " + colonyInside + ", mainland along its slant " + slanted + ")");
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(CX * 16 + 480, CZ * 16 + 200, 4);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(100, (mc, s) -> shot(mc, "oc_maplabels_near")));
+        st.add(step(110, (mc, s) -> {
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(CX * 16 - 2000, CZ * 16 - 1500, 14);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(170, (mc, s) -> shot(mc, "oc_maplabels_many")));
+        st.add(step(180, (mc, s) -> {
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(-6000, -4000, 30);       // the Americas: native homelands
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(240, (mc, s) -> shot(mc, "oc_maplabels_natives")));
+        st.add(step(250, (mc, s) -> {
+            mc.setScreen(null);
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                w.claims.values().removeIf(made::contains);
+                made.forEach(w.nations::remove);
+                dev.octocraft.network.OctoNetwork.syncAll(s);
+            });
+        }));
+        return st;
+    }
+
+    /**
+     * 0.3 town orders: a building's own name (C8), site priority deciding who gets builders (C19), the never-spend
+     * list (C21), pathways from a finished building's door to the nearest road around the footprints (C35), and
+     * all of it surviving a save round trip.
+     */
+    private static List<Step> townOrderSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("townorders: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        int[] ids = new int[3];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            foundTestTown(s, new BlockPos(720000, 0, 0), "american", "Ordertown");
+            TownRecord t = townNamed(s, "Ordertown");
+            ServerPlayer p = player(s);
+            TownState ts = TownData.get(s).state(t.id());
+            ids[0] = placeAnywhere(s, t, "workers_housing");
+            ids[1] = placeAnywhere(s, t, "workers_housing");
+            ids[2] = placeAnywhere(s, t, "workers_canteen");
+            log("townorders: sites " + java.util.Arrays.toString(ids));
+            // C8: a name, shown in the job rows; a blank name clears it
+            check.accept(TownService.renameBuilding(p, t.id(), ids[0], "Rose Row") == null && "Rose Row".equals(ts.building(ids[0]).orElseThrow().name), "renamed");
+            check.accept(ts.jobs.stream().anyMatch(j -> j.label().contains("Rose Row")), "job row uses the name: "
+                    + ts.jobs.stream().filter(j -> j.kind() == dev.octocraft.town.Labour.Kind.BUILD).map(dev.octocraft.town.Labour.Job::label).toList());
+            check.accept(TownService.renameBuilding(p, t.id(), ids[0], "x".repeat(40)) != null, "too long a name refused");
+            // C19: with 5 workers, the high site gets its full crew, the low one waits while another site is short
+            ts.population = 6;
+            TownService.setPriority(p, t.id(), ids[2], dev.octocraft.town.Labour.HIGH);
+            TownService.setPriority(p, t.id(), ids[1], dev.octocraft.town.Labour.LOW);
+            TownService.recompute(ts);
+            int hi = ts.workers(dev.octocraft.town.Labour.build(ids[2])), mid = ts.workers(dev.octocraft.town.Labour.build(ids[0])),
+                    lo = ts.workers(dev.octocraft.town.Labour.build(ids[1]));
+            log("townorders: builders high " + hi + ", normal " + mid + ", low " + lo + " of workforce " + dev.octocraft.town.Labour.workforce(ts));
+            check.accept(hi == dev.octocraft.town.Labour.BUILDERS_PER_SITE && lo == 0, "priority decides the builders");
+            ts.population = 60;
+            TownService.recompute(ts);
+            check.accept(ts.workers(dev.octocraft.town.Labour.build(ids[1])) > 0, "a low site gets builders once the others are crewed ("
+                    + ts.workers(dev.octocraft.town.Labour.build(ids[1])) + ")");
+            // C21: never spend iron ingots on metal
+            var metal = dev.octocraft.town.Defs.SUPPLIES.server().get("metal");
+            ts.stockpile.put("minecraft:copper_ingot", 50);
+            int before = ts.supply(metal);
+            TownService.setNeverSpend(p, t.id(), "minecraft:iron_ingot", true);
+            int after = ts.supply(metal);
+            int iron = ts.stockpile.getOrDefault("minecraft:iron_ingot", 0);
+            int got = ts.takeSupply(metal, 30);
+            check.accept(after < before && ts.stockpile.getOrDefault("minecraft:iron_ingot", 0) == iron && got == 30,
+                    "never-spend: metal " + before + " -> " + after + ", took " + got + " leaving the iron (" + iron + ")");
+            // save round trip
+            var back = TownState.load(ts.save());
+            var b0 = back.building(ids[0]).orElseThrow();
+            check.accept("Rose Row".equals(b0.name) && back.building(ids[2]).orElseThrow().priority == dev.octocraft.town.Labour.HIGH
+                    && back.neverSpend.contains("minecraft:iron_ingot") && back.autoPaths, "saved and loaded");
+        })));
+        st.add(step(20, (mc, s) -> s.execute(() -> {
+            // C35: the housing finished: a path from its door to the hall's door or a road, never through a building
+            TownRecord t = townNamed(s, "Ordertown");
+            TownState ts = TownData.get(s).state(t.id());
+            ServerLevel level = s.overworld();
+            var b = ts.building(ids[0]).orElseThrow();
+            var e = BuildingTypes.get(b.type).orElseThrow();
+            TownService.finishSite(level, b, e);
+            int roads = ts.roads.size();
+            dev.octocraft.town.TownPaths.tick(level, t, ts);
+            var paths = ts.roads.stream().filter(r -> r.pathway).toList();
+            int cols = paths.stream().mapToInt(r -> r.columns().size()).sum();
+            log("townorders: pathway " + paths.size() + " stretches, " + cols + " blocks, roads " + roads + " -> " + ts.roads.size());
+            boolean clear = true;
+            for (var r : paths)
+                for (var c : r.columns())
+                    for (PlacedBuilding o : ts.buildings) {
+                        var oe = BuildingTypes.get(o.type).orElse(null);
+                        if (oe == null) continue;
+                        var box = o.template(oe).box(o.origin, o.rotation);
+                        if (c.x() >= box.minX() && c.x() <= box.maxX() && c.z() >= box.minZ() && c.z() <= box.maxZ()) clear = false;
+                    }
+            check.accept(!paths.isEmpty() && clear && paths.stream().allMatch(r -> r.priority == dev.octocraft.town.Labour.LOW && r.width == 1),
+                    "a 1-wide low-priority path, clear of every building");
+            check.accept(b.pathed, "the building is marked pathed");
+            for (var r : paths) TownService.finishRoad(level, r);
+            TownService.recompute(ts);
+            check.accept(paths.stream().allMatch(r -> r.complete), "the path is laid");
+            // turned off: the next building gets none
+            TownService.setAutoPaths(player(s), t.id(), false);
+            var b2 = ts.building(ids[2]).orElseThrow();
+            TownService.finishSite(level, b2, BuildingTypes.get(b2.type).orElseThrow());
+            int n = ts.roads.size();
+            dev.octocraft.town.TownPaths.tick(level, t, ts);
+            check.accept(ts.roads.size() == n, "no path with pathways off");
+            TownService.setAutoPaths(player(s), t.id(), true);
+            var doorPos = dev.octocraft.citizen.CitizenEntity.frontDoor(b, b.template(e));
+            player(s).teleportTo(level, doorPos.getX() + 0.5, doorPos.getY() + 30, doorPos.getZ() + 10.5, 180f, 60f);
+            log("townorders: " + (ok[0] ? "PASS" : "FAIL"));
+        })));
+        st.add(step(80, (mc, s) -> shot(mc, "oc_townorders_path")));
+        st.add(step(90, (mc, s) -> {                                   // C18: the town's stock on the world map
+            TownRecord t = dev.octocraft.client.ClientTowns.towns().stream().filter(x -> x.name().equals("Ordertown")).findFirst().orElse(null);
+            if (t == null) { log("townorders: no client copy of Ordertown"); return; }
+            var cs = dev.octocraft.client.ClientTowns.state(t.id());
+            log("townorders: client stock " + (cs == null ? "none" : cs.stockpile.size() + " goods, ledger days " + cs.ledger.size()
+                    + ", never-spend " + cs.neverSpend));
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(t.centre().getX(), t.centre().getZ(), 2);
+            dev.octocraft.client.worldmap.WorldMapScreen.pinTown(t.id());
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(150, (mc, s) -> shot(mc, "oc_townorders_stock")));
+        st.add(step(160, (mc, s) -> {
+            dev.octocraft.client.worldmap.WorldMapScreen.pinTown(null);
+            mc.setScreen(null);
+        }));
         return st;
     }
 
@@ -2420,12 +2627,12 @@ final class DevDriver {
             walk[2] = ce.getId();
             BlockPos far = ce.blockPosition().offset(30, 0, 0);
             ce.getNavigation().moveTo(far.getX() + 0.5, dev.octocraft.town.Ground.groundY(level, far.getX(), far.getZ()) + 1, far.getZ() + 0.5, 0.6);
-            log(String.format("citizen speed: movement attribute %.3f (base 0.25 x citizenSpeed %.2f)", a, dev.octocraft.OctoConfig.CITIZEN_SPEED.get()));
+            log(String.format("citizen speed: movement attribute %.3f (base 0.25 x brisk %.1f x citizenSpeed %.2f)", a, dev.octocraft.citizen.CitizenEntity.BRISK, dev.octocraft.OctoConfig.CITIZEN_SPEED.get()));
         })));
         st.add(step(5090, (mc, s) -> s.execute(() -> {
             if (s.overworld().getEntity((int) walk[2]) instanceof dev.octocraft.citizen.CitizenEntity ce) {
                 double d = Math.hypot(ce.getX() - walk[0], ce.getZ() - walk[1]);
-                log(String.format("citizen speed: walked %.1f blocks in 2 s = %.2f blocks/s (was ~%.2f at the old pace)", d, d / 2, d / 2 / dev.octocraft.OctoConfig.CITIZEN_SPEED.get()));
+                log(String.format("citizen speed: walked %.1f blocks in 2 s = %.2f blocks/s (was ~%.2f at the old pace)", d, d / 2, d / 2 / dev.octocraft.OctoConfig.CITIZEN_SPEED.get() / dev.octocraft.citizen.CitizenEntity.BRISK));
             }
         })));
         st.add(step(5100, (mc, s) -> {}));
@@ -3454,13 +3661,12 @@ final class DevDriver {
             log("economy: " + (good ? "ok " : "WRONG ") + what);
             if (!good) ok[0] = false;
         };
-        double k = 43008 / 360.0;
-        java.util.function.BiFunction<Double, Double, double[]> at = (lon, lat) -> new double[] {lon * k, -lat * k * 1.005};
+        java.util.function.BiFunction<Double, Double, double[]> at = (lon, lat) -> new double[] {dev.octocraft.world.MapScale.x(lon), dev.octocraft.world.MapScale.z(lat)};
         int[] before = new int[2];
         st.add(step(0, (mc, s) -> s.execute(() -> {
             Object[][] where = {{"tobacco", -83.6, 22.4, true}, {"opium", 85.2, 25.6, true}, {"wine", -0.6, 44.9, true},
                     {"tea", 117.9, 27.7, true}, {"cotton", -90.6, 33.5, true}, {"sugar", -82.0, 22.8, true}, {"coffee", -43.8, -22.5, true},
-                    {"rice", 105.8, 10.0, true}, {"gold", -43.9, -19.9, true}, {"silver", -65.75, -19.6, true}, {"saltpetre", 85.4, 26.0, true}, {"furs", -95.0, 56.0, true}, {"naval_timber", 22.0, 56.0, true}, {"sulphur", 13.9, 37.45, true}, {"tin", -5.2, 50.25, true}, {"gold", -0.13, 51.5, false}, {"whaling", 13.4, 52.5, false}, {"cotton", 37.6, 55.75, false}, {"tea", 2.35, 48.85, false}, {"rubber", 101.8, 3.5, false}};
+                    {"rice", 105.8, 10.0, true}, {"gold", -43.9, -19.9, true}, {"silver", -65.75, -19.6, true}, {"saltpetre", 85.4, 26.0, true}, {"furs", -95.0, 56.0, true}, {"naval_timber", 22.0, 56.0, true}, {"sulphur", 13.9, 37.45, true}, {"tin", -5.2, 50.25, true}, {"gold", -0.13, 51.5, false}, {"whaling", 13.4, 52.5, false}, {"cotton", 37.6, 55.75, false}, {"tea", 2.35, 48.85, false}, {"rubber", 101.8, 3.5, false}, {"iron", 121.0, -28.0, true}, {"coal", 146.0, -21.0, true}, {"tin", -45.0, -17.0, true}, {"copper", 26.5, -11.0, true}};
             for (Object[] w : where) {
                 double[] b = at.apply((Double) w[1], (Double) w[2]);
                 double r = dev.octocraft.town.Deposits.richness((String) w[0], b[0], b[1], false);

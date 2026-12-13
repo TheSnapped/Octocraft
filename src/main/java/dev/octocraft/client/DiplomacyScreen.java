@@ -36,6 +36,9 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     @Nullable private static UUID target;
     private static boolean inbox;
     private static int enemyIndex;
+    /** which nations the list shows: 0 players (default), 1 native peoples, 2 all; the list is alphabetical */
+    private static int filter;
+    private static final String[] FILTERS = {"players", "natives", "all"};
     /** proposer's terms, kept between visits: agreement length in days (0 = indefinite), reply time in hours */
     private static int durationDays = 0, replyHours = 48;
     /** notice period when ending an agreement (days, 0 = immediately) and the ultimatum deadline (hours) */
@@ -64,6 +67,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         if (focus != null) {
             target = focus;
             inbox = false;
+            Nation f = ClientState.snapshot.nations.get(focus);
+            if (f != null && native_(f) != (filter == 1) && filter != 2) filter = native_(f) ? 1 : 0;
         }
     }
 
@@ -95,6 +100,10 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
                 b -> { inbox = false; rebuild(); }).bounds(x + 8, y + 20, 80, 16).build());
         addRenderableWidget(dev.octocraft.client.Theme.button(tab(Component.translatable("ui.octocraft.diplo.inbox", incoming), inbox),
                 b -> { inbox = true; rebuild(); }).bounds(x + 92, y + 20, 80, 16).build());
+        if (!inbox)
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.filter." + FILTERS[filter]),
+                    b -> { filter = (filter + 1) % FILTERS.length; listScroll = 0; rebuild(); }).bounds(x + 176, y + 20, 90, 16)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ui.octocraft.diplo.filter.tip"))).build());
         int first = children().size();
         if (inbox) initInbox(s, mine); else initNations(s, mine);
         // widgets scrolled out of the view are hidden (and so can't be clicked through the frame)
@@ -114,6 +123,9 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         rebuildWidgets();
     }
 
+    /** a native people run by the game (world.Tribes#isTribe, checked here without loading the server class) */
+    private static boolean native_(Nation n) { return n.culture != null && n.culture.startsWith("native_"); }
+
     private static Component tab(Component c, boolean on) {
         return on ? Component.literal("» ").append(c) : c;
     }
@@ -122,7 +134,9 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     private void initNations(WorldSnapshot s, Nation mine) {
         int x = left(), y = top() + 42;
         if (!java.util.Objects.equals(shownTarget, target)) detailScroll = 0;
-        List<Nation> others = s.nations.values().stream().filter(n -> !n.id.equals(mine.id)).toList();
+        List<Nation> others = s.nations.values().stream().filter(n -> !n.id.equals(mine.id))
+                .filter(n -> filter == 2 || native_(n) == (filter == 1))
+                .sorted(java.util.Comparator.comparing((Nation n) -> n.name, String.CASE_INSENSITIVE_ORDER)).toList();
         if (target != null && !s.nations.containsKey(target)) target = null;
         if (target == null && !others.isEmpty()) target = others.get(0).id;
         if (others.isEmpty()) lines.add(new Line(Component.translatable("ui.octocraft.diplo.alone"), x + 10, y, DIM));

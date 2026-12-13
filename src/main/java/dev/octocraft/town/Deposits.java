@@ -63,8 +63,9 @@ public final class Deposits {
 
 
     /**
-     * Richness of {@code resource} at a block column: the best deposit covering it (full richness in its inner 70%,
-     * fading to nothing at its edge), 0 if none.
+     * Richness of {@code resource} at a block column: the best deposit covering it, 0 if none. A deposit is richest
+     * at its centre and thins out smoothly to nothing at its edge ({@link #falloff}): 88 % of its richness half way
+     * out, 66 % at 70 %, 27 % at 90 %.
      */
     public static double richness(String resource, double x, double z, boolean clientSide) {
         Set set = DEFS.side(clientSide).get(resource);
@@ -73,10 +74,15 @@ public final class Deposits {
         for (Deposit d : set.deposits()) {
             double r = d.radius(), dist = Math.hypot(x - d.x(), z - d.z());
             if (dist >= r) continue;
-            double f = dist <= r * 0.7 ? 1 : (r - dist) / (r * 0.3);
-            best = Math.max(best, d.richness() * f);
+            best = Math.max(best, d.richness() * falloff(dist / r));
         }
         return best;
+    }
+
+    /** share of a deposit's richness at {@code t} of its radius out (1 at the centre, 0 at the edge; 0.3, was flat to 70 %) */
+    public static double falloff(double t) {
+        if (t >= 1) return 0;
+        return 1 - t * t * t;
     }
 
     /** the deposit covering a column, or null (for messages) */

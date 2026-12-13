@@ -37,8 +37,9 @@ public final class OctoConfig {
                 .define("charterFoundsTowns", true);
         GENERATE_TOWN_CENTRES = b.comment("Abandoned town centres generate in the world (new chunks only); take one over with a Town Charter.")
                 .define("generateTownCentres", true);
-        MIN_CHUNKS_BETWEEN_TOWNS = b.comment("Minimum distance between town centres, in chunks.")
-                .defineInRange("minChunksBetweenTowns", 12, 1, 256);
+        MIN_CHUNKS_BETWEEN_TOWNS = b.comment("Minimum distance between town centres, in chunks. At 13 two cities (claim radius 6) never",
+                        "overlap; two metropolises (radius 8) may meet, and the town that grows second stops at the other's border.")
+                .defineInRange("minChunksBetweenTowns", 13, 1, 256);
         GROWTH_SECONDS = b.comment("Seconds between population changes.")
                 .defineInRange("growthSeconds", 20, 1, 3600);
         CITIZENS_PER_TOWN = b.comment("Most walking citizens shown per town (one per inhabitant up to this). 0 = none.")

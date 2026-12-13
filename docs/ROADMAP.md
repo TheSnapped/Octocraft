@@ -41,7 +41,7 @@ the players. A nation never loses land because its population falls.
   - nation borders drawn on the terrain, town labels, hover/click info on chunks and towns;
   - zoomed far out it switches to a flat map mode (terrain colours + borders), HOI4-style.
 - Map modes: political (borders), terrain, later resources / supply / diplomacy.
-- Done since: claim cap of 400 chunks plus 2 per resident of the nation's towns.
+- Done since: claim cap of 1200 chunks plus 6 per resident of the nation's towns (tripled in 0.3).
 
 ## Phase 2: Citizens and construction (TheSnapped)  ✔ done
 - Custom citizen entity (not vanilla villagers) with needs, a home and a job.

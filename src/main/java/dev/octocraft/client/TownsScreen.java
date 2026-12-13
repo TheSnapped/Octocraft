@@ -157,8 +157,13 @@ public class TownsScreen extends Screen implements StrategicUi {
         int ry = y + 58;
         if (towns.isEmpty()) g.drawString(font, Component.translatable("ui.octocraft.towns.none"), x + 8, ry + 5, DIM);
         var me = minecraft.player;
+        TownRecord hovered = null;
         for (int i = 0; i < Math.min(towns.size(), MAX_ROWS); i++, ry += ROW) {
             TownRecord t = towns.get(i);
+            if (mouseX >= x + 4 && mouseX < x + W - 176 && mouseY >= ry && mouseY < ry + ROW) {
+                hovered = t;
+                g.fill(x + 4, ry + 1, x + W - 176, ry + ROW - 1, 0x30FFFFFF);
+            }
             boolean capital = t.id().equals(n.capital);
             g.drawString(font, (capital ? "★ " : "• ") + t.name(), x + 8, ry + 5, capital ? GOLD : TEXT);
             var st = ClientTowns.state(t.id());
@@ -168,6 +173,7 @@ public class TownsScreen extends Screen implements StrategicUi {
             g.drawString(font, dist + " m", x + 230, ry + 5, DIM);
         }
         if (towns.size() > MAX_ROWS) g.drawString(font, "+" + (towns.size() - MAX_ROWS), x + 8, ry, DIM);
+        g.drawString(font, "Hover a town: its stock and today's production", x + W - 8 - font.width("Hover a town: its stock and today's production"), y + 7, DIM);
 
         // convoys
         if (!convoys.isEmpty()) {
@@ -182,6 +188,15 @@ public class TownsScreen extends Screen implements StrategicUi {
             }
         }
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
+        if (hovered != null) {                                  // C18: the stock and today's ledger, no build menu needed
+            var st = ClientTowns.state(hovered.id());
+            int ph = TownStockPanel.height(st);
+            int px = Math.min(mouseX + 12, width - TownStockPanel.W - 2), py = Math.max(2, Math.min(mouseY - 10, height - ph - 2));
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 400);
+            TownStockPanel.draw(g, font, px, py, hovered, st);
+            g.pose().popPose();
+        }
     }
 
     @Override
