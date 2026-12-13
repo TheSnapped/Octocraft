@@ -359,6 +359,7 @@ final class DevDriver {
                     mc.setScreen(null);
                 }))));
         all.add(new Scenario("remote", remoteSteps()));
+        all.add(new Scenario("roadbuild", roadBuildSteps()));
         all.add(new Scenario("houses", houseSteps()));
         all.add(new Scenario("pathing", pathingSteps()));
         all.add(new Scenario("coal", coalSteps()));
@@ -3830,6 +3831,124 @@ final class DevDriver {
             final int tt = t;
             st.add(step(t, (mc, s) -> s.execute(() -> remoteLog(s, "division " + (tt - 3810) / 20 + " s"))));
         }
+        return st;
+    }
+
+    // ---------------------------------------------------------------- roads over rough ground, wagons on roads
+
+    private static String roadHeights(ServerLevel level, int x0, int x1, int z, int g) {
+        StringBuilder b = new StringBuilder();
+        for (int x = x0; x <= x1; x++) {
+            int y = g + 10;
+            while (y > g - 4 && level.getBlockState(new BlockPos(x, y, z)).isAir()) y--;
+            var st = level.getBlockState(new BlockPos(x, y, z));
+            String n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
+            b.append(' ').append(y - g).append(n.contains("gravel") ? "" : n.contains("plank") ? "b" : n.contains("dirt_path") ? "p" : "?" + n);
+        }
+        return b.toString();
+    }
+
+    /**
+     * Town roads over a knoll, a tree, a river with a raised far bank and a player's bricks; a road refused up a cliff
+     * and a building refused on a pillar; two towns joined by a world-map road and a wagon supply line between them.
+     */
+    private static List<Step> roadBuildSteps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos at = new BlockPos(140000, 0, 0), at2 = new BlockPos(140200, 0, 0);
+        int[] g = new int[1];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            dev.octocraft.world.TerritoryService.createNation(p, "Road Test", 0x775533, "german");
+            foundTestTown(s, at2, "german", "Kreuzweg");
+            foundTestTown(s, at, "german", "Rampton");
+            ServerLevel level = s.overworld();
+            int gx = ground.getX(), gz = ground.getZ(), G = ground.getY();
+            g[0] = G;
+            var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+            for (int x = gx - 40; x <= gx + 40; x++)
+                for (int z = gz - 40; z <= gz + 40; z++) level.getChunk(x >> 4, z >> 4);
+            for (int z = gz + 12; z <= gz + 28; z++) {
+                for (int x = gx - 24; x <= gx - 8; x++)                  // a knoll up to 3 high
+                    for (int h = 1; h <= 3 - Math.abs(x - (gx - 16)) / 3; h++) level.setBlockAndUpdate(new BlockPos(x, G + h, z), stone);
+                for (int x = gx + 10; x <= gx + 30; x++)                 // the far bank 2 higher
+                    for (int h = 1; h <= 2; h++) level.setBlockAndUpdate(new BlockPos(x, G + h, z), stone);
+            }
+            for (int x = gx + 4; x <= gx + 9; x++)                       // a river 3 deep
+                for (int z = gz + 8; z <= gz + 32; z++)
+                    for (int y = G - 2; y <= G; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+            for (int h = 1; h <= 5; h++)                                 // an oak on the line
+                level.setBlockAndUpdate(new BlockPos(gx - 4, G + h, gz + 20), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int h = 5; h <= 6; h++)
+                if (x != 0 || z != 0 || h == 6) level.setBlockAndUpdate(new BlockPos(gx - 4 + x, G + h, gz + 20 + z),
+                        net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+            var bricks = net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState();   // a player's blocks on the line
+            level.setBlockAndUpdate(new BlockPos(gx + 14, G + 3, gz + 20), bricks);
+            level.setBlockAndUpdate(new BlockPos(gx + 16, G + 2, gz + 19), bricks);
+            for (int x = gx + 2; x <= gx + 6; x++)                       // a cliff
+                for (int z = gz - 26; z <= gz - 14; z++)
+                    for (int h = 1; h <= 15; h++) level.setBlockAndUpdate(new BlockPos(x, G + h, z), stone);
+            for (int x = gx + 20; x <= gx + 23; x++)                     // a pillar
+                for (int z = gz - 24; z <= gz - 21; z++)
+                    for (int h = 1; h <= 12; h++) level.setBlockAndUpdate(new BlockPos(x, G + h, z), stone);
+            TownRecord t = townNamed(s, "Rampton");
+            log("roadbuild: road " + TownService.placeRoad(p, t.id(), "gravel_road", gx - 28, gz + 20, gx + 30, gz + 20, 4));
+            log("roadbuild: crossing " + TownService.placeRoad(p, t.id(), "dirt_road", gx - 2, gz + 10, gx - 2, gz + 30, 2));
+            log("roadbuild: cliff road (refused) " + TownService.placeRoad(p, t.id(), "gravel_road", gx - 10, gz - 20, gx + 14, gz - 20, 3));
+            var house = BuildingTypes.get(Octocraft.id("workers_housing")).orElseThrow();
+            BlockPos ho = house.template(TownData.get(s).state(t.id()).style, 0).originCentredOn(new BlockPos(gx + 22, G + 12, gz - 22), net.minecraft.world.level.block.Rotation.NONE);
+            log("roadbuild: house on the pillar (refused) " + TownService.placeBuilding(p, t.id(), house.id(), 0, ho, net.minecraft.world.level.block.Rotation.NONE));
+            // the wagon line: depots in both towns, a line before any road joins them
+            TownRecord t2 = townNamed(s, "Kreuzweg");
+            log("roadbuild: depots " + placeAt(s, t, "supply_depot", gx - 20, gz - 22) + " " + placeAt(s, t2, "supply_depot", at2.getX() - 20, gz - 22));
+            for (TownState ts : TownData.get(s).all())
+                for (PlacedBuilding b : ts.buildings) if (!b.complete) BuildingTypes.get(b.type).ifPresent(e -> TownService.finishSite(level, b, e));
+            TownData.get(s).state(t.id()).stockpile.put("minecraft:oak_log", 500);
+            TownData.get(s).state(t2.id()).stockpile.clear();           // room at the other end
+            dev.octocraft.logistics.LogisticsService.handle(p, dev.octocraft.logistics.LogisticsService.Op.ADD_LINE,
+                    t.id().toString(), t2.id().toString(), "minecraft:oak_log|wagon", 64, 0);
+        })));
+        st.add(step(40, (mc, s) -> s.execute(() -> {
+            ServerLevel level = s.overworld();
+            for (TownState ts : TownData.get(s).all()) for (var r : ts.roads) if (!r.complete) TownService.finishRoad(level, r);
+            int gx = at.getX(), gz = at.getZ(), G = g[0];
+            log("roadbuild: heights along the road (dy, b = bridge, p = path, ? = something else):" + roadHeights(level, gx - 28, gx + 30, gz + 20, G));
+            log("roadbuild: heights along its edge:" + roadHeights(level, gx - 28, gx + 30, gz + 21, G));
+            log("roadbuild: bricks kept " + level.getBlockState(new BlockPos(gx + 14, G + 3, gz + 20)).is(net.minecraft.world.level.block.Blocks.BRICKS)
+                    + " " + level.getBlockState(new BlockPos(gx + 16, G + 2, gz + 19)).is(net.minecraft.world.level.block.Blocks.BRICKS)
+                    + ", oak trunk gone " + level.getBlockState(new BlockPos(gx - 4, G + 3, gz + 20)).isAir());
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            log("roadbuild: line before any road: " + w.supplyLines.stream().map(l -> l.status).toList());
+            var n = w.nationOf(player(s).getUUID());
+            var net = dev.octocraft.logistics.Network.build(s, n.id, false);
+            var pth = net.route(gx - 2, gz + 8, gx + 28, gz + 22, 3, 32, 1.5);
+            log("roadbuild: from the crossing road onto the street: " + (pth == null ? "none" : java.util.Arrays.stream(pth.points())
+                    .mapToObj(q -> (dev.octocraft.world.Route.x(q) - gx) + "," + (dev.octocraft.world.Route.z(q) - gz)).toList()));
+            // the world-map road between the towns, past both depots
+            List<Long> pts = List.of(dev.octocraft.world.Route.pack(gx - 40, gz - 36), dev.octocraft.world.Route.pack(at2.getX() + 20, gz - 36));
+            log("roadbuild: world road " + dev.octocraft.world.RouteService.build(player(s), "gravel_road", 3, pts));
+            for (TownState ts : TownData.get(s).all()) for (var r : ts.roads) if (!r.complete) TownService.finishRoad(level, r);
+            dev.octocraft.logistics.LogisticsService.invalidate();
+            player(s).teleportTo(level, gx - 12, G + 18, gz - 50, 20f, 40f);
+        })));
+        st.add(step(300, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            int gx = at.getX(), gz = at.getZ();
+            log("roadbuild: line after the road: " + w.supplyLines.stream().map(l -> l.status).toList());
+            for (var f : w.freight) {
+                int far = 0;
+                for (long q : f.path) far = Math.max(far, Math.abs(dev.octocraft.world.Route.z(q) - (gz - 36)));
+                log("roadbuild: freight " + f.carrier + " " + f.path.length + " points, furthest " + far + " off the road line: "
+                        + java.util.Arrays.stream(f.path).mapToObj(q -> (dev.octocraft.world.Route.x(q) - gx) + "," + (dev.octocraft.world.Route.z(q) - gz)).toList());
+            }
+        })));
+        st.add(step(320, (mc, s) -> shot(mc, "oc_roadbuild_depot")));
+        st.add(step(330, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), at.getX() + 1, g[0] + 9, at.getZ() + 40, 180f, 25f))));
+        st.add(step(380, (mc, s) -> shot(mc, "oc_roadbuild_road")));
+        st.add(step(390, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), at.getX() + 36, g[0] + 7, at.getZ() + 24, 90f, 15f))));
+        st.add(step(440, (mc, s) -> shot(mc, "oc_roadbuild_side")));
+        st.add(step(700, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), at.getX() + 15, g[0] + 8, at.getZ() - 44, 78f, 15f))));
+        st.add(step(760, (mc, s) -> shot(mc, "oc_roadbuild_wagon")));
         return st;
     }
 
