@@ -871,8 +871,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         WorldSnapshot s = ClientState.snapshot;
         // cursor readout: block and lon/lat
         double wx = toX(mouseX), wz = toZ(mouseY);
-        double k = 43008.0 * (1000.0 / MapTiles.scale) / 360.0;
-        double lon = wx / k, lat = -wz / (k * 1.005);
+        double lon = dev.octocraft.world.MapScale.lon(wx, MapTiles.scale), lat = dev.octocraft.world.MapScale.lat(wz, MapTiles.scale);
         Nation under = s.owner(ChunkPos.asLong(Mth.floor(wx) >> 4, Mth.floor(wz) >> 4));
         String where = String.format("%d, %d   %.2f°%s %.2f°%s", Mth.floor(wx), Mth.floor(wz),
                 Math.abs(lat), lat >= 0 ? "N" : "S", Math.abs(lon), lon >= 0 ? "E" : "W");

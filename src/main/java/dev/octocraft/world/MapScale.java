@@ -37,11 +37,20 @@ public final class MapScale {
     public static int chunks(double km) { return Math.max(1, (int) Math.round(blocks(km) / 16.0)); }
 
     /** blocks per degree of longitude */
-    public static double blocksPerDegree() { return WIDTH_AT_1000 * blocksPerKm() / 360.0; }
+    public static double blocksPerDegree() { return blocksPerDegree(scale()); }
+
+    /** blocks per degree of longitude on a map of scale 1:{@code scale} (the client map passes worldmap.json's scale) */
+    public static double blocksPerDegree(int scale) { return WIDTH_AT_1000 * (1000.0 / scale) / 360.0; }
 
     public static double x(double lon) { return lon * blocksPerDegree(); }
 
     public static double z(double lat) { return -lat * blocksPerDegree() * LAT_SCALE; }
+
+    /** longitude of block x on a map of scale 1:{@code scale} (the inverse of {@link #x}) */
+    public static double lon(double x, int scale) { return x / blocksPerDegree(scale); }
+
+    /** latitude of block z on a map of scale 1:{@code scale} (the inverse of {@link #z}) */
+    public static double lat(double z, int scale) { return -z / (blocksPerDegree(scale) * LAT_SCALE); }
 
     /** half the map's width and height in blocks (the map spans -halfWidth..halfWidth, -halfHeight..halfHeight) */
     public static double halfWidth() { return WIDTH_AT_1000 / 2 * blocksPerKm(); }

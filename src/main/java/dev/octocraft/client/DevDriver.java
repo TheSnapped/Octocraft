@@ -3468,8 +3468,7 @@ final class DevDriver {
             log("economy: " + (good ? "ok " : "WRONG ") + what);
             if (!good) ok[0] = false;
         };
-        double k = 43008 / 360.0;
-        java.util.function.BiFunction<Double, Double, double[]> at = (lon, lat) -> new double[] {lon * k, -lat * k * 1.005};
+        java.util.function.BiFunction<Double, Double, double[]> at = (lon, lat) -> new double[] {dev.octocraft.world.MapScale.x(lon), dev.octocraft.world.MapScale.z(lat)};
         int[] before = new int[2];
         st.add(step(0, (mc, s) -> s.execute(() -> {
             Object[][] where = {{"tobacco", -83.6, 22.4, true}, {"opium", 85.2, 25.6, true}, {"wine", -0.6, 44.9, true},
