@@ -1,10 +1,10 @@
 {
-  "name": "Cargo Ship",
+  "name": "Steamer",
   "mode": "sea",
   "speed": 8.0,
   "capacity": 12000,
   "fuel": "#minecraft:coals",
-  "fuel_per_1000_blocks": 50,
+  "fuel_per_1000_blocks": 15,
   "terminal": "octocraft:port",
   "fleet": 2,
   "order": 3,

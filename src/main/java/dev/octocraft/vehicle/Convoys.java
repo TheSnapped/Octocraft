@@ -111,7 +111,7 @@ public final class Convoys {
             if (VehicleSizes.has(loco + "_tender")) out.add(loco + "_tender");
             out.addAll(Consist.wagons(f.consist, !loaded));
         } else if (c != null && c.mode().equals("sea")) {
-            String base = "ship_clipper";                       // 1850-1880: cargo goes under sail
+            String base = shipModel(f.carrier);
             String model = loaded && VehicleSizes.has(base + "_loaded") ? base + "_loaded" : base;
             for (int i = 0; i < Math.max(1, f.vehicles); i++) out.add(model);
         } else {
@@ -120,6 +120,11 @@ public final class Convoys {
             for (int i = 0; i < Math.max(1, f.vehicles); i++) out.add(model);
         }
         return out;
+    }
+
+    /** a sea carrier's model: the coal-burning steamer ("ship") is the steam clipper, the sailing merchant the clipper */
+    public static String shipModel(String carrier) {
+        return carrier.equals("ship") ? "ship_steam_clipper" : "ship_clipper";
     }
 
     private static PathWalk walk(Freight f) {
@@ -285,6 +290,11 @@ public final class Convoys {
         VehicleEntity v = ModEntities.VEHICLE.get().create(level);
         if (v == null) return null;
         v.setModel(model);
+        if (NAVY_DESIGNS.contains(model)) {                     // a merchant in her own nation's design, like the navy's
+            Nation n = OctoWorldData.get(level.getServer()).state.nations.get(f.nation);
+            String cul = !f.culture.isEmpty() ? f.culture : n == null ? "" : n.culture;
+            if (!cul.isEmpty()) v.setSkin(cul);
+        }
         v.link(f.id, unit);
         v.setPos(x, isSea(f) ? afloat(level, x, z) : ground(level, x, z, rail, Double.NaN), z);
         level.addFreshEntity(v);
