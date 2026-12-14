@@ -90,8 +90,11 @@ public final class Tribes {
             try { return Integer.parseInt(color.replace("#", ""), 16); } catch (NumberFormatException e) { return 0x8A5A3A; }
         }
 
-        /** a village's homeland radius in chunks, at the map's scale (never more than {@link #MAX_HOMELAND_CHUNKS}) */
-        int homelandChunks() { return Math.min(MAX_HOMELAND_CHUNKS, MapScale.chunks(radiusKm)); }
+        /** a village's homeland radius in chunks, at the map's scale (never more than {@link #MAX_HOMELAND_CHUNKS} at 1:1000, the same
+         *  160 km on larger maps) */
+        int homelandChunks() {
+            return Math.min((int) Math.round(MAX_HOMELAND_CHUNKS * MapScale.blocksPerKm()), MapScale.chunks(radiusKm));
+        }
     }
 
     public static final JsonDefs<People> DEFS = new JsonDefs<>("native_people", People.CODEC);

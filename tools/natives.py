@@ -378,7 +378,7 @@ MORE = OrderedDict([
         "marquesas": ("Marquesans", "polynesian", [("Nuku Hiva", -140.1, -8.87)]),
         "cook_islands": ("Cook Islanders", "polynesian", [("Rarotonga", -159.78, -21.23)]),
         "rapa_nui": ("Rapa Nui", "polynesian", [("Rapa Nui", -109.35, -27.12)], 25),
-        "marshallese": ("Marshallese", "polynesian", [("Majuro", 171.2, 7.1)], 30),
+        "marshallese": ("Marshallese", "polynesian", [("Majuro", 171.13, 7.14)], 30),
         "i_kiribati": ("I-Kiribati", "polynesian", [("Tarawa", 173.0, 1.45)], 30),
         "te_arawa": ("Te Arawa", "maori", [("Rotorua", 176.25, -38.14)]),
         "maniapoto": ("Ngati Maniapoto", "maori", [("Te Kuiti", 175.17, -38.33)], 50),
