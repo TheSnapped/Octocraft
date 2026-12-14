@@ -1,0 +1,64 @@
+{
+  "name": "Textile Mill",
+  "cultures": [
+    "british"
+  ],
+  "national": true,
+  "category": "industry",
+  "structures": {
+    "british": "octocraft:works/textile_mill"
+  },
+  "description": "A Lancashire cotton mill of spinning mules and power looms: cotton, wool and flax into cloth, faster and with more yield than an ordinary mill.",
+  "cost": {
+    "wood": 140,
+    "stone": 100,
+    "brick": 120,
+    "metal": 20
+  },
+  "production": {
+    "workers": 8,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "cotton_cloth",
+        "name": "Cotton cloth",
+        "family": "cloth",
+        "cycle_seconds": 15,
+        "inputs": {
+          "octocraft:cotton": 3
+        },
+        "outputs": {
+          "octocraft:cloth": 5
+        }
+      },
+      {
+        "id": "woollen_cloth",
+        "name": "Woollen cloth",
+        "family": "cloth",
+        "cycle_seconds": 15,
+        "inputs": {
+          "minecraft:white_wool": 2
+        },
+        "outputs": {
+          "octocraft:cloth": 4
+        }
+      },
+      {
+        "id": "linen",
+        "name": "Linen",
+        "family": "cloth",
+        "cycle_seconds": 15,
+        "inputs": {
+          "octocraft:flax": 3
+        },
+        "outputs": {
+          "octocraft:cloth": 4
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "Cossack Stanitsa",
+  "cultures": [
+    "russian"
+  ],
+  "category": "military",
+  "structures": {
+    "russian": "octocraft:military/barracks"
+  },
+  "description": "A Cossack village of horsemen who serve in return for their land: houses 64 soldiers and breeds cavalry remounts faster than a stud farm.",
+  "min_tier": "town",
+  "cost": {
+    "wood": 260,
+    "stone": 80,
+    "brick": 60
+  },
+  "effects": {
+    "soldiers": 64,
+    "jobs": 2
+  },
+  "production": {
+    "workers": 4,
+    "lines": [
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "remounts",
+        "name": "Cavalry remounts",
+        "family": "livestock",
+        "cycle_seconds": 45,
+        "inputs": {
+          "minecraft:hay_block": 2,
+          "minecraft:wheat": 4
+        },
+        "outputs": {
+          "octocraft:cavalry_horse": 1
+        }
+      }
+    ]
+  }
+}

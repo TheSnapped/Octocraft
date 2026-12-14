@@ -1,0 +1,26 @@
+{
+  "name": "Dolmabahce Palace",
+  "cultures": [
+    "ottoman"
+  ],
+  "landmark": true,
+  "unique": true,
+  "category": "civic",
+  "structures": {
+    "ottoman": "octocraft:ottoman/town_hall"
+  },
+  "description": "National landmark: one per nation, in the capital once it is a city. The Sultan's palace on the Bosphorus, finished in 1856. Order in the towns of subjects, and some in the nation's own.",
+  "min_tier": "city",
+  "cost": {
+    "brick": 2000,
+    "stone": 1600,
+    "glass": 500,
+    "wood": 600,
+    "metal": 200,
+    "luxury": 300
+  },
+  "effects": {
+    "jobs": 6,
+    "happiness": 3
+  }
+}

@@ -159,6 +159,14 @@ public final class SettlementService {
         return out;
     }
 
+    /** the same for a nation's convoy: a landmark can make them cheaper (world/Landmarks SETTLER_COST) */
+    public static Map<String, Integer> supplies(int settlers, @javax.annotation.Nullable Nation n) {
+        double share = Math.max(0, 1 - Landmarks.value(n, Landmarks.SETTLER_COST));
+        Map<String, Integer> out = new TreeMap<>();
+        supplies(settlers).forEach((k, v) -> out.put(k, (int) Math.ceil(v * share)));
+        return out;
+    }
+
     /**
      * the way settlers take from {@code source} to {@code site}: overland in a straight line when that crosses no open
      * sea; otherwise aboard ship from the town's port along a sea lane to the coast nearest the site, then overland.
@@ -206,7 +214,7 @@ public final class SettlementService {
                                       BlockPos ground, Direction front, String style, String name, Way way) {
         TownState from = TownData.get(server).state(source.id());
         Map<String, Integer> taken = new TreeMap<>();
-        for (var e : supplies(settlers).entrySet()) {
+        for (var e : supplies(settlers, n).entrySet()) {
             Defs.Supply sup = Defs.SUPPLIES.server().get(e.getKey());
             if (sup != null) taken.put(e.getKey(), from.takeSupply(sup, e.getValue()));
         }
@@ -215,7 +223,8 @@ public final class SettlementService {
         TownService.sync(server, source, from);
         long now = server.overworld().getGameTime();
         double dist = Math.sqrt(source.centre().distSqr(ground));
-        long ticks = Math.max(MIN_TRAVEL_SECONDS, Math.round(SettlerConvoy.seconds(way.path(), way.seaFrom(), way.seaTo()))) * 20L;
+        long ticks = Math.max(MIN_TRAVEL_SECONDS, Math.round(SettlerConvoy.seconds(way.path(), way.seaFrom(), way.seaTo())
+                / (1 + Landmarks.value(n, Landmarks.CONVOY_SPEED)))) * 20L;                  // a landmark: faster convoys
         s.convoys.add(new SettlerConvoy(UUID.randomUUID(), n.id, source.id(), source.centre(), ground,
                 front.get2DDataValue(), style, name, settlers, taken, now, now + ticks,
                 way.bySea() ? way.path() : new long[0], way.seaFrom(), way.seaTo()));
@@ -327,7 +336,7 @@ public final class SettlementService {
         TownState st = TownData.get(server).state(t.id());
         if (st.population < settlers + MIN_LEFT_BEHIND)
             return Component.translatable("msg.octocraft.town.need_people", st.population, settlers + MIN_LEFT_BEHIND, settlers, MIN_LEFT_BEHIND).getString();
-        for (var e : supplies(settlers).entrySet()) {
+        for (var e : supplies(settlers, t.nation() == null ? null : OctoWorldData.get(server).state.nations.get(t.nation())).entrySet()) {
             Defs.Supply sup = Defs.SUPPLIES.server().get(e.getKey());
             if (sup != null && st.supply(sup) < e.getValue())
                 return Component.translatable("msg.octocraft.town.need_supply", sup.name(), st.supply(sup), e.getValue()).getString();

@@ -1,0 +1,62 @@
+{
+  "name": "Estancia",
+  "cultures": [
+    "south_american"
+  ],
+  "national": true,
+  "category": "food",
+  "structures": {
+    "south_american": "octocraft:farm/cattle_ranch"
+  },
+  "description": "A pampas cattle ranch worked by gauchos: more beef and hides than a farm's herd, charqui for the army, and cavalry remounts.",
+  "cost": {
+    "wood": 120,
+    "stone": 30
+  },
+  "production": {
+    "workers": 6,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "cattle",
+        "name": "Cattle (beef and hides)",
+        "family": "farm",
+        "cycle_seconds": 30,
+        "outputs": {
+          "minecraft:beef": 3,
+          "minecraft:leather": 2
+        }
+      },
+      {
+        "id": "charqui",
+        "name": "Charqui (jerked beef)",
+        "family": "farm",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:beef": 3,
+          "octocraft:salt": 1
+        },
+        "outputs": {
+          "octocraft:jerked_beef": 4
+        }
+      },
+      {
+        "id": "remounts",
+        "name": "Criollo remounts",
+        "family": "livestock",
+        "cycle_seconds": 45,
+        "inputs": {
+          "minecraft:hay_block": 2,
+          "minecraft:wheat": 4
+        },
+        "outputs": {
+          "octocraft:cavalry_horse": 1
+        }
+      }
+    ]
+  }
+}

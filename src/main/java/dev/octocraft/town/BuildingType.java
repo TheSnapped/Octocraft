@@ -34,6 +34,12 @@ import java.util.Optional;
  *                                        deposit, output x its richness; if every recipe has one, the building must stand
  *                                        on at least one of them: one Mine or Plantation for every ore or crop)
  *   "national": false,                   true = may be built anywhere in the nation's territory (airfields, ports)
+ *   "cultures": ["british"],             optional: only towns of these cultures may build it (the nation's culture,
+ *                                        or the town's style for a town without a nation); empty = everyone
+ *   "service_as": ["pub"],               optional: also counts as these building ids for the happiness needs it
+ *                                        serves (TownStats.NEEDS: a hamam as a "clinic", an opera house as a "pub")
+ *   "landmark": false,                   true = a national landmark (world/Landmarks): one per nation, only in the
+ *                                        capital once it is a city; while it stands the whole nation has its bonus
  *   "needs_water": 0.0,                  share of the footprint that must be open water (ports: piers)
  *   "production": {                      optional: a production line run by workers
  *     "workers": 4, "cycle_seconds": 20, (no inputs/outputs/recipes = recipe not decided yet)
@@ -69,7 +75,38 @@ public record BuildingType(
         Optional<Production> production,
         boolean national,
         double needsWater,
-        Optional<String> deposit) {
+        Optional<String> deposit,
+        Extra extra) {
+
+    /** the culture, service and landmark fields (kept apart: a record codec takes at most 16 fields) */
+    public record Extra(List<String> cultures, List<String> serviceAs, boolean landmark) {
+        public static final com.mojang.serialization.MapCodec<Extra> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.STRING.listOf().optionalFieldOf("cultures", List.of()).forGetter(Extra::cultures),
+                Codec.STRING.listOf().optionalFieldOf("service_as", List.of()).forGetter(Extra::serviceAs),
+                Codec.BOOL.optionalFieldOf("landmark", false).forGetter(Extra::landmark)
+        ).apply(i, Extra::new));
+    }
+
+    /** the cultures that may build it; empty = every culture */
+    public List<String> cultures() { return extra.cultures(); }
+
+    /** building ids (paths) it also counts as for the happiness needs */
+    public List<String> serviceAs() { return extra.serviceAs(); }
+
+    /** a national landmark (world/Landmarks) */
+    public boolean landmark() { return extra.landmark(); }
+
+    /** may a town of this culture build it? */
+    public boolean allowedFor(String culture) {
+        return extra.cultures().isEmpty() || culture != null && extra.cultures().contains(culture);
+    }
+
+    /** does a building of this type (its id's path {@code ownPath}) cover a need met by {@code needTypes}? */
+    public boolean serves(String ownPath, java.util.Set<String> needTypes) {
+        if (needTypes.contains(ownPath)) return true;
+        for (String s : extra.serviceAs()) if (needTypes.contains(s)) return true;
+        return false;
+    }
 
     /** One product a line can make. {@code id} is unique within its building. */
     public record Recipe(String id, String name, String family, double cycleSeconds, Map<ItemReq, Integer> inputs,
@@ -168,7 +205,8 @@ public record BuildingType(
             Production.CODEC.optionalFieldOf("production").forGetter(BuildingType::production),
             Codec.BOOL.optionalFieldOf("national", false).forGetter(BuildingType::national),
             Codec.DOUBLE.optionalFieldOf("needs_water", 0.0).forGetter(BuildingType::needsWater),
-            Codec.STRING.optionalFieldOf("deposit").forGetter(BuildingType::deposit)
+            Codec.STRING.optionalFieldOf("deposit").forGetter(BuildingType::deposit),
+            Extra.MAP_CODEC.forGetter(BuildingType::extra)
     ).apply(i, BuildingType::new));
 
     public double effect(String key) {

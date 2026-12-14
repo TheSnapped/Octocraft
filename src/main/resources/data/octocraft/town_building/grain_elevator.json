@@ -1,0 +1,55 @@
+{
+  "name": "Grain Elevator",
+  "cultures": [
+    "american"
+  ],
+  "category": "food",
+  "structures": {
+    "american": "octocraft:industry/warehouse"
+  },
+  "description": "A steam-powered elevator by the railway: stores 40,000 goods, and its roller mills turn wheat and maize into flour baked straight into bread, no firewood needed.",
+  "min_tier": "town",
+  "cost": {
+    "wood": 200,
+    "brick": 120,
+    "stone": 100,
+    "metal": 40
+  },
+  "effects": {
+    "storage": 40000,
+    "jobs": 3
+  },
+  "production": {
+    "workers": 4,
+    "lines": [
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "bread",
+        "name": "Bread (milled wheat)",
+        "family": "milling",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:wheat": 6
+        },
+        "outputs": {
+          "minecraft:bread": 6
+        }
+      },
+      {
+        "id": "cornbread",
+        "name": "Cornbread (milled maize)",
+        "family": "milling",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:maize": 4
+        },
+        "outputs": {
+          "octocraft:cornbread": 4
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Silk Mill",
+  "cultures": [
+    "japanese"
+  ],
+  "national": true,
+  "category": "industry",
+  "structures": {
+    "japanese": "octocraft:works/textile_mill"
+  },
+  "description": "A steam filature of the kind built at Tomioka: raw silk reeled and woven into fine silk cloth, a luxury the towns prize.",
+  "cost": {
+    "wood": 140,
+    "stone": 60,
+    "brick": 60
+  },
+  "production": {
+    "workers": 8,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "reeled_silk",
+        "name": "Silk cloth",
+        "family": "silk",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:raw_silk": 2
+        },
+        "outputs": {
+          "octocraft:fine_cloth": 3
+        }
+      },
+      {
+        "id": "silk_cotton",
+        "name": "Silk and cotton cloth",
+        "family": "silk",
+        "cycle_seconds": 15,
+        "inputs": {
+          "octocraft:raw_silk": 1,
+          "octocraft:cloth": 1
+        },
+        "outputs": {
+          "octocraft:fine_cloth": 2
+        }
+      }
+    ]
+  }
+}

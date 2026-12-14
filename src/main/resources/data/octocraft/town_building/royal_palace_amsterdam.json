@@ -1,0 +1,26 @@
+{
+  "name": "Royal Palace of Amsterdam",
+  "cultures": [
+    "dutch"
+  ],
+  "landmark": true,
+  "unique": true,
+  "category": "civic",
+  "structures": {
+    "dutch": "octocraft:dutch/town_hall"
+  },
+  "description": "National landmark: one per nation, in the capital once it is a city. The old town hall on the Dam, built on the wealth of the trade. More income for the treasury and busier markets in every town.",
+  "min_tier": "city",
+  "cost": {
+    "brick": 2000,
+    "stone": 1600,
+    "glass": 500,
+    "wood": 600,
+    "metal": 200,
+    "luxury": 300
+  },
+  "effects": {
+    "jobs": 6,
+    "happiness": 3
+  }
+}

@@ -1,6 +1,9 @@
 package dev.octocraft.town;
 
+import dev.octocraft.world.Nation;
+import dev.octocraft.world.SettlementTier;
 import dev.octocraft.world.TownRecord;
+import dev.octocraft.world.WorldSnapshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
@@ -104,14 +107,61 @@ public final class Placement {
         return town.claims(c) || national && land.nationLand(c);
     }
 
+    /** the culture a town builds as: its nation's culture, or its own style when it has no nation */
+    public static String culture(TownRecord town, TownState state, WorldSnapshot world) {
+        Nation n = world == null || town.nation() == null ? null : world.nations.get(town.nation());
+        return n != null ? n.culture : state.style;
+    }
+
+    /** "south_american" -> "South American" */
+    public static String cultureName(String id) {
+        StringBuilder b = new StringBuilder();
+        for (String w : id.split("_")) {
+            if (w.isEmpty()) continue;
+            if (!b.isEmpty()) b.append(' ');
+            b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+        }
+        return b.toString();
+    }
+
+    /**
+     * The culture and landmark rules (null = allowed): a culture building only for its cultures; a landmark only in the
+     * nation's capital, once it is a city, and only one per nation (completed, or being built in the capital).
+     * {@code world}: the nations (the server's state or the client's copy); null skips the rules that need it.
+     */
+    public static String nationRules(TownRecord town, TownState state, Map<ResourceLocation, BuildingTypes.Entry> types,
+                                     BuildingTypes.Entry entry, WorldSnapshot world) {
+        BuildingType type = entry.type();
+        if (!type.allowedFor(culture(town, state, world)))
+            return "Only " + String.join(" or ", type.cultures().stream().map(Placement::cultureName).toList())
+                    + " towns can build the " + type.name();
+        if (!type.landmark()) return null;
+        Nation n = world == null || town.nation() == null ? null : world.nations.get(town.nation());
+        if (n == null) return "Only a nation can raise a landmark";
+        if (!town.id().equals(n.capital)) return "A landmark can only be built in the nation's capital";
+        if (town.tier().ordinal() < SettlementTier.CITY.ordinal()) return "The capital must be a city before it can raise a landmark";
+        if (!n.landmarks.isEmpty()) {
+            String has = n.landmarks.keySet().iterator().next();
+            BuildingTypes.Entry e = types.get(ResourceLocation.tryParse(has));
+            return n.name + " already has its landmark (" + (e == null ? has : e.type().name()) + ")";
+        }
+        for (PlacedBuilding b : state.buildings) {
+            BuildingTypes.Entry e = types.get(b.type);
+            if (e != null && e.type().landmark()) return "The " + e.type().name() + " is already being built here: one landmark per nation";
+        }
+        return null;
+    }
+
     public static String check(TownRecord town, TownState state, Map<ResourceLocation, BuildingTypes.Entry> types,
-                               BuildingTypes.Entry entry, int variant, BlockPos origin, Rotation rot, Land land) {
+                               BuildingTypes.Entry entry, int variant, BlockPos origin, Rotation rot, Land land, WorldSnapshot world) {
         BuildingType type = entry.type();
         if (!type.placeable()) return type.name() + " can't be built by hand";
         if (town.tier().ordinal() < type.minTier().ordinal())
             return "Needs the town to be a " + type.minTier().displayName().toLowerCase();
         if (type.unique() && state.buildings.stream().anyMatch(b -> b.type.equals(entry.id())))
             return "Only one " + type.name() + " per town";
+        String rules = nationRules(town, state, types, entry, world);
+        if (rules != null) return rules;
         BoundingBox box = entry.template(state.style, variant).box(origin, rot);
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++)

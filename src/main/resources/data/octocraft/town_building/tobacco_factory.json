@@ -1,0 +1,52 @@
+{
+  "name": "Tobacco Factory",
+  "cultures": [
+    "spanish"
+  ],
+  "national": true,
+  "category": "industry",
+  "structures": {
+    "spanish": "octocraft:works/cigar_factory"
+  },
+  "description": "The Real Fabrica of Seville, where the cigarreras roll by hand: more cigars from the same tobacco, and quicker, than a mill.",
+  "cost": {
+    "wood": 120,
+    "stone": 80,
+    "brick": 80
+  },
+  "production": {
+    "workers": 10,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "cigars",
+        "name": "Cigars",
+        "family": "tobacco",
+        "cycle_seconds": 15,
+        "inputs": {
+          "octocraft:tobacco": 2
+        },
+        "outputs": {
+          "octocraft:cigars": 3
+        }
+      },
+      {
+        "id": "cigarillos",
+        "name": "Cigarillos",
+        "family": "tobacco",
+        "cycle_seconds": 15,
+        "inputs": {
+          "octocraft:tobacco": 1,
+          "minecraft:paper": 1
+        },
+        "outputs": {
+          "octocraft:cigars": 2
+        }
+      }
+    ]
+  }
+}

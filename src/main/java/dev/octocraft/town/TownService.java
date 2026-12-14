@@ -295,13 +295,36 @@ public final class TownService {
         return new Managed(town.get(), TownData.get(player.server).state(townId), player.server.getLevel(town.get().dimension()));
     }
 
+    /**
+     * The server's culture and landmark rules for building {@code e} in a town (null = allowed): those the build menu
+     * shows too (Placement.nationRules), plus a landmark already under way in another of the nation's towns (the
+     * client only knows the town it plans).
+     */
+    public static String buildRules(MinecraftServer server, TownRecord town, TownState st, BuildingTypes.Entry e) {
+        var w = dev.octocraft.world.OctoWorldData.get(server).state;
+        String err = Placement.nationRules(town, st, BuildingTypes.server(), e, w);
+        if (err != null || !e.type().landmark()) return err;
+        for (TownRecord other : OctoWorld.get(server).towns()) {
+            if (other == town || other.nation() == null || !other.nation().equals(town.nation())) continue;
+            for (PlacedBuilding b : TownData.get(server).state(other.id()).buildings) {
+                var oe = BuildingTypes.get(b.type);
+                if (oe.isPresent() && oe.get().type().landmark())
+                    return "The " + oe.get().type().name() + " in " + other.name() + " is the nation's landmark: one per nation";
+            }
+        }
+        return null;
+    }
+
     public static Component placeBuilding(ServerPlayer player, UUID townId, ResourceLocation typeId, int variant, BlockPos origin, Rotation rot) {
         Managed m = managed(player, townId);
         if (m == null || m.level == null) return Component.literal("That isn't your town.");
         var entry = BuildingTypes.get(typeId);
         if (entry.isEmpty()) return Component.literal("Unknown building " + typeId);
         variant = Math.floorMod(variant, entry.get().variantCount(m.state.style));
-        String err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), variant, origin, rot, land(m, player.server));
+        String err = buildRules(player.server, m.town, m.state, entry.get());
+        if (err != null) return Component.literal(err);
+        err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), variant, origin, rot, land(m, player.server),
+                dev.octocraft.world.OctoWorldData.get(player.server).state);
         if (err != null) return Component.literal(err);
         err = ruralRange(m.town, entry.get(), origin);
         if (err != null) return Component.literal(err);
@@ -744,6 +767,7 @@ public final class TownService {
         TownData data = TownData.get(server);
         boolean buildTick = ticks % OctoConfig.TICKS_PER_BLOCK.get() == 0;
         boolean second = ticks % 20 == 0;
+        if (second) dev.octocraft.world.Landmarks.validate(server);     // landmarks still standing, still the nation's
         for (TownRecord town : world.towns()) {
             ServerLevel level = server.getLevel(town.dimension());
             if (level == null) continue;
@@ -776,12 +800,16 @@ public final class TownService {
     /** copies the owning nation's (and its faction's) law modifiers into the town state */
     public static void lawsOf(MinecraftServer server, TownRecord town, TownState st) {
         java.util.Arrays.fill(st.law, 0);
+        java.util.Arrays.fill(st.needBonus, 0);
+        st.expectScale = 1;
+        st.landmark.clear();
         if (town.nation() == null) return;
         var w = dev.octocraft.world.OctoWorldData.get(server).state;
         var n = w.nations.get(town.nation());
         if (n == null) return;
         for (var m : dev.octocraft.world.law.Mod.values()) st.law[m.ordinal()] = dev.octocraft.world.law.LawService.modifier(w, n, m);
         st.unpaid = n.unpaid;
+        dev.octocraft.world.Landmarks.townBonus(w, n, st);              // order, leisure, luxuries... from the landmarks
     }
 
     /**
@@ -1029,6 +1057,7 @@ public final class TownService {
             fillWater(level, tpl, b.origin, b.rotation);
             b.complete = true;
             b.status = "Complete";
+            if (entry.type().landmark()) dev.octocraft.world.Landmarks.completed(level.getServer(), st, b);
         }
     }
 
@@ -1045,6 +1074,7 @@ public final class TownService {
         fillWater(level, tpl, b.origin, b.rotation);
         b.complete = true;
         b.status = "Complete";
+        if (entry.type().landmark()) dev.octocraft.world.Landmarks.completed(level.getServer(), null, b);
     }
 
     /** Debug: lays a whole road at once, without using supplies. */
@@ -1285,7 +1315,7 @@ public final class TownService {
             s.barracks += (int) t.effect(TownStats.SOLDIERS);
             otherJobs += (int) t.effect(TownStats.JOBS);
             for (int i = 0; i < served.length; i++)                     // people its service covers for a need
-                if (TownStats.NEEDS.get(i).types().contains(b.type.getPath())) served[i] += t.effect(TownStats.SERVES);
+                if (t.serves(b.type.getPath(), TownStats.NEEDS.get(i).types())) served[i] += t.effect(TownStats.SERVES);
             bonus += t.effect(TownStats.HAPPINESS);
             if (t.production().isPresent()) productionJobs += Lines.capacity(b, t.production().get(), st.tier);
         }
@@ -1322,8 +1352,9 @@ public final class TownService {
                 case "luxuries" -> st.luxury;
                 default -> st.population <= 0 ? 1 : served[i] / st.population;
             };
+            cover[i] += st.needBonus[i];                                // the nation's landmarks (world/Landmarks)
         }
-        s.happiness(cover, laws + bonus);
+        s.happiness(cover, laws + bonus, st.expectScale);
         Defs.Supply food = Defs.SUPPLIES.server().get(Food.SUPPLY);
         s.food = food == null ? 0 : st.supply(food);
         s.foodPerMinute = (int) Math.ceil(Food.perMinute(st));
@@ -1523,6 +1554,7 @@ public final class TownService {
             m = st.law(dev.octocraft.world.law.Mod.RESOURCE_OUTPUT);                 // mines, wells, farms, fisheries
         else if (t.category().equals("military") || t.category().equals("defence")) m = st.law(dev.octocraft.world.law.Mod.MIL_OUTPUT);
         else m = st.law(dev.octocraft.world.law.Mod.CIV_OUTPUT);
+        m += dev.octocraft.world.Landmarks.outputBonus(st, b.type.getPath());   // a landmark's mines, timber, farms, ranches
         return Math.max(0.2, 1 + m);
     }
 

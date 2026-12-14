@@ -388,6 +388,7 @@ final class DevDriver {
         all.add(new Scenario("cavalry", cavalrySteps()));
         all.add(new Scenario("generals", generalSteps()));
         all.add(new Scenario("generalcommand", generalCommandSteps()));
+        all.add(new Scenario("culture", cultureSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -1188,6 +1189,211 @@ final class DevDriver {
             st.add(step(t0 + 30, (mc, s) -> shot(mc, "oc_close_" + m)));
         }
         st.add(step(10 + models.length * 40, (mc, s) -> s.execute(() -> command(s, "gamemode creative"))));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- culture buildings and national landmarks
+
+    /**
+     * culture buildings: every culture's building and landmark loaded; a culture building offered and allowed for its
+     * culture and refused for another; a landmark refused outside the capital, below city tier and a second time;
+     * completing one makes it the nation's, is announced and gives its bonus (order cover, law cost, a law modifier);
+     * lost with its town and back when retaken; kept by a save (and an old save loads); gone when pulled down
+     */
+    private static List<Step> cultureSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[3];                 // nation, town, the other nation
+        int[] bid = {-1};
+        BiConsumer<Boolean, String> check = (good, what) -> {
+            log("culture: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        String[][] buildings = {{"british", "textile_mill"}, {"french", "ecole_polytechnique"}, {"german", "krupp_steelworks"},
+                {"dutch", "trading_house"}, {"italian", "opera_house"}, {"japanese", "silk_mill"}, {"russian", "cossack_stanitsa"},
+                {"swedish", "bruk_ironworks"}, {"ottoman", "hamam"}, {"south_american", "estancia"}, {"chinese", "jiangnan_arsenal"},
+                {"indian", "bazaar"}, {"american", "grain_elevator"}, {"austrian", "kaffeehaus"}, {"spanish", "tobacco_factory"}};
+        String[][] landmarks = {{"american", "white_house"}, {"british", "palace_of_westminster"}, {"french", "arc_de_triomphe"},
+                {"german", "brandenburg_gate"}, {"dutch", "royal_palace_amsterdam"}, {"italian", "galleria_vittorio_emanuele"},
+                {"japanese", "imperial_palace"}, {"russian", "winter_palace"}, {"swedish", "stockholm_palace"},
+                {"ottoman", "dolmabahce_palace"}, {"south_american", "casa_rosada"}, {"chinese", "temple_of_heaven"},
+                {"indian", "taj_mahal"}, {"austrian", "schonbrunn_palace"}, {"spanish", "royal_palace_madrid"}};
+        int orderIdx = 0;
+        for (int i = 0; i < dev.octocraft.town.TownStats.NEEDS.size(); i++)
+            if (dev.octocraft.town.TownStats.NEEDS.get(i).key().equals("order")) orderIdx = i;
+        final int order = orderIdx;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            // ---- the data: one building and one landmark per culture ----
+            for (String[] b : buildings) {
+                var e = BuildingTypes.get(Octocraft.id(b[1]));
+                check.accept(e.isPresent() && e.get().type().cultures().equals(List.of(b[0])) && !e.get().type().landmark()
+                        && e.get().hasStyle(b[0]), b[0] + " building " + b[1] + " loaded, " + b[0] + " only, with a " + b[0] + " structure");
+            }
+            for (String[] b : landmarks) {
+                var e = BuildingTypes.get(Octocraft.id(b[1]));
+                var def = dev.octocraft.world.Landmarks.def(Octocraft.id(b[1]).toString());
+                check.accept(e.isPresent() && e.get().type().landmark() && e.get().type().cultures().equals(List.of(b[0]))
+                        && e.get().type().minTier() == dev.octocraft.world.SettlementTier.CITY && def != null && def.culture().equals(b[0]),
+                        b[0] + " landmark " + b[1] + " loaded, in the bonus table");
+            }
+            var healthTypes = dev.octocraft.town.TownStats.NEEDS.stream().filter(n -> n.key().equals("health")).findFirst().orElseThrow().types();
+            var hamam = BuildingTypes.get(Octocraft.id("hamam"));
+            check.accept(hamam.isPresent() && hamam.get().type().serves("hamam", healthTypes), "the hamam counts as a clinic for healthcare");
+            var pub = BuildingTypes.get(Octocraft.id("pub"));
+            check.accept(pub.isPresent() && pub.get().type().cultures().isEmpty() && pub.get().type().allowedFor("japanese"), "an ordinary pub is for everyone");
+
+            // ---- a British capital city ----
+            var n = testNation(s, "Culturia", "british", 0x7A5C9E);
+            TownRecord t = testCity(s, new BlockPos(680000, 0, 1200), "Cultureton", false);
+            giveTown(s, "Cultureton", n.id);
+            t = townNamed(s, "Cultureton");
+            n.capital = t.id();
+            ids[0] = n.id;
+            ids[1] = t.id();
+            TownState ts = TownData.get(s).state(t.id());
+            var types = BuildingTypes.server();
+            var textile = BuildingTypes.get(Octocraft.id("textile_mill")).orElseThrow();
+            var ecole = BuildingTypes.get(Octocraft.id("ecole_polytechnique")).orElseThrow();
+            String culture = dev.octocraft.town.Placement.culture(t, ts, w);
+            check.accept("british".equals(culture), "the town builds as its nation's culture: " + culture);
+            check.accept(textile.type().allowedFor(culture) && !ecole.type().allowedFor(culture),
+                    "build menu: the Textile Mill offered to a British town, the Ecole Polytechnique not");
+            check.accept(TownService.buildRules(s, t, ts, textile) == null, "the server allows the Textile Mill in a British town");
+            String no = TownService.buildRules(s, t, ts, ecole);
+            check.accept(no != null && no.contains("French"), "the server refuses the Ecole Polytechnique in a British town: " + no);
+            ServerPlayer p = player(s);
+            if (TownService.canManage(p, t)) {
+                var err = TownService.placeBuilding(p, t.id(), Octocraft.id("ecole_polytechnique"), 0, t.centre(), net.minecraft.world.level.block.Rotation.NONE);
+                check.accept(err != null && err.getString().contains("French"), "placing it is refused with the reason: " + (err == null ? "placed!" : err.getString()));
+            } else log("culture: (the player can't manage the test town: the placement call is skipped)");
+            n.culture = "french";
+            check.accept(TownService.buildRules(s, t, ts, ecole) == null && TownService.buildRules(s, t, ts, textile) != null,
+                    "the same town under a French nation: the Ecole allowed, the Textile Mill refused");
+            n.culture = "british";
+
+            // ---- landmark rules ----
+            var westminster = BuildingTypes.get(Octocraft.id("palace_of_westminster")).orElseThrow();
+            var arc = BuildingTypes.get(Octocraft.id("arc_de_triomphe")).orElseThrow();
+            n.capital = java.util.UUID.randomUUID();
+            String r1 = TownService.buildRules(s, t, ts, westminster);
+            check.accept(r1 != null && r1.contains("capital"), "a landmark refused outside the capital: " + r1);
+            n.capital = t.id();
+            TownRecord small = new TownRecord(t.id(), t.name(), t.nation(), t.centre(), t.dimension(), dev.octocraft.world.SettlementTier.TOWN);
+            String r2 = dev.octocraft.town.Placement.nationRules(small, ts, types, westminster, w);
+            check.accept(r2 != null && r2.contains("city"), "a landmark refused in a capital below city tier: " + r2);
+            String r2b = dev.octocraft.town.Placement.check(small, ts, types, westminster, 0, t.centre(), net.minecraft.world.level.block.Rotation.NONE,
+                    dev.octocraft.town.Placement.TOWN_ONLY, w);
+            check.accept(r2b != null, "the placement check refuses it below city tier too: " + r2b);
+            String r3 = TownService.buildRules(s, t, ts, arc);
+            check.accept(r3 != null && r3.contains("French"), "another culture's landmark refused: " + r3);
+            check.accept(TownService.buildRules(s, t, ts, westminster) == null, "the Palace of Westminster allowed in the British capital city");
+
+            // ---- before: the town's order cover and the law modifiers ----
+            TownService.lawsOf(s, t, ts);
+            TownService.recompute(ts);
+            int orderBefore = ts.stats.needCover[order];
+            double trainBefore = dev.octocraft.world.law.LawService.modifier(w, n, dev.octocraft.world.law.Mod.TRAINING_SPEED);
+            dev.octocraft.world.law.LawLevel law = null;
+            for (var c : dev.octocraft.world.law.Laws.NATIONAL)
+                for (var l : c.levels) if (law == null && l.cost >= 50) law = l;
+            int lawBefore = law == null ? 0 : dev.octocraft.world.law.LawService.cost(n, law);
+
+            // ---- build it: placed, then finished at once ----
+            dev.octocraft.world.Landmarks.lastAnnouncement = null;
+            int placed = TownService.canManage(p, t) ? placeAnywhere(s, t, "palace_of_westminster") : -1;
+            PlacedBuilding b = placed < 0 ? null : ts.building(placed).orElse(null);
+            if (b == null) {                                       // no room found (or not the player's): a site by hand
+                int x = t.centre().getX() + 70, z = t.centre().getZ() + 70;
+                s.overworld().getChunkAt(new BlockPos(x, 0, z));
+                var tpl = westminster.template(ts.style, 0);
+                BlockPos origin = tpl.originCentredOn(new BlockPos(x, dev.octocraft.town.Ground.groundY(s.overworld(), x, z), z),
+                        net.minecraft.world.level.block.Rotation.NONE);
+                b = new PlacedBuilding(ts.nextBuildingId++, westminster.id(), origin, net.minecraft.world.level.block.Rotation.NONE, ts.style, 0);
+                ts.buildings.add(b);
+                log("culture: landmark site laid by hand at " + origin);
+            }
+            bid[0] = b.id;
+            check.accept(TownService.buildRules(s, t, ts, westminster) != null, "a second landmark refused while the first is being built");
+            TownService.finishSite(s.overworld(), b, westminster);
+            var lm = n.landmarks.get(westminster.id().toString());
+            check.accept(lm != null && lm.active && lm.town.equals(t.id()) && lm.building == b.id, "completed: the nation's landmark " + n.landmarks.keySet());
+            var ann = dev.octocraft.world.Landmarks.lastAnnouncement;
+            boolean announced = ann != null && ann.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
+                    && tc.getKey().equals("msg.octocraft.landmark.completed") && java.util.Arrays.asList(tc.getArgs()).contains(n.name)
+                    && java.util.Arrays.asList(tc.getArgs()).contains(westminster.type().name());
+            check.accept(announced, "broadcast: " + (ann == null ? "nothing" : ann.getString()));
+            String again = TownService.buildRules(s, t, ts, westminster);
+            check.accept(again != null && again.contains("already"), "a second landmark refused once one stands: " + again);
+
+            // ---- its bonus, in numbers ----
+            TownService.lawsOf(s, t, ts);
+            TownService.recompute(ts);
+            int orderAfter = ts.stats.needCover[order];
+            check.accept(Math.abs(ts.needBonus[order] - 0.25) < 1e-9 && orderAfter - orderBefore >= Math.min(24, 100 - orderBefore),
+                    "order in every town: cover " + orderBefore + "% -> " + orderAfter + "% (+" + Math.round(ts.needBonus[order] * 100) + "%)");
+            if (law != null) {
+                int lawAfter = dev.octocraft.world.law.LawService.cost(n, law);
+                check.accept(lawAfter == Math.round(law.cost * 0.8) && lawAfter < lawBefore,
+                        "laws cost less political power: " + law.id + " " + lawBefore + " -> " + lawAfter + " PP");
+            } else check.accept(false, "no law with a cost to test");
+            // a law-modifier landmark (Brandenburg Gate) on the same nation for a moment: training speed
+            String gate = Octocraft.id("brandenburg_gate").toString();
+            n.landmarks.put(gate, new dev.octocraft.world.Nation.Landmark(t.id(), b.id, t.name(), 0));
+            double trainAfter = dev.octocraft.world.law.LawService.modifier(w, n, dev.octocraft.world.law.Mod.TRAINING_SPEED);
+            n.landmarks.remove(gate);
+            check.accept(Math.abs(trainAfter - trainBefore - 0.25) < 1e-9,
+                    "Brandenburg Gate: training speed " + String.format("%+.2f -> %+.2f", trainBefore, trainAfter));
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nations.get(ids[0]);
+            TownRecord t = OctoWorld.get(s).town(ids[1]).orElse(null);
+            if (n == null || t == null) {
+                check.accept(false, "the test nation or town is gone");
+                pass("culture", false, "culture buildings and landmarks");
+                return;
+            }
+            String key = Octocraft.id("palace_of_westminster").toString();
+            check.accept(n.landmarks.containsKey(key) && n.landmarks.get(key).active, "the landmark still stands a few seconds on (validated every second)");
+            var mine = ClientState.snapshot.nations.get(n.id);
+            check.accept(mine != null && mine.landmarks.containsKey(key), "synced to the client: " + (mine == null ? "no nation" : mine.landmarks.keySet()));
+            // the save: kept; an old save without landmarks loads with none
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var bl = back.nations.get(n.id) == null ? null : back.nations.get(n.id).landmarks.get(key);
+            check.accept(bl != null && bl.active && bl.town.equals(t.id()) && bl.building == bid[0] && bl.townName.equals(t.name()),
+                    "save and load keep the landmark");
+            var tag = w.toTag();
+            for (var x : tag.getList("nations", net.minecraft.nbt.Tag.TAG_COMPOUND)) ((net.minecraft.nbt.CompoundTag) x).remove("landmarks");
+            var old = dev.octocraft.world.WorldSnapshot.fromTag(tag);
+            check.accept(old.nations.get(n.id) != null && old.nations.get(n.id).landmarks.isEmpty(), "an older save loads with no landmarks");
+            // the town lost: the bonus stops; retaken: it is back
+            var other = testNation(s, "Otherland", "french", 0x4E8A5A);
+            ids[2] = other.id;
+            giveTown(s, "Cultureton", other.id);
+            dev.octocraft.world.Landmarks.validate(s);
+            check.accept(n.landmarks.containsKey(key) && !n.landmarks.get(key).active
+                    && dev.octocraft.world.Landmarks.value(n, dev.octocraft.world.Landmarks.ORDER) == 0, "its town lost: the landmark gives nothing");
+            check.accept(TownService.buildRules(s, t, TownData.get(s).state(t.id()), BuildingTypes.get(Octocraft.id("arc_de_triomphe")).orElseThrow()) != null,
+                    "the captor can't raise a second landmark in that town (" + other.name + " has no capital there)");
+            giveTown(s, "Cultureton", n.id);
+            dev.octocraft.world.Landmarks.validate(s);
+            check.accept(n.landmarks.containsKey(key) && n.landmarks.get(key).active
+                    && Math.abs(dev.octocraft.world.Landmarks.value(n, dev.octocraft.world.Landmarks.ORDER) - 0.25) < 1e-9, "retaken: the bonus is back");
+            // pulled down: gone, and the nation may raise one again
+            TownState ts = TownData.get(s).state(t.id());
+            ts.buildings.removeIf(b -> b.id == bid[0]);
+            dev.octocraft.world.Landmarks.validate(s);
+            check.accept(n.landmarks.isEmpty(), "pulled down: the landmark is gone");
+            n.capital = t.id();                                         // (in case losing the town moved the capital)
+            check.accept(TownService.buildRules(s, t, ts, BuildingTypes.get(Octocraft.id("palace_of_westminster")).orElseThrow()) == null,
+                    "and the nation may raise one again");
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+            pass("culture", ok[0], "culture buildings for their cultures only; landmarks in the capital city, one per nation, with their bonus");
+        })));
         return st;
     }
 

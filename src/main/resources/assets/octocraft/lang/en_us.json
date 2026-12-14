@@ -477,6 +477,7 @@
   "msg.octocraft.town.leader_only": "Only your nation's leader can found or take over towns.",
   "msg.octocraft.town.founded": "You founded %s. Press the eagle view key (B) to plan the town.",
   "msg.octocraft.town.capital_founded": "%s has established its capital at %s.",
+  "msg.octocraft.landmark.completed": "%s has completed the %s.",
   "msg.octocraft.town.taken_over": "You took over the town centre: welcome to %s.",
   "msg.octocraft.town.sea": "You can't found a town on the open sea.",
   "msg.octocraft.town.foreign_land": "That land belongs to %s.",

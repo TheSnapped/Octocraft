@@ -432,7 +432,7 @@ public class TownBuildMode implements CameraMode {
         TownState st = state();
         if (t == null || st == null) return "Town data not loaded yet";
         if (origin == null) return "Point at the ground";
-        String err = Placement.check(t, st, types(), e, variant, origin, rotation, land(t));
+        String err = Placement.check(t, st, types(), e, variant, origin, rotation, land(t), dev.octocraft.client.ClientState.snapshot);
         return err != null ? err : dev.octocraft.town.TownService.ruralRange(t, e, origin);
     }
 
@@ -1062,8 +1062,13 @@ public class TownBuildMode implements CameraMode {
 
     private List<String> categories(Map<String, List<BuildingTypes.Entry>> byCat) {
         List<String> cats = new ArrayList<>(CATEGORY_ORDER);
+        TownRecord town = town();
+        TownState state = state();
+        // culture buildings and landmarks only for the towns of their culture (the server refuses the rest too)
+        String culture = town == null || state == null ? null : Placement.culture(town, state, dev.octocraft.client.ClientState.snapshot);
         for (var e : types().values()) {
             if (!e.type().placeable()) continue;
+            if (!e.type().allowedFor(culture)) continue;
             if (!cats.contains(e.type().category())) cats.add(e.type().category());
             byCat.computeIfAbsent(e.type().category(), k -> new ArrayList<>()).add(e);
         }
@@ -1767,7 +1772,9 @@ public class TownBuildMode implements CameraMode {
             opButtons.add(new OpButton(rb, TownOpPayload.RENAME, placed.id, 0, 0, placed.name));
         }
         y += 11;
-        String sub = (named ? t.name() + " - " : "") + t.category() + (t.minTier().ordinal() > 0 ? " - needs " + t.minTier().displayName() : "");
+        String sub = (named ? t.name() + " - " : "") + (t.landmark() ? "national landmark" : t.category())
+                + (t.cultures().isEmpty() ? "" : " - " + String.join("/", t.cultures().stream().map(Placement::cultureName).toList()) + " only")
+                + (t.minTier().ordinal() > 0 ? " - needs " + t.minTier().displayName() : "");
         Defs.Style style = Defs.STYLES.client().get(placed != null ? placed.style : st.style);
         if (style != null && e.hasStyle(placed != null ? placed.style : st.style)) sub += " - " + style.name();
         int designs = e.variantCount(placed != null ? placed.style : st.style);

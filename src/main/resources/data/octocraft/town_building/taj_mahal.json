@@ -1,0 +1,26 @@
+{
+  "name": "Taj Mahal",
+  "cultures": [
+    "indian"
+  ],
+  "landmark": true,
+  "unique": true,
+  "category": "civic",
+  "structures": {
+    "indian": "octocraft:indian/town_hall"
+  },
+  "description": "National landmark: one per nation, in the capital once it is a city. The white marble tomb at Agra. Happiness and faith in every town.",
+  "min_tier": "city",
+  "cost": {
+    "brick": 2000,
+    "stone": 1600,
+    "glass": 500,
+    "wood": 600,
+    "metal": 200,
+    "luxury": 300
+  },
+  "effects": {
+    "jobs": 6,
+    "happiness": 3
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Hamam",
+  "cultures": [
+    "ottoman"
+  ],
+  "category": "services",
+  "service_as": [
+    "clinic"
+  ],
+  "structures": {
+    "ottoman": "octocraft:ottoman/clinic"
+  },
+  "description": "Domed bathhouse of hot rooms and marble: clean, rested people fall ill less. Healthcare for 200 people (a happiness need), and a happier town.",
+  "min_tier": "town",
+  "cost": {
+    "stone": 200,
+    "brick": 120,
+    "wood": 40,
+    "glass": 30
+  },
+  "effects": {
+    "serves": 200,
+    "jobs": 5,
+    "happiness": 2
+  }
+}
