@@ -62,6 +62,9 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
 
     public boolean has(Tag t) { return tags.contains(t); }
 
+    /** the optional battle and cost figures (war.UnitProfile): cost, upkeep, fire range, reload, charge, morale, ... */
+    public UnitProfile profile() { return UnitProfile.of(this); }
+
     public boolean vehicle() { return has(Tag.ARMOUR) || has(Tag.MOTORISED) || has(Tag.MECHANISED); }
 
     private static Map<String, Integer> eq(Object... kv) {
@@ -109,7 +112,7 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
                 Stats.of(5, 0.5, 6, 5, 0, 3, 8, 65, 10, 2, 0), "Light cavalry: hussars, chasseurs à cheval and uhlans. Scouting, screening and pursuit, with carbines and sabres.");
         add("heavy_cavalry", "Cuirassier squadron", false, Set.of(Tag.CAVALRY), 8,
                 eq("rifle", 8, "cavalry_horse", 8, "uniform", 8), 80,
-                Stats.of(7, 1, 6, 12, 0, 4, 9, 70, 8, 0, 0), "Heavy cavalry: cuirassiers and lancers in breastplates. Their charge breaks shaken infantry.");
+                Stats.of(7, 1, 6, 12, 0, 4, 9, 70, 8, 0, 0), "Heavy cavalry: cuirassiers and carabiniers in breastplates on big horses. Their charge breaks shaken infantry.");
         // mounted infantry: horses on the march (fodder, speed), foot in the fight (the square, the bayonet; no charge)
         add("dragoons", "Dragoon squadron", false, Set.of(Tag.INFANTRY, Tag.FOOT), 8,
                 eq("rifle", 8, "cavalry_horse", 8, "uniform", 8), 70,
@@ -121,6 +124,25 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
                 eq("rifle", 8, "uniform", 8), 90,
                 Stats.of(7, 1.5, 10, 4, 0, 5, 8, 65, 4, 0, 0),
                 "Sea soldiers trained to land from boats: a force of them comes ashore far better organised.");
+        // ---- the army designer's wider roster (2026-12-14): more arms of the period, all from existing kit -----------
+        add("light_company", "Light infantry company", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8,
+                eq("rifle", 8, "uniform", 8), 60,
+                Stats.of(6, 1, 8, 3, 0, 4, 7, 58, 5, 1, 0), "Voltigeurs and light companies: they screen the line in open order and move quickly over broken ground.");
+        add("lancers", "Lancer squadron", false, Set.of(Tag.CAVALRY), 8,
+                eq("rifle", 4, "cavalry_horse", 8, "uniform", 8), 70,
+                Stats.of(6, 0.5, 5, 11, 0, 3, 8, 64, 9, 1, 0), "Uhlans and lancers: the lance reaches over the bayonet, deadly against infantry caught out of square.");
+        add("mounted_rifles", "Mounted rifles", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.RECON), 8,
+                eq("rifle", 8, "cavalry_horse", 8, "uniform", 8), 70,
+                Stats.of(8, 1, 8, 3, 0, 4, 8, 60, 9, 2, 0), "Riflemen on horseback: they ride far and fast, then dismount to shoot at long range.");
+        add("howitzer_battery", "Howitzer battery", false, Set.of(Tag.ARTILLERY), 6,
+                eq("cannon", 1, "cavalry_horse", 4, "rifle", 2, "uniform", 6), 90,
+                Stats.of(22, 4, 3, 2, 0, 35, 4, 38, 4, 0, 0), "Short-barrelled howitzers lobbing shell over walls and hills onto men behind cover.");
+        add("rocket_battery", "Rocket troop", false, Set.of(Tag.ARTILLERY), 6,
+                eq("explosives", 6, "shell_casings", 4, "cavalry_horse", 2, "rifle", 4, "uniform", 6), 70,
+                Stats.of(16, 1, 2, 3, 0, 15, 4, 40, 6, 0, 0), "War rockets on light frames: wildly inaccurate, but their shriek and fire break the nerve of men and horses.");
+        add("gatling_section", "Machine-gun section", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.MG), 6,
+                eq("gun_parts", 6, "gun_barrel", 6, "cavalry_horse", 2, "rifle", 4, "uniform", 6), 100,
+                Stats.of(18, 1, 8, 1, 0, 5, 5, 55, 4, 0, 0), "Hand-cranked many-barrelled guns of the 1860s: a hail of bullets in defence, but costly and prone to jam.");
 
         // ---- each culture's own unit ------------------------------------------------------------ soft hard def brk arm pierce hp org spd rec aa
         unique("british", "highlanders", "Highland company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 90,

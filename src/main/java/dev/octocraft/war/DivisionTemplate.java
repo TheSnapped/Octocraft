@@ -17,6 +17,8 @@ public final class DivisionTemplate {
     public final UUID id, nation;
     public String name;
     public final String[] line = new String[LINE], support = new String[SUPPORT];
+    /** its quality dials (training, arms, strength; ArmyQuality.STANDARD for the starter formations and old saves) */
+    public ArmyQuality quality = ArmyQuality.STANDARD;
 
     public DivisionTemplate(UUID id, UUID nation, String name) {
         this.id = id;
@@ -30,7 +32,7 @@ public final class DivisionTemplate {
 
     public List<String> supportList() { return Arrays.asList(support); }
 
-    public DivisionStats stats() { return DivisionStats.of(lineList(), supportList()); }
+    public DivisionStats stats() { return DivisionStats.of(lineList(), supportList(), quality); }
 
     /** all 20 slots, line first */
     public List<String> slots() {
@@ -58,6 +60,7 @@ public final class DivisionTemplate {
         ListTag s = new ListTag();
         for (String x : slots()) s.add(StringTag.valueOf(x));
         t.put("slots", s);
+        if (!quality.standard()) t.putString("quality", quality.encode());   // optional: old saves have none
         return t;
     }
 
@@ -66,6 +69,7 @@ public final class DivisionTemplate {
         List<String> s = new ArrayList<>();
         for (Tag x : t.getList("slots", Tag.TAG_STRING)) s.add(x.getAsString());
         d.setSlots(s);
+        d.quality = ArmyQuality.parse(t.getString("quality"));
         return d;
     }
 }

@@ -173,6 +173,7 @@ public final class Field {
     public static double fireRange(Division d) {
         if (has(d, "artillery") || has(d, "artillery_company")) return GUN_RANGE;
         if (has(d, "mortar_team")) return MORTAR_RANGE;
+        if (armShare(d, UnitType.Tag.ARTILLERY) > 0) return GUN_RANGE;   // the designer's other batteries (howitzers, rockets, siege)
         return 0;
     }
 

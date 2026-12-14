@@ -94,9 +94,15 @@ public final class Formations {
         return line;
     }
 
-    /** gives every nation exactly its four formations (and drops any old free-form designs); true if anything changed */
+    /** a built-in starter formation (fixed: duplicate it in the army designer to change it)? */
+    public static boolean builtIn(DivisionTemplate d) { return tierOf(d) != null; }
+
+    /**
+     * gives every nation its four starter formations, kept as built; the nation's own designs (war.ArmyBuilder; old
+     * free-form designs of early saves come back as such) are left alone. True if anything changed.
+     */
     public static boolean ensure(WorldSnapshot w) {
-        boolean changed = w.templates.removeIf(d -> tierOf(d) == null);
+        boolean changed = false;                                    // (a disbanded nation's designs go with it: world.Disband)
         for (Nation n : w.nations.values()) {
             for (Tier t : Tier.values()) {
                 UUID id = id(n.id, t);
@@ -107,8 +113,9 @@ public final class Formations {
                     w.templates.add(d);
                     changed = true;
                 }
-                if (!d.slots().equals(want) || !d.name.equals(t.title)) {
+                if (!d.slots().equals(want) || !d.name.equals(t.title) || !d.quality.standard()) {
                     d.name = t.title;
+                    d.quality = ArmyQuality.STANDARD;
                     d.setSlots(want);
                     changed = true;
                 }

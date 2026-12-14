@@ -40,8 +40,8 @@ public final class Treasury {
     }
 
     public static double spendingPerDay(WorldSnapshot s, Nation n) {
-        int soldiers = 0;
-        for (Division d : s.divisions) if (d.nation.equals(n.id)) soldiers += d.men;
+        double soldiers = 0;                 // men, weighted by their units' upkeep (horses, guns, veterans' pay: war.UnitProfile, ArmyQuality)
+        for (Division d : s.divisions) if (d.nation.equals(n.id)) soldiers += d.men * d.stats().upkeepFactor;
         double pay = SOLDIER_PAY * Math.max(0, 1 - dev.octocraft.world.Landmarks.value(n, dev.octocraft.world.Landmarks.SOLDIER_PAY));   // a landmark: cheaper armies
         return incomePerDay(s, n) * Math.max(0, LawService.modifier(s, n, Mod.DAILY_COST)) + soldiers * pay;
     }
