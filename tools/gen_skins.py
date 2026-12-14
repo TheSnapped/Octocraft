@@ -688,9 +688,7 @@ STYLES["indian"] = [
 ]
 
 
-# ================================================================ the native peoples
-NATIVE = {}
-NATIVE_KIT = {}
+# ================================================================ the native peoples: tools/skins_native.py (NATIVE, NATIVE_KIT)
 
 
 def set_count(style, n):
@@ -707,6 +705,7 @@ def set_count(style, n):
 
 
 def all_styles():
+    from skins_native import NATIVE
     out = dict(STYLES)
     for k, v in NATIVE.items():
         out["native_" + k] = v
@@ -718,6 +717,7 @@ def main(only=None):
     for style, people in all_styles().items():
         if only and style not in only:
             continue
+        from skins_native import NATIVE_KIT
         kit = KIT.get(style) or NATIVE_KIT.get(style[len("native_"):], KIT["british"])
         for i, entry in enumerate(people):
             p = make(style, i, entry, kit)
@@ -728,6 +728,7 @@ def main(only=None):
             skingear.write(f"{style}_{i}", *hat)
             if style.startswith("native_") and i < 3:              # the warriors: the first three, the men
                 p.save(os.path.join(SOLDIER_OUT, f"{style}_{i}.png"))
+                skingear.write(f"{style}_{i}", *hat, gear_dir=skingear.SOLDIER_GEAR_DIR, tex_dir=skingear.SOLDIER_TEX_DIR)
             n += 1
         set_count(style, len(people))
     print("skins written:", n)

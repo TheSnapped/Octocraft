@@ -19,6 +19,8 @@ from skinlib import rgb, shade
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "octocraft")
 GEAR_DIR = os.path.join(ROOT, "gear", "citizen")
 TEX_DIR = os.path.join(ROOT, "textures", "entity", "citizen_gear")
+SOLDIER_GEAR_DIR = os.path.join(ROOT, "gear")
+SOLDIER_TEX_DIR = os.path.join(ROOT, "textures", "entity", "soldier_gear")
 TW = TH = 64
 
 
@@ -275,11 +277,12 @@ def shape(kind):
     return None
 
 
-def write(key, kind, c1, c2=None, c3=None):
-    """write the gear for one skin (key "<style>_<n>"); returns False if the hat is drawn on the skin only"""
+def write(key, kind, c1, c2=None, c3=None, gear_dir=GEAR_DIR, tex_dir=TEX_DIR):
+    """write the gear for one skin (key "<style>_<n>"); returns False if the hat is drawn on the skin only. A native
+    warrior's is also written as soldier gear (gear/<key>.json, textures/entity/soldier_gear/<key>.png)."""
     cubes = shape(kind) if kind else None
-    path_j = os.path.join(GEAR_DIR, key + ".json")
-    path_t = os.path.join(TEX_DIR, key + ".png")
+    path_j = os.path.join(gear_dir, key + ".json")
+    path_t = os.path.join(tex_dir, key + ".png")
     if not cubes:
         for p in (path_j, path_t):
             if os.path.exists(p):
@@ -294,7 +297,7 @@ def write(key, kind, c1, c2=None, c3=None):
     rnd = random.Random(key)
     for c in cubes:
         paint(img, c, pal, rnd)
-    os.makedirs(GEAR_DIR, exist_ok=True)
+    os.makedirs(gear_dir, exist_ok=True)
     png(path_t, img)
     parts = {"head": []}
     for c in cubes:
