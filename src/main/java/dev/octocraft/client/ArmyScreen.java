@@ -551,6 +551,10 @@ public class ArmyScreen extends Screen implements StrategicUi {
         ContextMenu.titled(g.title())
                 .item("Read his log", () -> { logOf = g.id; rebuildWidgets(); })
                 .item("Skills and officer school", () -> { skillsOf = g.id; rebuildWidgets(); })
+                .item(g.adviseOnly ? "Let him command" : "Advise only (you command)", leader, !leader ? notLeader : g.adviseOnly
+                        ? "He may be given operations again and acts on his own"
+                        : "He keeps his bonuses but never acts on his own: you give every order. Ends his operation",
+                        () -> send(ArmyService.Op.ADVISE, g.id.toString(), g.adviseOnly ? "off" : "on", List.of()))
                 .item("Show his army on the map", !g.army().isEmpty(), g.army().isEmpty() ? "He has no divisions: put him at the head of one on the Divisions tab"
                         : "Select his " + g.army().size() + " division(s) on the commander's map", () -> showOnMap(g.army()))
                 .separator()
@@ -609,7 +613,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
             g.drawString(font, String.valueOf(gen.battles), x + 200, ry + 6, TEXT);
             Division own = gen.division == null ? null : divisions().stream().filter(d -> d.id.equals(gen.division)).findFirst().orElse(null);
             String army = gen.atSchool() ? "at the academy (" + gen.studying.title + ")" : (own == null ? "no division" : own.name) + (gen.attached.isEmpty() ? "" : " +" + gen.attached.size())
-                    + (gen.plan == General.Plan.NONE ? "" : gen.plan == General.Plan.OFFENSIVE ? " · offensive" : " · defending");
+                    + (gen.adviseOnly ? " · advising" : gen.plan == General.Plan.NONE ? "" : gen.plan == General.Plan.OFFENSIVE ? " · offensive" : " · defending");
             g.drawString(font, font.plainSubstrByWidth(army, Math.max(20, W - 136 - 245)), x + 245, ry + 6, gen.atSchool() ? DIM : TEXT);
         }
         g.disableScissor();

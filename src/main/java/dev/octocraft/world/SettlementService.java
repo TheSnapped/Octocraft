@@ -302,7 +302,11 @@ public final class SettlementService {
     /** the culture's own town style if there is one, else the style the player picked (else the default) */
     static String styleFor(Nation n, String requested) {
         var styles = Defs.STYLES.server();
-        if (n != null) return styles.containsKey(n.culture) ? n.culture : Defs.DEFAULT_STYLE;    // never the player's pick
+        if (n != null) {
+            String native_ = Tribes.buildStyleOf(n);                     // a native state builds in its own style (Agra: indian)
+            if (native_ != null && styles.containsKey(native_)) return native_;
+            return styles.containsKey(n.culture) ? n.culture : Defs.DEFAULT_STYLE;    // never the player's pick
+        }
         return styles.containsKey(requested) ? requested : Defs.DEFAULT_STYLE;
     }
 

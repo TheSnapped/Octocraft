@@ -190,6 +190,13 @@ public final class Tribes {
         return nation == null ? null : KEYS.get(nation);
     }
 
+    /** the style a native nation builds in (a native state's civilised style, else its huts), or null if not a people */
+    public static String buildStyleOf(Nation n) {
+        String k = n == null ? null : keyOf(n.id);
+        People p = k == null ? null : DEFS.server().get(k);
+        return p == null ? null : p.buildStyle();
+    }
+
     static String villageKey(String people, String village) { return people + "/" + village; }
 
     /** builds a village (found, or a devtest's stand-in) */

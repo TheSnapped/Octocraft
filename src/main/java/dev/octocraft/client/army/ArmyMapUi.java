@@ -421,7 +421,7 @@ public final class ArmyMapUi {
         String plan = switch (gen.plan) {
             case OFFENSIVE -> "Offensive";
             case DEFEND -> "Defending";
-            default -> "No operation";
+            default -> gen.adviseOnly ? "Advising: you command" : "No operation";
         };
         String head = gen.title() + "  ·  " + gen.army().size() + " division" + (gen.army().size() == 1 ? "" : "s") + "  ·  " + plan
                 + (gen.traits.isEmpty() ? "" : "  ·  " + gen.traitList());
@@ -429,7 +429,11 @@ public final class ArmyMapUi {
         g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, GOLD);
         boolean leader = ClientState.amLeader();
         String gid = gen.id.toString();
-        if (leader) {
+        if (leader && gen.adviseOnly) {
+            BUTTONS.add(new Btn(bx + 3 * (bw + 2), top + 2, bw, 13, "Command", gen.name + " only advises (his bonuses still count). Let him command:"
+                    + " he can then be given an offensive or a defence and acts on his own",
+                    () -> sendGeneral(dev.octocraft.war.ArmyService.Op.ADVISE, gid, "off"), false));
+        } else if (leader) {
             BUTTONS.add(new Btn(bx, top + 2, bw, 13, "Offensive", "Offensive: click a town, an area or an enemy force on the map. "
                     + gen.name + " picks the targets, attacks at good odds, waits for supplies and sends hurt divisions back to refit",
                     () -> { pendingOp = "OFFENSIVE"; pendingGeneral = gid; pending = null; }, gen.plan == dev.octocraft.war.General.Plan.OFFENSIVE || "OFFENSIVE".equals(pendingOp)));

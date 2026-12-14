@@ -289,6 +289,7 @@ public final class Operations {
                 return null;
             }
             case "OFFENSIVE", "DEFEND" -> {
+                if (g.adviseOnly) return g.name + " only advises: switch him to command to give him an operation.";
                 if (p.length < 3) return "Pick the objective on the map.";
                 double x, z;
                 try { x = Double.parseDouble(p[1]); z = Double.parseDouble(p[2]); } catch (NumberFormatException e) { return "Bad objective."; }
@@ -363,6 +364,24 @@ public final class Operations {
 
     // ------------------------------------------------------------------------------------------- the decisions
 
+    /** advise only ("on") or in command ("off"): advising, he drops any operation and leaves every order to the player */
+    public static String advise(MinecraftServer server, WorldSnapshot w, Nation n, String id, String arg) {
+        General g = general(w, n.id, id);
+        if (g == null) return "No such general.";
+        boolean on = "on".equals(arg);
+        if (g.adviseOnly == on) return null;
+        long now = server.overworld().getGameTime();
+        g.adviseOnly = on;
+        if (on) {
+            if (g.plan != General.Plan.NONE) for (Division d : members(w, g)) d.order = Order.hold();
+            g.plan = General.Plan.NONE;
+            g.refitting.clear();
+            g.released.clear();
+            say(server, w, g, "You have the command; I will advise.", now);
+        } else say(server, w, g, "I am ready to command the army again: give me an operation.", now);
+        return null;
+    }
+
     public static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
         if (now % INTERVAL != 50) return;
@@ -376,7 +395,7 @@ public final class Operations {
         }
         if (schoolDone(server, w, now)) { changed = true; news = true; }
         for (General g : new ArrayList<>(w.generals)) {
-            if (g.plan == General.Plan.NONE) continue;
+            if (g.plan == General.Plan.NONE || g.adviseOnly) continue;
             think(server, w, g, now);
             changed = true;
         }

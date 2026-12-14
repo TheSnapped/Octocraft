@@ -40,7 +40,7 @@ public final class ArmyService {
      */
     public enum Op { SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, DISBAND, RAISE_GENERAL, RENAME_GENERAL, DISMISS_GENERAL, ASSIGN_GENERAL,
         ATTACH_DIVISION, OPERATION, SCHOOL, RAISE_ADMIRAL, RENAME_ADMIRAL, DISMISS_ADMIRAL, ASSIGN_ADMIRAL, ATTACH_FLEET, NAVAL_OPERATION,
-        NAVAL_SCHOOL }
+        NAVAL_SCHOOL, ADVISE }
 
     /** a town keeps at least this many civilians: it can't be stripped bare for the army */
     public static final int MIN_CIVILIANS = 10;
@@ -123,6 +123,7 @@ public final class ArmyService {
             case ATTACH_FLEET -> dev.octocraft.war.navy.NavalOps.attach(w, n, a, b);
             case NAVAL_OPERATION -> dev.octocraft.war.navy.NavalOps.operation(p.server, w, n, a, b);
             case NAVAL_SCHOOL -> dev.octocraft.war.navy.NavalOps.school(p.server, w, n, a, b);
+            case ADVISE -> Operations.advise(p.server, w, n, a, b);
         };
         if (err != null) { reply(p, err); return; }
         data.setDirty();

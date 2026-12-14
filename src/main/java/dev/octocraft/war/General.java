@@ -139,6 +139,8 @@ public final class General extends Officer {
     public enum Plan { NONE, OFFENSIVE, DEFEND }
 
     public Plan plan = Plan.NONE;
+    /** advise only: he keeps his bonuses but never acts on his own; the player gives every order (2026-12-14) */
+    public boolean adviseOnly;
     /** the objective: a point, how far round it counts, and the enemy division or town aimed at (or null: an area) */
     public double tx, tz, radius = Operations.RADIUS;
     public UUID target;
@@ -237,6 +239,7 @@ public final class General extends Officer {
         t.putDouble("startPower", startPower);
         t.put("refitting", uuids(refitting));
         t.put("released", uuids(released));
+        if (adviseOnly) t.putBoolean("advise", true);
         if (school != null) t.putString("studying", studying == null ? Skill.ATTACK.name() : studying.name());
         return t;
     }
@@ -258,6 +261,7 @@ public final class General extends Officer {
         g.startPower = t.getDouble("startPower");
         readUuids(t, "refitting", g.refitting);
         readUuids(t, "released", g.released);
+        g.adviseOnly = t.getBoolean("advise");
         if (!hadSkills) g.deriveSkills();                               // a save from before the skills
         if (g.school != null) g.studying = Doctrine.parse(Skill.class, t.getString("studying"), Skill.ATTACK);
         return g;
