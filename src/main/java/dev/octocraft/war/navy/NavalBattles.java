@@ -150,7 +150,7 @@ public final class NavalBattles {
     // ------------------------------------------------------------------------------------------- starting and joining
 
     /** hostile fleets a and b meet (Fleets.battles): a new battle, or one joins the other's */
-    static void engage(MinecraftServer server, WorldSnapshot w, Fleet a, Fleet b) {
+    public static void engage(MinecraftServer server, WorldSnapshot w, Fleet a, Fleet b) {
         NavalBattle ba = of(a.id), bb = of(b.id);
         if (ba != null && bb != null) return;
         if (ba == null && bb == null) {

@@ -678,11 +678,12 @@ public final class NavalBattle {
         }
         double a = w.boarders(), d = t.boarders() * NavalTactics.boardDefence(t.cls);
         double sum = Math.max(1e-6, a + d);
-        double lossT = NavalTactics.BOARD_LOSS * a / sum * dt, lossW = NavalTactics.BOARD_LOSS * d / sum * dt;
+        double def = NavalTactics.boardDefence(t.cls);                // behind iron the defenders are hard to get at
+        double lossT = NavalTactics.BOARD_LOSS * a / sum * dt / def, lossW = NavalTactics.BOARD_LOSS * d / sum * dt;
         t.ship.crew = Math.max(0, t.ship.crew - lossT * Math.max(0.2, t.ship.crew));
         w.ship.crew = Math.max(0, w.ship.crew - lossW * Math.max(0.2, w.ship.crew));
-        t.morale -= 0.03 * a / sum * dt * 3;
-        w.morale -= 0.03 * d / sum * dt;
+        t.morale -= NavalTactics.BOARD_MORALE * 2 * a / sum * dt / def;
+        w.morale -= NavalTactics.BOARD_MORALE * d / sum * dt;
         if (t.boarders() * NavalTactics.boardDefence(t.cls) < NavalTactics.BOARD_WIN * w.boarders() || t.ship.crew < NavalTactics.BOARD_LAST
                 || t.morale < NavalTactics.STRIKE) {
             events.add(new Event(Kind.BOARDED, t, w));

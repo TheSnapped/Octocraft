@@ -275,6 +275,8 @@ public final class NavalTactics {
     public static double BOARD_RANGE = 7, POSSESSION_RANGE = 14, TAKE = 4;
     /** a second of boarding: the share of each side's crew lost, scaled by the other side's share of the strength */
     public static double BOARD_LOSS = 0.06;
+    /** a second of boarding: morale lost by the attackers (the defenders twice it), scaled like the losses */
+    public static double BOARD_MORALE = 0.03;
     /** carried: the defenders below this share of the attackers' strength, or of their own crew */
     public static double BOARD_WIN = 0.25, BOARD_LAST = 0.1;
     /** the prize crew put aboard a captured ship: this share of the captor's crew (at most her full crew) */
