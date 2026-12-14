@@ -410,8 +410,10 @@ public final class Operations {
         boolean beaten = target.order.type == Order.Type.FALL_BACK || target.status == Division.Status.ROUTED
                 || target.status == Division.Status.RETREATING;
         boolean cavalryLeader = g.has(General.Trait.CAVALRY_LEADER);
+        boolean engaged = false;                                        // already at grips: latecomers march straight in
+        for (Division d : active) if (Math.hypot(d.x - target.x, d.z - target.z) <= Field.CONTACT * 1.5) engaged = true;
         if (odds >= needOdds(g)) {
-            if (spread(active, cx, cz) > COHESION && Math.hypot(cx - target.x, cz - target.z) > Field.CONTACT * 2) {
+            if (!engaged && spread(active, cx, cz) > COHESION && Math.hypot(cx - target.x, cz - target.z) > Field.CONTACT * 2) {
                 for (Division d : active) go(d, Order.Type.MOVE, cx, cz);
                 say(server, w, g, "Closing up before attacking " + target.name + ".", now);
                 return;

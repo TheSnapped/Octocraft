@@ -379,7 +379,7 @@ public final class Field {
             // out of food: the men lose heart, and every 10 seconds some fall sick, desert or starve
             if (d.food <= 0) {
                 double hunger = gen == null ? 1 : gen.hungerMul();
-                d.org = Math.max(0, d.org - d.orgMax() * 0.004 * hunger);
+                d.org = Math.max(0, d.org - d.orgMax() * 0.006 * hunger);
                 if (now % 200 == 100 && d.men > 0) {
                     int lost = Math.max(1, (int) Math.round(d.men * Logistics.STARVE_LOSS * hunger));
                     d.men = Math.max(0, d.men - lost);

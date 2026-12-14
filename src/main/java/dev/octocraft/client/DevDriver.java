@@ -381,6 +381,11 @@ final class DevDriver {
         all.add(new Scenario("coal", coalSteps()));
         all.add(new Scenario("blockade", blockadeSteps()));
         all.add(new Scenario("supply03", supply03Steps()));
+        all.add(new Scenario("fodder", fodderSteps()));
+        all.add(new Scenario("rations", rationSteps()));
+        all.add(new Scenario("cavalry", cavalrySteps()));
+        all.add(new Scenario("generals", generalSteps()));
+        all.add(new Scenario("generalcommand", generalCommandSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -3662,6 +3667,448 @@ final class DevDriver {
                     + " on the sand, rode the craft " + craft + ", field guns ashore " + tanksAshore + extra);
             dev.octocraft.war.navy.Fleets.TEST_COAST = Double.NaN;
         })));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- 0.3 military: fodder, rations, cavalry, generals
+
+    /** a nation for a test of its own (no player in it, so other scenarios' divisions and towns don't count) */
+    private static dev.octocraft.world.Nation testNation(MinecraftServer s, String name, String culture, int colour) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        var n = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), name, colour, java.util.UUID.randomUUID());
+        n.culture = culture;
+        w.nations.put(n.id, n);
+        dev.octocraft.war.Formations.ensure(w);
+        return n;
+    }
+
+    /** a division in the field whose home is a real town (it refits and returns there) */
+    private static dev.octocraft.war.Division homeDiv(MinecraftServer s, java.util.UUID nation, java.util.UUID home, String name, double x, double z,
+                                                      String... line) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        var f = fieldDiv(s, nation, name, x, z, line);
+        w.divisions.remove(f);
+        var d = new dev.octocraft.war.Division(f.id, nation, home, "test", name, f.slots, f.men, 0);
+        d.x = x; d.z = z; d.placed = true;
+        w.divisions.add(d);
+        return d;
+    }
+
+    private static dev.octocraft.war.Division byId(MinecraftServer s, java.util.UUID id) {
+        for (var d : dev.octocraft.world.OctoWorldData.get(s).state.divisions) if (d.id.equals(id)) return d;
+        return null;
+    }
+
+    /** no food or fodder of any kind left in the town's stockpile */
+    private static void clearFood(TownState ts) {
+        ts.stockpile.keySet().removeIf(k -> dev.octocraft.war.Logistics.foodValue(k) > 0 || dev.octocraft.war.Logistics.fodderValue(k) > 0);
+    }
+
+    /**
+     * B7: horses eat fodder. A cavalry division beside a town with hay refills its fodder from the hay (an infantry one
+     * has none to eat); with no fodder left it marches at a crawl and its ammunition comes up at half the rate.
+     */
+    private static List<Step> fodderSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 620000;
+        java.util.UUID[] ids = new java.util.UUID[3];                 // town, cavalry, infantry
+        double[] speeds = new double[2];
+        int[] hay = new int[1];
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("fodder: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var n = testNation(s, "Fodderland", "french", 0x887733);
+            TownRecord t = testCity(s, new BlockPos(X, 0, 0), "Haystadt", false);
+            giveTown(s, "Haystadt", n.id);
+            ids[0] = t.id();
+            TownState ts = TownData.get(s).state(t.id());
+            clearFood(ts);
+            ts.stockpile.put("minecraft:hay_block", 20);
+            ts.stockpile.put("minecraft:bread", 200);
+            ts.stockpile.put("octocraft:small_arms_ammo", 200);
+            var cav = homeDiv(s, n.id, t.id(), "Fodder Horse", X + 40, 40, "cavalry", "cavalry", "heavy_cavalry");
+            var foot = homeDiv(s, n.id, t.id(), "Fodder Foot", X - 40, 40, "militia", "militia");
+            ids[1] = cav.id;
+            ids[2] = foot.id;
+            cav.fodder = 0.1;
+            check.accept(dev.octocraft.war.Logistics.horses(cav) == 24 && dev.octocraft.war.Logistics.fodderLoad(cav) == 12,
+                    "cavalry horses " + dev.octocraft.war.Logistics.horses(cav) + ", fodder load " + dev.octocraft.war.Logistics.fodderLoad(cav));
+            check.accept(dev.octocraft.war.Logistics.fodderLoad(foot) == 0, "infantry needs no fodder");
+            check.accept(!dev.octocraft.war.Logistics.fullLoad(cav).containsKey("minecraft:wheat")
+                    && !dev.octocraft.war.Logistics.fullLoad(cav).containsKey("minecraft:bread"), "ammunition load is ammunition only: " + dev.octocraft.war.Logistics.fullLoad(cav));
+            player(s).teleportTo(s.overworld(), X - 3000, 100, 0, 0, 0);    // nobody near: the field maths, no soldiers
+        })));
+        st.add(step(300, (mc, s) -> s.execute(() -> {                  // a resupply (every 10 s) has come round
+            var cav = byId(s, ids[1]);
+            TownState ts = TownData.get(s).state(ids[0]);
+            hay[0] = ts.stockpile.getOrDefault("minecraft:hay_block", 0);
+            check.accept(cav != null && cav.fodder > 0.9, "fodder refilled to " + (cav == null ? "-" : String.format("%.2f", cav.fodder)));
+            check.accept(hay[0] < 20, "hay eaten: " + hay[0] + " of 20 bales left");
+            check.accept(byId(s, ids[2]).fodder >= 0.99, "infantry fodder untouched");
+            // now the hay runs out
+            clearFood(ts);
+            ts.stockpile.put("minecraft:bread", 200);
+            speeds[0] = dev.octocraft.war.Field.speed(cav, dev.octocraft.war.Field.Terrain.PLAINS);
+            cav.fodder = 0;
+            cav.supply = 0.5;
+            speeds[1] = dev.octocraft.war.Field.speed(cav, dev.octocraft.war.Field.Terrain.PLAINS);
+            check.accept(speeds[1] < speeds[0] * 0.6, String.format("starved horses: %.2f blocks/s instead of %.2f", speeds[1], speeds[0]));
+            check.accept(dev.octocraft.war.Logistics.fodderFactor(cav) == 0, "no fodder: no charge, cavalry fights at half");
+            // one resupply now: ammunition 0.5 -> 0.75 at half rate (with fodder it would be 1)
+            dev.octocraft.war.Logistics.resupply(s, dev.octocraft.world.OctoWorldData.get(s).state, cav, new ArrayList<>(OctoWorld.get(s).towns()));
+            log("fodder: " + dev.octocraft.war.Logistics.readout(cav.supply, cav.food, cav.fodder, dev.octocraft.war.Logistics.horses(cav)));
+            check.accept(cav.supply > 0.7 && cav.supply < 0.8, String.format("ammunition at half rate without fodder: %.3f", cav.supply));
+            check.accept(cav.fodder == 0, "no fodder in store: none refilled");
+            pass("fodder", ok[0], "horses eat fodder, fodder refills from hay, starved horses slow the division and its supply");
+        })));
+        st.add(step(310, (mc, s) -> {}));
+        return st;
+    }
+
+    /**
+     * C26: food upkeep. A division refills its rations from any food the town stocks (stew and hardtack, no bread) while
+     * it has no ammunition to draw; then ammunition comes up with no food in store (hunger no longer blocks it); then,
+     * out of reach of any town, it starves: men lost and morale sapped beside a well-fed twin.
+     */
+    private static List<Step> rationSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 640000;
+        java.util.UUID[] ids = new java.util.UUID[3];                 // town, hungry, fed twin
+        int[] men = new int[2];
+        int[] stew = new int[1];
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("rations: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var n = testNation(s, "Rationland", "german", 0x557799);
+            TownRecord t = testCity(s, new BlockPos(X, 0, 0), "Breadholm", false);
+            giveTown(s, "Breadholm", n.id);
+            ids[0] = t.id();
+            TownState ts = TownData.get(s).state(t.id());
+            clearFood(ts);
+            ts.stockpile.remove("octocraft:small_arms_ammo");
+            ts.stockpile.put("octocraft:stew", 30);
+            ts.stockpile.put("octocraft:hardtack", 10);
+            var d = homeDiv(s, n.id, t.id(), "Ration Foot", X + 40, 40, "militia", "militia", "militia", "militia");
+            d.food = 0.2;
+            d.supply = 0.4;
+            ids[1] = d.id;
+            var twin = homeDiv(s, n.id, t.id(), "Fed Foot", X + 3000, 3000, "militia", "militia", "militia", "militia");
+            ids[2] = twin.id;
+            check.accept(dev.octocraft.war.Logistics.foodValue("octocraft:stew") > 0 && dev.octocraft.war.Logistics.foodValue("octocraft:curry") > 0,
+                    "period dishes count as rations");
+            player(s).teleportTo(s.overworld(), X - 3000, 100, 0, 0, 0);
+        })));
+        st.add(step(300, (mc, s) -> s.execute(() -> {
+            var d = byId(s, ids[1]);
+            TownState ts = TownData.get(s).state(ids[0]);
+            stew[0] = ts.stockpile.getOrDefault("octocraft:stew", 0) + ts.stockpile.getOrDefault("octocraft:hardtack", 0);
+            check.accept(d.food > 0.9, String.format("rations refilled from stew and hardtack: food %.2f, dishes left %d of 40", d.food, stew[0]));
+            check.accept(stew[0] < 40, "the dishes were eaten");
+            check.accept(d.supply < 0.45, String.format("no ammunition in store: ammunition stays %.2f", d.supply));
+            // now ammunition and no food at all
+            clearFood(ts);
+            ts.stockpile.put("octocraft:small_arms_ammo", 200);
+            d.food = 0;
+        })));
+        st.add(step(520, (mc, s) -> s.execute(() -> {
+            var d = byId(s, ids[1]);
+            check.accept(d.supply > 0.9, String.format("ammunition refilled with no food in store: %.2f (food %.2f)", d.supply, d.food));
+            check.accept(dev.octocraft.war.Logistics.foodFactor(d) < 0.8, "hungry men fight at " + Math.round(dev.octocraft.war.Logistics.foodFactor(d) * 100) + "%");
+            // out of reach of the town, beside its well-fed twin
+            d.x = X + 3000;
+            d.z = 3060;
+            d.order = dev.octocraft.war.Order.hold();
+            var twin = byId(s, ids[2]);
+            d.org = d.orgMax();
+            twin.org = twin.orgMax();
+            men[0] = d.men;
+            men[1] = twin.men;
+        })));
+        st.add(step(1240, (mc, s) -> s.execute(() -> {
+            var d = byId(s, ids[1]);
+            var twin = byId(s, ids[2]);
+            int lost = d == null ? men[0] : men[0] - d.men;
+            check.accept(lost > 0, "starving: " + lost + " of " + men[0] + " men lost in 36 s");
+            check.accept(twin != null && twin.men == men[1], "the fed twin lost nobody");
+            check.accept(d != null && twin != null && d.orgShare() < twin.orgShare() - 0.05,
+                    String.format("morale: starving %.2f, fed %.2f", d == null ? 0 : d.orgShare(), twin == null ? 0 : twin.orgShare()));
+            pass("rations", ok[0], "any food feeds the men, food and ammunition refill apart, hunger costs men and morale");
+        })));
+        st.add(step(1250, (mc, s) -> {}));
+        return st;
+    }
+
+    /**
+     * B8, Q9, C27: the Cavalry Brigade, the fourth formation, raises hussars, cuirassiers, dragoons and horse artillery;
+     * a Line Regiment short of supply wagons is refused with a message that says where wagons are made, and is raised
+     * once the Armoury's wagons are in store.
+     */
+    private static List<Step> cavalrySteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 660000;
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("cavalry: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = testNation(s, "Horseland", "french", 0x336699);
+            TownRecord t = testCity(s, new BlockPos(X, 0, 0), "Rosshof", false, "barracks", "barracks", "barracks", "barracks", "workers_housing");
+            giveTown(s, "Rosshof", n.id);
+            t = townNamed(s, "Rosshof");
+            TownState ts = TownData.get(s).state(t.id());
+            ts.population = 600;
+            dev.octocraft.town.TownService.recompute(ts);
+            log("cavalry: barracks beds " + (ts.stats == null ? 0 : ts.stats.barracks));
+            var tiers = dev.octocraft.war.Formations.Tier.values();
+            check.accept(tiers.length == 4 && w.templates.stream().filter(x -> x.nation.equals(n.id)).count() == 4, "four formations for the nation");
+            var cav = w.templates.stream().filter(x -> x.nation.equals(n.id) && x.name.equals("Cavalry Brigade")).findFirst().orElseThrow();
+            var line = w.templates.stream().filter(x -> x.nation.equals(n.id) && x.name.equals("Line Regiment")).findFirst().orElseThrow();
+            for (String u : List.of("cavalry", "heavy_cavalry", "dragoons", "artillery_company"))
+                check.accept(cav.slots().contains(u), "the Cavalry Brigade has " + dev.octocraft.war.UnitType.get(u).name());
+            // everything the two need, but no supply wagons
+            cav.stats().equipment.forEach((k, c) -> ts.stockpile.merge(k, c, Integer::sum));
+            line.stats().equipment.forEach((k, c) -> ts.stockpile.merge(k, c, Integer::sum));
+            ts.stockpile.remove("octocraft:truck");
+            String err = dev.octocraft.war.ArmyService.train(s, w, n, line.id.toString(), t.id().toString());
+            check.accept(err != null && err.contains("Supply Wagon") && err.contains("Armoury"), "no wagons: " + err);
+            // the Armoury makes them
+            var arm = dev.octocraft.town.BuildingTypes.get(dev.octocraft.Octocraft.id("armoury")).orElseThrow().type().production().orElseThrow();
+            var wagon = arm.recipe("supply_wagon");
+            check.accept(wagon != null && wagon.outputs().keySet().stream().anyMatch(q -> q.toString().contains("truck")), "the Armoury has a supply wagon line");
+            ts.stockpile.put("octocraft:truck", line.stats().equipment.getOrDefault("octocraft:truck", 0));
+            err = dev.octocraft.war.ArmyService.train(s, w, n, line.id.toString(), t.id().toString());
+            check.accept(err == null, "Line Regiment raised with the wagons: " + err);
+            err = dev.octocraft.war.ArmyService.train(s, w, n, cav.id.toString(), t.id().toString());
+            check.accept(err == null, "Cavalry Brigade raised: " + err);
+            var d = w.divisions.stream().filter(x -> x.nation.equals(n.id) && x.name.contains("Cavalry Brigade")).findFirst().orElse(null);
+            if (d != null) {
+                var stats = d.stats();
+                check.accept(stats.speed >= 8, "it marches at " + Math.round(stats.speed) + " km/h");
+                check.accept(dev.octocraft.war.Logistics.horses(d) >= 60, "horses to feed: " + dev.octocraft.war.Logistics.horses(d));
+                check.accept(stats.bonuses.stream().anyMatch(b -> b.name().equals("Guns and the charge")), "guns and the charge: " + stats.bonuses.stream().map(b -> b.name()).toList());
+                check.accept(dev.octocraft.war.Field.symbol(d.slots).equals("cavalry"), "a cavalry counter on the map");
+            }
+            pass("cavalry", ok[0], "the fourth formation raises all four mounted arms; wagons are asked for and made");
+        })));
+        st.add(step(10, (mc, s) -> {}));
+        return st;
+    }
+
+    /**
+     * Q10: generals. Raised and named (a bad name refused, a blank one given a period name), renamed, one to a division;
+     * a general's division hits harder than its twin without one; battles counted; killed when the division is
+     * destroyed; the generals (and a rename) survive a save round trip.
+     */
+    private static List<Step> generalSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 680000;
+        java.util.UUID[] ids = new java.util.UUID[6];                 // blue nation, general, blue A, blue B, red 1, red 2
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("generals: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var blue = testNation(s, "Generalia", "british", 0x2255AA);
+            var red = testNation(s, "Foemark", "german", 0xAA2222);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            ids[0] = blue.id;
+            blue.treasury = 1000;
+            String bad = dev.octocraft.war.Operations.raise(s, w, blue, "<General>");
+            check.accept(bad != null, "a bad name is refused: " + bad);
+            check.accept(dev.octocraft.war.Operations.raise(s, w, blue, "") == null, "raised with a period name");
+            var auto = w.generals.getLast();
+            check.accept(!auto.name.isBlank() && dev.octocraft.war.General.clean(auto.name) != null, "period name: " + auto.title() + " (" + auto.traitList() + ")");
+            check.accept(dev.octocraft.war.Operations.raise(s, w, blue, "Hugh Cathcart") == null, "raised as Hugh Cathcart");
+            var g = w.generals.getLast();
+            ids[1] = g.id;
+            check.accept(Math.abs(blue.treasury - (1000 - 2 * dev.octocraft.war.General.COST)) < 1e-6, "paid from the treasury: " + blue.treasury);
+            check.accept(dev.octocraft.war.Operations.rename(w, blue, g.id.toString(), "Sir Hugh Fanshawe") == null && g.name.equals("Sir Hugh Fanshawe"), "renamed " + g.name);
+            check.accept(dev.octocraft.war.Operations.rename(w, blue, g.id.toString(), "x".repeat(33)) != null, "a 33-letter name is refused");
+            // two equal duels, one with the general (an aggressive old hand), one without
+            g.traits.clear();
+            g.traits.add(dev.octocraft.war.General.Trait.AGGRESSIVE);
+            g.battles = 15;
+            var a = fieldDiv(s, blue.id, "Gen Blue A", X, 0, "light_infantry", "light_infantry", "light_infantry", "light_infantry");
+            var b = fieldDiv(s, blue.id, "Gen Blue B", X, 2000, "light_infantry", "light_infantry", "light_infantry", "light_infantry");
+            var r1 = fieldDiv(s, red.id, "Gen Red 1", X + 30, 0, "light_infantry", "light_infantry", "light_infantry", "light_infantry");
+            var r2 = fieldDiv(s, red.id, "Gen Red 2", X + 30, 2000, "light_infantry", "light_infantry", "light_infantry", "light_infantry");
+            ids[2] = a.id; ids[3] = b.id; ids[4] = r1.id; ids[5] = r2.id;
+            check.accept(dev.octocraft.war.Operations.assign(w, blue, g.id.toString(), a.id.toString()) == null, "assigned to " + a.name);
+            check.accept(dev.octocraft.war.Operations.assign(w, blue, auto.id.toString(), a.id.toString()) == null && g.division == null
+                    && a.id.equals(auto.division), "one general a division: the second relieves the first");
+            dev.octocraft.war.Operations.assign(w, blue, g.id.toString(), a.id.toString());
+            check.accept(auto.division == null && a.id.equals(g.division), "and back");
+            for (var d : List.of(a, b)) {
+                var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.ATTACK);
+                o.points.add(new double[] {X + 30, d.z});
+                d.order = o;
+            }
+            for (var d : List.of(r1, r2)) d.defenceTactic = dev.octocraft.war.Doctrine.Tactic.HOLD;   // they stand and take it
+            check.accept(g.attackMul(a, true) > 1.2, String.format("attack x%.2f with %s", g.attackMul(a, true), g.title()));
+            player(s).teleportTo(s.overworld(), X - 3000, 100, 0, 0, 0);
+        })));
+        st.add(step(320, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var g = w.generals.stream().filter(x -> x.id.equals(ids[1])).findFirst().orElse(null);
+            var r1 = byId(s, ids[4]);
+            var r2 = byId(s, ids[5]);
+            double hurt1 = r1 == null ? 2 : (1 - r1.orgShare()) + (1 - r1.equipment), hurt2 = r2 == null ? 2 : (1 - r2.orgShare()) + (1 - r2.equipment);
+            check.accept(hurt1 > hurt2, String.format("the general's enemy is hurt more: %.3f against %.3f", hurt1, hurt2));
+            check.accept(g != null && g.battles > 15 && g.xp > 0, "battle on his record: " + (g == null ? "-" : g.battles + " battles, xp " + String.format("%.3f", g.xp)));
+            // the save round trip
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var g2 = back.generals.stream().filter(x -> x.id.equals(ids[1])).findFirst().orElse(null);
+            check.accept(g2 != null && g != null && g2.name.equals("Sir Hugh Fanshawe") && g2.traits.equals(g.traits) && g2.battles == g.battles
+                    && Math.abs(g2.xp - g.xp) < 1e-9 && ids[2].equals(g2.division), "saved and loaded: " + (g2 == null ? "-" : g2.title()));
+            check.accept(back.generals.size() == w.generals.size(), "every general saved (" + back.generals.size() + ")");
+            // his division destroyed: he falls
+            dev.octocraft.war.General.ROLL = () -> 0.5;
+            dev.octocraft.war.Operations.LAST_FATE = "";
+            var a = byId(s, ids[2]);
+            if (a != null) a.men = 0;
+        })));
+        st.add(step(400, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            dev.octocraft.war.General.ROLL = Math::random;
+            boolean gone = w.generals.stream().noneMatch(x -> x.id.equals(ids[1]));
+            check.accept(byId(s, ids[2]) == null && gone && dev.octocraft.war.Operations.LAST_FATE.equals("killed"),
+                    "division destroyed, general " + dev.octocraft.war.Operations.LAST_FATE);
+            pass("generals", ok[0], "raised, named, renamed, one to a division, better in battle, killed with his division, saved");
+        })));
+        st.add(step(410, (mc, s) -> {}));
+        return st;
+    }
+
+    /**
+     * Q10 operations: a general with three divisions is given an Offensive against an enemy town and the division
+     * holding it. He sends his damaged division back to refit, attacks at good odds, takes the objective and says so;
+     * his operation survives a save round trip. A Defensive general refuses an attack at bad odds and digs in; a
+     * direct order takes a division out of his hands.
+     */
+    private static List<Step> generalCommandSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 700000, RX = X + 300;
+        java.util.UUID[] ids = new java.util.UUID[8];   // blue, general, 1st, 2nd, 3rd, red town, cautious general, cautious division
+        boolean[] ok = {true}, seen = new boolean[4];  // refit, attack, taken, refused
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("generalcommand: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var blue = testNation(s, "Marchland", "british", 0x2266CC);
+            var red = testNation(s, "Redmark", "german", 0xCC3322);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            ids[0] = blue.id;
+            TownRecord home = testCity(s, new BlockPos(X, 0, 0), "Marchfield", false);
+            giveTown(s, "Marchfield", blue.id);
+            TownState hs = TownData.get(s).state(home.id());
+            hs.stockpile.put("minecraft:bread", 400);
+            hs.stockpile.put("octocraft:small_arms_ammo", 400);
+            TownRecord rt = testCity(s, new BlockPos(RX, 0, 0), "Redburg", false);
+            giveTown(s, "Redburg", red.id);
+            ids[5] = rt.id();
+            blue.treasury = 1000;
+            dev.octocraft.war.Operations.raise(s, w, blue, "Arthur Pemberton");
+            var g = w.generals.getLast();
+            g.traits.clear();
+            g.traits.add(dev.octocraft.war.General.Trait.LOGISTICIAN);
+            ids[1] = g.id;
+            double cx = rt.centre().getX() + 0.5, cz = rt.centre().getZ() + 0.5;
+            var d1 = homeDiv(s, blue.id, home.id(), "1st Marchland", cx - 70, cz - 20, "light_infantry", "light_infantry", "light_infantry", "light_infantry");
+            var d2 = homeDiv(s, blue.id, home.id(), "2nd Marchland", cx - 70, cz + 20, "light_infantry", "light_infantry", "light_infantry", "rifle_company");
+            var d3 = homeDiv(s, blue.id, home.id(), "3rd Marchland", cx - 90, cz, "light_infantry", "light_infantry", "light_infantry");
+            d3.org = d3.orgMax() * 0.15;                               // badly shaken: it should be sent back
+            ids[2] = d1.id; ids[3] = d2.id; ids[4] = d3.id;
+            dev.octocraft.war.Operations.assign(w, blue, g.id.toString(), d1.id.toString());
+            dev.octocraft.war.Operations.attach(w, blue, g.id.toString(), d2.id.toString());
+            dev.octocraft.war.Operations.attach(w, blue, g.id.toString(), d3.id.toString());
+            var foe = homeDiv(s, red.id, rt.id(), "Redburg Militia", cx + 10, cz, "militia");
+            foe.equipment = 0.5;
+            // the cautious general: one militia company against a strong enemy force, well apart from the rest
+            dev.octocraft.war.Operations.raise(s, w, blue, "Fredrik Hallam");
+            var c = w.generals.getLast();
+            c.traits.clear();
+            c.traits.add(dev.octocraft.war.General.Trait.DEFENSIVE);
+            ids[6] = c.id;
+            var weak = homeDiv(s, blue.id, home.id(), "Hallam's Militia", cx - 60, cz + 600, "militia");
+            var wall = homeDiv(s, red.id, rt.id(), "Red Wall", cx, cz + 600, "light_infantry", "light_infantry", "light_infantry", "light_infantry",
+                    "light_infantry", "light_infantry");
+            wall.order = dev.octocraft.war.Order.hold();
+            ids[7] = weak.id;
+            dev.octocraft.war.Operations.assign(w, blue, c.id.toString(), weak.id.toString());
+            player(s).teleportTo(s.overworld(), X - 3000, 100, 0, 0, 0);
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var blue = w.nations.get(ids[0]);
+            TownRecord rt = OctoWorld.get(s).town(ids[5]).orElseThrow();
+            String e1 = dev.octocraft.war.Operations.operation(s, w, blue, ids[1].toString(),
+                    "OFFENSIVE|" + rt.centre().getX() + "|" + rt.centre().getZ() + "|" + rt.id());
+            var wall = w.divisions.stream().filter(d -> d.name.equals("Red Wall")).findFirst().orElseThrow();
+            String e2 = dev.octocraft.war.Operations.operation(s, w, blue, ids[6].toString(),
+                    "OFFENSIVE|" + Math.round(wall.x) + "|" + Math.round(wall.z) + "|" + wall.id);
+            check.accept(e1 == null && e2 == null, "operations given: " + e1 + " / " + e2);
+        })));
+        for (int t = 160; t <= 3560; t += 100) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                for (var g : w.generals) {
+                    if (!g.id.equals(ids[1]) && !g.id.equals(ids[6])) continue;
+                    for (String l : g.log) {
+                        if (l.contains("back to refit") && l.contains("3rd Marchland")) seen[0] = true;
+                        if (l.contains("Attacking Redburg Militia at ")) seen[1] = true;
+                        if (l.contains("Objective taken")) seen[2] = true;
+                        if (l.contains("Refusing to attack Red Wall")) seen[3] = true;
+                    }
+                }
+                StringBuilder b = new StringBuilder("generalcommand: " + tt / 20 + " s:");
+                for (int k = 2; k <= 4; k++) {
+                    var d = byId(s, ids[k]);
+                    if (d != null) b.append(String.format(" [%s %.0f,%.0f %s %s org %.2f]", d.name, d.x, d.z, d.order.type, d.status, d.orgShare()));
+                }
+                var foe = w.divisions.stream().filter(d -> d.name.equals("Redburg Militia")).findFirst().orElse(null);
+                b.append(foe == null ? " [Redburg Militia gone]" : String.format(" [Redburg Militia org %.2f eq %.2f %s]", foe.orgShare(), foe.equipment, foe.status));
+                log(b.toString());
+                if (tt == 1960) {                                       // the cautious general's division: taken in hand
+                    var weak = byId(s, ids[7]);
+                    var c = w.generals.stream().filter(x -> x.id.equals(ids[6])).findFirst().orElse(null);
+                    check.accept(weak != null && weak.order.type != dev.octocraft.war.Order.Type.ATTACK, "the cautious general's division did not attack: "
+                            + (weak == null ? "-" : weak.order.type));
+                    dev.octocraft.war.Operations.directOrder(s, w, List.of(weak));
+                    check.accept(c != null && c.released.contains(ids[7]), "a direct order takes it out of his hands");
+                }
+            })));
+        }
+        st.add(step(3600, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var g = w.generals.stream().filter(x -> x.id.equals(ids[1])).findFirst().orElse(null);
+            if (g != null) for (String l : g.log) log("generalcommand: " + g.name + " says " + l);
+            var c = w.generals.stream().filter(x -> x.id.equals(ids[6])).findFirst().orElse(null);
+            if (c != null) for (String l : c.log) log("generalcommand: " + c.name + " says " + l);
+            check.accept(seen[0], "the damaged division was sent back to refit");
+            check.accept(seen[1], "attacked at stated odds");
+            check.accept(seen[2], "objective taken");
+            check.accept(seen[3], "the Defensive general refused the bad-odds attack");
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var g2 = back.generals.stream().filter(x -> x.id.equals(ids[1])).findFirst().orElse(null);
+            check.accept(g != null && g2 != null && g2.plan == g.plan && g2.attached.equals(g.attached) && g2.log.equals(g.log)
+                    && Math.abs(g2.tx - g.tx) < 1e-6 && g2.refitting.equals(g.refitting) && java.util.Objects.equals(g2.target, g.target),
+                    "the operation saved and loaded: " + (g2 == null ? "-" : g2.plan + ", " + g2.attached.size() + " attached, " + g2.log.size() + " reports"));
+            pass("generalcommand", ok[0], "a general's offensive: refit, attack at odds, objective taken, saved; a cautious one refuses");
+        })));
+        st.add(step(3610, (mc, s) -> {}));
         return st;
     }
 
