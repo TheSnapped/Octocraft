@@ -114,6 +114,7 @@ public final class Operations {
         }
         General g = new General(UUID.randomUUID(), n.id, name);
         g.traits.addAll(General.randomTraits(r));
+        g.rollSkills(r);
         n.treasury -= General.COST;
         w.generals.add(g);
         tell(server, n, "§6" + g.title() + " joins the army (" + g.traitList() + ").");
@@ -145,6 +146,7 @@ public final class Operations {
         General g = general(w, n.id, id);
         if (g == null) return "No such general.";
         if (div == null || div.isEmpty()) { g.division = null; return null; }
+        if (g.atSchool()) return away(g);
         Division d = division(w, parse(div));
         if (d == null || !d.nation.equals(n.id)) return "No such division.";
         free(w, d.id);
@@ -157,6 +159,7 @@ public final class Operations {
     public static String attach(WorldSnapshot w, Nation n, String id, String div) {
         General g = general(w, n.id, id);
         if (g == null) return "No such general.";
+        if (g.atSchool()) return away(g);
         Division d = division(w, parse(div));
         if (d == null || !d.nation.equals(n.id)) return "No such division.";
         if (g.attached.remove(d.id)) { g.released.remove(d.id); g.refitting.remove(d.id); return null; }
@@ -177,6 +180,87 @@ public final class Operations {
         }
     }
 
+    // ------------------------------------------------------------------------------------------- officer school
+
+    /** why a general at school can't be given a command */
+    static String away(General g) {
+        return g.name + " is at the academy at " + g.schoolName + " until his course ends (or recall him).";
+    }
+
+    /**
+     * sends general {@code id} to officer school: {@code arg} "SKILL|town" (town: the academy's town id, blank: the first
+     * with a free place) or "RECALL" (back early, without the skill; the fee is not refunded). He gives up his division
+     * and army (they keep the orders they have), pays the fee from the treasury, and after the course
+     * ({@link General#schoolTicks}) comes back one level better in the skill, up to {@link General#SCHOOL_CAP}.
+     * One student an academy building at a time.
+     */
+    public static String school(MinecraftServer server, WorldSnapshot w, Nation n, String id, String arg) {
+        General g = general(w, n.id, id);
+        if (g == null) return "No such general.";
+        long now = server.overworld().getGameTime();
+        String[] p = (arg == null ? "" : arg).split("\\|", -1);
+        if (p[0].equals("RECALL")) {
+            if (!g.atSchool()) return g.name + " is not at the academy.";
+            say(server, w, g, "Recalled from the academy at " + g.schoolName + " before the course ended.", now);
+            g.school = null;
+            g.studying = null;
+            return null;
+        }
+        if (g.atSchool()) return away(g);
+        General.Skill s = Doctrine.parse(General.Skill.class, p[0], null);
+        if (s == null) return "Pick the skill he is to study.";
+        int to = g.level(s) + 1;
+        if (to > General.SCHOOL_CAP)
+            return g.name + "'s " + s.title + " is " + g.level(s) + ": the academy teaches up to " + General.SCHOOL_CAP + ", beyond that only battle does.";
+        List<General.Academy> academies = General.academies(OctoWorld.get(server).towns(),
+                t -> dev.octocraft.town.TownData.get(server).state(t), n.id);
+        if (academies.isEmpty()) return "The nation has no Military Academy: build one in a town first.";
+        UUID want = p.length > 1 ? parse(p[1]) : null;
+        General.Academy at = null;
+        for (General.Academy a : academies) {
+            if (want != null && !a.town().equals(want)) continue;
+            if (General.students(w.generals, a.town()) < a.places()) { at = a; break; }
+        }
+        if (at == null) return want != null ? "That academy has a student already (one a building)." : "Every academy has a student already (one a building).";
+        double cost = General.schoolCost(to);
+        if (n.treasury < cost) return "The course costs " + Math.round(cost) + " from the treasury; it holds " + Math.round(n.treasury) + ".";
+        n.treasury -= cost;
+        // he leaves his command; the divisions keep the orders they have
+        g.division = null;
+        g.attached.clear();
+        g.refitting.clear();
+        g.released.clear();
+        g.plan = General.Plan.NONE;
+        g.school = at.town();
+        g.studying = s;
+        g.schoolFrom = now;
+        g.schoolUntil = now + General.schoolTicks(to);
+        g.schoolName = at.name();
+        say(server, w, g, "Off to the academy at " + at.name() + " to study " + s.title + " (" + (General.schoolTicks(to) / 1200) + " min, "
+                + Math.round(cost) + ").", now);
+        return null;
+    }
+
+    /** students whose course is over come back (from tick); true if any did */
+    static boolean schoolDone(MinecraftServer server, WorldSnapshot w, long now) {
+        boolean any = false;
+        for (General g : w.generals) {
+            if (!g.atSchool() || now < g.schoolUntil) continue;
+            boolean stands = General.academies(OctoWorld.get(server).towns(), t -> dev.octocraft.town.TownData.get(server).state(t), g.nation)
+                    .stream().anyMatch(a -> a.town().equals(g.school));
+            General.Skill s = g.studying == null ? General.Skill.ATTACK : g.studying;
+            if (stands && g.level(s) < General.SCHOOL_CAP) {
+                g.level[s.ordinal()]++;
+                say(server, w, g, "Returned from the academy at " + g.schoolName + ": " + s.title + " " + g.level(s) + ".", now);
+            } else if (stands) say(server, w, g, "Returned from the academy at " + g.schoolName + ": it had nothing more to teach him.", now);
+            else say(server, w, g, "The academy at " + g.schoolName + " is lost: back without finishing the course.", now);
+            g.school = null;
+            g.studying = null;
+            any = true;
+        }
+        return any;
+    }
+
     private static UUID parse(String s) {
         try { return UUID.fromString(s); } catch (IllegalArgumentException | NullPointerException e) { return null; }
     }
@@ -188,6 +272,7 @@ public final class Operations {
     public static String operation(MinecraftServer server, WorldSnapshot w, Nation n, String id, String arg) {
         General g = general(w, n.id, id);
         if (g == null) return "No such general.";
+        if (g.atSchool()) return away(g);
         if (g.army().isEmpty()) return g.name + " has no divisions: give him a division or attach some first.";
         long now = server.overworld().getGameTime();
         String[] p = arg.split("\\|");
@@ -289,6 +374,7 @@ public final class Operations {
             if (g.division != null && division(w, g.division) == null) { g.division = null; changed = true; }
             changed |= g.attached.removeIf(id -> division(w, id) == null);
         }
+        if (schoolDone(server, w, now)) { changed = true; news = true; }
         for (General g : new ArrayList<>(w.generals)) {
             if (g.plan == General.Plan.NONE) continue;
             think(server, w, g, now);

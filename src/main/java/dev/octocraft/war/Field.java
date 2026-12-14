@@ -401,7 +401,11 @@ public final class Field {
                 if (e != d && w.relation(d.nation, e.nation) == Relation.WAR && dist(d, e) < DISMOUNT) { enemyNear = true; break; }
             d.mounted = d.status == Status.MOVING && !enemyNear && d.supply > 0 && motorised(d) && lift(d) > 0;
         }
+        // ---- the generals learn: in battle, on the march, and what a battle taught them once it is over
+        generalsLearn(server, w, field, fighting, dmg.keySet(), attackers, towns, now);
         for (Division d : destroyed) {
+            General lost = Operations.commander(w, d.id);
+            if (lost != null && lost.fought >= 0) lost.beaten = true;   // a defeat on his record, if he lives
             w.divisions.remove(d);
             if (d.men <= 0 || d.equipment <= 0.02) report(server, w, d, "§4" + d.name + " has been destroyed.");
             Operations.lost(server, w, d, surrendered.contains(d));   // its general's fate; out of any army
@@ -596,6 +600,7 @@ public final class Field {
         }
         if (d.order.type == Order.Type.ATTACK && d.attackTactic == Tactic.INFILTRATION) v *= 0.8;
         if (t == Terrain.RIVER && (has(d, "engineers") || has(d, "engineer_company"))) v = kmh * PACE * 0.8 * d.formation.speed;
+        if (d.general != null) v *= d.general.speedMul();           // a general who knows how to move an army
         return v * (0.6 + 0.4 * d.orgShare());
     }
 
@@ -665,6 +670,73 @@ public final class Field {
     public static double COMBAT_XP = 0.0006, DRILL_XP = 0.00012;
     /** a general's experience a second while his army fights */
     public static double GENERAL_XP = 0.0008;
+
+    /**
+     * skill experience a general learns (General.Skill): a second of battle teaches the skill his division uses (Attack
+     * attacking, Defence holding) LEARN_BATTLE, and Manoeuvre as much again when it falls on an enemy already engaged
+     * (a flank) or one falling back (the pursuit); BATTLE_XP more to the skill used most when the battle ends. It is
+     * credited when the battle is over (no fighting for BATTLE_OVER seconds): VICTORY times for a win, DEFEAT times for
+     * a defeat (his division routed, falling back or destroyed). Marches teach Logistics at once: LEARN_MARCH a second
+     * on the march, LEARN_SUPPLY more beyond the reach of the towns' supplies.
+     */
+    public static double LEARN_BATTLE = 0.6, BATTLE_XP = 10, VICTORY = 1.5, DEFEAT = 0.6, LEARN_MARCH = 0.04, LEARN_SUPPLY = 0.16;
+    /** seconds without fighting after which a general's battle is over and what it taught him is counted */
+    public static int BATTLE_OVER = 20;
+
+    private static void generalsLearn(MinecraftServer server, WorldSnapshot w, List<Division> field, Set<Division> fighting, Set<Division> hit,
+                                      Map<Division, List<Division>> attackers, List<TownRecord> towns, long now) {
+        Set<General> marched = new HashSet<>();
+        for (Division d : field) {
+            General g = Operations.commander(w, d.id);
+            if (g == null || g.atSchool()) continue;
+            if (fighting.contains(d) || hit.contains(d)) {
+                if (g.fought < 0) { g.battleAt = placeName(towns, d.x, d.z); g.beaten = false; java.util.Arrays.fill(g.pending, 0); }
+                g.fought = now;
+                boolean att = attacking(d);
+                g.pending[(att ? General.Skill.ATTACK : General.Skill.DEFENCE).ordinal()] += LEARN_BATTLE;
+                if (att) {
+                    boolean manoeuvre = false;
+                    for (Contact c : CONTACTS) {
+                        if (c.attacker() != d) continue;
+                        Division foe = c.defender();
+                        if (attackers.getOrDefault(foe, List.of()).size() >= 2 || foe.status == Status.ROUTED
+                                || foe.status == Status.RETREATING || foe.order.type == Order.Type.FALL_BACK) manoeuvre = true;
+                    }
+                    if (manoeuvre) g.pending[General.Skill.MANOEUVRE.ordinal()] += LEARN_BATTLE;
+                }
+                if (d.status == Status.ROUTED || d.order.type == Order.Type.FALL_BACK) g.beaten = true;
+            } else if (d.order.type.moves() && d.order.next() != null && marched.add(g)) {
+                double x = LEARN_MARCH + (Logistics.source(server, d, towns) == null ? LEARN_SUPPLY : 0);
+                for (int l : g.learn(General.Skill.LOGISTICS, x))
+                    Operations.say(server, w, g, "Promoted Logistics to " + l + " on the march with " + d.name + ".", now);
+            }
+        }
+        // battles over: what they taught is counted, a win more than a defeat
+        for (General g : w.generals) {
+            if (g.fought < 0 || now - g.fought < BATTLE_OVER * 20L) continue;
+            int main = g.pending[General.Skill.ATTACK.ordinal()] >= g.pending[General.Skill.DEFENCE.ordinal()]
+                    ? General.Skill.ATTACK.ordinal() : General.Skill.DEFENCE.ordinal();
+            g.pending[main] += BATTLE_XP;
+            double mul = g.beaten ? DEFEAT : VICTORY;
+            for (General.Skill s : General.Skill.values())
+                for (int l : g.learn(s, g.pending[s.ordinal()] * mul))
+                    Operations.say(server, w, g, "Promoted " + s.title + " to " + l + " after the battle at " + g.battleAt + ".", now);
+            java.util.Arrays.fill(g.pending, 0);
+            g.fought = -1;
+            g.beaten = false;
+        }
+    }
+
+    /** "Lille" (the nearest town within 600 blocks) or "1200, -340" */
+    static String placeName(List<TownRecord> towns, double x, double z) {
+        TownRecord best = null;
+        double bd = 600;
+        for (TownRecord t : towns) {
+            double dd = Math.hypot(t.centre().getX() - x, t.centre().getZ() - z);
+            if (dd < bd) { bd = dd; best = t; }
+        }
+        return best != null ? best.name() : Math.round(x) + ", " + Math.round(z);
+    }
 
     /** a new battle for the general commanding d (his own division or an attached one): counted, and maybe a promotion */
     private static void battle(MinecraftServer server, WorldSnapshot w, Division d) {
