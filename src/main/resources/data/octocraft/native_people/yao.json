@@ -3,6 +3,7 @@
   "style": "zulu",
   "color": "#703D49",
   "radius_km": 90,
+  "sells_captives": true,
   "villages": [
     {
       "name": "Mangoche",

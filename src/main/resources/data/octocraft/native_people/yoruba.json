@@ -3,6 +3,7 @@
   "style": "zulu",
   "color": "#843F47",
   "radius_km": 60,
+  "sells_captives": true,
   "villages": [
     {
       "name": "Abeokuta",

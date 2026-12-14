@@ -3,6 +3,7 @@
   "style": "zulu",
   "color": "#846E23",
   "radius_km": 70,
+  "sells_captives": true,
   "villages": [
     {
       "name": "Cayor",

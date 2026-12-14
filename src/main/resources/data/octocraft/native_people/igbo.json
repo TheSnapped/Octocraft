@@ -3,6 +3,7 @@
   "style": "zulu",
   "color": "#2B76A8",
   "radius_km": 70,
+  "sells_captives": true,
   "villages": [
     {
       "name": "Onitsha Hinterland",

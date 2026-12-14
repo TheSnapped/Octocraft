@@ -3,6 +3,7 @@
   "style": "zulu",
   "color": "#712B96",
   "radius_km": 90,
+  "sells_captives": true,
   "villages": [
     {
       "name": "Sao Salvador",

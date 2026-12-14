@@ -388,6 +388,11 @@ MORE = OrderedDict([
     }),
 ])
 
+# Peoples who sell captives to slaveholding nations (world/BondedTrade; "sells_captives": true in their JSON, decided
+# 2026-12-14): the period's slave-trading states of West, West-Central and East Africa and Madagascar. Add a people's
+# id here (or the flag to its JSON) to make it a seller; peoples not listed don't sell.
+SELLS_CAPTIVES = {"asante", "fon", "yoruba", "igbo", "kongo", "wolof", "bambara", "ovimbundu", "yao", "sakalava"}
+
 
 def colour_for(key):
     """an earthy colour made from the id"""
@@ -438,6 +443,7 @@ def main():
     for k, (name, style, col, vs, km) in peoples.items():
         assert style in STYLES, style
         json.dump({"name": name, "style": style, "color": col, "radius_km": km,
+                   **({"sells_captives": True} if k in SELLS_CAPTIVES else {}),
                    "villages": [{"name": n, "lon": lon, "lat": lat} for n, lon, lat in vs]},
                   open(os.path.join(pdir, k + ".json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     for i, (s, (name, desc, _)) in enumerate(STYLES.items()):
