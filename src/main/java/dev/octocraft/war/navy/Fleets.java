@@ -53,7 +53,8 @@ public final class Fleets {
 
     private static final Random RND = new Random();
 
-    public enum Op { CREATE, MISSION, RENAME, DISBAND, EMBARK, MERGE, LAND }
+    /** the map's fleet orders; RENAME_SHIP: ids the fleet, arg "ship id|name" */
+    public enum Op { CREATE, MISSION, RENAME, DISBAND, EMBARK, MERGE, LAND, RENAME_SHIP }
 
     public static void tick(MinecraftServer server) {
         ServerLevel level = server.overworld();
@@ -69,6 +70,8 @@ public final class Fleets {
             f.fighting = null;
             if (f.status == Fleet.Status.IN_BATTLE) f.status = Fleet.Status.SAILING;
         }
+        OPEN.clear();
+        for (Fleet f : w.fleets) if (f.ships.stream().anyMatch(x -> x.cls.coastal())) OPEN.put(f.id, !nearLand(level, f.x, f.z));
         battles(server, w);
         landShells(server.overworld(), server.overworld().getGameTime());
         List<Fleet> order = new ArrayList<>(w.fleets);
@@ -82,7 +85,11 @@ public final class Fleets {
             }
             double ox = f.x, oz = f.z;
             if (f.fighting == null && !COALING.contains(f.id)) move(server, level, w, f);
-            steam(f, Math.hypot(f.x - ox, f.z - oz));
+            double moved = Math.hypot(f.x - ox, f.z - oz);
+            Admiral adm = NavalOps.commander(w, f.id);
+            if (adm != null && adm.atSchool()) adm = null;
+            steam(f, moved, (adm == null ? 1 : adm.burnMul()));
+            if (adm != null && f.id.equals(adm.fleet)) NavalOps.sailed(server, w, adm, moved, now);
             mission(server, w, f, now);
             if (f.status == Fleet.Status.IN_PORT) repair(server, w, f);
             else bunkers(server, w, f);
@@ -143,7 +150,7 @@ public final class Fleets {
             return;
         }
         double dx = tgt[0] - f.x, dz = tgt[1] - f.z, dist = Math.hypot(dx, dz);
-        double step = f.speed() * PACE * 20;
+        double step = speed(w, f) * PACE * 20;
         double stop = f.mission == Fleet.Mission.RETURN ? 24 : f.mission == Fleet.Mission.INVASION || f.mission == Fleet.Mission.BOMBARD ? 40 : 12;
         if (dist <= stop) {
             arrived(f);
@@ -169,6 +176,38 @@ public final class Fleets {
         f.status = Fleet.Status.ON_STATION;                         // embayed: waits for new orders
     }
 
+    /** the fleet's speed: its slowest ship's, a coastal ship's far out at sea, and its admiral's seamanship */
+    public static double speed(WorldSnapshot w, Fleet f) {
+        double s = f.speed();
+        if (openSea(f)) {
+            double c = Double.MAX_VALUE;
+            for (Fleet.Ship sh : f.ships)
+                c = Math.min(c, (sh.cls.coastal() ? ShipClass.OPEN_SEA_SPEED : 1) * (sh.coal <= 0 && !sh.cls.sail() ? sh.cls.sailSpeed() : sh.cls.speed) * (0.6 + 0.4 * sh.share()));
+            s = Math.min(s, c);
+        }
+        Admiral a = w == null ? null : NavalOps.commander(w, f.id);
+        return a == null || a.atSchool() ? s : s * a.speedMul();
+    }
+
+    /** blocks: a coastal ship this far from any land is in the open sea */
+    public static double COAST = 160;
+    /** fleets with a coastal ship that are out in the open sea this second */
+    private static final Map<UUID, Boolean> OPEN = new HashMap<>();
+
+    /** a fleet with a coastal ship (a monitor) far from land: she is slow, thirsty and shoots badly there */
+    public static boolean openSea(Fleet f) { return OPEN.getOrDefault(f.id, false); }
+
+    /** land within COAST blocks of the point (looked for on rings round it) */
+    public static boolean nearLand(ServerLevel level, double x, double z) {
+        if (!Double.isNaN(TEST_COAST)) return TEST_COAST - x <= COAST;
+        for (double r = COAST / 4; r <= COAST + 1; r += COAST / 4)
+            for (int i = 0; i < 12; i++) {
+                double a = i * Math.PI / 6;
+                if (!water(level, x + Math.cos(a) * r, z + Math.sin(a) * r)) return true;
+            }
+        return false;
+    }
+
     private static void arrived(Fleet f) {
         if ((f.mission == Fleet.Mission.PATROL || f.mission == Fleet.Mission.RAID || f.mission == Fleet.Mission.ESCORT
                 || f.mission == Fleet.Mission.STRIKE) && f.points.size() > 1) f.leg = (f.leg + 1) % f.points.size();
@@ -182,8 +221,7 @@ public final class Fleets {
         switch (f.mission) {
             case BOMBARD -> {
                 if (f.status != Fleet.Status.ON_STATION && f.status != Fleet.Status.SAILING) return;
-                double guns = 0;
-                for (Fleet.Ship s : f.ships) guns += s.cls.surface * s.share();
+                double guns = bombardGuns(w, f);
                 for (Field.Contact c : Field.CONTACTS) {
                     for (Division d : new Division[] {c.attacker(), c.defender()}) {
                         if (w.relation(d.nation, f.nation) != Relation.WAR) continue;
@@ -208,6 +246,14 @@ public final class Fleets {
             }
             default -> {}
         }
+    }
+
+    /** the weight of a fleet's guns on the shore: monitors' count half again, and its admiral's gunnery */
+    public static double bombardGuns(WorldSnapshot w, Fleet f) {
+        double guns = 0;
+        for (Fleet.Ship s : f.ships) guns += s.cls.surface * s.share() * s.cls.bombardWeight();
+        Admiral a = NavalOps.commander(w, f.id);
+        return a == null || a.atSchool() ? guns : guns * a.fireMul();
     }
 
     /** the embarked divisions go ashore at the nearest land to the point, disorganised by the landing */
@@ -257,7 +303,9 @@ public final class Fleets {
     /** a raiding fleet on station sinks enemy merchant shipping on the sea lanes near it (supply lines by ship) */
     private static void raid(MinecraftServer server, WorldSnapshot w, Fleet f) {
         double power = 0;
-        for (Fleet.Ship s : f.ships) power += s.cls.surface * s.share();
+        for (Fleet.Ship s : f.ships) power += s.cls.surface * s.share() * s.cls.raidWeight();
+        Admiral adm = NavalOps.commander(w, f.id);
+        double mul = adm == null || adm.atSchool() ? 1 : adm.raidMul();
         for (var fr : new ArrayList<>(w.freight)) {
             if (fr.nation == null || w.relation(fr.nation, f.nation) != Relation.WAR) continue;
             var frc = dev.octocraft.town.Defs.CARRIERS.server().get(fr.carrier);
@@ -267,8 +315,8 @@ public final class Fleets {
             double escort = 0;
             for (Fleet e : w.fleets)
                 if (e.nation.equals(fr.nation) && e.mission == Fleet.Mission.ESCORT && Math.hypot(e.x - f.x, e.z - f.z) < 400)
-                    for (Fleet.Ship s : e.ships) escort += s.cls.surface * 0.3;
-            double chance = Math.min(0.8, power / 60.0) * (1 - Math.min(0.85, escort / 40.0));
+                    for (Fleet.Ship s : e.ships) escort += s.cls.surface * 0.3 * (s.cls == ShipClass.FRIGATE ? 2 : 1);
+            double chance = Math.min(0.9, Math.min(0.8, power / 60.0) * mul) * (1 - Math.min(0.85, escort / 40.0));
             if (RND.nextDouble() < chance) {
                 w.freight.remove(fr);
                 tell(server, w, f.nation, f.name + " sank an enemy " + frc.name().toLowerCase() + " and its cargo.");
@@ -293,7 +341,8 @@ public final class Fleets {
         for (Fleet.Ship s : f.ships) {
             if (s.hp >= s.cls.hp) continue;
             if (st.take(steel, s.cls.repairSteel) < s.cls.repairSteel) break;
-            s.hp = Math.min(s.cls.hp, s.hp + s.cls.hp * 0.05);
+            Admiral adm = NavalOps.commander(w, f.id);
+            s.hp = Math.min(s.cls.hp, s.hp + s.cls.hp * 0.05 * (adm == null || adm.atSchool() ? 1 : adm.repairMul()));
             any = true;
         }
         // coal: the bunkers, then the landing ships' holds for coaling at sea
@@ -326,11 +375,16 @@ public final class Fleets {
     }
 
     /** a second's steaming: the distance sailed, or keeping steam up (in battle: full ahead) */
-    static void steam(Fleet f, double moved) {
+    static void steam(Fleet f, double moved) { steam(f, moved, 1); }
+
+    /** {@code mul}: the admiral's economy; a coastal ship in the open sea burns OPEN_SEA_BURN times as much */
+    static void steam(Fleet f, double moved, double mul) {
         if (f.status == Fleet.Status.IN_PORT) return;
+        boolean open = openSea(f);
         for (Fleet.Ship s : f.ships) {
             double d = f.fighting != null ? s.cls.speed * PACE * 20 : Math.max(moved, s.cls.speed * PACE * 20 * IDLE_BURN);
-            s.coal = Math.max(0, s.coal - s.cls.burn() * d / 1000);
+            double m = mul * (open && s.cls.coastal() ? ShipClass.OPEN_SEA_BURN : 1);
+            s.coal = Math.max(0, s.coal - s.cls.burn() * d / 1000 * m);
         }
     }
 
@@ -463,7 +517,10 @@ public final class Fleets {
             }
         }
         for (Fleet f : all) {
-            if (f.fighting != null && f.strengthShare() < 0.35 && f.mission != Fleet.Mission.RETURN) {
+            Admiral adm = NavalOps.commander(w, f.id);
+            double brk = adm == null || adm.atSchool() ? 0.35 : adm.breakOff();
+            if (f.fighting != null && adm != null && !adm.atSchool()) NavalOps.inBattle(server, w, adm, f, server.overworld().getGameTime());
+            if (f.fighting != null && f.strengthShare() < brk && f.mission != Fleet.Mission.RETURN) {
                 f.mission = Fleet.Mission.RETURN;
                 f.status = Fleet.Status.RETREATING;
                 tell(server, w, f.nation, f.name + " is badly damaged and breaking off for home.");
@@ -483,15 +540,23 @@ public final class Fleets {
             if (f.ships.isEmpty()) continue;
             if (Math.hypot(f.x - quay.getX(), f.z - quay.getZ()) > BLOCKADE) continue;
             // ours count lying in the harbour too; the enemy's only at sea
-            if (f.nation.equals(nation) || w.relation(nation, f.nation) == Relation.ALLIANCE) ours += f.strength();
+            if (f.nation.equals(nation) || w.relation(nation, f.nation) == Relation.ALLIANCE) ours += blockadeStrength(w, f);
             else if (f.status != Fleet.Status.IN_PORT && w.relation(nation, f.nation) == Relation.WAR) {
-                enemy += f.strength();
+                enemy += blockadeStrength(w, f);
                 if (worst == null || f.strength() > worst.strength()) worst = f;
             }
         }
         if (worst == null || ours >= enemy) return null;
         var n = w.nations.get(worst.nation);
         return port + " is blockaded by " + (n == null ? "an enemy" : n.name) + "'s fleet";
+    }
+
+    /** a fleet's weight in a blockade: its ships' hit points (frigates count more), times its admiral's blockading */
+    public static double blockadeStrength(WorldSnapshot w, Fleet f) {
+        double s = 0;
+        for (Fleet.Ship sh : f.ships) s += sh.hp * sh.cls.blockadeWeight();
+        Admiral a = NavalOps.commander(w, f.id);
+        return a == null || a.atSchool() ? s : s * a.blockadeMul();
     }
 
     /**
@@ -547,22 +612,29 @@ public final class Fleets {
         double vis = 0;
         for (Fleet.Ship s : b.ships) vis += visibility(s, b);
         if (vis <= 0) return;
+        Admiral aa = NavalOps.commander(w, a.id), ba = NavalOps.commander(w, b.id);
+        if (aa != null && aa.atSchool()) aa = null;
+        if (ba != null && ba.atSchool()) ba = null;
+        double fire = aa == null ? 1 : aa.fireMul(), taken = ba == null ? 1 : ba.damageTakenMul();
+        boolean open = openSea(a);
         for (Fleet.Ship s : a.ships) {
             if (s.hp <= 0) continue;
-            double eff = 0.4 + 0.6 * s.share();
+            double eff = aa == null ? 0.4 + 0.6 * s.share() : aa.damagedFire(s.share());
+            if (s.cls.coastal()) eff *= open ? ShipClass.OPEN_SEA_FIRE : ShipClass.INSHORE_FIRE;   // a steady platform inshore, rolling at sea
             Fleet.Ship t = pick(b, vis);
             if (t == null) break;
             double dmg;
             // round shot against oak, rifled shell against iron: a broadside barely dents an ironclad
             double pen = s.cls.piercing >= t.cls.armour ? 1 : 0.15 + 0.85 * s.cls.piercing / Math.max(0.01, t.cls.armour);
             dmg = s.cls.surface * pen * eff * (0.5 + RND.nextDouble());
-            t.hp -= dmg * 0.5;
+            t.hp -= dmg * 0.5 * fire * taken;
         }
         for (Fleet.Ship s : new ArrayList<>(b.ships)) {
             if (s.hp > 0) continue;
             b.ships.remove(s);
-            tell(server, w, b.nation, s.name + " (" + s.cls.item.replace('_', ' ') + ") of " + b.name + " has been sunk.");
-            tell(server, w, a.nation, a.name + " sank the enemy " + s.cls.item.replace('_', ' ') + " " + s.name + ".");
+            tell(server, w, b.nation, s.name + " (" + s.cls.title() + ") of " + b.name + " has been sunk.");
+            tell(server, w, a.nation, a.name + " sank the enemy " + s.cls.title() + " " + s.name + ".");
+            NavalOps.flagshipLost(server, w, b, s, server.overworld().getGameTime());
         }
     }
 
@@ -607,14 +679,16 @@ public final class Fleets {
                     f.leg = 0;
                     if (f.status == Fleet.Status.RETREATING && m != Fleet.Mission.RETURN) f.status = Fleet.Status.SAILING;
                 }
+                NavalOps.directOrder(server, w, mine);                  // out of their admiral's hands
                 yield mine.isEmpty() ? "No fleet selected." : null;
             }
             case RENAME -> {
-                String name = arg.strip();
-                if (name.isEmpty() || name.length() > 40) yield "Names are 1-40 letters.";
+                String name = dev.octocraft.war.Officer.clean(arg);
+                if (name == null) yield "A fleet's name is 1 to " + dev.octocraft.war.Officer.NAME_MAX + " letters, numbers and simple punctuation.";
                 for (Fleet f : mine) f.name = name;
                 yield null;
             }
+            case RENAME_SHIP -> renameShip(mine, arg);
             case DISBAND -> disband(server, w, mine);
             case EMBARK -> embark(w, mine, ids);
             case MERGE -> {
@@ -639,6 +713,18 @@ public final class Fleets {
         };
         if (msg != null) p.displayClientMessage(Component.literal(msg), true);
         OctoWorldData.get(server).setDirty();
+    }
+
+    /** renames one ship: arg "ship id|name" (checked like a general's name) */
+    public static String renameShip(List<Fleet> fleets, String arg) {
+        String[] p = (arg == null ? "" : arg).split("\\|", 2);
+        if (p.length < 2) return "Which ship?";
+        String name = dev.octocraft.war.Officer.clean(p[1]);
+        if (name == null) return "A ship's name is 1 to " + dev.octocraft.war.Officer.NAME_MAX + " letters, numbers and simple punctuation.";
+        for (Fleet f : fleets)
+            for (Fleet.Ship s : f.ships)
+                if (s.id.toString().equals(p[0])) { s.name = name; return null; }
+        return "No such ship.";
     }
 
     /** a fleet from the warships in a port town's stock: arg "town id" or "town id|destroyer=2,cruiser=1" */
@@ -681,7 +767,7 @@ public final class Fleets {
             var item = TownState.item("octocraft:" + e.getKey().item);
             int have = Math.min(st.count(item), e.getValue());
             int got = st.take(item, have);
-            for (int i = 0; i < got; i++) f.ships.add(new Fleet.Ship(e.getKey(), shipName(w, e.getKey())));
+            for (int i = 0; i < got; i++) f.ships.add(new Fleet.Ship(e.getKey(), ShipNames.pick(n.culture, e.getKey(), taken(w, n.id, f), RND)));
         }
         if (f.ships.isEmpty()) return "No warships in " + t.get().name() + "'s stock.";
         for (Fleet.Ship s : f.ships) s.coal = 0;                       // laid-up ships' bunkers are empty: they coal at the quay
@@ -736,20 +822,11 @@ public final class Fleets {
         return dev.octocraft.war.ArmyService.ordinal(k) + " Fleet";
     }
 
-    /** clippers' names: the fast tea and wool ships' sort */
-    private static final String[] CLIPPER_NAMES = {"Ariel", "Taeping", "Serica", "Fiery Cross", "Flying Cloud", "Sea Witch", "Lightning",
-            "Thermopylae", "Spindrift", "Star of Hope", "Westward Ho", "Morning Star", "Golden Fleece", "Wild Dayrell", "Zephyr", "Halcyon"};
-    private static final String[] BIG_NAMES = {"Resolute", "Valiant", "Sovereign", "Dauntless", "Indomitable", "Steadfast", "Vigilant",
-            "Invincible", "Formidable", "Majestic", "Tenacious", "Intrepid"};
-
-    private static String shipName(WorldSnapshot w, ShipClass c) {
-        int k = 0;
-        for (Fleet f : w.fleets) k += f.ships.size();
-        k += RND.nextInt(1000);
-        return switch (c) {
-            case CLIPPER, STEAM_CLIPPER -> CLIPPER_NAMES[k % CLIPPER_NAMES.length];
-            default -> BIG_NAMES[k % BIG_NAMES.length];
-        };
+    /** ship names afloat in the nation's fleets and the one being formed */
+    private static java.util.Set<String> taken(WorldSnapshot w, UUID nation, Fleet forming) {
+        java.util.Set<String> out = ShipNames.afloat(w, nation);
+        for (Fleet.Ship s : forming.ships) out.add(s.name);
+        return out;
     }
 
     // ---------------------------------------------------------------------------------------------- the map
@@ -785,9 +862,20 @@ public final class Fleets {
             StringBuilder sb = new StringBuilder();
             for (ShipClass c : ShipClass.values()) {
                 int k = f.count(c);
-                if (k > 0) sb.append(sb.isEmpty() ? "" : ", ").append(k).append(' ').append(c.item.replace('_', ' ')).append(k > 1 ? "s" : "");
+                if (k > 0) sb.append(sb.isEmpty() ? "" : ", ").append(k).append(' ').append(c == ShipClass.MAN_OF_WAR && k > 1 ? "men-of-war" : c.title() + (k > 1 ? "s" : ""));
             }
             t.putString("ships", sb.toString());
+            ListTag names = new ListTag();                              // her ships by name: "id|name|class|hull %"
+            for (Fleet.Ship sh : f.ships)
+                names.add(net.minecraft.nbt.StringTag.valueOf(sh.id + "|" + sh.name + "|" + sh.cls.title() + "|" + Math.round(sh.share() * 100)));
+            t.put("shipNames", names);
+            Admiral adm = NavalOps.commander(w, f.id);
+            if (adm != null) {
+                t.putString("admiral", adm.title());
+                t.putString("admiralId", adm.id.toString());
+                if (adm.flagship != null && f.ship(adm.flagship) != null) t.putString("flagship", adm.flagship.toString());
+            }
+            if (openSea(f)) t.putBoolean("openSea", true);
             if (t.getBoolean("own")) {
                 ListTag pts = new ListTag();
                 for (double[] p : f.points) {

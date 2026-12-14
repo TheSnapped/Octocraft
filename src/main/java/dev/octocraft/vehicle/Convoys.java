@@ -997,7 +997,7 @@ public final class Convoys {
      */
     /** the warship classes drawn in each culture's own design (tools/blender_warships.py CULTURES) */
     private static final java.util.Set<String> NAVY_DESIGNS =
-            java.util.Set.of("ship_clipper", "ship_steam_clipper", "ship_man_of_war", "ship_ironclad");
+            java.util.Set.of("ship_clipper", "ship_steam_clipper", "ship_man_of_war", "ship_ironclad", "ship_frigate", "ship_monitor");
 
     public static VehicleEntity spawnUnit(ServerLevel level, UUID owner, UUID home, String model, double x, double z, float yaw,
                                    Map<String, Integer> cargo, double fuel) {
@@ -1015,6 +1015,13 @@ public final class Convoys {
         if (NAVY_DESIGNS.contains(model)) {                     // a warship in her own navy's design
             Nation n = ws.nations.containsKey(owner) ? ws.nations.get(owner) : ws.nationOf(owner);
             if (n != null) v.setSkin(n.culture);
+            var cls = dev.octocraft.war.navy.ShipClass.byItem(model.substring(5));
+            if (cls != null) {                                  // her name on a tag over her, in her navy's style
+                v.setCustomName(net.minecraft.network.chat.Component.literal(n == null
+                        ? dev.octocraft.war.navy.ShipNames.pick(null, cls, java.util.Set.of(), new java.util.Random())
+                        : dev.octocraft.war.navy.ShipNames.next(ws, n.id, cls, new java.util.Random())));
+                v.setCustomNameVisible(true);
+            }
         }
         v.link(f.id, 0);
         v.setDriven(true);

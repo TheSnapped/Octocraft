@@ -48,7 +48,7 @@ Builds on the materials of RESOURCES.md (steel, coke, fuel, aluminium, rubber, c
 | Farm | Poultry | -> 3 chicken, 4 eggs, 2 feathers, 20 s (look: `farm/poultry_farm`) |
 | Farm | Stud farm | 2 hay + 6 wheat -> 1 cavalry remount, 60 s (the armoury no longer makes horses) |
 | Farm | Saltpetre beds | 1 hay (straw and manure) -> 2 saltpetre, 40 s, anywhere (a deposit mine: 4 per 30 s) |
-| Naval Dockyard | ships | fewer kinds, all European: clipper = timber, rope, sailcloth; steam clipper + an engine; man-of-war + 20 cannon; ironclad = steel, timber, 4 engines, 12 cannon |
+| Naval Dockyard | ships | fewer kinds, all European: clipper = timber, rope, sailcloth; steam clipper + an engine; man-of-war + 20 cannon; steam frigate = timber, rope, sailcloth, 10 cannon, an engine; ironclad = steel, timber, 4 engines, 12 cannon; monitor = steel, timber, an engine, 2 cannon |
 
 Hand crafting follows the lines and is never cheaper (`tools/gen_recipes.py`): muskets iron + planks, rifles add
 steel, cartridges brass + lead + powder (6; iron-ball 4, steel-cased 6), cannon 6 bronze, the supply wagon 2

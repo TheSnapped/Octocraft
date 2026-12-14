@@ -2,7 +2,7 @@
   "name": "Naval Dockyard",
   "category": "military",
   "structure": "octocraft:infra/naval_dockyard",
-  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope and sailcloth, steam clippers with an engine, and, at great cost, ironclads of steel. Place it on the shore like a port; ships are launched from a port.",
+  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope and sailcloth, steam clippers and steam frigates (the cheap, fast cruisers) with an engine, monitors (low turret ships for harbours and coasts) of steel, and, at great cost, ironclads. Place it on the shore like a port; ships are launched from a port.",
   "min_tier": "town",
   "national": true,
   "needs_water": 0.35,
@@ -69,6 +69,22 @@
         }
       },
       {
+        "id": "frigate",
+        "name": "Steam frigates",
+        "cycle_seconds": 420,
+        "power": 0,
+        "inputs": {
+          "octocraft:naval_timber": 80,
+          "octocraft:rope": 30,
+          "octocraft:cloth": 40,
+          "octocraft:cannon": 10,
+          "octocraft:steam_engine": 1
+        },
+        "outputs": {
+          "octocraft:frigate": 1
+        }
+      },
+      {
         "id": "ironclad",
         "name": "Ironclads",
         "cycle_seconds": 2400,
@@ -81,6 +97,21 @@
         },
         "outputs": {
           "octocraft:ironclad": 1
+        }
+      },
+      {
+        "id": "monitor",
+        "name": "Monitors",
+        "cycle_seconds": 1200,
+        "power": 0,
+        "inputs": {
+          "octocraft:steel_ingot": 160,
+          "octocraft:naval_timber": 20,
+          "octocraft:steam_engine": 1,
+          "octocraft:cannon": 2
+        },
+        "outputs": {
+          "octocraft:monitor": 1
         }
       }
     ]

@@ -728,7 +728,7 @@ public final class Field {
     }
 
     /** "Lille" (the nearest town within 600 blocks) or "1200, -340" */
-    static String placeName(List<TownRecord> towns, double x, double z) {
+    public static String placeName(List<TownRecord> towns, double x, double z) {
         TownRecord best = null;
         double bd = 600;
         for (TownRecord t : towns) {

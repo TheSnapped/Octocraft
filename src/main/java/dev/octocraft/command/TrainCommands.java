@@ -64,10 +64,10 @@ public final class TrainCommands {
     }
 
     static final List<String> COMBAT = List.of("fgun",
-            "clipper", "steam_clipper", "man_of_war", "ironclad", "longboat", "flatboat", "cargoship");
+            "clipper", "steam_clipper", "man_of_war", "ironclad", "frigate", "monitor", "longboat", "flatboat", "cargoship");
 
     /** warships are one design each (no culture); a cargo ship is the culture's own */
-    static final java.util.Set<String> WARSHIPS = java.util.Set.of("clipper", "steam_clipper", "man_of_war", "ironclad", "longboat", "flatboat");
+    static final java.util.Set<String> WARSHIPS = java.util.Set.of("clipper", "steam_clipper", "man_of_war", "ironclad", "frigate", "monitor", "longboat", "flatboat");
 
     /** /octocraft combat spawn <type> [culture]: a combat vehicle beside you to climb into (right-click) and drive */
     public static void registerCombat(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> d) {

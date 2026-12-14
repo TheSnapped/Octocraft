@@ -396,6 +396,9 @@ final class DevDriver {
         all.add(new Scenario("bondedtrade", bondedTradeSteps()));
         all.add(new Scenario("nativestates", nativeStatesSteps()));
         all.add(new Scenario("seasons", seasonsSteps()));
+        all.add(new Scenario("frigates", frigateSteps()));
+        all.add(new Scenario("shipnames", shipNameSteps()));
+        all.add(new Scenario("admirals", admiralSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -1377,6 +1380,439 @@ final class DevDriver {
     private static dev.octocraft.war.General gen(MinecraftServer s, java.util.UUID id) {
         for (var g : dev.octocraft.world.OctoWorldData.get(s).state.generals) if (g.id.equals(id)) return g;
         return null;
+    }
+
+    // ---------------------------------------------------------------- the light warships: frigates and monitors
+
+    /**
+     * frigates and monitors: both are items the naval dockyard builds; the frigate is faster and cheaper (fewer guns,
+     * quicker to build) than a man-of-war and keeps sailing without coal; the monitor is armoured like an ironclad at a
+     * fraction of the cost and time but slow; far from land (the test coast) she makes half speed and burns twice the
+     * coal per block; two frigates against a monitor inshore lose
+     */
+    private static List<Step> frigateSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 840000, Z = 0;
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[6];                 // inshore monitor, offshore monitor, frigates, monitor (fight)
+        double[] coal = new double[4];
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("frigates: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        var FR = dev.octocraft.war.navy.ShipClass.FRIGATE;
+        var MO = dev.octocraft.war.navy.ShipClass.MONITOR;
+        var MW = dev.octocraft.war.navy.ShipClass.MAN_OF_WAR;
+        var IC = dev.octocraft.war.navy.ShipClass.IRONCLAD;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            // the numbers
+            check.accept(FR.speed > MW.speed && FR.hp < MW.hp && FR.surface < MW.surface,
+                    String.format("frigate: speed %.2f > man-of-war %.2f, hull %.0f < %.0f, guns %.0f < %.0f", FR.speed, MW.speed, FR.hp, MW.hp, FR.surface, MW.surface));
+            check.accept(MO.armour >= 0.9 * IC.armour && MO.armour > 5 * MW.armour && MO.speed < MW.speed && MO.speed < FR.speed / 1.5,
+                    String.format("monitor: armour %.0f (ironclad %.0f, man-of-war %.0f), speed %.2f (man-of-war %.2f)", MO.armour, IC.armour, MW.armour, MO.speed, MW.speed));
+            check.accept(MO.coastal() && !FR.coastal() && FR.rigged() && !MO.rigged() && FR.sailSpeed() > 0,
+                    "the monitor is coastal; the frigate is rigged (sails on without coal at " + FR.sailSpeed() + ")");
+            check.accept(FR.detection > MW.detection && MO.visibility < MW.visibility,
+                    "the frigate sees furthest (scouting " + FR.detection + "), the monitor is hardest to see (" + MO.visibility + ")");
+            check.accept(FR.burn() < dev.octocraft.war.navy.ShipClass.STEAM_CLIPPER.burn() && MO.burn() < IC.burn(),
+                    "coal per 1000 blocks: frigate " + FR.burn() + ", monitor " + MO.burn() + ", ironclad " + IC.burn());
+            // built at the dockyard: cheaper and quicker than their big sisters
+            var dock = dev.octocraft.town.BuildingTypes.get(Octocraft.id("naval_dockyard")).flatMap(e -> e.type().production());
+            java.util.Map<String, dev.octocraft.town.BuildingType.Recipe> rec = new java.util.HashMap<>();
+            if (dock.isPresent()) for (var r : dock.get().recipes()) rec.put(r.id(), r);
+            check.accept(rec.containsKey("frigate") && rec.containsKey("monitor"), "the naval dockyard builds both: " + rec.keySet());
+            if (rec.containsKey("frigate") && rec.containsKey("monitor")) {
+                java.util.function.Function<dev.octocraft.town.BuildingType.Recipe, Integer> total = r -> r.inputs().values().stream().mapToInt(Integer::intValue).sum();
+                java.util.function.BiFunction<dev.octocraft.town.BuildingType.Recipe, String, Integer> of = (r, item) -> r.inputs().entrySet().stream()
+                        .filter(e -> e.getKey().raw().equals(item)).mapToInt(java.util.Map.Entry::getValue).sum();
+                var f = rec.get("frigate"); var m = rec.get("man_of_war"); var mo = rec.get("monitor"); var ic = rec.get("ironclad");
+                check.accept(f.cycleSeconds() < m.cycleSeconds() && total.apply(f) < total.apply(m) && of.apply(f, "octocraft:cannon") < of.apply(m, "octocraft:cannon"),
+                        String.format("frigate: %.0f s, %d materials, %d cannon (man-of-war %.0f s, %d, %d)", f.cycleSeconds(), total.apply(f),
+                                of.apply(f, "octocraft:cannon"), m.cycleSeconds(), total.apply(m), of.apply(m, "octocraft:cannon")));
+                check.accept(mo.cycleSeconds() < ic.cycleSeconds() / 1.5 && of.apply(mo, "octocraft:steel_ingot") < of.apply(ic, "octocraft:steel_ingot") / 2,
+                        String.format("monitor: %.0f s, %d steel (ironclad %.0f s, %d steel)", mo.cycleSeconds(), of.apply(mo, "octocraft:steel_ingot"),
+                                ic.cycleSeconds(), of.apply(ic, "octocraft:steel_ingot")));
+            }
+            check.accept(net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(Octocraft.id("frigate"))
+                    && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(Octocraft.id("monitor")), "both are items");
+            check.accept(dev.octocraft.vehicle.VehicleSizes.has("ship_frigate") && dev.octocraft.vehicle.VehicleSizes.has("ship_monitor")
+                    && dev.octocraft.vehicle.VehicleSizes.get("ship_frigate").length() < dev.octocraft.vehicle.VehicleSizes.get("ship_man_of_war").length(),
+                    "both have models; the frigate is drawn smaller than a man-of-war");
+            // a frigate out of coal sails on
+            var lone = new dev.octocraft.war.navy.Fleet(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "probe");
+            lone.ships.add(new dev.octocraft.war.navy.Fleet.Ship(FR, "probe"));
+            lone.ships.getFirst().coal = 0;
+            check.accept(!lone.deadInWater() && lone.speed() > 0 && lone.range() == Double.MAX_VALUE,
+                    String.format("a frigate without coal is not dead in the water: speed %.2f under sail", lone.speed()));
+            // the coast: everything west of X is sea; one monitor inshore, one far out, both steaming west
+            dev.octocraft.war.navy.Fleets.TEST_COAST = X;
+            var blue = testNation(s, "Monitoria", "american", 0x3355BB);
+            var red = testNation(s, "Frigatia", "french", 0xBB3333);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            var in = navyFleet(s, blue.id, "Inshore", X - 20, Z, MO);
+            var off = navyFleet(s, blue.id, "Offshore", X - 2000, Z + 3000, MO);
+            for (var f : List.of(in, off)) {
+                f.mission = dev.octocraft.war.navy.Fleet.Mission.MOVE;
+                f.points.add(new double[] {f.x - 5000, f.z});
+                f.status = dev.octocraft.war.navy.Fleet.Status.SAILING;
+            }
+            ids[0] = in.id;
+            ids[1] = off.id;
+            coal[0] = in.ships.getFirst().coal;
+            coal[1] = off.ships.getFirst().coal;
+            coal[2] = in.x;
+            coal[3] = off.x;
+            // the fight: two frigates against a monitor, close inshore
+            var fr = navyFleet(s, red.id, "Raiders", X - 50, Z + 6000, FR, FR);
+            var mo = navyFleet(s, blue.id, "Harbour Defence", X - 30, Z + 6000, MO);
+            fr.mission = dev.octocraft.war.navy.Fleet.Mission.STRIKE;
+            mo.mission = dev.octocraft.war.navy.Fleet.Mission.HOLD;
+            ids[2] = fr.id;
+            ids[3] = mo.id;
+        })));
+        st.add(step(50, (mc, s) -> s.execute(() -> {
+            var in = fleet(s, ids[0]); var off = fleet(s, ids[1]);
+            if (in == null || off == null) { check.accept(false, "the monitors are gone"); return; }
+            double dIn = coal[2] - in.x, dOff = coal[3] - off.x;
+            double cIn = coal[0] - in.ships.getFirst().coal, cOff = coal[1] - off.ships.getFirst().coal;
+            check.accept(dev.octocraft.war.navy.Fleets.openSea(off) && !dev.octocraft.war.navy.Fleets.openSea(in), "far out she is in the open sea, inshore not");
+            check.accept(dOff > 0 && dOff < dIn * 0.6, String.format("open sea: %.0f blocks against %.0f inshore", dOff, dIn));
+            check.accept(cOff / Math.max(1, dOff) > 1.8 * cIn / Math.max(1, dIn), String.format("coal a block: %.3f open sea, %.3f inshore",
+                    cOff / Math.max(1, dOff), cIn / Math.max(1, dIn)));
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            w.fleets.remove(in);
+            w.fleets.remove(off);
+        })));
+        st.add(step(900, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var fr = fleet(s, ids[2]); var mo = fleet(s, ids[3]);
+            double frs = fr == null ? 0 : fr.strengthShare(), mos = mo == null ? 0 : mo.strengthShare();
+            check.accept(mo != null && mos > frs && mos > 0.3, String.format("two frigates against a monitor inshore: monitor %.0f%%, frigates %.0f%% (%s)",
+                    mos * 100, frs * 100, fr == null ? "all sunk" : fr.ships.size() + " left, " + fr.mission));
+            if (fr != null) w.fleets.remove(fr);
+            if (mo != null) w.fleets.remove(mo);
+            dev.octocraft.war.navy.Fleets.TEST_COAST = Double.NaN;
+            pass("frigates", ok[0], "frigate fast, cheap and rigged; monitor armoured, slow, cheap and coastal; both built and drawn; a fight resolves");
+        })));
+        st.add(step(910, (mc, s) -> {}));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- ships' names
+
+    /**
+     * ships' names: the navy's style by culture (HMS, USS, SMS, French names without one), no repeats; a fleet formed at
+     * a port names its ships so; renaming (and refusing bad names); names and ids survive a save; ships in an older
+     * save without names or ids get them on load
+     */
+    private static List<Step> shipNameSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 860000, Z = 0;
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("shipnames: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        var MW = dev.octocraft.war.navy.ShipClass.MAN_OF_WAR;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var r = new java.util.Random(7);
+            String gb = dev.octocraft.war.navy.ShipNames.pick("british", MW, java.util.Set.of(), r);
+            String us = dev.octocraft.war.navy.ShipNames.pick("american", dev.octocraft.war.navy.ShipClass.MONITOR, java.util.Set.of(), r);
+            String de = dev.octocraft.war.navy.ShipNames.pick("german", dev.octocraft.war.navy.ShipClass.FRIGATE, java.util.Set.of(), r);
+            String at = dev.octocraft.war.navy.ShipNames.pick("austrian", MW, java.util.Set.of(), r);
+            String fr = dev.octocraft.war.navy.ShipNames.pick("french", dev.octocraft.war.navy.ShipClass.IRONCLAD, java.util.Set.of(), r);
+            String cl = dev.octocraft.war.navy.ShipNames.pick("british", dev.octocraft.war.navy.ShipClass.CLIPPER, java.util.Set.of(), r);
+            check.accept(gb.startsWith("HMS ") && us.startsWith("USS ") && de.startsWith("SMS ") && at.startsWith("SMS "), "prefixes: " + gb + ", " + us + ", " + de + ", " + at);
+            check.accept(!fr.contains(" ") || dev.octocraft.war.navy.ShipNames.names("french").contains(fr), "French: " + fr);
+            check.accept(fr.isEmpty() || dev.octocraft.war.navy.ShipNames.names("french").contains(fr), "a French name from the list: " + fr);
+            check.accept(!cl.startsWith("HMS"), "a clipper (transport) has no HMS: " + cl);
+            java.util.Set<String> taken = new java.util.HashSet<>();
+            boolean unique = true;
+            for (int i = 0; i < 40; i++) unique &= taken.add(dev.octocraft.war.navy.ShipNames.pick("british", MW, taken, r));
+            check.accept(unique, "40 British ships, no two alike (the list runs out at " + dev.octocraft.war.navy.ShipNames.names("british").size()
+                    + ": then 'II'): " + taken.stream().filter(n -> n.endsWith(" II")).findFirst().orElse("-"));
+            for (String n : taken) if (dev.octocraft.war.Officer.clean(n) == null) { check.accept(false, "a generated name fails the name check: " + n); break; }
+            // a fleet formed at a port of the player's nation: its navy's names
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Namesake", 0x3B6FD9, "british");
+            TownRecord t = testCity(s, new BlockPos(X, 0, Z), "Christening", true, "port");
+            OctoWorld.get(s).setNation(s, t, w.nationOf(p.getUUID()).id);
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(p.getUUID());
+            TownRecord t = townNamed(s, "Christening");
+            TownState ts = TownData.get(s).state(t.id());
+            ts.stockpile.put("octocraft:frigate", 2);
+            ts.stockpile.put("octocraft:monitor", 1);
+            int before = w.fleets.size();
+            dev.octocraft.war.navy.Fleets.command(p, dev.octocraft.war.navy.Fleets.Op.CREATE.ordinal(), List.of(), List.of(), t.id().toString(), false);
+            var f = w.fleets.size() > before ? w.fleets.getLast() : null;
+            if (f == null) { check.accept(false, "no fleet formed at Christening (port " + dev.octocraft.logistics.LogisticsService.terminal(ts, Octocraft.id("port")) + ")"); }
+            else {
+                String pre = dev.octocraft.war.navy.ShipNames.prefix(n.culture);
+                boolean styled = true;
+                java.util.Set<String> names = new java.util.HashSet<>();
+                for (var sh : f.ships) { styled &= pre.isEmpty() || sh.name.startsWith(pre + " "); names.add(sh.name); }
+                check.accept(f.ships.size() == 3 && styled && names.size() == 3, n.culture + " fleet formed: " + f.ships.stream().map(x -> x.name + " (" + x.cls.title() + ")").toList());
+                // renaming one ship
+                var sh = f.ships.getFirst();
+                check.accept(dev.octocraft.war.navy.Fleets.renameShip(List.of(f), sh.id + "|  Sans  Pareil ") == null && sh.name.equals("Sans Pareil"), "renamed: " + sh.name);
+                String e1 = dev.octocraft.war.navy.Fleets.renameShip(List.of(f), sh.id + "|   ");
+                String e2 = dev.octocraft.war.navy.Fleets.renameShip(List.of(f), sh.id + "|" + "X".repeat(dev.octocraft.war.Officer.NAME_MAX + 1));
+                String e3 = dev.octocraft.war.navy.Fleets.renameShip(List.of(f), sh.id + "|Bad<name>");
+                check.accept(e1 != null && e2 != null && e3 != null && sh.name.equals("Sans Pareil"), "refused: blank, too long, odd letters (" + e3 + ")");
+                dev.octocraft.war.navy.Fleets.command(p, dev.octocraft.war.navy.Fleets.Op.RENAME.ordinal(), List.of(f.id.toString()), List.of(), "Channel Squadron", false);
+                check.accept(f.name.equals("Channel Squadron"), "the fleet renamed: " + f.name);
+                // saved and loaded
+                var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+                var bf = back.fleets.stream().filter(x -> x.id.equals(f.id)).findFirst().orElse(null);
+                boolean same = bf != null && bf.ships.size() == f.ships.size();
+                for (int i = 0; same && i < f.ships.size(); i++) same = bf.ships.get(i).name.equals(f.ships.get(i).name) && bf.ships.get(i).id.equals(f.ships.get(i).id);
+                check.accept(same, "names and ids saved and loaded");
+                // an older save: no names, no ids
+                var tag = w.toTag();
+                for (var x : tag.getList("fleets", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                    var ft = (net.minecraft.nbt.CompoundTag) x;
+                    if (!ft.getUUID("id").equals(f.id)) continue;
+                    for (var y : ft.getList("ships", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                        ((net.minecraft.nbt.CompoundTag) y).putString("n", "");
+                        ((net.minecraft.nbt.CompoundTag) y).remove("id");
+                    }
+                }
+                var old = dev.octocraft.world.WorldSnapshot.fromTag(tag);
+                var of = old.fleets.stream().filter(x -> x.id.equals(f.id)).findFirst().orElse(null);
+                boolean named = of != null;
+                if (of != null) for (var x : of.ships) named &= !x.name.isBlank() && (pre.isEmpty() || x.name.startsWith(pre + " ")) && x.id != null;
+                check.accept(named, "an old save's ships get names: " + (of == null ? "-" : of.ships.stream().map(x -> x.name).toList()));
+                w.fleets.remove(f);
+            }
+            pass("shipnames", ok[0], "names by culture without repeats, given when a fleet forms, renamed and checked, saved, old saves named");
+        })));
+        st.add(step(70, (mc, s) -> {}));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- admirals
+
+    private static dev.octocraft.war.navy.Admiral adm(MinecraftServer s, java.util.UUID id) {
+        for (var a : dev.octocraft.world.OctoWorldData.get(s).state.admirals) if (a.id.equals(id)) return a;
+        return null;
+    }
+
+    /**
+     * admirals: raised (treasury, name rules), renamed; flag hoisted in a fleet (its biggest ship) and a second fleet
+     * attached; each skill level changes its effect by the step, and the fleet's speed and blockade strength with it;
+     * a hunt operation engages a weaker enemy at its odds (and in his log), a cautious admiral keeps clear of a stronger
+     * one; the battle teaches Gunnery and promotes it when over; a direct order releases a fleet; low coal sends a fleet
+     * home; the Naval Academy (refused without one, only in a port town) takes him away and brings him back a level up;
+     * his flagship sunk: he shifts his flag, or is captured; saved and loaded
+     */
+    private static List<Step> admiralSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 880000, Z = 0;
+        java.util.UUID[] ids = new java.util.UUID[8];   // blue, admiral, own fleet, attached fleet, red fleet, port town, second admiral, red nation
+        boolean[] ok = {true};
+        double[] saved = new double[3];
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("admirals: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        var GUN = dev.octocraft.war.navy.Admiral.Skill.GUNNERY;
+        var SEA = dev.octocraft.war.navy.Admiral.Skill.SEAMANSHIP;
+        var LOG = dev.octocraft.war.navy.Admiral.Skill.LOGISTICS;
+        var BLK = dev.octocraft.war.navy.Admiral.Skill.BLOCKADE;
+        var FR = dev.octocraft.war.navy.ShipClass.FRIGATE;
+        var MW = dev.octocraft.war.navy.ShipClass.MAN_OF_WAR;
+        var IC = dev.octocraft.war.navy.ShipClass.IRONCLAD;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            saved[0] = dev.octocraft.war.navy.NavalOps.BATTLE_OVER;
+            saved[1] = dev.octocraft.war.Officer.SCHOOL_SECONDS_PER_LEVEL;
+            dev.octocraft.war.navy.Fleets.TEST_COAST = X + 400;
+            var blue = testNation(s, "Admiralty", "british", 0x3355BB);
+            var red = testNation(s, "Seafoe", "russian", 0xBB3333);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            ids[0] = blue.id;
+            ids[7] = red.id;
+            blue.treasury = 100;
+            String poor = dev.octocraft.war.navy.NavalOps.raise(s, w, blue, "");
+            check.accept(poor != null && poor.contains("costs"), "no money: " + poor);
+            blue.treasury = 5000;
+            String bad = dev.octocraft.war.navy.NavalOps.raise(s, w, blue, "<<Nelson>>");
+            check.accept(bad != null, "a bad name refused: " + bad);
+            check.accept(dev.octocraft.war.navy.NavalOps.raise(s, w, blue, "") == null, "raised");
+            var a = w.admirals.getLast();
+            ids[1] = a.id;
+            check.accept(Math.abs(blue.treasury - (5000 - dev.octocraft.war.navy.Admiral.COST)) < 1e-6 && !a.name.isBlank(),
+                    "paid " + Math.round(dev.octocraft.war.navy.Admiral.COST) + ": " + a.title() + " (" + a.traitList() + ") " + a.skillLine());
+            boolean right = true;
+            for (var sk : dev.octocraft.war.navy.Admiral.Skill.values()) {
+                int head = a.has(dev.octocraft.war.navy.Admiral.traitFor(sk)) ? 1 : 0;
+                right &= a.level(sk) >= 1 + head && a.level(sk) <= 2 + head;
+            }
+            check.accept(right && a.rank().equals("Commodore"), "skills 1-2 (a trait's one up), rank " + a.rank());
+            check.accept(dev.octocraft.war.navy.NavalOps.rename(w, blue, a.id.toString(), "Horatio Hardy") == null && a.name.equals("Horatio Hardy"), "renamed: " + a.name);
+            // his flag, and a second fleet attached
+            var own = navyFleet(s, blue.id, "Western Squadron", X - 100, Z, FR, MW, IC, FR);
+            var att = navyFleet(s, blue.id, "Flying Squadron", X - 140, Z, FR, FR);
+            ids[2] = own.id;
+            ids[3] = att.id;
+            check.accept(dev.octocraft.war.navy.NavalOps.assign(w, blue, a.id.toString(), own.id + "|") == null
+                    && a.flagship != null && own.ship(a.flagship) != null && own.ship(a.flagship).cls == IC, "his flag in the biggest ship: " + (a.flagship == null ? "-" : own.ship(a.flagship).name));
+            check.accept(dev.octocraft.war.navy.NavalOps.attach(w, blue, a.id.toString(), att.id.toString()) == null && a.fleets().size() == 2
+                    && dev.octocraft.war.navy.NavalOps.commander(w, att.id) == a, "the Flying Squadron attached: " + a.fleets().size() + " fleets");
+            // skills: each level changes the effect by the step
+            a.traits.clear();
+            java.util.Arrays.fill(a.level, 1);
+            a.battles = 0;
+            a.xp = 0;
+            double step = dev.octocraft.war.navy.Admiral.PER_LEVEL;
+            double f1 = a.fireMul(), s1 = a.speedMul(), b1 = a.burnMul(), k1 = a.blockadeMul(), d1 = a.damageTakenMul();
+            double sp1 = dev.octocraft.war.navy.Fleets.speed(w, own), bs1 = dev.octocraft.war.navy.Fleets.blockadeStrength(w, own);
+            a.level[GUN.ordinal()] = 3;
+            a.level[SEA.ordinal()] = 2;
+            a.level[LOG.ordinal()] = 4;
+            a.level[BLK.ordinal()] = 3;
+            check.accept(Math.abs(a.fireMul() - f1 - 2 * step) < 1e-9, String.format("Gunnery 3: gunnery x%.2f (level 1: x%.2f)", a.fireMul(), f1));
+            check.accept(Math.abs(a.speedMul() - s1 * (1 + step)) < 1e-9 && Math.abs(dev.octocraft.war.navy.Fleets.speed(w, own) - sp1 * (1 + step)) < 1e-9
+                    && a.damageTakenMul() < d1, String.format("Seamanship 2: speed x%.2f, the squadron %.3f -> %.3f, damage taken x%.2f", a.speedMul(), sp1,
+                    dev.octocraft.war.navy.Fleets.speed(w, own), a.damageTakenMul()));
+            check.accept(Math.abs(a.burnMul() - (1 - 3 * step)) < 1e-9 && b1 == 1, String.format("Logistics 4: coal burnt x%.2f", a.burnMul()));
+            check.accept(Math.abs(a.blockadeMul() - k1 - 4 * step) < 1e-9 && dev.octocraft.war.navy.Fleets.blockadeStrength(w, own) > bs1,
+                    String.format("Blockade 3: blockade x%.2f, the squadron counts %.0f (was %.0f)", a.blockadeMul(), dev.octocraft.war.navy.Fleets.blockadeStrength(w, own), bs1));
+            java.util.Arrays.fill(a.level, 1);
+            // a hunt: a weaker enemy squadron in the area is engaged at its odds
+            var red1 = navyFleet(s, red.id, "Baltic Pickets", X - 300, Z, dev.octocraft.war.navy.ShipClass.CLIPPER);
+            red1.mission = dev.octocraft.war.navy.Fleet.Mission.HOLD;
+            ids[4] = red1.id;
+            String err = dev.octocraft.war.navy.NavalOps.operation(s, w, blue, a.id.toString(), "HUNT|" + (X - 300) + "|" + Z);
+            boolean engaging = a.log.stream().anyMatch(l -> l.contains("Engaging the Baltic Pickets at"));
+            check.accept(err == null && a.plan == dev.octocraft.war.navy.Admiral.Plan.HUNT && engaging
+                    && own.mission == dev.octocraft.war.navy.Fleet.Mission.STRIKE && att.mission == dev.octocraft.war.navy.Fleet.Mission.STRIKE,
+                    "hunting: " + (a.log.isEmpty() ? "-" : a.log.getLast()) + " (" + own.mission + ", " + att.mission + ")");
+            a.skillXp[GUN.ordinal()] = dev.octocraft.war.navy.Admiral.need(1) - 3;      // the battle will be enough for Gunnery 2
+            dev.octocraft.war.navy.NavalOps.BATTLE_OVER = 3;
+            // a cautious second admiral keeps clear of a far stronger squadron
+            check.accept(dev.octocraft.war.navy.NavalOps.raise(s, w, blue, "Cuthbert Careful") == null, "a second admiral");
+            var b = w.admirals.getLast();
+            ids[6] = b.id;
+            b.traits.clear();
+            b.traits.add(dev.octocraft.war.navy.Admiral.Trait.CAUTIOUS);
+            var weak = navyFleet(s, blue.id, "Coast Patrol", X - 100, Z + 3000, FR);
+            var strong = navyFleet(s, red.id, "Grand Fleet", X - 350, Z + 3000, IC, IC, MW);
+            strong.mission = dev.octocraft.war.navy.Fleet.Mission.HOLD;
+            dev.octocraft.war.navy.NavalOps.assign(w, blue, b.id.toString(), weak.id + "|");
+            dev.octocraft.war.navy.NavalOps.operation(s, w, blue, b.id.toString(), "HUNT|" + (X - 350) + "|" + (Z + 3000));
+            check.accept(b.log.stream().anyMatch(l -> l.contains("too strong")) && weak.mission != dev.octocraft.war.navy.Fleet.Mission.STRIKE,
+                    "cautious and outgunned: " + (b.log.isEmpty() ? "-" : b.log.getLast()));
+            w.fleets.remove(strong);
+            // a direct order takes a fleet out of his hands
+            dev.octocraft.war.navy.NavalOps.directOrder(s, w, List.of(weak));
+            check.accept(b.released.contains(weak.id) && b.log.getLast().contains("direct command"), "a direct order: " + b.log.getLast());
+        })));
+        st.add(step(300, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var a = adm(s, ids[1]);
+            var red1 = fleet(s, ids[4]);
+            check.accept(a != null && (red1 == null || red1.ships.isEmpty() || a.fought >= 0 || a.battles > 0),
+                    "fought the pickets: " + (red1 == null ? "sunk" : red1.ships.size() + " left") + ", battles " + (a == null ? -1 : a.battles));
+            if (red1 != null) w.fleets.remove(red1);
+        })));
+        st.add(step(460, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var a = adm(s, ids[1]);
+            if (a == null) { check.accept(false, "the admiral is gone"); return; }
+            boolean logged = a.log.stream().anyMatch(l -> l.contains("Promoted Gunnery to 2 after the battle off"));
+            check.accept(a.fought < 0 && a.level(GUN) == 2 && a.battles >= 1, "the battle taught Gunnery: " + a.skillLine() + ", battles " + a.battles);
+            check.accept(logged, "in his log: " + a.log.stream().filter(l -> l.contains("Promoted")).findFirst().orElse("-"));
+            // a voyage teaches Seamanship and Logistics
+            int sea = a.level(SEA);
+            a.skillXp[SEA.ordinal()] = dev.octocraft.war.navy.Admiral.need(sea) - 1;
+            double before = a.skillXp[LOG.ordinal()];
+            var own = fleet(s, ids[2]);
+            dev.octocraft.war.navy.NavalOps.sailed(s, w, a, dev.octocraft.war.navy.NavalOps.VOYAGE_BLOCKS * 1.5, s.overworld().getGameTime());
+            check.accept(a.level(SEA) == sea + 1 && a.skillXp[LOG.ordinal()] > before, "a long voyage: Seamanship " + a.level(SEA) + ", Logistics xp "
+                    + Math.round(a.skillXp[LOG.ordinal()]));
+            // low coal: the fleet goes home
+            var blue = w.nations.get(ids[0]);
+            TownRecord t = testCity(s, new BlockPos(X + 600, 0, Z), "Portsdown", true, "port", "naval_academy");
+            OctoWorld.get(s).setNation(s, t, blue.id);
+            ids[5] = t.id();
+            if (own != null) {
+                own.home = t.id();
+                for (var sh : own.ships) sh.coal = sh.cls.bunker() * 0.05;
+                dev.octocraft.war.navy.NavalOps.operation(s, w, blue, a.id.toString(), "HUNT|" + (X - 300) + "|" + Z);
+                check.accept(own.mission == dev.octocraft.war.navy.Fleet.Mission.RETURN && a.refitting.contains(own.id)
+                        && a.log.stream().anyMatch(l -> l.contains("Returning to Portsdown") && l.contains("coal")),
+                        "coal low: " + a.log.getLast());
+            }
+        })));
+        st.add(step(520, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var a = adm(s, ids[1]);
+            var blue = w.nations.get(ids[0]);
+            // the Naval Academy: only in a port town
+            int n = dev.octocraft.war.navy.NavalOps.academies(s, blue.id).size();
+            check.accept(n == 1, "the nation has a naval academy in a port town: " + n);
+            TownRecord inland = testCity(s, new BlockPos(X + 600, 0, Z + 3000), "Inland Hall", false, "naval_academy");
+            OctoWorld.get(s).setNation(s, inland, blue.id);
+            check.accept(dev.octocraft.war.navy.NavalOps.academies(s, blue.id).size() == 1, "one in an inland town doesn't count");
+            dev.octocraft.war.Officer.SCHOOL_SECONDS_PER_LEVEL = 3;
+            a.level[BLK.ordinal()] = 2;
+            double t0 = blue.treasury;
+            String err = dev.octocraft.war.navy.NavalOps.school(s, w, blue, a.id.toString(), "BLOCKADE|" + ids[5]);
+            check.accept(err == null && a.atSchool() && a.flagship == null && a.fleets().isEmpty() && a.studying == BLK,
+                    "sent to the naval academy (his flag struck, his command given up): " + err);
+            check.accept(Math.abs(t0 - blue.treasury - dev.octocraft.war.navy.Admiral.schoolCost(3)) < 1e-6, "paid " + Math.round(t0 - blue.treasury));
+            check.accept(dev.octocraft.war.navy.NavalOps.assign(w, blue, a.id.toString(), ids[2] + "|") != null, "he can't hoist his flag while away");
+            var b = adm(s, ids[6]);
+            String full = dev.octocraft.war.navy.NavalOps.school(s, w, blue, b.id.toString(), "GUNNERY|" + ids[5]);
+            check.accept(full != null, "one student a building: " + full);
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var ba = back.admirals.stream().filter(x -> x.id.equals(a.id)).findFirst().orElse(null);
+            check.accept(ba != null && java.util.Arrays.equals(ba.level, a.level) && ids[5].equals(ba.school) && ba.studying == BLK
+                    && ba.log.size() == a.log.size() && ba.name.equals(a.name) && ba.battles == a.battles, "saved and loaded at school");
+        })));
+        st.add(step(800, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var a = adm(s, ids[1]);
+            check.accept(!a.atSchool() && a.level(BLK) == 3 && a.log.getLast().contains("Blockade 3"), "back from the academy: " + a.skillLine() + " (" + a.log.getLast() + ")");
+            var blue = w.nations.get(ids[0]);
+            // his flag again; the flagship sinks: he shifts his flag
+            var own = fleet(s, ids[2]);
+            dev.octocraft.war.navy.NavalOps.assign(w, blue, a.id.toString(), own.id + "|");
+            var flag = own.ship(a.flagship);
+            dev.octocraft.war.navy.Admiral.ROLL = () -> 0.9;
+            own.ships.remove(flag);
+            dev.octocraft.war.navy.NavalOps.flagshipLost(s, w, own, flag, s.overworld().getGameTime());
+            check.accept(w.admirals.contains(a) && a.flagship != null && own.ship(a.flagship) != null && "escaped".equals(dev.octocraft.war.navy.NavalOps.LAST_FATE),
+                    "flagship sunk, escaped: " + a.log.getLast());
+            // saved with his flag and command
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var ba = back.admirals.stream().filter(x -> x.id.equals(a.id)).findFirst().orElse(null);
+            check.accept(ba != null && a.flagship.equals(ba.flagship) && ba.fleets().equals(a.fleets()) && ba.plan == a.plan,
+                    "saved and loaded: flag, " + (ba == null ? 0 : ba.fleets().size()) + " fleet(s), " + (ba == null ? "-" : ba.plan));
+            // and again: captured
+            var next = own.ship(a.flagship);
+            dev.octocraft.war.navy.Admiral.ROLL = () -> 0.1;
+            own.ships.remove(next);
+            dev.octocraft.war.navy.NavalOps.flagshipLost(s, w, own, next, s.overworld().getGameTime());
+            check.accept(!w.admirals.contains(a) && "captured".equals(dev.octocraft.war.navy.NavalOps.LAST_FATE), "flagship sunk again: captured");
+            dev.octocraft.war.navy.Admiral.ROLL = Math::random;
+            dev.octocraft.war.navy.NavalOps.BATTLE_OVER = (int) saved[0];
+            dev.octocraft.war.Officer.SCHOOL_SECONDS_PER_LEVEL = (int) saved[1];
+            dev.octocraft.war.navy.Fleets.TEST_COAST = Double.NaN;
+            w.fleets.removeIf(f -> f.nation.equals(ids[0]) || f.nation.equals(ids[7]));
+            w.admirals.removeIf(x -> x.nation.equals(ids[0]));
+            pass("admirals", ok[0], "raised, named, flag and command, skills change the numbers, hunt at odds, cautious stands off, direct order,"
+                    + " coal low, a battle teaches, a voyage teaches, Naval Academy (port towns only, away, +1), fate, saved");
+        })));
+        st.add(step(810, (mc, s) -> {}));
+        return st;
     }
 
     // ---------------------------------------------------------------- culture buildings and national landmarks

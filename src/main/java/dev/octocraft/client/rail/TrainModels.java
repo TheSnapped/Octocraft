@@ -84,6 +84,16 @@ public final class TrainModels {
             JsonObject o = JsonParser.parseReader(reader).getAsJsonObject();
             float sk = o.has("scale") ? o.get("scale").getAsFloat()                        // landing craft at full size
                     : name.startsWith("ship_") ? dev.octocraft.vehicle.VehicleSizes.SHIP_SCALE : 1f;   // ships at half size
+            if (o.has("alias")) {                    // another model's mesh at this one's scale (the frigate: a smaller man-of-war)
+                var ar = Minecraft.getInstance().getResourceManager().getResource(Octocraft.id("train_models/" + o.get("alias").getAsString() + ".json"));
+                if (ar.isEmpty()) {
+                    Octocraft.LOGGER.warn("Train model {}: alias {} not found", rl, o.get("alias").getAsString());
+                    return MISSING;
+                }
+                try (var r2 = new InputStreamReader(ar.get().open(), StandardCharsets.UTF_8)) {
+                    o = JsonParser.parseReader(r2).getAsJsonObject();
+                }
+            }
             Map<String, List<float[]>> byMat = new LinkedHashMap<>();
             for (var qe : o.getAsJsonArray("quads")) {
                 JsonObject q = qe.getAsJsonObject();

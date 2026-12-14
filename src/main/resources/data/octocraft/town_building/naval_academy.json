@@ -1,0 +1,32 @@
+{
+  "name": "Naval Academy",
+  "category": "military",
+  "structures": {
+    "dutch": "octocraft:dutch/school",
+    "french": "octocraft:french/school",
+    "german": "octocraft:german/school",
+    "italian": "octocraft:italian/school",
+    "british": "octocraft:british/school",
+    "japanese": "octocraft:japanese/school",
+    "russian": "octocraft:russian/school",
+    "swedish": "octocraft:swedish/school",
+    "ottoman": "octocraft:ottoman/school",
+    "south_american": "octocraft:south_american/school",
+    "chinese": "octocraft:chinese/school",
+    "indian": "octocraft:indian/school",
+    "american": "octocraft:american/school",
+    "austrian": "octocraft:austrian/school",
+    "spanish": "octocraft:spanish/school"
+  },
+  "description": "A college for the nation's sea officers, by the water: send an admiral here from the Admirals tab to study Gunnery, Seamanship, Logistics or Blockade (one student at a time; the course costs money from the treasury and takes some minutes; it teaches up to level 4). It only teaches in a town with a port.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 260,
+    "stone": 160,
+    "wood": 120,
+    "glass": 60
+  },
+  "effects": {
+    "jobs": 6
+  }
+}

@@ -147,6 +147,9 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             row += 20;
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Army"), b -> minecraft.setScreen(new ArmyScreen(this)))
                     .bounds(px, row, half, 18).build());
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Navy"), b -> minecraft.setScreen(new NavyScreen(this)))
+                    .bounds(px + half + gap, row, half, 18)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Admirals, the Naval Academy, and the fleets' ships by name"))).build());
         }
 
         // selected foreign nation: diplomacy buttons (leaders only)

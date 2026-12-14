@@ -19,7 +19,10 @@ public final class Armour {
             Map.entry("ship_ironclad", new float[] {200, 300, 150, 300, 250, 250, 50}),
             Map.entry("ship_man_of_war", new float[] {40, 60, 30, 40, 40, 40, 15}),
             Map.entry("ship_clipper", new float[] {15, 20, 15, 10, 10, 10, 8}),
-            Map.entry("ship_steam_clipper", new float[] {15, 20, 15, 10, 10, 10, 8}));
+            Map.entry("ship_steam_clipper", new float[] {15, 20, 15, 10, 10, 10, 8}),
+            Map.entry("ship_frigate", new float[] {30, 45, 25, 30, 30, 30, 12}),
+            // the monitor: 5-inch side armour on a low raft, the turret 8 inches of laminated plate
+            Map.entry("ship_monitor", new float[] {130, 130, 100, 280, 280, 280, 25}));
 
     /**
      * a vehicle's main gun: armour-piercing penetration (mm at the muzzle), the harm a penetrating round does,
@@ -48,7 +51,9 @@ public final class Armour {
             Map.entry("ship_clipper", new Gun("6-pounder signal guns", 30, 60, 4, 20, 2, 420)),
             Map.entry("ship_steam_clipper", new Gun("6-pounder signal guns", 30, 60, 4, 20, 2, 420)),
             Map.entry("ship_man_of_war", new Gun("32-pounder broadside", 90, 400, 14, 60, 6, 480)),
-            Map.entry("ship_ironclad", new Gun("12-inch rifled muzzle-loaders", 300, 1400, 50, 400, 14, 450)));
+            Map.entry("ship_ironclad", new Gun("12-inch rifled muzzle-loaders", 300, 1400, 50, 400, 14, 450)),
+            Map.entry("ship_frigate", new Gun("8-inch shell guns and 32-pounders", 80, 330, 14, 70, 6, 480)),
+            Map.entry("ship_monitor", new Gun("11-inch Dahlgren smoothbores", 220, 1100, 40, 330, 12, 400)));
 
 
     public static float[] plates(String model) { return PLATES.getOrDefault(model, new float[7]); }

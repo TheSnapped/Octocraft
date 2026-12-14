@@ -166,6 +166,8 @@ public final class VehicleSizes {
             case "ship_clipper", "ship_steam_clipper": return 1600;
             case "ship_man_of_war": return 4500;
             case "ship_ironclad": return 10000;
+            case "ship_frigate": return 2800;
+            case "ship_monitor": return 6000;
             case "ship_longboat": return 120;
             case "ship_flatboat": return 300;
             default: break;
