@@ -58,8 +58,8 @@ public final class MapOverlayRenderer {
                 float[] h = corners(level, cx, cz);
                 int fill = -1, alpha = 0;
                 switch (mode) {
-                    case POLITICAL -> { if (owner != null) { fill = owner.colour; alpha = 90; } }
-                    case DIPLOMACY -> { if (owner != null) { fill = relationColour(s, mine, owner); alpha = 110; } }
+                    case POLITICAL -> { if (owner != null) { fill = SubjectLook.fill(s, mine, owner, false, cx, cz); alpha = 90; } }
+                    case DIPLOMACY -> { if (owner != null) { fill = SubjectLook.fill(s, mine, owner, true, cx, cz); alpha = 110; } }
                     case RESOURCES -> { fill = ResourceKind.at(level, cx * 16 + 8, cz * 16 + 8).colour; alpha = 100; }
                     case SUPPLY -> {
                         if (mine != null) { fill = supplyColour(supply(s, mine.id, cx, cz)); alpha = 105; }
@@ -68,7 +68,8 @@ public final class MapOverlayRenderer {
                 }
                 if (fill >= 0) drape(vc, m, cx, cz, h, fill, alpha);
                 if (owner != null && (mode == MapMode.POLITICAL || mode == MapMode.DIPLOMACY)) {
-                    int bc = mode == MapMode.POLITICAL ? owner.colour : relationColour(s, mine, owner);
+                    Nation lord = SubjectLook.overlord(s, owner);
+                    int bc = mode == MapMode.POLITICAL ? (lord != null ? lord.colour : owner.colour) : relationColour(s, mine, owner);
                     borders(vc, m, s, owner, cx, cz, h, darker(bc));
                 }
             }
@@ -107,7 +108,9 @@ public final class MapOverlayRenderer {
                 ps.translate(x, y, z);
                 ps.mulPose(cam.rotation());
                 ps.scale(scale, -scale, scale);
-                font.drawInBatch(n.name, -font.width(n.name) / 2f, 0, l.homeland() ? 0xFFF0E2C0 : 0xFFFFFFFF, false, ps.last().pose(), buffers,
+                String sub = SubjectLook.label(s, n);
+                String text = sub != null && l.cells() >= 40 ? sub : n.name;   // "X (subject of Y)" on pieces big enough for it
+                font.drawInBatch(text, -font.width(text) / 2f, 0, l.homeland() ? 0xFFF0E2C0 : 0xFFFFFFFF, false, ps.last().pose(), buffers,
                         Font.DisplayMode.SEE_THROUGH, 0x60000000, LightTexture.FULL_BRIGHT);
                 ps.popPose();
                 any = true;
@@ -174,10 +177,7 @@ public final class MapOverlayRenderer {
 
     // ---- colours -------------------------------------------------------------------------------------
     public static int relationColour(WorldSnapshot s, Nation mine, Nation other) {
-        if (mine == null || other == null) return NEUTRAL;
-        if (mine.id.equals(other.id)) return OWN;
-        Relation r = s.relation(mine.id, other.id);
-        return r == Relation.ALLIANCE ? ALLY : r == Relation.WAR ? ENEMY : NEUTRAL;
+        return SubjectLook.relation(s, mine, other);       // subjects as family, not allies (C31)
     }
 
     /** PLACEHOLDER supply: 100% inside your territory, falling 20% per chunk outside it. Railways, depots and

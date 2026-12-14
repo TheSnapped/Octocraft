@@ -43,6 +43,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     private static int durationDays = 0, replyHours = 48;
     /** notice period when ending an agreement (days, 0 = immediately) and the ultimatum deadline (hours) */
     private static int noticeDays = 0, ultimatumHours = 24;
+    /** the peace offer's "become our subject" term (C31) */
+    private static boolean peaceSubject;
     private EditBox message;
     private String draft = "";
     private int seenVersion;
@@ -206,6 +208,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             ry += 12;
         }
         ry += 4;
+        ry = tributeSection(s, mine, t, rx, ry, leader);
+        if (native_(t)) ry = nativeSection(s, mine, t, rx, ry, leader);
 
         // terms the proposer sets
         int sw = (W - LIST_W - 26) / 2;
@@ -264,9 +268,17 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         if (give + take == 0) ex.active = false;
         buttons.add(ex);
         if (rel == Relation.WAR) {                  // terms: the marked land either way, a truce of the chosen length
-            Button pc = offer(Kind.PEACE, t, null);
-            pc.setMessage(Component.translatable("ui.octocraft.diplo.peace", give, take));
+            // the "become our subject" term (C31): only where they could be our subject
+            boolean canVassal = s.overlordOf(mine.id) == null && s.overlordOf(t.id) == null && !s.hasSubjects(t.id) && !native_(t);
+            if (!canVassal) peaceSubject = false;
+            Button pc = offer(Kind.PEACE, t, peaceSubject ? mine.id : null);
+            pc.setMessage(Component.translatable(peaceSubject ? "ui.octocraft.diplo.peace_vassal" : "ui.octocraft.diplo.peace", give, take));
             buttons.add(pc);
+            Button term = dev.octocraft.client.Theme.button(Component.translatable(peaceSubject ? "ui.octocraft.diplo.peace_subject_on"
+                    : "ui.octocraft.diplo.peace_subject_off"), btn -> { peaceSubject = !peaceSubject; rebuild(); }).build();
+            term.setTooltip(Tooltip.create(Component.translatable(canVassal ? "ui.octocraft.diplo.peace_subject.desc" : "msg.octocraft.diplo.subject_invalid")));
+            term.active = canVassal;
+            buttons.add(term);
             if (dev.octocraft.world.Bondage.abolitionist(mine) && dev.octocraft.world.Bondage.holdsSlaves(t)) {
                 Button em = offer(Kind.EMANCIPATION, t, null);
                 em.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.emancipation.desc")));
@@ -312,6 +324,87 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         lines.add(new Line(Component.translatable("ui.octocraft.diplo.mark_hint"), x + 8, top() + H - 18, DIM, true));
     }
 
+    /** tribute (C30): the overlord sets it here (a share of production, or goods per day); the subject sees its term */
+    private int tributeSection(WorldSnapshot s, Nation mine, Nation t, int rx, int ry, boolean leader) {
+        boolean overlord = mine.id.equals(s.overlordOf(t.id)), subject = t.id.equals(s.overlordOf(mine.id));
+        if (!overlord && !subject) return ry;
+        Agreement g = overlord ? s.agreement(AgreementType.SUBJECT, mine.id, t.id) : s.agreement(AgreementType.SUBJECT, t.id, mine.id);
+        if (g == null) return ry;
+        dev.octocraft.world.diplo.Tribute tr = g.tribute();
+        lines.add(new Line(Component.translatable("ui.octocraft.diplo.tribute"), rx, ry, GOLD));
+        ry += 11;
+        Component term = tr == null ? Component.translatable("ui.octocraft.diplo.tribute_none")
+                : Component.translatable("ui.octocraft.diplo.tribute_term", tr.describe());
+        ry = wrapped(term, rx, ry, TEXT, 11);
+        if (tr != null) {
+            ry = wrapped(Component.translatable("ui.octocraft.diplo.tribute_record", tr.lastSent, tr.lastDue, tr.shortDays, tr.shortTotal,
+                    tr.paidTotal, tr.desire), rx, ry, tr.desire >= 50 ? 0xFFC8553D : DIM, 11);
+            if (!tr.problem.isEmpty()) ry = wrapped(Component.literal(tr.problem), rx, ry, 0xFFC8553D, 11);
+            for (var l : s.supplyLines)
+                if (g.id().equals(l.tribute)) ry = wrapped(Component.translatable("ui.octocraft.diplo.tribute_line", l.status), rx, ry, DIM, 11);
+        }
+        if (!overlord) return ry + 4;
+        int sw = (W - LIST_W - 26) / 2;
+        addRenderableWidget(new TermSlider(rx, ry, sw, 16, 0, dev.octocraft.world.diplo.Tribute.MAX_SHARE, tributeShare,
+                v -> v == 0 ? Component.translatable("ui.octocraft.diplo.tribute_fixed")
+                        : Component.translatable("ui.octocraft.diplo.tribute_share", v), v -> tributeShare = v))
+                .setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.tribute_share.desc")));
+        tributeGoods = new EditBox(font, rx + sw + 4, ry, sw, 16, Component.translatable("ui.octocraft.diplo.tribute_goods"));
+        tributeGoods.setMaxLength(DiplomacyService.MESSAGE_MAX);
+        tributeGoods.setHint(Component.translatable("ui.octocraft.diplo.tribute_goods_hint"));
+        tributeGoods.setValue(tributeDraft);
+        tributeGoods.setResponder(v -> tributeDraft = v);
+        tributeGoods.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.tribute_goods.desc")));
+        addRenderableWidget(tributeGoods);
+        ry += 18;
+        Button set = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.tribute_set"),
+                b -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.SET_TRIBUTE.ordinal(), t.id.toString(), "", "",
+                        List.of(), List.of(), tributeShare > 0 ? "" : tributeDraft, tributeShare, 0))).bounds(rx, ry, sw, 16).build());
+        set.active = leader;
+        Button clear = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.tribute_clear"),
+                b -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.SET_TRIBUTE.ordinal(), t.id.toString(), "", "",
+                        List.of(), List.of(), "", 0, 0))).bounds(rx + sw + 4, ry, sw, 16).build());
+        clear.active = leader && tr != null;
+        return ry + 22;
+    }
+
+    /** a native people (Q2): their last answer and its reason, what they'd say now, and gifts */
+    private int nativeSection(WorldSnapshot s, Nation mine, Nation t, int rx, int ry, boolean leader) {
+        lines.add(new Line(Component.translatable("ui.octocraft.diplo.native"), rx, ry, GOLD));
+        ry += 11;
+        String st = s.nativeStance.get(t.id + ">" + mine.id);
+        String[] parts = st == null ? new String[] {"", ""} : st.split("\n", 2);
+        if (!parts[0].isEmpty()) ry = wrapped(Component.translatable("ui.octocraft.diplo.native_answer", parts[0]), rx, ry, TEXT, 11);
+        ry = wrapped(parts.length > 1 && !parts[1].isEmpty() ? Component.literal(parts[1]) : Component.translatable("ui.octocraft.diplo.native_default"),
+                rx, ry, DIM, 11);
+        int sw = (W - LIST_W - 26) / 2;
+        int maxMoney = Math.max(10, Math.min(5000, (int) mine.treasury / 10 * 10));
+        if (giftMoney > maxMoney) giftMoney = maxMoney;
+        addRenderableWidget(new TermSlider(rx, ry, sw, 16, 0, maxMoney, giftMoney,
+                v -> Component.translatable("ui.octocraft.diplo.gift_money", v), v -> giftMoney = v))
+                .setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.gift.desc")));
+        EditBox goods = new EditBox(font, rx + sw + 4, ry, sw, 16, Component.translatable("ui.octocraft.diplo.gift_goods"));
+        goods.setMaxLength(DiplomacyService.MESSAGE_MAX);
+        goods.setHint(Component.translatable("ui.octocraft.diplo.gift_goods_hint"));
+        goods.setValue(giftDraft);
+        goods.setResponder(v -> giftDraft = v);
+        addRenderableWidget(goods);
+        ry += 18;
+        Button send = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.gift_send"),
+                b -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.GIFT.ordinal(), t.id.toString(), "", "",
+                        List.of(), List.of(), giftDraft, giftMoney, 0))).bounds(rx, ry, sw, 16).build());
+        send.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.gift.desc")));
+        send.active = leader;
+        return ry + 22;
+    }
+
+    private static int giftMoney = 100;
+    private static String giftDraft = "";
+
+    private static int tributeShare = 10;
+    private static String tributeDraft = "";
+    private EditBox tributeGoods;
+
     /** a line wrapped to end before {@code right}; returns the y below its last line */
     private int wrappedTo(Component text, int x, int y, int colour, int right) {
         var parts = font.split(text, Math.max(40, right - x));
@@ -341,6 +434,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     private static Component subjectNote(WorldSnapshot s, Nation mine, Nation t) {
         if (mine.id.equals(s.overlordOf(t.id))) return Component.translatable("ui.octocraft.diplo.your_subject");
         if (t.id.equals(s.overlordOf(mine.id))) return Component.translatable("ui.octocraft.diplo.your_overlord");
+        Nation lord = SubjectLook.overlord(s, t);
+        if (lord != null) return Component.translatable("ui.octocraft.diplo.subject_of", lord.name);
         return Component.empty();
     }
 
@@ -455,6 +550,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         if (o.give().length + o.take().length > 0) {
             c = c.copy().append(Component.translatable("msg.octocraft.offer_land", o.give().length, o.take().length));
         }
+        if (o.kind() == Kind.PEACE && o.subject() != null) c = c.copy().append(Component.translatable("ui.octocraft.diplo.peace_subject_term"));
         if (o.kind().hasDuration()) c = c.copy().append(termText(o.duration()));
         return c;
     }

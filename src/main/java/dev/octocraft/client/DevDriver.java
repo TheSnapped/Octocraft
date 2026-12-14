@@ -381,6 +381,8 @@ final class DevDriver {
         all.add(new Scenario("coal", coalSteps()));
         all.add(new Scenario("blockade", blockadeSteps()));
         all.add(new Scenario("supply03", supply03Steps()));
+        all.add(new Scenario("subjects", subjectSteps()));
+        all.add(new Scenario("nativediplo", nativeDiploSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -5008,5 +5010,443 @@ final class DevDriver {
             level.explode(null, p.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()),
                     p.getZ(), 4.5f, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
         }
+    }
+
+    // ---------------------------------------------------------------- subjects (C31): vassalise, submit, independence
+
+    /** a nation run by nobody (no player leads it), for the diplomacy tests */
+    private static dev.octocraft.world.Nation dummyNation(MinecraftServer s, String name, int colour) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        var n = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), name, colour, java.util.UUID.randomUUID());
+        n.culture = "british";
+        w.nations.put(n.id, n);
+        return n;
+    }
+
+    private static dev.octocraft.world.diplo.Offer testOffer(MinecraftServer s, dev.octocraft.world.diplo.Offer.Kind kind, java.util.UUID from,
+                                                             java.util.UUID to, java.util.UUID subject, int days) {
+        var o = new dev.octocraft.world.diplo.Offer(java.util.UUID.randomUUID(), kind, from, to, new long[0], new long[0], subject, "", days,
+                s.overworld().getGameTime() + 24000);
+        dev.octocraft.world.OctoWorldData.get(s).state.offers.add(o);
+        return o;
+    }
+
+    /**
+     * subjects (C31): a demand for submission and an offer of submission accepted; subjects can't take subjects or
+     * declare wars of their own; they join their overlord's wars; the state survives a save; independence means war
+     * with the overlord. (Extended below with the map look, the peace term and tribute.)
+     */
+    private static List<Step> subjectSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[4];               // overlord (the player's), vassal, submitter, enemy
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("subjects: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Subject Lord", 0x3B6FD9, "british");
+            var lord = w.nationOf(p.getUUID());
+            if (w.overlordOf(lord.id) != null) w.agreements.removeIf(g -> g.type() == dev.octocraft.world.diplo.AgreementType.SUBJECT && g.involves(lord.id));
+            var vassal = dummyNation(s, "Vassalia", 0xC8A040);
+            var submitter = dummyNation(s, "Submitia", 0x40A0C8);
+            var enemy = dummyNation(s, "Foeland", 0xA03030);
+            ids[0] = lord.id; ids[1] = vassal.id; ids[2] = submitter.id; ids[3] = enemy.id;
+            // vassalise: we demand, they accept
+            var o1 = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.VASSALISE, lord.id, vassal.id, null, 0);
+            var r1 = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, vassal, o1);
+            check.accept(r1 == null && lord.id.equals(w.overlordOf(vassal.id)), "Vassalia accepted the demand: overlord " + w.overlordOf(vassal.id));
+            check.accept(w.relation(lord.id, vassal.id) == dev.octocraft.world.Relation.ALLIANCE, "overlord and subject are allied");
+            // submit: they offer, we accept
+            var o2 = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.SUBMIT, submitter.id, lord.id, null, 0);
+            var r2 = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, lord, o2);
+            check.accept(r2 == null && lord.id.equals(w.overlordOf(submitter.id)), "Submitia's offer of submission accepted");
+            check.accept(w.hasSubjects(lord.id) && !w.hasSubjects(vassal.id), "the overlord has subjects, the subject none");
+            // a subject can't take a subject of its own, nor declare war
+            var o3 = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.VASSALISE, vassal.id, enemy.id, null, 0);
+            var r3 = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, enemy, o3);
+            check.accept(r3 != null && w.overlordOf(enemy.id) == null, "a subject's demand for submission is refused (" + (r3 == null ? "" : r3.getString()) + ")");
+            var r4 = dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, vassal, enemy, false);
+            check.accept(r4 != null && w.relation(vassal.id, enemy.id) != dev.octocraft.world.Relation.WAR, "a subject can't declare war (" + (r4 == null ? "" : r4.getString()) + ")");
+            // the overlord attacked: both subjects join
+            var r5 = dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, enemy, lord, false);
+            check.accept(r5 == null && w.relation(vassal.id, enemy.id) == dev.octocraft.world.Relation.WAR
+                    && w.relation(submitter.id, enemy.id) == dev.octocraft.world.Relation.WAR, "both subjects joined their overlord's war");
+            w.setRelation(enemy.id, lord.id, dev.octocraft.world.Relation.NEUTRAL);
+            w.setRelation(enemy.id, vassal.id, dev.octocraft.world.Relation.NEUTRAL);
+            w.setRelation(enemy.id, submitter.id, dev.octocraft.world.Relation.NEUTRAL);
+            // the save round trip, and an agreement saved before tribute existed
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            check.accept(lord.id.equals(back.overlordOf(vassal.id)) && lord.id.equals(back.overlordOf(submitter.id))
+                    && back.relation(lord.id, vassal.id) == dev.octocraft.world.Relation.ALLIANCE, "subjects survive a save and load");
+            var g = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, lord.id, vassal.id);
+            var oldTag = g.toTag();
+            oldTag.remove("tribute");
+            var old = dev.octocraft.world.diplo.Agreement.fromTag(oldTag);
+            check.accept(old.type() == dev.octocraft.world.diplo.AgreementType.SUBJECT && old.a().equals(lord.id), "an old subject agreement loads");
+            // independence: Submitia breaks free, which is war with the overlord
+            var r6 = dev.octocraft.world.diplo.DiplomacyService.independence(s, w, submitter);
+            check.accept(w.overlordOf(submitter.id) == null && w.relation(submitter.id, lord.id) == dev.octocraft.world.Relation.WAR,
+                    "Submitia declared independence: free, and at war with its overlord" + (r6 == null ? "" : " (" + r6.getString() + ")"));
+            check.accept(lord.id.equals(w.overlordOf(vassal.id)), "Vassalia is still a subject");
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+        })));
+        // the map look: the overlord's colour in stripes, family rather than allies, "X (subject of Y)"
+        st.add(step(10, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var lord = w.nations.get(ids[0]);
+            var vassal = w.nations.get(ids[1]);
+            var enemy = w.nations.get(ids[3]);
+            int dark = SubjectLook.fill(w, lord, vassal, false, 0, 0), light = SubjectLook.fill(w, lord, vassal, false, 0, SubjectLook.STRIPE);
+            check.accept(dark == lord.colour && light == SubjectLook.lighter(lord.colour) && dark != vassal.colour,
+                    String.format("political: subject drawn in the overlord's colour %06X striped with %06X (own colour %06X)", dark, light, vassal.colour));
+            check.accept(SubjectLook.fill(w, lord, lord, false, 0, SubjectLook.STRIPE) == lord.colour, "the overlord's own land is not striped");
+            int dip = SubjectLook.fill(w, lord, vassal, true, 0, 0);
+            check.accept(dip == MapOverlayRenderer.OWN && MapOverlayRenderer.relationColour(w, lord, vassal) != MapOverlayRenderer.ALLY,
+                    String.format("diplomacy: my subject in my colour %06X, not as an ally", dip));
+            check.accept(SubjectLook.relation(w, vassal, lord) == SubjectLook.OVERLORD, "diplomacy from the subject: its overlord in the overlord colour");
+            check.accept(SubjectLook.relation(w, enemy, vassal) == MapOverlayRenderer.NEUTRAL, "diplomacy from a third nation: the subject as itself (neutral), striped");
+            String label = SubjectLook.label(w, vassal);
+            check.accept(("Vassalia (subject of " + lord.name + ")").equals(label) && SubjectLook.label(w, lord) == null, "label: " + label);
+            check.accept(SubjectLook.relationText(w, enemy, vassal).getString().contains(lord.name), "selection panel: " + SubjectLook.relationText(w, enemy, vassal).getString());
+            // the "become our subject" peace term
+            var pac = dummyNation(s, "Pacifica", 0x60A060);
+            w.setRelation(lord.id, pac.id, dev.octocraft.world.Relation.WAR);
+            var bad = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.PEACE, vassal.id, pac.id, vassal.id, 5);
+            w.setRelation(vassal.id, pac.id, dev.octocraft.world.Relation.WAR);
+            var rb = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, pac, bad);
+            check.accept(rb != null && w.overlordOf(pac.id) == null && w.relation(vassal.id, pac.id) == dev.octocraft.world.Relation.WAR,
+                    "a subject can't make a subject by peace (" + (rb == null ? "" : rb.getString()) + ")");
+            w.setRelation(vassal.id, pac.id, dev.octocraft.world.Relation.NEUTRAL);
+            var po = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.PEACE, lord.id, pac.id, lord.id, 5);
+            var rp = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, pac, po);
+            check.accept(rp == null && lord.id.equals(w.overlordOf(pac.id)) && w.relation(lord.id, pac.id) == dev.octocraft.world.Relation.ALLIANCE
+                    && w.agreement(dev.octocraft.world.diplo.AgreementType.NON_AGGRESSION, lord.id, pac.id) == null,
+                    "peace with the subject term: Pacifica is our subject, allied, no truce needed");
+            var wp = dummyNation(s, "Whitepeace", 0x808080);
+            w.setRelation(lord.id, wp.id, dev.octocraft.world.Relation.WAR);
+            var po2 = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.PEACE, lord.id, wp.id, null, 5);
+            dev.octocraft.world.diplo.DiplomacyService.accept(s, w, wp, po2);
+            check.accept(w.overlordOf(wp.id) == null && w.agreement(dev.octocraft.world.diplo.AgreementType.NON_AGGRESSION, lord.id, wp.id) != null,
+                    "a plain peace still gives a truce and no subject");
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+        })));
+        // a look at it on the world map: the overlord's land and its subject's side by side
+        final int SX = 30000 >> 4, SZ = -2000 >> 4;
+        st.add(step(20, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            for (int i = 0; i < 30; i++)
+                for (int j = 0; j < 20; j++) {
+                    w.claims.put(ChunkPos.asLong(SX + i, SZ + j), ids[0]);
+                    w.claims.put(ChunkPos.asLong(SX + 30 + i, SZ + j), ids[1]);
+                }
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(50, (mc, s) -> {
+            var snap = ClientState.snapshot;
+            var me = snap.nations.get(ids[0]);
+            var sub = snap.nations.get(ids[1]);
+            check.accept(me != null && sub != null && SubjectLook.fill(snap, me, sub, false, 0, 0) == me.colour,
+                    "client snapshot: the subject is drawn in the overlord's colour");
+            log("subjects: label on the client " + (sub == null ? "-" : SubjectLook.label(snap, sub)));
+            dev.octocraft.client.worldmap.WorldMapScreen.focus((SX + 30) * 16, (SZ + 10) * 16, 4);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(110, (mc, s) -> shot(mc, "oc_subjects_map")));
+        st.add(step(120, (mc, s) -> {
+            mc.setScreen(null);
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                for (int i = 0; i < 60; i++) for (int j = 0; j < 20; j++) w.claims.remove(ChunkPos.asLong(SX + i, SZ + j));
+                dev.octocraft.network.OctoNetwork.syncAll(s);
+            });
+        }));
+        // tribute (C30): a locked line from the subject's town to the overlord's; the goods really travel
+        BlockPos lordAt = new BlockPos(190000, 0, 0), subAt = new BlockPos(190220, 0, 0);
+        st.add(step(150, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerLevel level = s.overworld();
+            foundTestTown(s, subAt, "british", "Vassalton");
+            foundTestTown(s, lordAt, "british", "Lordsburg");
+            int gx = ground.getX(), gz = ground.getZ();
+            TownRecord a = townNamed(s, "Lordsburg"), b = townNamed(s, "Vassalton");
+            log("subjects: depots " + placeAt(s, a, "supply_depot", gx - 20, gz - 22) + " " + placeAt(s, b, "supply_depot", subAt.getX() - 20, gz - 22));
+            for (TownState ts : TownData.get(s).all())
+                for (PlacedBuilding pb : ts.buildings) if (!pb.complete) BuildingTypes.get(pb.type).ifPresent(e -> TownService.finishSite(level, pb, e));
+            List<Long> pts = List.of(dev.octocraft.world.Route.pack(gx - 40, gz - 36), dev.octocraft.world.Route.pack(subAt.getX() + 20, gz - 36));
+            log("subjects: world road " + dev.octocraft.world.RouteService.build(p, "gravel_road", 3, pts));
+            for (TownState ts : TownData.get(s).all()) for (var r : ts.roads) if (!r.complete) TownService.finishRoad(level, r);
+            giveTown(s, "Vassalton", ids[1]);
+            dev.octocraft.logistics.LogisticsService.invalidate();
+            TownData.get(s).state(townNamed(s, "Vassalton").id()).stockpile.put("minecraft:oak_log", 500);
+            TownData.get(s).state(a.id()).stockpile.remove("minecraft:oak_log");
+            var lord = w.nations.get(ids[0]);
+            // out of bounds first, then a fixed tribute of 40 logs a day
+            var tooMuch = dev.octocraft.world.diplo.TributeService.set(s, w, lord, ids[1], 0, "minecraft:oak_log=5000");
+            var badShare = dev.octocraft.world.diplo.TributeService.set(s, w, lord, ids[1], 60, "");
+            check.accept(tooMuch != null && badShare != null, "out-of-bounds tribute refused (" + (tooMuch == null ? "" : tooMuch.getString())
+                    + " / " + (badShare == null ? "" : badShare.getString()) + ")");
+            var notMine = dev.octocraft.world.diplo.TributeService.set(s, w, lord, ids[2], 0, "minecraft:oak_log=10");
+            check.accept(notMine != null, "no tribute from a nation that isn't our subject");
+            var res = dev.octocraft.world.diplo.TributeService.set(s, w, lord, ids[1], 0, "minecraft:oak_log=40");
+            var g = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            var l = g == null ? null : dev.octocraft.world.diplo.TributeService.line(w, g.id());
+            check.accept(res == null && g != null && g.tribute() != null && l != null && l.locked() && l.nation.equals(ids[1])
+                    && l.from.equals(townNamed(s, "Vassalton").id()) && l.to.equals(a.id()) && l.items.getOrDefault("minecraft:oak_log", 0) == 40,
+                    "tribute set: a locked line of the subject's from Vassalton to Lordsburg, 40 logs a day" + (res == null ? "" : " (" + res.getString() + ")"));
+            // the subject can't remove it (the player stands in for the subject's leader for a moment)
+            var vassal = w.nations.get(ids[1]);
+            lord.members.remove(p.getUUID());
+            vassal.members.add(p.getUUID());
+            dev.octocraft.logistics.LogisticsService.handle(p, dev.octocraft.logistics.LogisticsService.Op.REMOVE_LINE, "", "", "", l == null ? -1 : l.id, 0);
+            vassal.members.remove(p.getUUID());
+            lord.members.add(p.getUUID());
+            check.accept(l != null && w.supplyLines.contains(l), "the subject could not remove the tribute line");
+            // the term survives a save; a line saved before tribute loads unlocked
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var bg = back.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            check.accept(bg != null && bg.tribute() != null && bg.tribute().goods.getOrDefault("minecraft:oak_log", 0) == 40
+                    && back.supplyLines.stream().anyMatch(x -> g.id().equals(x.tribute)), "the tribute and its line survive a save");
+            if (l != null) {
+                var tag = l.toTag();
+                tag.remove("tribute");
+                check.accept(!dev.octocraft.world.SupplyLine.fromTag(tag).locked(), "an old supply line loads unlocked");
+            }
+            p.teleportTo(level, gx, ground.getY() + 30, gz - 80, 0f, 30f);
+        })));
+        int[] sentAt = {0};
+        st.add(step(400, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            TownRecord b = townNamed(s, "Vassalton");
+            int left = TownData.get(s).state(b.id()).stockpile.getOrDefault("minecraft:oak_log", 0);
+            var f = w.freight.stream().filter(x -> x.from.equals(b.id()) && x.cargo.containsKey("minecraft:oak_log")).findFirst().orElse(null);
+            var g = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            var l = g == null ? null : dev.octocraft.world.diplo.TributeService.line(w, g.id());
+            log("subjects: tribute line status " + (l == null ? "-" : l.status) + "; Vassalton logs " + left);
+            check.accept(f != null && f.nation.equals(ids[1]) && left == 460, "the tribute left Vassalton by the subject's own "
+                    + (f == null ? "(no convoy)" : f.carrier + ", cargo " + f.cargo) + "; 500 -> " + left);
+            if (f != null) {                                            // hurry it there
+                long now = s.overworld().getGameTime();
+                f.frozen = -1;
+                f.halt = "";
+                f.departed = now;
+                f.arrives = now + 40;
+                sentAt[0] = 1;
+            }
+        })));
+        st.add(step(520, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            int got = TownData.get(s).state(townNamed(s, "Lordsburg").id()).stockpile.getOrDefault("minecraft:oak_log", 0);
+            check.accept(sentAt[0] == 1 && got >= 40, "the tribute arrived in Lordsburg: " + got + " logs");
+            // a short day: 10 of 40 sent, settled at the turn of the day
+            var g = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            var l = dev.octocraft.world.diplo.TributeService.line(w, g.id());
+            long day = l.day;
+            var keep = new java.util.LinkedHashMap<>(l.sentToday);
+            l.sentToday.clear();
+            l.sentToday.put("minecraft:oak_log", 10);
+            dev.octocraft.world.diplo.TributeService.settle(s, w, l, day + 1);
+            var t = g.tribute();
+            check.accept(t.shortDays == 1 && t.shortTotal == 30 && t.desire > 0 && t.lastSent == 10 && t.lastDue == 40,
+                    "a short day recorded: " + t.lastSent + "/" + t.lastDue + ", short days " + t.shortDays + ", independence desire " + t.desire);
+            l.day = day;                                                // back to today, as it was
+            l.sentToday.clear();
+            l.sentToday.putAll(keep);
+            // a share of production instead: follows yesterday's ledger
+            var st2 = TownData.get(s).state(townNamed(s, "Vassalton").id());
+            st2.ledger.computeIfAbsent(st2.day - 1, d -> new java.util.TreeMap<>()).put("minecraft:wheat", new int[] {200, 0});
+            var rs = dev.octocraft.world.diplo.TributeService.set(s, w, w.nations.get(ids[0]), ids[1], 10, "");
+            var g2 = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            var l2 = dev.octocraft.world.diplo.TributeService.line(w, g2.id());
+            check.accept(rs == null && g2.tribute().isShare() && g2.tribute().desire == t.desire && l2 != null
+                    && l2.items.getOrDefault("minecraft:wheat", 0) == 20, "a 10% share: 20 of yesterday's 200 wheat due, record kept (" + (l2 == null ? "-" : l2.items) + ")");
+            // independence ends it: the line goes
+            dev.octocraft.world.diplo.DiplomacyService.independence(s, w, w.nations.get(ids[1]));
+            check.accept(w.supplyLines.stream().noneMatch(x -> g2.id().equals(x.tribute)) && w.overlordOf(ids[1]) == null,
+                    "independence removed the tribute line");
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+        })));
+        st.add(step(540, (mc, s) -> s.execute(() -> log("subjects: " + (ok[0] ? "PASS" : "FAIL")))));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- native peoples answer diplomacy (Q2)
+
+    /** a native people's nation as Tribes makes it, without building a village */
+    private static dev.octocraft.world.Nation tribeNation(MinecraftServer s, String key) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        var p = dev.octocraft.world.Tribes.DEFS.server().get(key);
+        var id = dev.octocraft.world.Tribes.nationId(key);
+        var n = w.nations.get(id);
+        if (n == null) {
+            n = new dev.octocraft.world.Nation(id, p.name(), 0x8A5A3A, java.util.UUID.nameUUIDFromBytes(("octocraft:chief:" + key).getBytes()));
+            n.culture = "native_" + p.style();
+            w.nations.put(id, n);
+        }
+        return n;
+    }
+
+    private static void propose(MinecraftServer s, String kind, java.util.UUID to) {
+        dev.octocraft.world.diplo.DiplomacyService.handle(player(s), dev.octocraft.world.diplo.DiplomacyService.Op.PROPOSE, to.toString(), kind, "",
+                List.of(), List.of(), "", 0, 48);
+    }
+
+    private static void gift(MinecraftServer s, java.util.UUID to, int money, String goods) {
+        dev.octocraft.world.diplo.DiplomacyService.handle(player(s), dev.octocraft.world.diplo.DiplomacyService.Op.GIFT, to.toString(), "", "",
+                List.of(), List.of(), goods, money, 0);
+    }
+
+    /**
+     * nativediplo (Q2): peace refused early in a war, accepted after gifts, after a lost village or after a long war;
+     * peace halves grievance and starts a truce that keeps a grievance from becoming war (and war comes once the truce
+     * is gone); a trade agreement refused for ill will, accepted after a gift; the reasons reach the Diplomacy screen;
+     * the new state survives a save.
+     */
+    private static List<Step> nativeDiploSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[3];               // our nation, the Ainu, the Asante
+        long[] claim = {0};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("nativediplo: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        java.util.function.BiFunction<MinecraftServer, java.util.UUID, String> said = (s, tribe) ->
+                dev.octocraft.world.TribesData.get(s).replies.getOrDefault(dev.octocraft.world.diplo.NativeDiplomacy.key(tribe, ids[0]), "");
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Native Friend", 0x3B6FD9, "british");
+            var n = w.nationOf(p.getUUID());
+            n.treasury = 5000;
+            var ainu = tribeNation(s, "ainu");
+            var asante = tribeNation(s, "asante");
+            ids[0] = n.id; ids[1] = ainu.id; ids[2] = asante.id;
+            var data = dev.octocraft.world.TribesData.get(s);
+            for (var t : List.of(ainu.id, asante.id)) {
+                String k = dev.octocraft.world.diplo.NativeDiplomacy.key(t, n.id);
+                for (var m : List.of(data.grievance, data.goodwill, data.gifted, data.truce, data.warBegan, data.warSince, data.encroached, data.replies)) m.remove(k);
+                w.setRelation(t, n.id, dev.octocraft.world.Relation.NEUTRAL);
+                w.agreements.removeIf(g -> g.between(t, n.id));
+            }
+            // war, and peace offered at once: refused
+            dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, n, ainu, false);
+            propose(s, "PEACE", ainu.id);
+            check.accept(w.relation(n.id, ainu.id) == dev.octocraft.world.Relation.WAR && said.apply(s, ainu.id).contains("refuse"),
+                    "early peace refused: " + said.apply(s, ainu.id));
+            String k = dev.octocraft.world.diplo.NativeDiplomacy.key(ainu.id, n.id);
+            check.accept(data.goodwill.getOrDefault(k, 0) == -dev.octocraft.world.diplo.NativeDiplomacy.WAR_GOODWILL, "war cost goodwill (" + data.goodwill.get(k) + ")");
+            // gifts: 100 money is 10 points, enough for peace
+            gift(s, ainu.id, 100, "");
+            check.accept(data.gifted.getOrDefault(k, 0) == 10 && n.treasury == 4900, "gift of 100 money: " + said.apply(s, ainu.id));
+            data.grievance.put(k, 2);
+            propose(s, "PEACE", ainu.id);
+            check.accept(w.relation(n.id, ainu.id) != dev.octocraft.world.Relation.WAR && said.apply(s, ainu.id).contains("accept"),
+                    "peace after gifts: " + said.apply(s, ainu.id));
+            check.accept(data.grievance.getOrDefault(k, 0) == 1 && dev.octocraft.world.diplo.NativeDiplomacy.truce(data, k, s.overworld().getGameTime()),
+                    "peace halved the grievance (2 -> " + data.grievance.getOrDefault(k, 0) + ") and started a truce");
+            // a lost village: peace at once
+            dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, n, asante, false);
+            String vk = dev.octocraft.world.Tribes.firstVillage("asante");
+            data.taken.put(vk, n.id);
+            propose(s, "PEACE", asante.id);
+            check.accept(w.relation(n.id, asante.id) != dev.octocraft.world.Relation.WAR && said.apply(s, asante.id).contains("village"),
+                    "peace after losing a village: " + said.apply(s, asante.id));
+            data.taken.remove(vk);
+            // a long war: peace
+            dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, n, asante, false);
+            String ka = dev.octocraft.world.diplo.NativeDiplomacy.key(asante.id, n.id);
+            data.warBegan.put(ka, s.overworld().getGameTime() - dev.octocraft.world.diplo.NativeDiplomacy.PEACE_AFTER_SECONDS * 20L - 20);
+            propose(s, "PEACE", asante.id);
+            check.accept(w.relation(n.id, asante.id) != dev.octocraft.world.Relation.WAR && said.apply(s, asante.id).contains("minutes"),
+                    "peace after a long war: " + said.apply(s, asante.id));
+            // land or subjection are never peace terms for them
+            dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, n, asante, false);
+            data.warBegan.put(ka, s.overworld().getGameTime() - dev.octocraft.world.diplo.NativeDiplomacy.PEACE_AFTER_SECONDS * 20L - 20);
+            dev.octocraft.world.diplo.DiplomacyService.handle(player(s), dev.octocraft.world.diplo.DiplomacyService.Op.PROPOSE, asante.id.toString(), "PEACE",
+                    n.id.toString(), List.of(), List.of(), "", 0, 48);
+            check.accept(w.relation(n.id, asante.id) == dev.octocraft.world.Relation.WAR && said.apply(s, asante.id).contains("subject"),
+                    "peace as our subjects refused: " + said.apply(s, asante.id));
+            propose(s, "PEACE", asante.id);
+            // the reason reaches the client's Diplomacy screen
+            dev.octocraft.world.diplo.NativeDiplomacy.refresh(s, w);
+            String stance = w.nativeStance.getOrDefault(k, "");
+            check.accept(stance.contains("accept") && stance.contains("Trade now"), "Diplomacy screen lines: " + stance.replace('\n', '|'));
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        // the truce: a claim in the Ainu homeland raises grievance, but no war while it lasts
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var ainu = w.nations.get(ids[1]);
+            check.accept(ainu.homeland.length >= 3, "the Ainu homeland is known (" + ainu.homeland.length / 3 + " circles)");
+            if (ainu.homeland.length < 3) return;
+            claim[0] = ChunkPos.asLong(ainu.homeland[0], ainu.homeland[1]);
+            w.claims.put(claim[0], ids[0]);
+            w.homelandChanged();
+            dev.octocraft.world.Tribes.REVIEW_SECONDS = 2;            // a review every 40 ticks
+        })));
+        st.add(step(70, (mc, s) -> {
+            var snap = ClientState.snapshot;
+            String line = snap.nativeStance.get(ids[1] + ">" + ids[0]);
+            check.accept(line != null && line.contains("accept"), "client snapshot has the Ainu's answer: " + (line == null ? "-" : line.replace('\n', '|')));
+        }));
+        st.add(step(300, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var data = dev.octocraft.world.TribesData.get(s);
+            String k = dev.octocraft.world.diplo.NativeDiplomacy.key(ids[1], ids[0]);
+            check.accept(w.relation(ids[0], ids[1]) != dev.octocraft.world.Relation.WAR && data.grievance.getOrDefault(k, 0) == dev.octocraft.world.Tribes.WAR_AT - 1,
+                    "the truce held: grievance " + data.grievance.getOrDefault(k, 0) + ", no war");
+            // trade with the Ainu refused for the encroachment
+            propose(s, "EMBASSY", ids[1]);
+            propose(s, "TRADE_AGREEMENT", ids[1]);
+            check.accept(w.agreement(dev.octocraft.world.diplo.AgreementType.TRADE_AGREEMENT, ids[0], ids[1]) == null && said.apply(s, ids[1]).contains("pressed"),
+                    "trade refused after encroachment: " + said.apply(s, ids[1]));
+            data.truce.remove(k);                                        // the truce ends: the grievance means war
+        })));
+        st.add(step(420, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            check.accept(w.relation(ids[0], ids[1]) == dev.octocraft.world.Relation.WAR, "without the truce the grievance meant war");
+            dev.octocraft.world.Tribes.REVIEW_SECONDS = 300;
+            w.claims.remove(claim[0]);
+            w.homelandChanged();
+            w.setRelation(ids[0], ids[1], dev.octocraft.world.Relation.NEUTRAL);
+            // a trade agreement with the Asante: refused for the wars' ill will, accepted after a gift
+            var data = dev.octocraft.world.TribesData.get(s);
+            String ka = dev.octocraft.world.diplo.NativeDiplomacy.key(ids[2], ids[0]);
+            propose(s, "EMBASSY", ids[2]);
+            check.accept(w.hasEmbassy(ids[0], ids[2]), "the Asante received an embassy: " + said.apply(s, ids[2]));
+            propose(s, "TRADE_AGREEMENT", ids[2]);
+            check.accept(w.agreement(dev.octocraft.world.diplo.AgreementType.TRADE_AGREEMENT, ids[0], ids[2]) == null && said.apply(s, ids[2]).contains("goodwill"),
+                    "trade refused for ill will (" + data.goodwill.getOrDefault(ka, 0) + "): " + said.apply(s, ids[2]));
+            gift(s, ids[2], 500, "");
+            propose(s, "TRADE_AGREEMENT", ids[2]);
+            check.accept(w.agreement(dev.octocraft.world.diplo.AgreementType.TRADE_AGREEMENT, ids[0], ids[2]) != null,
+                    "trade agreement after a gift: " + said.apply(s, ids[2]));
+            check.accept(w.trades(ids[0], ids[2]), "our convoys may now deliver to the Asante");
+            // an alliance is not something they make
+            propose(s, "ALLIANCE", ids[2]);
+            check.accept(w.relation(ids[0], ids[2]) != dev.octocraft.world.Relation.ALLIANCE && said.apply(s, ids[2]).contains("don't"),
+                    "alliance refused: " + said.apply(s, ids[2]));
+            // the state survives a save
+            data.truce.put(ka, 12345L);
+            var back = dev.octocraft.world.TribesData.roundTrip(data, s.registryAccess());
+            check.accept(back.goodwill.equals(data.goodwill) && back.replies.equals(data.replies) && back.truce.get(ka) == 12345L
+                    && back.warBegan.equals(data.warBegan) && back.encroached.equals(data.encroached), "native diplomacy survives a save");
+            data.truce.remove(ka);
+            var oldTag = new net.minecraft.nbt.CompoundTag();                // a save from before 0.3's native diplomacy
+            var og = new net.minecraft.nbt.CompoundTag();
+            og.putInt(ka, 2);
+            oldTag.put("grievance", og);
+            var old = dev.octocraft.world.TribesData.read(oldTag, s.registryAccess());
+            check.accept(old.grievance.getOrDefault(ka, 0) == 2 && old.goodwill.isEmpty() && old.truce.isEmpty() && old.replies.isEmpty(),
+                    "an old save without the new maps loads (grievance kept, the rest empty)");
+            log("nativediplo: " + (ok[0] ? "PASS" : "FAIL"));
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        return st;
     }
 }

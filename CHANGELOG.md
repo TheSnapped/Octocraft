@@ -55,6 +55,23 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - smaller labels give way to larger ones.
 - **The Diplomacy screen** can filter between Players, Natives and All, and lists nations alphabetically.
 
+### Diplomacy
+- **Subjects look like subjects on the map**, not allies:
+  - their land is drawn in their overlord's colour, in stripes;
+  - in diplomacy mode, your subjects share your colour and your overlord has its own;
+  - labels read "X (subject of Y)" where there is room.
+- **"Become our subject" peace term:** a peace offer can make the enemy your subject. You are allied from then on.
+- **Tribute:** set your subject's tribute in the Diplomacy screen:
+  - a share of its production (1–25% of the day before), or a fixed list of goods per day;
+  - the goods really travel: the subject's own wagons, trains or ships carry them from its best town to your nearest;
+  - the subject can't remove the tribute line. It ends with independence or release;
+  - shortfalls are recorded and raise the subject's desire for independence.
+- **Native peoples answer you:**
+  - **Peace:** they accept after the war has gone on a while (15 minutes), after losing a village to you, or after gifts. Peace halves their grievance and starts a truce in which they won't go to war over land;
+  - **Trade agreements:** they accept if they bear you no ill will and you haven't pressed on their land lately;
+  - **Gifts:** send money or goods to raise goodwill and ease their grievance;
+  - every answer comes with its reason, shown in the Diplomacy screen.
+
 ### Natives: the barbarians
 - **More native peoples:** 316 peoples in 464 villages, across the Americas, India, Africa, Asia, Siberia, Australia and the Pacific.
 - **Spears and bows only, no firearms.**

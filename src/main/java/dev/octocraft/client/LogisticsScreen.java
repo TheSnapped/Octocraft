@@ -204,8 +204,14 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         for (int i = 0; i < lines.size(); i++) {
             SupplyLine l = lines.get(i);
             int ry = linesScroll.y(i * ROW);
-            addRenderableWidget(linesScroll.clip(Theme.button(Component.literal("×"), b -> send(LogisticsService.Op.REMOVE_LINE, "", "", "", l.id, 0))
-                    .bounds(x + W - 28, ry, 12, 12).build()));
+            Button rm = Theme.button(Component.literal("×"), b -> send(LogisticsService.Op.REMOVE_LINE, "", "", "", l.id, 0))
+                    .bounds(x + W - 28, ry, 12, 12).build();
+            if (l.locked()) {                                   // a subject's tribute (C30): set by the overlord, ends with independence
+                rm.active = false;
+                rm.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "Tribute to your overlord: it can't be removed or changed. It ends with independence or release.")));
+            }
+            addRenderableWidget(linesScroll.clip(rm));
         }
 
         // new line form
@@ -342,7 +348,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             what.append(what.length() == 0 ? "" : ", ").append(e.getValue()).append(' ').append(itemName(e.getKey()));
         }
         Defs.Carrier c = Defs.CARRIERS.client().get(l.carrier);
-        return townName(l.from) + " → " + townName(l.to) + ": " + (l.keep ? "keep " : "") + what + (l.keep ? "" : " /day")
+        return (l.locked() ? "Tribute: " : "") + townName(l.from) + " → " + townName(l.to) + ": " + (l.keep ? "keep " : "") + what + (l.keep ? "" : " /day")
                 + (c == null ? "" : " by " + c.name().toLowerCase())
                 + (l.terminal == SupplyLine.ANY ? "" : " from " + terminalName(l.from, l.terminal).replaceAll(" at .*", "").toLowerCase());
     }

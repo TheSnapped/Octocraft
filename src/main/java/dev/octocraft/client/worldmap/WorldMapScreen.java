@@ -826,7 +826,9 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                 float px = sx(l.x()), py = sy(l.z());
                 double reach = lenPx / 2 + hPx;
                 if (px + reach < 0 || px - reach > width || py + reach < 0 || py - reach > height) continue;
-                LabelFit f = fitLabel(n.name, lenPx, hPx);
+                String sub = dev.octocraft.client.SubjectLook.label(s, n);   // "X (subject of Y)" where it fits at a readable size (C31)
+                LabelFit f = sub == null ? null : fitLabel(List.of(sub), lenPx, hPx, LABEL_MIN_SCALE * 1.5f);
+                if (f == null) f = fitLabel(labelForms(n.name), lenPx, hPx, LABEL_MIN_SCALE);
                 if (f == null) continue;
                 double ux = Math.cos(l.angle()), uy = Math.sin(l.angle());
                 double[] box = {px, py, ux, uy, f.width() / 2 + 2, 4.5 * f.scale() + 1};
@@ -858,12 +860,12 @@ public class WorldMapScreen extends Screen implements StrategicUi {
      * height limits the size; long names shrink, then fall back to a shorter form ("X of Y" -> "Y", initials, cut).
      */
     @Nullable
-    private LabelFit fitLabel(String name, double lenPx, double hPx) {
-        for (String text : labelForms(name)) {
+    private LabelFit fitLabel(List<String> forms, double lenPx, double hPx, float minScale) {
+        for (String text : forms) {
             int fw = font.width(text), n = text.codePointCount(0, text.length());
             if (fw <= 0) continue;
             float scale = (float) Math.min(LABEL_MAX_SCALE, Math.min(lenPx / fw, hPx * 0.75 / 9));
-            if (scale < LABEL_MIN_SCALE) continue;
+            if (scale < minScale) continue;
             float left = (float) (lenPx - fw * scale);
             float spacing = n > 1 ? Math.max(0, Math.min(left / (n - 1), 1.8f * scale * fw / n)) : 0;
             return new LabelFit(text, scale, spacing, fw * scale + spacing * (n - 1));
@@ -1020,9 +1022,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         TownRecord cap = sel.capital == null ? null : ClientTowns.town(sel.capital).orElse(null);
         g.drawString(font, cap == null ? Component.translatable("ui.octocraft.worldmap.no_capital")
                 : Component.literal("★ " + cap.name()), x + 6, y + 33, cap == null ? DIM : GOLD);
-        Component rel = mine == null ? Component.translatable("ui.octocraft.rel.none")
-                : sel.id.equals(mine.id) ? Component.translatable("ui.octocraft.rel.own")
-                : Component.translatable("ui.octocraft.rel." + s.relation(mine.id, sel.id).name().toLowerCase());
+        Component rel = dev.octocraft.client.SubjectLook.relationText(s, mine, sel);
         int rc = mine == null ? DIM : 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, sel);
         g.drawString(font, rel, x + 6, y + 45, rc);
     }

@@ -39,7 +39,10 @@ public final class DiplomacyService {
     public static final int MAX_DURATION_DAYS = 120, MIN_REPLY_HOURS = 1, MAX_REPLY_HOURS = 120, MAX_NOTICE_DAYS = 30;
     public static final long HOUR = LawService.DAY / 24;
 
-    public enum Op { PROPOSE, ACCEPT, DECLINE, CANCEL_OFFER, END_AGREEMENT, GRANT_ACCESS, GUARANTEE, EMBARGO, DECLARE_INDEPENDENCE }
+    public enum Op { PROPOSE, ACCEPT, DECLINE, CANCEL_OFFER, END_AGREEMENT, GRANT_ACCESS, GUARANTEE, EMBARGO, DECLARE_INDEPENDENCE,
+        SET_TRIBUTE,             // the overlord sets its subject's tribute: duration = share percent (0: fixed goods), message = "item=n,item=n" (both empty: none)
+        GIFT,                    // to a native people: duration = money, message = "item=n,..." from the giver's town nearest them
+    }
 
     private DiplomacyService() {}
 
@@ -60,7 +63,7 @@ public final class DiplomacyService {
     // ---- entry point from the network ----------------------------------------------------------------
     public static void handle(ServerPlayer p, Op op, String target, String kind, String subject,
                               List<Long> give, List<Long> take, String message, int duration, int replyHours) {
-        duration = Math.max(0, Math.min(duration, op == Op.END_AGREEMENT ? MAX_NOTICE_DAYS : MAX_DURATION_DAYS));
+        duration = Math.max(0, Math.min(duration, op == Op.END_AGREEMENT ? MAX_NOTICE_DAYS : op == Op.GIFT ? NativeDiplomacy.MAX_GIFT_MONEY : MAX_DURATION_DAYS));
         replyHours = Math.max(MIN_REPLY_HOURS, Math.min(replyHours, MAX_REPLY_HOURS));
         OctoWorldData data = OctoWorldData.get(p.server);
         WorldSnapshot s = data.state;
@@ -79,6 +82,8 @@ public final class DiplomacyService {
             case GUARANTEE -> unilateral(p.server, s, n, s.nations.get(tid), AgreementType.GUARANTEE, duration);
             case EMBARGO -> unilateral(p.server, s, n, s.nations.get(tid), AgreementType.EMBARGO, duration);
             case DECLARE_INDEPENDENCE -> independence(p.server, s, n);
+            case SET_TRIBUTE -> TributeService.set(p.server, s, n, tid, duration, message);
+            case GIFT -> NativeDiplomacy.gift(p.server, s, n, s.nations.get(tid), duration, message);
         };
         if (err != null) {
             OctoNetwork.feedback(p, err.copy().withStyle(ChatFormatting.RED));
@@ -133,7 +138,10 @@ public final class DiplomacyService {
             case PEACE -> {                                       // terms: any land either way (none: white peace)
                 giveArr = owned(s, n.id, give);
                 takeArr = owned(s, t.id, take);
-                yield r != Relation.WAR ? msg("not_at_war") : null;
+                if (r != Relation.WAR) yield msg("not_at_war");
+                // the "become our subject" term: subject = the proposer, who would be overlord (C31)
+                if (subject != null && !subject.equals(n.id)) yield msg("subject_invalid");
+                yield subject != null ? canBeSubject(s, t.id, n.id) : null;
             }
             case MESSAGE -> message.isEmpty() ? msg("empty_message") : null;
             case EMANCIPATION -> r != Relation.WAR ? msg("not_at_war")
@@ -143,10 +151,11 @@ public final class DiplomacyService {
         if (kind == Kind.CALL_TO_ARMS) giveArr = new long[0];
         long now = p.server.overworld().getGameTime();
         Offer o = new Offer(UUID.randomUUID(), kind, n.id, t.id, giveArr, takeArr,
-                kind == Kind.CALL_TO_ARMS ? subject : null, message, kind.hasDuration() ? duration : 0, now + replyHours * HOUR);
+                kind == Kind.CALL_TO_ARMS || kind == Kind.PEACE ? subject : null, message, kind.hasDuration() ? duration : 0, now + replyHours * HOUR);
         s.offers.add(o);
         OctoNetwork.feedback(p, msg("offer_sent", kind.title(), t.name));
         notifyOffer(p.server, s, o);
+        if (dev.octocraft.world.Tribes.isTribe(t)) NativeDiplomacy.answer(p.server, s, o);   // native peoples answer at once (Q2)
         return null;
     }
 
@@ -171,6 +180,9 @@ public final class DiplomacyService {
                 .withStyle(ChatFormatting.GOLD);
         if (o.take().length + o.give().length > 0) {
             line.append(Component.translatable("msg.octocraft.offer_land", o.give().length, o.take().length).withStyle(ChatFormatting.GRAY));
+        }
+        if (o.kind() == Kind.PEACE && o.subject() != null) {
+            line.append(Component.translatable("ui.octocraft.diplo.peace_subject_term").withStyle(ChatFormatting.GRAY));
         }
         if (o.kind().hasDuration()) {
             line.append(Component.translatable(o.duration() == 0 ? "ui.octocraft.diplo.term_forever" : "ui.octocraft.diplo.term_days",
@@ -233,14 +245,23 @@ public final class DiplomacyService {
             }
             case PEACE -> {
                 if (s.relation(from.id, n.id) != Relation.WAR) return msg("not_at_war");
+                boolean vassal = o.subject() != null;              // "become our subject": the proposer is the overlord
+                if (vassal) {
+                    Component bad = canBeSubject(s, n.id, from.id);
+                    if (bad != null) return bad;
+                }
                 for (long c : o.give()) if (!from.id.equals(s.claims.get(c))) return msg("land_changed");
                 for (long c : o.take()) if (!n.id.equals(s.claims.get(c))) return msg("land_changed");
                 for (long c : o.give()) s.claims.put(c, n.id);
                 for (long c : o.take()) s.claims.put(c, from.id);
                 s.setRelation(from.id, n.id, Relation.NEUTRAL);
-                if (o.duration() > 0) add(s, AgreementType.NON_AGGRESSION, from.id, n.id, now, until(now, o.duration()));   // the truce
+                if (vassal) {                                     // allied as overlord and subject; no truce needed
+                    add(s, AgreementType.SUBJECT, from.id, n.id, now, -1);
+                    s.setRelation(from.id, n.id, Relation.ALLIANCE);
+                } else if (o.duration() > 0) add(s, AgreementType.NON_AGGRESSION, from.id, n.id, now, until(now, o.duration()));   // the truce
                 broadcast(server, msg("peace_signed", from.name, n.name, o.give().length, o.take().length,
-                        o.duration() > 0 ? o.duration() : 0));
+                        o.duration() > 0 && !vassal ? o.duration() : 0));
+                if (vassal) broadcast(server, msg("peace_subject", n.name, from.name));
                 return null;
             }
             case MESSAGE -> { return null; }
@@ -262,7 +283,7 @@ public final class DiplomacyService {
     }
 
     @Nullable
-    private static Component decline(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Offer o) {
+    static Component decline(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Offer o) {
         if (o == null || !o.to().equals(n.id)) return o == null ? msg("offer_gone") : null;
         s.offers.remove(o);
         Nation from = s.nations.get(o.from());
@@ -325,22 +346,25 @@ public final class DiplomacyService {
             // a notice period: the agreement keeps binding both sides until it runs out
             long ends = now + noticeDays * LawService.DAY;
             if (g.expires() >= 0 && g.expires() <= ends) return msg("already_ending");
-            s.agreements.set(s.agreements.indexOf(g), new Agreement(g.id(), g.type(), g.a(), g.b(), g.started(), ends));
+            s.agreements.set(s.agreements.indexOf(g), g.withExpires(ends));
             broadcast(server, msg("notice", n.name, g.type().title(), other == null ? "?" : other.name, noticeDays));
             return null;
         }
         s.agreements.remove(g);
+        TributeService.ended(s, g);
         if (g.type() == AgreementType.ALLIANCE) s.setRelation(g.a(), g.b(), Relation.NEUTRAL);
         broadcast(server, msg("ended." + g.type().name().toLowerCase(), n.name, other == null ? "?" : other.name));
         return null;
     }
 
+    /** a subject breaks free of its overlord: war with it (public for the devtests) */
     @Nullable
-    private static Component independence(MinecraftServer server, WorldSnapshot s, Nation n) {
+    public static Component independence(MinecraftServer server, WorldSnapshot s, Nation n) {
         UUID lord = s.overlordOf(n.id);
         Nation overlord = lord == null ? null : s.nations.get(lord);
         if (overlord == null) return null;
-        s.agreements.removeIf(g -> g.type() == AgreementType.SUBJECT && g.b().equals(n.id));
+        for (Agreement g : new ArrayList<>(s.agreements))
+            if (g.type() == AgreementType.SUBJECT && g.b().equals(n.id)) { s.agreements.remove(g); TributeService.ended(s, g); }
         broadcast(server, msg("independence", n.name, overlord.name));
         return declareWar(server, s, n, overlord, true);
     }
@@ -361,6 +385,7 @@ public final class DiplomacyService {
         Faction f = s.factionOf(attacker.id);
         if (f != null && f.members.contains(defender.id)) return Component.translatable("msg.octocraft.faction_mate", f.name);
         startWar(s, attacker, defender);
+        nativeWar(server, attacker, defender);
         broadcast(server, crusade ? msg("war_on_slavery", attacker.name, defender.name)
                 : Component.translatable("msg.octocraft.war_declared", attacker.name, defender.name));
 
@@ -401,8 +426,15 @@ public final class DiplomacyService {
                 continue;
             }
             startWar(s, j, enemy);
+            nativeWar(server, j, enemy);
             broadcast(server, msg("joins_war", j.name, side.name, enemy.name));
         }
+    }
+
+    /** a war with a native people: they remember when it began (NativeDiplomacy) */
+    private static void nativeWar(MinecraftServer server, Nation a, Nation b) {
+        if (dev.octocraft.world.Tribes.isTribe(a) && !dev.octocraft.world.Tribes.isTribe(b)) NativeDiplomacy.warBegun(server, a.id, b.id);
+        else if (dev.octocraft.world.Tribes.isTribe(b) && !dev.octocraft.world.Tribes.isTribe(a)) NativeDiplomacy.warBegun(server, b.id, a.id);
     }
 
     /** set war and drop everything peaceful between the two (embassies stay open) */
@@ -422,6 +454,7 @@ public final class DiplomacyService {
         for (Agreement g : new ArrayList<>(s.agreements)) {
             if (g.expires() >= 0 && g.expires() <= now) {
                 s.agreements.remove(g);
+                TributeService.ended(s, g);
                 if (g.type() == AgreementType.ALLIANCE && s.relation(g.a(), g.b()) == Relation.ALLIANCE) {
                     Faction fa = s.factionOf(g.a());
                     if (fa == null || !fa.members.contains(g.b())) s.setRelation(g.a(), g.b(), Relation.NEUTRAL);
@@ -442,6 +475,7 @@ public final class DiplomacyService {
             }
         }
         changed |= dev.octocraft.world.FactionService.tick(server, s, now);
+        changed |= TributeService.tick(server, s);
         return changed;
     }
 

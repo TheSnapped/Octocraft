@@ -45,6 +45,11 @@ public final class WorldSnapshot {
     public final List<dev.octocraft.war.navy.Fleet> fleets = new ArrayList<>();
     /** sea areas the nations' commanders have drawn (war.Region) */
     public final List<dev.octocraft.war.Region> regions = new ArrayList<>();
+    /**
+     * native peoples' diplomacy for the Diplomacy screen (Q2, diplo.NativeDiplomacy): "tribe>nation" -> their last answer
+     * and what they would say now, two lines. Derived from the server-only TribesData and rebuilt by the server.
+     */
+    public final Map<String, String> nativeStance = new HashMap<>();
 
     @Nullable
     public Route route(int id) {
@@ -253,6 +258,9 @@ public final class WorldSnapshot {
         ListTag rl = new ListTag();
         regions.forEach(x -> rl.add(x.toTag()));
         t.put("regions", rl);
+        CompoundTag nst = new CompoundTag();
+        nativeStance.forEach(nst::putString);
+        t.put("nativeStance", nst);
         return t;
     }
 
@@ -289,6 +297,8 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("templates", Tag.TAG_COMPOUND)) s.templates.add(dev.octocraft.war.DivisionTemplate.fromTag((CompoundTag) x));
         for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) s.divisions.add(dev.octocraft.war.Division.fromTag((CompoundTag) x));
         for (Tag x : t.getList("fleets", Tag.TAG_COMPOUND)) s.fleets.add(dev.octocraft.war.navy.Fleet.fromTag((CompoundTag) x));
+        CompoundTag ns = t.getCompound("nativeStance");               // 0.3: absent in older saves
+        for (String k : ns.getAllKeys()) s.nativeStance.put(k, ns.getString(k));
         for (Tag x : t.getList("regions", Tag.TAG_COMPOUND)) {
             var r = dev.octocraft.war.Region.fromTag((CompoundTag) x);
             if (r.kind != null) s.regions.add(r);                 // front and objective lines are gone (2026-12-09)
