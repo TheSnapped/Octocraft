@@ -223,6 +223,18 @@ public final class Field {
     /** milliseconds the last field second took, and the most any took since reset (devtests watch these) */
     public static double LAST_MS, MAX_MS;
 
+    /**
+     * forgets the last world's battles when the server stops (singleplayer: quitting one world and opening another
+     * kept its running sea battles, land contacts, report timers and the march routes' picture of the ground)
+     */
+    public static void reset() {
+        CONTACTS.clear();
+        MET.clear();
+        LAST_REPORT.clear();
+        March.forget();
+        dev.octocraft.war.navy.NavalBattles.ACTIVE.clear();
+    }
+
     public static void tick(MinecraftServer server) {
         if (server.overworld().getGameTime() % 20 != 0) return;
         long t0 = System.nanoTime();
