@@ -20,7 +20,7 @@ import java.util.Map;
 public class StylePickerScreen extends Screen {
     private static final int PANEL = 0xE02A1F16, EDGE = 0xFF8A6A3A, PAPER = 0xFFEDE3C4, KHAKI = 0xFFD9CBA0, DIM = 0xFF8A8670;
     private final BlockPos ground;
-    private final Direction facing;
+    private Direction facing;
     private final String presetName;
     private EditBox name;
     private String selected = Defs.DEFAULT_STYLE;
@@ -81,8 +81,31 @@ public class StylePickerScreen extends Screen {
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Found town"), b -> {
             PacketDistributor.sendToServer(new FoundTownPayload(ground, facing.get2DDataValue(), selected, name.getValue()));
             onClose();
-        }).bounds(cx - 100, y, 98, 20).build());
-        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Cancel"), b -> onClose()).bounds(cx + 2, y, 98, 20).build());
+        }).bounds(cx - 141, y, 92, 20).build());
+        turn = dev.octocraft.client.Theme.button(facingLabel(), b -> turn()).bounds(cx - 46, y, 92, 20)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("The way the town hall's front faces. Click or press R to turn it.")))
+                .build();
+        addRenderableWidget(turn);
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Cancel"), b -> onClose()).bounds(cx + 49, y, 92, 20).build());
+    }
+
+    private Button turn;
+
+    private Component facingLabel() {
+        String d = facing.getName();
+        return Component.literal("Faces " + Character.toUpperCase(d.charAt(0)) + d.substring(1));
+    }
+
+    /** a quarter turn clockwise */
+    private void turn() {
+        facing = facing.getClockWise();
+        if (turn != null) turn.setMessage(facingLabel());
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_R && (name == null || !name.isFocused())) { turn(); return true; }
+        return super.keyPressed(key, scan, mods);
     }
 
     @Override
