@@ -3,310 +3,373 @@
   "color": "#2FA39B",
   "deposits": [
     {
-      "name": "Katanga",
-      "lon": 26.5,
-      "lat": -11.0,
-      "radius_km": 120,
+      "name": "Cornwall and Devon (Camborne, Redruth, Tavistock)",
+      "lon": -4.9,
+      "lat": 50.4,
+      "radius_km": 60,
       "richness": 2.4
     },
     {
-      "name": "Northern Rhodesian Copperbelt",
-      "lon": 28.0,
-      "lat": -12.8,
-      "radius_km": 80,
-      "richness": 2.2
-    },
-    {
-      "name": "Tsumeb",
-      "lon": 17.7,
-      "lat": -19.25,
-      "radius_km": 10,
-      "richness": 0.7
-    },
-    {
-      "name": "Namaqualand (O'okiep)",
-      "lon": 17.9,
-      "lat": -29.6,
-      "radius_km": 20,
-      "richness": 0.6
-    },
-    {
-      "name": "Chuquicamata",
-      "lon": -68.9,
-      "lat": -22.3,
-      "radius_km": 20,
-      "richness": 2.0
-    },
-    {
-      "name": "El Teniente",
-      "lon": -70.35,
-      "lat": -34.08,
-      "radius_km": 15,
-      "richness": 1.4
-    },
-    {
-      "name": "Potrerillos",
-      "lon": -69.45,
-      "lat": -26.43,
-      "radius_km": 12,
-      "richness": 0.9
-    },
-    {
-      "name": "Cerro de Pasco",
-      "lon": -76.25,
-      "lat": -10.7,
-      "radius_km": 20,
-      "richness": 0.9
-    },
-    {
-      "name": "Corocoro",
-      "lon": -68.45,
-      "lat": -17.2,
-      "radius_km": 10,
-      "richness": 0.4
-    },
-    {
-      "name": "Butte",
-      "lon": -112.5,
-      "lat": 46.0,
-      "radius_km": 12,
-      "richness": 1.4
-    },
-    {
-      "name": "Bingham Canyon",
-      "lon": -112.15,
-      "lat": 40.52,
-      "radius_km": 10,
-      "richness": 1.6
-    },
-    {
-      "name": "Arizona (Morenci, Bisbee, Globe, Ajo)",
-      "lon": -110.5,
-      "lat": 32.8,
-      "radius_km": 150,
-      "richness": 2.0
-    },
-    {
-      "name": "Santa Rita",
-      "lon": -108.05,
-      "lat": 32.8,
-      "radius_km": 10,
-      "richness": 0.7
-    },
-    {
-      "name": "Ely",
-      "lon": -114.9,
-      "lat": 39.25,
-      "radius_km": 20,
-      "richness": 0.7
-    },
-    {
-      "name": "Keweenaw",
-      "lon": -88.45,
-      "lat": 47.1,
-      "radius_km": 40,
-      "richness": 0.7
-    },
-    {
-      "name": "Cananea and Nacozari",
-      "lon": -110.0,
-      "lat": 30.7,
-      "radius_km": 30,
-      "richness": 1.0
-    },
-    {
-      "name": "Sudbury",
-      "lon": -81.0,
-      "lat": 46.5,
-      "radius_km": 30,
-      "richness": 1.4
-    },
-    {
-      "name": "Noranda",
-      "lon": -79.0,
-      "lat": 48.25,
-      "radius_km": 20,
+      "name": "Anglesey (Parys Mountain)",
+      "lon": -4.35,
+      "lat": 53.37,
+      "radius_km": 18,
       "richness": 0.8
     },
     {
-      "name": "Flin Flon",
-      "lon": -101.9,
-      "lat": 54.77,
+      "name": "Coniston",
+      "lon": -3.1,
+      "lat": 54.37,
       "radius_km": 15,
-      "richness": 0.6
+      "richness": 0.4
     },
     {
-      "name": "Iberian Pyrite Belt (Rio Tinto)",
-      "lon": -6.9,
+      "name": "Knockmahon and Allihies (Munster)",
+      "lon": -7.35,
+      "lat": 52.17,
+      "radius_km": 25,
+      "richness": 0.5
+    },
+    {
+      "name": "Rio Tinto and Tharsis",
+      "lon": -6.6,
       "lat": 37.7,
-      "radius_km": 45,
-      "richness": 1.2
+      "radius_km": 50,
+      "richness": 1.8
     },
     {
-      "name": "Bor",
-      "lon": 22.1,
-      "lat": 44.08,
-      "radius_km": 15,
+      "name": "Sao Domingos (Mason and Barry)",
+      "lon": -7.5,
+      "lat": 37.67,
+      "radius_km": 20,
       "richness": 1.0
     },
     {
       "name": "Mansfeld",
       "lon": 11.5,
       "lat": 51.6,
-      "radius_km": 15,
-      "richness": 0.5
-    },
-    {
-      "name": "Outokumpu",
-      "lon": 29.0,
-      "lat": 62.7,
-      "radius_km": 10,
-      "richness": 0.6
-    },
-    {
-      "name": "Boliden (Skellefte)",
-      "lon": 20.25,
-      "lat": 64.87,
       "radius_km": 20,
+      "richness": 1.2
+    },
+    {
+      "name": "Harz (Rammelsberg)",
+      "lon": 10.42,
+      "lat": 51.89,
+      "radius_km": 15,
       "richness": 0.6
+    },
+    {
+      "name": "Falun",
+      "lon": 15.63,
+      "lat": 60.6,
+      "radius_km": 18,
+      "richness": 0.8
+    },
+    {
+      "name": "Roros",
+      "lon": 11.38,
+      "lat": 62.57,
+      "radius_km": 25,
+      "richness": 0.8
     },
     {
       "name": "Sulitjelma",
       "lon": 16.1,
       "lat": 67.13,
-      "radius_km": 10,
+      "radius_km": 15,
+      "richness": 0.4,
+      "discovered": 1858
+    },
+    {
+      "name": "Orijarvi",
+      "lon": 23.6,
+      "lat": 60.25,
+      "radius_km": 15,
       "richness": 0.4
     },
     {
-      "name": "Cyprus (Skouriotissa)",
-      "lon": 32.88,
-      "lat": 35.08,
+      "name": "Upper Hungary (Herrengrund, Schmollnitz)",
+      "lon": 19.8,
+      "lat": 48.8,
+      "radius_km": 35,
+      "richness": 0.7
+    },
+    {
+      "name": "Banat (Moldova, Oravicza)",
+      "lon": 21.7,
+      "lat": 44.9,
+      "radius_km": 25,
+      "richness": 0.8
+    },
+    {
+      "name": "Mitterberg (Salzburg)",
+      "lon": 13.1,
+      "lat": 47.4,
+      "radius_km": 20,
+      "richness": 0.6
+    },
+    {
+      "name": "Majdanpek",
+      "lon": 21.93,
+      "lat": 44.42,
+      "radius_km": 18,
+      "richness": 0.5
+    },
+    {
+      "name": "Montecatini (Val di Cecina)",
+      "lon": 10.75,
+      "lat": 43.4,
+      "radius_km": 20,
+      "richness": 0.8
+    },
+    {
+      "name": "Liguria (Libiola)",
+      "lon": 9.45,
+      "lat": 44.3,
       "radius_km": 15,
+      "richness": 0.4
+    },
+    {
+      "name": "Chessy and Saint-Bel",
+      "lon": 4.55,
+      "lat": 45.85,
+      "radius_km": 15,
+      "richness": 0.4
+    },
+    {
+      "name": "Ural copper (Bogoslovsk, Mednorudyansk)",
+      "lon": 60.0,
+      "lat": 58.5,
+      "radius_km": 80,
+      "richness": 1.2
+    },
+    {
+      "name": "Kedabek and Alaverdi",
+      "lon": 45.2,
+      "lat": 40.8,
+      "radius_km": 40,
       "richness": 0.6
     },
     {
       "name": "Ergani",
       "lon": 39.75,
       "lat": 38.27,
-      "radius_km": 10,
+      "radius_km": 18,
+      "richness": 0.8
+    },
+    {
+      "name": "Keweenaw (Lake Superior)",
+      "lon": -88.45,
+      "lat": 47.1,
+      "radius_km": 50,
+      "richness": 2.0
+    },
+    {
+      "name": "Ducktown",
+      "lon": -84.38,
+      "lat": 35.03,
+      "radius_km": 20,
+      "richness": 0.8
+    },
+    {
+      "name": "Vermont copper belt (Ely, Elizabeth)",
+      "lon": -72.3,
+      "lat": 43.85,
+      "radius_km": 20,
       "richness": 0.6
     },
     {
-      "name": "Alaverdi and Kajaran",
-      "lon": 44.9,
-      "lat": 40.0,
-      "radius_km": 30,
-      "richness": 0.5
+      "name": "Eastern Townships (Acton, Capelton)",
+      "lon": -72.0,
+      "lat": 45.4,
+      "radius_km": 25,
+      "richness": 0.5,
+      "discovered": 1859
     },
     {
-      "name": "Middle Urals (Krasnouralsk, Karabash)",
-      "lon": 60.0,
-      "lat": 57.0,
-      "radius_km": 80,
+      "name": "Bruce Mines",
+      "lon": -83.8,
+      "lat": 46.3,
+      "radius_km": 15,
+      "richness": 0.4
+    },
+    {
+      "name": "Tilt Cove",
+      "lon": -55.65,
+      "lat": 49.85,
+      "radius_km": 15,
+      "richness": 0.5,
+      "discovered": 1857
+    },
+    {
+      "name": "Sudbury",
+      "lon": -81.0,
+      "lat": 46.5,
+      "radius_km": 30,
+      "richness": 0.8,
+      "discovered": 1883
+    },
+    {
+      "name": "Copperopolis",
+      "lon": -120.65,
+      "lat": 38.0,
+      "radius_km": 20,
+      "richness": 0.6,
+      "discovered": 1860
+    },
+    {
+      "name": "Butte",
+      "lon": -112.5,
+      "lat": 46.0,
+      "radius_km": 18,
+      "richness": 1.0,
+      "discovered": 1882
+    },
+    {
+      "name": "Arizona (Clifton, Globe, Bisbee)",
+      "lon": -110.0,
+      "lat": 32.6,
+      "radius_km": 120,
+      "richness": 1.0,
+      "discovered": 1872
+    },
+    {
+      "name": "Santa Rita",
+      "lon": -108.05,
+      "lat": 32.8,
+      "radius_km": 15,
+      "richness": 0.6
+    },
+    {
+      "name": "Boleo (Santa Rosalia)",
+      "lon": -112.3,
+      "lat": 27.3,
+      "radius_km": 20,
+      "richness": 0.6,
+      "discovered": 1868
+    },
+    {
+      "name": "El Cobre (Cuba)",
+      "lon": -75.95,
+      "lat": 20.05,
+      "radius_km": 20,
+      "richness": 1.2
+    },
+    {
+      "name": "Michoacan (Inguaran, Santa Clara del Cobre)",
+      "lon": -101.65,
+      "lat": 19.4,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Norte Chico (Coquimbo, Atacama)",
+      "lon": -70.8,
+      "lat": -29.5,
+      "radius_km": 120,
+      "richness": 2.6
+    },
+    {
+      "name": "Corocoro",
+      "lon": -68.45,
+      "lat": -17.2,
+      "radius_km": 18,
+      "richness": 0.6
+    },
+    {
+      "name": "Namaqualand (Springbok, Ookiep)",
+      "lon": 17.9,
+      "lat": -29.6,
+      "radius_km": 25,
+      "richness": 1.2
+    },
+    {
+      "name": "Tsumeb",
+      "lon": 17.7,
+      "lat": -19.25,
+      "radius_km": 15,
+      "richness": 0.5,
+      "discovered": 1893
+    },
+    {
+      "name": "Katanga (Garenganze)",
+      "lon": 26.5,
+      "lat": -11.0,
+      "radius_km": 100,
       "richness": 1.0
+    },
+    {
+      "name": "Burra",
+      "lon": 138.93,
+      "lat": -33.68,
+      "radius_km": 18,
+      "richness": 1.0
+    },
+    {
+      "name": "Moonta and Wallaroo",
+      "lon": 137.65,
+      "lat": -34.05,
+      "radius_km": 20,
+      "richness": 1.4,
+      "discovered": 1859
+    },
+    {
+      "name": "Cobar",
+      "lon": 145.83,
+      "lat": -31.5,
+      "radius_km": 20,
+      "richness": 0.6,
+      "discovered": 1870
+    },
+    {
+      "name": "Mount Lyell",
+      "lon": 145.6,
+      "lat": -42.05,
+      "radius_km": 15,
+      "richness": 0.6,
+      "discovered": 1883
     },
     {
       "name": "Dzhezkazgan",
       "lon": 67.7,
       "lat": 47.8,
       "radius_km": 30,
+      "richness": 0.4
+    },
+    {
+      "name": "Khetri (Rajputana)",
+      "lon": 75.8,
+      "lat": 28.05,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Dongchuan (Yunnan)",
+      "lon": 103.1,
+      "lat": 26.1,
+      "radius_km": 30,
       "richness": 1.2
     },
     {
-      "name": "Kounrad (Balkhash)",
-      "lon": 75.0,
-      "lat": 46.9,
+      "name": "Ashio",
+      "lon": 139.45,
+      "lat": 36.65,
       "radius_km": 20,
-      "richness": 1.0
-    },
-    {
-      "name": "Almalyk",
-      "lon": 69.6,
-      "lat": 40.85,
-      "radius_km": 15,
-      "richness": 0.8,
-      "discovered": 1950
-    },
-    {
-      "name": "Sarcheshmeh",
-      "lon": 55.88,
-      "lat": 29.95,
-      "radius_km": 15,
-      "richness": 1.0,
-      "discovered": 1967
-    },
-    {
-      "name": "Erdenet",
-      "lon": 104.1,
-      "lat": 49.05,
-      "radius_km": 12,
-      "richness": 0.9,
-      "discovered": 1964
-    },
-    {
-      "name": "Dongchuan",
-      "lon": 103.1,
-      "lat": 26.1,
-      "radius_km": 20,
-      "richness": 0.6
-    },
-    {
-      "name": "Ghatsila",
-      "lon": 86.4,
-      "lat": 22.6,
-      "radius_km": 15,
-      "richness": 0.5
-    },
-    {
-      "name": "Lepanto",
-      "lon": 120.85,
-      "lat": 16.9,
-      "radius_km": 10,
-      "richness": 0.5
-    },
-    {
-      "name": "Ashio and Hitachi",
-      "lon": 140.0,
-      "lat": 36.6,
-      "radius_km": 30,
-      "richness": 0.5
+      "richness": 0.8
     },
     {
       "name": "Besshi",
       "lon": 133.35,
       "lat": 33.9,
-      "radius_km": 10,
+      "radius_km": 18,
+      "richness": 0.8
+    },
+    {
+      "name": "Lepanto",
+      "lon": 120.85,
+      "lat": 16.9,
+      "radius_km": 15,
       "richness": 0.4
-    },
-    {
-      "name": "Mount Isa",
-      "lon": 139.5,
-      "lat": -20.73,
-      "radius_km": 20,
-      "richness": 1.0
-    },
-    {
-      "name": "Mount Lyell",
-      "lon": 145.85,
-      "lat": -41.95,
-      "radius_km": 10,
-      "richness": 0.6
-    },
-    {
-      "name": "Ertsberg (Grasberg)",
-      "lon": 137.1,
-      "lat": -4.05,
-      "radius_km": 10,
-      "richness": 1.4,
-      "discovered": 1936
-    },
-    {
-      "name": "Bougainville (Panguna)",
-      "lon": 155.5,
-      "lat": -6.3,
-      "radius_km": 10,
-      "richness": 1.0,
-      "discovered": 1964
     },
     {
       "name": "Canadian Shield (Ontario) (low-grade)",
@@ -352,8 +415,8 @@
     },
     {
       "name": "Great Lakes woods (low-grade)",
-      "lon": -86.7,
-      "lat": 46.6,
+      "lon": -87.2,
+      "lat": 46.3,
       "radius_km": 288,
       "richness": 0.47
     },
@@ -463,18 +526,18 @@
       "richness": 0.36
     },
     {
-      "name": "Katanga and the Copperbelt (low-grade)",
-      "lon": 26.77,
-      "lat": -11.27,
-      "radius_km": 296,
-      "richness": 0.33
+      "name": "Katanga (Garenganze) (low-grade)",
+      "lon": 26.5,
+      "lat": -10.33,
+      "radius_km": 288,
+      "richness": 0.55
     },
     {
-      "name": "Rhodesian plateau (low-grade)",
-      "lon": 29.88,
-      "lat": -19.55,
-      "radius_km": 266,
-      "richness": 0.4
+      "name": "Zambezi plateau (Mashonaland) (low-grade)",
+      "lon": 31.05,
+      "lat": -19.32,
+      "radius_km": 290,
+      "richness": 0.37
     },
     {
       "name": "Eastern Desert (Egypt and Nubia) (low-grade)",
@@ -608,13 +671,6 @@
       "lat": -31.8,
       "radius_km": 288,
       "richness": 0.35
-    },
-    {
-      "name": "New Guinea (low-grade)",
-      "lon": 144.1,
-      "lat": -5.7,
-      "radius_km": 258,
-      "richness": 0.43
     }
   ]
 }

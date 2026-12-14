@@ -3,340 +3,824 @@
   "color": "#6FA8DC",
   "deposits": [
     {
-      "name": "Lorraine and Luxembourg minette",
-      "lon": 5.95,
-      "lat": 49.35,
-      "radius_km": 45,
+      "name": "Cleveland ironstone (Eston)",
+      "lon": -1.1,
+      "lat": 54.52,
+      "radius_km": 30,
+      "richness": 2.6,
+      "discovered": 1850
+    },
+    {
+      "name": "Black Country (South Staffordshire)",
+      "lon": -2.05,
+      "lat": 52.52,
+      "radius_km": 25,
+      "richness": 1.8
+    },
+    {
+      "name": "Cumberland and Furness haematite",
+      "lon": -3.3,
+      "lat": 54.4,
+      "radius_km": 30,
       "richness": 2.0
     },
     {
-      "name": "Kiruna",
-      "lon": 20.2,
-      "lat": 67.85,
-      "radius_km": 20,
-      "richness": 2.2
+      "name": "Scottish blackband (Lanarkshire, Ayrshire)",
+      "lon": -4.1,
+      "lat": 55.75,
+      "radius_km": 40,
+      "richness": 2.0
     },
     {
-      "name": "Gallivare (Malmberget)",
-      "lon": 20.65,
-      "lat": 67.17,
-      "radius_km": 12,
+      "name": "South Wales ironstone (Merthyr, Blaenavon)",
+      "lon": -3.3,
+      "lat": 51.75,
+      "radius_km": 30,
       "richness": 1.4
     },
     {
-      "name": "Bergslagen (Grangesberg)",
-      "lon": 14.95,
-      "lat": 60.08,
+      "name": "Northamptonshire ironstone",
+      "lon": -0.8,
+      "lat": 52.35,
       "radius_km": 35,
+      "richness": 0.9,
+      "discovered": 1851
+    },
+    {
+      "name": "Shropshire (Coalbrookdale)",
+      "lon": -2.5,
+      "lat": 52.65,
+      "radius_km": 20,
+      "richness": 0.8
+    },
+    {
+      "name": "West Riding and Derbyshire clayband (Low Moor)",
+      "lon": -1.55,
+      "lat": 53.45,
+      "radius_km": 40,
+      "richness": 0.8
+    },
+    {
+      "name": "Forest of Dean",
+      "lon": -2.55,
+      "lat": 51.8,
+      "radius_km": 20,
+      "richness": 0.7
+    },
+    {
+      "name": "Antrim iron ore (Glenravel)",
+      "lon": -6.2,
+      "lat": 54.95,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Arigna (Lough Allen)",
+      "lon": -8.1,
+      "lat": 54.05,
+      "radius_km": 25,
+      "richness": 0.6
+    },
+    {
+      "name": "Lorraine and Luxembourg minette",
+      "lon": 6.0,
+      "lat": 49.35,
+      "radius_km": 50,
+      "richness": 2.0
+    },
+    {
+      "name": "Haute-Marne and Champagne charcoal iron",
+      "lon": 5.0,
+      "lat": 48.4,
+      "radius_km": 45,
       "richness": 1.0
     },
     {
-      "name": "Sydvaranger",
-      "lon": 30.0,
-      "lat": 69.7,
-      "radius_km": 12,
+      "name": "Berry and Nivernais",
+      "lon": 2.6,
+      "lat": 46.95,
+      "radius_km": 50,
+      "richness": 0.7
+    },
+    {
+      "name": "Burgundy (Mazenay, Le Creusot)",
+      "lon": 4.45,
+      "lat": 46.85,
+      "radius_km": 25,
       "richness": 0.8
+    },
+    {
+      "name": "Privas (Ardeche)",
+      "lon": 4.6,
+      "lat": 44.75,
+      "radius_km": 25,
+      "richness": 0.8
+    },
+    {
+      "name": "Perigord charcoal iron",
+      "lon": 0.9,
+      "lat": 45.3,
+      "radius_km": 45,
+      "richness": 0.6
+    },
+    {
+      "name": "Ariege (Rancie) and the Canigou",
+      "lon": 1.9,
+      "lat": 42.75,
+      "radius_km": 50,
+      "richness": 0.8
+    },
+    {
+      "name": "Brittany (Paimpont, Chateaubriant)",
+      "lon": -1.8,
+      "lat": 47.8,
+      "radius_km": 50,
+      "richness": 0.5
+    },
+    {
+      "name": "Normandy (Saint-Remy)",
+      "lon": -0.45,
+      "lat": 48.95,
+      "radius_km": 25,
+      "richness": 0.6,
+      "discovered": 1875
+    },
+    {
+      "name": "Namur and Entre-Sambre-et-Meuse",
+      "lon": 4.8,
+      "lat": 50.3,
+      "radius_km": 40,
+      "richness": 0.9
+    },
+    {
+      "name": "Achterhoek and Veluwe bog iron",
+      "lon": 6.2,
+      "lat": 52.1,
+      "radius_km": 40,
+      "richness": 0.5
+    },
+    {
+      "name": "Siegerland",
+      "lon": 8.05,
+      "lat": 50.9,
+      "radius_km": 25,
+      "richness": 1.6
+    },
+    {
+      "name": "Lahn and Dill (Nassau)",
+      "lon": 8.35,
+      "lat": 50.5,
+      "radius_km": 25,
+      "richness": 1.0
+    },
+    {
+      "name": "Upper Silesia (Tarnowitz)",
+      "lon": 18.85,
+      "lat": 50.45,
+      "radius_km": 30,
+      "richness": 1.0
+    },
+    {
+      "name": "Ilsede and Peine",
+      "lon": 10.25,
+      "lat": 52.3,
+      "radius_km": 20,
+      "richness": 0.8,
+      "discovered": 1858
+    },
+    {
+      "name": "Harz (Elbingerode)",
+      "lon": 10.8,
+      "lat": 51.78,
+      "radius_km": 20,
+      "richness": 0.6
+    },
+    {
+      "name": "Upper Palatinate (Amberg)",
+      "lon": 11.85,
+      "lat": 49.45,
+      "radius_km": 30,
+      "richness": 0.9
+    },
+    {
+      "name": "Thuringia (Saalfeld, Kamsdorf)",
+      "lon": 11.4,
+      "lat": 50.65,
+      "radius_km": 25,
+      "richness": 0.6
+    },
+    {
+      "name": "Wurttemberg (Wasseralfingen)",
+      "lon": 10.1,
+      "lat": 48.85,
+      "radius_km": 25,
+      "richness": 0.6
+    },
+    {
+      "name": "Lusatian bog iron (Lauchhammer)",
+      "lon": 13.65,
+      "lat": 51.5,
+      "radius_km": 40,
+      "richness": 0.5
+    },
+    {
+      "name": "Masurian bog iron",
+      "lon": 21.5,
+      "lat": 53.8,
+      "radius_km": 60,
+      "richness": 0.5
+    },
+    {
+      "name": "Styrian Erzberg",
+      "lon": 14.9,
+      "lat": 47.52,
+      "radius_km": 25,
+      "richness": 1.6
+    },
+    {
+      "name": "Carinthia (Huttenberg)",
+      "lon": 14.55,
+      "lat": 46.95,
+      "radius_km": 25,
+      "richness": 1.0
+    },
+    {
+      "name": "Central Bohemia (Nucice, Komarov)",
+      "lon": 14.0,
+      "lat": 49.95,
+      "radius_km": 30,
+      "richness": 1.0
+    },
+    {
+      "name": "Upper Hungary (Gomor, Zips)",
+      "lon": 20.5,
+      "lat": 48.75,
+      "radius_km": 50,
+      "richness": 1.2
+    },
+    {
+      "name": "Banat (Reschitza, Dognacska)",
+      "lon": 21.8,
+      "lat": 45.2,
+      "radius_km": 35,
+      "richness": 0.9
+    },
+    {
+      "name": "Transylvania (Vajdahunyad)",
+      "lon": 22.85,
+      "lat": 45.75,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Carniola (Assling)",
+      "lon": 14.05,
+      "lat": 46.45,
+      "radius_km": 20,
+      "richness": 0.6
+    },
+    {
+      "name": "Bukovina (Jakobeny)",
+      "lon": 25.4,
+      "lat": 47.4,
+      "radius_km": 25,
+      "richness": 0.5
+    },
+    {
+      "name": "Old Polish basin (Czestochowa, Kielce)",
+      "lon": 19.6,
+      "lat": 50.85,
+      "radius_km": 50,
+      "richness": 0.9
+    },
+    {
+      "name": "Elba",
+      "lon": 10.3,
+      "lat": 42.78,
+      "radius_km": 18,
+      "richness": 1.2
+    },
+    {
+      "name": "Val Trompia and Bergamo",
+      "lon": 10.2,
+      "lat": 45.75,
+      "radius_km": 30,
+      "richness": 0.7
+    },
+    {
+      "name": "Aosta (Cogne)",
+      "lon": 7.35,
+      "lat": 45.6,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Sardinia (San Leone)",
+      "lon": 8.8,
+      "lat": 39.15,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Calabria (Mongiana, Pazzano)",
+      "lon": 16.35,
+      "lat": 38.5,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Biscay (Bilbao, Somorrostro)",
+      "lon": -3.05,
+      "lat": 43.28,
+      "radius_km": 30,
+      "richness": 2.0
+    },
+    {
+      "name": "Asturias (Mieres)",
+      "lon": -5.75,
+      "lat": 43.2,
+      "radius_km": 25,
+      "richness": 0.8
+    },
+    {
+      "name": "Leon (Sabero)",
+      "lon": -5.15,
+      "lat": 42.8,
+      "radius_km": 20,
+      "richness": 0.6
+    },
+    {
+      "name": "Malaga (Marbella, Ojen)",
+      "lon": -4.9,
+      "lat": 36.6,
+      "radius_km": 25,
+      "richness": 0.8
+    },
+    {
+      "name": "Almeria and Cartagena",
+      "lon": -2.0,
+      "lat": 37.25,
+      "radius_km": 40,
+      "richness": 0.8
+    },
+    {
+      "name": "Sierra Menera (Ojos Negros)",
+      "lon": -1.5,
+      "lat": 40.8,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Moncorvo (Tras-os-Montes)",
+      "lon": -7.05,
+      "lat": 41.2,
+      "radius_km": 25,
+      "richness": 0.5
+    },
+    {
+      "name": "Bergslagen (Dannemora, Grangesberg, Norberg)",
+      "lon": 15.3,
+      "lat": 60.1,
+      "radius_km": 50,
+      "richness": 2.0
+    },
+    {
+      "name": "Arendal and Telemark",
+      "lon": 8.7,
+      "lat": 58.6,
+      "radius_km": 30,
+      "richness": 0.7
+    },
+    {
+      "name": "Osterdalen and Trondelag bog iron",
+      "lon": 11.0,
+      "lat": 62.3,
+      "radius_km": 60,
+      "richness": 0.5
+    },
+    {
+      "name": "Jutland bog iron",
+      "lon": 9.0,
+      "lat": 56.0,
+      "radius_km": 60,
+      "richness": 0.5
+    },
+    {
+      "name": "Finnish lake and bog ore (Savo, Karelia)",
+      "lon": 27.5,
+      "lat": 62.2,
+      "radius_km": 80,
+      "richness": 0.6
+    },
+    {
+      "name": "Lapland (Gallivare, Kiirunavaara)",
+      "lon": 20.4,
+      "lat": 67.5,
+      "radius_km": 50,
+      "richness": 0.8
+    },
+    {
+      "name": "Middle Urals (Nizhny Tagil, Blagodat)",
+      "lon": 59.9,
+      "lat": 58.0,
+      "radius_km": 70,
+      "richness": 2.0
+    },
+    {
+      "name": "Southern Urals (Zlatoust, Bakal, Magnitnaya)",
+      "lon": 59.0,
+      "lat": 54.5,
+      "radius_km": 70,
+      "richness": 1.0
+    },
+    {
+      "name": "Tula and Lipetsk",
+      "lon": 38.0,
+      "lat": 53.5,
+      "radius_km": 70,
+      "richness": 0.8
+    },
+    {
+      "name": "Vyksa and Nizhny Novgorod",
+      "lon": 42.2,
+      "lat": 55.3,
+      "radius_km": 50,
+      "richness": 0.6
+    },
+    {
+      "name": "Olonets (Petrozavodsk lake ore)",
+      "lon": 34.3,
+      "lat": 61.8,
+      "radius_km": 60,
+      "richness": 0.6
+    },
+    {
+      "name": "Livonian and Courland bog iron",
+      "lon": 25.0,
+      "lat": 57.0,
+      "radius_km": 80,
+      "richness": 0.5
+    },
+    {
+      "name": "Polesie and Volhynia bog iron",
+      "lon": 27.5,
+      "lat": 51.5,
+      "radius_km": 80,
+      "richness": 0.5
+    },
+    {
+      "name": "Donets ironstone (Yuzovka)",
+      "lon": 37.8,
+      "lat": 48.1,
+      "radius_km": 40,
+      "richness": 0.6
     },
     {
       "name": "Krivoy Rog",
       "lon": 33.4,
       "lat": 47.9,
       "radius_km": 40,
+      "richness": 0.8,
+      "discovered": 1866
+    },
+    {
+      "name": "Bryansk (Maltsov works)",
+      "lon": 34.4,
+      "lat": 53.6,
+      "radius_km": 40,
+      "richness": 0.7
+    },
+    {
+      "name": "Kama ironworks (Votkinsk, Izhevsk)",
+      "lon": 54.0,
+      "lat": 57.0,
+      "radius_km": 60,
+      "richness": 0.8
+    },
+    {
+      "name": "Dashkesan (Elisavetpol)",
+      "lon": 46.08,
+      "lat": 40.5,
+      "radius_km": 25,
+      "richness": 0.6
+    },
+    {
+      "name": "Bosnia (Vares)",
+      "lon": 18.33,
+      "lat": 44.17,
+      "radius_km": 30,
+      "richness": 0.7
+    },
+    {
+      "name": "Samokov",
+      "lon": 23.55,
+      "lat": 42.33,
+      "radius_km": 30,
+      "richness": 0.7
+    },
+    {
+      "name": "Strandzha (Demirkoy)",
+      "lon": 27.77,
+      "lat": 41.82,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Attica and the Cyclades (Laurium, Seriphos)",
+      "lon": 23.9,
+      "lat": 37.9,
+      "radius_km": 50,
+      "richness": 0.5
+    },
+    {
+      "name": "Marquette Range",
+      "lon": -87.6,
+      "lat": 46.5,
+      "radius_km": 40,
       "richness": 2.0
     },
     {
-      "name": "Kursk Magnetic Anomaly",
-      "lon": 37.0,
-      "lat": 51.3,
-      "radius_km": 80,
-      "richness": 1.6
-    },
-    {
-      "name": "Magnitogorsk",
-      "lon": 59.0,
-      "lat": 53.4,
-      "radius_km": 15,
-      "richness": 1.6
-    },
-    {
-      "name": "Nizhny Tagil",
-      "lon": 59.95,
-      "lat": 57.9,
-      "radius_km": 20,
-      "richness": 1.0
-    },
-    {
-      "name": "Sokolov-Sarbai",
-      "lon": 63.5,
-      "lat": 52.95,
+      "name": "Menominee Range",
+      "lon": -88.0,
+      "lat": 45.85,
       "radius_km": 30,
-      "richness": 1.2,
-      "discovered": 1949
-    },
-    {
-      "name": "Kerch",
-      "lon": 36.4,
-      "lat": 45.35,
-      "radius_km": 20,
       "richness": 0.8
     },
     {
-      "name": "Biscay (Bilbao)",
-      "lon": -2.9,
-      "lat": 43.25,
-      "radius_km": 25,
-      "richness": 1.2
-    },
-    {
-      "name": "Erzberg (Styria)",
-      "lon": 14.9,
-      "lat": 47.52,
-      "radius_km": 10,
-      "richness": 0.8
-    },
-    {
-      "name": "Salzgitter",
-      "lon": 10.35,
-      "lat": 52.15,
-      "radius_km": 25,
-      "richness": 0.9
-    },
-    {
-      "name": "Siegerland",
-      "lon": 8.0,
-      "lat": 50.85,
-      "radius_km": 20,
-      "richness": 0.6
-    },
-    {
-      "name": "Normandy",
-      "lon": -0.35,
-      "lat": 48.95,
-      "radius_km": 20,
-      "richness": 0.6
-    },
-    {
-      "name": "Elba",
-      "lon": 10.4,
-      "lat": 42.78,
-      "radius_km": 8,
-      "richness": 0.6
-    },
-    {
-      "name": "Cleveland Hills",
-      "lon": -1.1,
-      "lat": 54.5,
-      "radius_km": 25,
-      "richness": 0.9
-    },
-    {
-      "name": "Northamptonshire ironstone",
-      "lon": -0.7,
-      "lat": 52.4,
-      "radius_km": 35,
-      "richness": 0.9
-    },
-    {
-      "name": "West Cumberland and Furness",
-      "lon": -3.45,
-      "lat": 54.45,
-      "radius_km": 15,
-      "richness": 0.6
-    },
-    {
-      "name": "Divrigi",
-      "lon": 38.1,
-      "lat": 39.35,
-      "radius_km": 10,
-      "richness": 0.7
-    },
-    {
-      "name": "Ouenza",
-      "lon": 8.13,
-      "lat": 35.95,
-      "radius_km": 10,
-      "richness": 0.7
-    },
-    {
-      "name": "Kedia d'Idjil",
-      "lon": -12.5,
-      "lat": 22.7,
+      "name": "Gogebic Range",
+      "lon": -90.0,
+      "lat": 46.45,
       "radius_km": 30,
-      "richness": 1.4,
-      "discovered": 1952
-    },
-    {
-      "name": "Marampa",
-      "lon": -12.5,
-      "lat": 8.7,
-      "radius_km": 10,
-      "richness": 0.7
-    },
-    {
-      "name": "Bomi Hills",
-      "lon": -10.85,
-      "lat": 6.9,
-      "radius_km": 15,
-      "richness": 0.8,
-      "discovered": 1951
-    },
-    {
-      "name": "Sishen and Thabazimbi",
-      "lon": 23.0,
-      "lat": -27.5,
-      "radius_km": 35,
-      "richness": 1.2
+      "richness": 0.9,
+      "discovered": 1884
     },
     {
       "name": "Mesabi Range",
       "lon": -92.6,
       "lat": 47.5,
       "radius_km": 60,
-      "richness": 2.5
+      "richness": 1.4,
+      "discovered": 1890
     },
     {
-      "name": "Marquette, Menominee and Gogebic",
-      "lon": -88.0,
-      "lat": 46.4,
+      "name": "Iron Ridge (Wisconsin)",
+      "lon": -88.55,
+      "lat": 43.5,
+      "radius_km": 25,
+      "richness": 0.6
+    },
+    {
+      "name": "Cornwall Ore Banks (Lebanon)",
+      "lon": -76.4,
+      "lat": 40.27,
+      "radius_km": 30,
+      "richness": 1.6
+    },
+    {
+      "name": "Lehigh Valley brown ores",
+      "lon": -75.6,
+      "lat": 40.6,
+      "radius_km": 35,
+      "richness": 1.0
+    },
+    {
+      "name": "Juniata and Centre County charcoal iron",
+      "lon": -77.9,
+      "lat": 40.7,
+      "radius_km": 50,
+      "richness": 0.9
+    },
+    {
+      "name": "Missouri Iron Mountain and Pilot Knob",
+      "lon": -90.65,
+      "lat": 37.6,
+      "radius_km": 30,
+      "richness": 1.6
+    },
+    {
+      "name": "Adirondacks (Lake Champlain, Port Henry)",
+      "lon": -73.7,
+      "lat": 44.2,
       "radius_km": 60,
-      "richness": 1.2
+      "richness": 1.4
     },
     {
-      "name": "Birmingham red ore",
+      "name": "Hudson Highlands and the New Jersey Highlands",
+      "lon": -74.3,
+      "lat": 41.15,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
+      "name": "Salisbury district (Connecticut)",
+      "lon": -73.4,
+      "lat": 41.98,
+      "radius_km": 25,
+      "richness": 0.8
+    },
+    {
+      "name": "Hanging Rock (Ohio and Kentucky)",
+      "lon": -82.7,
+      "lat": 38.7,
+      "radius_km": 60,
+      "richness": 1.0
+    },
+    {
+      "name": "Western Highland Rim (Cumberland Furnace)",
+      "lon": -87.5,
+      "lat": 36.4,
+      "radius_km": 60,
+      "richness": 0.8
+    },
+    {
+      "name": "Valley of Virginia",
+      "lon": -79.3,
+      "lat": 38.0,
+      "radius_km": 70,
+      "richness": 0.9
+    },
+    {
+      "name": "Lincoln County and Kings Mountain",
+      "lon": -81.3,
+      "lat": 35.35,
+      "radius_km": 35,
+      "richness": 0.6
+    },
+    {
+      "name": "Etowah (Cartersville)",
+      "lon": -84.8,
+      "lat": 34.15,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Hocking Valley iron",
+      "lon": -82.2,
+      "lat": 39.45,
+      "radius_km": 25,
+      "richness": 0.6
+    },
+    {
+      "name": "Birmingham red ore (Red Mountain)",
       "lon": -86.85,
       "lat": 33.45,
-      "radius_km": 30,
+      "radius_km": 35,
       "richness": 1.0
+    },
+    {
+      "name": "East Texas brown ore (Rusk, Cass County)",
+      "lon": -94.8,
+      "lat": 32.6,
+      "radius_km": 60,
+      "richness": 0.6
+    },
+    {
+      "name": "Llano (Iron Mountain)",
+      "lon": -98.7,
+      "lat": 30.75,
+      "radius_km": 30,
+      "richness": 0.5
+    },
+    {
+      "name": "Iron Springs (Utah)",
+      "lon": -113.2,
+      "lat": 37.65,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Colorado (Calumet)",
+      "lon": -105.9,
+      "lat": 38.6,
+      "radius_km": 40,
+      "richness": 0.6
+    },
+    {
+      "name": "Rawlins red ore (Wyoming)",
+      "lon": -107.2,
+      "lat": 41.8,
+      "radius_km": 25,
+      "richness": 0.5
+    },
+    {
+      "name": "Oswego (Oregon)",
+      "lon": -122.67,
+      "lat": 45.41,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Clipper Gap (California)",
+      "lon": -121.0,
+      "lat": 39.0,
+      "radius_km": 30,
+      "richness": 0.5
+    },
+    {
+      "name": "Marmora (Ontario)",
+      "lon": -77.7,
+      "lat": 44.5,
+      "radius_km": 30,
+      "richness": 0.6
+    },
+    {
+      "name": "Saint-Maurice Forges (bog iron)",
+      "lon": -72.6,
+      "lat": 46.4,
+      "radius_km": 40,
+      "richness": 0.8
+    },
+    {
+      "name": "Londonderry (Nova Scotia)",
+      "lon": -63.6,
+      "lat": 45.5,
+      "radius_km": 25,
+      "richness": 0.8
     },
     {
       "name": "Wabana (Bell Island)",
       "lon": -52.95,
       "lat": 47.63,
-      "radius_km": 10,
-      "richness": 0.8
-    },
-    {
-      "name": "Labrador Trough",
-      "lon": -66.8,
-      "lat": 54.8,
-      "radius_km": 100,
-      "richness": 1.6,
-      "discovered": 1947
+      "radius_km": 15,
+      "richness": 0.8,
+      "discovered": 1892
     },
     {
       "name": "Durango (Cerro de Mercado)",
       "lon": -104.65,
       "lat": 24.05,
-      "radius_km": 8,
-      "richness": 0.6
+      "radius_km": 20,
+      "richness": 0.8
     },
     {
-      "name": "Iron Quadrangle (Itabira)",
+      "name": "Hidalgo ironworks (La Encarnacion)",
+      "lon": -99.0,
+      "lat": 20.6,
+      "radius_km": 35,
+      "richness": 0.5
+    },
+    {
+      "name": "Jalisco (Tula ironworks, Tapalpa)",
+      "lon": -103.75,
+      "lat": 19.95,
+      "radius_km": 30,
+      "richness": 0.5
+    },
+    {
+      "name": "Mokta el Hadid (Bone)",
+      "lon": 7.65,
+      "lat": 36.85,
+      "radius_km": 25,
+      "richness": 1.2
+    },
+    {
+      "name": "Minas Gerais (Itabira, Ouro Preto forges)",
       "lon": -43.6,
       "lat": -20.0,
       "radius_km": 60,
-      "richness": 1.8
+      "richness": 1.0
     },
     {
-      "name": "El Tofo",
-      "lon": -71.25,
-      "lat": -29.45,
-      "radius_km": 15,
+      "name": "Barakar and Singhbhum",
+      "lon": 86.0,
+      "lat": 23.0,
+      "radius_km": 50,
       "richness": 0.8
     },
     {
-      "name": "Cerro Bolivar",
-      "lon": -62.6,
-      "lat": 7.5,
-      "radius_km": 30,
-      "richness": 1.4,
-      "discovered": 1947
+      "name": "Salem (Porto Novo ironworks)",
+      "lon": 78.2,
+      "lat": 11.7,
+      "radius_km": 40,
+      "richness": 0.5
     },
     {
-      "name": "Anshan",
-      "lon": 122.95,
-      "lat": 41.1,
-      "radius_km": 25,
-      "richness": 1.4
-    },
-    {
-      "name": "Xuanhua-Longyan",
-      "lon": 115.0,
-      "lat": 40.6,
-      "radius_km": 25,
-      "richness": 0.8
+      "name": "Shanxi (Yangcheng, Pingding)",
+      "lon": 113.0,
+      "lat": 36.5,
+      "radius_km": 60,
+      "richness": 1.0
     },
     {
       "name": "Daye",
       "lon": 114.9,
       "lat": 30.1,
-      "radius_km": 15,
+      "radius_km": 20,
       "richness": 0.8
     },
     {
-      "name": "Shilu (Hainan)",
-      "lon": 109.05,
-      "lat": 19.25,
-      "radius_km": 10,
-      "richness": 0.7
-    },
-    {
-      "name": "Musan",
-      "lon": 129.2,
-      "lat": 42.2,
-      "radius_km": 15,
-      "richness": 1.0
-    },
-    {
-      "name": "Dungun (Trengganu)",
-      "lon": 103.4,
-      "lat": 4.75,
-      "radius_km": 10,
-      "richness": 0.6
-    },
-    {
-      "name": "Singhbhum and Noamundi",
-      "lon": 85.5,
-      "lat": 22.15,
-      "radius_km": 50,
-      "richness": 1.6
-    },
-    {
-      "name": "Bailadila",
-      "lon": 81.2,
-      "lat": 18.7,
-      "radius_km": 20,
-      "richness": 1.0,
-      "discovered": 1955
-    },
-    {
-      "name": "Goa",
-      "lon": 74.05,
-      "lat": 15.4,
-      "radius_km": 20,
-      "richness": 0.7
-    },
-    {
-      "name": "Pilbara (Hamersley)",
-      "lon": 118.5,
-      "lat": -22.5,
-      "radius_km": 150,
-      "richness": 2.5,
-      "discovered": 1952
-    },
-    {
-      "name": "Iron Knob",
-      "lon": 137.15,
-      "lat": -32.73,
-      "radius_km": 15,
+      "name": "Kamaishi",
+      "lon": 141.75,
+      "lat": 39.25,
+      "radius_km": 25,
       "richness": 0.8
     },
     {
-      "name": "Yampi Sound",
-      "lon": 123.6,
-      "lat": -16.2,
-      "radius_km": 10,
-      "richness": 0.6
+      "name": "Mittagong (Fitzroy ironworks)",
+      "lon": 150.45,
+      "lat": -34.45,
+      "radius_km": 25,
+      "richness": 0.5
     },
     {
       "name": "Appalachian ridges (low-grade)",
@@ -375,17 +859,10 @@
     },
     {
       "name": "Great Lakes woods (low-grade)",
-      "lon": -87.3,
-      "lat": 46.1,
+      "lon": -87.8,
+      "lat": 45.8,
       "radius_km": 300,
       "richness": 0.55
-    },
-    {
-      "name": "Labrador (low-grade)",
-      "lon": -62.2,
-      "lat": 53.6,
-      "radius_km": 246,
-      "richness": 0.36
     },
     {
       "name": "Brazilian Highlands (low-grade)",
@@ -500,11 +977,11 @@
       "richness": 0.32
     },
     {
-      "name": "Rhodesian plateau (low-grade)",
-      "lon": 29.53,
+      "name": "Zambezi plateau (Mashonaland) (low-grade)",
+      "lon": 28.95,
       "lat": -18.27,
-      "radius_km": 332,
-      "richness": 0.45
+      "radius_km": 318,
+      "richness": 0.4
     },
     {
       "name": "Transvaal and Natal (low-grade)",
@@ -577,13 +1054,6 @@
       "richness": 0.37
     },
     {
-      "name": "Aldan and Yakutia (low-grade)",
-      "lon": 124.6,
-      "lat": 57.67,
-      "radius_km": 384,
-      "richness": 0.36
-    },
-    {
       "name": "Mongolian steppe (low-grade)",
       "lon": 106.33,
       "lat": 46.6,
@@ -645,13 +1115,6 @@
       "lat": 22.2,
       "radius_km": 291,
       "richness": 0.47
-    },
-    {
-      "name": "Western Australian shield (low-grade)",
-      "lon": 122.2,
-      "lat": -27.25,
-      "radius_km": 441,
-      "richness": 0.56
     },
     {
       "name": "New South Wales (low-grade)",
