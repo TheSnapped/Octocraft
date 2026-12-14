@@ -3,46 +3,67 @@
   "color": "#7A5638",
   "deposits": [
     {
-      "name": "Rupert's Land",
-      "lon": -95.0,
-      "lat": 56.0,
-      "radius_km": 700,
+      "name": "Rupert's Land (Hudson Bay)",
+      "lon": -90.0,
+      "lat": 55.0,
+      "radius_km": 450,
       "richness": 2.5
+    },
+    {
+      "name": "Saskatchewan and Red River",
+      "lon": -103.0,
+      "lat": 52.5,
+      "radius_km": 400,
+      "richness": 1.6
     },
     {
       "name": "Athabasca and the Mackenzie",
       "lon": -115.0,
       "lat": 60.0,
-      "radius_km": 500,
+      "radius_km": 450,
       "richness": 2.0
     },
     {
-      "name": "Oregon Country",
-      "lon": -121.0,
-      "lat": 46.0,
-      "radius_km": 300,
-      "richness": 1.4
+      "name": "Great Plains (buffalo robes)",
+      "lon": -101.0,
+      "lat": 42.0,
+      "radius_km": 450,
+      "richness": 1.8
     },
     {
-      "name": "Russian America (Alaska)",
+      "name": "Alaska (Russian America to 1867)",
       "lon": -150.0,
       "lat": 61.0,
       "radius_km": 400,
       "richness": 1.6
     },
     {
+      "name": "Oregon and Washington",
+      "lon": -121.0,
+      "lat": 46.0,
+      "radius_km": 250,
+      "richness": 0.6
+    },
+    {
       "name": "Rocky Mountains (beaver)",
       "lon": -108.0,
       "lat": 43.0,
-      "radius_km": 400,
-      "richness": 1.2
+      "radius_km": 350,
+      "richness": 0.6
     },
     {
-      "name": "Siberia (sable)",
-      "lon": 105.0,
+      "name": "Western Siberia (sable)",
+      "lon": 90.0,
       "lat": 60.0,
-      "radius_km": 900,
-      "richness": 2.2
+      "radius_km": 450,
+      "richness": 1.8
+    },
+    {
+      "name": "Yakutia and the Okhotsk coast (sable)",
+      "lon": 130.0,
+      "lat": 62.0,
+      "radius_km": 450,
+      "richness": 1.6
     },
     {
       "name": "Kamchatka",
@@ -56,7 +77,7 @@
       "lon": -86.0,
       "lat": 46.5,
       "radius_km": 250,
-      "richness": 0.8
+      "richness": 0.6
     },
     {
       "name": "Labrador",

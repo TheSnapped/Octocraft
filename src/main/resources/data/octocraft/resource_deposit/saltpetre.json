@@ -7,14 +7,22 @@
       "lon": 85.4,
       "lat": 26.0,
       "radius_km": 200,
-      "richness": 2.5
+      "richness": 2.6
     },
     {
       "name": "Tarapaca nitrate pampa",
       "lon": -69.8,
       "lat": -20.2,
       "radius_km": 150,
-      "richness": 1.6
+      "richness": 2.0
+    },
+    {
+      "name": "Antofagasta nitrate (Salar del Carmen)",
+      "lon": -70.2,
+      "lat": -23.6,
+      "radius_km": 80,
+      "richness": 1.4,
+      "discovered": 1866
     },
     {
       "name": "Ceylon caves",
@@ -31,6 +39,13 @@
       "richness": 0.6
     },
     {
+      "name": "Southern nitre caves (Tennessee, Alabama)",
+      "lon": -86.0,
+      "lat": 35.0,
+      "radius_km": 80,
+      "richness": 0.5
+    },
+    {
       "name": "Spain (Aragon, La Mancha)",
       "lon": -1.5,
       "lat": 40.5,
@@ -42,6 +57,20 @@
       "lon": 20.5,
       "lat": 47.0,
       "radius_km": 150,
+      "richness": 0.5
+    },
+    {
+      "name": "Touraine (nitre cellars)",
+      "lon": 0.7,
+      "lat": 47.3,
+      "radius_km": 80,
+      "richness": 0.4
+    },
+    {
+      "name": "Ukraine (Poltava kurgans)",
+      "lon": 34.5,
+      "lat": 49.6,
+      "radius_km": 100,
       "richness": 0.5
     },
     {

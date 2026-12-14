@@ -7,7 +7,7 @@
       "lon": -70.5,
       "lat": 41.5,
       "radius_km": 60,
-      "richness": 2.0
+      "richness": 2.5
     },
     {
       "name": "Sag Harbor and New London",
@@ -17,39 +17,46 @@
       "richness": 1.0
     },
     {
+      "name": "San Francisco",
+      "lon": -122.4,
+      "lat": 37.8,
+      "radius_km": 40,
+      "richness": 1.0
+    },
+    {
       "name": "Hobart (Van Diemen's Land)",
       "lon": 147.3,
       "lat": -42.9,
       "radius_km": 50,
-      "richness": 1.6
+      "richness": 1.2
     },
     {
       "name": "Bay of Islands (New Zealand)",
       "lon": 174.1,
       "lat": -35.25,
       "radius_km": 40,
-      "richness": 1.4
+      "richness": 1.2
     },
     {
-      "name": "Lahaina (Sandwich Islands)",
+      "name": "Lahaina and Honolulu (Hawaii)",
       "lon": -156.7,
       "lat": 20.9,
       "radius_km": 30,
-      "richness": 1.4
+      "richness": 1.6
     },
     {
       "name": "Hull and Whitby",
       "lon": -0.3,
       "lat": 53.9,
       "radius_km": 50,
-      "richness": 1.0
+      "richness": 0.6
     },
     {
       "name": "Peterhead and Dundee",
       "lon": -2.5,
       "lat": 56.8,
       "radius_km": 60,
-      "richness": 1.0
+      "richness": 1.4
     },
     {
       "name": "Cape of Good Hope",

@@ -29,6 +29,22 @@
       "lat": 2.4,
       "radius_km": 120,
       "richness": 1.0
+    },
+    {
+      "name": "Java (Dutch plantations)",
+      "lon": 107.6,
+      "lat": -7.1,
+      "radius_km": 60,
+      "richness": 0.6,
+      "discovered": 1854
+    },
+    {
+      "name": "Nilgiris (British plantations)",
+      "lon": 76.7,
+      "lat": 11.4,
+      "radius_km": 50,
+      "richness": 0.5,
+      "discovered": 1862
     }
   ]
 }

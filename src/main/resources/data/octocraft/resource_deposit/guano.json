@@ -17,6 +17,14 @@
       "richness": 1.2
     },
     {
+      "name": "Guanape and Macabi Islands",
+      "lon": -78.95,
+      "lat": -8.55,
+      "radius_km": 20,
+      "richness": 1.4,
+      "discovered": 1869
+    },
+    {
       "name": "Ichaboe (Namibia)",
       "lon": 14.9,
       "lat": -26.3,

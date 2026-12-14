@@ -3,74 +3,152 @@
   "color": "#6E7282",
   "deposits": [
     {
-      "name": "Linares and the Sierra de Gador",
-      "lon": -3.6,
-      "lat": 37.6,
-      "radius_km": 120,
+      "name": "Linares and La Carolina",
+      "lon": -3.65,
+      "lat": 38.1,
+      "radius_km": 50,
       "richness": 2.2
     },
     {
-      "name": "Upper Mississippi (Galena)",
-      "lon": -90.4,
-      "lat": 42.4,
-      "radius_km": 120,
-      "richness": 1.8
+      "name": "Cartagena and Mazarron",
+      "lon": -1.1,
+      "lat": 37.6,
+      "radius_km": 30,
+      "richness": 1.6
     },
     {
-      "name": "Missouri lead belt",
-      "lon": -90.6,
-      "lat": 37.8,
-      "radius_km": 80,
-      "richness": 1.4
+      "name": "Sierra de Gador and Almagrera",
+      "lon": -2.3,
+      "lat": 37.1,
+      "radius_km": 50,
+      "richness": 1.2
     },
     {
-      "name": "North Pennines",
+      "name": "North Pennines (Alston, Weardale)",
       "lon": -2.2,
       "lat": 54.75,
-      "radius_km": 70,
-      "richness": 1.4
+      "radius_km": 50,
+      "richness": 2.0
     },
     {
       "name": "Derbyshire",
       "lon": -1.7,
       "lat": 53.2,
+      "radius_km": 30,
+      "richness": 0.9
+    },
+    {
+      "name": "Cardiganshire",
+      "lon": -3.8,
+      "lat": 52.4,
       "radius_km": 40,
+      "richness": 0.9
+    },
+    {
+      "name": "Flintshire and Halkyn",
+      "lon": -3.2,
+      "lat": 53.25,
+      "radius_km": 25,
+      "richness": 1.0
+    },
+    {
+      "name": "Isle of Man (Laxey, Foxdale)",
+      "lon": -4.5,
+      "lat": 54.23,
+      "radius_km": 15,
       "richness": 0.8
+    },
+    {
+      "name": "Leadhills and Wanlockhead",
+      "lon": -3.77,
+      "lat": 55.42,
+      "radius_km": 15,
+      "richness": 0.7
     },
     {
       "name": "Harz",
       "lon": 10.4,
       "lat": 51.8,
       "radius_km": 50,
-      "richness": 1.0
+      "richness": 1.4
     },
     {
       "name": "Eifel (Mechernich)",
       "lon": 6.65,
       "lat": 50.6,
       "radius_km": 30,
-      "richness": 0.8
-    },
-    {
-      "name": "Sardinia",
-      "lon": 8.6,
-      "lat": 39.4,
-      "radius_km": 90,
       "richness": 1.0
     },
     {
-      "name": "Wales (Cardiganshire)",
-      "lon": -3.8,
-      "lat": 52.4,
-      "radius_km": 50,
+      "name": "Upper Silesia (Tarnowitz)",
+      "lon": 18.9,
+      "lat": 50.4,
+      "radius_km": 40,
+      "richness": 1.2
+    },
+    {
+      "name": "Sardinia (Iglesiente, Montevecchio)",
+      "lon": 8.6,
+      "lat": 39.4,
+      "radius_km": 60,
+      "richness": 1.4
+    },
+    {
+      "name": "Laurium",
+      "lon": 24.05,
+      "lat": 37.72,
+      "radius_km": 20,
+      "richness": 1.0
+    },
+    {
+      "name": "Pontgibaud",
+      "lon": 2.85,
+      "lat": 45.83,
+      "radius_km": 20,
+      "richness": 0.6
+    },
+    {
+      "name": "Bleiberg (Carinthia)",
+      "lon": 13.7,
+      "lat": 46.62,
+      "radius_km": 20,
       "richness": 0.8
     },
     {
-      "name": "Upper Silesia",
-      "lon": 18.9,
-      "lat": 50.4,
+      "name": "Upper Mississippi (Galena)",
+      "lon": -90.4,
+      "lat": 42.4,
+      "radius_km": 100,
+      "richness": 1.8
+    },
+    {
+      "name": "Southeast Missouri (Bonne Terre, Mine La Motte)",
+      "lon": -90.6,
+      "lat": 37.8,
       "radius_km": 60,
-      "richness": 0.8
+      "richness": 1.6
+    },
+    {
+      "name": "Joplin and Granby",
+      "lon": -94.4,
+      "lat": 37.0,
+      "radius_km": 35,
+      "richness": 1.0
+    },
+    {
+      "name": "Leadville",
+      "lon": -106.3,
+      "lat": 39.25,
+      "radius_km": 25,
+      "richness": 1.0,
+      "discovered": 1877
+    },
+    {
+      "name": "Wythe County (Austinville)",
+      "lon": -80.9,
+      "lat": 36.85,
+      "radius_km": 20,
+      "richness": 0.6
     },
     {
       "name": "Colorado Rockies (low-grade)",
@@ -85,6 +163,13 @@
       "lat": 45.9,
       "radius_km": 255,
       "richness": 0.58
+    },
+    {
+      "name": "Arizona and southern California ranges (low-grade)",
+      "lon": -114.12,
+      "lat": 32.87,
+      "radius_km": 301,
+      "richness": 0.32
     },
     {
       "name": "Great Basin (low-grade)",
@@ -106,6 +191,20 @@
       "lat": 26.43,
       "radius_km": 259,
       "richness": 0.44
+    },
+    {
+      "name": "Sierra Madre Oriental (low-grade)",
+      "lon": -100.6,
+      "lat": 26.6,
+      "radius_km": 210,
+      "richness": 0.48
+    },
+    {
+      "name": "Southern Mexican highlands (low-grade)",
+      "lon": -98.17,
+      "lat": 17.05,
+      "radius_km": 222,
+      "richness": 0.59
     },
     {
       "name": "Peruvian Andes (low-grade)",

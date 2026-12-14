@@ -35,6 +35,13 @@
       "lon": -98.5,
       "lat": 28.5,
       "radius_km": 300,
+      "richness": 2.0
+    },
+    {
+      "name": "Great Plains open range",
+      "lon": -101.0,
+      "lat": 40.0,
+      "radius_km": 350,
       "richness": 1.4
     },
     {
@@ -59,11 +66,11 @@
       "richness": 1.0
     },
     {
-      "name": "New South Wales",
+      "name": "New South Wales and Queensland",
       "lon": 149.5,
-      "lat": -33.0,
-      "radius_km": 250,
-      "richness": 0.6
+      "lat": -29.0,
+      "radius_km": 300,
+      "richness": 1.0
     }
   ]
 }

@@ -24,6 +24,62 @@
       "richness": 1.4
     },
     {
+      "name": "Kazan oak (Admiralty forests)",
+      "lon": 49.0,
+      "lat": 55.5,
+      "radius_km": 150,
+      "richness": 0.8
+    },
+    {
+      "name": "Anatolian Black Sea forests",
+      "lon": 33.0,
+      "lat": 41.3,
+      "radius_km": 150,
+      "richness": 0.8
+    },
+    {
+      "name": "Adriatic oak (Istria, Dalmatia)",
+      "lon": 14.5,
+      "lat": 45.3,
+      "radius_km": 120,
+      "richness": 1.0
+    },
+    {
+      "name": "Weald and New Forest",
+      "lon": -0.5,
+      "lat": 51.0,
+      "radius_km": 80,
+      "richness": 0.8
+    },
+    {
+      "name": "French state forests (Troncais, Berce)",
+      "lon": 1.5,
+      "lat": 47.0,
+      "radius_km": 150,
+      "richness": 0.8
+    },
+    {
+      "name": "Landes pine",
+      "lon": -0.9,
+      "lat": 44.2,
+      "radius_km": 80,
+      "richness": 0.6
+    },
+    {
+      "name": "Asturian and Galician oak",
+      "lon": -6.5,
+      "lat": 43.0,
+      "radius_km": 100,
+      "richness": 0.6
+    },
+    {
+      "name": "Calabrian pine (Sila)",
+      "lon": 16.5,
+      "lat": 39.3,
+      "radius_km": 80,
+      "richness": 0.6
+    },
+    {
       "name": "New Brunswick and the Saint John",
       "lon": -66.5,
       "lat": 46.5,
@@ -45,11 +101,39 @@
       "richness": 1.4
     },
     {
-      "name": "Georgia live oak coast",
-      "lon": -81.5,
-      "lat": 31.0,
-      "radius_km": 120,
+      "name": "Great Lakes white pine (Michigan, Wisconsin)",
+      "lon": -86.0,
+      "lat": 44.5,
+      "radius_km": 250,
+      "richness": 1.6
+    },
+    {
+      "name": "Puget Sound (Douglas fir)",
+      "lon": -122.5,
+      "lat": 47.5,
+      "radius_km": 200,
+      "richness": 1.6
+    },
+    {
+      "name": "Redwood coast",
+      "lon": -123.8,
+      "lat": 40.8,
+      "radius_km": 150,
+      "richness": 0.8
+    },
+    {
+      "name": "Georgia and Florida live oak coast",
+      "lon": -81.8,
+      "lat": 30.5,
+      "radius_km": 150,
       "richness": 1.2
+    },
+    {
+      "name": "Gulf longleaf pine (Mobile, Pensacola)",
+      "lon": -88.0,
+      "lat": 31.0,
+      "radius_km": 150,
+      "richness": 0.8
     },
     {
       "name": "Malabar teak",
@@ -71,20 +155,6 @@
       "lat": -7.0,
       "radius_km": 150,
       "richness": 1.0
-    },
-    {
-      "name": "Adriatic oak (Istria, Dalmatia)",
-      "lon": 14.5,
-      "lat": 45.3,
-      "radius_km": 120,
-      "richness": 1.0
-    },
-    {
-      "name": "Weald and New Forest",
-      "lon": -0.5,
-      "lat": 51.0,
-      "radius_km": 80,
-      "richness": 0.8
     },
     {
       "name": "Brazilian hardwoods (Bahia)",
@@ -123,8 +193,8 @@
     },
     {
       "name": "Great Lakes woods (low-grade)",
-      "lon": -88.5,
-      "lat": 45.3,
+      "lon": -89.0,
+      "lat": 45.0,
       "radius_km": 276,
       "richness": 0.36
     },
