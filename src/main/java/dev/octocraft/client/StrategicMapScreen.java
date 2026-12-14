@@ -89,17 +89,21 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
     @Override
     protected void init() {
         seenVersion = ClientState.version;
-        int bw = 78, gap = 3, total = MapMode.values().length * (bw + gap) - gap;
+        int gap = 3, dw = 150, total = dw + gap + 90;
         int x = (width - total) / 2;
-        for (MapMode m : MapMode.values()) {
-            Component label = m == mode ? Component.literal("» ").append(m.title()) : m.title();
-            addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { mode = m; rebuildWidgets(); })
-                    .bounds(x, PAD, bw, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(m.description())).build());
-            x += bw + gap;
-        }
+        // the map mode: a list (the number keys 1-5 still switch it)
+        java.util.List<dev.octocraft.client.ui.Choice<MapMode>> modes = new java.util.ArrayList<>();
+        for (MapMode m : MapMode.values())
+            modes.add(new dev.octocraft.client.ui.Choice<>(m, m.title().getString(), true, m.description().getString() + " (key " + (m.ordinal() + 1) + ")"));
+        var modeBox = new dev.octocraft.client.ui.Dropdown<>(x, PAD, dw, 18, "Map", modes, mode, m -> { mode = m; rebuildWidgets(); });
+        modeBox.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(mode.description().getString()
+                + "\nKeys 1-" + MapMode.values().length + " switch the map mode")));
+        addRenderableWidget(modeBox);
+        x += dw + gap;
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.worldmap"),
                 b -> minecraft.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(this)))
-                .bounds(x + 8, PAD, 90, 18).build());
+                .bounds(x, PAD, 90, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "The whole world as a flat map: nations, towns, roads and railways"))).build());
 
         Nation mine = ClientState.myNation();
         int px = PAD + 6, y = 104;
@@ -112,7 +116,8 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
                 Component label = Component.translatable("ui.octocraft.tool." + t.name().toLowerCase());
                 if (t == tool) label = Component.literal("» ").append(label);
                 addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { tool = t; brush.clear(); rebuildWidgets(); })
-                        .bounds(px + (t.ordinal() % 2) * (tw + gap), y + (t.ordinal() / 2) * 20, tw, 18).build());
+                        .bounds(px + (t.ordinal() % 2) * (tw + gap), y + (t.ordinal() / 2) * 20, tw, 18)
+                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(toolTip(t))).build());
             }
         }
         if (mine != null) {
@@ -172,6 +177,18 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         }
     }
 
+    /** what a territory tool does */
+    public static Component toolTip(Tool t) {
+        return switch (t) {
+            case MARK -> Component.literal("Mark land for a deal: drag over chunks. Yours are offered, theirs asked for, in a land"
+                    + " exchange, peace or ultimatum (Diplomacy). Right-click a chunk: mark just that one");
+            default -> Component.translatable("ui.octocraft.tool_hint." + t.name().toLowerCase());
+        };
+    }
+
+    /** rebuilds the widgets (a menu changed the tool or the selection) */
+    public void refresh() { rebuildWidgets(); }
+
     private static void faction(FactionService.Action a, String arg) {
         PacketDistributor.sendToServer(new OctoNetwork.FactionAction(a.ordinal(), arg));
     }
@@ -212,11 +229,16 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             y += 14;
             int count = s.claimCount(mine.id);
             g.drawString(font, Component.translatable("ui.octocraft.territory", count, TerritoryService.claimCap(mine)), x, y, TEXT);
+            dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y - 1, PANEL_W - 12, 10, "Chunks your nation claims / the most it may claim."
+                    + " The cap grows with your towns and their people");
             y += 11;
             g.drawString(font, Component.translatable("ui.octocraft.members", mine.members.size()), x, y, TEXT);
+            dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y - 1, PANEL_W - 12, 10, "Players in your nation");
             y += 11;
             g.drawString(font, Component.translatable(ClientState.amLeader() ? "ui.octocraft.role_leader" : "ui.octocraft.role_member"), x, y, DIM);
             g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 11, GOLD);
+            dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y + 10, PANEL_W - 12, 10, "Political power: earned each day by the capital,"
+                    + " spent on laws, moving the capital and diplomacy. See Laws for the daily gain");
             Faction myF = s.factionOf(mine.id);
             g.drawString(font, myF == null ? Component.translatable("ui.octocraft.no_faction")
                     : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.amLeader() ? 246 : 166, DIM);
@@ -234,6 +256,8 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             g.drawString(font, Component.translatable("ui.octocraft.territory_short", s.claimCount(sel.id)), tx, 54, TEXT);
             Component rel = SubjectLook.relationText(s, mine, sel);
             g.drawString(font, rel, tx, 66, 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, sel));
+            dev.octocraft.client.ui.Tips.region(mouseX, mouseY, tx, 40, PANEL_W - 12, 46, "Right-click their land for war, peace, alliance,"
+                    + " marking land and the Diplomacy screen");
             Faction selF = s.factionOf(sel.id);
             if (selF != null) g.drawString(font, Component.translatable("ui.octocraft.faction", selF.name), tx, 76, DIM);
         }
@@ -280,6 +304,10 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         if (dev.octocraft.client.army.ArmyMapUi.over(mouseX, mouseY) && dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mouseX, mouseY, button)) return true;
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
         if (dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mouseX, mouseY, button)) return true;
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && MapPicker.hasHover) {
+            rightPressX = mouseX;                               // a menu on release, unless it turns into a camera drag
+            rightPressY = mouseY;
+        }
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !MapPicker.hasHover) return false;
         if (tool == Tool.SELECT || !ClientState.amLeader()) {
             Nation owner = ClientState.snapshot.owner(MapPicker.hoveredChunk);
@@ -295,9 +323,19 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         return true;
     }
 
+    private double rightPressX = Double.NaN, rightPressY;
+
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        boolean click = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !Double.isNaN(rightPressX)
+                && Math.abs(mouseX - rightPressX) + Math.abs(mouseY - rightPressY) < 5;
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) rightPressX = Double.NaN;
         if (dev.octocraft.client.army.ArmyMapUi.mouseReleased(view, mouseX, mouseY, button)) return true;
+        if (click && MapPicker.hit != null && nothingSelected()) {
+            double wx = MapPicker.hit.x, wz = MapPicker.hit.z;
+            MapMenus.open(this, wx, wz, mouseX, mouseY, id -> { selected = id; rebuildWidgets(); }, () -> StrategicCamera.lookAt(wx, wz));
+            return true;
+        }
         if (brushing && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             brushing = false;
             Lasso.finish();
@@ -312,8 +350,13 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         return true;
     }
 
+    /** nothing selected on the commander's map (a right click then is a menu, not a move order) */
+    private static boolean nothingSelected() { return dev.octocraft.client.army.ClientArmy.SELECTED.isEmpty(); }
+
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !Double.isNaN(rightPressX)
+                && Math.abs(mouseX - rightPressX) + Math.abs(mouseY - rightPressY) >= 5) rightPressX = Double.NaN;
         if (dev.octocraft.client.army.ArmyMapUi.mouseDragged(mouseX, mouseY, button)) return true;
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT || button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
             StrategicCamera.rotate(dragX, dragY);
