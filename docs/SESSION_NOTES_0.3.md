@@ -68,7 +68,7 @@ Quote `-Ptests=...` in PowerShell, because of the commas. Results are logged as 
   2. Put the tiles in `config/octocraft/worldmap` and the sea mask in `config/octocraft/`.
   3. Use the upgraded world.
 
-  **Decision needed:** ship the 1:500 tiles in the modpack's config folder (recommended; about 645 MB), or in the jar? While the jar still carries the 1:1000 tiles, keep the default scale at 1000 until the switch.
+  **Decided (2026-12-13):** the 1:500 tiles (about 645 MB) and sea mask ship in the modpack's `config/octocraft/` folder, not in the jar. Keep the default scale at 1000 until the switch.
 - **Calibration:** the 1:500 map is 73,728 blocks round the equator, with latitude ×1.0006, measured on 19 islands with an RMS error of 9 blocks (`tools/map/calibrate_islands.py`). The old 1:1000 map's longitude may be about 0.4% short far from Europe; it was only checked around Gibraltar.
 - **Map pictures:** `tools/map/render_overlays.py <tiles> <out> <seamask dir>` with `OCTO_SCALE=500`. Full-size pictures are on the laptop's Desktop in `OCTOCRAFT MAIN\1-500 map pictures`; small copies are in `docs/maps/`.
 
