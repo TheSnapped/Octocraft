@@ -40,7 +40,11 @@ public final class ArmyService {
      */
     public enum Op { SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, DISBAND, RAISE_GENERAL, RENAME_GENERAL, DISMISS_GENERAL, ASSIGN_GENERAL,
         ATTACH_DIVISION, OPERATION, SCHOOL, RAISE_ADMIRAL, RENAME_ADMIRAL, DISMISS_ADMIRAL, ASSIGN_ADMIRAL, ATTACH_FLEET, NAVAL_OPERATION,
-        NAVAL_SCHOOL, ADVISE }
+        NAVAL_SCHOOL, ADVISE,
+        /** the army designer (war.ArmyBuilder): DUPLICATE_TEMPLATE (a: design, b: new name), RENAME_TEMPLATE (a, b: name),
+         *  TRAIN_MANY (a: design, b: town, slots[0]: how many). SAVE_TEMPLATE is a: design ("" new), b: name, slots: 20 unit
+         *  ids then optionally the quality (ArmyQuality.encode); DELETE_TEMPLATE a: design. */
+        DUPLICATE_TEMPLATE, RENAME_TEMPLATE, TRAIN_MANY }
 
     /** a town keeps at least this many civilians: it can't be stripped bare for the army */
     public static final int MIN_CIVILIANS = 10;
@@ -106,7 +110,11 @@ public final class ArmyService {
         if (n == null) return;
         if (!n.isLeader(p.getUUID())) { reply(p, "Only the nation's leader commands the army."); return; }
         String err = switch (op) {
-            case SAVE_TEMPLATE, DELETE_TEMPLATE -> "Formations are fixed: raise a Militia Regiment, a Line Regiment, a Brigade or a Cavalry Brigade.";
+            case SAVE_TEMPLATE -> ArmyBuilder.save(w, n, a, b, slots);
+            case DELETE_TEMPLATE -> ArmyBuilder.delete(w, n, a);
+            case DUPLICATE_TEMPLATE -> ArmyBuilder.duplicate(w, n, a, b);
+            case RENAME_TEMPLATE -> ArmyBuilder.rename(w, n, a, b);
+            case TRAIN_MANY -> { Formations.ensure(w); yield ArmyBuilder.raiseMany(p.server, w, n, a, b, slots.isEmpty() ? "1" : slots.get(0), p); }
             case TRAIN -> { Formations.ensure(w); yield train(p.server, w, n, a, b); }
             case DISBAND -> disband(p.server, w, n, a);
             case RAISE_GENERAL -> Operations.raise(p.server, w, n, a);
@@ -130,24 +138,6 @@ public final class ArmyService {
         OctoNetwork.syncAll(p.server);
     }
 
-    private static String save(WorldSnapshot w, Nation n, String id, String name, List<String> slots) {
-        name = name.strip();
-        if (name.isEmpty()) return "Give the design a name.";
-        if (name.length() > NAME_MAX) name = name.substring(0, NAME_MAX);
-        DivisionTemplate t = null;
-        for (DivisionTemplate x : w.templates) if (x.nation.equals(n.id) && x.id.toString().equals(id)) t = x;
-        if (t == null) {
-            if (w.templates.stream().filter(x -> x.nation.equals(n.id)).count() >= MAX_TEMPLATES) return "Too many designs (" + MAX_TEMPLATES + ").";
-            t = new DivisionTemplate(UUID.randomUUID(), n.id, name);
-            w.templates.add(t);
-        }
-        t.name = name;
-        List<String> allowed = new java.util.ArrayList<>(slots);             // another culture's own units are dropped
-        allowed.replaceAll(sid -> { UnitType u = UnitType.get(sid); return u == null || u.availableTo(n.culture) ? sid : ""; });
-        t.setSlots(allowed);
-        return null;
-    }
-
     /** raises a division of design {@code templateId} at town {@code townId} */
     public static String train(MinecraftServer server, WorldSnapshot w, Nation n, String templateId, String townId) {
         DivisionTemplate t = null;
@@ -155,6 +145,10 @@ public final class ArmyService {
         if (t == null) return "No such design.";
         DivisionStats d = t.stats();
         if (d.lineUnits == 0) return "The design has no line units.";
+        for (String sid : t.slots()) {                                     // another culture's own units: never
+            UnitType u = UnitType.get(sid);
+            if (u != null && !u.availableTo(n.culture)) return ArmyBuilder.cultureRefusal(u);
+        }
         TownRecord town = OctoWorld.get(server).towns().stream().filter(x -> x.id().toString().equals(townId)).findFirst().orElse(null);
         if (town == null || !n.id.equals(town.nation())) return "Not one of your towns.";
         TownState st = TownData.get(server).state(town.id());
@@ -185,6 +179,9 @@ public final class ArmyService {
                 hint = " The commissariat needs its supply wagons: an Armoury makes them (Supply wagons line: planks, iron and remounts).";
             return "Short in " + town.name() + "'s stockpile: " + missing + "." + hint;
         }
+        if (n.treasury < d.cost)                                          // bounties, advance pay, the officers' commissions
+            return "Raising it costs " + d.cost + " coins; the treasury holds " + (int) Math.floor(n.treasury) + ".";
+        n.treasury -= d.cost;
         for (var e : d.equipment.entrySet()) st.take(TownState.item(e.getKey()), e.getValue());
         st.population -= d.men;
         TownService.recompute(st);
@@ -193,8 +190,11 @@ public final class ArmyService {
         String tid = t.id.toString();
         int number = 1 + (int) w.divisions.stream().filter(x -> x.nation.equals(n.id) && x.template.equals(tid)).count();
         double speed = Math.max(0.3, 1 + dev.octocraft.world.law.LawService.modifier(w, n, dev.octocraft.world.law.Mod.TRAINING_SPEED));
-        w.divisions.add(new Division(UUID.randomUUID(), n.id, town.id(), t.id.toString(), ordinal(number) + " " + t.name,
-                t.slots(), d.men, now + Math.round(d.trainSeconds * 20L / speed)));
+        Division div = new Division(UUID.randomUUID(), n.id, town.id(), t.id.toString(), ordinal(number) + " " + t.name,
+                t.slots(), d.men, now + Math.round(d.trainSeconds * 20L / speed));
+        div.quality = t.quality.encode();                                 // the designer's dials go with it into the field
+        if (t.quality.training().xp > 0) div.xp = Division.TRAINED_XP + t.quality.training().xp;
+        w.divisions.add(div);
         return null;
     }
 

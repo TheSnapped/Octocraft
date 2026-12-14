@@ -19,6 +19,21 @@ public final class DivisionStats {
     public int men, trainSeconds, lineUnits, supportUnits;
     public final Map<String, Integer> equipment = new LinkedHashMap<>();
     public final List<Bonus> bonuses = new ArrayList<>();
+    /** the design's quality dials (ArmyQuality), as applied */
+    public ArmyQuality quality = ArmyQuality.STANDARD;
+    /** coins to raise it; the multiplier on its men's daily pay (men-weighted, UnitProfile.upkeep x training) */
+    public int cost;
+    public double upkeepFactor = 1;
+    /** the line's longest reach (blocks), mean reload (s) and accuracy, and its best charge bonus (UnitProfile, with quality) */
+    public double fireRange, reload, accuracy, chargeBonus;
+    /** horses and guns in it (what the fodder and shell supply scale with) */
+    public int horses, guns;
+
+    /** coins a day in pay for its men (world.law.Treasury: men x pay x upkeep factor) */
+    public double upkeepPerDay() { return men * dev.octocraft.world.law.Treasury.SOLDIER_PAY * upkeepFactor; }
+
+    /** coins to raise it per man */
+    public double costPerMan() { return men == 0 ? 0 : cost / (double) men; }
 
     /** an active combination bonus or penalty, with what it does */
     public record Bonus(String name, String effect, boolean penalty) {}
@@ -32,8 +47,13 @@ public final class DivisionStats {
         return false;
     }
 
-    public static DivisionStats of(List<String> line, List<String> support) {
+    public static DivisionStats of(List<String> line, List<String> support) { return of(line, support, ArmyQuality.STANDARD); }
+
+    /** a design's stats at the given quality (ArmyQuality: training, arms, strength) */
+    public static DivisionStats of(List<String> line, List<String> support, ArmyQuality q) {
+        if (q == null) q = ArmyQuality.STANDARD;
         DivisionStats d = new DivisionStats();
+        d.quality = q;
         List<UnitType> l = line.stream().map(UnitType::get).filter(u -> u != null && !u.support()).toList();
         List<UnitType> s = support.stream().map(UnitType::get).filter(u -> u != null && u.support()).toList();
         List<UnitType> all = new ArrayList<>(l);
@@ -48,9 +68,9 @@ public final class DivisionStats {
             d.soft += st.soft(); d.hard += st.hard(); d.defence += st.defence(); d.breakthrough += st.breakthrough();
             d.hp += st.hp(); d.recon += st.recon(); d.aa += st.aa();
             d.speed = Math.min(d.speed, st.speed());
-            d.men += u.men();
+            d.men += q.men(u.men());
             d.trainSeconds = Math.max(d.trainSeconds, u.trainSeconds());
-            u.equipment().forEach((k, n) -> d.equipment.merge(k, n, Integer::sum));
+            kit(d, u, q);
         }
         for (UnitType u : l) {
             armourMax = Math.max(armourMax, u.stats().armour()); armourSum += u.stats().armour();
@@ -65,7 +85,68 @@ public final class DivisionStats {
         d.trainSeconds += 10 * (l.size() + s.size());          // forming up the whole division takes a little longer
 
         synergies(d, l, s);
+        quality(d, l, all, q);
         return d;
+    }
+
+    /** a unit's equipment bill at this quality: per-man kit scales with strength, old arms swap rifles for muskets */
+    private static void kit(DivisionStats d, UnitType u, ArmyQuality q) {
+        double f = q.strength().men;
+        boolean guns = u.has(Tag.ARTILLERY) || u.support();
+        int rifles = 0;
+        for (var e : u.equipment().entrySet()) {
+            String k = e.getKey();
+            int n = e.getValue();
+            boolean perMan = k.equals("octocraft:rifle") || k.equals("octocraft:musket") || k.equals("octocraft:uniform")
+                    || k.equals("octocraft:cavalry_horse") && !guns;
+            if (perMan && f != 1) n = Math.max(1, (int) Math.round(n * f));
+            if (q.arms() == ArmyQuality.Arms.OLD && k.equals("octocraft:rifle")) k = "octocraft:musket";
+            if (k.equals("octocraft:rifle")) rifles += n;
+            if (k.equals("octocraft:cavalry_horse")) d.horses += n;
+            if (k.equals("octocraft:field_gun") || k.equals("octocraft:cannon")) d.guns += n;
+            d.equipment.merge(k, n, Integer::sum);
+        }
+        if (q.arms() == ArmyQuality.Arms.FINE && rifles > 0)
+            d.equipment.merge("octocraft:gun_parts", (rifles + ArmyQuality.FINE_RIFLES_PER_PART - 1) / ArmyQuality.FINE_RIFLES_PER_PART, Integer::sum);
+    }
+
+    /** cost, upkeep, the tactical figures, and the quality dials' multipliers (all 1 at the standard) */
+    private static void quality(DivisionStats d, List<UnitType> l, List<UnitType> all, ArmyQuality q) {
+        double costSum = 0, payMen = 0, pay = 0, reloadSum = 0, accSum = 0;
+        int fireUnits = 0;
+        for (UnitType u : all) {
+            UnitProfile p = u.profile();
+            costSum += p.cost();
+            int m = q.men(u.men());
+            payMen += m;
+            pay += m * p.upkeep();
+        }
+        for (UnitType u : l) {
+            UnitProfile p = u.profile();
+            d.fireRange = Math.max(d.fireRange, p.fireRange());
+            d.chargeBonus = Math.max(d.chargeBonus, p.chargeBonus());
+            if (p.fireRange() > 0) { reloadSum += p.reload(); accSum += p.accuracy(); fireUnits++; }
+        }
+        ArmyQuality.Training t = q.training();
+        ArmyQuality.Arms a = q.arms();
+        double str = q.strength().men;
+        d.cost = (int) Math.round(costSum * t.cost * a.cost * str);
+        d.upkeepFactor = payMen == 0 ? 1 : pay / payMen * t.upkeep;
+        d.fireRange *= a.range;
+        d.reload = fireUnits == 0 ? 0 : reloadSum / fireUnits * t.reload * a.reload;
+        d.accuracy = fireUnits == 0 ? 0 : Math.min(1, accSum / fireUnits * t.accuracy);
+        if (q.standard()) return;
+        d.soft *= t.attack * a.attack * str;
+        d.hard *= t.attack * a.attack * str;
+        d.breakthrough *= t.attack * str;
+        d.defence *= t.defence * str;
+        d.hp *= str;
+        d.org *= t.morale;
+        d.speed *= a.speed;
+        d.trainSeconds = (int) Math.round(d.trainSeconds * t.time);
+        if (t != ArmyQuality.Training.DRILLED) d.bonuses.add(new Bonus(t.title, t.tip, t == ArmyQuality.Training.RAW));
+        if (a != ArmyQuality.Arms.STANDARD) d.bonuses.add(new Bonus(a.title, a.tip, a == ArmyQuality.Arms.OLD));
+        if (q.strength() != ArmyQuality.Strength.FULL) d.bonuses.add(new Bonus(q.strength().title, q.strength().tip, false));
     }
 
     private static void synergies(DivisionStats d, List<UnitType> l, List<UnitType> s) {
@@ -73,8 +154,8 @@ public final class DivisionStats {
         long tanks = count(l, u -> u.has(Tag.TANK));
         long mech = count(l, u -> u.has(Tag.MECHANISED) && u.has(Tag.INFANTRY));
         long foot = count(l, u -> u.has(Tag.FOOT) || u.has(Tag.CAVALRY));
-        boolean artillery = any(l, "artillery", "mortar_team", "siege_battery") || any(s, "artillery_company");
-        boolean spotters = any(l, "cavalry", "rifle_company") || any(s, "recon_company", "observers");
+        boolean artillery = count(l, u -> u.has(Tag.ARTILLERY)) > 0 || any(s, "artillery_company");
+        boolean spotters = any(l, "cavalry", "rifle_company", "light_company", "mounted_rifles") || any(s, "recon_company", "observers");
         boolean engineers = any(l, "engineers") || any(s, "engineer_company");
 
         // ---- combination bonuses (period combined arms)
@@ -83,7 +164,7 @@ public final class DivisionStats {
             d.soft *= 1.10; d.breakthrough *= 1.10;
             d.bonuses.add(new Bonus("Three arms", "Infantry, guns and horse together: +10% soft attack, +10% breakthrough", false));
         }
-        if (any(l, "heavy_cavalry") && (any(l, "artillery") || any(s, "artillery_company"))) {
+        if (any(l, "heavy_cavalry", "lancers") && (any(l, "artillery", "howitzer_battery", "rocket_battery") || any(s, "artillery_company"))) {
             d.breakthrough *= 1.15;
             d.bonuses.add(new Bonus("Guns and the charge", "The battery shakes the line, the heavy cavalry breaks it: +15% breakthrough", false));
         }

@@ -103,6 +103,9 @@ public final class Division {
     /** the men it was raised with (losses are counted against it) */
     public int menRaised;
 
+    /** the quality it was raised at (ArmyQuality.encode: "" = standard; set by the army designer's raise) */
+    public String quality = "";
+
     public enum Status { IDLE, MOVING, ATTACKING, DEFENDING, RETREATING, ROUTED, DUG_IN, FIRING, TRAINING }
 
     public double orgMax() { return stats().org * Math.max(0.3, 1 + lawOrg); }
@@ -133,7 +136,7 @@ public final class Division {
     public DivisionStats stats() {
         if (stats == null) {
             int n = Math.min(DivisionTemplate.LINE, slots.size());
-            stats = DivisionStats.of(slots.subList(0, n), slots.subList(n, slots.size()));
+            stats = DivisionStats.of(slots.subList(0, n), slots.subList(n, slots.size()), ArmyQuality.parse(quality));
         }
         return stats;
     }
@@ -192,6 +195,7 @@ public final class Division {
         t.putString("status", status.name());
         t.putBoolean("deployed", deployed);
         t.putInt("menRaised", menRaised);
+        if (!quality.isEmpty()) t.putString("quality", quality);
         return t;
     }
 
@@ -230,6 +234,7 @@ public final class Division {
         d.status = Doctrine.parse(Status.class, t.getString("status"), Status.IDLE);
         d.deployed = t.getBoolean("deployed");
         d.menRaised = t.contains("menRaised") ? t.getInt("menRaised") : d.men;
+        d.quality = t.getString("quality");
         return d;
     }
 }

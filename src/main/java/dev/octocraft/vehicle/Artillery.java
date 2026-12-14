@@ -118,8 +118,9 @@ public final class Artillery {
         if (!level.isLoaded(at) || !level.isPositionEntityTicking(at)) return;
         int guns = 0, mortars = 0;
         for (String id : g.slots) {
-            if (id.equals("artillery") || id.equals("artillery_company")) guns++;
-            else if (id.equals("mortar_team")) mortars++;
+            if (id.equals("mortar_team")) mortars++;
+            else if (id.equals("artillery_company")) guns++;
+            else { var u = dev.octocraft.war.UnitType.get(id); if (u != null && u.has(dev.octocraft.war.UnitType.Tag.ARTILLERY)) guns++; }
         }
         double dx = tgt[0] - g.x, dz = tgt[1] - g.z, l = Math.max(1, Math.hypot(dx, dz));
         for (int i = 0; i < guns + mortars; i++) {
