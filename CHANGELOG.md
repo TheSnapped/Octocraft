@@ -78,6 +78,19 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - the general picks the targets, attacks with the whole army at good odds, waits for food, fodder and ammunition, and sends badly hurt divisions home to refit;
   - he reports each decision ("Attacking X at 3:2 odds", "Holding: food low", "Objective taken") on the map and in his log;
   - a direct order to one of his divisions takes it out of his hands.
+- **Steam frigates:** a light, cheap warship for the naval dockyard (80 timber, 30 rope, 40 sailcloth, 10 cannon and one steam engine; 7 minutes). She is the fastest warship afloat and sees furthest, so she makes a good scout, raider and escort, and she keeps sailing (more slowly) when her coal runs out. She carries fewer guns and a lighter hull than a man-of-war, and she counts for extra in a blockade and in raiding.
+- **Monitors:** a cheap, low armoured turret ship (160 steel, 20 timber, one engine and 2 cannon; 20 minutes). Her armour is nearly an ironclad's and she hits hard and is hard to see, but she is slow and built for coasts and rivers. Close to land she fights better and bombards troops on the shore better than any other ship. Far out at sea she makes half speed, burns twice the coal and her guns shoot worse.
+- **Ships' names:** every warship has a name in her navy's style: HMS for the British and Swedes, USS for the Americans, SMS for the Germans and Austrians, Hr.Ms. for the Dutch, and plain names for the rest. No two ships in a navy share a name. Names show in the fleet tooltip on the map, on the Navy screen and on the ship's name tag. Rename a ship from the Navy screen (a fresh name in her navy's style is filled in for you). Ships in older saves are named when the world loads.
+- **Admirals:**
+  - raise them on the new **Navy** screen (the Navy button on the commander's map), for 200 from the treasury, up to 8 a nation; name them yourself and rename them at any time;
+  - each has one or two traits: Gunnery Expert, Blockader, Raider, Cautious, Aggressive or Inspiring;
+  - four naval skills from level 1 to 5, each level worth about 4%: Gunnery (his ships shoot better), Seamanship (faster, and fewer hits), Logistics (less coal, quicker repairs) and Blockade (a tighter blockade, more prizes taken);
+  - they rank from Commodore to Admiral with battles; naval battles teach Gunnery and Seamanship (a victory more), long voyages teach Seamanship and Logistics, holding a blockade teaches Blockade;
+  - he hoists his flag in a fleet's biggest ship (or one you choose), and more fleets can be attached to his command from the Navy screen's Fleets tab;
+  - give him an operation on the map: Hunt (an area or an enemy fleet), Blockade (an enemy port), Escort (our shipping in an area), Bombard (a shore target), Halt or Return. He engages at good odds and keeps clear of stronger squadrons, sends damaged ships home to repair and fleets low on coal back to port, and reports each decision in his log and in a strip above the fleet panel;
+  - a direct order to one of his fleets takes it out of his hands;
+  - when his flagship sinks he may escape and shift his flag to another ship, be captured, or be killed.
+- **Naval Academy:** a new military building that trains admirals like the Military Academy trains generals (100 a level, 2 minutes a level, up to level 4, one student at a time). It only teaches in a town with a port.
 - Field guns no longer appear on top of cliffs when they catch up with their division, and gun crews can't haul a gun up a cliff.
 - Field guns come ashore from the flatboats again: they ride on her deck instead of going over the bow into the sea, and a gun in shallow water is waded out up the beach (but still not up a cliff).
 
