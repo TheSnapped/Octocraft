@@ -97,6 +97,11 @@ public class TownsScreen extends Screen implements StrategicUi {
                             Component.translatable("ui.octocraft.nation.disband_detail"),
                             () -> send(SettlementService.Op.DISBAND_NATION, "")))
                     .bounds(x + W / 2 + 50, y + h - 24, 110, 18).build());
+        TownRecord withBonded = towns.stream().filter(t -> MoveBondedScreen.bonded(t.id()) > 0).findFirst().orElse(null);
+        if (n != null && ClientState.amLeader() && withBonded != null && towns.size() > 1 && dev.octocraft.world.Bondage.holdsSlaves(n))
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Move bonded"),       // the slavery law (world/BondedTrade)
+                    b -> minecraft.setScreen(new MoveBondedScreen(this, withBonded.id()))).bounds(x + W / 2 - 212, y + h - 24, 82, 18).build())
+                    .setTooltip(Tooltip.create(Component.literal("Move bonded workers from one of your towns to another")));
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
                 .bounds(x + W / 2 - 126, y + h - 24, 80, 18).build());
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
@@ -167,10 +172,17 @@ public class TownsScreen extends Screen implements StrategicUi {
             boolean capital = t.id().equals(n.capital);
             g.drawString(font, (capital ? "★ " : "• ") + t.name(), x + 8, ry + 5, capital ? GOLD : TEXT);
             var st = ClientTowns.state(t.id());
+            int bonded = MoveBondedScreen.bonded(t.id());
             String info = t.tier().displayName() + (st != null ? " · " + st.population + " pop." : "");
             g.drawString(font, info, x + 140, ry + 5, DIM);
             int dist = (int) Math.sqrt(t.centre().distSqr(me.blockPosition()));
-            g.drawString(font, dist + " m", x + 230, ry + 5, DIM);
+            if (bonded > 0) {                                          // in place of the distance, small to fit before the buttons
+                g.pose().pushPose();
+                g.pose().translate(x + 228, ry + 6, 0);
+                g.pose().scale(0.75f, 0.75f, 1);
+                g.drawString(font, bonded + " bonded", 0, 0, 0xFFC8A060);
+                g.pose().popPose();
+            } else g.drawString(font, dist + " m", x + 230, ry + 5, DIM);
         }
         if (towns.size() > MAX_ROWS) g.drawString(font, "+" + (towns.size() - MAX_ROWS), x + 8, ry, DIM);
         g.drawString(font, "Hover a town: its stock and today's production", x + W - 8 - font.width("Hover a town: its stock and today's production"), y + 7, DIM);
@@ -182,7 +194,10 @@ public class TownsScreen extends Screen implements StrategicUi {
             ry += 13;
             for (SettlerConvoy v : convoys) {
                 long left = Math.max(0, v.arrives() - now);
-                g.drawString(font, Component.translatable(v.atSea(now) ? "ui.octocraft.towns.convoy_sea" : "ui.octocraft.towns.convoy", v.name(), v.settlers(),
+                if (v.bonded())                                            // bonded people bought or moved (world/BondedTrade)
+                    g.drawString(font, Component.translatable(v.atSea(now) ? "ui.octocraft.towns.bonded_sea" : "ui.octocraft.towns.bonded",
+                            v.name(), v.settlers(), SettlementService.duration(left)), x + 12, ry, 0xFFC8A060);
+                else g.drawString(font, Component.translatable(v.atSea(now) ? "ui.octocraft.towns.convoy_sea" : "ui.octocraft.towns.convoy", v.name(), v.settlers(),
                         SettlementService.duration(left)), x + 12, ry, GREEN);
                 ry += 12;
             }

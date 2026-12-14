@@ -5,6 +5,7 @@ import dev.octocraft.world.Culture;
 import dev.octocraft.world.Faction;
 import dev.octocraft.world.Nation;
 import dev.octocraft.world.Relation;
+import dev.octocraft.world.TownRecord;
 import dev.octocraft.world.WorldSnapshot;
 import dev.octocraft.world.diplo.Agreement;
 import dev.octocraft.world.diplo.AgreementType;
@@ -169,6 +170,17 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
                     rx, ry, slaver ? 0xFFC8553D : 0xFF9FBF6A));
             ry += 12;
         }
+        // the trade in people (world/BondedTrade): what this nation has bought and sold, or that it trades in no one
+        Component trade = null;
+        if (native_(t)) {
+            if (dev.octocraft.world.Tribes.sellsCaptives(t.id, true)) trade = Component.translatable("ui.octocraft.diplo.trade_people_sells");
+        } else if (dev.octocraft.world.Bondage.abolitionist(t)) trade = Component.translatable("ui.octocraft.diplo.trade_people_none");
+        else if (dev.octocraft.world.Bondage.slaveholding(t))
+            trade = Component.translatable("ui.octocraft.diplo.trade_people", t.peopleBought, t.peopleSold);
+        if (trade != null) {
+            lines.add(new Line(trade, rx, ry, dev.octocraft.world.Bondage.abolitionist(t) ? 0xFF9FBF6A : 0xFFC8553D));
+            ry += 12;
+        }
         Faction tf = s.factionOf(t.id);
         ry = wrapped(Component.translatable("ui.octocraft.diplo.info", Culture.byId(t.culture).title(),
                 tf == null ? Component.translatable("ui.octocraft.no_faction") : Component.literal(tf.name)), rx, ry, DIM, 11);
@@ -213,6 +225,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         ry += 4;
         ry = tributeSection(s, mine, t, rx, ry, leader);
         if (native_(t)) ry = nativeSection(s, mine, t, rx, ry, leader);
+        else ry = saleSection(mine, t, rx, ry, leader);
 
         // terms the proposer sets
         int sw = (W - LIST_W - 26) / 2;
@@ -282,7 +295,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             term.setTooltip(Tooltip.create(Component.translatable(canVassal ? "ui.octocraft.diplo.peace_subject.desc" : "msg.octocraft.diplo.subject_invalid")));
             term.active = canVassal;
             buttons.add(term);
-            if (dev.octocraft.world.Bondage.abolitionist(mine) && dev.octocraft.world.Bondage.holdsSlaves(t)) {
+            if (dev.octocraft.world.Bondage.abolitionist(mine) && dev.octocraft.world.Bondage.slaveholding(t)) {
                 Button em = offer(Kind.EMANCIPATION, t, null);
                 em.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.emancipation.desc")));
                 buttons.add(em);
@@ -398,11 +411,100 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
                         List.of(), List.of(), giftDraft, giftMoney, 0))).bounds(rx, ry, sw, 16).build());
         send.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.gift.desc")));
         send.active = leader;
-        return ry + 22;
+        ry += 22;
+        if (dev.octocraft.world.Tribes.sellsCaptives(t.id, true)) ry = captiveSection(mine, t, rx, ry, leader);
+        return ry;
     }
 
     private static int giftMoney = 100;
     private static String giftDraft = "";
+
+    // ---- the trade in people (world/BondedTrade) ----------------------------------------------------
+
+    /** a people that sells captives: how many, goods toward the price (the rest from the treasury), buy */
+    private int captiveSection(Nation mine, Nation t, int rx, int ry, boolean leader) {
+        lines.add(new Line(Component.translatable("ui.octocraft.diplo.captives"), rx, ry, GOLD));
+        ry += 11;
+        ry = wrapped(Component.translatable("ui.octocraft.diplo.captives.desc", dev.octocraft.world.BondedTrade.NATIVE_PRICE,
+                dev.octocraft.world.BondedTrade.NATIVE_PRICE_RISE), rx, ry, DIM, 11);
+        int sw = (W - LIST_W - 26) / 2;
+        addRenderableWidget(new TermSlider(rx, ry, sw, 16, 1, dev.octocraft.world.BondedTrade.NATIVE_MAX, captivePeople,
+                v -> Component.translatable("ui.octocraft.diplo.captives_people", v), v -> captivePeople = v));
+        EditBox goods = new EditBox(font, rx + sw + 4, ry, sw, 16, Component.translatable("ui.octocraft.diplo.gift_goods"));
+        goods.setMaxLength(DiplomacyService.MESSAGE_MAX);
+        goods.setHint(Component.translatable("ui.octocraft.diplo.gift_goods_hint"));
+        goods.setValue(captiveDraft);
+        goods.setResponder(v -> captiveDraft = v);
+        addRenderableWidget(goods);
+        ry += 18;
+        Button buy = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.captives_buy"),
+                b -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.BUY_CAPTIVES.ordinal(), t.id.toString(), "", "",
+                        List.of(), List.of(), captiveDraft, captivePeople, 0))).bounds(rx, ry, sw, 16).build());
+        String why = dev.octocraft.world.BondedTrade.cannotTrade(mine);
+        buy.setTooltip(Tooltip.create(why != null ? Component.literal(why + ".") : Component.translatable("ui.octocraft.diplo.captives_buy.desc")));
+        buy.active = leader && why == null;
+        return ry + 22;
+    }
+
+    private static int captivePeople = 10;
+    private static String captiveDraft = "";
+
+    /** another nation: offer it bonded workers from one of our towns for money and/or goods (both must keep slaves) */
+    private int saleSection(Nation mine, Nation t, int rx, int ry, boolean leader) {
+        if (!dev.octocraft.world.Bondage.holdsSlaves(mine)) return ry;           // nothing to sell: no controls
+        lines.add(new Line(Component.translatable("ui.octocraft.diplo.sale"), rx, ry, GOLD));
+        ry += 11;
+        List<TownRecord> towns = new ArrayList<>();
+        var me = minecraft.player.getUUID();
+        for (TownRecord tr : ClientTowns.towns()) if (ClientTowns.ownsTown(me, tr) && bonded(tr) > 0) towns.add(tr);
+        towns.sort(java.util.Comparator.comparing(TownRecord::name));
+        if (towns.isEmpty()) {
+            lines.add(new Line(Component.translatable("ui.octocraft.diplo.sale_none"), rx, ry, DIM));
+            return ry + 14;
+        }
+        TownRecord from = towns.get(Math.floorMod(saleTown, towns.size()));
+        int bonded = bonded(from);
+        int max = Math.max(2, Math.min(dev.octocraft.world.BondedTrade.MAX_SALE, bonded));
+        if (salePeople > bonded) salePeople = Math.max(1, bonded);
+        int sw = (W - LIST_W - 26) / 2;
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.sale_from", from.name(), bonded),
+                b -> { saleTown++; rebuild(); }).bounds(rx, ry, sw, 16).build())
+                .setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.sale_from.desc")));
+        addRenderableWidget(new TermSlider(rx + sw + 4, ry, sw, 16, 1, max, salePeople,
+                v -> Component.translatable("ui.octocraft.diplo.captives_people", v), v -> salePeople = v));
+        ry += 18;
+        addRenderableWidget(new TermSlider(rx, ry, sw, 16, 0, 10000, saleMoney,
+                v -> Component.translatable("ui.octocraft.diplo.sale_money", v / 10 * 10), v -> saleMoney = v / 10 * 10));
+        EditBox goods = new EditBox(font, rx + sw + 4, ry, sw, 16, Component.translatable("ui.octocraft.diplo.gift_goods"));
+        goods.setMaxLength(DiplomacyService.MESSAGE_MAX);
+        goods.setHint(Component.translatable("ui.octocraft.diplo.sale_goods_hint"));
+        goods.setValue(saleDraft);
+        goods.setResponder(v -> saleDraft = v);
+        addRenderableWidget(goods);
+        ry += 18;
+        Button offer = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("offer.octocraft.bonded_sale"),
+                b -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.PROPOSE.ordinal(), t.id.toString(), Kind.BONDED_SALE.name(),
+                        from.id().toString(), List.of((long) salePeople, (long) saleMoney), List.of(), saleDraft, 0, replyHours)))
+                .bounds(rx, ry, sw, 16).build());
+        String why = dev.octocraft.world.BondedTrade.cannotTrade(mine);
+        if (why == null) why = dev.octocraft.world.BondedTrade.cannotTrade(t);
+        if (why == null && ClientState.snapshot.relation(mine.id, t.id) == Relation.WAR) why = "Not while you are at war";
+        if (why == null && !ClientState.snapshot.hasEmbassy(mine.id, t.id))
+            why = Component.translatable("msg.octocraft.diplo.needs_embassy", t.name).getString();
+        offer.setTooltip(Tooltip.create(why != null ? Component.literal(why + ".") : Component.translatable("offer.octocraft.bonded_sale.desc")));
+        offer.active = leader && why == null;
+        return ry + 22;
+    }
+
+    /** bonded workers in a town, as the client knows them */
+    private static int bonded(TownRecord t) {
+        var st = ClientTowns.state(t.id());
+        if (st == null) return 0;
+        return Math.max(st.enslaved, st.stats == null ? 0 : st.stats.enslaved);
+    }
+
+    private static int saleTown, salePeople = 10, saleMoney = 500;
+    private static String saleDraft = "";
 
     private static int tributeShare = 10;
     private static String tributeDraft = "";
@@ -554,6 +656,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             c = c.copy().append(Component.translatable("msg.octocraft.offer_land", o.give().length, o.take().length));
         }
         if (o.kind() == Kind.PEACE && o.subject() != null) c = c.copy().append(Component.translatable("ui.octocraft.diplo.peace_subject_term"));
+        if (o.sale() != null) c = c.copy().append(Component.literal(": " + o.sale().describe()));
         if (o.kind().hasDuration()) c = c.copy().append(termText(o.duration()));
         return c;
     }
