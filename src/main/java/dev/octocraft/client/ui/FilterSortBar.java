@@ -90,6 +90,17 @@ public final class FilterSortBar<T> {
         onChange.run();
     }
 
+    /** sets the filter and clears the search, without the change callback (before the screen is built) */
+    public void setFilterQuietly(int i) {
+        UiMemory.put(key + ".filter", i);
+        UiMemory.put(key + ".query", "");
+    }
+
+    /** would the current filter and search show {@code item} */
+    public boolean shows(T item) {
+        return !apply(java.util.List.of(item)).isEmpty();
+    }
+
     public void setSort(int i) {
         if (i == sortIndex()) return;
         UiMemory.put(key + ".sort", i);

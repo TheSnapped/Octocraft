@@ -46,6 +46,29 @@ public final class MapMenus {
         PacketDistributor.sendToServer(new OctoNetwork.Diplomacy(target.toString(), a.ordinal()));
     }
 
+    /** the quick diplomacy the map panels offer for {@code other}: war, peace, alliance (greyed for members) */
+    public static void diplomacyEntries(ContextMenu m, Nation other) {
+        WorldSnapshot s = ClientState.snapshot;
+        Nation mine = ClientState.myNation();
+        if (mine == null || mine.id.equals(other.id)) return;
+        boolean leader = ClientState.amLeader();
+        String notLeader = "Only the nation's leader can do this.";
+        Relation r = s.relation(mine.id, other.id);
+        Faction myF = s.factionOf(mine.id), theirF = s.factionOf(other.id);
+        boolean mates = myF != null && myF == theirF;
+        if (r == Relation.WAR)
+            m.item(tr("ui.octocraft.diplo.make_peace"), leader, leader ? null : notLeader, () -> diplo(other.id, DiploAction.MAKE_PEACE));
+        else if (!mates)
+            m.item(tr("ui.octocraft.diplo.declare_war"), leader, leader ? "War with " + other.name + " at once" : notLeader,
+                    () -> diplo(other.id, DiploAction.DECLARE_WAR));
+        if (r == Relation.ALLIANCE && !mates)
+            m.item(tr("ui.octocraft.diplo.break_alliance"), leader, leader ? null : notLeader, () -> diplo(other.id, DiploAction.BREAK_ALLIANCE));
+        else if (r == Relation.NEUTRAL && !mine.allianceOffers.contains(other.id)) {
+            String key = other.allianceOffers.contains(mine.id) ? "accept_alliance" : "offer_alliance";
+            m.item(tr("ui.octocraft.diplo." + key), leader, leader ? null : notLeader, () -> diplo(other.id, DiploAction.OFFER_ALLIANCE));
+        }
+    }
+
     /**
      * opens the menu for world spot {@code wx, wz} at the mouse; {@code select} selects a nation on the map (null:
      * none), {@code centre} centres the view on the spot
@@ -82,22 +105,7 @@ public final class MapMenus {
                 m.item("Select " + owner.name, "Show its panel and quick diplomacy", () -> select.accept(owner.id));
                 if (mine != null && (town == null || !owner.id.equals(town.nation())))
                     m.item("Diplomacy…", "Agreements, proposals, terms", () -> mc.setScreen(new DiplomacyScreen(screen, owner.id)));
-                if (mine != null) {
-                    Relation r = s.relation(mine.id, owner.id);
-                    Faction myF = s.factionOf(mine.id), theirF = s.factionOf(owner.id);
-                    boolean mates = myF != null && myF == theirF;
-                    if (r == Relation.WAR)
-                        m.item(tr("ui.octocraft.diplo.make_peace"), leader, leader ? null : notLeader, () -> diplo(owner.id, DiploAction.MAKE_PEACE));
-                    else if (!mates)
-                        m.item(tr("ui.octocraft.diplo.declare_war"), leader, leader ? "War with " + owner.name + " at once" : notLeader,
-                                () -> diplo(owner.id, DiploAction.DECLARE_WAR));
-                    if (r == Relation.ALLIANCE && !mates)
-                        m.item(tr("ui.octocraft.diplo.break_alliance"), leader, leader ? null : notLeader, () -> diplo(owner.id, DiploAction.BREAK_ALLIANCE));
-                    else if (r == Relation.NEUTRAL && !mine.allianceOffers.contains(owner.id)) {
-                        String key = owner.allianceOffers.contains(mine.id) ? "accept_alliance" : "offer_alliance";
-                        m.item(tr("ui.octocraft.diplo." + key), leader, leader ? null : notLeader, () -> diplo(owner.id, DiploAction.OFFER_ALLIANCE));
-                    }
-                }
+                diplomacyEntries(m, owner);
             }
             if (mine != null) {
                 boolean marked = StrategicMapScreen.marked.contains(chunk);

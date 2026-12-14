@@ -28,17 +28,34 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Diplomacy with other player nations: agreements, proposals, and an inbox of offers. */
 public class DiplomacyScreen extends Screen implements StrategicUi {
-    private static final int W = 480, LIST_W = 120;
+    private static final int LIST_W = 120;
+    private int W = 480;                     // narrower on a small window, see init()
     private int H = 300;                     // grows with the window, see init()
     private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
 
     private final Screen parent;
     @Nullable private static UUID target;
     private static boolean inbox;
-    private static int enemyIndex;
-    /** which nations the list shows: 0 players (default), 1 native peoples, 2 all; the list is alphabetical */
-    private static int filter;
-    private static final String[] FILTERS = {"players", "natives", "all"};
+    /** the enemy a call to arms is against */
+    @Nullable private static UUID callAgainst;
+    /** the nation list: players (default), native peoples, all, at war, allies, embassies; sorted and searched */
+    final dev.octocraft.client.ui.FilterSortBar<Nation> bar = new dev.octocraft.client.ui.FilterSortBar<Nation>("diplo.nations", this::rebuild)
+            .filter("Players", n -> !native_(n), "Nations led by players")
+            .filter("Native peoples", DiplomacyScreen::native_, "Peoples the game runs")
+            .filter("All nations", n -> true)
+            .filter("At war with us", n -> relationTo(n) == Relation.WAR)
+            .filter("Allies", n -> relationTo(n) == Relation.ALLIANCE)
+            .filter("With an embassy", n -> {
+                Nation me = ClientState.myNation();
+                return me != null && ClientState.snapshot.hasEmbassy(me.id, n.id);
+            }, "Nations we have an embassy with: we see their government and political power")
+            .sort("Name", java.util.Comparator.comparing((Nation n) -> n.name, String.CASE_INSENSITIVE_ORDER))
+            .sort("At war first", java.util.Comparator.comparing((Nation n) -> relationTo(n) != Relation.WAR)
+                    .thenComparing(n -> n.name, String.CASE_INSENSITIVE_ORDER))
+            .sort("Largest territory", java.util.Comparator.comparingInt((Nation n) -> -ClientState.snapshot.claimCount(n.id)))
+            .search(n -> n.name);
+    /** the nation buttons of the list, for the right-click menu */
+    private final java.util.Map<net.minecraft.client.gui.components.AbstractWidget, Nation> nationRows = new java.util.HashMap<>();
     /** proposer's terms, kept between visits: agreement length in days (0 = indefinite), reply time in hours */
     private static int durationDays = 0, replyHours = 48;
     /** notice period when ending an agreement (days, 0 = immediately) and the ultimatum deadline (hours) */
@@ -70,7 +87,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             target = focus;
             inbox = false;
             Nation f = ClientState.snapshot.nations.get(focus);
-            if (f != null && native_(f) != (filter == 1) && filter != 2) filter = native_(f) ? 1 : 0;
+            if (f != null && !bar.shows(f)) bar.setFilterQuietly(native_(f) ? 1 : 0);
+            if (f != null && !bar.shows(f)) bar.setFilterQuietly(2);
         }
     }
 
@@ -86,7 +104,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
 
     @Override
     protected void init() {
-        H = Math.max(260, Math.min(380, height - 8));
+        H = Math.max(Math.min(260, height - 8), Math.min(380, height - 8));
+        W = Theme.fit(width, 480);
         seenVersion = ClientState.version;
         lines.clear();
         int x = left(), y = top();
@@ -102,10 +121,11 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
                 b -> { inbox = false; rebuild(); }).bounds(x + 8, y + 20, 80, 16).build());
         addRenderableWidget(dev.octocraft.client.Theme.button(tab(Component.translatable("ui.octocraft.diplo.inbox", incoming), inbox),
                 b -> { inbox = true; rebuild(); }).bounds(x + 92, y + 20, 80, 16).build());
-        if (!inbox)
-            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.filter." + FILTERS[filter]),
-                    b -> { filter = (filter + 1) % FILTERS.length; listScroll = 0; rebuild(); }).bounds(x + 176, y + 20, 90, 16)
-                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ui.octocraft.diplo.filter.tip"))).build());
+        nationRows.clear();
+        if (!inbox) {
+            bar.layout(x + 176, y + 20, W - 184).forEach(this::addRenderableWidget);
+            bar.refocus(this);
+        }
         int first = children().size();
         if (inbox) initInbox(s, mine); else initNations(s, mine);
         // widgets scrolled out of the view are hidden (and so can't be clicked through the frame)
@@ -136,9 +156,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     private void initNations(WorldSnapshot s, Nation mine) {
         int x = left(), y = top() + 42;
         if (!java.util.Objects.equals(shownTarget, target)) detailScroll = 0;
-        List<Nation> others = s.nations.values().stream().filter(n -> !n.id.equals(mine.id))
-                .filter(n -> filter == 2 || native_(n) == (filter == 1))
-                .sorted(java.util.Comparator.comparing((Nation n) -> n.name, String.CASE_INSENSITIVE_ORDER)).toList();
+        List<Nation> others = bar.apply(s.nations.values().stream().filter(n -> !n.id.equals(mine.id)).toList());
         if (target != null && !s.nations.containsKey(target)) target = null;
         if (target == null && !others.isEmpty()) target = others.get(0).id;
         if (others.isEmpty()) lines.add(new Line(Component.translatable("ui.octocraft.diplo.alone"), x + 10, y, DIM));
@@ -146,7 +164,10 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         for (Nation n : others) {
             Component label = Component.literal(n.id.equals(target) ? "» " + n.name : n.name)
                     .withStyle(s.relation(mine.id, n.id) == Relation.WAR ? ChatFormatting.RED : ChatFormatting.WHITE);
-            addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { target = n.id; rebuild(); }).bounds(x + 8, ly, LIST_W - 12, 16).build());
+            nationRows.put(addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { target = n.id; rebuild(); }).bounds(x + 8, ly, LIST_W - 12, 16)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(n.name + ": "
+                            + Component.translatable("ui.octocraft.rel." + s.relation(mine.id, n.id).name().toLowerCase()).getString()
+                            + ", " + s.claimCount(n.id) + " chunks. Right-click: war, peace, alliance"))).build()), n);
             ly += 18;
         }
         listMax = Math.max(0, ly + listScroll - viewBottom());
@@ -235,7 +256,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         // proposals (two columns)
         lines.add(new Line(Component.translatable(leader ? "ui.octocraft.diplo.propose" : "ui.octocraft.diplo.leader_only"), rx, ry, GOLD));
         ry += 11;
-        List<Button> buttons = new ArrayList<>();
+        List<net.minecraft.client.gui.components.AbstractWidget> buttons = new ArrayList<>();
         if (!embassy) buttons.add(offer(Kind.EMBASSY, t, null));
         if (rel == Relation.NEUTRAL) buttons.add(offer(Kind.ALLIANCE, t, null));
         if (s.agreement(AgreementType.MILITARY_ACCESS, t.id, mine.id) == null) buttons.add(offer(Kind.REQUEST_ACCESS, t, null));
@@ -250,12 +271,17 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         List<Nation> enemies = s.nations.values().stream()
                 .filter(e -> s.relation(mine.id, e.id) == Relation.WAR && s.relation(t.id, e.id) != Relation.WAR && !e.id.equals(t.id)).toList();
         if (!enemies.isEmpty() && (rel == Relation.ALLIANCE || s.agreement(AgreementType.DEFENSIVE_PACT, mine.id, t.id) != null)) {
-            Nation enemy = enemies.get(Math.floorMod(enemyIndex, enemies.size()));
+            Nation enemy = enemies.stream().filter(e -> e.id.equals(callAgainst)).findFirst().orElse(enemies.get(0));
             Button b = offer(Kind.CALL_TO_ARMS, t, enemy.id);
             b.setMessage(Component.translatable("ui.octocraft.diplo.call_to_arms", enemy.name));
             buttons.add(b);
-            if (enemies.size() > 1) buttons.add(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.next_enemy"),
-                    btn -> { enemyIndex++; rebuild(); }).build());
+            if (enemies.size() > 1) {
+                var against = new dev.octocraft.client.ui.Dropdown<>(0, 0, 10, 16, "Against",
+                        enemies.stream().map(e -> new dev.octocraft.client.ui.Choice<>(e.id, e.name)).toList(), enemy.id,
+                        id -> { callAgainst = id; rebuild(); });
+                against.setTooltip(Tooltip.create(Component.literal("The enemy the call to arms is against")));
+                buttons.add(against);
+            }
         }
         int give = 0, take = 0;
         for (long c : StrategicMapScreen.marked) {
@@ -306,7 +332,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
 
         int bw = (W - LIST_W - 26) / 2;
         for (int i = 0; i < buttons.size(); i++) {
-            Button b = buttons.get(i);
+            var b = buttons.get(i);
             b.setRectangle(bw, 16, rx + (i % 2) * (bw + 4), ry + (i / 2) * 18);
             if (!leader) b.active = false;
             addRenderableWidget(b);
@@ -429,6 +455,11 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             y += i == parts.size() - 1 ? step : 10;
         }
         return y;
+    }
+
+    private static Relation relationTo(Nation n) {
+        Nation me = ClientState.myNation();
+        return me == null ? Relation.NEUTRAL : ClientState.snapshot.relation(me.id, n.id);
     }
 
     private static Component subjectNote(WorldSnapshot s, Nation mine, Nation t) {
@@ -617,8 +648,29 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         return true;
     }
 
+    /** a nation's menu (a right click on its row): its page, the world map, and the quick diplomacy */
+    private void nationMenu(Nation n, double mx, double my) {
+        var m = dev.octocraft.client.ui.ContextMenu.titled(n.name)
+                .item("Show its page", () -> { target = n.id; inbox = false; rebuild(); });
+        var cap = n.capital == null ? java.util.Optional.<dev.octocraft.world.TownRecord>empty() : ClientTowns.town(n.capital);
+        m.item("Find on the world map", cap.isPresent(), cap.isPresent() ? "Its capital, " + cap.get().name() : "No capital known", () -> {
+            var c = cap.get().centre();
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(c.getX(), c.getZ(), 6);
+            StrategicMapScreen.select(n.id);
+            minecraft.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(this));
+        }).separator();
+        MapMenus.diplomacyEntries(m, n);
+        m.openAt(mx, my);
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 1 && !inbox && my >= viewTop() && my <= viewBottom())
+            for (var e : nationRows.entrySet())
+                if (e.getKey().visible && e.getKey().isMouseOver(mx, my)) {
+                    nationMenu(e.getValue(), mx, my);
+                    return true;
+                }
         if (button == 0 && my >= viewTop() && my <= viewBottom()) {
             for (int which : inbox ? new int[]{3} : new int[]{1, 2})
                 if (max(which) > 0 && mx >= barX(which) - 1 && mx < barX(which) + BAR + 1) {
