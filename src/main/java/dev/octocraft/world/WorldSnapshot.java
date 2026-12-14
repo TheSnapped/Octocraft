@@ -41,6 +41,8 @@ public final class WorldSnapshot {
     /** the nations' division designs and the divisions raised from them */
     public final List<dev.octocraft.war.DivisionTemplate> templates = new ArrayList<>();
     public final List<dev.octocraft.war.Division> divisions = new ArrayList<>();
+    /** the nations' generals and their armies' operations (war.General, war.Operations) */
+    public final List<dev.octocraft.war.General> generals = new ArrayList<>();
     /** the nations' fleets (war.navy) */
     public final List<dev.octocraft.war.navy.Fleet> fleets = new ArrayList<>();
     /** sea areas the nations' commanders have drawn (war.Region) */
@@ -247,6 +249,9 @@ public final class WorldSnapshot {
         ListTag dv = new ListTag();
         divisions.forEach(x -> dv.add(x.toTag()));
         t.put("divisions", dv);
+        ListTag gn = new ListTag();
+        generals.forEach(x -> gn.add(x.toTag()));
+        t.put("generals", gn);
         ListTag fl = new ListTag();
         fleets.forEach(x -> fl.add(x.toTag()));
         t.put("fleets", fl);
@@ -288,6 +293,7 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("supplyLines", Tag.TAG_COMPOUND)) s.supplyLines.add(SupplyLine.fromTag((CompoundTag) x));
         for (Tag x : t.getList("templates", Tag.TAG_COMPOUND)) s.templates.add(dev.octocraft.war.DivisionTemplate.fromTag((CompoundTag) x));
         for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) s.divisions.add(dev.octocraft.war.Division.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("generals", Tag.TAG_COMPOUND)) s.generals.add(dev.octocraft.war.General.fromTag((CompoundTag) x));   // none in older saves
         for (Tag x : t.getList("fleets", Tag.TAG_COMPOUND)) s.fleets.add(dev.octocraft.war.navy.Fleet.fromTag((CompoundTag) x));
         for (Tag x : t.getList("regions", Tag.TAG_COMPOUND)) {
             var r = dev.octocraft.war.Region.fromTag((CompoundTag) x);

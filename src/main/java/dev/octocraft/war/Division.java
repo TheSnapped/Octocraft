@@ -33,8 +33,16 @@ public final class Division {
     public float facing;
     /** organisation left (0..stats().org) and the share of its equipment still in service (0..1) */
     public double org = -1, equipment = 1;
-    /** dug-in (0..1), supplies carried (0..1) */
+    /** dug-in (0..1), ammunition and shells carried (0..1) */
     public double entrench, supply = 1;
+    /**
+     * rations carried (0..1; any food the towns count as food) and fodder for its horses (0..1; hay, wheat, oats,
+     * barley). Kept apart from the ammunition (war.Logistics): an empty bread wagon no longer stops the cartridges
+     * coming up. Out of food the men waste away and lose heart; out of fodder the horses can't carry the charge.
+     */
+    public double food = 1, fodder = 1;
+    /** its general (war.General), refreshed every second by Field from the nation's generals. Not saved here. */
+    public General general;
     /** hand grenades the men carry between them (thrown ones are gone; resupply tops them up to {@link #grenadesFull}) */
     public int grenades;
     public Order order = Order.hold();
@@ -153,6 +161,8 @@ public final class Division {
         t.putDouble("entrench", entrench);
         t.putInt("grenades", grenades);
         t.putDouble("supply", supply);
+        t.putDouble("food", food);
+        t.putDouble("fodder", fodder);
         t.put("order", order.toTag());
         t.putString("formation", formation.name());
         t.putString("stance", stance.name());
@@ -201,6 +211,8 @@ public final class Division {
         d.captives = t.getInt("captives");
         d.grenades = t.getInt("grenades");
         d.supply = t.contains("supply") ? t.getDouble("supply") : 1;
+        d.food = t.contains("food") ? t.getDouble("food") : 1;            // older saves: rations and fodder start full
+        d.fodder = t.contains("fodder") ? t.getDouble("fodder") : 1;
         if (t.contains("order")) d.order = Order.fromTag(t.getCompound("order"));
         d.formation = Doctrine.parse(Doctrine.Formation.class, t.getString("formation"), Doctrine.Formation.LINE);
         d.embarked = t.getString("embarked");

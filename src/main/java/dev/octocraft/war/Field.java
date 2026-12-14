@@ -208,6 +208,10 @@ public final class Field {
         WorldSnapshot w = data.state;
         List<TownRecord> towns = new ArrayList<>(OctoWorld.get(server).towns());
         List<Division> field = new ArrayList<>();
+        // every division's general (his own division; attached ones fight under their own officers)
+        Map<UUID, General> heads = new HashMap<>();
+        for (General g : w.generals) if (g.division != null) heads.put(g.division, g);
+        for (Division d : w.divisions) d.general = heads.get(d.id);
         for (Division d : w.divisions) {
             if (d.training()) { d.status = Status.TRAINING; continue; }
             if (!d.embarked.isEmpty()) continue;                       // at sea aboard a fleet
@@ -241,6 +245,8 @@ public final class Field {
                 String key = key(a, b);
                 if (!MET.containsKey(key)) {
                     MET.put(key, now);
+                    battle(server, w, a);                         // a battle on the generals' records
+                    battle(server, w, b);
                     report(server, w, a, "§c" + a.name + " is in battle with " + b.name + " (" + terrain(level, b.x, b.z, towns).title + ").");
                     report(server, w, b, "§c" + b.name + " is in battle with " + a.name + " (" + terrain(level, b.x, b.z, towns).title + ").");
                 }
@@ -305,15 +311,21 @@ public final class Field {
 
         // ---- experience: fighting teaches most; drill at home brings raw men up to a regular standard
         for (Division d : field) {
-            if (fighting.contains(d) || dmg.containsKey(d)) d.xp = Math.min(1, d.xp + COMBAT_XP * (1 - d.xp));
+            if (fighting.contains(d) || dmg.containsKey(d)) {
+                d.xp = Math.min(1, d.xp + COMBAT_XP * (1 - d.xp));
+                General g = Operations.commander(w, d.id);
+                if (g != null) g.xp = Math.min(1, g.xp + GENERAL_XP * (1 - g.xp));
+            }
             else if ((d.status == Status.IDLE || d.status == Status.DUG_IN) && d.xp < Division.DRILL_CAP && nearHome(d, towns))
                 d.xp = Math.min(Division.DRILL_CAP, d.xp + DRILL_XP);
         }
 
         // ---- per division: retreat, move, dig in, recover, supply
         List<Division> destroyed = new ArrayList<>();
+        Set<Division> surrendered = new HashSet<>();
         for (Division d : field) {
             boolean inCombat = fighting.contains(d) || dmg.containsKey(d);
+            General gen = d.general;
             if (d.men <= 0 || d.equipment <= 0.02) { destroyed.add(d); continue; }
             List<Division> foes = attackers.getOrDefault(d, List.of());
             if (!foes.isEmpty() && d.order.type != Order.Type.FALL_BACK) {
@@ -325,6 +337,7 @@ public final class Field {
                     if (encircled(d, field, w)) {
                         if (share <= 0.001) {
                             destroyed.add(d);
+                            surrendered.add(d);
                             report(server, w, d, "§4" + d.name + " is surrounded and has surrendered.");
                             for (Division f : foes) report(server, w, f, "§a" + d.name + " has surrendered to " + f.name + ".");
                             continue;
@@ -339,19 +352,41 @@ public final class Field {
             if (d.order.type == Order.Type.FALL_BACK && d.org <= 0.001) d.status = Status.ROUTED;
             // dig in standing still
             boolean still = !d.order.type.moves() || d.order.next() == null;
-            if (still) d.entrench = Math.min(1, d.entrench + (has(d, "engineers") || has(d, "engineer_company") ? 0.006 : 0.004));
+            if (still) d.entrench = Math.min(1, d.entrench + (has(d, "engineers") || has(d, "engineer_company") ? 0.006 : 0.004)
+                    * (gen == null ? 1 : gen.entrenchMul()));
             else d.entrench = 0;
-            // organisation
+            // organisation (hungry men rally slowly)
             if (!inCombat) {
                 double rec = d.orgMax() * 0.008 * (d.supply > 0.1 ? 1 : 0.2) * (has(d, "radio_company") ? 1.25 : 1)
-                        * (d.order.type == Order.Type.RESERVE ? 2 : 1) * (d.order.type.moves() && d.order.next() != null ? 0.5 : 1);
+                        * (d.order.type == Order.Type.RESERVE ? 2 : 1) * (d.order.type.moves() && d.order.next() != null ? 0.5 : 1)
+                        * (d.food > 0 ? 1 : 0.3) * (gen == null ? 1 : gen.orgRecoveryMul());
                 d.org = Math.min(d.orgMax(), d.org + rec);
             }
-            // supplies
+            // supplies: ammunition, food and fodder each run down on their own (war.Logistics)
+            double genUse = gen == null ? 1 : gen.useMul();
+            boolean marching = d.order.next() != null && d.order.type.moves();
             double use = 0.0006 + (inCombat ? 0.003 : 0) + (motorised(d) && d.order.next() != null ? 0.0008 : 0);
             if (has(d, "supply_company")) use *= 0.67;
-            use *= Math.max(0.3, 1 - d.lawSupply);                    // logistics laws: less spilt and wasted on the way
+            use *= Math.max(0.3, 1 - d.lawSupply) * genUse;           // logistics laws: less spilt and wasted on the way
             d.supply = Math.max(0, d.supply - use);
+            double eat = Logistics.FOOD_USE * (inCombat ? 1.5 : 1) * genUse * Math.max(0.3, 1 - d.lawSupply);
+            if (has(d, "supply_company")) eat *= 0.8;                 // the commissariat's ovens and cattle on the hoof
+            d.food = Math.max(0, d.food - eat);
+            if (Logistics.horses(d) > 0) {
+                double fod = Logistics.FODDER_USE * (marching ? 1.5 : 1) * genUse * (gen != null && gen.has(General.Trait.CAVALRY_LEADER) ? 0.8 : 1);
+                d.fodder = Math.max(0, d.fodder - fod);
+            }
+            // out of food: the men lose heart, and every 10 seconds some fall sick, desert or starve
+            if (d.food <= 0) {
+                double hunger = gen == null ? 1 : gen.hungerMul();
+                d.org = Math.max(0, d.org - d.orgMax() * 0.004 * hunger);
+                if (now % 200 == 100 && d.men > 0) {
+                    int lost = Math.max(1, (int) Math.round(d.men * Logistics.STARVE_LOSS * hunger));
+                    d.men = Math.max(0, d.men - lost);
+                    report(server, w, d, "§c" + d.name + " is out of food: men are falling sick and deserting.");
+                    if (d.men <= 0) { destroyed.add(d); continue; }
+                }
+            }
             if (!inCombat && now % 200 == 0) Logistics.resupply(server, w, d, towns);
             if (inCombat) d.status = foes.isEmpty() ? Status.DEFENDING : attacking(d) ? Status.ATTACKING : Status.DEFENDING;
             else if (d.status != Status.FIRING || d.order.type != Order.Type.FIRE_MISSION)
@@ -369,6 +404,7 @@ public final class Field {
         for (Division d : destroyed) {
             w.divisions.remove(d);
             if (d.men <= 0 || d.equipment <= 0.02) report(server, w, d, "§4" + d.name + " has been destroyed.");
+            Operations.lost(server, w, d, surrendered.contains(d));   // its general's fate; out of any army
         }
         data.setDirty();
         Live.send(server, w, field);
@@ -395,6 +431,10 @@ public final class Field {
         DivisionStats sa = a.stats(), sb = b.stats();
         double eff = (0.8 + 0.4 * a.xp) * a.equipment * (0.4 + 0.6 * a.orgShare()) * (0.5 + 0.5 * Math.min(1, a.supply * 4)) * a.stance.attack
                 * Math.max(0.3, 1 + a.lawQuality);
+        // hunger, and horses without fodder (cavalry fights at half without it), and the general's hand
+        double cavShareA = armShare(a, UnitType.Tag.CAVALRY), fed = Logistics.fodderFactor(a);
+        eff *= Logistics.foodFactor(a) * (1 - 0.5 * cavShareA * (1 - fed));
+        if (a.general != null) eff *= a.general.attackMul(a, attack);
         double atk = (sa.soft * (1 - sb.hardness) + sa.hard * sb.hardness) * eff * a.formation.attack;
         double casualties = 1, orgMul = 1;
         if (attack) {
@@ -430,7 +470,7 @@ public final class Field {
             }
         }
         // the period's shock (1850-1880): the cavalry charge, the square against it, the bayonet
-        double cavA = armShare(a, UnitType.Tag.CAVALRY), infB = armShare(b, UnitType.Tag.FOOT);
+        double cavA = cavShareA * fed, infB = armShare(b, UnitType.Tag.FOOT);   // starved horses don't charge
         boolean square = infB >= 0.5 && b.status != Status.ROUTED && b.orgShare() >= 0.5;   // steady foot forms square
         if (attack && cavA > 0) {
             if (square) {
@@ -456,6 +496,11 @@ public final class Field {
         if (sb.armour > sa.piercing) atk *= 0.5;
         // what b shields with: defence when holding, breakthrough when attacking itself
         double shield = (attack ? sb.defence : sb.breakthrough) * b.formation.defence * b.equipment;
+        if (b.general != null) {
+            shield *= b.general.defenceMul();
+            orgMul *= b.general.orgDamageMul();
+            casualties *= b.general.casualtiesMul(!attack);           // b attacks when a is defending
+        }
         if (attack) {
             double dig = b.entrench * (a.attackTactic == Tactic.INFILTRATION ? 0.5 : 1);
             shield *= 1 + 0.6 * dig;
@@ -541,6 +586,7 @@ public final class Field {
         DivisionStats s = d.stats();
         double kmh = s.speed;
         if (motorised(d) && d.supply <= 0) kmh = Math.min(kmh, 4);        // out of fuel: it walks
+        if (d.fodder <= 0 && Logistics.horses(d) > 0) kmh = Math.min(kmh, 3);   // starved horses led on foot, guns dragged
         double v = kmh * PACE * t.speed * d.formation.speed;
         switch (d.order.type) {
             case FALL_BACK -> v *= 1.2;
@@ -617,6 +663,21 @@ public final class Field {
 
     /** experience a second: in battle (times what's left to learn), and drilling near home (up to Division.DRILL_CAP) */
     public static double COMBAT_XP = 0.0006, DRILL_XP = 0.00012;
+    /** a general's experience a second while his army fights */
+    public static double GENERAL_XP = 0.0008;
+
+    /** a new battle for the general commanding d (his own division or an attached one): counted, and maybe a promotion */
+    private static void battle(MinecraftServer server, WorldSnapshot w, Division d) {
+        General g = Operations.commander(w, d.id);
+        if (g == null) return;
+        String before = g.rank();
+        g.battles++;
+        if (!g.rank().equals(before)) {
+            String msg = g.name + " is promoted " + g.rank() + " after " + g.battles + " battles.";
+            g.note(msg, server.overworld().getGameTime());
+            tell(server, w, d, "§6" + msg);
+        }
+    }
     /** blocks from its home town a division drills */
     public static double DRILL_RANGE = 250;
 
@@ -689,6 +750,10 @@ public final class Field {
             t.putFloat("xp", (float) d.xp);
             t.putString("grade", d.grade());
             t.putFloat("supply", (float) d.supply);
+            t.putFloat("food", (float) d.food);
+            t.putFloat("fodder", (float) d.fodder);
+            t.putInt("horses", Logistics.horses(d));
+            if (d.general != null) t.putString("general", d.general.title());
             t.putFloat("range", (float) fireRange(d));
             t.putBoolean("deployed", d.deployed);
         }

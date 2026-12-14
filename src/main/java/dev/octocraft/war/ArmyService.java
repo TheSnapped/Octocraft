@@ -29,7 +29,13 @@ import java.util.UUID;
  * equipment back into the stockpile; men killed are gone for good (land is never lost for it).
  */
 public final class ArmyService {
-    public enum Op { SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, DISBAND }
+    /**
+     * the army screen's requests (ArmyRequest a, b): the generals' ops are RAISE_GENERAL (a: name, blank: a period
+     * name), RENAME_GENERAL (a: general, b: name), DISMISS_GENERAL (a), ASSIGN_GENERAL (a: general, b: division or ""),
+     * ATTACH_DIVISION (a: general, b: division; again detaches) and OPERATION (a: general, b: see Operations.operation)
+     */
+    public enum Op { SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, DISBAND, RAISE_GENERAL, RENAME_GENERAL, DISMISS_GENERAL, ASSIGN_GENERAL,
+        ATTACH_DIVISION, OPERATION }
 
     /** a town keeps at least this many civilians: it can't be stripped bare for the army */
     public static final int MIN_CIVILIANS = 10;
@@ -41,6 +47,7 @@ public final class ArmyService {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
             tick(e.getServer());
             Field.tick(e.getServer());
+            Operations.tick(e.getServer());
             dev.octocraft.war.navy.Fleets.tick(e.getServer());
             Fronts.tick(e.getServer());
             Soldiers.tick(e.getServer());
@@ -96,6 +103,12 @@ public final class ArmyService {
             case SAVE_TEMPLATE, DELETE_TEMPLATE -> "Formations are fixed: raise a Militia Regiment, a Line Regiment, a Brigade or a Cavalry Brigade.";
             case TRAIN -> { Formations.ensure(w); yield train(p.server, w, n, a, b); }
             case DISBAND -> disband(p.server, w, n, a);
+            case RAISE_GENERAL -> Operations.raise(p.server, w, n, a);
+            case RENAME_GENERAL -> Operations.rename(w, n, a, b);
+            case DISMISS_GENERAL -> Operations.dismiss(p.server, w, n, a);
+            case ASSIGN_GENERAL -> Operations.assign(w, n, a, b);
+            case ATTACH_DIVISION -> Operations.attach(w, n, a, b);
+            case OPERATION -> Operations.operation(p.server, w, n, a, b);
         };
         if (err != null) { reply(p, err); return; }
         data.setDirty();

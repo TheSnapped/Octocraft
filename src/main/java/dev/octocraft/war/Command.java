@@ -32,6 +32,8 @@ public final class Command {
         if (sel.isEmpty()) { reply(p, "No divisions selected (ones still training can't take orders)."); return; }
         List<double[]> points = new ArrayList<>();
         for (int i = 0; i + 1 < pts.size(); i += 2) points.add(new double[] {pts.get(i), pts.get(i + 1)});
+        // a direct order takes a division out of its general's operation (until it is reassigned to him)
+        if (op == Op.ORDER || op == Op.STOP) Operations.directOrder(p.server, w, sel);
         switch (op) {
             case ORDER -> {
                 Order.Type type = Doctrine.parse(Order.Type.class, arg.split("\\|")[0], null);
