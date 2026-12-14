@@ -135,7 +135,7 @@ DEPOSITS = {
 
 # the 1830s rubber trade was wild rubber tapped in the Amazon (Para): the Asian plantations came in the 1870s+
 RUBBER = ('Natural Rubber (wild)', '#E0559B', [
-    d('Para and the lower Amazon', -50.0, -1.5, 250, 1.6), d('Amazonia (wild rubber)', -60.0, -4.0, 500, 0.8),
+    d('Para and the lower Amazon', -50.0, -1.5, 250, 1.6), d('Amazonia (wild rubber)', -60.0, -4.0, 450, 0.8),
     d('Beni (wild rubber)', -66.0, -11.5, 200, 0.5), d('Putumayo and Loreto (wild rubber)', -73.5, -3.0, 200, 0.5),
     d('Central America (Castilla rubber)', -84.5, 12.0, 200, 0.3),
 ])

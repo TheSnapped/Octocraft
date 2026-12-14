@@ -830,6 +830,48 @@
       "richness": 0.35
     },
     {
+      "name": "Black Hills (low-grade)",
+      "lon": -103.73,
+      "lat": 43.93,
+      "radius_km": 196,
+      "richness": 0.39
+    },
+    {
+      "name": "Florida and Georgia brown ore (low-grade)",
+      "lon": -82.4,
+      "lat": 29.3,
+      "radius_km": 213,
+      "richness": 0.37
+    },
+    {
+      "name": "Chiapas and Tabasco (low-grade)",
+      "lon": -91.6,
+      "lat": 17.5,
+      "radius_km": 261,
+      "richness": 0.41
+    },
+    {
+      "name": "Yucatan limestone (low-grade)",
+      "lon": -88.42,
+      "lat": 19.97,
+      "radius_km": 218,
+      "richness": 0.39
+    },
+    {
+      "name": "Trans-Pecos (El Paso) (low-grade)",
+      "lon": -104.5,
+      "lat": 32.4,
+      "radius_km": 222,
+      "richness": 0.43
+    },
+    {
+      "name": "Lower Volga (low-grade)",
+      "lon": 45.1,
+      "lat": 47.8,
+      "radius_km": 225,
+      "richness": 0.42
+    },
+    {
       "name": "Canadian Shield (Ontario) (low-grade)",
       "lon": -83.27,
       "lat": 49.43,

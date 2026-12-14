@@ -22,6 +22,20 @@ TAG = ' (low-grade)'
 REGIONS = {
     # ---- North America
     'Appalachian ridges': (-80.0, 38.5, 350, ['iron', 'coal', 'zinc', 'saltpetre']),
+    # playability (2026-12-13): every North American player region within ~300 km of iron and coal; real geology,
+    # little or none of it worked before 1880
+    'Fort Union lignite (Dakota)': (-102.0, 47.0, 400, ['coal']),
+    'Black Hills': (-103.6, 44.0, 200, ['iron']),
+    'Gulf lignite (Alabama and Mississippi)': (-88.5, 32.0, 300, ['coal']),
+    'Florida and Georgia brown ore': (-82.5, 30.3, 300, ['iron']),
+    'Chiapas and Tabasco': (-92.5, 17.0, 300, ['iron', 'coal']),
+    'Yucatan limestone': (-89.0, 20.3, 250, ['iron']),
+    'Deer Creek (Arizona)': (-110.6, 33.1, 300, ['coal']),
+    'Sonora (Santa Clara)': (-110.0, 28.6, 250, ['coal']),
+    'Trans-Pecos (El Paso)': (-105.0, 31.5, 300, ['iron', 'coal']),
+    'Jalisco': (-103.5, 20.5, 250, ['coal']),
+    "Newfoundland (St George's Bay)": (-58.5, 48.3, 200, ['coal']),
+    'Lower Volga': (46.0, 48.0, 300, ['iron', 'coal']),
     'Canadian Shield (Ontario)': (-83.0, 48.5, 400, ['iron', 'copper', 'naval_timber']),
     'Canadian Shield (Quebec)': (-72.0, 50.5, 350, ['iron', 'copper', 'zinc', 'naval_timber']),
     'Colorado Rockies': (-106.0, 39.0, 350, ['lead', 'zinc', 'copper', 'coal']),

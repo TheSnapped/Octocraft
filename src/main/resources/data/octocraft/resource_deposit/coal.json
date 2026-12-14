@@ -1088,6 +1088,69 @@
       "richness": 0.35
     },
     {
+      "name": "Fort Union lignite (Dakota) (low-grade)",
+      "lon": -101.33,
+      "lat": 47.67,
+      "radius_km": 284,
+      "richness": 0.42
+    },
+    {
+      "name": "Gulf lignite (Alabama and Mississippi) (low-grade)",
+      "lon": -88.6,
+      "lat": 32.9,
+      "radius_km": 243,
+      "richness": 0.35
+    },
+    {
+      "name": "Chiapas and Tabasco (low-grade)",
+      "lon": -93.5,
+      "lat": 16.3,
+      "radius_km": 279,
+      "richness": 0.31
+    },
+    {
+      "name": "Deer Creek (Arizona) (low-grade)",
+      "lon": -110.0,
+      "lat": 34.1,
+      "radius_km": 246,
+      "richness": 0.46
+    },
+    {
+      "name": "Sonora (Santa Clara) (low-grade)",
+      "lon": -110.17,
+      "lat": 27.85,
+      "radius_km": 185,
+      "richness": 0.4
+    },
+    {
+      "name": "Trans-Pecos (El Paso) (low-grade)",
+      "lon": -105.3,
+      "lat": 31.0,
+      "radius_km": 252,
+      "richness": 0.34
+    },
+    {
+      "name": "Jalisco (low-grade)",
+      "lon": -102.75,
+      "lat": 21.17,
+      "radius_km": 197,
+      "richness": 0.6
+    },
+    {
+      "name": "Newfoundland (St George's Bay) (low-grade)",
+      "lon": -58.63,
+      "lat": 47.77,
+      "radius_km": 174,
+      "richness": 0.58
+    },
+    {
+      "name": "Lower Volga (low-grade)",
+      "lon": 45.3,
+      "lat": 48.5,
+      "radius_km": 288,
+      "richness": 0.34
+    },
+    {
       "name": "Colorado Rockies (low-grade)",
       "lon": -105.53,
       "lat": 37.83,
