@@ -399,6 +399,7 @@ final class DevDriver {
         all.add(new Scenario("frigates", frigateSteps()));
         all.add(new Scenario("shipnames", shipNameSteps()));
         all.add(new Scenario("admirals", admiralSteps()));
+        all.add(new Scenario("armybuilder", armyBuilderSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -1090,6 +1091,7 @@ final class DevDriver {
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
             var n = w.nationOf(player(s).getUUID());
             TownRecord town = townNamed(s, "Kasernstadt");
+            n.treasury = Math.max(n.treasury, 100000);          // raising costs coins now (the army designer)
             for (String name : List.of("Militia Regiment", "Line Regiment", "Brigade", "Brigade")) {
                 if (w.templates.stream().noneMatch(x -> x.name.equals(name))) continue;
                 var t = w.templates.stream().filter(x -> x.nation.equals(n.id) && x.name.equals(name)).findFirst().orElseThrow();
@@ -4974,6 +4976,178 @@ final class DevDriver {
     }
 
     /**
+     * The army designer: the new unit types exist with their figures; each playable culture has exactly one own unit,
+     * refused to other cultures; a design is saved (with its quality), survives a save round trip, is duplicated,
+     * renamed and deleted; the starter formations are present and fixed; the 16+4 cap holds; raising from a design
+     * gives a division of exactly those units and charges its coins and kit; raising several at once (and stopping when
+     * the treasury runs out); a cheap militia horde against a small veteran elite, per man.
+     */
+    private static List<Step> armyBuilderSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 740000;
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("armybuilder: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            // ---- the roster
+            for (String id : List.of("light_infantry", "light_company", "rifle_company", "grenadiers", "militia", "marines", "engineers",
+                    "cavalry", "lancers", "dragoons", "heavy_cavalry", "mounted_rifles", "artillery", "artillery_company", "siege_battery",
+                    "howitzer_battery", "rocket_battery", "gatling_section", "hq", "supply_company")) {
+                var u = dev.octocraft.war.UnitType.get(id);
+                check.accept(u != null && u.profile().cost() > 0 && (u.support() || u.stats().soft() > 0),
+                        id + (u == null ? " missing" : ": " + u.name() + ", cost " + u.profile().cost() + ", range " + u.profile().fireRange()
+                                + ", reload " + u.profile().reload() + ", charge " + u.profile().chargeBonus()));
+                if (u != null) for (String item : u.equipment().keySet())
+                    check.accept(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse(item)).isPresent(),
+                            id + " needs a real item: " + item);
+            }
+            check.accept(dev.octocraft.war.UnitType.get("lancers").profile().chargeBonus() > dev.octocraft.war.UnitType.get("cavalry").profile().chargeBonus(),
+                    "lancers charge harder than hussars");
+            check.accept(dev.octocraft.war.UnitType.get("rocket_battery").profile().indirect() && dev.octocraft.war.UnitType.get("rocket_battery").profile().shock() > 1.5,
+                    "rockets fire over cover and shake morale");
+            check.accept(dev.octocraft.war.UnitType.get("gatling_section").profile().cost() >= 50, "the machine guns are dear");
+            check.accept(dev.octocraft.war.UnitType.get("siege_battery").profile().vsWorks() > 2, "siege guns against works");
+            check.accept(dev.octocraft.war.UnitType.get("guard_infantry").profile().reload() < dev.octocraft.war.UnitType.get("light_infantry").profile().reload(),
+                    "the needle gun loads faster");
+            for (String c : List.of("dutch", "french", "german", "italian", "british", "japanese", "russian", "swedish", "ottoman", "south_american",
+                    "chinese", "american", "austrian", "spanish")) {
+                var own = dev.octocraft.war.UnitType.ALL.values().stream().filter(u -> c.equals(u.culture())).toList();
+                check.accept(own.size() == 1, c + " has its own unit: " + own.stream().map(u -> u.name()).toList());
+            }
+            // ---- the nation and its starter formations
+            var n = testNation(s, "Designland", "german", 0x445566);
+            n.treasury = 100000;
+            n.laws.put("conscription", "total_mobilisation");
+            var starters = dev.octocraft.war.ArmyBuilder.designs(w, n.id);
+            check.accept(starters.size() == 4 && starters.stream().allMatch(dev.octocraft.war.Formations::builtIn), "four starter formations: "
+                    + starters.stream().map(t -> t.name).toList());
+            // ---- save a design (with the culture's own unit and the quality dials)
+            List<String> slots = new ArrayList<>(java.util.Collections.nCopies(20, ""));
+            slots.set(0, "guard_infantry"); slots.set(1, "guard_infantry"); slots.set(2, "howitzer_battery"); slots.set(3, "lancers");
+            slots.set(16, "hq");
+            List<String> payload = new ArrayList<>(slots);
+            payload.add("VETERAN|FINE|FULL");
+            String err = dev.octocraft.war.ArmyBuilder.save(w, n, "", "Garde-Korps", payload);
+            check.accept(err == null, "design saved: " + err);
+            var design = dev.octocraft.war.ArmyBuilder.byName(w, n.id, "Garde-Korps");
+            check.accept(design != null && design.slots().equals(slots) && design.quality.training() == dev.octocraft.war.ArmyQuality.Training.VETERAN
+                    && design.quality.arms() == dev.octocraft.war.ArmyQuality.Arms.FINE, "saved with its units and quality");
+            // another culture's unit: refused in a design
+            List<String> zou = new ArrayList<>(slots);
+            zou.set(4, "zouaves");
+            err = dev.octocraft.war.ArmyBuilder.save(w, n, "", "Borrowed", zou);
+            check.accept(err != null && err.contains("French"), "a German nation can't design with Zouaves: " + err);
+            // the cap: 16 line slots, 4 support slots
+            List<String> over = new ArrayList<>(slots);
+            over.set(17, "grenadiers");
+            err = dev.octocraft.war.ArmyBuilder.save(w, n, "", "Overfull", over);
+            check.accept(err != null && err.contains("line slot"), "16 line slots only: " + err);
+            // ---- save round trip
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var again = dev.octocraft.war.ArmyBuilder.byName(back, n.id, "Garde-Korps");
+            check.accept(again != null && again.slots().equals(slots) && again.quality.equals(design.quality), "the design survives a save");
+            var oldTag = design.toTag();
+            oldTag.remove("quality");
+            check.accept(dev.octocraft.war.DivisionTemplate.fromTag(oldTag).quality.standard(), "an old design without quality loads at the standard");
+            // ---- duplicate, rename, delete; the starters are fixed
+            err = dev.octocraft.war.ArmyBuilder.duplicate(w, n, design.id.toString(), "");
+            var copy = dev.octocraft.war.ArmyBuilder.byName(w, n.id, "Copy of Garde-Korps");
+            check.accept(err == null && copy != null && copy.slots().equals(slots) && copy.quality.equals(design.quality), "duplicated: " + err);
+            if (copy != null) {
+                err = dev.octocraft.war.ArmyBuilder.rename(w, n, copy.id.toString(), "Garde-Korps");
+                check.accept(err != null, "a second design of the same name refused: " + err);
+                err = dev.octocraft.war.ArmyBuilder.rename(w, n, copy.id.toString(), "Reserve-Korps");
+                check.accept(err == null && copy.name.equals("Reserve-Korps"), "renamed: " + err);
+                err = dev.octocraft.war.ArmyBuilder.delete(w, n, copy.id.toString());
+                check.accept(err == null && dev.octocraft.war.ArmyBuilder.byName(w, n.id, "Reserve-Korps") == null, "deleted: " + err);
+            }
+            var line = dev.octocraft.war.ArmyBuilder.byName(w, n.id, "Line Regiment");
+            check.accept(dev.octocraft.war.ArmyBuilder.delete(w, n, line.id.toString()) != null
+                    && dev.octocraft.war.ArmyBuilder.rename(w, n, line.id.toString(), "Mine") != null
+                    && dev.octocraft.war.ArmyBuilder.save(w, n, line.id.toString(), "Mine", payload) != null, "the starter formations are fixed");
+            err = dev.octocraft.war.ArmyBuilder.duplicate(w, n, line.id.toString(), "My Line");
+            check.accept(err == null && dev.octocraft.war.ArmyBuilder.byName(w, n.id, "My Line") != null, "a starter formation can be duplicated: " + err);
+            dev.octocraft.war.Formations.ensure(w);
+            check.accept(dev.octocraft.war.ArmyBuilder.byName(w, n.id, "My Line") != null && dev.octocraft.war.ArmyBuilder.byName(w, n.id, "Garde-Korps") != null,
+                    "the starter formations' upkeep keeps the nation's own designs");
+            // ---- a cheap horde and a small elite, per man
+            List<String> horde = new ArrayList<>(java.util.Collections.nCopies(16, "militia"));
+            var cheap = dev.octocraft.war.DivisionStats.of(horde, List.of("hq"), dev.octocraft.war.ArmyQuality.parse("RAW|OLD|WAR"));
+            List<String> guards = new ArrayList<>(java.util.Collections.nCopies(6, "guard_infantry"));
+            var elite = dev.octocraft.war.DivisionStats.of(guards, List.of("hq"), dev.octocraft.war.ArmyQuality.parse("VETERAN|FINE|UNDER"));
+            log(String.format("armybuilder: horde %d men, %d coins (%.1f a man), attack %.0f (%.2f a man), morale %.0f, train %ds; elite %d men, %d coins (%.1f a man), attack %.0f (%.2f a man), morale %.0f, train %ds",
+                    cheap.men, cheap.cost, cheap.costPerMan(), cheap.soft, cheap.soft / cheap.men, cheap.org, cheap.trainSeconds,
+                    elite.men, elite.cost, elite.costPerMan(), elite.soft, elite.soft / elite.men, elite.org, elite.trainSeconds));
+            check.accept(cheap.men > 2 * elite.men, "the horde is large: " + cheap.men + " men against " + elite.men);
+            check.accept(cheap.costPerMan() * 4 < elite.costPerMan(), "the horde is cheap per man");
+            check.accept(elite.soft / elite.men > 1.5 * cheap.soft / cheap.men && elite.org > 1.5 * cheap.org, "the elite is far stronger per man and steadier");
+            check.accept(cheap.equipment.containsKey("octocraft:musket") && !cheap.equipment.containsKey("octocraft:rifle"), "old arms: muskets");
+            check.accept(elite.equipment.getOrDefault("octocraft:gun_parts", 0) > 0, "picked arms need spare gun parts");
+            check.accept(elite.trainSeconds > 2 * cheap.trainSeconds, "veterans take far longer to train");
+            var std = dev.octocraft.war.DivisionStats.of(guards, List.of("hq"));
+            check.accept(std.men == 6 * 8 + 6 && elite.men < std.men, "understrength companies: " + elite.men + " of " + std.men);
+        })));
+        st.add(step(5, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nations.values().stream().filter(x -> x.name.equals("Designland")).findFirst().orElseThrow();
+            testCity(s, new BlockPos(X, 0, 0), "Entwurfstadt", false, "barracks", "barracks", "barracks", "barracks",
+                    "barracks", "barracks", "barracks", "barracks", "workers_housing");
+            giveTown(s, "Entwurfstadt", n.id);
+            TownRecord t = townNamed(s, "Entwurfstadt");
+            TownState ts = TownData.get(s).state(t.id());
+            ts.population = 2000;
+            dev.octocraft.town.TownService.recompute(ts);
+            log("armybuilder: barracks beds " + (ts.stats == null ? 0 : ts.stats.barracks));
+            var design = dev.octocraft.war.ArmyBuilder.byName(w, n.id, "Garde-Korps");
+            var d = design.stats();
+            d.equipment.forEach((k, c) -> ts.stockpile.merge(k, c * 5, Integer::sum));
+            // a design holding another culture's unit (from an old save, say) is refused at the raise
+            var foreign = new dev.octocraft.war.DivisionTemplate(java.util.UUID.randomUUID(), n.id, "Foreign");
+            List<String> fs = new ArrayList<>(design.slots());
+            fs.set(5, "cossacks");
+            foreign.setSlots(fs);
+            w.templates.add(foreign);
+            String err = dev.octocraft.war.ArmyService.train(s, w, n, foreign.id.toString(), t.id().toString());
+            check.accept(err != null && err.contains("Russian"), "Cossacks refused to a German nation: " + err);
+            w.templates.remove(foreign);
+            // raise one
+            double coins = n.treasury;
+            int rifles = ts.stockpile.getOrDefault("octocraft:rifle", 0), parts = ts.stockpile.getOrDefault("octocraft:gun_parts", 0);
+            double payBefore = dev.octocraft.world.law.Treasury.spendingPerDay(w, n);
+            int before = w.divisions.size();
+            err = dev.octocraft.war.ArmyService.train(s, w, n, design.id.toString(), t.id().toString());
+            check.accept(err == null && w.divisions.size() == before + 1, "raised from the design: " + err);
+            if (err == null) {
+                var div = w.divisions.getLast();
+                check.accept(div.slots.equals(design.slots()), "exactly the design's units: " + div.slots);
+                check.accept(div.men == d.men && div.quality.equals(design.quality.encode()), div.men + " men, quality " + div.quality);
+                check.accept(Math.abs(coins - n.treasury - d.cost) < 1e-6, "charged " + d.cost + " coins");
+                check.accept(rifles - ts.stockpile.getOrDefault("octocraft:rifle", 0) == d.equipment.get("octocraft:rifle")
+                        && parts - ts.stockpile.getOrDefault("octocraft:gun_parts", 0) == d.equipment.get("octocraft:gun_parts"), "took its kit from the town");
+                check.accept(div.xp > dev.octocraft.war.Division.TRAINED_XP, "veterans start seasoned: xp " + div.xp);
+                check.accept(div.stats().org > dev.octocraft.war.DivisionStats.of(design.lineList(), design.supportList()).org, "the division carries its quality into the field");
+                var dt = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag()).divisions.stream().filter(x -> x.id.equals(div.id)).findFirst().orElse(null);
+                check.accept(dt != null && dt.quality.equals(div.quality), "its quality survives a save");
+                check.accept(dev.octocraft.world.law.Treasury.spendingPerDay(w, n) > payBefore, "its men draw pay");
+            }
+            // raise two more at once
+            before = w.divisions.size();
+            var r = dev.octocraft.war.ArmyBuilder.raise(s, w, n, design.id.toString(), t.id().toString(), 2);
+            check.accept(r.raised() == 2 && w.divisions.size() == before + 2, "raised 2 at once: " + r);
+            // the purse runs out part-way
+            n.treasury = d.cost + 1;
+            r = dev.octocraft.war.ArmyBuilder.raise(s, w, n, design.id.toString(), t.id().toString(), 3);
+            check.accept(r.raised() == 1 && r.stopped() != null && r.stopped().contains("coins"), "raising 3 with coins for 1: " + r);
+            pass("armybuilder", ok[0], "new units, culture units, saved designs with quality, raised once and many times, horde and elite");
+        })));
+        st.add(step(10, (mc, s) -> {}));
+        return st;
+    }
+
+    /**
      * B8, Q9, C27: the Cavalry Brigade, the fourth formation, raises hussars, cuirassiers, dragoons and horse artillery;
      * a Line Regiment short of supply wagons is refused with a message that says where wagons are made, and is raised
      * once the Armoury's wagons are in store.
@@ -4989,6 +5163,7 @@ final class DevDriver {
         st.add(step(0, (mc, s) -> s.execute(() -> {
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
             var n = testNation(s, "Horseland", "french", 0x336699);
+            n.treasury = 100000;                                  // raising costs coins (the army designer)
             TownRecord t = testCity(s, new BlockPos(X, 0, 0), "Rosshof", false, "barracks", "barracks", "barracks", "barracks", "workers_housing");
             giveTown(s, "Rosshof", n.id);
             t = townNamed(s, "Rosshof");
@@ -5855,6 +6030,7 @@ final class DevDriver {
             int men = tpl.stats().men;
             w.divisions.removeIf(d -> d.nation.equals(n.id) && d.home.equals(t.id()));
             n.laws.put("conscription", "disarmed");
+            n.treasury = Math.max(n.treasury, 100000);              // raising costs coins: the cap, not the purse, must stop it
             int civ = 0;
             for (TownRecord x : OctoWorld.get(s).towns()) if (n.id.equals(x.nation())) civ += TownData.get(s).state(x.id()).population;
             int soldiers = 0;
