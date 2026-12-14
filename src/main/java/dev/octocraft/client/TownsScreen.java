@@ -152,8 +152,8 @@ public class TownsScreen extends Screen implements StrategicUi {
         int by = y + H - 24;
         TownRecord withBonded = towns.stream().filter(t -> MoveBondedScreen.bonded(t.id()) > 0).findFirst().orElse(null);
         boolean bondedBtn = n != null && leader && withBonded != null && towns.size() > 1 && dev.octocraft.world.Bondage.holdsSlaves(n);
-        int want = 60 + 80 + (bondedBtn ? 84 : 0) + (leader ? 110 : 0), gaps = Theme.GAP * (1 + (bondedBtn ? 1 : 0) + (leader ? 1 : 0));
-        double k = Math.min(1, (W - 2 * Theme.PAD - gaps) / (double) want);
+        int rowWant = 60 + 80 + (bondedBtn ? 84 : 0) + (leader ? 110 : 0), gaps = Theme.GAP * (1 + (bondedBtn ? 1 : 0) + (leader ? 1 : 0));
+        double k = Math.min(1, (W - 2 * Theme.PAD - gaps) / (double) rowWant);
         int bx = x + Theme.PAD;
         int wBack = (int) (60 * k), wBott = (int) (80 * k), wBond = (int) (84 * k), wDis = (int) (110 * k);
         addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(bx, by, wBack, 18).build());
