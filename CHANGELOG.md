@@ -151,6 +151,90 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - Japanese: Kiheitai company: cheap (11 coins) mixed samurai and commoner riflemen, quick reload, charge +50%. Code: war/UnitType.java (kiheitai).
   - Chinese: Ever-Victorious company: Western-drilled, aim 60%, range 160. Code: war/UnitType.java (ever_victorious).
   The figures are in war/UnitProfile.java (the culture units block).
+- **Tactical command** (all of it in docs/TACTICS.md). Battles can now be fought unit by unit, for player-against-player battles above all: lines of infantry, cavalry and guns manoeuvred against each other. The entries below are its parts. All the tuning numbers are in one class (war.Drill) and none of them are config options.
+- **Detachments:**
+  - split a division on the commander's map (right-click its counter, or the drill bar's **Detach ▾**): **Detach the infantry / the cavalry / the guns**, **Detach a unit…** (pick one battalion, squadron or battery), or **Split in two** (the division keeps the larger half);
+  - a detachment is a division of its own, with its own counter (a dashed yellow line under it), orders, formation and soldiers in the world. It is named after its division, e.g. "1st Line Regiment (horse)";
+  - the men are shared out by the units' sizes. Each side keeps the same ammunition, food, fodder, equipment, experience, entrenchment and fatigue fill. Its doctrine, fire and formation settings are copied;
+  - the staff rule: the staff (HQ) and the supply train always stay with the division, and the division keeps at least one fighting unit. A detachment of a detachment belongs to the division;
+  - at most **4** detachments a division. A detachment without line units (only guns or horse) gets organisation 45 to stand on;
+  - **Rejoin <division>** (the menu or the drill bar; shift queues it): within **64** blocks it merges at once, otherwise it marches there first. The units go back to their slots. Men, supplies, experience and organisation are averaged by men; entrenchment takes the lower;
+  - a detachment draws ammunition from its division while within 128 blocks (1% a second);
+  - a general's division: its detachments stay in his army. A player's detachments have no general, so no AI ever takes one over (PvP). Only a general you give the division to (not in advise-only mode) commands them.
+  - Code: war/Detachments.java (split, merge), war/Command.java (SPLIT, MERGE), war/Division.java (parent), war/Field.java (REJOIN orders, the ammunition draw), client/army/TacticsUi.java (the menus).
+- **Drill formations** (each arm of a division has its own):
+  - infantry: **Line** (L: full fire, the default), **Column** (C: x1.3 speed, x0.45 fire, x1.4 melee, x1.6 from guns), **Square** (Q: can't move; cavalry charges do x0.1, but guns do x2.2), **Skirmish** (K: loose, x0.6 fire, x0.5 from fire and guns, x1.6 from cavalry; x1.3 fire and x0.8 taken in woods or a town);
+  - cavalry: **Line (charge)** (x1.4 melee) or **Column** (marching);
+  - guns: **Limbered** (they move, can't fire) or **Unlimbered** (U toggles: they fire, can't move);
+  - changing formation takes time: line 10 s, column 8 s, square 15 s, skirmish 8 s, horse 5 to 6 s, limbering 10 s, unlimbering 15 s. While forming, the men halt or walk at half pace, fire at half and take x1.3 (x1.6 from a charge);
+  - a square told to march opens into line first. Units that rout leave their guns and break their square;
+  - the counter shows each arm's code above it (L, C, Sq, Sk, Dp, Lb; "…" while forming). The soldiers in the world stand in it: a line two or three ranks deep, a column four files wide, a hollow square facing out, skirmishers scattered in cover. Limbered guns stay hooked to their teams and unlimbered ones are unhitched;
+  - controls: the drill bar's buttons, the keys **L C Q K U** (shift: after the queued orders), or the counter's right-click menu ("Form square").
+  - Code: war/Drill.java (Form, set, place), war/Field.java (drill), war/Command.java (DRILL), war/Soldiers.java and war/Tactics.java (the men's places), war/DivisionVehicles.java (limbering), client/army/TacticsUi.java.
+- **Facing, flanks and rear:**
+  - every unit faces a way, shown as an arrow on its counter (blue when you set it). Blows from within 60° of its front are frontal; within 120° flank; beyond that rear;
+  - a flank blow does x1.5 casualties and x1.5 organisation loss, a rear blow x2 and x2.5. A line's flanks are weaker (x1.3), a column's no weaker. A formed square has no flank or rear;
+  - a unit fires at its full rate only within its front: off it, a line brings 30% to bear and other formations 60%; behind it, 20%;
+  - units turn to face an enemy that appears, at their formation's pace (a line 20°/s, a column 45°/s, a square at once), unless you set their facing. The Envelopment tactic doubles the flank weakness;
+  - controls: right-drag on the map (the drag's start is the destination and its direction the facing), **E** then click a point to face, or **Face** on the drill bar.
+  - Code: war/Drill.java (side, sideMul, offFacing, turnToward), war/Field.java (face), war/Command.java (FACE).
+- **Morale and routs:**
+  - organisation is the unit's morale: **Steady** (above 50%), **Wavering** (below 50%), **Routing** and **Shattered**, shown as a dot on the counter (green, yellow, red, grey), on its card and in its tooltip;
+  - at **12%** organisation in battle it routs (in guard mode at 6%; never when surrounded): it runs from the enemy at x1.2 speed, takes no orders except to fall back, and every friend within 60 blocks loses 1.2% organisation a second;
+  - out of battle and with no enemy within **120** blocks, a router with **35%** organisation rallies and holds;
+  - a **third** rout, or one with fewer than a quarter of its men left, shatters it: it leaves the field for its home town, and refits when it gets there;
+  - morale losses are smaller with a general within 120 blocks (x0.85), a friend within 50 (x0.9) or on high ground (x0.9), and bigger when tired (up to x1.4). Winning a melee gives back 10%.
+  - Code: war/Drill.java (morale, steadiness), war/Field.java (the rout, rally and shatter rules).
+- **Fire control:**
+  - **Fire by rank** (the default: a volley every 3 seconds, x1.35 organisation loss) or **fire at will** (x1.15 casualties, more smoke). **Y** or the drill bar toggles them. **Hold fire** is on **O**;
+  - range bands: point blank (16 blocks) x1.6, effective (30) x1.25, long x1;
+  - smoke builds up as a unit fires and spoils its aim (up to -35%), and clears when it stops;
+  - ammunition: each unit uses its division's supply; with none left it fires at 15%;
+  - the guns' shot: **canister** within 40 blocks (x2.5, x1.3 more on horse), **shell** to 400 blocks (it searches out entrenchments) and **round shot** beyond (it ploughs through columns). **Auto** picks by range, or choose one on the drill bar;
+  - guns fire only within 45° of their front: they turn 8°/s to lay on a target. High ground gives guns x1.25 range and x1.2 fire; woods and towns x0.6.
+  - Code: war/Drill.java (blow, shot, shotVs, volleyBeat, smoke), war/Field.java (exchange, bombardment), war/Command.java (FIRE, AMMO).
+- **Melee and charges:**
+  - **Charge** (Z, then click an enemy, or the drill bar): the unit runs at its target. A full run-up of 25 blocks gives cavalry x2.5 and infantry (the bayonet) x1.6 on impact, fading over 8 seconds;
+  - horses tire after 12 seconds of melee (x0.6); heavy cavalry rides down light (x1.35); horse that catches routers cuts them down (x2);
+  - cavalry can't break a formed square (x0.1) and loses men to its volleys. Horse balks 20 blocks short of a square unless ordered to charge it;
+  - horse on a line's flank or rear, or on infantry caught changing formation, does x1.6 casualties and x2 organisation loss;
+  - horse fights at half in woods and x0.6 up a slope; a horse-only force moves at x0.7 through woods and mountains;
+  - melee kills x1.6 faster than fire.
+  - Code: war/Drill.java (blow, momentum, squareRepulse), war/Field.java (CHARGE orders, melee tracking).
+- **Movement, guard and spacing:**
+  - **Run** (J, the drill bar, or a double right-click): x1.5 speed. Running tires the men (1.2% a second; marching 0.2%, a column half that). Rest restores 1% a second. Fatigue (Fresh, Winded, Tired, Exhausted) costs up to 35% in a fight, 30% speed and makes morale shakier;
+  - **Guard** (I): it holds its ground, never advances or gives chase by itself, and stands until it breaks;
+  - **Loose order** (N): x0.75 casualties from fire and guns, x0.85 fire, x0.8 melee, but cavalry hits it x1.25 harder.
+  - Code: war/Drill.java (speedMul, tire), war/Command.java (RUN, GUARD, SPACING), war/Field.java (move).
+- **Order queues:**
+  - hold **shift** to add an order to the end of a unit's queue; a plain order clears the queue;
+  - move (with facing, frontage and formation), attack, charge, hold (for a time or until relieved), defend a line, change formation, limber or unlimber, and rejoin can all be queued;
+  - an order is done on arrival, when its target is destroyed, routs or falls back, or when a timed hold runs out. A hold "until relieved" never finishes by itself;
+  - the selected units' queues show on the map as numbered markers with the order's letter (M move, A attack, C charge, H hold, D defend, J rejoin, the formation's code). Drag a marker to move it; right-click it to remove the step or clear the queue; Backspace drops the last step. The queue is in the counter's tooltip;
+  - queues are saved with the world and synced to the commander's map.
+  - Code: war/Order.java (then, chain), war/Command.java (give, UNQUEUE), war/Field.java (orders, next), client/army/TacticsUi.java (queue markers).
+- **Generals' plans:** hold shift on the general strip's Offensive, Defend or the new **March** to add an operation to his plan (up to 8 steps). The next one begins when an offensive's objective is taken, the army arrives, or a defence has been held quiet for 30 seconds. He logs each step ("Objective X taken: marching on to Y", "Arrived at Y: taking post round Z"). The strip shows the plan; right-click Halt to drop only the plan. A general in advise-only mode plans nothing, and a direct order still takes a division out of his hands.
+  - Code: war/General.java (Plan.MARCH, queue), war/Operations.java (operation, nextOp, march), client/army/ArmyMapUi.java (generalStrip).
+- **Commander's map controls:**
+  - **right-drag** with units selected: the drag's start is the destination, its direction the facing and its length the frontage (the units spread along it). A right-drag with nothing selected still turns the camera;
+  - **double right-click**: move at the double;
+  - **Form front** (the drill bar, with two or more selected): click both ends of a front and the units form up side by side along it, facing outward;
+  - the **drill bar** under the order buttons replaces the old march-formation dropdown: formations, limber, ammunition, fire, hold fire, guard, loose, run, face, charge, detach and rejoin, each with a tooltip;
+  - **unit cards** above the panel show the selection's army or division and its detachments: name, formation, men, morale and ammunition. Click selects; ctrl- or shift-click adds; right-click gives the unit's orders;
+  - **ctrl+G** groups the selection, **ctrl+U** ungroups it;
+  - hotkeys: L line, C column, Q square, K skirmish, U limber/unlimber, Y fire mode, O hold fire, I guard, N loose order, J run, E face, Z charge, Backspace drop the last queued order. **Defend line moved from L to B.**
+  - The Divisions tab can filter by drill formation, detachments, and routing or shattered units.
+  - Code: client/army/TacticsUi.java, client/army/ArmyMapUi.java, client/army/ClientArmy.java (the drill fields), client/ArmyScreen.java (filters); war/Field.java (live) sends the formations, morale and detachment mark of every unit, and its fire, guard, fatigue and queue to its owner.
+- **Balance: flanks come from facing.** The old bonus for attacking from several directions (bearing spread) is gone. A flank or rear attack now counts against the way the defender faces (see Facing). Units snap to face the first enemy they meet, so AI battles fought head-on come out much as before.
+  - Code: war/Field.java (exchange).
+- **Balance: units rout at 12% organisation.** Before, a unit at 0% simply fell back. Now it routs at 12%, rallies when clear, and shatters on a third rout (see Morale). Organisation losses are also scaled by steadiness (a general near, friends close, high ground, fatigue).
+  - Code: war/Field.java (tick), war/Drill.java (steadiness).
+- **Balance: squares are formed, not automatic.** Before, infantry was assumed to form square against cavalry for free. Now a square must be ordered (Q) or formed by a general's AI, takes 15 s, and can't move. Units a general commands (not in advise-only mode) still form square against horse by themselves, column on long marches away from the enemy, and line otherwise; their horse forms the charge line in battle. The square's casualty multiplier against guns-supported cavalry was corrected (x0.9 with guns, x0.5 without).
+  - Code: war/Field.java (drill, exchange), war/Drill.java (formedSquare).
+- **Balance: guns limber and unlimber.** A division's field guns limber up (10 s) to move and unlimber (15 s) to fire. They do so by themselves when halted in or near a battle or on a fire mission, unless you set it yourself. Fire missions now wait for the guns to unlimber. A fire mission that can't be fired (out of range, no guns) moves on to the next queued order instead of holding.
+  - Code: war/Field.java (drill, gunsReady, fire missions), war/DivisionVehicles.java.
+- **Balance: soldiers stand in their formation.** Soldiers in the world now stand in ranks for line, column and square and don't seek cover. Skirmishers and routers still scatter and take cover.
+  - Code: war/Tactics.java (post), war/Soldiers.java (place), war/Drill.java (place).
 
 ### Nations and the map
 - **Claims tripled:** 1,200 chunks plus 6 per resident.

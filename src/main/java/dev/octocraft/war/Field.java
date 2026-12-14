@@ -59,6 +59,9 @@ public final class Field {
 
     private Field() {}
 
+    /** the game time of the last field second (for what clients are sent) */
+    public static long NOW;
+
     /** a running battle between an attacker and a defender (one pair; a division can be in several) */
     public record Contact(Division attacker, Division defender, boolean skirmish) {}
 
@@ -138,6 +141,13 @@ public final class Field {
             n++;
             if (u.has(tag)) k++;
         }
+        if (n == 0)                                                   // a detachment of horse artillery or scouts: its support units
+            for (String s : d.slots) {
+                UnitType u = UnitType.get(s);
+                if (u == null || !Drill.fighting(u)) continue;
+                n++;
+                if (u.has(tag)) k++;
+            }
         return n == 0 ? 0 : k / (double) n;
     }
 
@@ -205,6 +215,7 @@ public final class Field {
         ServerLevel level = server.overworld();
         long now = level.getGameTime();
         if (now % 20 != 0) return;
+        NOW = now;
         OctoWorldData data = OctoWorldData.get(server);
         WorldSnapshot w = data.state;
         List<TownRecord> towns = new ArrayList<>(OctoWorld.get(server).towns());
@@ -222,6 +233,10 @@ public final class Field {
             field.add(d);
         }
         CONTACTS.clear();
+        // ---- orders that follow something (a target, the parent), timed holds, formation changes, the queue
+        orders(server, w, field, towns, now);
+        Map<Division, Terrain> ground = new HashMap<>();
+        for (Division d : field) ground.put(d, terrain(level, d.x, d.z, towns));
         // ---- contacts
         Map<Division, List<Division>> attackers = new HashMap<>();
         Set<Division> fighting = new HashSet<>();
@@ -254,29 +269,50 @@ public final class Field {
             }
         MET.keySet().removeIf(k -> CONTACTS.stream().noneMatch(c -> key(c.attacker(), c.defender()).equals(k)));
 
+        // ---- facing: each unit in battle faces the first enemy it met (wheeling at its formation's pace); a later
+        // enemy can come at its flank or rear. A unit the player has faced keeps its facing.
+        face(field, now);
+        // ---- the guns limber to move and unlimber to fight; a general's divisions take up formations themselves
+        for (Division d : field) drill(w, d, attackers.getOrDefault(d, List.of()), fighting.contains(d),
+                !enemiesNear(d, field, w, CONTACT * 4).isEmpty(), now);
+
         // ---- combat: everyone fires at once, damage applied after
         Map<Division, double[]> dmg = new HashMap<>();     // org, strength
+        Map<Division, List<Division>> melee = new HashMap<>();
         for (Contact c : CONTACTS) {
             Division a = c.attacker(), d = c.defender();
             if (a.deployed && d.deployed) continue;        // both on the ground: the real soldiers fight it out
-            Terrain t = terrain(level, d.x, d.z, towns);
-            List<Division> flank = attackers.getOrDefault(d, List.of());
+            Terrain t = ground.getOrDefault(d, Terrain.PLAINS), ta = ground.getOrDefault(a, Terrain.PLAINS);
             double rate = c.skirmish() ? 0.3 : 1;
-            hit(a, d, true, t, flank, now, rate, dmg);
-            hit(d, a, false, t, List.of(), now, rate, dmg);   // the defender fires back
+            hit(a, d, true, ta, t, now, rate, dmg);
+            hit(d, a, false, t, ta, now, rate, dmg);       // the defender fires back
+            if (dist(a, d) <= Drill.MELEE_RANGE) {
+                melee.computeIfAbsent(a, k -> new ArrayList<>()).add(d);
+                melee.computeIfAbsent(d, k -> new ArrayList<>()).add(a);
+            }
         }
-        // artillery standing back joins friendly battles in reach
+        for (Division d : field) {
+            if (melee.containsKey(d)) { if (d.meleeSince <= 0) d.meleeSince = now; }
+            else d.meleeSince = 0;
+        }
+        // artillery standing back joins friendly battles in reach (unlimbered, and laid onto them)
         for (Division g : field) {
             double range = fireRange(g);
-            if (range <= 0 || fighting.contains(g) || g.roe == Roe.HOLD_FIRE || g.supply <= 0) continue;
+            if (range <= 0 || fighting.contains(g) || g.roe == Roe.HOLD_FIRE || g.supply <= 0 || g.routing) continue;
             if (g.order.type == Order.Type.FIRE_MISSION) continue;
             boolean support = g.order.type == Order.Type.SUPPORT || g.order.type == Order.Type.HOLD || g.order.type == Order.Type.DEFEND_LINE
                     || g.order.type == Order.Type.RESERVE;
             if (!support) continue;
+            if (Drill.mix(g).has(Drill.Arm.GUNS)) range = Drill.gunReach(g, ground.getOrDefault(g, Terrain.PLAINS));
             for (Contact c : CONTACTS) {
                 Division enemy = c.attacker().nation.equals(g.nation) ? c.defender() : c.defender().nation.equals(g.nation) ? c.attacker() : null;
                 if (enemy == null || dist(g, enemy) > range) continue;
-                bombard(g, enemy, 0.5, dmg);
+                if (!gunsReady(g, now)) break;                              // limbered, or still unlimbering
+                if (Drill.offFacing(g, enemy.x, enemy.z) > Drill.GUN_ARC) {    // out of its arc: the guns are laid round onto it first
+                    if (!g.faceHeld) lay(g, yaw(enemy.x - g.x, enemy.z - g.z));
+                    break;
+                }
+                bombard(g, enemy, 0.5, ground.getOrDefault(g, Terrain.PLAINS), now, dmg);
                 g.status = Status.FIRING;
                 g.supply = Math.max(0, g.supply - 0.002);
                 break;
@@ -287,19 +323,34 @@ public final class Field {
             if (g.order.type != Order.Type.FIRE_MISSION) continue;
             double[] tgt = g.order.last();
             double range = fireRange(g);
-            if (tgt == null || range <= 0) { g.order = Order.hold(); continue; }
+            if (tgt == null || range <= 0) { next(g); continue; }
+            if (Drill.mix(g).has(Drill.Arm.GUNS) && fireRange(g) >= GUN_RANGE) range = Math.max(Drill.gunReach(g, ground.getOrDefault(g, Terrain.PLAINS)), MORTAR_RANGE);
             double r = Math.hypot(tgt[0] - g.x, tgt[1] - g.z);
-            if (r > range) { tell(server, w, g, g.name + ": target out of range (" + Math.round(r) + " of " + Math.round(range) + " blocks)."); g.order = Order.hold(); continue; }
-            if (g.supply <= 0.02) { tell(server, w, g, g.name + ": out of shells, fire mission ended."); g.order = Order.hold(); continue; }
+            if (r > range) { tell(server, w, g, g.name + ": target out of range (" + Math.round(r) + " of " + Math.round(range) + " blocks)."); next(g); continue; }
+            if (g.supply <= 0.02) { tell(server, w, g, g.name + ": out of shells, fire mission ended."); next(g); continue; }
             g.status = Status.FIRING;
             g.facing = yaw(tgt[0] - g.x, tgt[1] - g.z);
+            if (!gunsReady(g, now)) continue;                                  // unlimbering first
             g.supply = Math.max(0, g.supply - 0.004);
             Artillery.missionSalvo(level, g, tgt, g.order.spread);
             for (Division e : field)
                 if (w.relation(g.nation, e.nation) == Relation.WAR && Math.hypot(e.x - tgt[0], e.z - tgt[1]) < g.order.spread + 30)
-                    bombard(g, e, 1, dmg);
+                    bombard(g, e, 1, ground.getOrDefault(g, Terrain.PLAINS), now, dmg);
             if (--g.order.rounds <= 0) { tell(server, w, g, g.name + ": fire mission complete."); next(g); }
         }
+        // a detachment near its division draws ammunition from it
+        for (Division d : field) {
+            if (d.parent == null) continue;
+            Division p = Detachments.byId(w, d.parent);
+            if (p == null || dist(d, p) > Drill.REJOIN_RANGE * 2 || p.supply <= d.supply) continue;
+            double give = Math.min(Drill.AMMO_SHARE, (p.supply - d.supply) / 2);
+            d.supply += give;
+            p.supply -= give * d.men / Math.max(1.0, p.men);
+        }
+        // morale: a general close by, friends beside it and high ground steady a unit; fatigue unsettles it
+        dmg.forEach((d, x) -> x[0] *= Drill.steadiness(d, field, ground.getOrDefault(d, Terrain.PLAINS)));
+        Set<Division> wasRouting = new HashSet<>();
+        for (Division d : field) if (d.routing) wasRouting.add(d);
         dmg.forEach((d, x) -> {
             d.org = Math.max(0, d.org - x[0]);
             double before = d.equipment;
@@ -329,11 +380,37 @@ public final class Field {
             General gen = d.general;
             if (d.men <= 0 || d.equipment <= 0.02) { destroyed.add(d); continue; }
             List<Division> foes = attackers.getOrDefault(d, List.of());
-            if (!foes.isEmpty() && d.order.type != Order.Type.FALL_BACK) {
+            // ---- morale: a friend running nearby shakes it; broken in battle it routs; away from the enemy it rallies
+            if (inCombat && !d.routing) {
+                int running = 0;
+                for (Division f : field)
+                    if (f != d && f.routing && f.nation.equals(d.nation) && dist(f, d) <= Drill.ROUT_SPREAD) running++;
+                d.org = Math.max(0, d.org - d.orgMax() * Drill.ROUT_SHOCK * Math.min(2, running));
+            }
+            if (inCombat && !d.routing && d.orgShare() <= Drill.ROUT_AT * (d.guard ? 0.5 : 1) && !encircled(d, field, w)) {
+                d.routing = true;
+                d.routs++;
+                retreat(d, foes.isEmpty() ? enemiesNear(d, field, w) : foes, level, towns);
+                d.order.run = true;
+                report(server, w, d, "§c" + d.name + " is routing!");
+                if (d.routs >= Drill.SHATTER_ROUTS || d.men < d.menRaised * Drill.SHATTER_MEN) {
+                    d.shattered = true;
+                    goHome(d, towns);
+                    report(server, w, d, "§4" + d.name + " is shattered and leaves the field for home.");
+                }
+            } else if (d.routing && !d.shattered && d.orgShare() >= Drill.RALLY_AT && enemiesNear(d, field, w, Drill.RALLY_CLEAR).isEmpty()) {
+                d.routing = false;
+                d.order = Order.hold();
+                d.order.run = false;
+                report(server, w, d, "§a" + d.name + " has rallied.");
+            }
+            if (d.shattered && nearHome(d, towns)) { d.shattered = false; d.routing = false; d.routs = 0; d.order = Order.hold(); }
+            if (!foes.isEmpty() && d.order.type != Order.Type.FALL_BACK && !d.routing) {
                 double share = d.orgShare();
                 double at = d.defenceTactic == Tactic.HOLD ? 0 : d.defenceTactic == Tactic.ELASTIC ? 0.5
                         : d.defenceTactic == Tactic.DELAY ? 0.6 : d.stance.retreatAt;
                 if (d.order.type == Order.Type.SCREEN) at = Math.max(at, 0.6);
+                if (d.guard) at = Math.min(at, Drill.ROUT_AT);                // guard mode: it stands until it breaks
                 if (share <= at || share <= 0.001) {
                     if (encircled(d, field, w)) {
                         if (share <= 0.001) {
@@ -349,8 +426,16 @@ public final class Field {
                     }
                 }
             }
-            move(d, level, towns, inCombat, server, w);
-            if (d.order.type == Order.Type.FALL_BACK && d.org <= 0.001) d.status = Status.ROUTED;
+            double bx = d.x, bz = d.z;
+            move(d, level, towns, inCombat, server, w, now);
+            boolean moved = Math.hypot(d.x - bx, d.z - bz) > 0.05;
+            if (d.order.type == Order.Type.CHARGE) d.chargeRun += Math.hypot(d.x - bx, d.z - bz);
+            Drill.tire(d, moved, inCombat, melee.containsKey(d));
+            Drill.smoke(d, inCombat && !melee.containsKey(d));
+            // a melee won: the enemy broke and ran
+            for (Division e : melee.getOrDefault(d, List.of()))
+                if (e.routing && !wasRouting.contains(e) && !d.routing) d.org = Math.min(d.orgMax(), d.org + d.orgMax() * Drill.MELEE_WIN);
+            if (d.order.type == Order.Type.FALL_BACK && d.org <= 0.001) { d.status = Status.ROUTED; d.routing = true; }
             // dig in standing still
             boolean still = !d.order.type.moves() || d.order.next() == null;
             if (still) d.entrench = Math.min(1, d.entrench + (has(d, "engineers") || has(d, "engineer_company") ? 0.006 : 0.004)
@@ -394,6 +479,7 @@ public final class Field {
                 d.status = d.order.type == Order.Type.FALL_BACK ? (d.org <= 0.001 ? Status.ROUTED : Status.RETREATING)
                         : d.order.next() != null && d.order.type.moves() ? Status.MOVING
                         : d.entrench > 0.5 ? Status.DUG_IN : Status.IDLE;
+            if (d.routing) d.status = Status.ROUTED;
         }
         // ---- on the march, motorised infantry ride; they get down when an enemy is near
         for (Division d : field) {
@@ -420,19 +506,206 @@ public final class Field {
     }
 
     static boolean attacking(Division d) {
-        if (d.status == Status.ROUTED || d.roe == Roe.HOLD_FIRE) return false;
+        if (d.status == Status.ROUTED || d.routing || d.shattered || d.roe == Roe.HOLD_FIRE) return false;
         return switch (d.order.type) {
-            case ATTACK, PATROL, SUPPORT -> true;
-            case FALL_BACK, REDEPLOY, RESERVE, SCREEN, FIRE_MISSION -> false;
-            default -> d.stance == Stance.AGGRESSIVE && d.roe == Roe.FIRE_AT_WILL;
+            case ATTACK, PATROL, SUPPORT, CHARGE -> true;
+            case FALL_BACK, REDEPLOY, RESERVE, SCREEN, FIRE_MISSION, REJOIN -> false;
+            default -> !d.guard && d.stance == Stance.AGGRESSIVE && d.roe == Roe.FIRE_AT_WILL;   // guard mode: never by itself
         };
+    }
+
+    /** hostile divisions within {@code r} blocks of d */
+    static List<Division> enemiesNear(Division d, List<Division> field, WorldSnapshot w, double r) {
+        List<Division> out = new ArrayList<>();
+        for (Division e : field) if (e != d && w.relation(d.nation, e.nation) == Relation.WAR && dist(d, e) <= r) out.add(e);
+        return out;
+    }
+
+    static List<Division> enemiesNear(Division d, List<Division> field, WorldSnapshot w) { return enemiesNear(d, field, w, CONTACT * 1.5); }
+
+    /** a shattered unit makes for its home town to refit */
+    private static void goHome(Division d, List<TownRecord> towns) {
+        for (TownRecord t : towns)
+            if (t.id().equals(d.home)) {
+                Order o = new Order(Order.Type.FALL_BACK);
+                o.points.add(new double[] {t.centre().getX() + 0.5, t.centre().getZ() + 0.5});
+                o.run = false;
+                d.order = o;
+                return;
+            }
+    }
+
+    /** are d's guns (if any) unlimbered and ready? (a division without field guns: its mortars are always ready) */
+    static boolean gunsReady(Division d, long now) {
+        if (!Drill.mix(d).has(Drill.Arm.GUNS)) return true;
+        return d.guns == Drill.Form.UNLIMBERED && !Drill.forming(d, Drill.Arm.GUNS, now);
+    }
+
+    /** the guns re-laid toward a bearing at their slow pace */
+    private static void lay(Division g, float bearing) {
+        double diff = ((bearing - g.facing) % 360 + 540) % 360 - 180;
+        g.facing = Math.abs(diff) <= Drill.LAY_RATE ? bearing : (float) (g.facing + Math.signum(diff) * Drill.LAY_RATE);
+    }
+
+    // ------------------------------------------------------------------------------------------- tactical command
+
+    /**
+     * orders that follow something: an attack or charge on a division follows it and is done once it is gone or broken;
+     * a rejoin follows the parent and merges when near; a timed hold runs out; a formation change is done when formed.
+     * Each then gives way to the next order in the queue.
+     */
+    private static void orders(MinecraftServer server, WorldSnapshot w, List<Division> field, List<TownRecord> towns, long now) {
+        for (Division d : new ArrayList<>(field)) {
+            Order o = d.order;
+            if (o.type != Order.Type.CHARGE) { d.chargeAt = 0; d.chargeRun = 0; }
+            if (d.routing) continue;
+            if (o.target != null && (o.type == Order.Type.ATTACK || o.type == Order.Type.CHARGE || o.type == Order.Type.MOVE)) {
+                Division t = Detachments.byId(w, o.target);
+                boolean over = t == null || t.men <= 0 || !t.embarked.isEmpty()
+                        || (o.type != Order.Type.MOVE && (t.routing || t.order.type == Order.Type.FALL_BACK || t.status == Status.ROUTED)
+                        && !(Drill.mix(d).bulk(Drill.Arm.HORSE) >= 0.5 && o.type == Order.Type.CHARGE && t.routing && dist(d, t) < CONTACT));
+                if (over) {
+                    report(server, w, d, d.name + ": " + (t == null || t.men <= 0 ? "the enemy is destroyed." : t.name + " has broken."));
+                    next(d);
+                    continue;
+                }
+                if (o.points.isEmpty()) o.points.add(new double[] {t.x, t.z});
+                else o.points.set(o.points.size() - 1, new double[] {t.x, t.z});
+                o.at = Math.min(o.at, o.points.size() - 1);
+                if (o.type == Order.Type.CHARGE && d.chargeAt <= 0 && dist(d, t) <= Drill.MELEE_RANGE) d.chargeAt = now;
+            }
+            switch (o.type) {
+                case REJOIN -> {
+                    Division p = Detachments.byId(w, d.parent);
+                    if (p == null) { next(d); continue; }
+                    if (dist(d, p) <= Drill.REJOIN_RANGE * 0.8) {
+                        String err = Detachments.merge(server, w, d);
+                        if (err == null) {
+                            field.remove(d);
+                            report(server, w, p, d.name + " has rejoined " + p.name + ".");
+                        } else { tell(server, w, d, err); next(d); }
+                        continue;
+                    }
+                    o.points.clear();
+                    o.points.add(new double[] {p.x, p.z});
+                    o.at = 0;
+                }
+                case DRILL -> {
+                    Drill.Form f = Drill.Form.parse(o.arg, null);
+                    if (f == null || !Drill.mix(d).has(f.arm)) { next(d); continue; }
+                    if (Drill.form(d, f.arm) != f) {
+                        Drill.set(d, f, now);
+                        if (f == Drill.Form.LIMBERED) d.gunsHeld = true;
+                    }
+                    if (!Drill.forming(d, f.arm, now)) next(d);
+                }
+                case HOLD -> {
+                    if (o.secs <= 0) { d.holdUntil = 0; continue; }
+                    if (d.holdUntil <= 0) d.holdUntil = now + o.secs * 20L;
+                    if (now >= d.holdUntil) { d.holdUntil = 0; next(d); }
+                }
+                default -> { }
+            }
+        }
+    }
+
+    /** each unit in battle faces the first enemy it met (at first sight at once, after that wheeling at its pace) */
+    private static void face(List<Division> field, long now) {
+        Map<Division, List<Division>> foes = new HashMap<>();
+        for (Contact c : CONTACTS) {
+            foes.computeIfAbsent(c.attacker(), k -> new ArrayList<>()).add(c.defender());
+            foes.computeIfAbsent(c.defender(), k -> new ArrayList<>()).add(c.attacker());
+        }
+        for (Division d : field) {
+            List<Division> l = foes.get(d);
+            if (l == null || d.routing) { d.primary = null; continue; }
+            Division p = null;
+            for (Division e : l) if (e.id.equals(d.primary)) p = e;
+            boolean first = d.primary == null;
+            if (p == null) {                                           // the one met first (then the nearest)
+                long best = Long.MAX_VALUE;
+                for (Division e : l) {
+                    long met = MET.getOrDefault(key(d, e), now);
+                    if (p == null || met < best || met == best && dist(d, e) < dist(d, p)) { best = met; p = e; }
+                }
+            }
+            d.primary = p.id;
+            if (d.faceHeld) continue;
+            Drill.turnToward(d, yaw(p.x - d.x, p.z - d.z), first);
+        }
+    }
+
+    /**
+     * the drill each second: guns limber to move and unlimber when halted in a fight (unless the player limbered them);
+     * a general's divisions (under his operation, not advising) take up formations by themselves: square against
+     * charging horse, column for a long march, line to fight; their horse forms line to charge.
+     */
+    private static void drill(WorldSnapshot w, Division d, List<Division> attackers, boolean inCombat, boolean enemyClose, long now) {
+        Drill.Mix m = Drill.mix(d);
+        boolean halted = inCombat && (d.order.type == Order.Type.ATTACK || (d.order.type == Order.Type.MOVE || d.order.type == Order.Type.PATROL)
+                && d.stance != Stance.CAUTIOUS);
+        boolean wantsMove = d.order.type.moves() && d.order.next() != null && !halted;
+        // a square told to march opens into line first (a square can't move)
+        if (wantsMove && m.has(Drill.Arm.FOOT) && d.foot == Drill.Form.SQUARE && !d.routing) Drill.set(d, Drill.Form.LINE, now);
+        if (m.has(Drill.Arm.GUNS)) {
+            if (wantsMove && d.guns == Drill.Form.UNLIMBERED) Drill.set(d, Drill.Form.LIMBERED, now);
+            else if (!wantsMove && d.guns == Drill.Form.LIMBERED && !d.gunsHeld && !d.routing
+                    && (inCombat || d.order.type == Order.Type.FIRE_MISSION || nearBattle(d)))
+                Drill.set(d, Drill.Form.UNLIMBERED, now);
+        }
+        if (!auto(w, d)) return;
+        if (m.has(Drill.Arm.FOOT)) {
+            boolean horse = false;
+            for (Division a : attackers) if (Drill.mix(a).bulk(Drill.Arm.HORSE) >= 0.5) horse = true;
+            double[] to = d.order.next();
+            boolean longMarch = wantsMove && !inCombat && !enemyClose && to != null && Math.hypot(to[0] - d.x, to[1] - d.z) > 150;
+            Drill.Form want = horse && d.orgShare() >= 0.4 ? Drill.Form.SQUARE : longMarch ? Drill.Form.COLUMN : Drill.Form.LINE;
+            if (want != d.foot && !Drill.forming(d, Drill.Arm.FOOT, now)) Drill.set(d, want, now);
+        }
+        if (m.has(Drill.Arm.HORSE)) {
+            Drill.Form want = inCombat || d.order.type == Order.Type.CHARGE ? Drill.Form.CHARGE : Drill.Form.HORSE_COLUMN;
+            if (want != d.horse && !Drill.forming(d, Drill.Arm.HORSE, now)) Drill.set(d, want, now);
+        }
+    }
+
+    /** a friendly battle within its guns' reach */
+    private static boolean nearBattle(Division d) {
+        for (Contact c : CONTACTS) {
+            Division e = c.attacker().nation.equals(d.nation) ? c.defender() : c.defender().nation.equals(d.nation) ? c.attacker() : null;
+            if (e != null && dist(d, e) <= GUN_RANGE) return true;
+        }
+        return false;
+    }
+
+    /** is d under a general's own command (his operation, not advising, not released to the player)? */
+    static boolean auto(WorldSnapshot w, Division d) {
+        General g = Operations.commander(w, d.id);
+        return g != null && g.plan != General.Plan.NONE && !g.adviseOnly && !g.released.contains(d.id);
     }
 
     // ------------------------------------------------------------------------------------------- combat maths
 
     /** a fires on b for one second; {@code attack}: a is the attacker (b defends with defence, else breakthrough) */
-    private static void hit(Division a, Division b, boolean attack, Terrain t, List<Division> flank, long now, double rate, Map<Division, double[]> dmg) {
-        if (a.status == Status.ROUTED) return;
+    private static void hit(Division a, Division b, boolean attack, Terrain ta, Terrain t, long now, double rate, Map<Division, double[]> dmg) {
+        Blow x = exchange(a, b, attack, ta, t, now, rate);
+        if (x == null) return;
+        double[] d = dmg.computeIfAbsent(b, k -> new double[2]);
+        d[0] += x.org();
+        d[1] += x.strength();
+    }
+
+    /** one second of a's fire (or melee) on b: organisation and strength (equipment share) b loses, and how it landed */
+    public record Blow(double org, double strength, boolean melee, Drill.Side side) {}
+
+    /**
+     * the combat maths of one exchange, without applying it (a devtest compares exchanges directly): a fires on b for
+     * one second; {@code attack}: a is the attacker (b defends with defence, else breakthrough). {@code ta}, {@code t}:
+     * the ground under a and under b. Null when a can't fire (routed).
+     */
+    public static Blow exchange(Division a, Division b, boolean attack, Terrain ta, Terrain t, long now, double rate) {
+        if (a.status == Status.ROUTED || a.routing) return null;
+        if (a.org < 0) a.org = a.orgMax();
+        if (b.org < 0) b.org = b.orgMax();
         DivisionStats sa = a.stats(), sb = b.stats();
         double eff = (0.8 + 0.4 * a.xp) * a.equipment * (0.4 + 0.6 * a.orgShare()) * (0.5 + 0.5 * Math.min(1, a.supply * 4)) * a.stance.attack
                 * Math.max(0.3, 1 + a.lawQuality);
@@ -455,11 +728,7 @@ public final class Field {
                 case RECON_IN_FORCE -> { atk *= 0.7; casualties *= 0.5; }
                 default -> { }
             }
-            // flanks: attackers from well apart directions
-            if (flank.size() > 1 && b.formation != Formation.ECHELON && b.formation != Formation.HEDGEHOG) {
-                double spread = bearingSpread(b, flank);
-                if (spread > 70) atk *= 1 + (tac == Tactic.ENVELOPMENT ? 0.5 : 0.25) * Math.min(2, spread / 90);
-            }
+            // flanks: now by facing (war.Drill.side: front, flank or rear), in the drill's blow below
             if (b.defenceTactic == Tactic.ELASTIC) orgMul *= 1.0;     // (the attacker pays: see below)
         } else {
             Tactic tac = a.defenceTactic;
@@ -475,15 +744,15 @@ public final class Field {
             }
         }
         // the period's shock (1850-1880): the cavalry charge, the square against it, the bayonet
-        double cavA = cavShareA * fed, infB = armShare(b, UnitType.Tag.FOOT);   // starved horses don't charge
-        boolean square = infB >= 0.5 && b.status != Status.ROUTED && b.orgShare() >= 0.5;   // steady foot forms square
+        double cavA = cavShareA * fed;                                    // starved horses don't charge
+        boolean square = Drill.formedSquare(b, now);                      // a square only when it has been formed (war.Drill)
         if (attack && cavA > 0) {
             if (square) {
                 // horse can't break a formed square, and the square's volleys empty saddles; unless guns are
                 // battering it (the square is the gunners' best target), which is "Guns and the charge"
                 boolean guns = fireRange(a) > 0;
                 atk *= 1 - cavA * (guns ? 0.2 : 0.6);
-                casualties *= 1 + cavA * (guns ? 0.2 : 0.8);
+                casualties *= 1 - cavA * (guns ? 0.1 : 0.5);              // (a guess before 0.3.0 had this the wrong way round)
             } else if (b.orgShare() < 0.5 || b.order.type == Order.Type.FALL_BACK || b.status == Status.ROUTED) {
                 atk *= 1 + cavA * 0.8;                                    // the charge into a shaken line or a retreat
                 orgMul *= 1 + cavA * 0.5;
@@ -521,10 +790,14 @@ public final class Field {
         if (b.stance == Stance.CAUTIOUS) casualties *= 0.75;
         casualties *= 1.15 - 0.3 * b.xp;                         // veterans know when to keep their heads down
         if (attack) raw *= 1 - 0.3 * b.entrench;
-        if (sa.armour > 0 && sb.piercing < sa.armour && !attack) raw *= 1;     // (handled by the defender's own hit)
-        double[] x = dmg.computeIfAbsent(b, k -> new double[2]);
-        x[0] += raw * 0.05 * orgMul;
-        x[1] += raw * 0.00012 * casualties * (sb.hp > 0 ? 100 / Math.max(20, sb.hp) : 1);
+        // the tactical part: formations, facing, melee or fire, the charge, the guns' shot, ground, fatigue, smoke
+        Drill.Blow bw = Drill.blow(a, b, ta, t, attack && a.attackTactic == Tactic.ENVELOPMENT, now);
+        raw *= bw.out();
+        casualties *= bw.casualties();
+        orgMul *= bw.org();
+        // horse that charges a formed square is shot out of the saddle by it
+        if (!attack || b.order.type == Order.Type.CHARGE) casualties *= Drill.squareRepulse(b, a, now);
+        return new Blow(raw * 0.05 * orgMul, raw * 0.00012 * casualties * (sb.hp > 0 ? 100 / Math.max(20, sb.hp) : 1), bw.melee(), bw.side());
     }
 
     /** a fleet's guns on division b in battle near the coast (war.navy.Fleets, once a second) */
@@ -535,20 +808,31 @@ public final class Field {
         b.equipment = Math.max(0.05, b.equipment - s * 0.00004 * (1 - b.stats().hardness * 0.7));
     }
 
-    private static void bombard(Division a, Division b, double share, Map<Division, double[]> dmg) {
-        double s = artillerySoft(a) * share * (0.5 + 0.5 * Math.min(1, a.supply * 4)) * b.formation.bombardment;
-        s *= 1 - 0.5 * b.entrench;
+    private static void bombard(Division a, Division b, double share, Terrain ga, long now, Map<Division, double[]> dmg) {
+        double[] s = bombardment(a, b, share, ga, now);
         double[] x = dmg.computeIfAbsent(b, k -> new double[2]);
-        x[0] += s * 0.015;
-        x[1] += s * 0.00004 * (1 - b.stats().hardness * 0.7);
+        x[0] += s[0];
+        x[1] += s[1];
     }
 
-    private static double bearingSpread(Division d, List<Division> from) {
-        List<Double> b = new ArrayList<>();
-        for (Division f : from) b.add(Math.toDegrees(Math.atan2(f.z - d.z, f.x - d.x)));
-        double best = 0;
-        for (double p : b) for (double q : b) best = Math.max(best, Math.abs(((p - q + 540) % 360) - 180));
-        return best;
+    /**
+     * guns standing back firing on b for a second: organisation and strength b loses. The shot (round shot, shell)
+     * against b's formations, high ground under the guns, and loose order or a change of formation in b (war.Drill).
+     */
+    public static double[] bombardment(Division a, Division b, double share, Terrain ga, long now) {
+        double s = artillerySoft(a) * share * (0.5 + 0.5 * Math.min(1, a.supply * 4)) * b.formation.bombardment;
+        Drill.Ammo shot = Drill.shot(a, dist(a, b));
+        if (shot == Drill.Ammo.CANISTER && dist(a, b) > Drill.CANISTER_RANGE) shot = Drill.Ammo.ROUND_SHOT;
+        Drill.Mix mb = Drill.mix(b);
+        double vs = 0;
+        for (Drill.Arm arm : Drill.Arm.values()) {
+            if (mb.bulk(arm) <= 0) continue;
+            Drill.Form f = Drill.form(b, arm);
+            vs += mb.bulk(arm) * f.takenArty * Drill.shotVs(shot, f) * (Drill.forming(b, arm, now) ? Drill.FORMING_TAKEN : 1);
+        }
+        s *= vs * (b.loose ? Drill.LOOSE_TAKEN : 1) * (Drill.slope(ga) ? Drill.HIGH_FIRE : 1) * (Drill.cover(ga) ? Drill.BAD_GROUND_GUNS : 1);
+        s *= 1 - (shot == Drill.Ammo.SHELL ? 0.25 : 0.5) * b.entrench;       // shell bursts behind the earthworks
+        return new double[] {s * 0.015, s * 0.00004 * (1 - b.stats().hardness * 0.7)};
     }
 
     /** hostile divisions on every side (no gap of 150 degrees to slip out through) */
@@ -605,15 +889,27 @@ public final class Field {
         return v * (0.6 + 0.4 * d.orgShare());
     }
 
-    private static void move(Division d, ServerLevel level, List<TownRecord> towns, boolean inCombat, MinecraftServer server, WorldSnapshot w) {
+    private static void move(Division d, ServerLevel level, List<TownRecord> towns, boolean inCombat, MinecraftServer server, WorldSnapshot w, long now) {
         double[] tgt = d.order.next();
         if (tgt == null || !d.order.type.moves()) return;
         // attackers stop to fight what they've met; everyone else keeps going (and is shot at on the way)
         if (inCombat && d.order.type == Order.Type.ATTACK) return;
         if (inCombat && (d.order.type == Order.Type.MOVE || d.order.type == Order.Type.PATROL) && d.stance != Stance.CAUTIOUS) return;
+        if (d.order.type == Order.Type.CHARGE && d.order.target != null) {
+            // the charge goes home: it halts at sword's length, or (horse) where the square's bayonets turn it
+            Division t = Detachments.byId(w, d.order.target);
+            if (t != null) {
+                double r = dist(d, t);
+                if (r <= Drill.MELEE_RANGE * 0.8) return;
+                if (Drill.formedSquare(t, now) && Drill.mix(d).bulk(Drill.Arm.HORSE) >= 0.5 && r <= Drill.SQUARE_BALK) return;
+            }
+        }
+        double mul = Drill.speedMul(d, now);                               // squares and deployed guns can't move; forming slows
+        if (mul <= 0) return;
         double dx = tgt[0] - d.x, dz = tgt[1] - d.z, dist = Math.hypot(dx, dz);
         Terrain here = terrain(level, d.x, d.z, towns);
-        double step = speed(d, here == Terrain.WATER ? Terrain.PLAINS : here);
+        double step = speed(d, here == Terrain.WATER ? Terrain.PLAINS : here) * mul;
+        if (d.routing) step *= 1.2;                                         // men running for their lives
         if (dist <= Math.max(step, 2)) {
             d.x = tgt[0];
             d.z = tgt[1];
@@ -628,7 +924,8 @@ public final class Field {
             double nx = d.x + hx * step, nz = d.z + hz * step;
             Terrain t = terrain(level, nx, nz, towns);
             if (t == Terrain.WATER) continue;
-            double v = speed(d, t);
+            double v = speed(d, t) * mul * (d.routing ? 1.2 : 1);
+            if (Drill.mix(d).has(Drill.Arm.HORSE) && !Drill.mix(d).has(Drill.Arm.FOOT) && (t == Terrain.FOREST || t == Terrain.MOUNTAINS)) v *= 0.7;   // horse in woods and on steep ground
             d.x += hx * Math.min(v, dist);
             d.z += hz * Math.min(v, dist);
             d.facing = yaw(hx, hz);
@@ -642,9 +939,12 @@ public final class Field {
         Order o = d.order;
         o.at++;
         if (o.at < o.points.size()) return;
+        // there: it takes up the facing it was given (a right-drag on the map)
+        if (!Float.isNaN(o.face)) { d.facing = o.face; d.faceHeld = true; }
         switch (o.type) {
             case PATROL -> o.at = 0;
-            case FALL_BACK, REDEPLOY, MOVE, ATTACK, SCREEN, SUPPORT -> {
+            case FALL_BACK, REDEPLOY, MOVE, ATTACK, SCREEN, SUPPORT, CHARGE -> {
+                if (o.type == Order.Type.CHARGE && o.target != null) { o.at = o.points.size() - 1; return; }   // it follows its target
                 if (!o.then.isEmpty()) { next(d); return; }
                 Order h = new Order(o.type == Order.Type.SCREEN ? Order.Type.SCREEN : Order.Type.HOLD);
                 d.order = h;
@@ -656,11 +956,15 @@ public final class Field {
     }
 
     /** the next queued order, or hold */
-    static void next(Division d) {
+    public static void next(Division d) {
+        d.holdUntil = 0;
+        d.chargeAt = 0;
+        d.chargeRun = 0;
         if (d.order.then.isEmpty()) { d.order = Order.hold(); return; }
         Order n = d.order.then.removeFirst();
         n.then.addAll(d.order.then);
         d.order = n;
+        if (n.type.moves()) { d.faceHeld = false; d.gunsHeld = false; }
     }
 
     public static float yaw(double dx, double dz) { return (float) Math.toDegrees(Math.atan2(-dx, dz)); }
@@ -811,7 +1115,32 @@ public final class Field {
         t.putFloat("equipment", (float) d.equipment);
         t.putInt("men", d.men);
         t.putString("status", d.status.name());
+        // the drill anyone who sees it can see: formations, morale, whether it is a detachment
+        Drill.Mix mix = Drill.mix(d);
+        int arms = 0;
+        for (Drill.Arm a : Drill.Arm.values()) if (mix.has(a)) arms |= 1 << a.ordinal();
+        t.putInt("arms", arms);
+        t.putString("foot", d.foot.name());
+        t.putString("horse", d.horse.name());
+        t.putString("guns", d.guns.name());
+        long now = NOW;
+        int formingMask = 0;
+        for (Drill.Arm a : Drill.Arm.values()) if (Drill.forming(d, a, now)) formingMask |= 1 << a.ordinal();
+        t.putInt("forming", formingMask);
+        t.putString("morale", Drill.morale(d));
+        t.putBoolean("det", d.parent != null);
         if (own) {
+            if (d.parent != null) t.putUUID("parent", d.parent);
+            t.putString("fire", d.fire.name());
+            t.putString("ammo", d.ammo.name());
+            t.putBoolean("guard", d.guard);
+            t.putBoolean("loose", d.loose);
+            t.putFloat("fatigue", (float) d.fatigue);
+            t.putBoolean("faceHeld", d.faceHeld);
+            t.putBoolean("routing", d.routing);
+            StringBuilder units = new StringBuilder();                 // slot:unit id, for the detach menu
+            for (int i = 0; i < d.slots.size(); i++) if (!d.slots.get(i).isEmpty()) units.append(units.isEmpty() ? "" : ",").append(i).append(':').append(d.slots.get(i));
+            t.putString("units", units.toString());
             t.put("order", d.order.toTag());
             t.putString("formation", d.formation.name());
             t.putString("stance", d.stance.name());

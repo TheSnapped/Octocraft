@@ -7,10 +7,12 @@ import net.minecraft.nbt.Tag;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * A division's standing order: where it is to go and what it is to do there. {@code points} are block x, z pairs
  * (a route of waypoints, a line to hold, a patrol loop or a fire mission's target); {@code at} the next one.
+ * {@code then} is its queue: each order starts when the one before is done (see {@link Field#done}).
  */
 public final class Order {
     public enum Type {
@@ -24,13 +26,19 @@ public final class Order {
         SCREEN("Screen", "Watch the line and give ground slowly when pushed"),
         RESERVE("Reserve", "Rest behind the line: recovers organisation faster, joins nearby defensive battles"),
         FIRE_MISSION("Fire mission", "Its guns and mortars bombard the target from where they stand"),
-        SUPPORT("Support attack", "Joins the nearest friendly battle within reach without taking ground");
+        SUPPORT("Support attack", "Joins the nearest friendly battle within reach without taking ground"),
+        CHARGE("Charge", "Close at the run and strike with bayonet or sabre: the longer the run-up, the harder the blow"),
+        DRILL("Change formation", "Take up a formation (queued: when the order before is done)"),
+        REJOIN("Rejoin", "March to the division it was detached from and rejoin it");
 
         public final String title, help;
 
         Type(String title, String help) { this.title = title; this.help = help; }
 
-        public boolean moves() { return this != HOLD && this != RESERVE && this != FIRE_MISSION; }
+        public boolean moves() { return this != HOLD && this != RESERVE && this != FIRE_MISSION && this != DRILL; }
+
+        /** offered as a button of its own on the order panel (formation changes and rejoining have their own) */
+        public boolean button() { return this != DRILL && this != REJOIN; }
     }
 
     public Type type;
@@ -41,6 +49,16 @@ public final class Order {
     public double spread;
     /** the following orders (shift-click queues them) */
     public final List<Order> then = new ArrayList<>();
+    /** at the double (fatigue), the frontage to take up at the end (blocks, 0: its own), the facing there (NaN: the way it came) */
+    public boolean run;
+    public double width;
+    public float face = Float.NaN;
+    /** the enemy division it is sent against (followed as it moves; the order is done when it is gone or broken) */
+    public UUID target;
+    /** a hold for this many seconds, then the next order (0: until relieved) */
+    public int secs;
+    /** a formation change's formation (Drill.Form name) */
+    public String arg = "";
 
     public Order(Type type) { this.type = type; }
 
@@ -49,6 +67,14 @@ public final class Order {
     public double[] next() { return at < points.size() ? points.get(at) : null; }
 
     public double[] last() { return points.isEmpty() ? null : points.getLast(); }
+
+    /** every order from this one on: this, then its queue */
+    public List<Order> chain() {
+        List<Order> l = new ArrayList<>();
+        l.add(this);
+        l.addAll(then);
+        return l;
+    }
 
     public CompoundTag toTag() {
         CompoundTag t = new CompoundTag();
@@ -59,6 +85,12 @@ public final class Order {
         t.putInt("at", at);
         if (rounds > 0) t.putInt("rounds", rounds);
         if (spread > 0) t.putDouble("spread", spread);
+        if (run) t.putBoolean("run", true);
+        if (width > 0) t.putDouble("width", width);
+        if (!Float.isNaN(face)) t.putFloat("face", face);
+        if (target != null) t.putUUID("target", target);
+        if (secs > 0) t.putInt("secs", secs);
+        if (!arg.isEmpty()) t.putString("arg", arg);
         if (!then.isEmpty()) {
             ListTag q = new ListTag();
             for (Order o : then) q.add(o.toTag());
@@ -74,6 +106,12 @@ public final class Order {
         o.at = t.getInt("at");
         o.rounds = t.getInt("rounds");
         o.spread = t.getDouble("spread");
+        o.run = t.getBoolean("run");
+        o.width = t.getDouble("width");
+        if (t.contains("face")) o.face = t.getFloat("face");
+        if (t.hasUUID("target")) o.target = t.getUUID("target");
+        o.secs = t.getInt("secs");
+        o.arg = t.getString("arg");
         for (Tag x : t.getList("then", Tag.TAG_COMPOUND)) o.then.add(fromTag((CompoundTag) x));
         return o;
     }

@@ -180,6 +180,16 @@ public final class Soldiers {
         Tactics.plan(level, d, out);
     }
 
+    /** a division split or rejoined: its soldiers and vehicles are packed away, to be unpacked afresh next second */
+    public static void repack(MinecraftServer server, UUID id) {
+        List<SoldierEntity> l = LIVE.remove(id);
+        if (l != null) for (SoldierEntity s : l) s.discard();
+        DivisionVehicles.pack(server, id);
+        Tactics.forget(id);
+        Division d = division(server, id);
+        if (d != null) d.deployed = false;
+    }
+
     /** how many soldiers the division shows */
     static int count(Division d) {
         return Math.max(1, Math.min(MAX_SOLDIERS, (int) Math.round(d.men * Math.max(0.1, d.equipment) / MEN_PER_SOLDIER)));
@@ -225,6 +235,7 @@ public final class Soldiers {
      * the front, a column files behind, a wedge forms a V
      */
     public static double[] place(Division d, int i, int n) {
+        if (Drill.formed(d)) { double[] p = Drill.place(d, i, n); return new double[] {p[0], p[1]}; }
         double yaw = Math.toRadians(d.facing);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);              // forward
         double rx = -fz, rz = fx;                                     // right

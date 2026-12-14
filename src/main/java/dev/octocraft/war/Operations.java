@@ -275,6 +275,25 @@ public final class Operations {
         if (g.atSchool()) return away(g);
         if (g.army().isEmpty()) return g.name + " has no divisions: give him a division or attach some first.";
         long now = server.overworld().getGameTime();
+        // "+OP|...": queued after the operation in hand (begun at once if he has none); "UNQUEUE|i" / "UNQUEUE|all"
+        if (arg.startsWith("UNQUEUE|")) {
+            String k = arg.substring(8);
+            if (k.equals("all")) g.queue.clear();
+            else try { int i = Integer.parseInt(k); if (i >= 0 && i < g.queue.size()) g.queue.remove(i); } catch (NumberFormatException ignored) {}
+            return null;
+        }
+        if (arg.startsWith("+")) {
+            String op = arg.substring(1);
+            if (g.adviseOnly) return g.name + " only advises: switch him to command to plan operations.";
+            if (!op.startsWith("OFFENSIVE|") && !op.startsWith("DEFEND|") && !op.startsWith("MARCH|")) return "Only offensives, defences and marches can be queued.";
+            if (g.plan != General.Plan.NONE) {
+                if (g.queue.size() >= 8) return g.name + "'s plan is long enough (8 steps).";
+                g.queue.add(op);
+                say(server, w, g, "Then: " + describe(server, w, op) + " (step " + (g.queue.size() + 1) + " of the plan).", now);
+                return null;
+            }
+            arg = op;
+        }
         String[] p = arg.split("\\|");
         switch (p[0]) {
             case "HALT", "RETURN" -> {
@@ -284,16 +303,19 @@ public final class Operations {
                     else d.order = Order.hold();
                 }
                 g.plan = General.Plan.NONE;
+                g.queue.clear();
                 g.refitting.clear();
                 say(server, w, g, home ? "Returning to quarters." : "Halting where we stand.", now);
                 return null;
             }
-            case "OFFENSIVE", "DEFEND" -> {
+            case "OFFENSIVE", "DEFEND", "MARCH" -> {
                 if (g.adviseOnly) return g.name + " only advises: switch him to command to give him an operation.";
                 if (p.length < 3) return "Pick the objective on the map.";
                 double x, z;
                 try { x = Double.parseDouble(p[1]); z = Double.parseDouble(p[2]); } catch (NumberFormatException e) { return "Bad objective."; }
-                g.plan = p[0].equals("OFFENSIVE") ? General.Plan.OFFENSIVE : General.Plan.DEFEND;
+                if (!arg.equals(nextStep)) g.queue.clear();                  // a fresh operation replaces his plan
+                g.quietSince = 0;
+                g.plan = p[0].equals("OFFENSIVE") ? General.Plan.OFFENSIVE : p[0].equals("MARCH") ? General.Plan.MARCH : General.Plan.DEFEND;
                 g.tx = x;
                 g.tz = z;
                 g.radius = RADIUS;
@@ -311,13 +333,64 @@ public final class Operations {
                 g.startPower = 0;
                 g.released.clear();                                    // a new operation: the whole army again
                 g.last = "";
-                say(server, w, g, (g.plan == General.Plan.OFFENSIVE ? "Offensive ordered toward " : "Ordered to defend ")
-                        + place(server, w, g) + ".", now);
+                if (!arg.equals(nextStep))
+                    say(server, w, g, (g.plan == General.Plan.OFFENSIVE ? "Offensive ordered toward " : g.plan == General.Plan.MARCH ? "Ordered to march to "
+                            : "Ordered to defend ") + place(server, w, g) + ".", now);
                 think(server, w, g, now);
                 return null;
             }
             default -> { return "Unknown operation."; }
         }
+    }
+
+    /** the queued step being begun (so it doesn't clear the rest of the plan) */
+    private static String nextStep;
+
+    /** seconds a defence must be held, in post and quiet, before the next step of the plan begins */
+    public static int DEFEND_DONE = 30;
+
+    /** "the offensive on Redburg" for a queued operation */
+    static String describe(MinecraftServer server, WorldSnapshot w, String op) {
+        String[] p = op.split("\\|");
+        General tmp = new General(UUID.randomUUID(), UUID.randomUUID(), "");
+        try { tmp.tx = Double.parseDouble(p[1]); tmp.tz = Double.parseDouble(p[2]); } catch (Exception ignored) {}
+        if (p.length > 3) tmp.target = parse(p[3]);
+        String where = place(server, w, tmp);
+        return switch (p[0]) { case "OFFENSIVE" -> "an offensive on " + where; case "MARCH" -> "march to " + where; default -> "defend " + where; };
+    }
+
+    /**
+     * the step in hand is done: the next one in his plan begins, with a word in his log ({@code done}: what was
+     * achieved, e.g. "Objective Redburg taken"); false if the plan is empty
+     */
+    static boolean nextOp(MinecraftServer server, WorldSnapshot w, General g, String done, long now) {
+        if (g.queue.isEmpty()) return false;
+        String op = g.queue.removeFirst();
+        Nation n = w.nations.get(g.nation);
+        String[] p = op.split("\\|");
+        String verb = switch (p[0]) { case "OFFENSIVE" -> "attacking "; case "MARCH" -> "marching on to "; default -> "taking post round "; };
+        String where = describe(server, w, op).replaceFirst("^(an offensive on |march to |defend )", "");
+        say(server, w, g, done + ": " + verb + where + ".", now);
+        nextStep = op;
+        try {
+            if (n != null) operation(server, w, n, g.id.toString(), op);
+        } finally { nextStep = null; }
+        return true;
+    }
+
+    /** the army marching to a point as a body (spread across its front), then the next step */
+    private static void march(MinecraftServer server, WorldSnapshot w, General g, List<Division> active, double cx, double cz, long now) {
+        if (Math.hypot(cx - g.tx, cz - g.tz) <= 40) {
+            String where = place(server, w, g);
+            if (!nextOp(server, w, g, "Arrived at " + where, now)) {
+                say(server, w, g, "Arrived at " + where + ". Awaiting orders.", now);
+                for (Division d : active) hold(d);
+                g.plan = General.Plan.NONE;
+            }
+            return;
+        }
+        spreadOut(active, Order.Type.MOVE, g.tx, g.tz, cx, cz);
+        say(server, w, g, "Marching to " + place(server, w, g) + ".", now);
     }
 
     /** a player's own order to these divisions: those under a general's operation leave his control */
@@ -375,6 +448,7 @@ public final class Operations {
         if (on) {
             if (g.plan != General.Plan.NONE) for (Division d : members(w, g)) d.order = Order.hold();
             g.plan = General.Plan.NONE;
+            g.queue.clear();                                            // advising: he plans nothing of his own
             g.refitting.clear();
             g.released.clear();
             say(server, w, g, "You have the command; I will advise.", now);
@@ -419,7 +493,7 @@ public final class Operations {
     /** one decision for general g (the army's orders and a line in his log when something changed) */
     static void think(MinecraftServer server, WorldSnapshot w, General g, long now) {
         List<Division> army = new ArrayList<>();
-        for (Division d : members(w, g)) if (!g.released.contains(d.id)) army.add(d);
+        for (Division d : members(w, g)) if (!g.released.contains(d.id) && !d.routing && !d.shattered) army.add(d);   // the routed run, whatever he says
         if (army.isEmpty()) {
             say(server, w, g, "No divisions left under my command: the operation is over.", now);
             g.plan = General.Plan.NONE;
@@ -465,6 +539,7 @@ public final class Operations {
         for (Division e : w.divisions)
             if (!e.training() && e.embarked.isEmpty() && e.placed && w.relation(g.nation, e.nation) == Relation.WAR) enemies.add(e);
         if (g.plan == General.Plan.OFFENSIVE) offensive(server, w, g, active, enemies, power, cx, cz, now);
+        else if (g.plan == General.Plan.MARCH) march(server, w, g, active, cx, cz, now);
         else defend(server, w, g, active, enemies, power, now);
     }
 
@@ -475,6 +550,8 @@ public final class Operations {
             say(server, w, g, "The army is spent (" + Math.round(power / g.startPower * 100) + "% of its strength): ending the offensive and returning.", now);
             for (Division d : active) sendHome(server, d);
             g.plan = General.Plan.NONE;
+            if (!g.queue.isEmpty()) say(server, w, g, "The rest of the plan (" + g.queue.size() + " steps) is given up.", now);
+            g.queue.clear();
             return;
         }
         // short of ammunition, food or fodder: wait for it to come up (a Logistician presses on with less)
@@ -491,6 +568,7 @@ public final class Operations {
             boolean on = false;
             for (Division d : active) if (Math.hypot(d.x - g.tx, d.z - g.tz) <= 50) on = true;
             if (on) {
+                if (nextOp(server, w, g, "Objective " + place(server, w, g) + " taken", now)) return;
                 say(server, w, g, "Objective taken: " + place(server, w, g) + ". Holding it.", now);
                 for (Division d : active) hold(d);
                 g.plan = General.Plan.DEFEND;
@@ -569,6 +647,15 @@ public final class Operations {
             else hold(d);
         }
         String low = low(g, active);
+        // in post and quiet: with a next step planned, it begins once the ground has been held a while
+        if (moving) g.quietSince = 0;
+        else if (g.quietSince <= 0) g.quietSince = now;
+        else if (!g.queue.isEmpty() && now - g.quietSince >= DEFEND_DONE * 20L) {
+            String where = place(server, w, g);
+            g.quietSince = 0;
+            if (nextOp(server, w, g, where + " is held", now)) return;
+        }
+        if (!inside.isEmpty()) g.quietSince = 0;
         say(server, w, g, moving ? "Taking post round " + place(server, w, g) + "."
                 : "Holding " + place(server, w, g) + (low == null ? ", dug in." : ": " + low + "."), now);
     }

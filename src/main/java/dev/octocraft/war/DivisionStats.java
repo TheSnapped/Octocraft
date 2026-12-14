@@ -80,7 +80,9 @@ public final class DivisionStats {
         // a division is as well armoured as its best tanks, watered down by everything softer beside them
         d.armour = l.isEmpty() ? 0 : 0.4 * armourMax + 0.6 * armourSum / l.size();
         d.piercing = 0.4 * pierceMax + 0.6 * pierceSum / all.size();
-        d.org = l.isEmpty() ? 20 : orgSum / l.size();
+        // a detachment of horse artillery or scouts alone (support units that fight) holds together like a line unit
+        boolean fightingSupport = s.stream().anyMatch(u -> u.has(Tag.ARTILLERY) || u.has(Tag.CAVALRY));
+        d.org = l.isEmpty() ? (fightingSupport ? 45 : 20) : orgSum / l.size();
         d.hardness = l.isEmpty() ? 0 : count(l, u -> u.has(Tag.ARMOUR) || u.has(Tag.MECHANISED)) / (double) l.size();
         d.trainSeconds += 10 * (l.size() + s.size());          // forming up the whole division takes a little longer
 

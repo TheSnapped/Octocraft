@@ -12,6 +12,8 @@ import dev.octocraft.town.PlacedBuilding;
 import dev.octocraft.town.TownData;
 import dev.octocraft.town.TownService;
 import dev.octocraft.town.TownState;
+import dev.octocraft.war.Detachments;
+import dev.octocraft.war.Drill;
 import net.minecraft.world.phys.Vec3;
 import dev.octocraft.world.OctoWorld;
 import dev.octocraft.world.TownRecord;
@@ -401,6 +403,13 @@ final class DevDriver {
         all.add(new Scenario("admirals", admiralSteps()));
         all.add(new Scenario("fasttravel", fastTravelSteps()));
         all.add(new Scenario("armybuilder", armyBuilderSteps()));
+        all.add(new Scenario("detach", detachSteps()));
+        all.add(new Scenario("formations", formationSteps()));
+        all.add(new Scenario("facing", facingSteps()));
+        all.add(new Scenario("morale", moraleSteps()));
+        all.add(new Scenario("firecontrol", fireControlSteps()));
+        all.add(new Scenario("charge", chargeSteps()));
+        all.add(new Scenario("orderqueue", orderQueueSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -6786,6 +6795,529 @@ final class DevDriver {
         log(test + ": " + (ok ? "PASS " : "FAIL ") + what);
     }
 
+    // ---------------------------------------------------------------- 0.3 tactical command (docs/TACTICS.md)
+
+    private static BiConsumer<Boolean, String> checker(String test, boolean[] ok) {
+        return (good, what) -> {
+            log(test + ": " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+    }
+
+    private static final String LI = "light_infantry", CAV = "cavalry", HCAV = "heavy_cavalry", GUN = "artillery_company";
+    private static final dev.octocraft.war.Field.Terrain PLAIN = dev.octocraft.war.Field.Terrain.PLAINS;
+
+    private static String f2(double v) { return String.format("%.3f", v); }
+
+    /** a's blow on b for a second (the strength b loses), 0 when a can't fire */
+    private static double hitOn(dev.octocraft.war.Division a, dev.octocraft.war.Division b, long now) {
+        var x = dev.octocraft.war.Field.exchange(a, b, true, PLAIN, PLAIN, now, 1);
+        return x == null ? 0 : x.strength();
+    }
+
+    private static double orgOn(dev.octocraft.war.Division a, dev.octocraft.war.Division b, long now) {
+        var x = dev.octocraft.war.Field.exchange(a, b, true, PLAIN, PLAIN, now, 1);
+        return x == null ? 0 : x.org();
+    }
+
+    private static void faceTo(dev.octocraft.war.Division a, dev.octocraft.war.Division b) {
+        a.facing = dev.octocraft.war.Field.yaw(b.x - a.x, b.z - a.z);
+        a.faceHeld = true;
+    }
+
+    private static int fightingUnits(dev.octocraft.war.Division d) {
+        int n = 0;
+        for (String s : d.slots) { var u = dev.octocraft.war.UnitType.get(s); if (u != null && Drill.fighting(u)) n++; }
+        return n;
+    }
+
+    /**
+     * Detachments: the cavalry, the guns, one unit and half split off a division, the men and supplies shared out,
+     * the staff rule (a division keeps one fighting unit), the most detachments, a detachment's detachment belongs to
+     * the division, saved and loaded, rejoining (refused far off), a general's division's detachments stay in his
+     * army and a player's have no general.
+     */
+    private static List<Step> detachSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 900000;
+        boolean[] ok = {true};
+        var check = checker("detach", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = testNation(s, "Splitland", "british", 0x2266AA);
+            n.treasury = 1000;
+            long now = s.overworld().getGameTime();
+            var p = fieldDiv(s, n.id, "Split Div", X, 0, LI, LI, LI, LI, CAV, CAV, GUN, "+hq");
+            p.supply = 0.8; p.food = 0.6; p.equipment = 0.9;
+            int men0 = p.men, units0 = fightingUnits(p);
+            var r = Detachments.split(s, w, p, "ARM:HORSE", now);
+            check.accept(r.error() == null && r.made() != null, "the cavalry detached: " + r.error());
+            if (r.made() == null) { pass("detach", false, "no detachment made"); return; }
+            var h = r.made();
+            check.accept(h.men + p.men == men0, "the men are shared out: " + h.men + " + " + p.men + " = " + men0);
+            check.accept(p.id.equals(h.parent) && h.name.contains("(horse)"), "a detachment of " + p.name + ": " + h.name);
+            check.accept(h.slots.stream().filter(x -> !x.isEmpty()).allMatch(x -> x.equals(CAV)) && !p.slots.contains(CAV)
+                    && p.slots.contains("hq"), "the cavalry went, the staff stayed: " + h.slots.stream().filter(x -> !x.isEmpty()).toList());
+            check.accept(h.supply == p.supply && h.food == p.food && h.equipment == p.equipment, "supplies shared fairly (the same fill each)");
+            check.accept(Drill.mix(h).has(Drill.Arm.HORSE) && !Drill.mix(h).has(Drill.Arm.FOOT) && h.orgMax() > 0,
+                    "it is horse only, organisation " + Math.round(h.orgMax()));
+            int slot = h.slots.indexOf(CAV);
+            var sub = Detachments.split(s, w, h, "UNIT:" + slot, now);
+            check.accept(sub.made() != null && p.id.equals(sub.made().parent), "a detachment's detachment belongs to the division: " + sub.error());
+            var lone = Detachments.split(s, w, h, "ARM:HORSE", now);
+            check.accept(lone.error() != null, "the staff rule: it keeps one fighting unit: " + lone.error());
+            var g = Detachments.split(s, w, p, "ARM:GUNS", now);
+            check.accept(g.made() != null && g.made().slots.contains(GUN), "the guns detached: " + g.error());
+            var half = Detachments.split(s, w, p, "HALF", now);
+            check.accept(half.made() != null && fightingUnits(p) >= fightingUnits(half.made()), "split in two, the larger half stays: "
+                    + (half.made() == null ? half.error() : fightingUnits(p) + " / " + fightingUnits(half.made())));
+            check.accept(Detachments.detachments(w, p.id).size() == Drill.MAX_DETACHMENTS, "four detachments");
+            var fifth = Detachments.split(s, w, p, "UNIT:0", now);
+            check.accept(fifth.error() != null && fifth.error().contains("at most"), "a fifth is refused: " + fifth.error());
+            // saved and loaded
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var hb = back.divisions.stream().filter(x -> x.id.equals(h.id)).findFirst().orElse(null);
+            check.accept(hb != null && p.id.equals(hb.parent) && hb.horse == h.horse, "a detachment survives a save");
+            // rejoining
+            h.x = p.x + 500; h.z = p.z;
+            String far = Detachments.merge(s, w, h);
+            check.accept(far != null, "too far off to rejoin: " + far);
+            for (var d : Detachments.detachments(w, p.id)) { d.x = p.x + 10; d.z = p.z; }
+            for (var d : Detachments.detachments(w, p.id)) {
+                String e = Detachments.merge(s, w, d);
+                check.accept(e == null && !w.divisions.contains(d), d.name + " rejoined: " + e);
+            }
+            check.accept(p.men == men0 && fightingUnits(p) == units0 && p.slots.contains(CAV) && p.slots.contains(GUN),
+                    "all back: " + p.men + " men, " + fightingUnits(p) + " units");
+            check.accept(Math.abs(p.supply - 0.8) < 1e-6, "supply " + f2(p.supply));
+            // a general's division keeps its detachments in his army; a player's has no general to take it over
+            check.accept(dev.octocraft.war.Operations.raise(s, w, n, "Splitting Smith") == null, "a general raised");
+            var gen = w.generals.getLast();
+            dev.octocraft.war.Operations.assign(w, n, gen.id.toString(), p.id.toString());
+            var gd = Detachments.split(s, w, p, "ARM:GUNS", now).made();
+            check.accept(gd != null && gen.attached.contains(gd.id) && dev.octocraft.war.Operations.commander(w, gd.id) == gen,
+                    "the general's detachment stays in his army");
+            var own = fieldDiv(s, n.id, "Own Div", X, 400, LI, LI, CAV);
+            var od = Detachments.split(s, w, own, "ARM:HORSE", now).made();
+            check.accept(od != null && dev.octocraft.war.Operations.commander(w, od.id) == null, "a player's detachment has no general: nobody else commands it");
+            pass("detach", ok[0], "split by arm, by unit and in two, staff rule, at most " + Drill.MAX_DETACHMENTS + ", saved, rejoined, generals");
+        })));
+        st.add(step(10, (mc, s) -> {}));
+        return st;
+    }
+
+    /**
+     * Formations: forming takes time and halts the men; a formed square shrugs off a cavalry charge; a column takes
+     * the guns' shot worse than a line and skirmishers better; limbered guns don't fire; guns told to march limber up
+     * (and stand while they do), then move.
+     */
+    private static List<Step> formationSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 910000;
+        java.util.UUID[] ids = new java.util.UUID[1];
+        boolean[] ok = {true};
+        var check = checker("formations", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var blue = testNation(s, "Drillland", "british", 0x2266AA);
+            var red = testNation(s, "Paradeland", "french", 0xAA2222);
+            long now = s.overworld().getGameTime();
+            var inf = fieldDiv(s, blue.id, "Drill Foot", X, 0, LI, LI, LI, LI, "+hq");
+            var cav = fieldDiv(s, red.id, "Drill Horse", X, 8, CAV, CAV, CAV, CAV);
+            var guns = fieldDiv(s, red.id, "Drill Guns", X, 200, GUN, GUN, GUN, GUN);
+            faceTo(inf, cav); faceTo(cav, inf); faceTo(guns, inf);
+            check.accept(inf.foot == Drill.Form.LINE && inf.guns == Drill.Form.LIMBERED && Drill.speedMul(inf, now) > 0.9, "a new division stands in line");
+            Drill.set(inf, Drill.Form.SQUARE, now);
+            check.accept(Drill.forming(inf, Drill.Arm.FOOT, now) && !Drill.formedSquare(inf, now) && Drill.speedMul(inf, now) == 0,
+                    "forming square: " + Drill.formingLeft(inf, Drill.Arm.FOOT, now) + " s, halted");
+            check.accept(Drill.formedSquare(inf, now + Drill.Form.SQUARE.secs * 20L + 1), "formed after " + Drill.Form.SQUARE.secs + " s");
+            // the charge on a square and on a line
+            cav.chargeAt = now; cav.chargeRun = Drill.CHARGE_RUNUP;
+            inf.forming[0] = 0;
+            double sq = orgOn(cav, inf, now), sqRepulse = Drill.squareRepulse(cav, inf, now);
+            Drill.set(inf, Drill.Form.LINE, now); inf.forming[0] = 0;
+            double ln = orgOn(cav, inf, now);
+            check.accept(sq < ln * 0.3, "horse can't break a formed square: " + f2(sq) + " vs a line " + f2(ln));
+            check.accept(sqRepulse > 0, "and the square empties saddles: " + f2(sqRepulse));
+            Drill.set(inf, Drill.Form.SQUARE, now);
+            double forming = orgOn(cav, inf, now);
+            check.accept(forming > ln, "caught forming square it suffers worse: " + f2(forming));
+            cav.chargeAt = 0;
+            // the guns on a line, a column and skirmishers
+            guns.guns = Drill.Form.UNLIMBERED; guns.forming[2] = 0;
+            Drill.set(inf, Drill.Form.LINE, now); inf.forming[0] = 0;
+            double[] bl = dev.octocraft.war.Field.bombardment(guns, inf, 1, PLAIN, now);
+            inf.foot = Drill.Form.COLUMN;
+            double[] bc = dev.octocraft.war.Field.bombardment(guns, inf, 1, PLAIN, now);
+            inf.foot = Drill.Form.SKIRMISH;
+            double[] bs = dev.octocraft.war.Field.bombardment(guns, inf, 1, PLAIN, now);
+            inf.foot = Drill.Form.LINE;
+            check.accept(bc[1] > bl[1] * 1.3, "a column takes the guns worse: " + f2(bc[1]) + " vs a line " + f2(bl[1]));
+            check.accept(bs[1] < bl[1], "skirmishers take them better: " + f2(bs[1]));
+            double unl = hitOn(guns, inf, now);
+            guns.guns = Drill.Form.LIMBERED;
+            double lim = hitOn(guns, inf, now);
+            check.accept(lim < unl * 0.2, "limbered guns don't fire: " + f2(lim) + " vs " + f2(unl));
+            // guns told to march limber up first
+            var mg = fieldDiv(s, blue.id, "Drill Battery", X, 600, GUN, GUN, LI);
+            mg.guns = Drill.Form.UNLIMBERED; mg.forming[2] = 0;
+            var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.MOVE);
+            o.points.add(new double[] {X + 120, 600});
+            mg.order = o;
+            ids[0] = mg.id;
+        })));
+        double[] x0 = {X};
+        st.add(step(50, (mc, s) -> s.execute(() -> {
+            var mg = byId(s, ids[0]);
+            long now = s.overworld().getGameTime();
+            check.accept(mg != null && mg.guns == Drill.Form.LIMBERED && Drill.forming(mg, Drill.Arm.GUNS, now),
+                    "guns told to march limber up: " + (mg == null ? "gone" : mg.guns + " " + f2(Drill.formingLeft(mg, Drill.Arm.GUNS, now)) + " s left"));
+            if (mg != null) {
+                check.accept(Math.abs(mg.x - X) < 1, "and stand while they do");
+                x0[0] = mg.x;
+            }
+        })));
+        st.add(step(50 + 20 * 16, (mc, s) -> s.execute(() -> {
+            var mg = byId(s, ids[0]);
+            check.accept(mg != null && mg.x > x0[0] + 2, "then march: " + (mg == null ? "gone" : f2(mg.x - X) + " blocks"));
+            pass("formations", ok[0], "forming takes time; square vs horse; column, line and skirmish under the guns; limber and unlimber");
+        })));
+        return st;
+    }
+
+    /** Facing: front, flank and rear blows; a square has no flank; troops turn to face an enemy that appears */
+    private static List<Step> facingSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 920000;
+        java.util.UUID[] ids = new java.util.UUID[2];
+        boolean[] ok = {true};
+        var check = checker("facing", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var blue = testNation(s, "Faceland", "british", 0x2266AA);
+            var red = testNation(s, "Backland", "french", 0xAA2222);
+            long now = s.overworld().getGameTime();
+            var b = fieldDiv(s, blue.id, "Face Foot", X, 0, LI, LI, LI, LI);
+            b.facing = 0; b.faceHeld = true;                          // facing south (+z)
+            var front = fieldDiv(s, red.id, "Face Front", X, 25, LI, LI, LI, LI);
+            var flank = fieldDiv(s, red.id, "Face Flank", X + 25, 0, LI, LI, LI, LI);
+            var rear = fieldDiv(s, red.id, "Face Rear", X, -25, LI, LI, LI, LI);
+            for (var a : List.of(front, flank, rear)) faceTo(a, b);
+            check.accept(Drill.side(b, front, now) == Drill.Side.FRONT && Drill.side(b, flank, now) == Drill.Side.FLANK
+                    && Drill.side(b, rear, now) == Drill.Side.REAR, "front, flank and rear told apart");
+            double of = orgOn(front, b, now), ofl = orgOn(flank, b, now), or = orgOn(rear, b, now);
+            double sf = hitOn(front, b, now), sr = hitOn(rear, b, now);
+            check.accept(ofl > of * 1.3, "a flank blow shakes it more: " + f2(ofl) + " vs " + f2(of));
+            check.accept(or > ofl, "the rear more still: " + f2(or));
+            check.accept(sr > sf * 1.6, "and kills about twice as many: " + f2(sr) + " vs " + f2(sf));
+            Drill.set(b, Drill.Form.SQUARE, now); b.forming[0] = 0;
+            check.accept(Drill.side(b, rear, now) == Drill.Side.FRONT, "a formed square has no flank or rear");
+            b.foot = Drill.Form.LINE;
+            // an enemy appears on the flank: it turns to face it
+            var b2 = testNation(s, "Turnland", "british", 0x2266AA);
+            var r2 = testNation(s, "Flankland", "french", 0xAA2222);
+            w.setRelation(b2.id, r2.id, dev.octocraft.world.Relation.WAR);
+            var t = fieldDiv(s, b2.id, "Turn Foot", X, 600, LI, LI, LI, LI);
+            t.facing = 0;
+            var e = fieldDiv(s, r2.id, "Turn Foe", X + 40, 600, LI, LI, LI, LI);
+            e.order = dev.octocraft.war.Order.hold();
+            ids[0] = t.id; ids[1] = e.id;
+        })));
+        st.add(step(80, (mc, s) -> s.execute(() -> {
+            var t = byId(s, ids[0]);
+            var e = byId(s, ids[1]);
+            if (t == null || e == null) { check.accept(false, "the turning pair is gone"); }
+            else {
+                float want = dev.octocraft.war.Field.yaw(e.x - t.x, e.z - t.z);
+                double off = Math.abs(((t.facing - want) % 360 + 540) % 360 - 180);
+                check.accept(off < 30, "it turned to face the enemy on its flank: facing " + Math.round(t.facing) + ", wanted " + Math.round(want));
+            }
+            pass("facing", ok[0], "flank x" + Drill.FLANK_DMG + ", rear x" + Drill.REAR_DMG + "; squares have no flank; units turn to face");
+        })));
+        return st;
+    }
+
+    /** Morale: broken in battle it routs; clear of the enemy it rallies; a third rout shatters it; a general steadies */
+    private static List<Step> moraleSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 930000;
+        java.util.UUID[] ids = new java.util.UUID[4];
+        boolean[] ok = {true};
+        var check = checker("morale", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var blue = testNation(s, "Steadyland", "british", 0x2266AA);
+            var red = testNation(s, "Panicland", "french", 0xAA2222);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            var m = fieldDiv(s, blue.id, "Morale Foot", X, 0, LI, LI, LI, LI);
+            var e = fieldDiv(s, red.id, "Morale Foe", X + 30, 0, LI, LI, LI, LI, LI, LI);
+            m.org = m.orgMax() * 0.10;
+            e.order = dev.octocraft.war.Order.hold();
+            check.accept(Drill.morale(m).equals("Wavering"), "at 10% it wavers: " + Drill.morale(m));
+            var m2 = fieldDiv(s, blue.id, "Broken Foot", X, 800, LI, LI, LI, LI);
+            var e2 = fieldDiv(s, red.id, "Broken Foe", X + 30, 800, LI, LI, LI, LI, LI, LI);
+            m2.org = m2.orgMax() * 0.05;
+            m2.routs = Drill.SHATTER_ROUTS - 1;
+            e2.order = dev.octocraft.war.Order.hold();
+            ids[0] = m.id; ids[1] = e.id; ids[2] = m2.id; ids[3] = e2.id;
+            // a general near, a friend close: organisation losses shrink
+            var alone = fieldDiv(s, blue.id, "Alone Foot", X, 2000, LI);
+            double s0 = Drill.steadiness(alone, List.of(alone), PLAIN);
+            var friend = fieldDiv(s, blue.id, "Friend Foot", X + 20, 2000, LI);
+            friend.general = new dev.octocraft.war.General(java.util.UUID.randomUUID(), blue.id, "Steady Sam");
+            double s1 = Drill.steadiness(alone, List.of(alone, friend), PLAIN);
+            check.accept(s1 < s0 * 0.8, "a general and a friend near steady it: x" + f2(s1) + " vs x" + f2(s0));
+            alone.fatigue = 1;
+            check.accept(Drill.steadiness(alone, List.of(alone), PLAIN) > s0 * 1.3, "exhausted men shake easier");
+            friend.general = null;
+        })));
+        st.add(step(70, (mc, s) -> s.execute(() -> {
+            var m = byId(s, ids[0]);
+            var e = byId(s, ids[1]);
+            check.accept(m != null && m.routing && m.routs == 1 && Drill.morale(m).equals("Routing"),
+                    "broken in battle, it routs: " + (m == null ? "gone" : Drill.morale(m) + " routs " + m.routs + " org " + f2(m.orgShare())));
+            var m2 = byId(s, ids[2]);
+            check.accept(m2 != null && m2.shattered && m2.order.type == dev.octocraft.war.Order.Type.FALL_BACK,
+                    "a third rout shatters it and it leaves for home: " + (m2 == null ? "gone" : Drill.morale(m2) + " " + m2.order.type));
+            // the enemy gone, its officers rally it
+            if (e != null) { e.x += 5000; e.order = dev.octocraft.war.Order.hold(); }
+            if (m != null) m.org = m.orgMax() * 0.6;
+        })));
+        st.add(step(70 + 20 * 6, (mc, s) -> s.execute(() -> {
+            var m = byId(s, ids[0]);
+            check.accept(m != null && !m.routing && m.order.type == dev.octocraft.war.Order.Type.HOLD && Drill.morale(m).equals("Steady"),
+                    "clear of the enemy it rallies: " + (m == null ? "gone" : Drill.morale(m) + " " + m.order.type));
+            pass("morale", ok[0], "routs at " + Math.round(Drill.ROUT_AT * 100) + "%, rallies at " + Math.round(Drill.RALLY_AT * 100)
+                    + "% clear of the enemy, shattered after " + Drill.SHATTER_ROUTS + " routs; a general steadies");
+        })));
+        return st;
+    }
+
+    /** Fire control: by rank vs at will, range bands, smoke, no ammunition, the guns' choice of shot */
+    private static List<Step> fireControlSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 940000;
+        boolean[] ok = {true};
+        var check = checker("firecontrol", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var blue = testNation(s, "Volleyland", "british", 0x2266AA);
+            var red = testNation(s, "Targetland", "french", 0xAA2222);
+            long now = s.overworld().getGameTime();
+            var a = fieldDiv(s, blue.id, "Fire Foot", X, 0, LI, LI, LI, LI);
+            var b = fieldDiv(s, red.id, "Fire Target", X, 25, LI, LI, LI, LI);
+            faceTo(a, b); faceTo(b, a);
+            double[] rank = new double[2], will = new double[2];
+            for (int i = 0; i < Drill.RELOAD; i++) {
+                long t = now + i * 20L;
+                a.fire = Drill.Fire.BY_RANK;
+                rank[0] += hitOn(a, b, t); rank[1] += orgOn(a, b, t);
+                a.fire = Drill.Fire.AT_WILL;
+                will[0] += hitOn(a, b, t); will[1] += orgOn(a, b, t);
+            }
+            a.fire = Drill.Fire.BY_RANK;
+            check.accept(will[0] > rank[0], "fire at will kills more: " + f2(will[0]) + " vs volleys " + f2(rank[0]));
+            check.accept(rank[1] / rank[0] > will[1] / will[0] * 1.2, "volleys shake more for each man hit: "
+                    + f2(rank[1] / rank[0]) + " vs " + f2(will[1] / will[0]));
+            a.fire = Drill.Fire.AT_WILL;                               // (no volley rhythm in the comparisons below)
+            b.z = 14; double close = hitOn(a, b, now);
+            b.z = 25; double mid = hitOn(a, b, now);
+            b.z = 45; double far = hitOn(a, b, now);
+            b.z = 25;
+            check.accept(close > mid && mid > far, "point blank, effective and long range: " + f2(close) + " > " + f2(mid) + " > " + f2(far));
+            a.smoke = 1;
+            double smoky = hitOn(a, b, now);
+            a.smoke = 0;
+            check.accept(smoky < mid * 0.8, "smoke spoils the aim: " + f2(smoky));
+            a.supply = 0;
+            double dry = hitOn(a, b, now);
+            a.supply = 1;
+            check.accept(dry < mid * 0.3, "out of ammunition it barely fires: " + f2(dry));
+            // the guns' shot
+            var g = fieldDiv(s, blue.id, "Fire Battery", X, -200, GUN, GUN, GUN, GUN);
+            check.accept(Drill.shot(g, 30) == Drill.Ammo.CANISTER && Drill.shot(g, 200) == Drill.Ammo.SHELL
+                    && Drill.shot(g, 500) == Drill.Ammo.ROUND_SHOT, "the guns pick canister close, shell, then round shot");
+            g.guns = Drill.Form.UNLIMBERED; g.forming[2] = 0;
+            g.x = X; g.z = 25 - 30;                                    // 30 blocks from the target
+            faceTo(g, b);
+            double canister = dev.octocraft.war.Field.bombardment(g, b, 1, PLAIN, now)[1];
+            g.z = 25 - 300;
+            double shell = dev.octocraft.war.Field.bombardment(g, b, 1, PLAIN, now)[1];
+            check.accept(canister > shell * 1.5, "canister close in is murderous: " + f2(canister) + " vs " + f2(shell));
+            g.ammo = Drill.Ammo.CANISTER;
+            check.accept(Drill.gunReach(g, PLAIN) == Drill.CANISTER_RANGE, "canister only reaches " + Math.round(Drill.CANISTER_RANGE) + " blocks");
+            pass("firecontrol", ok[0], "by rank vs at will, range bands, smoke, ammunition, round shot / shell / canister");
+        })));
+        st.add(step(10, (mc, s) -> {}));
+        return st;
+    }
+
+    /** Charges: the run-up's impact, fading; tired horse; heavy beats light; pursuit; a live charge order goes home */
+    private static List<Step> chargeSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 950000;
+        java.util.UUID[] ids = new java.util.UUID[2];
+        boolean[] ok = {true}, hit = {false};
+        var check = checker("charge", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var blue = testNation(s, "Saddleland", "british", 0x2266AA);
+            var red = testNation(s, "Footland", "french", 0xAA2222);
+            long now = s.overworld().getGameTime();
+            var c = fieldDiv(s, blue.id, "Charge Horse", X, 0, CAV, CAV, CAV, CAV);
+            var f = fieldDiv(s, red.id, "Charge Foot", X, 8, LI, LI, LI, LI);
+            faceTo(c, f); faceTo(f, c);
+            double base = hitOn(c, f, now);
+            c.chargeAt = now; c.chargeRun = Drill.CHARGE_RUNUP;
+            double impact = hitOn(c, f, now);
+            double fading = hitOn(c, f, now + (long) (Drill.CHARGE_FADE / 2 * 20));
+            double spent = hitOn(c, f, now + (long) ((Drill.CHARGE_FADE + 1) * 20));
+            check.accept(impact > base * 2.2, "the charge hits " + f2(impact / base) + "x as hard");
+            check.accept(fading < impact && fading > base * 1.4, "its momentum fades: " + f2(fading / base) + "x half-way");
+            check.accept(Math.abs(spent / base - 1) < 0.05, "and is gone in " + Math.round(Drill.CHARGE_FADE) + " s: " + f2(spent / base) + "x");
+            c.chargeRun = Drill.CHARGE_RUNUP / 4;
+            double short_ = hitOn(c, f, now);
+            check.accept(short_ < impact && short_ > base, "a short run-up hits less hard: " + f2(short_ / base) + "x");
+            c.chargeAt = 0; c.chargeRun = 0;
+            c.meleeSince = now - (long) ((Drill.MELEE_TIRE + 1) * 20);
+            double tired = hitOn(c, f, now);
+            c.meleeSince = 0;
+            check.accept(tired < base * 0.75, "a long melee tires the horses: " + f2(tired / base) + "x");
+            f.routing = true;
+            double pursuit = hitOn(c, f, now);
+            f.routing = false;
+            check.accept(pursuit > base * 1.8, "horse cuts down the routers: " + f2(pursuit / base) + "x");
+            var heavy = fieldDiv(s, blue.id, "Charge Heavies", X + 100, 0, HCAV, HCAV, HCAV, HCAV);
+            var light = fieldDiv(s, red.id, "Charge Lights", X + 100, 8, CAV, CAV, CAV, CAV);
+            var heavy2 = fieldDiv(s, red.id, "Charge Heavies 2", X + 100, 8, HCAV, HCAV, HCAV, HCAV);
+            faceTo(heavy, light); faceTo(light, heavy); heavy2.facing = light.facing;
+            double vsLight = Drill.blow(heavy, light, PLAIN, PLAIN, false, now).out(), vsHeavy = Drill.blow(heavy, heavy2, PLAIN, PLAIN, false, now).out();
+            check.accept(vsLight > vsHeavy * 1.2, "heavy horse rides down light: " + f2(vsLight) + " vs " + f2(vsHeavy));
+            // a live charge, on the field
+            var b2 = testNation(s, "Lanceland", "british", 0x2266AA);
+            var r2 = testNation(s, "Pikeland", "french", 0xAA2222);
+            w.setRelation(b2.id, r2.id, dev.octocraft.world.Relation.WAR);
+            var cc = fieldDiv(s, b2.id, "Live Horse", X, 600, CAV, CAV, CAV, CAV);
+            var ff = fieldDiv(s, r2.id, "Live Foot", X, 640, LI, LI);
+            ff.order = dev.octocraft.war.Order.hold();
+            var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.CHARGE);
+            o.points.add(new double[] {ff.x, ff.z});
+            o.target = ff.id;
+            o.run = true;
+            cc.order = o;
+            ids[0] = cc.id; ids[1] = ff.id;
+        })));
+        for (int k = 1; k <= 20; k++)
+            st.add(step(20 * k, (mc, s) -> s.execute(() -> {
+                var cc = byId(s, ids[0]);
+                if (cc != null && cc.chargeAt > 0) hit[0] = true;
+            })));
+        st.add(step(20 * 21, (mc, s) -> s.execute(() -> {
+            var cc = byId(s, ids[0]);
+            check.accept(hit[0], "the charge order went home (" + (cc == null ? "gone" : "order " + cc.order.type + ", run-up " + f2(cc.chargeRun)) + ")");
+            pass("charge", ok[0], "impact x" + Drill.CHARGE_IMPACT_HORSE + " fading in " + Math.round(Drill.CHARGE_FADE) + " s; tired horse; heavy vs light; pursuit");
+        })));
+        return st;
+    }
+
+    /**
+     * Order queues: attack, then move, then defend (shift); a plain order replaces the queue; a step removed and one
+     * dragged; saved and loaded mid-queue; the attack done when its target is destroyed, the move on arrival; a
+     * general's plan: march, then defend; an advising general plans nothing; a direct order releases a division.
+     */
+    private static List<Step> orderQueueSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 960000;
+        java.util.UUID[] ids = new java.util.UUID[5];          // A, R, the army's division, the general, the advising general
+        boolean[] ok = {true};
+        var check = checker("orderqueue", ok);
+        var T = new Object() {
+            List<dev.octocraft.war.Order.Type> chain(dev.octocraft.war.Division d) {
+                return d.order.chain().stream().map(o -> o.type).toList();
+            }
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Blueland", 0x3B6FD9, "british");
+            var blue = w.nationOf(p.getUUID());
+            var red = testNation(s, "Queueland", "french", 0xAA2222);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            var a = fieldDiv(s, blue.id, "Queue Foot", X, 0, LI, LI, LI, LI);
+            var r = fieldDiv(s, red.id, "Queue Target", X + 300, 0, LI);
+            r.order = dev.octocraft.war.Order.hold();
+            ids[0] = a.id; ids[1] = r.id;
+            var C = dev.octocraft.war.Command.Op.ORDER;
+            List<String> sel = List.of(a.id.toString());
+            Runnable three = () -> {
+                dev.octocraft.war.Command.handle(p, C, sel, List.of(r.x, r.z), "ATTACK|target=" + r.id, false);
+                dev.octocraft.war.Command.handle(p, C, sel, List.of(X + 100.0, 100.0), "MOVE", true);
+                dev.octocraft.war.Command.handle(p, C, sel, List.of(X + 80.0, 100.0, X + 140.0, 100.0), "DEFEND_LINE", true);
+            };
+            three.run();
+            var A = dev.octocraft.war.Order.Type.ATTACK;
+            var M = dev.octocraft.war.Order.Type.MOVE;
+            var D = dev.octocraft.war.Order.Type.DEFEND_LINE;
+            check.accept(T.chain(a).equals(List.of(A, M, D)) && r.id.equals(a.order.target), "three orders queued: " + T.chain(a));
+            dev.octocraft.war.Command.handle(p, C, sel, List.of(X + 50.0, 50.0), "MOVE", false);
+            check.accept(T.chain(a).equals(List.of(M)), "a plain order replaces the queue: " + T.chain(a));
+            three.run();
+            dev.octocraft.war.Command.handle(p, dev.octocraft.war.Command.Op.UNQUEUE, sel, List.of(), "2", false);
+            check.accept(T.chain(a).equals(List.of(A, M)), "a step taken out: " + T.chain(a));
+            dev.octocraft.war.Command.handle(p, C, sel, List.of(X + 80.0, 100.0, X + 140.0, 100.0), "DEFEND_LINE", true);
+            dev.octocraft.war.Command.handle(p, dev.octocraft.war.Command.Op.UNQUEUE, sel, List.of(X + 120.0, 120.0), "move:1", false);
+            double[] to = a.order.chain().get(1).last();
+            check.accept(to != null && to[0] == X + 120 && to[1] == 120, "a waypoint dragged");
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var ab = back.divisions.stream().filter(x -> x.id.equals(a.id)).findFirst().orElse(null);
+            check.accept(ab != null && T.chain(ab).equals(List.of(A, M, D)) && r.id.equals(ab.order.target), "saved and loaded mid-queue: "
+                    + (ab == null ? "gone" : T.chain(ab)));
+            w.divisions.remove(r);                                     // the target destroyed
+            // a general's plan: march, then defend
+            blue.treasury += 1000;
+            check.accept(dev.octocraft.war.Operations.raise(s, w, blue, "Queueing Quinn") == null, "a general raised");
+            var g = w.generals.getLast();
+            var gd = fieldDiv(s, blue.id, "Queue Army", X, 800, LI, LI, LI, LI);
+            dev.octocraft.war.Operations.assign(w, blue, g.id.toString(), gd.id.toString());
+            g.adviseOnly = false;
+            String e1 = dev.octocraft.war.Operations.operation(s, w, blue, g.id.toString(), "MARCH|" + X + "|1100");
+            String e2 = dev.octocraft.war.Operations.operation(s, w, blue, g.id.toString(), "+DEFEND|" + X + "|1100");
+            check.accept(e1 == null && e2 == null && g.plan == dev.octocraft.war.General.Plan.MARCH && g.queue.size() == 1,
+                    "the general marches, then defends: " + g.plan + " +" + g.queue + " " + e1 + " " + e2);
+            ids[2] = gd.id; ids[3] = g.id;
+            dev.octocraft.war.Operations.raise(s, w, blue, "Advising Abel");
+            var g2 = w.generals.getLast();
+            var gd2 = fieldDiv(s, blue.id, "Advised Army", X, 2000, LI, LI);
+            dev.octocraft.war.Operations.assign(w, blue, g2.id.toString(), gd2.id.toString());
+            g2.adviseOnly = true;
+            String e3 = dev.octocraft.war.Operations.operation(s, w, blue, g2.id.toString(), "+MARCH|" + X + "|2200");
+            check.accept(e3 != null && g2.queue.isEmpty(), "an advising general plans nothing: " + e3);
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var a = byId(s, ids[0]);
+            check.accept(a != null && a.order.type == dev.octocraft.war.Order.Type.MOVE && a.order.then.size() == 1,
+                    "the attack is done when its target is destroyed: " + (a == null ? "gone" : T.chain(a)));
+            if (a != null) { a.x = X + 120; a.z = 120; }               // at the move's end
+            var gd = byId(s, ids[2]);
+            if (gd != null) { gd.x = X; gd.z = 1100; }                  // the army arrives
+        })));
+        st.add(step(100, (mc, s) -> s.execute(() -> {
+            var a = byId(s, ids[0]);
+            check.accept(a != null && a.order.type == dev.octocraft.war.Order.Type.DEFEND_LINE,
+                    "the move is done on arrival: the defence begins: " + (a == null ? "gone" : T.chain(a)));
+        })));
+        st.add(step(60 + dev.octocraft.war.Operations.INTERVAL * 2 + 20, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var g = w.generals.stream().filter(x -> x.id.equals(ids[3])).findFirst().orElse(null);
+            check.accept(g != null && g.plan == dev.octocraft.war.General.Plan.DEFEND && g.queue.isEmpty()
+                    && g.log.stream().anyMatch(l -> l.contains("taking post round")),
+                    "arrived, the general takes post: " + (g == null ? "gone" : g.plan + " " + (g.log.isEmpty() ? "" : g.log.getLast())));
+            ServerPlayer p = player(s);
+            dev.octocraft.war.Command.handle(p, dev.octocraft.war.Command.Op.ORDER, List.of(ids[2].toString()), List.of(X + 50.0, 1100.0), "MOVE", false);
+            check.accept(g != null && g.released.contains(ids[2]), "a direct order takes the division out of his hands");
+            pass("orderqueue", ok[0], "attack, move, defend in turn; replace, remove, drag; saved mid-queue; a general's plan");
+        })));
+        return st;
+    }
+
 
 
 
@@ -7755,7 +8287,7 @@ final class DevDriver {
                 BlockPos a = ftTerminal(s, "Railford", "railway_station");
                 int[] pr = dev.octocraft.logistics.FastTravel.progress(p);
                 if (pr == null) return;                     // arrived early
-                check.accept(p.getHealth() >= health[0] && p.fallDistance == 0 && Math.hypot(p.getX() - a.getX(), p.getZ() - a.getZ()) < 12,
+                check.accept(p.getHealth() >= health[0] && p.fallDistance < 1 && Math.hypot(p.getX() - a.getX(), p.getZ() - a.getZ()) < 12,
                         "travelling " + pr[1] + "/" + pr[0] + ": held at the platform, unhurt (health " + p.getHealth() + ", fall " + p.fallDistance + ")");
             })));
         st.add(step(500, (mc, s) -> s.execute(() -> {

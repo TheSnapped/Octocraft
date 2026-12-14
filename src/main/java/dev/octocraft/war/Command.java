@@ -16,7 +16,17 @@ import java.util.List;
  * stretches; queued orders (shift) follow the current one.
  */
 public final class Command {
-    public enum Op { ORDER, FORMATION, STANCE, ATTACK_TACTIC, DEFENCE_TACTIC, ROE, GROUP, RENAME, STOP, SQUAD }
+    /**
+     * ORDER arg: "TYPE" then options "|face=deg" (facing at the end), "|run", "|width=blocks", "|target=uuid" (an enemy
+     * division to follow), "|secs=n" (a timed hold), "|form=FORM" (DRILL); a fire mission "FIRE_MISSION|rounds|spread".
+     * The tactical ops (war.Drill, war.Detachments): SPLIT (arg "ARM:FOOT|HORSE|GUNS", "UNIT:slot" or "HALF"), MERGE
+     * (queue: a REJOIN order), DRILL (a Drill.Form name, or "LIMBER" to toggle the guns; queue: a DRILL order), FACE
+     * (pts: a point to face, or arg degrees), FIRE (Drill.Fire), AMMO (Drill.Ammo), GUARD / SPACING ("on"/"off"/"toggle"),
+     * RUN ("on"/"off"/"toggle" for the current order), FRONT (pts: two ends of a front: the units spread along it),
+     * UNQUEUE (arg: the index in the queue, 0 = the current order; "all": clear the queue).
+     */
+    public enum Op { ORDER, FORMATION, STANCE, ATTACK_TACTIC, DEFENCE_TACTIC, ROE, GROUP, RENAME, STOP, SQUAD,
+        SPLIT, MERGE, DRILL, FACE, FIRE, AMMO, GUARD, SPACING, RUN, FRONT, UNQUEUE }
 
     private Command() {}
 
@@ -30,10 +40,21 @@ public final class Command {
         List<Division> sel = new ArrayList<>();
         for (Division d : w.divisions) if (d.nation.equals(n.id) && ids.contains(d.id.toString()) && !d.training() && d.embarked.isEmpty()) sel.add(d);
         if (sel.isEmpty()) { reply(p, "No divisions selected (ones still training can't take orders)."); return; }
+        // a shattered unit is making for home and takes no orders; a routing one only orders to fall back
+        if (op == Op.ORDER || op == Op.DRILL || op == Op.FRONT || op == Op.SPLIT || op == Op.MERGE) {
+            List<Division> broken = sel.stream().filter(d -> d.shattered || d.routing && !(op == Op.ORDER && arg.startsWith("FALL_BACK"))).toList();
+            if (!broken.isEmpty()) {
+                reply(p, broken.getFirst().name + (broken.getFirst().shattered ? " is shattered and making for home to refit." : " is routing: it must rally first."));
+                sel.removeAll(broken);
+                if (sel.isEmpty()) return;
+            }
+        }
         List<double[]> points = new ArrayList<>();
         for (int i = 0; i + 1 < pts.size(); i += 2) points.add(new double[] {pts.get(i), pts.get(i + 1)});
         // a direct order takes a division out of its general's operation (until it is reassigned to him)
-        if (op == Op.ORDER || op == Op.STOP) Operations.directOrder(p.server, w, sel);
+        if (op == Op.ORDER || op == Op.STOP || op == Op.DRILL || op == Op.FACE || op == Op.FRONT || op == Op.UNQUEUE)
+            Operations.directOrder(p.server, w, sel);
+        long now = p.server.overworld().getGameTime();
         switch (op) {
             case ORDER -> {
                 Order.Type type = Doctrine.parse(Order.Type.class, arg.split("\\|")[0], null);
@@ -41,7 +62,83 @@ public final class Command {
                 String err = order(sel, type, points, arg, queue);
                 if (err != null) { reply(p, err); return; }
             }
-            case STOP -> sel.forEach(d -> d.order = Order.hold());
+            case STOP -> sel.forEach(d -> { d.order = Order.hold(); d.holdUntil = 0; });
+            case SPLIT -> {
+                for (Division d : List.copyOf(sel)) {
+                    Detachments.Result r = Detachments.split(p.server, w, d, arg, now);
+                    reply(p, r.error() != null ? r.error() : r.made().name + " detached (" + r.made().men + " men).");
+                }
+                OctoNetwork.syncAll(p.server);
+            }
+            case MERGE -> {
+                for (Division d : List.copyOf(sel)) {
+                    if (d.parent == null) { reply(p, d.name + " is not a detachment."); continue; }
+                    Division par = Detachments.byId(w, d.parent);
+                    if (par == null) { reply(p, d.name + "'s division is gone: it fights on its own."); continue; }
+                    if (queue || Field.dist(d, par) > Drill.REJOIN_RANGE) {      // march to it first (or after the current order)
+                        Operations.directOrder(p.server, w, List.of(d));
+                        give(d, new Order(Order.Type.REJOIN), queue);
+                        continue;
+                    }
+                    String err = Detachments.merge(p.server, w, d);
+                    reply(p, err != null ? err : d.name + " has rejoined " + par.name + ".");
+                }
+                OctoNetwork.syncAll(p.server);
+            }
+            case DRILL -> {
+                for (Division d : sel) {
+                    Drill.Mix m = Drill.mix(d);
+                    Drill.Form f = arg.equals("LIMBER") ? (d.guns == Drill.Form.LIMBERED ? Drill.Form.UNLIMBERED : Drill.Form.LIMBERED)
+                            : Drill.Form.parse(arg, null);
+                    // "LINE" and "COLUMN" order the horse too (its line is the charge formation)
+                    List<Drill.Form> forms = new ArrayList<>();
+                    if (f != null) forms.add(f);
+                    if (f == Drill.Form.LINE) forms.add(Drill.Form.CHARGE);
+                    if (f == Drill.Form.COLUMN) forms.add(Drill.Form.HORSE_COLUMN);
+                    for (Drill.Form x : forms) {
+                        if (!m.has(x.arm)) continue;
+                        if (queue) { Order o = new Order(Order.Type.DRILL); o.arg = x.name(); give(d, o, true); continue; }
+                        if (Drill.set(d, x, now) && x.arm == Drill.Arm.GUNS) d.gunsHeld = x == Drill.Form.LIMBERED;
+                    }
+                }
+            }
+            case FACE -> {
+                for (Division d : sel) {
+                    float f;
+                    if (!points.isEmpty()) f = Field.yaw(points.getFirst()[0] - d.x, points.getFirst()[1] - d.z);
+                    else try { f = Float.parseFloat(arg.strip()); } catch (NumberFormatException e) { continue; }
+                    d.facing = f;
+                    d.faceHeld = true;
+                }
+            }
+            case FIRE -> sel.forEach(d -> d.fire = Doctrine.parse(Drill.Fire.class, arg, d.fire == Drill.Fire.BY_RANK ? Drill.Fire.AT_WILL : Drill.Fire.BY_RANK));
+            case AMMO -> sel.forEach(d -> d.ammo = Doctrine.parse(Drill.Ammo.class, arg, d.ammo));
+            case GUARD -> sel.forEach(d -> d.guard = flag(arg, d.guard));
+            case SPACING -> sel.forEach(d -> d.loose = flag(arg, d.loose));
+            case RUN -> sel.forEach(d -> d.order.run = flag(arg, d.order.run) && d.fatigue < 0.95);
+            case FRONT -> {
+                if (points.size() < 2) return;
+                front(sel, points.get(0), points.get(1), queue, arg.contains("run"));
+            }
+            case UNQUEUE -> {
+                for (Division d : sel) {
+                    if (arg.equals("all")) { d.order.then.clear(); continue; }
+                    if (arg.startsWith("move:") && !points.isEmpty()) {     // a waypoint dragged on the map
+                        int i;
+                        try { i = Integer.parseInt(arg.substring(5)); } catch (NumberFormatException e) { continue; }
+                        List<Order> chain = d.order.chain();
+                        if (i < 0 || i >= chain.size() || chain.get(i).points.isEmpty()) continue;
+                        Order o = chain.get(i);
+                        o.points.set(o.points.size() - 1, points.getFirst());
+                        o.target = null;
+                        continue;
+                    }
+                    int i;
+                    try { i = Integer.parseInt(arg.strip()); } catch (NumberFormatException e) { continue; }
+                    if (i == 0) Field.next(d);
+                    else if (i - 1 < d.order.then.size()) d.order.then.remove(i - 1);
+                }
+            }
             case SQUAD -> {
                 // arg: squad numbers "0,2" or "all", then optionally "|ASSAULT" (with a point) or "|ROE:<roe>"
                 // ("|ROE:" alone: back to the division's); a plain point is hold-and-take-cover, no point = rejoin
@@ -92,10 +189,88 @@ public final class Command {
         data.setDirty();
     }
 
+    private static boolean flag(String arg, boolean was) {
+        return switch (arg) { case "on" -> true; case "off" -> false; default -> !was; };
+    }
+
+    /** an option "|key=value" of an order's arg ("" when absent; "|run" gives "true" for "run") */
+    static String opt(String arg, String key) {
+        for (String part : arg.split("\\|")) {
+            if (part.equals(key)) return "true";
+            if (part.startsWith(key + "=")) return part.substring(key.length() + 1);
+        }
+        return "";
+    }
+
+    /** the options on an order: run, facing, width, target, timed hold, formation */
+    private static void options(Order o, String arg) {
+        o.run = opt(arg, "run").equals("true");
+        try { if (!opt(arg, "face").isEmpty()) o.face = Float.parseFloat(opt(arg, "face")); } catch (NumberFormatException ignored) {}
+        try { if (!opt(arg, "width").isEmpty()) o.width = Math.max(0, Math.min(400, Double.parseDouble(opt(arg, "width")))); } catch (NumberFormatException ignored) {}
+        try { if (!opt(arg, "target").isEmpty()) o.target = java.util.UUID.fromString(opt(arg, "target")); } catch (IllegalArgumentException ignored) {}
+        try { if (!opt(arg, "secs").isEmpty()) o.secs = Math.max(0, Math.min(3600, Integer.parseInt(opt(arg, "secs")))); } catch (NumberFormatException ignored) {}
+        o.arg = opt(arg, "form");
+        if (o.type == Order.Type.CHARGE) o.run = true;                  // a charge goes in at the run
+    }
+
+    /**
+     * "form line on this front": the selected units march to the line from {@code a} to {@code b}, side by side in
+     * equal stretches (nearest to a takes the first), and face away from where they came from
+     */
+    static void front(List<Division> sel, double[] a, double[] b, boolean queue, boolean run) {
+        int n = sel.size();
+        double cx = 0, cz = 0;
+        for (Division d : sel) { cx += d.x; cz += d.z; }
+        cx /= n; cz /= n;
+        double lx = b[0] - a[0], lz = b[1] - a[1], len = Math.max(1e-6, Math.hypot(lx, lz));
+        double nx = -lz / len, nz = lx / len;                         // square to the front, away from the units
+        double mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+        if ((mx - cx) * nx + (mz - cz) * nz < 0) { nx = -nx; nz = -nz; }
+        float face = Field.yaw(nx, nz);
+        List<Division> order = new ArrayList<>(sel);
+        order.sort((x, y) -> Double.compare(Math.hypot(x.x - a[0], x.z - a[1]), Math.hypot(y.x - a[0], y.z - a[1])));
+        for (int k = 0; k < n; k++) {
+            double f = (k + 0.5) / n;
+            Order o = new Order(Order.Type.MOVE);
+            o.points.add(new double[] {a[0] + lx * f, a[1] + lz * f});
+            o.face = face;
+            o.width = len / n;
+            o.run = run;
+            give(order.get(k), o, queue);
+        }
+    }
+
     static String order(List<Division> sel, Order.Type type, List<double[]> points, String arg, boolean queue) {
         int n = sel.size();
+        if (type == Order.Type.REJOIN) {
+            for (Division d : sel) if (d.parent != null) { Order o = new Order(type); give(d, o, queue); }
+            return null;
+        }
+        if (type == Order.Type.DRILL) {
+            for (Division d : sel) { Order o = new Order(type); options(o, arg); give(d, o, queue); }
+            return null;
+        }
+        if (type == Order.Type.HOLD && !opt(arg, "secs").isEmpty()) {          // hold for so long, then the next order
+            for (Division d : sel) {
+                Order o = new Order(type);
+                options(o, arg);
+                if (!points.isEmpty()) o.points.add(points.getLast());
+                give(d, o, queue);
+            }
+            return null;
+        }
         if (type.moves() || type == Order.Type.FIRE_MISSION) {
             if (points.isEmpty()) return "The order needs a place on the map.";
+        }
+        if (type == Order.Type.CHARGE) {                                       // each charges the enemy clicked, or the point
+            String tgt = opt(arg, "target");
+            for (Division d : sel) {
+                Order o = new Order(type);
+                options(o, arg);
+                o.points.add(points.getLast());
+                give(d, o, queue);
+            }
+            return null;
         }
         if (type == Order.Type.FIRE_MISSION) {
             double[] tgt = points.getLast();
@@ -141,13 +316,23 @@ public final class Command {
         double[] before = points.size() > 1 ? points.get(points.size() - 2) : new double[] {cx, cz};
         double hx = end[0] - before[0], hz = end[1] - before[1], hl = Math.max(1e-6, Math.hypot(hx, hz));
         double px = -hz / hl, pz = hx / hl;                           // square to the way they're heading
+        Order proto = new Order(type);
+        options(proto, arg);
+        if (!Float.isNaN(proto.face)) {                               // square to the facing they're given
+            double y = Math.toRadians(proto.face);
+            px = Math.cos(y);
+            pz = Math.sin(y);
+        }
         // order them along that line by where they stand now, so their paths don't cross
         List<Division> order = new ArrayList<>(sel);
         final double fpx = px, fpz = pz;
         order.sort((x, y) -> Double.compare(x.x * fpx + x.z * fpz, y.x * fpx + y.z * fpz));
+        double gap = proto.width > 0 && n > 1 ? proto.width / n : Field.FRONTAGE;   // a dragged frontage is shared out
         for (int k = 0; k < n; k++) {
-            double off = (k - (n - 1) / 2.0) * Field.FRONTAGE;
+            double off = (k - (n - 1) / 2.0) * gap;
             Order o = new Order(type);
+            options(o, arg);
+            if (n > 1 && o.width > 0) o.width = gap;
             for (int i = 0; i < points.size(); i++) {
                 double[] q = points.get(i);
                 o.points.add(new double[] {q[0] + px * off, q[1] + pz * off});
@@ -157,9 +342,14 @@ public final class Command {
         return null;
     }
 
-    private static void give(Division d, Order o, boolean queue) {
-        if (queue && d.order.type != Order.Type.HOLD) d.order.then.add(o);
-        else d.order = o;
+    /** gives d the order, or (queue) adds it to the end of d's queue: a plain order clears the queue */
+    static void give(Division d, Order o, boolean queue) {
+        if (queue && (d.order.type != Order.Type.HOLD || d.order.secs > 0 || !d.order.then.isEmpty())) { d.order.then.add(o); return; }
+        d.order = o;
+        d.holdUntil = 0;
+        d.chargeAt = 0;
+        d.chargeRun = 0;
+        if (o.type.moves()) { d.faceHeld = false; d.gunsHeld = false; }
     }
 
     /** the point at distance s along a polyline */

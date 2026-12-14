@@ -136,7 +136,16 @@ public final class General extends Officer {
     public final List<UUID> attached = new ArrayList<>();
 
     /** the operational order he is carrying out */
-    public enum Plan { NONE, OFFENSIVE, DEFEND }
+    public enum Plan { NONE, OFFENSIVE, DEFEND, MARCH }
+
+    /**
+     * his queued operations (Operations.operation with a "+"): "OFFENSIVE|x|z[|target]", "DEFEND|x|z[|target]" or
+     * "MARCH|x|z", each begun when the one before is done (objective taken, arrived; a defence once the ground is held
+     * and quiet for Operations.DEFEND_DONE seconds while something waits behind it)
+     */
+    public final List<String> queue = new ArrayList<>();
+    /** game time the army was last seen in post and unthreatened on a defence (not saved) */
+    public long quietSince;
 
     public Plan plan = Plan.NONE;
     /** advise only: he keeps his bonuses but never acts on his own; the player gives every order (2026-12-14) */
@@ -240,6 +249,11 @@ public final class General extends Officer {
         t.put("refitting", uuids(refitting));
         t.put("released", uuids(released));
         if (adviseOnly) t.putBoolean("advise", true);
+        if (!queue.isEmpty()) {
+            ListTag q = new ListTag();
+            for (String s : queue) q.add(StringTag.valueOf(s));
+            t.put("queue", q);
+        }
         if (school != null) t.putString("studying", studying == null ? Skill.ATTACK.name() : studying.name());
         return t;
     }
@@ -262,6 +276,7 @@ public final class General extends Officer {
         readUuids(t, "refitting", g.refitting);
         readUuids(t, "released", g.released);
         g.adviseOnly = t.getBoolean("advise");
+        for (Tag x : t.getList("queue", Tag.TAG_STRING)) g.queue.add(x.getAsString());
         if (!hadSkills) g.deriveSkills();                               // a save from before the skills
         if (g.school != null) g.studying = Doctrine.parse(Skill.class, t.getString("studying"), Skill.ATTACK);
         return g;

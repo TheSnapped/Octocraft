@@ -81,9 +81,11 @@ public class ArmyScreen extends Screen implements StrategicUi {
             .filter("In battle", d -> ClientArmy.inBattle(d.id))
             .filter("Short of supplies", ArmyScreen::shortOfSupplies, "Ammunition, food or (with horses) fodder below 20%")
             .filter("Without a general", d -> commanderOf(d.id) == null)
-            .filter("Formation: column", d -> d.formation == Doctrine.Formation.COLUMN)
-            .filter("Formation: line", d -> d.formation == Doctrine.Formation.LINE)
-            .filter("Formation: other", d -> d.formation != Doctrine.Formation.LINE && d.formation != Doctrine.Formation.COLUMN)
+            .filter("Formation: line", d -> d.foot == dev.octocraft.war.Drill.Form.LINE)
+            .filter("Formation: column", d -> d.foot == dev.octocraft.war.Drill.Form.COLUMN)
+            .filter("Formation: square or skirmish", d -> d.foot == dev.octocraft.war.Drill.Form.SQUARE || d.foot == dev.octocraft.war.Drill.Form.SKIRMISH)
+            .filter("Detachments", d -> d.parent != null, "Units split off a division (they rejoin it from the map)")
+            .filter("Routing or shattered", d -> d.routing || d.shattered)
             .sort("Name", Comparator.comparing((Division d) -> d.name, String.CASE_INSENSITIVE_ORDER))
             .sort("Most men", Comparator.comparingInt((Division d) -> -d.men))
             .sort("Strength", Comparator.comparingDouble((Division d) -> -d.men * d.equipment),
@@ -620,7 +622,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
             g.drawString(font, String.valueOf(gen.battles), x + 200, ry + 6, TEXT);
             Division own = gen.division == null ? null : divisions().stream().filter(d -> d.id.equals(gen.division)).findFirst().orElse(null);
             String army = gen.atSchool() ? "at the academy (" + gen.studying.title + ")" : (own == null ? "no division" : own.name) + (gen.attached.isEmpty() ? "" : " +" + gen.attached.size())
-                    + (gen.adviseOnly ? " · advising" : gen.plan == General.Plan.NONE ? "" : gen.plan == General.Plan.OFFENSIVE ? " · offensive" : " · defending");
+                    + (gen.adviseOnly ? " · advising" : gen.plan == General.Plan.NONE ? "" : gen.plan == General.Plan.OFFENSIVE ? " · offensive"
+                    : gen.plan == General.Plan.MARCH ? " · marching" : " · defending") + (gen.queue.isEmpty() ? "" : " (+" + gen.queue.size() + " planned)");
             g.drawString(font, font.plainSubstrByWidth(army, Math.max(20, W - 136 - 245)), x + 245, ry + 6, gen.atSchool() ? DIM : TEXT);
         }
         g.disableScissor();

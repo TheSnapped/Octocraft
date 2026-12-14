@@ -391,6 +391,16 @@ public final class DivisionVehicles {
         }
         double gd = Math.hypot(gs[0] - gun.getX(), gs[1] - gun.getZ());
         boolean march = d.status == Division.Status.MOVING || d.status == Division.Status.RETREATING;
+        // the drill (war.Drill): limbered guns stay hooked to their teams; unlimbered ones are unhooked and served
+        boolean limbered = d.guns == Drill.Form.LIMBERED && Drill.mix(d).has(Drill.Arm.GUNS);
+        if (hitched && limbered && gd <= 60) { if (gd > 4) drive(v, gs[0], gs[1], d); else v.ai().halt(); return; }
+        if (limbered && !march) {
+            double hd = Math.hypot(gun.getX() - v.getX(), gun.getZ() - v.getZ());
+            if (hd < v.size().length() / 2 + gun.size().length() + 3) { gun.towedBy = v.getUUID(); v.ai().halt(); }
+            else drive(v, gun.getX(), gun.getZ(), d);
+            return;
+        }
+        if (hitched && d.guns == Drill.Form.UNLIMBERED && !march) { gun.towedBy = null; v.ai().halt(); return; }
         if (gd > 60 && (hitched || Math.hypot(gun.getX() - v.getX(), gun.getZ() - v.getZ()) > 60)) {
             // fallen far behind: gun and team catch up together, out of sight, limbered up; only onto ground a team
             // could have reached from where the gun stands (never up a cliff), else they come on the slow way
