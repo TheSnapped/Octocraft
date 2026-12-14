@@ -96,6 +96,8 @@ public final class Division {
     public UUID primary;
     /** game time a timed hold ends (Order.secs), 0: none (not saved: the order keeps its seconds) */
     public long holdUntil;
+    /** its march route to the current goal (war.March; not saved: planned again after a load) */
+    public March.Route route;
 
     public boolean detachment() { return parent != null; }
 

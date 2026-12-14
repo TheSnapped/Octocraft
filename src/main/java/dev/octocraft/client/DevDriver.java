@@ -78,6 +78,8 @@ final class DevDriver {
                 (net.neoforged.neoforge.client.event.sound.PlaySoundEvent e) -> HEARD.merge(e.getName(), 1, Integer::sum));
         if (enabled) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> beachWatch(e.getServer()));
+        if (enabled) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> milWatch(e.getServer()));
     }
 
     static void tick(Minecraft mc) {
@@ -414,6 +416,7 @@ final class DevDriver {
         all.add(new Scenario("broadside", broadsideSteps()));
         all.add(new Scenario("boarding", boardingSteps()));
         all.add(new Scenario("barracks", barracksSteps()));
+        all.add(new Scenario("milpath", milPathSteps()));   // military march routes (war.March)
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -1123,9 +1126,26 @@ final class DevDriver {
         st.add(step(250, (mc, s) -> s.execute(() -> {
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
             var n = w.nationOf(player(s).getUUID());
-            var d = w.divisions.getFirst();
-            log("army: disband " + d.name + " -> " + dev.octocraft.war.ArmyService.disband(s, w, n, d.id.toString()));
+            var d = w.divisions.stream().filter(x -> x.nation.equals(n.id)).findFirst().orElseThrow();   // (not another test's division)
+            int before = w.divisions.size();
+            TownState ts = TownData.get(s).state(townNamed(s, "Kasernstadt").id());
+            int pop = ts.population;
+            String err = dev.octocraft.war.ArmyService.disband(s, w, n, d.id.toString());
+            log("army: disband " + d.name + " -> " + err);
             log("army: after disbanding: " + armyState(s, "Kasernstadt"));
+            // a verdict (it used to only log, so it printed no PASS/FAIL line): every unit's kit is a real item, the
+            // fixed formations train, finish and disband (the men go home)
+            boolean[] ok = {true};
+            var check = checker("army", ok);
+            boolean known = true;
+            for (var u : dev.octocraft.war.UnitType.ALL.values())
+                for (String item : u.equipment().keySet())
+                    if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse(item)).isEmpty()) known = false;
+            check.accept(known, "every unit's equipment is a real item");
+            check.accept(before >= 2, "two regiments trained: " + before);
+            check.accept(err == null && w.divisions.size() == before - 1, "one disbanded: " + err);
+            check.accept(ts.population > pop, "its men went home: population " + pop + " -> " + ts.population);
+            pass("army", ok[0], "kit, training, disbanding");
         })));
         return st;
     }
@@ -4549,6 +4569,23 @@ final class DevDriver {
         st.add(step(610, (mc, s) -> mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null))));
         st.add(step(640, (mc, s) -> shot(mc, "oc_field_worldmap")));
         st.add(step(650, (mc, s) -> { mc.setScreen(null); StrategicCamera.deactivate(); }));
+        // a verdict (it used to only log and take screenshots, so it printed no PASS/FAIL line)
+        st.add(step(3610, (mc, s) -> s.execute(() -> {
+            boolean[] ok = {true};
+            var check = checker("field", ok);
+            var inf1 = div(s, "Blue Inf"); var target = div(s, "Red Target"); var pocket = div(s, "Red Pocket"); var red1 = div(s, "Red Inf 1");
+            check.accept(inf1 != null && (inf1.x > X - 200 + 150 || red1 == null || red1.orgShare() < 1 || red1.equipment < 1),
+                    "the attack went in: Blue Inf at " + (inf1 == null ? "-" : Math.round(inf1.x - X)) + " (from -200)");
+            check.accept(target == null || target.equipment < 1 || target.orgShare() < 1, "the fire mission hit Red Target");
+            check.accept(pocket == null || pocket.equipment < 1 || pocket.orgShare() < 1, "the pocket was fought");
+            for (String n : List.of("Line A", "Line B", "Line C")) {
+                var d = div(s, n);
+                check.accept(d != null && d.z > Z - 300 + 50 || d != null && d.order.type == dev.octocraft.war.Order.Type.DEFEND_LINE && d.order.next() == null,
+                        n + " marched toward its line: at " + (d == null ? "-" : Math.round(d.x - X) + "," + Math.round(d.z - Z)));
+            }
+            check.accept(dev.octocraft.war.March.STUCK == 0, "no division stuck (" + dev.octocraft.war.March.LAST_TROUBLE + ")");
+            pass("field", ok[0], "attack, encirclement, a line and a fire mission");
+        })));
         return st;
     }
 
@@ -4878,10 +4915,48 @@ final class DevDriver {
         log(b.toString());
     }
 
+    /** the soldiers test's verdict on the two divisions: both unpacked (armed) or both packed; null when right */
+    private static String soldierState(MinecraftServer s, boolean unpacked) {
+        for (var id : new java.util.UUID[] {solBlue, solRed}) {
+            var d = byId(s, id);
+            if (d == null) return "a division is gone";
+            var live = dev.octocraft.war.Soldiers.of(id);
+            long armed = live.stream().filter(x -> x.getMainHandItem().getItem() instanceof dev.octocraft.war.GunItem).count();
+            if (unpacked && (!d.deployed || live.isEmpty() || armed < live.size())) return d.name + " deployed " + d.deployed + ", " + armed + "/" + live.size() + " armed";
+            if (!unpacked && (d.deployed || !live.isEmpty())) return d.name + " still deployed with " + live.size() + " soldiers";
+        }
+        return null;
+    }
+
     private static List<Step> soldierSteps() {
         List<Step> st = new ArrayList<>();
         double X = 70000, Z = 70000;
         String[] inf = {"light_infantry", "light_infantry", "light_infantry", "light_infantry", "rifle_company", "rifle_company", "+hq"};
+        // a verdict (it used to only log and take screenshots: no PASS/FAIL line): the lines unpack armed, the fight
+        // costs men, they pack away with no player near and unpack again when he comes back
+        boolean[] ok = {true};
+        var check = checker("soldiers", ok);
+        int[] menAtStart = {0};
+        st.add(step(101, (mc, s) -> s.execute(() -> {
+            String e = soldierState(s, true);
+            check.accept(e == null, "both lines unpacked into armed soldiers" + (e == null ? "" : ": " + e));
+            var b = byId(s, solBlue); var r = byId(s, solRed);
+            menAtStart[0] = (b == null ? 0 : b.men) + (r == null ? 0 : r.men);
+        })));
+        st.add(step(1401, (mc, s) -> s.execute(() -> {
+            var b = byId(s, solBlue); var r = byId(s, solRed);
+            int men = (b == null ? 0 : b.men) + (r == null ? 0 : r.men);
+            check.accept(men < menAtStart[0], "the firefight cost men: " + menAtStart[0] + " -> " + men);
+        })));
+        st.add(step(1501, (mc, s) -> s.execute(() -> {
+            String e = soldierState(s, false);
+            check.accept(e == null, "packed away with the player 1200 blocks off" + (e == null ? "" : ": " + e));
+        })));
+        st.add(step(1601, (mc, s) -> s.execute(() -> {
+            String e = soldierState(s, true);
+            check.accept(e == null, "unpacked again when he came back" + (e == null ? "" : ": " + e));
+            pass("soldiers", ok[0], "lines unpack armed, fight, pack away and unpack again");
+        })));
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "gamemode creative");
             command(s, "time set noon");
@@ -4963,10 +5038,10 @@ final class DevDriver {
             ServerPlayer p = player(s);
             p.teleportTo(s.overworld(), X - 300, -50, Z - 300, 180, 0);
             s.overworld().getChunkAt(BlockPos.containing(X - 300, 0, Z - 305));     // load it before placing the gun
-            boolean ok = dev.octocraft.vehicle.Convoys.testUnit(p, "fgun_british");
+            boolean placed = dev.octocraft.vehicle.Convoys.testUnit(p, "fgun_british");
             var v = newest(p.serverLevel(), "fgun_british");
             crewGun = v == null ? -1 : v.getId();
-            log("crews: mortar placed " + ok + " -> " + vstate(s, v));
+            log("crews: mortar placed " + placed + " -> " + vstate(s, v));
         })));
         st.add(step(1660, (mc, s) -> s.execute(() -> {
             log("crews: order -> " + dev.octocraft.vehicle.GunCrews.order(player(s), X - 300, Z - 450, 4) + " active " + dev.octocraft.vehicle.GunCrews.active());
@@ -5710,6 +5785,10 @@ final class DevDriver {
                 d.order = o;
             }
             for (var d : List.of(r1, r2)) d.defenceTactic = dev.octocraft.war.Doctrine.Tactic.HOLD;   // they stand and take it
+            // fire at will on both sides of both duels: fire by rank lands in volleys every Drill.RELOAD seconds at a
+            // phase drawn from the unit's id, so over this 16-second window one duel could see a volley more than the
+            // other (a 20% swing, more than the general's 15%) and the comparison would be luck
+            for (var d : List.of(a, b, r1, r2)) d.fire = Drill.Fire.AT_WILL;
             check.accept(g.attackMul(a, true) > 1.2, String.format("attack x%.2f with %s", g.attackMul(a, true), g.title()));
             player(s).teleportTo(s.overworld(), X - 3000, 100, 0, 0, 0);
         })));
@@ -8055,6 +8134,438 @@ final class DevDriver {
         st.add(step(900, (mc, s) -> shot(mc, "oc_pathing_through")));
         return st;
     }
+
+    // ---------------------------------------------------------------- military pathfinding (war.March): milpath
+
+    /** what the watcher saw of one division on the march (checked once a second on the server) */
+    private static final class MilTrack {
+        final java.util.UUID id;
+        final String lane;
+        int deep, inside, still, maxStill;
+        String insideAt = "";
+        double lastX = Double.NaN, lastZ, walked;
+        /** boxes it must never stand in (x1, z1, x2, z2): houses, a cliff-sided mesa */
+        final List<double[]> forbid = new ArrayList<>();
+        /** an x-span of river: the z where it stood while inside it (NaN: never) */
+        double riverLo = Double.NaN, riverHi = Double.NaN, crossedZ = Double.NaN;
+        /** waypoints to pass in order (within 6 blocks), and how many have been */
+        final List<double[]> visits = new ArrayList<>();
+        int visited;
+        boolean routed;
+        double nearestFoe = Double.MAX_VALUE, farthestFoe;
+        java.util.UUID foe;
+
+        MilTrack(java.util.UUID id, String lane) { this.id = id; this.lane = lane; }
+    }
+
+    private static final java.util.Map<java.util.UUID, MilTrack> MIL = new java.util.LinkedHashMap<>();
+    private static boolean milOn;
+    private static double milMsSum;
+    private static int milMsN;
+
+    /** once a second, just after the field second: where each tracked division stands */
+    private static void milWatch(MinecraftServer s) {
+        if (!milOn) return;
+        var level = s.overworld();
+        if (level.getGameTime() % 20 != 1) return;
+        milMsSum += dev.octocraft.war.Field.LAST_MS;
+        milMsN++;
+        for (MilTrack t : MIL.values()) {
+            var d = byId(s, t.id);
+            if (d == null || !d.placed || d.stationed()) continue;
+            if (!dev.octocraft.war.March.land(level, d.x, d.z)) t.deep++;
+            for (double[] b : t.forbid)
+                if (d.x >= b[0] && d.x <= b[2] && d.z >= b[1] && d.z <= b[3]) { t.inside++; t.insideAt = Math.round(d.x) + "," + Math.round(d.z); }
+            if (!Double.isNaN(t.riverLo) && d.x >= t.riverLo && d.x <= t.riverHi) t.crossedZ = d.z;
+            if (!Double.isNaN(t.lastX)) {
+                double m = Math.hypot(d.x - t.lastX, d.z - t.lastZ);
+                t.walked += m;
+                boolean marching = d.order.type.moves() && d.order.next() != null && d.status == dev.octocraft.war.Division.Status.MOVING;
+                t.still = marching && m < 0.2 ? t.still + 1 : 0;
+                t.maxStill = Math.max(t.maxStill, t.still);
+            }
+            t.lastX = d.x;
+            t.lastZ = d.z;
+            if (t.visited < t.visits.size()) {
+                double[] v = t.visits.get(t.visited);
+                if (Math.hypot(d.x - v[0], d.z - v[1]) < 6) t.visited++;
+            }
+            if (d.routing || d.order.type == dev.octocraft.war.Order.Type.FALL_BACK) t.routed = true;
+            if (t.foe != null) {
+                var f = byId(s, t.foe);
+                if (f != null) {
+                    double r = Math.hypot(d.x - f.x, d.z - f.z);
+                    t.nearestFoe = Math.min(t.nearestFoe, r);
+                    if (t.routed) t.farthestFoe = Math.max(t.farthestFoe, r);
+                }
+            }
+        }
+    }
+
+    private static void milFill(net.minecraft.server.level.ServerLevel l, int x1, int y1, int z1, int x2, int y2, int z2,
+                                net.minecraft.world.level.block.state.BlockState b) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++)
+            for (int z = Math.min(z1, z2); z <= Math.max(z1, z2); z++)
+                for (int y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) l.setBlock(p.set(x, y, z), b, 2 | 16);
+    }
+
+    /** loads and holds the chunks of an area (blocks) for the march tests */
+    private static void milLoad(MinecraftServer s, int x1, int z1, int x2, int z2, boolean on) {
+        var l = s.overworld();
+        for (int cx = x1 >> 4; cx <= x2 >> 4; cx++)
+            for (int cz = z1 >> 4; cz <= z2 >> 4; cz++) {
+                if (on) l.getChunk(cx, cz);
+                l.setChunkForced(cx, cz, on);
+            }
+    }
+
+    /** a river along z (x1..x2 wide, z1..z2 long), three deep, in the flat world's ground */
+    private static void milRiver(net.minecraft.server.level.ServerLevel l, int x1, int x2, int z1, int z2) {
+        milFill(l, x1, -63, z1, x2, -61, z2, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+    }
+
+    private static void milGo(dev.octocraft.war.Division d, double x, double z) {
+        var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.MOVE);
+        o.points.add(new double[] {x, z});
+        d.order = o;
+    }
+
+    /**
+     * milpath: the divisions' march routes over built terrain (war.March), each lane its own course in loaded ground:
+     * a river crossed by its bridge, a river crossed at its ford, a lake gone round, a cliff-sided mesa gone round and
+     * climbed by its ramp, a wood marched through (slower), a town's streets, a bay along the coast, an island refused,
+     * a large army (20 divisions and 4 detachments) round a lake together, an order queue's waypoints over a bridge, a
+     * march to a barracks over a bridge, a general's offensive over a bridge, and a rout round a lake away from the
+     * enemy. None may stand in deep water, inside a house or on the cliffs, or stall; the field second is timed.
+     */
+    private static List<Step> milPathSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_300_000;
+        final int[] LZ = new int[13];
+        for (int i = 0; i < LZ.length; i++) LZ[i] = i * 400;
+        boolean[] ok = {true};
+        var check = checker("milpath", ok);
+        java.util.UUID[] nat = new java.util.UUID[3];                     // path nation, red, the station town
+        java.util.List<java.util.UUID> army = new ArrayList<>();
+        long[] t0 = {0};
+        var W = net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+        var STONE = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        var GRASS = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+        var PLANKS = net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState();
+        var LEAVES = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        var LOG = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+        var BRICK = net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState();
+        var DIRT = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            MIL.clear();
+            milOn = false;
+            MILWOOD[0] = 0; MILWOOD[1] = 0;
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            player(s).teleportTo(s.overworld(), X - 2500, 100, 0, 0, 0);     // no soldiers unpacked: the field model alone
+            for (int i = 0; i < LZ.length; i++) {
+                int lo = i == 9 ? -80 : i == 12 ? -200 : -40, hi = i == 9 ? 340 : 200, half = i == 9 ? 130 : 100;
+                milLoad(s, X + lo, LZ[i] - half, X + hi, LZ[i] + half, true);
+            }
+        })));
+        st.add(step(20, (mc, s) -> s.execute(() -> {
+            var l = s.overworld();
+            // 0: a river with a bridge 40 blocks off the straight way
+            milRiver(l, X + 50, X + 61, LZ[0] - 90, LZ[0] + 90);
+            milFill(l, X + 50, -61, LZ[0] + 40, X + 61, -61, LZ[0] + 42, PLANKS);
+            // 1: a river, deep but for a ford (one block of water) 35 blocks off the way
+            milRiver(l, X + 50, X + 61, LZ[1] - 90, LZ[1] + 90);
+            milFill(l, X + 50, -63, LZ[1] - 40, X + 61, -62, LZ[1] - 31, DIRT);
+            // 2: a round lake on the way
+            for (int x = -36; x <= 36; x++)
+                for (int z = -36; z <= 36; z++)
+                    if (x * x + z * z <= 35 * 35) milFill(l, X + 60 + x, -63, LZ[2] + z, X + 60 + x, -61, LZ[2] + z, W);
+            // 3: a mesa ten blocks high with sheer sides, a ramp up its south end
+            milFill(l, X + 40, -60, LZ[3] - 50, X + 70, -52, LZ[3] + 50, STONE);
+            milFill(l, X + 40, -51, LZ[3] - 50, X + 70, -51, LZ[3] + 50, GRASS);
+            for (int k = 0; k < 30; k++) {                                     // rising 1 in 3 from z+80 to z+51
+                int top = -61 + Math.max(1, (30 - k) / 3);
+                milFill(l, X + 50, -60, LZ[3] + 51 + k, X + 60, top, LZ[3] + 51 + k, STONE);
+            }
+            // 4: a wood (leaves overhead, trunks) on the way
+            milFill(l, X + 30, -57, LZ[4] - 60, X + 90, -56, LZ[4] + 60, LEAVES);
+            for (int x = X + 32; x <= X + 88; x += 7)
+                for (int z = LZ[4] - 58; z <= LZ[4] + 58; z += 7) milFill(l, x, -60, z, x, -58, z, LOG);
+            // 5: a town: houses ten blocks square and six high, streets five wide between them
+            for (int i = 0; i < 5; i++)
+                for (int j = 0; j < 7; j++)
+                    milFill(l, X + 30 + 15 * i, -60, LZ[5] - 50 + 15 * j, X + 39 + 15 * i, -55, LZ[5] - 41 + 15 * j, BRICK);
+            // 6: a coast: the sea north of the way, a bay reaching across it
+            milFill(l, X - 30, -63, LZ[6] + 30, X + 190, -61, LZ[6] + 95, W);
+            milFill(l, X + 50, -63, LZ[6] - 60, X + 90, -61, LZ[6] + 30, W);
+            // 7: an island in the sea
+            milFill(l, X + 30, -63, LZ[7] - 70, X + 170, -61, LZ[7] + 70, W);
+            milFill(l, X + 80, -63, LZ[7] - 10, X + 100, -61, LZ[7] + 10, DIRT);
+            milFill(l, X + 80, -61, LZ[7] - 10, X + 100, -61, LZ[7] + 10, GRASS);
+            // 8: the order queue's river and bridge
+            milRiver(l, X + 60, X + 71, LZ[8] - 90, LZ[8] + 90);
+            milFill(l, X + 60, -61, LZ[8] - 22, X + 71, -61, LZ[8] - 20, PLANKS);
+            // 9: the army's lake
+            for (int x = -41; x <= 41; x++)
+                for (int z = -41; z <= 41; z++)
+                    if (x * x + z * z <= 40 * 40) milFill(l, X + 130 + x, -63, LZ[9] + z, X + 130 + x, -61, LZ[9] + z, W);
+            // 10: the barracks town's river and bridge; 11: the general's
+            milRiver(l, X + 60, X + 71, LZ[10] - 90, LZ[10] + 90);
+            milFill(l, X + 60, -61, LZ[10] - 32, X + 71, -61, LZ[10] - 30, PLANKS);
+            milRiver(l, X + 60, X + 71, LZ[11] - 90, LZ[11] + 90);
+            milFill(l, X + 60, -61, LZ[11] + 30, X + 71, -61, LZ[11] + 32, PLANKS);
+            // 12: a lake behind the line that breaks
+            milFill(l, X - 130, -63, LZ[12] - 45, X - 20, -61, LZ[12] + 45, W);
+            dev.octocraft.war.March.forget();
+            log("milpath: ground built");
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Blueland", 0x3B6FD9, "british");
+            var blue = w.nationOf(p.getUUID());
+            var red = testNation(s, "Pathfoe", "french", 0xAA2222);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            nat[0] = blue.id; nat[1] = red.id;
+            blue.treasury = Math.max(blue.treasury, 100000);
+            java.util.function.BiFunction<String, double[], dev.octocraft.war.Division> mk = (name, at) -> {
+                var d = fieldDiv(s, blue.id, name, at[0], at[1], LI, LI, LI, LI);
+                d.foot = Drill.Form.COLUMN;                                   // a march column
+                MIL.put(d.id, new MilTrack(d.id, name));
+                return d;
+            };
+            // 0 bridge, 1 ford, 2 lake, 3 mesa (round it, and up its ramp), 4 wood (and a twin on open ground), 5 town,
+            // 6 coast, 7 island
+            var b0 = mk.apply("Path Bridge", new double[] {X, LZ[0]});
+            milGo(b0, X + 110, LZ[0]);
+            MIL.get(b0.id).riverLo = X + 50; MIL.get(b0.id).riverHi = X + 62;
+            var b1 = mk.apply("Path Ford", new double[] {X, LZ[1]});
+            milGo(b1, X + 110, LZ[1]);
+            MIL.get(b1.id).riverLo = X + 50; MIL.get(b1.id).riverHi = X + 62;
+            var b2 = mk.apply("Path Lake", new double[] {X, LZ[2]});
+            milGo(b2, X + 120, LZ[2]);
+            var b3 = mk.apply("Path Round Mesa", new double[] {X, LZ[3]});
+            milGo(b3, X + 110, LZ[3]);
+            MIL.get(b3.id).forbid.add(new double[] {X + 40.5, LZ[3] - 49.5, X + 70.5, LZ[3] + 50.5});
+            var b3b = mk.apply("Path Up Mesa", new double[] {X, LZ[3] + 10});
+            milGo(b3b, X + 55, LZ[3]);
+            // it must come up the ramp: never over the mesa's west, north or east edge
+            MIL.get(b3b.id).forbid.add(new double[] {X + 40.5, LZ[3] - 49.5, X + 43.5, LZ[3] + 50.5});
+            MIL.get(b3b.id).forbid.add(new double[] {X + 40.5, LZ[3] - 49.5, X + 70.5, LZ[3] - 46.5});
+            MIL.get(b3b.id).forbid.add(new double[] {X + 67.5, LZ[3] - 49.5, X + 70.5, LZ[3] + 50.5});
+            var b4 = mk.apply("Path Wood", new double[] {X, LZ[4]});
+            milGo(b4, X + 120, LZ[4]);
+            var b4b = mk.apply("Path Open", new double[] {X, LZ[4] + 150});
+            milGo(b4b, X + 120, LZ[4] + 150);
+            var b5 = mk.apply("Path Town", new double[] {X, LZ[5] + 2});
+            milGo(b5, X + 130, LZ[5] + 2);
+            for (int i = 0; i < 5; i++)
+                for (int j = 0; j < 7; j++)
+                    MIL.get(b5.id).forbid.add(new double[] {X + 32.5 + 15 * i, LZ[5] - 47.5 + 15 * j, X + 37.5 + 15 * i, LZ[5] - 42.5 + 15 * j});   // (a counter may graze a corner)
+            var b6 = mk.apply("Path Coast", new double[] {X, LZ[6]});
+            milGo(b6, X + 150, LZ[6]);
+            var b7 = mk.apply("Path Island", new double[] {X, LZ[7]});
+            milGo(b7, X + 90, LZ[7]);
+            // 8: an order queue over the bridge: A, then B over the river, then C
+            var q = mk.apply("Path Queue", new double[] {X, LZ[8]});
+            var C = dev.octocraft.war.Command.Op.ORDER;
+            List<String> sel = List.of(q.id.toString());
+            dev.octocraft.war.Command.handle(p, C, sel, List.of(X + 30.0, LZ[8] + 40.0), "MOVE", false);
+            dev.octocraft.war.Command.handle(p, C, sel, List.of(X + 110.0, LZ[8] + 40.0), "MOVE", true);
+            dev.octocraft.war.Command.handle(p, C, sel, List.of(X + 110.0, LZ[8] - 60.0), "MOVE", true);
+            MilTrack qt = MIL.get(q.id);
+            qt.visits.add(new double[] {X + 30, LZ[8] + 40});
+            qt.visits.add(new double[] {X + 110, LZ[8] + 40});
+            qt.visits.add(new double[] {X + 110, LZ[8] - 60});
+            qt.riverLo = X + 60; qt.riverHi = X + 72;
+            check.accept(q.order.chain().size() == 3, "three orders queued: " + q.order.chain().size());
+            // 9: the army: twenty divisions in a block and four detachments, all sent round the lake together
+            army.clear();
+            for (int i = 0; i < 20; i++) {
+                var d = mk.apply("Path Army " + (i + 1), new double[] {X - 60 + (i % 4) * 15, LZ[9] - 60 + (i / 4) * 30});
+                army.add(d.id);
+            }
+            long now = s.overworld().getGameTime();
+            for (int i = 0; i < 4; i++) {
+                var r = dev.octocraft.war.Detachments.split(s, w, byId(s, army.get(i)), "UNIT:0", now);
+                if (r.made() != null) { army.add(r.made().id); MIL.put(r.made().id, new MilTrack(r.made().id, r.made().name)); }
+                else log("milpath: split " + r.error());
+            }
+            check.accept(army.size() == 24, "twenty divisions and four detachments: " + army.size());
+            dev.octocraft.war.Command.handle(p, C, army.stream().map(Object::toString).toList(), List.of(X + 280.0, (double) LZ[9]), "MOVE|width=240", false);
+            // 10: march to a barracks over the river
+            TownRecord town = testCity(s, new BlockPos(X + 170, 0, LZ[10]), "Pathburg", false, "barracks", "workers_housing");
+            giveTown(s, "Pathburg", blue.id);
+            town = townNamed(s, "Pathburg");
+            nat[2] = town.id();
+            TownState ts = TownData.get(s).state(town.id());
+            ts.population = 2000;
+            TownService.recompute(ts);
+            var sd = mk.apply("Path Station", new double[] {X, LZ[10]});
+            sd.home = town.id();
+            String se = dev.octocraft.war.Barracks.station(s, w, sd, town.id().toString());
+            check.accept(se == null, "ordered to Pathburg's barracks: " + se);
+            MIL.get(sd.id).riverLo = X + 60; MIL.get(sd.id).riverHi = X + 72;
+            // 11: a general's offensive over the bridge against a militia company
+            dev.octocraft.war.Operations.raise(s, w, blue, "Path Finder");
+            var g = w.generals.getLast();
+            var g1 = mk.apply("Path Gen 1", new double[] {X, LZ[11] - 10});
+            var g2 = mk.apply("Path Gen 2", new double[] {X, LZ[11] + 10});
+            dev.octocraft.war.Operations.assign(w, blue, g.id.toString(), g1.id.toString());
+            dev.octocraft.war.Operations.attach(w, blue, g.id.toString(), g2.id.toString());
+            var foe = fieldDiv(s, red.id, "Path Militia", X + 130, LZ[11], "militia");
+            foe.order = dev.octocraft.war.Order.hold();
+            foe.equipment = 0.4;
+            String oe = dev.octocraft.war.Operations.operation(s, w, blue, g.id.toString(), "OFFENSIVE|" + (X + 130) + "|" + LZ[11] + "|" + foe.id);
+            check.accept(oe == null, "the offensive given: " + oe);
+            for (var gd : List.of(g1, g2)) {
+                MilTrack t = MIL.get(gd.id);
+                t.riverLo = X + 60; t.riverHi = X + 72; t.foe = foe.id;
+            }
+            // 12: a shaken line, a lake behind it, a strong enemy attacking from the east: it breaks and runs round the lake
+            var rf = mk.apply("Path Rout", new double[] {X, LZ[12]});
+            rf.foot = Drill.Form.LINE;
+            rf.order = dev.octocraft.war.Order.hold();
+            rf.org = rf.orgMax() * 0.14;
+            var ra = fieldDiv(s, red.id, "Path Attacker", X + 45, LZ[12], LI, LI, LI, LI, LI, LI, LI, LI);
+            var ao = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.ATTACK);
+            ao.points.add(new double[] {rf.x, rf.z});
+            ao.target = rf.id;
+            ra.order = ao;
+            MIL.get(rf.id).foe = ra.id;
+            dev.octocraft.war.March.STUCK = 0;
+            dev.octocraft.war.March.REFUSED = 0;
+            dev.octocraft.war.March.SEARCHES = 0;
+            dev.octocraft.war.March.EXPANDED = 0;
+            dev.octocraft.war.Field.MAX_MS = 0;
+            milMsSum = 0; milMsN = 0;
+            t0[0] = s.overworld().getGameTime();
+            milOn = true;
+            command(s, "tick rate 100");
+            log("milpath: " + MIL.size() + " divisions marching");
+        })));
+        for (int t = 1060; t <= 16060; t += 1000) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                StringBuilder b = new StringBuilder(String.format("milpath: %d s: field second %.2f ms (max %.1f, mean %.2f), %d searches, %d cells, stuck %d, refused %d |",
+                        (s.overworld().getGameTime() - t0[0]) / 20, dev.octocraft.war.Field.LAST_MS, dev.octocraft.war.Field.MAX_MS,
+                        milMsN == 0 ? 0 : milMsSum / milMsN, dev.octocraft.war.March.SEARCHES, dev.octocraft.war.March.EXPANDED,
+                        dev.octocraft.war.March.STUCK, dev.octocraft.war.March.REFUSED));
+                for (MilTrack k : MIL.values()) {
+                    if (k.lane.startsWith("Path Army") && !k.lane.equals("Path Army 1")) continue;
+                    var d = byId(s, k.id);
+                    if (d != null) b.append(String.format(" [%s %.0f,%.0f %s%s]", k.lane.substring(5), d.x - X, d.z % 400 > 200 ? d.z % 400 - 400 : d.z % 400,
+                            d.order.type, d.stationed() ? " in barracks" : ""));
+                }
+                log(b.toString());
+            })));
+        }
+        st.add(step(16100, (mc, s) -> s.execute(() -> {
+            command(s, "tick rate 20");
+            milOn = false;
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            log(String.format("milpath: %d s of march", (s.overworld().getGameTime() - t0[0]) / 20));
+            java.util.function.Function<String, dev.octocraft.war.Division> named = n -> {
+                for (MilTrack k : MIL.values()) if (k.lane.equals(n)) return byId(s, k.id);
+                return null;
+            };
+            java.util.function.Function<String, MilTrack> track = n -> MIL.values().stream().filter(k -> k.lane.equals(n)).findFirst().orElse(null);
+            java.util.function.BiFunction<String, double[], Boolean> at = (n, xz) -> {
+                var d = named.apply(n);
+                return d != null && Math.hypot(d.x - xz[0], d.z - xz[1]) < 6 && !d.order.type.moves();
+            };
+            int deep = 0, inside = 0;
+            for (MilTrack k : MIL.values()) {
+                if (k.deep > 0) log("milpath: WRONG " + k.lane + " stood in deep water " + k.deep + " s");
+                if (k.inside > 0) log("milpath: WRONG " + k.lane + " stood inside a wall or on a cliff " + k.inside + " s, at " + k.insideAt);
+                deep += k.deep;
+                inside += k.inside;
+            }
+            check.accept(deep == 0, "no division in deep water");
+            check.accept(inside == 0, "none through a house or up a cliff");
+            check.accept(at.apply("Path Bridge", new double[] {X + 110, LZ[0]}), "over the river and there");
+            MilTrack tb = track.apply("Path Bridge");
+            check.accept(Math.abs(tb.crossedZ - (LZ[0] + 41)) <= 3, "crossed by the bridge (z " + Math.round(tb.crossedZ - LZ[0]) + ", bridge at 40..42)");
+            MilTrack tf = track.apply("Path Ford");
+            check.accept(at.apply("Path Ford", new double[] {X + 110, LZ[1]}), "over the ford and there");
+            check.accept(tf.crossedZ >= LZ[1] - 42 && tf.crossedZ <= LZ[1] - 29, "crossed at the ford (z " + Math.round(tf.crossedZ - LZ[1]) + ", ford at -40..-31)");
+            MilTrack tl = track.apply("Path Lake");
+            check.accept(at.apply("Path Lake", new double[] {X + 120, LZ[2]}) && tl.walked < 120 * 1.6,
+                    "round the lake and there (" + Math.round(tl.walked) + " blocks for 120)");
+            check.accept(at.apply("Path Round Mesa", new double[] {X + 110, LZ[3]}), "round the mesa and there");
+            var up = named.apply("Path Up Mesa");
+            check.accept(at.apply("Path Up Mesa", new double[] {X + 55, LZ[3]}), "up the ramp onto the mesa: at "
+                    + (up == null ? "-" : Math.round(up.x - X) + "," + Math.round(up.z - LZ[3]) + " " + up.order.type));
+            var wood = named.apply("Path Wood");
+            check.accept(dev.octocraft.war.Field.terrain(s.overworld(), X + 60, LZ[4], List.of()) == dev.octocraft.war.Field.Terrain.FOREST,
+                    "the wood is Forest to the field");
+            check.accept(at.apply("Path Wood", new double[] {X + 120, LZ[4]}) && at.apply("Path Open", new double[] {X + 120, LZ[4] + 150}),
+                    "through the wood and over open ground, both there");
+            check.accept(MILWOOD[0] > 0 && MILWOOD[1] > MILWOOD[0], "the wood is slower: open ground there at " + MILWOOD[0] + " s, the wood at " + MILWOOD[1] + " s");
+            check.accept(at.apply("Path Town", new double[] {X + 130, LZ[5] + 2}), "through the town's streets and there");
+            check.accept(at.apply("Path Coast", new double[] {X + 150, LZ[6]}), "along the coast round the bay and there");
+            var isl = named.apply("Path Island");
+            check.accept(isl != null && !isl.order.type.moves() && dev.octocraft.war.March.REFUSED >= 1
+                    && dev.octocraft.war.March.land(s.overworld(), isl.x, isl.z) && Math.abs(isl.x - (X + 90)) > 15,
+                    "the island refused (no way by land), halted ashore: " + (isl == null ? "-" : Math.round(isl.x - X) + "," + Math.round(isl.z - LZ[7])));
+            MilTrack tq = track.apply("Path Queue");
+            check.accept(tq.visited == 3 && at.apply("Path Queue", new double[] {X + 110, LZ[8] - 60}), "the order queue's three waypoints in turn: " + tq.visited);
+            check.accept(Math.abs(tq.crossedZ - (LZ[8] - 21)) <= 3, "the queue crossed by its bridge (z " + Math.round(tq.crossedZ - LZ[8]) + ")");
+            int there = 0, stillMax = 0;
+            for (var id : army) {
+                var d = byId(s, id);
+                if (d != null && !d.order.type.moves() && d.x > X + 200) there++;
+                MilTrack k = MIL.get(id);
+                if (k != null) stillMax = Math.max(stillMax, k.maxStill);
+            }
+            check.accept(there >= army.size() - 1, "the army is through: " + there + " of " + army.size() + " past the lake and halted");
+            var stn = named.apply("Path Station");
+            MilTrack ts = track.apply("Path Station");
+            check.accept(stn != null && nat[2].equals(stn.station), "marched to Pathburg's barracks and went in: " + (stn == null ? "-" : stn.station + " " + stn.order.type));
+            check.accept(Math.abs(ts.crossedZ - (LZ[10] - 31)) <= 3, "by the bridge (z " + Math.round(ts.crossedZ - LZ[10]) + ")");
+            MilTrack gt1 = track.apply("Path Gen 1"), gt2 = track.apply("Path Gen 2");
+            check.accept(Math.min(gt1.nearestFoe, gt2.nearestFoe) <= dev.octocraft.war.Field.CONTACT,
+                    "the general's offensive reached the enemy over the river: nearest " + Math.round(Math.min(gt1.nearestFoe, gt2.nearestFoe)));
+            check.accept(Math.abs(gt1.crossedZ - (LZ[11] + 31)) <= 4 || Double.isNaN(gt1.crossedZ) && Math.abs(gt2.crossedZ - (LZ[11] + 31)) <= 4,
+                    "by the bridge (z " + Math.round(gt1.crossedZ - LZ[11]) + " / " + Math.round(gt2.crossedZ - LZ[11]) + ")");
+            MilTrack tr = track.apply("Path Rout");
+            var rout = named.apply("Path Rout");
+            check.accept(tr.routed && tr.farthestFoe > dev.octocraft.war.Field.CONTACT * 2,
+                    "the broken line ran away from the enemy, round the lake: got " + Math.round(tr.farthestFoe) + " blocks off"
+                            + (rout == null ? " (destroyed)" : " at " + Math.round(rout.x - X) + "," + Math.round(rout.z - LZ[12])));
+            for (MilTrack k : MIL.values()) stillMax = Math.max(stillMax, k.maxStill);
+            check.accept(dev.octocraft.war.March.STUCK == 0 && stillMax < 30, "no division stuck: " + dev.octocraft.war.March.STUCK
+                    + " gave up, longest stand on the march " + stillMax + " s (" + dev.octocraft.war.March.LAST_TROUBLE + ")");
+            double mean = milMsN == 0 ? 0 : milMsSum / milMsN;
+            log(String.format("milpath: field second with %d divisions: mean %.2f ms, max %.1f ms; %d route searches, %d cells expanded",
+                    MIL.size() + 2, mean, dev.octocraft.war.Field.MAX_MS, dev.octocraft.war.March.SEARCHES, dev.octocraft.war.March.EXPANDED));
+            check.accept(mean < 15 && dev.octocraft.war.Field.MAX_MS < 250, String.format("the field second stays cheap: mean %.2f ms, max %.1f ms", mean, dev.octocraft.war.Field.MAX_MS));
+            // tidy: the test's divisions and general off the field, the chunks let go
+            w.divisions.removeIf(d -> MIL.containsKey(d.id) || d.nation.equals(nat[1]));
+            for (int i = 0; i < LZ.length; i++) {
+                int lo = i == 9 ? -80 : i == 12 ? -200 : -40, hi = i == 9 ? 340 : 200, half = i == 9 ? 130 : 100;
+                milLoad(s, X + lo, LZ[i] - half, X + hi, LZ[i] + half, false);
+            }
+            pass("milpath", ok[0], "bridge, ford, lake, mesa, wood, town, coast, island, army of 24, queue, barracks, general, rout");
+        })));
+        // the wood against open ground: when each got there
+        for (int t = 100; t <= 16000; t += 20) {
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                if (!milOn) return;
+                for (MilTrack k : MIL.values()) {
+                    int i = k.lane.equals("Path Open") ? 0 : k.lane.equals("Path Wood") ? 1 : -1;
+                    if (i < 0 || MILWOOD[i] > 0) continue;
+                    var d = byId(s, k.id);
+                    if (d != null && !d.order.type.moves()) MILWOOD[i] = (int) ((s.overworld().getGameTime() - t0[0]) / 20);
+                }
+            })));
+        }
+        return st;
+    }
+
+    private static final int[] MILWOOD = new int[2];
 
     private static String kitTown(MinecraftServer s) { return townNamed(s, "Depotburg") != null ? "Depotburg" : "Parkstadt"; }
 
