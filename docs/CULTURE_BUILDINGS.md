@@ -73,8 +73,9 @@ Not culture buildings (every culture may build them), but they also use a stand-
 | Id | What it does | Save to (structure block name) | Stand-in |
 |---|---|---|---|
 | `military_academy` | Officer school: one general at a time studies a skill (war.Operations.school) | `data/octocraft/structure/military/military_academy.nbt` (`octocraft:military/military_academy`) | each culture's school (`octocraft:<culture>/school`) |
+| `naval_academy` | Naval officer school: one admiral at a time studies a skill (war.navy.NavalOps.school); teaches only in a town with a port | `data/octocraft/structure/military/naval_academy.nbt` (`octocraft:military/naval_academy`) | each culture's school (`octocraft:<culture>/school`) |
 
-Its JSON lists the stand-in for every culture under `"structures"`; once the real one is built, replace the whole
+Each JSON lists the stand-in for every culture under `"structures"`; once the real one is built, replace the whole
 map with a single `"structure": "octocraft:military/military_academy"` (as the Barracks does).
 
 ## Swapping in your own build

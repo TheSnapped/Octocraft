@@ -1015,6 +1015,13 @@ public final class Convoys {
         if (NAVY_DESIGNS.contains(model)) {                     // a warship in her own navy's design
             Nation n = ws.nations.containsKey(owner) ? ws.nations.get(owner) : ws.nationOf(owner);
             if (n != null) v.setSkin(n.culture);
+            var cls = dev.octocraft.war.navy.ShipClass.byItem(model.substring(5));
+            if (cls != null) {                                  // her name on a tag over her, in her navy's style
+                v.setCustomName(net.minecraft.network.chat.Component.literal(n == null
+                        ? dev.octocraft.war.navy.ShipNames.pick(null, cls, java.util.Set.of(), new java.util.Random())
+                        : dev.octocraft.war.navy.ShipNames.next(ws, n.id, cls, new java.util.Random())));
+                v.setCustomNameVisible(true);
+            }
         }
         v.link(f.id, 0);
         v.setDriven(true);
