@@ -32,7 +32,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * port), and per town its fleets and the automatic request for building supplies. The lines and the towns scroll.
  */
 public class LogisticsScreen extends Screen implements StrategicUi {
-    private static final int W = 480, GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A, GREEN = 0xFF7FD07F;
+    private static final int MAX_W = 480, GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM, GREEN = Theme.GREEN;
+    private int W = MAX_W;
     private static final int ROW = 14, TROW = 20, FORM_H = 12 + 22 * 3 + 14, MAX_H = 460;
 
     // the new-line form survives reopening
@@ -49,6 +50,34 @@ public class LogisticsScreen extends Screen implements StrategicUi {
     private int seenVersion;
     private int linesH = ROW, townsH = TROW, panelH;
     private final Scroller linesScroll = new Scroller(this::rebuild), townsScroll = new Scroller(this::rebuild);
+    /** the supply lines shown: by kind or state, in an order, searched by what they carry and where */
+    final dev.octocraft.client.ui.FilterSortBar<SupplyLine> bar = new dev.octocraft.client.ui.FilterSortBar<SupplyLine>("logistics.lines", this::rebuild)
+            .filter("All lines", l -> true)
+            .filter("Keep stocked", l -> l.keep, "Lines that top a town up to an amount")
+            .filter("Per day", l -> !l.keep, "Lines that send so much a day")
+            .filter("Trade", l -> foreign(l.to), "Lines into another nation's town")
+            .filter("Tribute", SupplyLine::locked, "Tribute to an overlord: set by them")
+            .filter("Not delivering", l -> !delivering(l), "Lines whose last report isn't a delivery")
+            .sort("Oldest first", Comparator.comparingInt((SupplyLine l) -> l.id))
+            .sort("From town", Comparator.comparing((SupplyLine l) -> townName(l.from)).thenComparing(l -> townName(l.to)))
+            .sort("To town", Comparator.comparing((SupplyLine l) -> townName(l.to)).thenComparing(l -> townName(l.from)))
+            .sort("Not delivering first", Comparator.comparing(LogisticsScreen::delivering).thenComparingInt(l -> l.id))
+            .search(LogisticsScreen::describe);
+
+    private static boolean delivering(SupplyLine l) { return l.status.startsWith("Sent") || l.status.equals("Stocked"); }
+
+    /** the form's columns: fractions of the width inside the panel's margins, laid left to right */
+    private int[] cols(int x, double... parts) {
+        int inner = W - 16, gap = 4, at = x + 8;
+        int[] out = new int[parts.length * 2];
+        for (int i = 0; i < parts.length; i++) {
+            int w = i == parts.length - 1 ? x + W - 8 - at : (int) Math.round((inner - gap * (parts.length - 1)) * parts[i]);
+            out[i * 2] = at;
+            out[i * 2 + 1] = w;
+            at += w + gap;
+        }
+        return out;
+    }
 
     public LogisticsScreen(Screen parent) {
         super(Component.translatable("ui.octocraft.logistics"));
@@ -165,7 +194,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
 
     /** fits the panel to the screen: the lines and the towns share what the form leaves, each scrolling */
     private void layout(int lines, int towns) {
-        int fixed = 40 + FORM_H + 4 + 14 + 30;
+        int fixed = 62 + FORM_H + 4 + 14 + 30;
         int maxH = Math.min(MAX_H, height - 8);
         int avail = Math.max(ROW + TROW, maxH - fixed);
         int lw = Math.max(1, lines) * ROW, tw = Math.max(1, towns) * TROW;
@@ -182,8 +211,9 @@ public class LogisticsScreen extends Screen implements StrategicUi {
     @Override
     protected void init() {
         seenVersion = ClientState.version;
+        W = Theme.fit(width, MAX_W);
         List<TownRecord> towns = myTowns();
-        List<SupplyLine> lines = myLines();
+        List<SupplyLine> lines = bar.apply(myLines());
         layout(lines.size(), towns.size());
         int x = left(), y = top();
         if (from == null || towns.stream().noneMatch(t -> t.id().equals(from))) from = towns.isEmpty() ? null : towns.get(0).id();
@@ -198,14 +228,20 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             return;
         }
 
-        // supply lines (scrolled): remove buttons
-        linesScroll.place(x + 4, y + 40, x + W - 4, y + 40 + linesH);
+        // supply lines (scrolled): the filter bar over them, a remove button and a menu each
+        bar.layout(x + 8, y + 42, W - 16).forEach(this::addRenderableWidget);
+        bar.refocus(this);
+        linesScroll.place(x + 4, linesTop(), x + W - 4, linesTop() + linesH);
         linesScroll.content(Math.max(1, lines.size()) * ROW);
         for (int i = 0; i < lines.size(); i++) {
             SupplyLine l = lines.get(i);
             int ry = linesScroll.y(i * ROW);
+            addRenderableWidget(linesScroll.clip(Theme.button(Component.literal("▾"), b -> lineMenu(l, b.getX(), b.getY() + b.getHeight()))
+                    .bounds(x + W - 42, ry, 12, 12).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                            "Copy it into the form, open its towns, remove it (or right-click the line)"))).build()));
             Button rm = Theme.button(Component.literal("×"), b -> send(LogisticsService.Op.REMOVE_LINE, "", "", "", l.id, 0))
-                    .bounds(x + W - 28, ry, 12, 12).build();
+                    .bounds(x + W - 28, ry, 12, 12).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                            "Remove this supply line"))).build();
             if (l.locked()) {                                   // a subject's tribute (C30): set by the overlord, ends with independence
                 rm.active = false;
                 rm.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
@@ -215,21 +251,25 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         }
 
         // new line form
-        int fy = y + 40 + linesH + 4 + 12;
+        int fy = linesTop() + linesH + 4 + 12;
         List<TownRecord> mine = towns;
+        int[] r1 = cols(x, 0.30, 0.32, 0.25, 0.13), r2 = cols(x, 0.48, 0.28, 0.24), r3 = cols(x, 0.30, 0.50, 0.20);
         addRenderableWidget(Dropdown.button(Component.literal("From: " + townName(from)),
                 () -> mine.stream().map(t -> new Dropdown.Choice<>(t.id(), t.name())).toList(), from, id -> {
                     if (!id.equals(from)) { item = null; cargo.clear(); terminal = SupplyLine.ANY; }
                     from = id;
                     rebuild();
-                }).bounds(x + 8, fy, 140, 18).build());
+                }).bounds(r1[0], fy, r1[1], 18).build());
         addRenderableWidget(Dropdown.button(Component.literal("To: " + townName(to) + (foreign(to) ? " (trade)" : "")),
                 () -> dests.stream().map(t -> new Dropdown.Choice<>(t.id(), t.name() + (foreign(t.id()) ? " (trade)" : ""), !t.id().equals(from))).toList(),
-                to, id -> { to = id; rebuild(); }).bounds(x + 152, fy, 150, 18).build());
+                to, id -> { to = id; rebuild(); }).bounds(r1[2], fy, r1[3], 18).build());
         addRenderableWidget(Dropdown.button(Component.literal(keep ? "Keep stocked at" : "Send per day"),
                 () -> List.of(new Dropdown.Choice<>(true, "Keep stocked at"), new Dropdown.Choice<>(false, "Send per day")),
-                keep, v -> { keep = v; rebuild(); }).bounds(x + 306, fy, 108, 18).build());
-        amount = new EditBox(font, x + 418, fy, 54, 18, Component.literal("amount"));
+                keep, v -> { keep = v; rebuild(); }).bounds(r1[4], fy, r1[5], 18)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "Keep stocked at: top the town up to the amount. Send per day: so much every day"))).build());
+        amount = new EditBox(font, r1[6] + 1, fy + 1, r1[7] - 2, 16, Component.literal("amount"));
+        amount.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(keep ? "The amount to keep in the town" : "The amount to send a day")));
         amount.setValue(amountText);
         amount.setFilter(s -> s.matches("\\d{0,7}"));
         amount.setResponder(s -> amountText = s);
@@ -240,18 +280,19 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         addRenderableWidget(Dropdown.button(Component.literal("Item: " + (item == null ? "nothing in stock" : itemName(item))), () -> {
             TownState st = src == null ? null : ClientTowns.state(src);
             return items(src).stream().map(k -> new Dropdown.Choice<>(k, itemName(k) + " (" + (st == null ? 0 : st.stockpile.getOrDefault(k, 0)) + ")")).toList();
-        }, item, k -> { item = k; rebuild(); }).bounds(x + 8, fy2, 220, 18).build());
+        }, item, k -> { item = k; rebuild(); }).bounds(r2[0], fy2, r2[1], 18).build());
         Button addItem = Theme.button(Component.literal("+ Add to cargo"), b -> {
             int n = parse(amountText);
             if (item == null || n <= 0) return;
             if (!cargo.containsKey(item) && cargo.size() >= LogisticsService.MAX_ITEMS) return;
             cargo.put(item, n);
             rebuild();
-        }).bounds(x + 232, fy2, 100, 18).build();
+        }).bounds(r2[2], fy2, r2[3], 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "Add the item and amount to this line's cargo: one line can carry up to " + LogisticsService.MAX_ITEMS + " kinds of goods"))).build();
         addItem.active = item != null && (cargo.containsKey(item) || cargo.size() < LogisticsService.MAX_ITEMS);
         addRenderableWidget(addItem);
         addRenderableWidget(Theme.button(Component.literal("Clear cargo"), b -> { cargo.clear(); rebuild(); })
-                .bounds(x + 336, fy2, 80, 18).build()).active = !cargo.isEmpty();
+                .bounds(r2[4], fy2, r2[5], 18).build()).active = !cargo.isEmpty();
 
         int fy3 = fy2 + 22;
         PlacedBuilding chosen = terminal == SupplyLine.ANY ? null
@@ -259,7 +300,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         addRenderableWidget(Dropdown.button(Component.literal("By: " + carrierName(carrier)), () -> carriers().stream()
                 .map(id -> new Dropdown.Choice<>(id, carrierName(id), id.equals("auto") || chosen == null
                         || Defs.CARRIERS.client().get(id).terminal().equals(chosen.type))).toList(),
-                carrier, id -> { carrier = id; rebuild(); }).bounds(x + 8, fy3, 150, 18).build());
+                carrier, id -> { carrier = id; rebuild(); }).bounds(r3[0], fy3, r3[1], 18).build());
         addRenderableWidget(Dropdown.button(Component.literal("Leaves from: " + terminalName(from, terminal)), () -> {
             List<Dropdown.Choice<Integer>> out = new ArrayList<>();
             out.add(new Dropdown.Choice<>(SupplyLine.ANY, "any (the one with most vehicles in)"));
@@ -267,7 +308,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             for (PlacedBuilding b : terminals(src))
                 out.add(new Dropdown.Choice<>(b.id, terminalName(src, b.id), cc == null || cc.terminal().equals(b.type)));
             return out;
-        }, terminal, id -> { terminal = id; rebuild(); }).bounds(x + 162, fy3, 230, 18).build());
+        }, terminal, id -> { terminal = id; rebuild(); }).bounds(r3[2], fy3, r3[3], 18).build());
         Button add = Theme.button(Component.translatable("ui.octocraft.logistics.add"), b -> {
             int n = parse(amountText);
             String what;
@@ -281,8 +322,11 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             }
             send(LogisticsService.Op.ADD_LINE, from.toString(), to.toString(), what + "|" + carrier + "|" + terminal, Math.max(1, n), keep ? 1 : 0);
             cargo.clear();
-        }).bounds(x + 396, fy3, 76, 18).build();
+        }).bounds(r3[4], fy3, r3[5], 18).build();
         add.active = from != null && to != null && !from.equals(to) && (!cargo.isEmpty() || item != null);
+        add.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(add.active ? "Start the supply line"
+                : from == null ? "You need a town to send from" : to == null || to.equals(from) ? "Pick a different town to send to"
+                : "Pick an item in stock to send")));
         addRenderableWidget(add);
 
         // towns (scrolled): driving and auto-supply
@@ -302,12 +346,72 @@ public class LogisticsScreen extends Screen implements StrategicUi {
                 TownState cur = ClientTowns.state(t.id());
                 if (cur != null) cur.autoSupply = m;                    // show it at once; the server's sync confirms
                 rebuild();
-            }).bounds(x + W - 150, ty, 132, 18).build()));
+            }).bounds(x + W - 150, ty, 132, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                    "Building supplies for its construction sites: none, from your own towns, or from allies too (sharing with them)"))).build()));
             addRenderableWidget(townsScroll.clip(Theme.button(Component.literal("Drive"), b -> minecraft.setScreen(
-                    new dev.octocraft.client.rail.VehicleScreens.DriveScreen(this, t.id()))).bounds(x + W - 198, ty, 44, 18).build()));
+                    new dev.octocraft.client.rail.VehicleScreens.DriveScreen(this, t.id()))).bounds(x + W - 198, ty, 44, 18)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Take one of " + t.name()
+                            + "'s vehicles and drive it yourself"))).build()));
         }
         addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose())
                 .bounds(x + W / 2 - 40, y + panelH - 24, 80, 18).build());
+    }
+
+    private int linesTop() { return top() + 62; }
+
+    /** a supply line's menu: copy it into the form, its towns, remove it */
+    void lineMenu(SupplyLine l, double mx, double my) {
+        var m = dev.octocraft.client.ui.ContextMenu.titled(townName(l.from) + " → " + townName(l.to))
+                .item("Copy into the form", "Fill the new-line form with this line's towns, goods and carrier (double-click does the same)",
+                        () -> copy(l))
+                .separator();
+        if (ClientTowns.town(l.from).isPresent() && !foreign(l.from))
+            m.item("Open " + townName(l.from), () -> OctocraftClient.openTownView(minecraft, l.from));
+        if (ClientTowns.town(l.to).isPresent() && !foreign(l.to))
+            m.item("Open " + townName(l.to), () -> OctocraftClient.openTownView(minecraft, l.to));
+        m.separator().item("Remove", !l.locked(), l.locked() ? "Tribute to your overlord: it ends with independence or release" : null,
+                () -> send(LogisticsService.Op.REMOVE_LINE, "", "", "", l.id, 0));
+        m.openAt(mx, my);
+    }
+
+    /** fills the form with a line's settings (to start a similar one) */
+    void copy(SupplyLine l) {
+        from = l.from;
+        to = l.to;
+        keep = l.keep;
+        carrier = l.carrier == null || l.carrier.isEmpty() ? "auto" : l.carrier;
+        terminal = l.terminal;
+        cargo.clear();
+        if (l.items.size() == 1) {
+            item = l.item();
+            amountText = String.valueOf(l.total());
+        } else {
+            cargo.putAll(l.items);
+            item = l.item();
+        }
+        if (amount != null) amount.setValue(amountText);
+        rebuildWidgets();
+    }
+
+    /** a town's menu in the fleets list */
+    void townMenu(TownRecord t, double mx, double my) {
+        TownState st = ClientTowns.state(t.id());
+        int mode = st == null ? TownState.AUTO_DOMESTIC : st.autoSupply;
+        var m = dev.octocraft.client.ui.ContextMenu.titled(t.name())
+                .item("Open in the town view", () -> OctocraftClient.openTownView(minecraft, t.id()))
+                .item("Drive a vehicle…", () -> minecraft.setScreen(new dev.octocraft.client.rail.VehicleScreens.DriveScreen(this, t.id())))
+                .item("Send from here", "Put it in the form's From", () -> { from = t.id(); item = null; cargo.clear(); terminal = SupplyLine.ANY; rebuild(); })
+                .item("Send to here", "Put it in the form's To", () -> { to = t.id(); rebuild(); })
+                .separator();
+        int[] modes = {TownState.AUTO_OFF, TownState.AUTO_DOMESTIC, TownState.AUTO_ALLIES};
+        for (int md : modes)
+            m.item((md == mode ? "✔ " : "    ") + autoName(md), md != mode, md == mode ? "It is set so now" : null, () -> {
+                send(LogisticsService.Op.SET_AUTO, t.id().toString(), "", "", 0, md);
+                TownState cur = ClientTowns.state(t.id());
+                if (cur != null) cur.autoSupply = md;
+                rebuild();
+            });
+        m.openAt(mx, my);
     }
 
     private static int parse(String s) {
@@ -366,22 +470,28 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             return;
         }
         g.drawString(font, Component.translatable("ui.octocraft.logistics.hint"), x + 8, y + 18, DIM);
-        g.drawString(font, Component.translatable("ui.octocraft.logistics.lines"), x + 8, y + 30, GOLD);
-        List<SupplyLine> lines = myLines();
+        List<SupplyLine> all = myLines(), lines = bar.apply(all);
+        g.drawString(font, Component.translatable("ui.octocraft.logistics.lines").getString() + " (" + bar.count(lines.size(), all.size()) + ")",
+                x + 8, y + 30, GOLD);
         linesScroll.scissor(g);
-        if (lines.isEmpty()) g.drawString(font, Component.translatable("ui.octocraft.logistics.no_lines"), x + 12, linesScroll.y(0) + 1, DIM);
+        if (lines.isEmpty()) g.drawString(font, all.isEmpty() ? Component.translatable("ui.octocraft.logistics.no_lines")
+                : Component.literal("No line matches."), x + 12, linesScroll.y(0) + 1, DIM);
+        int textW = Math.max(80, (W - 60) * 3 / 5), statusX = x + 16 + textW;
         for (int i = 0; i < lines.size(); i++) {                      // lines can change before the next rebuild
             SupplyLine l = lines.get(i);
             int ry = linesScroll.y(i * ROW);
             if (ry + ROW < linesScroll.top || ry > linesScroll.bottom) continue;
             String what = describe(l);
-            g.drawString(font, font.plainSubstrByWidth(what, 270), x + 12, ry + 1, TEXT);
-            g.drawString(font, font.plainSubstrByWidth(l.status, W - 320), x + 288, ry + 1,
-                    l.status.startsWith("Sent") || l.status.equals("Stocked") ? GREEN : DIM);
+            if (!dev.octocraft.client.ui.UiOverlay.covers(mouseX, mouseY) && linesScroll.over(mouseX, mouseY) && mouseY >= ry && mouseY < ry + ROW
+                    && mouseX < x + W - 44) g.fill(x + 8, ry - 1, x + W - 44, ry + ROW - 2, 0x30FFFFFF);
+            g.drawString(font, font.plainSubstrByWidth(what, textW), x + 12, ry + 1, TEXT);
+            g.drawString(font, font.plainSubstrByWidth(l.status, x + W - 46 - statusX), statusX, ry + 1, delivering(l) ? GREEN : DIM);
+            if (font.width(what) > textW) dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 12, ry, textW, ROW, what);
+            dev.octocraft.client.ui.Tips.region(mouseX, mouseY, statusX, ry, x + W - 46 - statusX, ROW, "Last report: " + l.status);
         }
         g.disableScissor();
         linesScroll.renderBar(g, mouseX, mouseY);
-        int fy = y + 40 + linesH + 4;
+        int fy = linesTop() + linesH + 4;
         g.drawString(font, Component.translatable("ui.octocraft.logistics.new"), x + 8, fy, GOLD);
         // the cargo put together so far
         int cy = fy + 12 + 22 * 3;
@@ -402,7 +512,11 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             int ry = townsScroll.y(i * TROW);
             if (ry + TROW < townsScroll.top || ry > townsScroll.bottom) continue;
             g.drawString(font, font.plainSubstrByWidth(t.name(), 96), x + 12, ry + 5, TEXT);
-            g.drawString(font, font.plainSubstrByWidth(fleets(t), W - 320), x + 110, ry + 5, DIM);
+            String fl = font.plainSubstrByWidth(fleets(t), Math.max(20, W - 320));
+            g.drawString(font, fl, x + 110, ry + 5, DIM);
+            dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 110, ry, Math.max(20, W - 320), TROW,
+                    "Vehicles free / in all, per kind, at " + t.name() + "'s depots, stations and ports: " + fleets(t)
+                            + ". Right-click the town for more");
         }
         g.disableScissor();
         townsScroll.renderBar(g, mouseX, mouseY);
@@ -412,9 +526,30 @@ public class LogisticsScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (Dropdown.clicked(mx, my)) return true;
         if (button == 0 && (linesScroll.clicked(mx, my) || townsScroll.clicked(mx, my))) return true;
-        return super.mouseClicked(mx, my, button);
+        if (super.mouseClicked(mx, my, button)) return true;
+        if (ClientState.myNation() == null) return false;
+        if (linesScroll.over(mx, my) && mx < left() + W - 44) {
+            List<SupplyLine> lines = bar.apply(myLines());
+            int i = (int) ((my - linesScroll.y(0)) / ROW);
+            if (i >= 0 && i < lines.size()) {
+                SupplyLine l = lines.get(i);
+                if (button == 1) lineMenu(l, mx, my);
+                else if (button == 0 && dev.octocraft.client.ui.DoubleClick.check("line:" + l.id)) copy(l);
+                return true;
+            }
+        }
+        if (townsScroll.over(mx, my) && mx < left() + W - 200) {
+            List<TownRecord> towns = myTowns();
+            int i = (int) ((my - townsScroll.y(0)) / TROW);
+            if (i >= 0 && i < towns.size()) {
+                TownRecord t = towns.get(i);
+                if (button == 1) townMenu(t, mx, my);
+                else if (button == 0 && dev.octocraft.client.ui.DoubleClick.check("ltown:" + t.id())) OctocraftClient.openTownView(minecraft, t.id());
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

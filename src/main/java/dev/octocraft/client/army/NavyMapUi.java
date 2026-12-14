@@ -109,8 +109,13 @@ public final class NavyMapUi {
                 () -> RegionTools.start(dev.octocraft.war.Region.Kind.SEA), RegionTools.drawing == dev.octocraft.war.Region.Kind.SEA);
         if (!sel.isEmpty()) {
             int pr = fleets.stream().filter(f -> f.getString("id").equals(sel.getFirst())).mapToInt(f -> f.getInt("priority")).findFirst().orElse(2);
-            ArmyMapUi.button(add, x0 + pw - 186, y0 + 36, 90, 14, "Priority: " + (pr == 1 ? "high" : pr == 3 ? "low" : "normal"),
-                    "Who is stored, fuelled and repaired first in port (click to change)", () -> RegionTools.priority(sel, pr == 1 ? 3 : pr == 3 ? 2 : 1), false);
+            int px = x0 + pw - 186, py = y0 + 36;
+            ArmyMapUi.button(add, px, py, 90, 14, "Priority: " + (pr == 1 ? "high" : pr == 3 ? "low" : "normal") + " ▾",
+                    "Who is stored, fuelled and repaired first in port (click to choose)", () -> dev.octocraft.client.ui.Dropdown.openBelow(px, py, 90, 14,
+                            List.of(new dev.octocraft.client.ui.Choice<>(1, "high", true, "Served first in port"),
+                                    new dev.octocraft.client.ui.Choice<>(2, "normal"),
+                                    new dev.octocraft.client.ui.Choice<>(3, "low", true, "Served after the others")), pr,
+                            p -> RegionTools.priority(sel, p)), false);
             if (fleets.stream().anyMatch(f -> sel.contains(f.getString("id")) && f.contains("region")))
                 ArmyMapUi.button(add, x0 + pw - 94, y0 + 36, 88, 14, "Leave area", "Off its area: it keeps to its last points", () -> RegionTools.release(sel), false);
         }

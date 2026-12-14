@@ -1,0 +1,138 @@
+package dev.octocraft.client;
+
+import dev.octocraft.client.ui.ContextMenu;
+import dev.octocraft.network.OctoNetwork;
+import dev.octocraft.world.Faction;
+import dev.octocraft.world.Nation;
+import dev.octocraft.world.Relation;
+import dev.octocraft.world.TerritoryService.DiploAction;
+import dev.octocraft.world.TownRecord;
+import dev.octocraft.world.WorldSnapshot;
+import java.util.UUID;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * The right-click menu on the maps (the strategic view and the world map): for the town there, the nation whose land
+ * it is, and the spot itself. Only actions the screens already offer elsewhere: opening a town, settlers, diplomacy
+ * (war, peace, alliance, the full screen), marking land for a deal, the claim tools.
+ */
+public final class MapMenus {
+    private MapMenus() {}
+
+    /** the town at a world spot: the one claiming its chunk, else one whose centre is within 48 blocks */
+    @Nullable
+    public static TownRecord townAt(double wx, double wz) {
+        ChunkPos c = new ChunkPos(Mth.floor(wx) >> 4, Mth.floor(wz) >> 4);
+        TownRecord near = null;
+        double best = 48 * 48;
+        for (TownRecord t : ClientTowns.towns()) {
+            if (t.claims(c)) return t;
+            double d = Math.pow(t.centre().getX() - wx, 2) + Math.pow(t.centre().getZ() - wz, 2);
+            if (d < best) { best = d; near = t; }
+        }
+        return near;
+    }
+
+    private static String tr(String key) { return Component.translatable(key).getString(); }
+
+    private static void diplo(UUID target, DiploAction a) {
+        PacketDistributor.sendToServer(new OctoNetwork.Diplomacy(target.toString(), a.ordinal()));
+    }
+
+    /** the quick diplomacy the map panels offer for {@code other}: war, peace, alliance (greyed for members) */
+    public static void diplomacyEntries(ContextMenu m, Nation other) {
+        WorldSnapshot s = ClientState.snapshot;
+        Nation mine = ClientState.myNation();
+        if (mine == null || mine.id.equals(other.id)) return;
+        boolean leader = ClientState.amLeader();
+        String notLeader = "Only the nation's leader can do this.";
+        Relation r = s.relation(mine.id, other.id);
+        Faction myF = s.factionOf(mine.id), theirF = s.factionOf(other.id);
+        boolean mates = myF != null && myF == theirF;
+        if (r == Relation.WAR)
+            m.item(tr("ui.octocraft.diplo.make_peace"), leader, leader ? null : notLeader, () -> diplo(other.id, DiploAction.MAKE_PEACE));
+        else if (!mates)
+            m.item(tr("ui.octocraft.diplo.declare_war"), leader, leader ? "War with " + other.name + " at once" : notLeader,
+                    () -> diplo(other.id, DiploAction.DECLARE_WAR));
+        if (r == Relation.ALLIANCE && !mates)
+            m.item(tr("ui.octocraft.diplo.break_alliance"), leader, leader ? null : notLeader, () -> diplo(other.id, DiploAction.BREAK_ALLIANCE));
+        else if (r == Relation.NEUTRAL && !mine.allianceOffers.contains(other.id)) {
+            String key = other.allianceOffers.contains(mine.id) ? "accept_alliance" : "offer_alliance";
+            m.item(tr("ui.octocraft.diplo." + key), leader, leader ? null : notLeader, () -> diplo(other.id, DiploAction.OFFER_ALLIANCE));
+        }
+    }
+
+    /**
+     * opens the menu for world spot {@code wx, wz} at the mouse; {@code select} selects a nation on the map (null:
+     * none), {@code centre} centres the view on the spot
+     */
+    public static void open(Screen screen, double wx, double wz, double mx, double my, Consumer<UUID> select, @Nullable Runnable centre) {
+        Minecraft mc = Minecraft.getInstance();
+        WorldSnapshot s = ClientState.snapshot;
+        Nation mine = ClientState.myNation();
+        boolean leader = ClientState.amLeader();
+        String notLeader = "Only the nation's leader can do this.";
+        long chunk = ChunkPos.asLong(Mth.floor(wx) >> 4, Mth.floor(wz) >> 4);
+        Nation owner = s.owner(chunk);
+        TownRecord town = townAt(wx, wz);
+        ContextMenu m = ContextMenu.create();
+
+        if (town != null) {
+            boolean own = mine != null && mine.id.equals(town.nation());
+            Nation tn = town.nation() == null ? null : s.nations.get(town.nation());
+            m.header(town.name() + (tn == null || own ? "" : " (" + tn.name + ")"));
+            if (own) {
+                m.item("Open in the town view", "Plan its buildings, jobs and stock", () -> OctocraftClient.openTownView(mc, town.id()));
+                m.item("Send settlers from here…", leader, leader ? "Found a new settlement with people from " + town.name() : notLeader,
+                        () -> mc.setScreen(new SendSettlersScreen(screen, town.id())));
+                m.item("All towns…", () -> mc.setScreen(new TownsScreen(screen)));
+            } else if (tn != null && mine != null) {
+                m.item("Diplomacy with " + tn.name + "…", () -> mc.setScreen(new DiplomacyScreen(screen, tn.id)));
+            }
+        }
+
+        if (owner != null) {
+            boolean mineLand = mine != null && owner.id.equals(mine.id);
+            if (town == null || !owner.id.equals(town.nation())) m.header(mineLand ? "Your land · " + owner.name : owner.name);
+            if (!mineLand) {
+                m.item("Select " + owner.name, "Show its panel and quick diplomacy", () -> select.accept(owner.id));
+                if (mine != null && (town == null || !owner.id.equals(town.nation())))
+                    m.item("Diplomacy…", "Agreements, proposals, terms", () -> mc.setScreen(new DiplomacyScreen(screen, owner.id)));
+                diplomacyEntries(m, owner);
+            }
+            if (mine != null) {
+                boolean marked = StrategicMapScreen.marked.contains(chunk);
+                m.item(marked ? "Unmark this land" : "Mark this land for a deal",
+                        mineLand ? "Marked land of yours is offered in a land exchange or peace (Diplomacy)"
+                                : "Marked land of theirs is asked for in a land exchange, peace or ultimatum (Diplomacy)",
+                        () -> { if (!StrategicMapScreen.marked.remove(chunk)) StrategicMapScreen.marked.add(chunk); });
+                if (!StrategicMapScreen.marked.isEmpty())
+                    m.item("Clear the marked land (" + StrategicMapScreen.marked.size() + ")", () -> StrategicMapScreen.marked.clear());
+            }
+        } else if (owner == null) {
+            m.header("Unclaimed land");
+            if (mine != null)
+                m.item("Claim with the brush…", leader, leader ? "Pick the Claim tool: draw a loop round the land to claim" : notLeader,
+                        () -> {
+                            StrategicMapScreen.tool = StrategicMapScreen.Tool.CLAIM;
+                            screen.resize(mc, screen.width, screen.height);       // rebuilds its tool buttons
+                        });
+        }
+
+        m.separator();
+        if (centre != null) m.item("Centre the view here", centre);
+        if (!(screen instanceof dev.octocraft.client.worldmap.WorldMapScreen))
+            m.item("World map here", () -> {
+                dev.octocraft.client.worldmap.WorldMapScreen.focus(wx, wz, 4);
+                mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(screen));
+            });
+        m.openAt(mx, my);
+    }
+}

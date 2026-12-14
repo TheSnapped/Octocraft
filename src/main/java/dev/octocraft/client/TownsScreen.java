@@ -1,8 +1,14 @@
 package dev.octocraft.client;
 
+import dev.octocraft.client.ui.ContextMenu;
+import dev.octocraft.client.ui.DoubleClick;
+import dev.octocraft.client.ui.FilterSortBar;
+import dev.octocraft.client.ui.Tips;
+import dev.octocraft.client.ui.UiOverlay;
 import dev.octocraft.network.OctoNetwork;
 import dev.octocraft.world.Nation;
 import dev.octocraft.world.SettlementService;
+import dev.octocraft.world.SettlementTier;
 import dev.octocraft.world.SettlerConvoy;
 import dev.octocraft.world.TownRecord;
 import dev.octocraft.world.WorldSnapshot;
@@ -10,6 +16,7 @@ import dev.octocraft.world.law.LawService;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -17,13 +24,34 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** The nation's towns: capital, settlements, settlers on the road. Leaders move the capital here. */
+/**
+ * The nation's towns: capital, settlements, settlers on the road. Leaders move the capital here. The list can be
+ * narrowed by size, sorted and searched; a right click (or the ▾ at the end of a row) offers everything that can
+ * be done with a town, a double click opens it in the town view.
+ */
 public class TownsScreen extends Screen implements StrategicUi {
-    private static final int W = 500, ROW = 22, MAX_ROWS = 8;
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A, GREEN = 0xFF7FD07F;
+    private static final int MAX_W = 520, ROW = 20, MAX_CONVOYS = 4;
+    private static final int GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM, GREEN = Theme.GREEN;
 
     private final Screen parent;
-    private int seenVersion, seenTowns, ticks;
+    private int seenVersion, seenTowns, ticks, W = MAX_W, H = 300;
+    private final Scroller scroll = new Scroller(this::rebuildWidgets);
+    final FilterSortBar<TownRecord> bar = new FilterSortBar<TownRecord>("towns", this::rebuildWidgets)
+            .filter("All towns", t -> true)
+            .filter("Settlements", t -> t.tier() == SettlementTier.SETTLEMENT)
+            .filter("Towns", t -> t.tier() == SettlementTier.TOWN)
+            .filter("Cities and up", t -> t.tier().ordinal() >= SettlementTier.CITY.ordinal())
+            .filter("Short of people", t -> {
+                var st = ClientTowns.state(t.id());
+                return st != null && st.stats != null && st.population < st.stats.housing / 2;
+            }, "Towns living in less than half of their housing")
+            .sort("Capital first", Comparator.comparing((TownRecord t) -> !isCapital(t)).thenComparing(TownRecord::name))
+            .sort("Name", Comparator.comparing(TownRecord::name, String.CASE_INSENSITIVE_ORDER))
+            .sort("Most people", Comparator.comparingInt((TownRecord t) -> -population(t)).thenComparing(TownRecord::name))
+            .sort("Largest level", Comparator.comparingInt((TownRecord t) -> -t.tier().ordinal()).thenComparing(TownRecord::name))
+            .sort("Nearest", Comparator.comparingDouble(TownsScreen::distance))
+            .search(TownRecord::name)
+            .counting(this::myTowns);
 
     public TownsScreen(Screen parent) {
         super(Component.translatable("ui.octocraft.towns"));
@@ -35,14 +63,30 @@ public class TownsScreen extends Screen implements StrategicUi {
         return false;
     }
 
-    private List<TownRecord> myTowns() {
+    private static boolean isCapital(TownRecord t) {
+        Nation n = ClientState.myNation();
+        return n != null && t.id().equals(n.capital);
+    }
+
+    private static int population(TownRecord t) {
+        var st = ClientTowns.state(t.id());
+        return st == null ? 0 : st.population;
+    }
+
+    private static double distance(TownRecord t) {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        return p == null ? 0 : Math.sqrt(t.centre().distSqr(p.blockPosition()));
+    }
+
+    List<TownRecord> myTowns() {
         List<TownRecord> out = new ArrayList<>();
         var me = minecraft.player.getUUID();
         for (TownRecord t : ClientTowns.towns()) if (ClientTowns.ownsTown(me, t)) out.add(t);
-        Nation n = ClientState.myNation();
-        out.sort(Comparator.comparing((TownRecord t) -> n == null || !t.id().equals(n.capital)).thenComparing(TownRecord::name));
         return out;
     }
+
+    /** the rows shown: filtered, searched and sorted */
+    List<TownRecord> shownTowns() { return bar.apply(myTowns()); }
 
     private List<SettlerConvoy> myConvoys() {
         Nation n = ClientState.myNation();
@@ -51,56 +95,112 @@ public class TownsScreen extends Screen implements StrategicUi {
         return out;
     }
 
-    private int height(List<TownRecord> towns, List<SettlerConvoy> convoys) {
-        return 62 + Math.max(1, Math.min(towns.size(), MAX_ROWS)) * ROW + (convoys.isEmpty() ? 0 : 16 + convoys.size() * 12) + 30;
-    }
-
     private int left() { return (width - W) / 2; }
 
-    private int top(int h) { return Math.max(4, (height - h) / 2); }
+    private int top() { return Math.max(4, (height - H) / 2); }
+
+    private int convoysH(List<SettlerConvoy> convoys) {
+        return convoys.isEmpty() ? 0 : 16 + Math.min(convoys.size(), MAX_CONVOYS) * 12;
+    }
+
+    /** the list's top and bottom on screen */
+    private int listTop() { return top() + 80; }
+
+    private int listBottom() { return top() + H - 30 - convoysH(myConvoys()); }
 
     @Override
     protected void init() {
         seenVersion = ClientState.version;
         seenTowns = ClientTowns.towns().hashCode();
+        W = Theme.fit(width, MAX_W);
+        List<TownRecord> towns = shownTowns();
+        int want = 80 + Math.max(3, towns.size()) * ROW + convoysH(myConvoys()) + 34;
+        H = Math.max(180, Math.min(height - 8, want));
         Nation n = ClientState.myNation();
-        List<TownRecord> towns = myTowns();
-        int h = height(towns, myConvoys());
-        int x = left(), y = top(h);
-        if (n != null && ClientState.amLeader()) {
-            int ry = y + 58;
-            for (int i = 0; i < Math.min(towns.size(), MAX_ROWS); i++, ry += ROW) {
-                TownRecord t = towns.get(i);
-                addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns.disband"),
-                        x2 -> confirm(Component.translatable("ui.octocraft.towns.disband_confirm", t.name()),
-                                Component.translatable("ui.octocraft.towns.disband_detail"),
-                                () -> send(SettlementService.Op.DISBAND_TOWN, t.id().toString())))
-                        .bounds(x + W - 170, ry, 58, 18).build());
-                addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Settlers"),
-                        x2 -> minecraft.setScreen(new SendSettlersScreen(this, t.id()))).bounds(x + W - 232, ry, 58, 18).build())
-                        .setTooltip(Tooltip.create(Component.literal("Send settlers from " + t.name() + " to found a new settlement")));
-                if (t.id().equals(n.capital)) continue;
-                Button b = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns.make_capital"),
-                        x2 -> send(SettlementService.Op.MOVE_CAPITAL, t.id().toString())).bounds(x + W - 108, ry, 100, 18).build());
-                b.active = n.capitalMove == null && n.politicalPower >= SettlementService.MOVE_CAPITAL_PP;
-                b.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.towns.make_capital_tip",
-                        (int) SettlementService.MOVE_CAPITAL_PP, SettlementService.MOVE_CAPITAL_DAYS)));
-            }
-            if (n.capitalMove != null) {
-                addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns.cancel_move"),
-                        b -> send(SettlementService.Op.CANCEL_MOVE, "")).bounds(x + W - 108, y + 30, 100, 18).build());
-            }
+        int x = left(), y = top();
+        if (n != null) {
+            bar.layout(x + Theme.PAD, y + 46, W - 2 * Theme.PAD).forEach(this::addRenderableWidget);
+            bar.refocus(this);
         }
-        if (n != null && ClientState.amLeader())
-            addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.nation.disband"),
+        scroll.place(x + 4, listTop(), x + W - 4, listBottom());
+        scroll.content(towns.size() * ROW);
+        boolean leader = n != null && ClientState.amLeader();
+        for (int i = 0; i < towns.size() && n != null; i++) {
+            TownRecord t = towns.get(i);
+            int ry = scroll.y(i * ROW) + 1;
+            addRenderableWidget(scroll.clip(Theme.button(Component.literal("▾"), b -> menu(t, b.getX(), b.getY() + b.getHeight()))
+                    .bounds(x + W - 24, ry, 14, 18).tooltip(Tooltip.create(Component.literal("Everything you can do with " + t.name()
+                            + " (or right-click the row)"))).build()));
+            if (!leader) continue;
+            addRenderableWidget(scroll.clip(Theme.button(Component.literal("Settlers"),
+                    x2 -> minecraft.setScreen(new SendSettlersScreen(this, t.id()))).bounds(x + W - 186, ry, 60, 18).build()))
+                    .setTooltip(Tooltip.create(Component.literal("Send settlers from " + t.name() + " to found a new settlement")));
+            if (t.id().equals(n.capital)) continue;
+            Button b = addRenderableWidget(scroll.clip(Theme.button(Component.translatable("ui.octocraft.towns.make_capital"),
+                    x2 -> send(SettlementService.Op.MOVE_CAPITAL, t.id().toString())).bounds(x + W - 122, ry, 94, 18).build()));
+            String why = capitalBlocker(n);
+            b.active = why == null;
+            b.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.towns.make_capital_tip",
+                    (int) SettlementService.MOVE_CAPITAL_PP, SettlementService.MOVE_CAPITAL_DAYS)
+                    .append(why == null ? "" : "\n" + why)));
+        }
+        if (n != null && leader && n.capitalMove != null) {
+            addRenderableWidget(Theme.button(Component.translatable("ui.octocraft.towns.cancel_move"),
+                    b -> send(SettlementService.Op.CANCEL_MOVE, "")).bounds(x + W - 108, y + 28, 100, 16).build());
+        }
+        int by = y + H - 24;
+        if (leader)
+            addRenderableWidget(Theme.button(Component.translatable("ui.octocraft.nation.disband"),
                     b -> confirm(Component.translatable("ui.octocraft.nation.disband_confirm", n.name),
                             Component.translatable("ui.octocraft.nation.disband_detail"),
                             () -> send(SettlementService.Op.DISBAND_NATION, "")))
-                    .bounds(x + W / 2 + 50, y + h - 24, 110, 18).build());
-        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
-                .bounds(x + W / 2 - 126, y + h - 24, 80, 18).build());
-        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
-                .bounds(x + W / 2 - 40, y + h - 24, 80, 18).build());
+                    .bounds(x + W - Theme.PAD - 110, by, 110, 18).build());
+        addRenderableWidget(Theme.button(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
+                .bounds(x + W / 2 - 84, by, 80, 18)
+                .tooltip(Tooltip.create(Component.literal("What each town is short of, and what holds its production back"))).build());
+        addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose())
+                .bounds(x + W / 2 + 4, by, 80, 18).build());
+    }
+
+    /** why the capital can't move now, or null */
+    @Nullable
+    private static String capitalBlocker(Nation n) {
+        if (!ClientState.amLeader()) return "Only the nation's leader can move the capital.";
+        if (n.capitalMove != null) return "The capital is already moving.";
+        if (n.politicalPower < SettlementService.MOVE_CAPITAL_PP)
+            return "Needs " + (int) SettlementService.MOVE_CAPITAL_PP + " political power (you have " + (int) n.politicalPower + ").";
+        return null;
+    }
+
+    /** the town's menu: open it, its settlers, the capital, the map, logistics, disband */
+    void menu(TownRecord t, double mx, double my) {
+        Nation n = ClientState.myNation();
+        if (n == null) return;
+        boolean leader = ClientState.amLeader();
+        String notLeader = "Only the nation's leader can do this.";
+        ContextMenu m = ContextMenu.titled(t.name() + " · " + t.tier().displayName())
+                .item("Open in the town view", "Plan its buildings, jobs and stock (double-click the row does the same)",
+                        () -> OctocraftClient.openTownView(minecraft, t.id()))
+                .item("Show on the world map", () -> {
+                    dev.octocraft.client.worldmap.WorldMapScreen.focus(t.centre().getX(), t.centre().getZ(), 4);
+                    dev.octocraft.client.worldmap.WorldMapScreen.pinTown(t.id());
+                    minecraft.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(this));
+                })
+                .item("Supply lines and fleets…", () -> minecraft.setScreen(new LogisticsScreen(this)))
+                .separator()
+                .item("Send settlers…", leader, leader ? "Found a new settlement with people from " + t.name() : notLeader,
+                        () -> minecraft.setScreen(new SendSettlersScreen(this, t.id())));
+        if (!t.id().equals(n.capital)) {
+            String why = capitalBlocker(n);
+            m.item("Make capital (" + (int) SettlementService.MOVE_CAPITAL_PP + " PP)", why == null,
+                    why == null ? "Move the government here: takes " + SettlementService.MOVE_CAPITAL_DAYS + " days" : why,
+                    () -> send(SettlementService.Op.MOVE_CAPITAL, t.id().toString()));
+        }
+        m.separator().item("Disband…", leader, leader ? "Asks first: the town and its land are gone for good" : notLeader,
+                () -> confirm(Component.translatable("ui.octocraft.towns.disband_confirm", t.name()),
+                        Component.translatable("ui.octocraft.towns.disband_detail"),
+                        () -> send(SettlementService.Op.DISBAND_TOWN, t.id().toString())));
+        m.openAt(mx, my);
     }
 
     /** asks before something that can't be undone; back here either way */
@@ -120,75 +220,108 @@ public class TownsScreen extends Screen implements StrategicUi {
         if (++ticks % 10 == 0 && (seenVersion != ClientState.version || seenTowns != ClientTowns.towns().hashCode())) rebuildWidgets();
     }
 
+    /** a point on shown row {@code i}, clear of its buttons (tests), or null when it's scrolled out */
+    @Nullable
+    double[] rowPoint(int i) {
+        double y = scroll.y(i * ROW) + ROW / 2.0;
+        return scroll.over(left() + 20, y) ? new double[]{left() + 20, y} : null;
+    }
+
+    /** the town in the row under the mouse (left of the row's buttons), or null */
+    @Nullable
+    private TownRecord rowAt(double mx, double my) {
+        if (!scroll.over(mx, my) || mx >= left() + W - 190 || mx < left() + 4) return null;
+        List<TownRecord> towns = shownTowns();
+        int i = (int) ((my - scroll.y(0)) / ROW);
+        return i >= 0 && i < towns.size() ? towns.get(i) : null;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         Nation n = ClientState.myNation();
         WorldSnapshot s = ClientState.snapshot;
-        List<TownRecord> towns = myTowns();
+        List<TownRecord> all = myTowns(), towns = shownTowns();
         List<SettlerConvoy> convoys = myConvoys();
         long now = minecraft.level != null ? minecraft.level.getGameTime() : s.gameTime;
-        int h = height(towns, convoys);
-        int x = left(), y = top(h);
-        dev.octocraft.client.Theme.panel(g, x, y, x + W, y + h);
-        g.renderOutline(x, y, W, h, 0xFF6B5A3A);
-        g.drawString(font, title, x + 8, y + 7, GOLD);
+        int x = left(), y = top();
+        Theme.panel(g, x, y, x + W, y + H);
+        g.drawString(font, title, x + Theme.PAD, y + 7, GOLD);
         if (n == null) {
-            g.drawString(font, Component.translatable("ui.octocraft.no_nation"), x + 8, y + 22, TEXT);
+            g.drawString(font, Component.translatable("ui.octocraft.no_nation"), x + Theme.PAD, y + 22, TEXT);
             for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
             return;
         }
+        String hint = "Right-click a town for more · double-click opens it";
+        if (font.width(title) + font.width(hint) + 30 < W) g.drawString(font, hint, x + W - Theme.PAD - font.width(hint), y + 7, DIM, false);
         // capital line
-        TownRecord cap = towns.stream().filter(t -> t.id().equals(n.capital)).findFirst().orElse(null);
+        TownRecord cap = all.stream().filter(t -> t.id().equals(n.capital)).findFirst().orElse(null);
         g.drawString(font, cap != null ? Component.translatable("ui.octocraft.towns.capital", cap.name())
-                : Component.translatable("ui.octocraft.towns.no_capital"), x + 8, y + 20, cap != null ? TEXT : 0xFFE08060);
+                : Component.translatable("ui.octocraft.towns.no_capital"), x + Theme.PAD, y + 20, cap != null ? TEXT : Theme.RED);
+        Component second;
+        int secondColour = DIM;
         if (n.capitalMove != null) {
-            String to = towns.stream().filter(t -> t.id().equals(n.capitalMove.town())).map(TownRecord::name).findFirst().orElse("?");
+            String to = all.stream().filter(t -> t.id().equals(n.capitalMove.town())).map(TownRecord::name).findFirst().orElse("?");
             double days = Math.max(0, (n.capitalMove.readyAt() - now) / (double) LawService.DAY);
-            g.drawString(font, Component.translatable("ui.octocraft.towns.moving", to, String.format("%.1f", days)), x + 8, y + 32, GOLD);
-        } else if (cap == null) {
-            g.drawString(font, Component.translatable("ui.octocraft.towns.no_capital_hint"), x + 8, y + 32, DIM);
-        } else {
-            g.drawString(font, Component.translatable("ui.octocraft.towns.found_hint"), x + 8, y + 32, DIM);
-        }
-        g.drawString(font, Component.translatable("ui.octocraft.towns.header"), x + 8, y + 46, DIM);
+            second = Component.translatable("ui.octocraft.towns.moving", to, String.format("%.1f", days));
+            secondColour = GOLD;
+        } else second = Component.translatable(cap == null ? "ui.octocraft.towns.no_capital_hint" : "ui.octocraft.towns.found_hint");
+        int lw = W - 2 * Theme.PAD - (n.capitalMove != null && ClientState.amLeader() ? 110 : 0);
+        var lines = font.split(second, lw);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), x + Theme.PAD, y + 31 + i * 9, secondColour, false);
 
-        // towns
-        int ry = y + 58;
-        if (towns.isEmpty()) g.drawString(font, Component.translatable("ui.octocraft.towns.none"), x + 8, ry + 5, DIM);
+        // column heads
+        int hy = y + 67;
+        g.drawString(font, "Town (" + bar.count(towns.size(), all.size()) + ")", x + 12, hy, DIM, false);
+        Tips.text(g, font, "Level", x + 150, hy, DIM, mouseX, mouseY, "Settlement, town, city, metropolis: develop a town in the town view (DEVELOP) to claim more land and unlock buildings");
+        Tips.text(g, font, "People", x + 230, hy, DIM, mouseX, mouseY, "People living in the town / housing for them. Towns grow when happy and housed");
+        Tips.text(g, font, "Distance", x + 300, hy, DIM, mouseX, mouseY, "Straight-line distance from where you stand, in blocks");
+
+        // towns (scrolled)
+        TownRecord hovered = UiOverlay.covers(mouseX, mouseY) ? null : rowAt(mouseX, mouseY);
         var me = minecraft.player;
-        TownRecord hovered = null;
-        for (int i = 0; i < Math.min(towns.size(), MAX_ROWS); i++, ry += ROW) {
+        scroll.scissor(g);
+        if (towns.isEmpty())
+            g.drawString(font, all.isEmpty() ? Component.translatable("ui.octocraft.towns.none") : Component.literal("No town matches."),
+                    x + 12, scroll.y(0) + 6, DIM);
+        for (int i = 0; i < towns.size(); i++) {
             TownRecord t = towns.get(i);
-            if (mouseX >= x + 4 && mouseX < x + W - 176 && mouseY >= ry && mouseY < ry + ROW) {
-                hovered = t;
-                g.fill(x + 4, ry + 1, x + W - 176, ry + ROW - 1, 0x30FFFFFF);
-            }
+            int ry = scroll.y(i * ROW);
+            if (ry + ROW < scroll.top || ry > scroll.bottom) continue;
+            if (i % 2 == 1) g.fill(x + 4, ry, x + W - 10, ry + ROW, 0x14FFFFFF);
+            if (t == hovered) g.fill(x + 4, ry, x + W - 190, ry + ROW, 0x30FFFFFF);
             boolean capital = t.id().equals(n.capital);
-            g.drawString(font, (capital ? "★ " : "• ") + t.name(), x + 8, ry + 5, capital ? GOLD : TEXT);
+            g.drawString(font, font.plainSubstrByWidth((capital ? "★ " : "• ") + t.name(), 134), x + 12, ry + 6, capital ? GOLD : TEXT);
             var st = ClientTowns.state(t.id());
-            String info = t.tier().displayName() + (st != null ? " · " + st.population + " pop." : "");
-            g.drawString(font, info, x + 140, ry + 5, DIM);
+            g.drawString(font, t.tier().displayName(), x + 150, ry + 6, DIM);
+            if (st != null) {
+                String pop = st.population + (st.stats != null ? "/" + st.stats.housing : "");
+                Tips.shadowed(g, font, pop, x + 230, ry + 6, st.stats != null && st.population >= st.stats.housing ? Theme.AMBER : TEXT, mouseX, mouseY,
+                        st.population + " people live here" + (st.stats != null ? ", housing for " + st.stats.housing
+                                + (st.stats.happiness > 0 ? ", " + st.stats.happiness + "% happy" : "") : ""));
+            }
             int dist = (int) Math.sqrt(t.centre().distSqr(me.blockPosition()));
-            g.drawString(font, dist + " m", x + 230, ry + 5, DIM);
+            g.drawString(font, dist + " m", x + 300, ry + 6, DIM);
         }
-        if (towns.size() > MAX_ROWS) g.drawString(font, "+" + (towns.size() - MAX_ROWS), x + 8, ry, DIM);
-        g.drawString(font, "Hover a town: its stock and today's production", x + W - 8 - font.width("Hover a town: its stock and today's production"), y + 7, DIM);
+        g.disableScissor();
+        scroll.renderBar(g, mouseX, mouseY);
 
         // convoys
         if (!convoys.isEmpty()) {
-            ry += 4;
-            g.drawString(font, Component.translatable("ui.octocraft.towns.convoys"), x + 8, ry, GOLD);
+            int ry = listBottom() + 4;
+            Theme.heading(g, Component.translatable("ui.octocraft.towns.convoys").getString(), x + Theme.PAD, ry, x + W - Theme.PAD);
             ry += 13;
-            for (SettlerConvoy v : convoys) {
+            for (int i = 0; i < Math.min(convoys.size(), MAX_CONVOYS); i++) {
+                SettlerConvoy v = convoys.get(i);
                 long left = Math.max(0, v.arrives() - now);
                 g.drawString(font, Component.translatable(v.atSea(now) ? "ui.octocraft.towns.convoy_sea" : "ui.octocraft.towns.convoy", v.name(), v.settlers(),
                         SettlementService.duration(left)), x + 12, ry, GREEN);
                 ry += 12;
             }
+            if (convoys.size() > MAX_CONVOYS) g.drawString(font, "+" + (convoys.size() - MAX_CONVOYS) + " more", x + W - 60, ry - 12, DIM);
         }
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
-        if (hovered != null) {                                  // C18: the stock and today's ledger, no build menu needed
+        if (hovered != null && Tips.pending() == null) {          // C18: the stock and today's ledger, no build menu needed
             var st = ClientTowns.state(hovered.id());
             int ph = TownStockPanel.height(st);
             int px = Math.min(mouseX + 12, width - TownStockPanel.W - 2), py = Math.max(2, Math.min(mouseY - 10, height - ph - 2));
@@ -197,6 +330,41 @@ public class TownsScreen extends Screen implements StrategicUi {
             TownStockPanel.draw(g, font, px, py, hovered, st);
             g.pose().popPose();
         }
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 0 && scroll.clicked(mx, my)) return true;
+        if (super.mouseClicked(mx, my, button)) return true;
+        TownRecord t = rowAt(mx, my);
+        if (t == null) return false;
+        if (button == 1) {
+            menu(t, mx, my);
+            return true;
+        }
+        if (button == 0 && DoubleClick.check("town:" + t.id())) {
+            OctocraftClient.openTownView(minecraft, t.id());
+            return true;
+        }
+        return button == 0;
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (scroll.dragged(my)) return true;
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        scroll.released();
+        return super.mouseReleased(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (scroll.scrolled(mx, my, sy)) return true;
+        return super.mouseScrolled(mx, my, sx, sy);
     }
 
     @Override

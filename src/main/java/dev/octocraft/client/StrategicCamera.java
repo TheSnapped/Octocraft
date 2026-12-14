@@ -76,7 +76,8 @@ public final class StrategicCamera {
             deactivate();          // left the world, died, or another screen opened
             return;
         }
-        boolean input = mc.screen instanceof StrategicMapScreen;   // no panning while typing a nation name
+        boolean input = mc.screen instanceof StrategicMapScreen    // no panning while typing a nation name
+                && !dev.octocraft.client.ui.UiOverlay.isOpen();   // or picking from a menu
         long now = System.nanoTime();
         double dt = Math.min((now - lastNanos) / 1e9, 0.1);
         lastNanos = now;

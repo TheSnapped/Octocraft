@@ -1,5 +1,7 @@
 package dev.octocraft.client.town;
 
+import dev.octocraft.client.ui.Tips;
+import dev.octocraft.client.ui.UiOverlay;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.octocraft.client.ClientTowns;
 import dev.octocraft.client.WorldGfx;
@@ -369,7 +371,7 @@ public class TownBuildMode implements CameraMode {
         if (selectedWork != null)
             return (workStart == null ? "LMB first corner" : "LMB far corner") + (selectedWork.usesHeight() ? "  +/- or wheel over panel: " + (selectedWork == Earthwork.Kind.TRENCH ? "depth" : "level") : "") + "  RMB/Esc cancel";
         return selected != null ? "LMB place  R rotate  V design  Shift keep placing  RMB/Esc cancel"
-                : "LMB inspect  RMB remove  WASD pan  Q/E turn  scroll zoom  J sites  Esc/B leave";
+                : "LMB inspect  RMB menu  WASD pan  Q/E turn  scroll zoom  J sites  Esc/B leave";
     }
 
     @Override
@@ -544,18 +546,80 @@ public class TownBuildMode implements CameraMode {
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && hoveredBuilding >= 0 && st != null) {
             long now = level().getGameTime();
-            if (confirmRemove == hoveredBuilding && now < confirmUntil) {
+            if (confirmRemove == hoveredBuilding && now < confirmUntil) {      // a quick second right click still removes it
+                dev.octocraft.client.ui.UiOverlay.close();
                 PacketDistributor.sendToServer(new RemoveBuildingPayload(townId, hoveredBuilding));
                 confirmRemove = -1;
                 inspected = -1;
             } else {
                 confirmRemove = hoveredBuilding;
                 confirmUntil = now + 60;
-                notice("Right-click again to remove " + label(st, hoveredBuilding));
+                buildingMenu(st, hoveredBuilding, mx, my);
             }
             return true;
         }
         return false;
+    }
+
+    /** what the top bar's figures mean, in their order there (happiness has its own panel) */
+    private static final String[] STAT_TIPS = {
+            "People / homes for them. Full homes stop growth: build houses. Bonded people work but don't count toward the town's level",
+            "Workers employed / jobs open. Fewer workers than jobs: some buildings run short-handed",
+            "",
+            "Goods in the warehouses / room for them. When full, production stops: build storage",
+            "Construction sites still being built",
+            "Steam power used / made, in horsepower. Machines without power stand idle: build engines and give them coal",
+            "Food in stock and what the people eat a minute. Hunger makes them unhappy and then they leave"};
+
+    /** the "Find" button in the build list's title (virtual units) */
+    private int[] findButton() { return new int[]{LEFT_W - 46, TOP + 2, 40, 12}; }
+
+    /**
+     * A searchable list of every building the town may place, by category; picking one selects it to place, as a
+     * click in the build list does. Locked ones (the town is too small) are greyed with the reason.
+     */
+    void openFind(double guiX, double guiY) {
+        TownRecord t = town();
+        List<dev.octocraft.client.ui.Choice<ResourceLocation>> all = new ArrayList<>();
+        Map<String, List<BuildingTypes.Entry>> byCat = new LinkedHashMap<>();
+        for (String cat : categories(byCat)) {
+            List<BuildingTypes.Entry> list = byCat.get(cat);
+            if (list == null) continue;
+            for (var e : list) {
+                boolean ok = t == null || t.tier().ordinal() >= e.type().minTier().ordinal();
+                String c = cat.replace('_', ' ');
+                all.add(new dev.octocraft.client.ui.Choice<>(e.id(), e.type().name() + "  · " + c, ok,
+                        ok ? null : "Needs a " + e.type().minTier().displayName()));
+            }
+        }
+        dev.octocraft.client.ui.Dropdown.openList((int) guiX, (int) guiY, 160, (int) guiY, all, selected, this::select);
+    }
+
+    /** a placed building's menu (a right click on it): look at it, name it, pause it, remove it */
+    private void buildingMenu(TownState st, int id, double mx, double my) {
+        String what = label(st, id);
+        var placed = st.building(id).orElse(null);
+        var m = dev.octocraft.client.ui.ContextMenu.titled(what)
+                .item("Inspect", "Its panel: workers, production, stock (or left-click it)", () -> inspected = id);
+        if (placed != null) {
+            m.item("Rename…", () -> {
+                Minecraft mc = Minecraft.getInstance();
+                mc.setScreen(new dev.octocraft.client.NamePromptScreen(mc.screen, Component.literal("Name this building"),
+                        Component.literal("blank = its type's name"), placed.name, 0, dev.octocraft.town.TownService.BUILDING_NAME_MAX,
+                        v -> PacketDistributor.sendToServer(new TownOpPayload(townId, TownOpPayload.RENAME, id, 0, 0, v))));
+            });
+            var e = types().get(placed.type);
+            if (placed.complete && e != null && e.type().production().isPresent())
+                m.item(placed.paused ? "Resume work" : "Pause work", placed.paused ? "Its workers go back to work"
+                                : "Its workers stop and its inputs stay in stock",
+                        () -> PacketDistributor.sendToServer(new TownOpPayload(townId, TownOpPayload.PAUSE, id, 0, placed.paused ? 0 : 1, "")));
+        }
+        m.separator().item("Remove", "Pull it down", () -> {
+            PacketDistributor.sendToServer(new RemoveBuildingPayload(townId, id));
+            confirmRemove = -1;
+            if (inspected == id) inspected = -1;
+        });
+        m.openAt(mx, my);
     }
 
     private String label(TownState st, int id) {
@@ -575,6 +639,12 @@ public class TownBuildMode implements CameraMode {
     public boolean keyPressed(int key, int scanCode, int modifiers, TopDownCamera cam) {
         if (key == GLFW.GLFW_KEY_J) {
             showSites();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_F) {                            // find a building by name
+            var win = Minecraft.getInstance().getWindow();
+            var mh = Minecraft.getInstance().mouseHandler;
+            openFind(mh.xpos() * win.getGuiScaledWidth() / win.getScreenWidth(), mh.ypos() * win.getGuiScaledHeight() / win.getScreenHeight());
             return true;
         }
         if (key == GLFW.GLFW_KEY_V && selected != null) {
@@ -769,6 +839,11 @@ public class TownBuildMode implements CameraMode {
         double mx = guiX / ui(), my = guiY / ui();
         int w = vw(), h = vh();
         Font f = Minecraft.getInstance().font;
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && inside(findButton(), mx, my)) {
+            int[] fb = findButton();
+            openFind(fb[0] * ui(), (fb[1] + fb[3]) * ui());
+            return true;
+        }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && my > TOP && my < h - BOTTOM) {
             if (maxLeftScroll() > 0 && mx >= LEFT_W - BAR_W - 2 && mx < LEFT_W) {
                 dragging = 1;
@@ -1198,6 +1273,7 @@ public class TownBuildMode implements CameraMode {
                 int x0 = x;
                 x = stat(g, f, x, stats[i][labelIdx], stats[i][2], colors[i]);
                 if (i == 2 && mx >= x0 && mx < x && my < TOP) happyTip = true;       // the happiness needs, on hover
+                else if (mx >= x0 && mx < x && my < TOP && !UiOverlay.isOpen()) Tips.show(STAT_TIPS[i]);
             }
         } else {
             g.drawString(f, "Waiting for town data...", LEFT_W + 6, 6, DIM, false);
@@ -1230,6 +1306,11 @@ public class TownBuildMode implements CameraMode {
         g.fill(0, TOP, LEFT_W, h - BOTTOM, PANEL);
         g.fill(LEFT_W - 1, TOP, LEFT_W, h - BOTTOM, EDGE);
         g.drawString(f, "CONSTRUCTION", 6, TOP + 5, PAPER, false);
+        int[] fb = findButton();
+        boolean findHover = inside(fb, mx, my) && !UiOverlay.isOpen();
+        g.fill(fb[0], fb[1], fb[0] + fb[2], fb[1] + fb[3], findHover ? PANEL_LIGHT : 0xFF241A12);
+        g.drawString(f, "Find ▾", fb[0] + 4, fb[1] + 2, findHover ? PAPER : KHAKI, false);
+        if (findHover) Tips.show("Find a building by name and pick it to place (key F)");
         leftScroll = Math.min(leftScroll, maxLeftScroll());
         float sc = ui();
         g.enableScissor(0, (int) ((TOP + 16) * sc), (int) (LEFT_W * sc), (int) ((h - BOTTOM) * sc));

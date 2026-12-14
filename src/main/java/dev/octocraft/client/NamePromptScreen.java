@@ -45,13 +45,11 @@ public class NamePromptScreen extends Screen implements StrategicUi {
         box.setValue(initial);
         box.setHint(hint);
         setInitialFocus(box);
-        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.done"), b -> {
-            String v = box.getValue().strip();
-            if (v.length() >= min) {
-                done.accept(v);
-                onClose();
-            }
-        }).bounds(x + 10, y + 52, 96, 20).build());
+        Button ok = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.done"), b -> confirm())
+                .bounds(x + 10, y + 52, 96, 20).build());
+        ok.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Enter: done · Esc: back")));
+        box.setResponder(v -> ok.active = v.strip().length() >= min);
+        ok.active = box.getValue().strip().length() >= min;
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + 114, y + 52, 96, 20).build());
     }
 
@@ -68,6 +66,23 @@ public class NamePromptScreen extends Screen implements StrategicUi {
         g.renderOutline(x, y, 220, 80, 0xFF6B5A3A);
         g.drawString(font, title, x + 10, y + 9, 0xFFE0C060);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
+    }
+
+    private void confirm() {
+        String v = box.getValue().strip();
+        if (v.length() >= min) {
+            done.accept(v);
+            onClose();
+        }
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            confirm();                                         // Enter confirms, Esc (the screen's default) goes back
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
     }
 
     @Override

@@ -154,6 +154,27 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
 - **Playable iron and coal:** nearly every populated part of Europe and North America has both within about 300 km, mostly from real small workings. Peat stands in for coal where none existed.
 - **Low-grade deposits** of strategic resources are spread across every continent. A deposit's richness now fades smoothly from its centre to its edge.
 
+### Interface
+- **Drop-down lists** replace buttons that cycled through options: the map mode, road and rail types, a nation's culture, a division's general, the barracks town, the call-to-arms enemy, and a fleet's priority, rounds, spread and army group on the commander's map. Long lists have a search line: type to narrow them, then press Enter.
+- **Filter, sort and search** on the long lists:
+  - towns: by level or short of people; by name, people, level or distance;
+  - divisions: by status, supplies, general or formation; by strength or supplies;
+  - generals;
+  - supply lines: by kind or not delivering; by town;
+  - the Diplomacy nation list: players, natives, at war, allies or embassies; by name, war or size.
+- **Right-click menus:**
+  - on list rows: towns, divisions, generals, supply lines, and nations in Diplomacy;
+  - on a division on the commander's map;
+  - on a building in the town view: inspect, rename, pause, remove;
+  - on the strategic view and the world map: the town there, the nation whose land it is (war, peace, alliance, Diplomacy, mark land for a deal), and the spot. Greyed entries say why.
+- **Tooltips** on numbers and buttons: the town view's top bar, the nation panel, the treasury, political power, stability, settlers, supply line statuses and fleets.
+- **Fewer clicks:**
+  - Enter confirms and Esc cancels in dialogs;
+  - double-click a row to open it (a town, a division on the map, a general's log, a supply line into the form);
+  - screens remember their tab, filter and sort for the session.
+- **"Find" in the town view** (or the F key) lists every building by name, so you can pick one to place.
+- Screens narrow to fit small windows and large GUI scales.
+
 ### Map scale (for the 1:500 map)
 - The map's scale and projection are now set in one place (`MapScale`).
 - The 1:500 Earth map is measured from island centres worldwide: 73,728 blocks round the equator.

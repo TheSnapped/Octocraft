@@ -20,7 +20,22 @@ public final class Theme {
     public static final int KHAKI = 0xFFD9CBA0, PAPER = 0xFFEDE3C4, DIM = 0xFF8A8670, AMBER = 0xFFE0A040,
             RED = 0xFFD0503C, GREEN = 0xFF8FC07A;
 
+    /** spacing shared by the screens: the inner margin of a panel, the gap between widgets, a widget row's height */
+    public static final int PAD = 8, GAP = 4, ROW_H = 18, LINE = 11;
+
     private Theme() {}
+
+    /** a panel width that fits the screen: {@code max} or the screen less a margin, whichever is smaller */
+    public static int fit(int screen, int max) {
+        return Math.max(Math.min(max, 160), Math.min(max, screen - 8));
+    }
+
+    /** a section heading inside a panel (brass, with a hairline under it to {@code x1}) */
+    public static void heading(GuiGraphics g, String text, int x, int y, int x1) {
+        var font = Minecraft.getInstance().font;
+        g.drawString(font, text, x, y, BRASS, false);
+        g.fill(x + font.width(text) + 4, y + 4, x1, y + 5, 0x60C8A45A);
+    }
 
     /** a panel: olive drab with a brass hairline edge and a darker inner line (a stamped steel plate) */
     public static void panel(GuiGraphics g, int x0, int y0, int x1, int y1) {
