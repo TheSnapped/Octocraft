@@ -226,11 +226,18 @@ public final class BondedTrade {
         if (n.treasury + 1e-9 < money)
             return Component.literal("The price is " + total + " (" + perHead + " a head)" + (goodsWorth > 0 ? ", your goods count for " + goodsWorth : "")
                     + ": the treasury holds only " + (int) n.treasury + ".");
-        int hx = tribe.homeland.length >= 3 ? tribe.homeland[0] * 16 + 8 : 0, hz = tribe.homeland.length >= 3 ? tribe.homeland[1] * 16 + 8 : 0;
-        TownRecord dest = nearestTown(server, n.id, hx, hz);
-        if (dest == null) return Component.literal("You have no town to take them to.");
-        Tribes.Place place = Tribes.villageNear(server, tribe.id, dest.centre().getX(), dest.centre().getZ());
-        if (place == null) return Component.literal("The " + tribe.name + " have no village left.");
+        TownRecord dest = null;                                  // the nearest pair: one of our towns and one of their villages
+        Tribes.Place place = null;
+        double best = Double.MAX_VALUE;
+        for (TownRecord t : OctoWorld.get(server).towns()) {
+            if (!n.id.equals(t.nation())) continue;
+            Tribes.Place v = Tribes.villageNear(server, tribe.id, t.centre().getX(), t.centre().getZ());
+            if (v == null) continue;
+            double d = Math.hypot(v.x() - t.centre().getX(), v.z() - t.centre().getZ());
+            if (d < best) { best = d; dest = t; place = v; }
+        }
+        if (nearestTown(server, n.id, 0, 0) == null) return Component.literal("You have no town to take them to.");
+        if (dest == null) return Component.literal("The " + tribe.name + " have no village left.");
         TownData td = TownData.get(server);
         TownState dst = td.state(dest.id());
         for (var e : goods.entrySet())
