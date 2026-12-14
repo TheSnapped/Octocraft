@@ -43,6 +43,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     private static int durationDays = 0, replyHours = 48;
     /** notice period when ending an agreement (days, 0 = immediately) and the ultimatum deadline (hours) */
     private static int noticeDays = 0, ultimatumHours = 24;
+    /** the peace offer's "become our subject" term (C31) */
+    private static boolean peaceSubject;
     private EditBox message;
     private String draft = "";
     private int seenVersion;
@@ -264,9 +266,17 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         if (give + take == 0) ex.active = false;
         buttons.add(ex);
         if (rel == Relation.WAR) {                  // terms: the marked land either way, a truce of the chosen length
-            Button pc = offer(Kind.PEACE, t, null);
-            pc.setMessage(Component.translatable("ui.octocraft.diplo.peace", give, take));
+            // the "become our subject" term (C31): only where they could be our subject
+            boolean canVassal = s.overlordOf(mine.id) == null && s.overlordOf(t.id) == null && !s.hasSubjects(t.id) && !native_(t);
+            if (!canVassal) peaceSubject = false;
+            Button pc = offer(Kind.PEACE, t, peaceSubject ? mine.id : null);
+            pc.setMessage(Component.translatable(peaceSubject ? "ui.octocraft.diplo.peace_vassal" : "ui.octocraft.diplo.peace", give, take));
             buttons.add(pc);
+            Button term = dev.octocraft.client.Theme.button(Component.translatable(peaceSubject ? "ui.octocraft.diplo.peace_subject_on"
+                    : "ui.octocraft.diplo.peace_subject_off"), btn -> { peaceSubject = !peaceSubject; rebuild(); }).build();
+            term.setTooltip(Tooltip.create(Component.translatable(canVassal ? "ui.octocraft.diplo.peace_subject.desc" : "msg.octocraft.diplo.subject_invalid")));
+            term.active = canVassal;
+            buttons.add(term);
             if (dev.octocraft.world.Bondage.abolitionist(mine) && dev.octocraft.world.Bondage.holdsSlaves(t)) {
                 Button em = offer(Kind.EMANCIPATION, t, null);
                 em.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.emancipation.desc")));
@@ -341,6 +351,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     private static Component subjectNote(WorldSnapshot s, Nation mine, Nation t) {
         if (mine.id.equals(s.overlordOf(t.id))) return Component.translatable("ui.octocraft.diplo.your_subject");
         if (t.id.equals(s.overlordOf(mine.id))) return Component.translatable("ui.octocraft.diplo.your_overlord");
+        Nation lord = SubjectLook.overlord(s, t);
+        if (lord != null) return Component.translatable("ui.octocraft.diplo.subject_of", lord.name);
         return Component.empty();
     }
 
@@ -455,6 +467,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         if (o.give().length + o.take().length > 0) {
             c = c.copy().append(Component.translatable("msg.octocraft.offer_land", o.give().length, o.take().length));
         }
+        if (o.kind() == Kind.PEACE && o.subject() != null) c = c.copy().append(Component.translatable("ui.octocraft.diplo.peace_subject_term"));
         if (o.kind().hasDuration()) c = c.copy().append(termText(o.duration()));
         return c;
     }

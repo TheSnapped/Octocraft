@@ -232,9 +232,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             g.fill(tx, 40, tx + 10, 50, 0xFF000000 | sel.colour);
             g.drawString(font, sel.name, tx + 14, 41, GOLD);
             g.drawString(font, Component.translatable("ui.octocraft.territory_short", s.claimCount(sel.id)), tx, 54, TEXT);
-            Component rel = mine == null ? Component.translatable("ui.octocraft.rel.none")
-                    : sel.id.equals(mine.id) ? Component.translatable("ui.octocraft.rel.own")
-                    : Component.translatable("ui.octocraft.rel." + s.relation(mine.id, sel.id).name().toLowerCase());
+            Component rel = SubjectLook.relationText(s, mine, sel);
             g.drawString(font, rel, tx, 66, 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, sel));
             Faction selF = s.factionOf(sel.id);
             if (selF != null) g.drawString(font, Component.translatable("ui.octocraft.faction", selF.name), tx, 76, DIM);

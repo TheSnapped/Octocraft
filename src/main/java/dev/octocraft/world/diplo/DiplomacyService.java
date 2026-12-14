@@ -133,7 +133,10 @@ public final class DiplomacyService {
             case PEACE -> {                                       // terms: any land either way (none: white peace)
                 giveArr = owned(s, n.id, give);
                 takeArr = owned(s, t.id, take);
-                yield r != Relation.WAR ? msg("not_at_war") : null;
+                if (r != Relation.WAR) yield msg("not_at_war");
+                // the "become our subject" term: subject = the proposer, who would be overlord (C31)
+                if (subject != null && !subject.equals(n.id)) yield msg("subject_invalid");
+                yield subject != null ? canBeSubject(s, t.id, n.id) : null;
             }
             case MESSAGE -> message.isEmpty() ? msg("empty_message") : null;
             case EMANCIPATION -> r != Relation.WAR ? msg("not_at_war")
@@ -143,7 +146,7 @@ public final class DiplomacyService {
         if (kind == Kind.CALL_TO_ARMS) giveArr = new long[0];
         long now = p.server.overworld().getGameTime();
         Offer o = new Offer(UUID.randomUUID(), kind, n.id, t.id, giveArr, takeArr,
-                kind == Kind.CALL_TO_ARMS ? subject : null, message, kind.hasDuration() ? duration : 0, now + replyHours * HOUR);
+                kind == Kind.CALL_TO_ARMS || kind == Kind.PEACE ? subject : null, message, kind.hasDuration() ? duration : 0, now + replyHours * HOUR);
         s.offers.add(o);
         OctoNetwork.feedback(p, msg("offer_sent", kind.title(), t.name));
         notifyOffer(p.server, s, o);
@@ -171,6 +174,9 @@ public final class DiplomacyService {
                 .withStyle(ChatFormatting.GOLD);
         if (o.take().length + o.give().length > 0) {
             line.append(Component.translatable("msg.octocraft.offer_land", o.give().length, o.take().length).withStyle(ChatFormatting.GRAY));
+        }
+        if (o.kind() == Kind.PEACE && o.subject() != null) {
+            line.append(Component.translatable("ui.octocraft.diplo.peace_subject_term").withStyle(ChatFormatting.GRAY));
         }
         if (o.kind().hasDuration()) {
             line.append(Component.translatable(o.duration() == 0 ? "ui.octocraft.diplo.term_forever" : "ui.octocraft.diplo.term_days",
@@ -233,14 +239,23 @@ public final class DiplomacyService {
             }
             case PEACE -> {
                 if (s.relation(from.id, n.id) != Relation.WAR) return msg("not_at_war");
+                boolean vassal = o.subject() != null;              // "become our subject": the proposer is the overlord
+                if (vassal) {
+                    Component bad = canBeSubject(s, n.id, from.id);
+                    if (bad != null) return bad;
+                }
                 for (long c : o.give()) if (!from.id.equals(s.claims.get(c))) return msg("land_changed");
                 for (long c : o.take()) if (!n.id.equals(s.claims.get(c))) return msg("land_changed");
                 for (long c : o.give()) s.claims.put(c, n.id);
                 for (long c : o.take()) s.claims.put(c, from.id);
                 s.setRelation(from.id, n.id, Relation.NEUTRAL);
-                if (o.duration() > 0) add(s, AgreementType.NON_AGGRESSION, from.id, n.id, now, until(now, o.duration()));   // the truce
+                if (vassal) {                                     // allied as overlord and subject; no truce needed
+                    add(s, AgreementType.SUBJECT, from.id, n.id, now, -1);
+                    s.setRelation(from.id, n.id, Relation.ALLIANCE);
+                } else if (o.duration() > 0) add(s, AgreementType.NON_AGGRESSION, from.id, n.id, now, until(now, o.duration()));   // the truce
                 broadcast(server, msg("peace_signed", from.name, n.name, o.give().length, o.take().length,
-                        o.duration() > 0 ? o.duration() : 0));
+                        o.duration() > 0 && !vassal ? o.duration() : 0));
+                if (vassal) broadcast(server, msg("peace_subject", n.name, from.name));
                 return null;
             }
             case MESSAGE -> { return null; }

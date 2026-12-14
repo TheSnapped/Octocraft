@@ -50,9 +50,11 @@ public final class ClaimLayer {
         WorldSnapshot s = ClientState.snapshot;
         Nation mine = ClientState.myNation();
         Map<UUID, Integer> colour = new HashMap<>();
+        Map<UUID, Nation> striped = new HashMap<>();             // subjects: overlord's colour in stripes (C31)
         for (Nation n : s.nations.values()) {
             int c = mode == MapMode.DIPLOMACY ? MapOverlayRenderer.relationColour(s, mine, n) : n.colour;
             colour.put(n.id, c);
+            if (s.overlordOf(n.id) != null) striped.put(n.id, n);
         }
         // the nations' claims, then the native peoples' homelands where nobody has claimed (drawn fainter)
         var natives = s.nativeLand();
@@ -69,7 +71,9 @@ public final class ClaimLayer {
             boolean edge = !owner.equals(s.ownerId(ChunkPos.asLong(cx + 1, cz))) || !owner.equals(s.ownerId(ChunkPos.asLong(cx - 1, cz)))
                     || !owner.equals(s.ownerId(ChunkPos.asLong(cx, cz + 1))) || !owner.equals(s.ownerId(ChunkPos.asLong(cx, cz - 1)));
             boolean homeland = !s.claims.containsKey(k);
-            int rgb = edge ? darker(c) : c;
+            Nation sub = striped.get(owner);
+            if (sub != null) c = dev.octocraft.client.SubjectLook.fill(s, mine, sub, mode == MapMode.DIPLOMACY, cx, cz);
+            int rgb = edge ? darker(sub != null ? dev.octocraft.client.SubjectLook.fill(s, mine, sub, mode == MapMode.DIPLOMACY, 0, 0) : c) : c;
             int a = edge ? (homeland ? 170 : 230) : (homeland ? 70 : 110);
             img.setPixelRGBA(px, pz, abgr(a, rgb));
         }

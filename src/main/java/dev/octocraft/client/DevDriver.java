@@ -5092,7 +5092,77 @@ final class DevDriver {
             check.accept(lord.id.equals(w.overlordOf(vassal.id)), "Vassalia is still a subject");
             dev.octocraft.world.OctoWorldData.get(s).setDirty();
         })));
-        st.add(step(40, (mc, s) -> s.execute(() -> log("subjects: " + (ok[0] ? "PASS" : "FAIL")))));
+        // the map look: the overlord's colour in stripes, family rather than allies, "X (subject of Y)"
+        st.add(step(10, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var lord = w.nations.get(ids[0]);
+            var vassal = w.nations.get(ids[1]);
+            var enemy = w.nations.get(ids[3]);
+            int dark = SubjectLook.fill(w, lord, vassal, false, 0, 0), light = SubjectLook.fill(w, lord, vassal, false, 0, SubjectLook.STRIPE);
+            check.accept(dark == lord.colour && light == SubjectLook.lighter(lord.colour) && dark != vassal.colour,
+                    String.format("political: subject drawn in the overlord's colour %06X striped with %06X (own colour %06X)", dark, light, vassal.colour));
+            check.accept(SubjectLook.fill(w, lord, lord, false, 0, SubjectLook.STRIPE) == lord.colour, "the overlord's own land is not striped");
+            int dip = SubjectLook.fill(w, lord, vassal, true, 0, 0);
+            check.accept(dip == MapOverlayRenderer.OWN && MapOverlayRenderer.relationColour(w, lord, vassal) != MapOverlayRenderer.ALLY,
+                    String.format("diplomacy: my subject in my colour %06X, not as an ally", dip));
+            check.accept(SubjectLook.relation(w, vassal, lord) == SubjectLook.OVERLORD, "diplomacy from the subject: its overlord in the overlord colour");
+            check.accept(SubjectLook.relation(w, enemy, vassal) == MapOverlayRenderer.NEUTRAL, "diplomacy from a third nation: the subject as itself (neutral), striped");
+            String label = SubjectLook.label(w, vassal);
+            check.accept(("Vassalia (subject of " + lord.name + ")").equals(label) && SubjectLook.label(w, lord) == null, "label: " + label);
+            check.accept(SubjectLook.relationText(w, enemy, vassal).getString().contains(lord.name), "selection panel: " + SubjectLook.relationText(w, enemy, vassal).getString());
+            // the "become our subject" peace term
+            var pac = dummyNation(s, "Pacifica", 0x60A060);
+            w.setRelation(lord.id, pac.id, dev.octocraft.world.Relation.WAR);
+            var bad = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.PEACE, vassal.id, pac.id, vassal.id, 5);
+            w.setRelation(vassal.id, pac.id, dev.octocraft.world.Relation.WAR);
+            var rb = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, pac, bad);
+            check.accept(rb != null && w.overlordOf(pac.id) == null && w.relation(vassal.id, pac.id) == dev.octocraft.world.Relation.WAR,
+                    "a subject can't make a subject by peace (" + (rb == null ? "" : rb.getString()) + ")");
+            w.setRelation(vassal.id, pac.id, dev.octocraft.world.Relation.NEUTRAL);
+            var po = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.PEACE, lord.id, pac.id, lord.id, 5);
+            var rp = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, pac, po);
+            check.accept(rp == null && lord.id.equals(w.overlordOf(pac.id)) && w.relation(lord.id, pac.id) == dev.octocraft.world.Relation.ALLIANCE
+                    && w.agreement(dev.octocraft.world.diplo.AgreementType.NON_AGGRESSION, lord.id, pac.id) == null,
+                    "peace with the subject term: Pacifica is our subject, allied, no truce needed");
+            var wp = dummyNation(s, "Whitepeace", 0x808080);
+            w.setRelation(lord.id, wp.id, dev.octocraft.world.Relation.WAR);
+            var po2 = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.PEACE, lord.id, wp.id, null, 5);
+            dev.octocraft.world.diplo.DiplomacyService.accept(s, w, wp, po2);
+            check.accept(w.overlordOf(wp.id) == null && w.agreement(dev.octocraft.world.diplo.AgreementType.NON_AGGRESSION, lord.id, wp.id) != null,
+                    "a plain peace still gives a truce and no subject");
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+        })));
+        // a look at it on the world map: the overlord's land and its subject's side by side
+        final int SX = 30000 >> 4, SZ = -2000 >> 4;
+        st.add(step(20, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            for (int i = 0; i < 30; i++)
+                for (int j = 0; j < 20; j++) {
+                    w.claims.put(ChunkPos.asLong(SX + i, SZ + j), ids[0]);
+                    w.claims.put(ChunkPos.asLong(SX + 30 + i, SZ + j), ids[1]);
+                }
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(50, (mc, s) -> {
+            var snap = ClientState.snapshot;
+            var me = snap.nations.get(ids[0]);
+            var sub = snap.nations.get(ids[1]);
+            check.accept(me != null && sub != null && SubjectLook.fill(snap, me, sub, false, 0, 0) == me.colour,
+                    "client snapshot: the subject is drawn in the overlord's colour");
+            log("subjects: label on the client " + (sub == null ? "-" : SubjectLook.label(snap, sub)));
+            dev.octocraft.client.worldmap.WorldMapScreen.focus((SX + 30) * 16, (SZ + 10) * 16, 4);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(110, (mc, s) -> shot(mc, "oc_subjects_map")));
+        st.add(step(120, (mc, s) -> {
+            mc.setScreen(null);
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                for (int i = 0; i < 60; i++) for (int j = 0; j < 20; j++) w.claims.remove(ChunkPos.asLong(SX + i, SZ + j));
+                dev.octocraft.network.OctoNetwork.syncAll(s);
+            });
+        }));
+        st.add(step(140, (mc, s) -> s.execute(() -> log("subjects: " + (ok[0] ? "PASS" : "FAIL")))));
         return st;
     }
 }
