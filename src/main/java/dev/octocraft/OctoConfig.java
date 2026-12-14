@@ -30,6 +30,8 @@ public final class OctoConfig {
     public static final ModConfigSpec.IntValue ROAD_MAX_BUMP, BUILDING_MAX_RELIEF;
     public static final ModConfigSpec.BooleanValue SEASONS_ENABLED;
     public static final ModConfigSpec.IntValue SEASONS_YEAR_DAYS;
+    public static final ModConfigSpec.BooleanValue TRAVEL_ENABLED;
+    public static final ModConfigSpec.DoubleValue TRAVEL_TIME_SCALE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -118,6 +120,14 @@ public final class OctoConfig {
                 .define("enabled", true);
         SEASONS_YEAR_DAYS = b.comment("Minecraft days in a year (two months a day at 24: six days a season). Server and clients must agree.")
                 .defineInRange("year_days", 24, 4, 1200);
+        b.pop();
+        b.push("travel");
+        TRAVEL_ENABLED = b.comment("Fast travel: players take the train between their (and allies' / trade partners') railway stations",
+                        "and ships between ports, waiting out the journey on a progress screen.")
+                .define("enabled", true);
+        TRAVEL_TIME_SCALE = b.comment("Journey times, times this. 1 = trains at 40 blocks a second, ships at 24 (plus 4 s at each boarding);",
+                        "0.5 halves every journey, 2 doubles it.")
+                .defineInRange("timeScale", 1.0, 0.01, 20.0);
         b.pop();
         SPEC = b.build();
     }

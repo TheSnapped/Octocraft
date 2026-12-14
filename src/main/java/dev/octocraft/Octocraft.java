@@ -82,6 +82,7 @@ public class Octocraft {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Pregen.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, dev.octocraft.world.VeinMiner::onBreak);
         dev.octocraft.world.EagleView.register();   // after protection mods
+        dev.octocraft.logistics.FastTravel.init();
         NeoForge.EVENT_BUS.addListener(Octocraft::datapackSync);
         NeoForge.EVENT_BUS.addListener(Octocraft::login);
         dev.octocraft.world.NoMonsters.init();
@@ -94,6 +95,7 @@ public class Octocraft {
                     dev.octocraft.command.TrainCommands.registerCombat(e.getDispatcher());
                     dev.octocraft.world.Pregen.register(e.getDispatcher());
                     dev.octocraft.world.law.Treasury.register(e.getDispatcher());
+                    dev.octocraft.logistics.FastTravel.registerCommand(e.getDispatcher());
                 });
 
         // nations, territory, laws, diplomacy and the strategic map

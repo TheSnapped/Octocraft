@@ -70,6 +70,19 @@ public final class MapMenus {
     }
 
     /**
+     * "Travel here by rail/sea…" when the player stands at a station or port (fast travel): asks the server for the
+     * journeys to the town; the travel screen shows them (or why there's none). Not to towns at war with us.
+     */
+    public static void travelEntry(ContextMenu m, TownRecord town) {
+        if (!ClientTravel.atTerminal()) return;
+        Nation mine = ClientState.myNation();
+        if (mine == null || town.nation() == null) return;
+        if (ClientState.snapshot.relation(mine.id, town.nation()) == Relation.WAR) return;
+        m.item("Travel here by rail/sea…", "From " + ClientTravel.at + ": the journeys to " + town.name() + ", their time and fare",
+                () -> ClientTravel.list(town.id().toString()));
+    }
+
+    /**
      * opens the menu for world spot {@code wx, wz} at the mouse; {@code select} selects a nation on the map (null:
      * none), {@code centre} centres the view on the spot
      */
@@ -96,6 +109,7 @@ public final class MapMenus {
             } else if (tn != null && mine != null) {
                 m.item("Diplomacy with " + tn.name + "…", () -> mc.setScreen(new DiplomacyScreen(screen, tn.id)));
             }
+            travelEntry(m, town);
         }
 
         if (owner != null) {

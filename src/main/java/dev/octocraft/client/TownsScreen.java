@@ -191,8 +191,9 @@ public class TownsScreen extends Screen implements StrategicUi {
                     dev.octocraft.client.worldmap.WorldMapScreen.pinTown(t.id());
                     minecraft.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(this));
                 })
-                .item("Supply lines and fleets…", () -> minecraft.setScreen(new LogisticsScreen(this)))
-                .separator()
+                .item("Supply lines and fleets…", () -> minecraft.setScreen(new LogisticsScreen(this)));
+        MapMenus.travelEntry(m, t);
+        m.separator()
                 .item("Send settlers…", leader, leader ? "Found a new settlement with people from " + t.name() : notLeader,
                         () -> minecraft.setScreen(new SendSettlersScreen(this, t.id())));
         int bondedHere = MoveBondedScreen.bonded(t.id());

@@ -394,6 +394,15 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                 }
             }
         }
+        // a fast-travel journey picked to be shown (travel screen's "Map"): trains gold, ships blue dashed
+        for (var leg : dev.octocraft.client.ClientTravel.mapLegs()) {
+            long[] pts = leg.pts();
+            for (int i = 1; i < pts.length; i++) {
+                double ax = sx(Route.x(pts[i - 1])), ay = sy(Route.z(pts[i - 1])), bx = sx(Route.x(pts[i])), by = sy(Route.z(pts[i]));
+                line(g, ax, ay, bx, by, 5, 0xC0000000, false);
+                line(g, ax, ay, bx, by, 3, leg.sea() ? 0xFF4A90E0 : GOLD, leg.sea());
+            }
+        }
         if (!roadTool || mine == null) return;
         Defs.Road road = roadType == null ? null : Defs.ROADS.client().get(roadType);
         if (road == null) return;
