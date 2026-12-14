@@ -244,6 +244,7 @@ public final class DivisionVehicles {
             double step = Math.min(dist, HAND_SPEED / 20);
             double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
+            if (y - v.getY() > MAX_STEP) return;                         // a sea wall or a cliff: it stays below
             v.moveTo(nx, y, nz, v.getYRot(), 0);
             return;
         }
@@ -386,15 +387,19 @@ public final class DivisionVehicles {
         double gd = Math.hypot(gs[0] - gun.getX(), gs[1] - gun.getZ());
         boolean march = d.status == Division.Status.MOVING || d.status == Division.Status.RETREATING;
         if (gd > 60 && (hitched || Math.hypot(gun.getX() - v.getX(), gun.getZ() - v.getZ()) > 60)) {
-            // fallen far behind: gun and lorry catch up together, out of sight, limbered up
+            // fallen far behind: gun and team catch up together, out of sight, limbered up; only onto ground a team
+            // could have reached from where the gun stands (never up a cliff), else they come on the slow way
             double ahead = v.size().length() / 2 + gun.size().length() / 2 + 0.3;
-            int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(gs[0]), (int) Math.floor(gs[1]));
-            int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(gs[0] + fx * ahead), (int) Math.floor(gs[1] + fz * ahead));
-            gun.moveTo(gs[0], gy, gs[1], d.facing, 0);
-            v.moveTo(gs[0] + fx * ahead, ty, gs[1] + fz * ahead, d.facing, 0);
-            v.ai().release();
-            gun.towedBy = v.getUUID();
-            return;
+            double[] spot = catchUpSpot(level, gun, gs[0], gs[1]);
+            if (spot != null) {
+                int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(spot[0] + fx * ahead), (int) Math.floor(spot[1] + fz * ahead));
+                if (Math.abs(ty - spot[2]) > 1) ty = (int) spot[2];
+                gun.moveTo(spot[0], spot[2], spot[1], d.facing, 0);
+                v.moveTo(spot[0] + fx * ahead, ty, spot[1] + fz * ahead, d.facing, 0);
+                v.ai().release();
+                gun.towedBy = v.getUUID();
+                return;
+            }
         }
         if (hitched) {
             if (gd < MANHANDLE * 0.6 && !march) {                         // halted near its place: unhitch, the crew does the rest
@@ -412,6 +417,50 @@ public final class DivisionVehicles {
             return;
         }
         drive(v, gun.getX() - fx * 12, gun.getZ() - fz * 12, d);         // parked behind its gun
+    }
+
+    /** blocks a vehicle or a hauled gun climbs in one step (a slab or a block; a cliff is more) */
+    public static double MAX_STEP = 1.01;
+    /** blocks it may drop in one step (a bank; not off a cliff) */
+    public static double MAX_DROP = 3;
+
+    /**
+     * where a vehicle that has fallen far behind may reappear near (x, z): dry ground it could have got to over the
+     * ground from where it is, a step at a time (never up a cliff, never off a ship's deck); null if there is none
+     * (it then comes on the slow way). Looked for at most once a second for each vehicle.
+     */
+    static double[] catchUpSpot(ServerLevel level, VehicleEntity v, double x, double z) {
+        if (v.shipUnder() != null) return null;                         // aboard a craft: it goes where she goes
+        if ((level.getGameTime() + v.getId()) % 20 != 0) return null;
+        for (int r = 0; r <= 20; r += 4) {
+            int n = r == 0 ? 1 : 8;
+            for (int k = 0; k < n; k++) {
+                double a = Math.PI * 2 * k / n;
+                double cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r;
+                net.minecraft.core.BlockPos col = net.minecraft.core.BlockPos.containing(cx, 0, cz);
+                if (!level.hasChunkAt(col)) continue;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
+                if (!level.getFluidState(col.atY(y - 1)).isEmpty()) continue;   // not into the water
+                if (walkable(level, v.getX(), v.getY(), v.getZ(), cx, cz)) return new double[] {cx, cz, y};
+            }
+        }
+        return null;
+    }
+
+    /** can it get from (x0, y0, z0) to (x1, z1) over the ground in steps of at most MAX_STEP up and MAX_DROP down? */
+    static boolean walkable(ServerLevel level, double x0, double y0, double z0, double x1, double z1) {
+        double len = Math.hypot(x1 - x0, z1 - z0);
+        int steps = (int) Math.ceil(len);
+        double prev = y0;
+        for (int i = 1; i <= steps; i++) {
+            double t = i / (double) steps;
+            net.minecraft.core.BlockPos col = net.minecraft.core.BlockPos.containing(x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t);
+            if (!level.hasChunkAt(col)) return false;
+            int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
+            if (h - prev > MAX_STEP || prev - h > MAX_DROP) return false;
+            prev = h;
+        }
+        return true;
     }
 
     private static void drive(VehicleEntity v, double x, double z, Division d) {
@@ -565,10 +614,12 @@ public final class DivisionVehicles {
         boolean lorry = false;                                        // a towed gun's lorry is alive: it goes with it
         for (Live o : all) if (o.tows == v && !o.v.isRemoved() && !o.v.wrecked()) lorry = true;
         if (dist > 60 && !lorry) {                                    // fallen far behind: it catches up out of sight
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
-            v.moveTo(at[0], y, at[1], v.getYRot(), 0);
-            v.ai().release();
-            return;
+            double[] spot = catchUpSpot(level, v, at[0], at[1]);       // on ground it could have got to: not a cliff top
+            if (spot != null) {
+                v.moveTo(spot[0], spot[2], spot[1], v.getYRot(), 0);
+                v.ai().release();
+                return;
+            }
         }
         boolean there = dist < (v.getPersistentData().getBoolean("oc_moving") ? 2.5 : 4);   // a little slack, so it doesn't creep
         if (hf != null) Supply.setHub(v, hf, there && !d.mounted && !hf.cargo.isEmpty());   // halted: the hub is set up
@@ -581,6 +632,7 @@ public final class DivisionVehicles {
             double step = Math.min(dist, HAND_SPEED / 20);
             double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
+            if (y - v.getY() > MAX_STEP) return;                         // a wall or a cliff: the crew can't haul it up
             v.moveTo(nx, y, nz, v.getYRot(), 0);
             return;
         }

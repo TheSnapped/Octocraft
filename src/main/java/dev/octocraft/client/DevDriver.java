@@ -2683,7 +2683,8 @@ final class DevDriver {
             BlockPos q = dev.octocraft.logistics.LogisticsService.terminal(ts, Octocraft.id("port"));
             log("allycoal: ally port terminal " + q + " coal " + ts.stockpile.get("minecraft:coal"));
             var f = navyFleet(s, blue.id, "Thirsty Fleet", (q != null ? q.getX() : X) - 30.5, (q != null ? q.getZ() : Z) + 0.5,
-                    dev.octocraft.war.navy.ShipClass.MAN_OF_WAR, dev.octocraft.war.navy.ShipClass.MAN_OF_WAR);
+                    // steamers: a sailing man-of-war burns no coal, so it would never coal (the test's point)
+                    dev.octocraft.war.navy.ShipClass.IRONCLAD, dev.octocraft.war.navy.ShipClass.STEAM_CLIPPER);
             f.home = home.id();
             f.mission = dev.octocraft.war.navy.Fleet.Mission.HOLD;
             for (var sh : f.ships) sh.coal = sh.cls.bunker() * 0.2;
