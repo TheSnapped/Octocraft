@@ -76,26 +76,33 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
                     return new Dropdown.Choice<>(t.id(), t.name() + (st == null ? "" : " (" + st.population + " people)"));
                 }).toList(), source, id -> { keep(); source = id; rebuildWidgets(); }).bounds(x + 8, y + 22, 200, 18).build());
         countBox = box(x + 260, y + 22, 52, count, "\\d{0,3}");
+        countBox.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("How many people go: at least " + SettlementService.MIN_SETTLERS + ", and " + SettlementService.MIN_LEFT_BEHIND + " must stay behind")));
         xBox = box(x + 60, y + 48, 60, xText, "-?\\d{0,8}");
         zBox = box(x + 150, y + 48, 60, zText, "-?\\d{0,8}");
         addRenderableWidget(Theme.button(Component.literal("Here"), b -> {
             xBox.setValue(Integer.toString(minecraft.player.getBlockX()));
             zBox.setValue(Integer.toString(minecraft.player.getBlockZ()));
-        }).bounds(x + 220, y + 48, 50, 18).build());
+        }).bounds(x + 220, y + 48, 50, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Where you stand now"))).build());
         nameBox = new EditBox(font, x + 60, y + 74, 160, 18, Component.literal("name"));
         nameBox.setMaxLength(32);
         nameBox.setValue(name);
+        nameBox.setHint(Component.literal("empty = a random name"));
         addRenderableWidget(nameBox);
-        Button send = Theme.button(Component.literal("Send settlers"), b -> {
-            keep();
-            int n = parse(count), sx = parse(xText), sz = parse(zText);
-            PacketDistributor.sendToServer(new OctoNetwork.TownOp(SettlementService.Op.SEND_SETTLERS.ordinal(),
-                    source + "|" + n + "|" + sx + "|" + sz + "|" + name.replace("|", "")));
-            onClose();
-        }).bounds(x + W / 2 - 92, y + H - 26, 90, 18).build();
+        send = Theme.button(Component.literal("Send settlers"), b -> send()).bounds(x + W / 2 - 92, y + H - 26, 90, 18).build();
         send.active = source != null && ClientState.amLeader();
+        send.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("" + (send.active ? "Enter: send them · Esc: back" : source == null ? "You have no town to send from" : "Only the nation's leader sends settlers") + "")));
         addRenderableWidget(send);
         addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 + 2, y + H - 26, 90, 18).build());
+    }
+
+    private Button send;
+
+    private void send() {
+        keep();
+        int n = parse(count), sx = parse(xText), sz = parse(zText);
+        PacketDistributor.sendToServer(new OctoNetwork.TownOp(SettlementService.Op.SEND_SETTLERS.ordinal(),
+                source + "|" + n + "|" + sx + "|" + sz + "|" + name.replace("|", "")));
+        onClose();
     }
 
     private EditBox box(int x, int y, int w, String value, String filter) {
@@ -139,6 +146,8 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
                 sb.append(sup == null ? e.getKey() : sup.name()).append(' ').append(have).append('/').append(e.getValue()).append("  ");
             }
             g.drawString(font, font.plainSubstrByWidth(sb.toString(), W - 16), x + 8, ly, okSupplies ? Theme.GREEN : Theme.AMBER);
+            dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 8, ly - 1, W - 16, 10, "Building supplies the party takes (in town / needed): "
+                    + sb.toString().substring(10).strip());
             ly += 12;
         }
         TownRecord src = source == null ? null : ClientTowns.town(source).orElse(null);
@@ -167,7 +176,10 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (Dropdown.keyPressed(key)) return true;
+        if ((key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) && send != null && send.active) {
+            send();
+            return true;
+        }
         return super.keyPressed(key, scan, mods);
     }
 

@@ -51,13 +51,16 @@ public class NationCreateScreen extends Screen implements StrategicUi {
         name.setHint(Component.translatable("ui.octocraft.nation_name_hint"));
         addRenderableWidget(name);
         setInitialFocus(name);
-        addRenderableWidget(dev.octocraft.client.Theme.button(cultureLabel(), b -> {
-            culture = Culture.values()[(culture.ordinal() + 1) % Culture.values().length];
-            b.setMessage(cultureLabel());
-        }).bounds(left() + 10, top() + 154, 200, 18)
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ui.octocraft.culture_hint"))).build());
+        java.util.List<dev.octocraft.client.ui.Choice<Culture>> cultures = new java.util.ArrayList<>();
+        for (Culture c : Culture.values()) cultures.add(new dev.octocraft.client.ui.Choice<>(c, c.title().getString()));
+        String cultureWord = Component.translatable("ui.octocraft.culture", "").getString().replace(":", "").strip();
+        var cultureBox = new dev.octocraft.client.ui.Dropdown<>(left() + 10, top() + 154, 200, 18, cultureWord, cultures, culture,
+                c -> culture = c);
+        cultureBox.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ui.octocraft.culture_hint")));
+        addRenderableWidget(cultureBox);
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.found"), b -> found())
-                .bounds(left() + 10, top() + 182, 96, 20).build());
+                .bounds(left() + 10, top() + 182, 96, 20)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Enter: found · Esc: back"))).build());
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
                 .bounds(left() + 114, top() + 182, 96, 20).build());
     }
@@ -72,8 +75,13 @@ public class NationCreateScreen extends Screen implements StrategicUi {
         onClose();
     }
 
-    private Component cultureLabel() {
-        return Component.translatable("ui.octocraft.culture", culture.title());
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            found();
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
     }
 
     @Override

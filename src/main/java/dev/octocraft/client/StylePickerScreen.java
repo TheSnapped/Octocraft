@@ -74,14 +74,15 @@ public class StylePickerScreen extends Screen {
         addRenderableWidget(name);
         for (int i = 0; i < styles.size() && !fixed(); i++) {
             String id = styles.get(i).getKey();
-            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(styles.get(i).getValue().name()), b -> selected = id)
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(styles.get(i).getValue().name()), b -> {
+                        if (id.equals(selected) && dev.octocraft.client.ui.DoubleClick.check("style:" + id)) found();   // double-click: found
+                        else { selected = id; dev.octocraft.client.ui.DoubleClick.check("style:" + id); }
+                    })
                     .bounds(bx(i), by(i), BW, 20).build());
         }
         int y = top + panelH() - 30;
-        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Found town"), b -> {
-            PacketDistributor.sendToServer(new FoundTownPayload(ground, facing.get2DDataValue(), selected, name.getValue()));
-            onClose();
-        }).bounds(cx - 141, y, 92, 20).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Found town"), b -> found()).bounds(cx - 141, y, 92, 20)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Enter: found the town · Esc: cancel"))).build());
         turn = dev.octocraft.client.Theme.button(facingLabel(), b -> turn()).bounds(cx - 46, y, 92, 20)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("The way the town hall's front faces. Click or press R to turn it.")))
                 .build();
@@ -90,6 +91,11 @@ public class StylePickerScreen extends Screen {
     }
 
     private Button turn;
+
+    private void found() {
+        PacketDistributor.sendToServer(new FoundTownPayload(ground, facing.get2DDataValue(), selected, name.getValue()));
+        onClose();
+    }
 
     private Component facingLabel() {
         String d = facing.getName();
@@ -105,6 +111,7 @@ public class StylePickerScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_R && (name == null || !name.isFocused())) { turn(); return true; }
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) { found(); return true; }
         return super.keyPressed(key, scan, mods);
     }
 

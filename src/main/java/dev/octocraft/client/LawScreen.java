@@ -159,6 +159,9 @@ public class LawScreen extends Screen implements StrategicUi {
         // the treasury (top right): coins, taxes and spending a day; red when the bills go unpaid
         Component tr = Component.translatable("ui.octocraft.laws.treasury", (int) n.treasury, Math.round(n.income), Math.round(n.spending));
         g.drawString(font, tr, x + W - 8 - font.width(tr), y + 7, n.unpaid ? 0xFFD0503C : TEXT);
+        dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + W - 8 - font.width(tr), y + 6, font.width(tr), 10,
+                "Coins in the treasury. Taxes come in from the towns each day; spending is the army's pay, upkeep and laws."
+                        + " If it runs dry the bills go unpaid: stability falls and the towns grow unhappy");
         if (n.unpaid) {
             Component up = Component.translatable("ui.octocraft.laws.unpaid");
             g.drawString(font, up, x + W - 8 - font.width(up), y + 19, 0xFFD0503C);
@@ -168,8 +171,13 @@ public class LawScreen extends Screen implements StrategicUi {
         g.drawString(font, Component.translatable("ui.octocraft.laws.summary",
                 (int) n.politicalPower, String.format("%.1f", LawService.ppPerDay(s, n)),
                 Math.round(LawService.stability(s, n) * 100), Math.round(LawService.warSupport(s, n) * 100)), x + 8, y + 19, TEXT);
+        dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 8, y + 18, W - 16, 10,
+                "Political power: spent to change laws, gained each day.\nStability: how content the nation is; low stability slows"
+                        + " work and growth.\nWar support: how willing the people are to fight; it limits harsh war laws");
         g.drawString(font, Component.translatable("ui.octocraft.laws.summary2", gov, Culture.byId(n.culture).title(),
                 String.format("%.1f", LawService.modifier(s, n, Mod.RECRUITABLE) * 100)), x + 8, y + 29, DIM);
+        dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 8, y + 28, W - 16, 10,
+                "Government (set by the laws), culture, and the share of the people who may be raised as soldiers (Conscription)");
 
         // selected category info + pending countdown
         LawCategory cat = Laws.category(selected);
