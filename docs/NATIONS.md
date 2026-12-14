@@ -291,6 +291,37 @@ borders are stripped by the map pipeline). Nations build their own infrastructur
   open (`open_foundation` in the generator), so only the piers are filled down to the sea bed; construction
   never drains water.
 
+## 7a. The nation's army: generals and supplies (*now*, 0.3)
+- **Formations:** Militia Regiment, Line Regiment, Brigade and Cavalry Brigade (see `REVIEW_1850s.md` §3). Line
+  Regiments and Brigades need supply wagons, which the Armoury makes (planks, iron, remounts).
+- **Supplies** (`war/Logistics.java`): a division carries ammunition, food and fodder as three loads, refilled
+  from a town of its nation within reach (480 blocks, double with a supply depot) or a forward depot.
+  - Food: any item of the towns' Food supply, by its food value (bread, the period dishes, meat, fish...).
+  - Fodder: hay bales (9), wheat, oats, barley, for every remount of its cavalry, gun teams, staff and wagons.
+  - Out of food: 2% of the men lost every 10 s, morale drains, attack down to 75%.
+  - Out of fodder: cavalry at half strength and no charge, the division at 3 km/h, ammunition refilled at half rate.
+- **Generals** (`war/General.java`): raised on the Army screen's Generals tab for 150 from the treasury (12 at most),
+  named by the player (a period name of the nation's culture is offered), with 1-2 traits:
+
+  | Trait | Effect |
+  |---|---|
+  | Cavalry Leader | horse attacks up to +25%; uses its cavalry to flank and pursue |
+  | Logistician | 30% less ammunition, food and fodder used; 25% longer supply reach; waits for less supply |
+  | Defensive | +20% defence, digs in faster; wants 1.7:1 odds before attacking |
+  | Aggressive | +15% attack when attacking, 10% heavier losses; attacks at 0.9:1 |
+  | Inspiring | organisation recovers 30% faster, lost 20% slower |
+
+  Rank (Brigadier General, Major General, Lieutenant General, General) grows with battles (3, 8, 15), and every
+  rank adds a little attack and defence. One general leads a division; other divisions can be attached to his army.
+  When his division is destroyed he is killed, captured or escapes; when it surrenders he is captured.
+- **Operations** (`war/Operations.java`): on the army map a general's army takes an **Offensive** (a town, an area
+  or an enemy force), **Defend**s a town or area, or **Halt**s / **Return**s home. Every 5 seconds he picks the
+  enemy division nearest his army in and round the objective, attacks with the whole army when the odds are good
+  enough (1.3:1, or his trait's), waits when ammunition, food or fodder is low, closes up a straggling army, sends a
+  division below 25% organisation or 45% equipment home to refit, takes the objective when no enemy is left within
+  its radius, and ends the offensive when the army is down to a third of its strength. He reports each decision in
+  his log. A direct order to one of his divisions takes it out of his hands until it is reassigned.
+
 ## 8. Open questions for the team
 
 1. Claims: brush only, towns only, or both (recommended: both, with towns giving free cores and the brush spending

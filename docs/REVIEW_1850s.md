@@ -28,15 +28,23 @@ Numbers are first guesses for balancing. The full decision log is `docs/1830S_CO
   Freight Wagon Train, based at the supply depot.
 
 ## 3. Army (no division designer; `war/Formations.java`)
-- [ ] **Three fixed formations**, raised from the Army screen's Raise tab, cheapest first:
+- [ ] **Four fixed formations**, raised from the Army screen's Raise tab (the three infantry ones cheapest first; the
+  Cavalry Brigade added 2026-12-13 for playtest B8/Q9):
 
   | Formation | Contents | Arms |
   |---|---|---|
   | Militia Regiment | 4 militia companies and a staff | rifle-muskets |
   | Line Regiment | 3 line companies, 1 rifle company, staff and commissariat | breech-loaders |
   | Brigade | 4 line companies, 1 rifle company, the nation's elite company (Highlanders, Zouaves, Cossacks...), a field battery and a cavalry squadron, with staff, commissariat and ambulance | breech-loaders |
+  | Cavalry Brigade | 3 hussar squadrons (light cavalry), 2 cuirassier squadrons (heavy cavalry), 2 dragoon squadrons (mounted infantry who fight on foot), a horse artillery battery and a staff; no wagon train | carbines, sabres, field guns |
 
-  To change what each contains, edit `Formations.slots()`.
+  To change what each contains, edit `Formations.slots()`. Soldiers still fight on foot when a division unpacks:
+  riders on visible horses are left for later (riding AI, models).
+- [ ] **Supplies** (`war/Logistics.java`): ammunition, food (any food the towns count: bread, the period dishes,
+  meat, fish) and fodder (hay, wheat, oats, barley for every horse) are three separate loads. Hunger costs men and
+  morale; without fodder cavalry fights at half and the division crawls.
+- [ ] **Generals** (`war/General.java`, `war/Operations.java`): named, 1-2 traits, rank from battles, one per
+  division, with attached divisions forming his army; Offensive / Defend / Halt / Return orders on the army map.
 - [ ] **Combat rules:** (`war/Field.java` `hit()`)
   - cavalry charging a formed infantry square is badly hurt, unless guns support it;
   - cavalry charging shaken or retreating troops does big damage;

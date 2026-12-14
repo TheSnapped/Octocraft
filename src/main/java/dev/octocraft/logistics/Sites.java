@@ -127,6 +127,7 @@ public final class Sites {
         m.put("octocraft:artillery_shells", 64);
         m.put("octocraft:ap_shells", 32);
         m.put("minecraft:bread", 64);
+        m.put("minecraft:hay_block", 16);                 // fodder for the divisions' horses (war.Logistics)
         return m;
     }
 

@@ -6,6 +6,7 @@ import dev.octocraft.war.ArmyService;
 import dev.octocraft.war.Division;
 import dev.octocraft.war.DivisionStats;
 import dev.octocraft.war.DivisionTemplate;
+import dev.octocraft.war.General;
 import dev.octocraft.war.UnitType;
 import dev.octocraft.world.Nation;
 import dev.octocraft.world.TownRecord;
@@ -33,8 +34,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
     private static final Map<String, String> SHORT = Map.ofEntries(
             Map.entry("light_infantry", "Line inf."), Map.entry("rifle_company", "Rifles"), Map.entry("grenadiers", "Grenadiers"),
             Map.entry("militia", "Militia"), Map.entry("artillery", "Field bty"),
-            Map.entry("siege_battery", "Siege bty"), Map.entry("cavalry", "Lt. cav."),
-            Map.entry("heavy_cavalry", "Hvy. cav."), Map.entry("engineers", "Sappers"), Map.entry("marines", "Marines"),
+            Map.entry("siege_battery", "Siege bty"), Map.entry("cavalry", "Hussars"),
+            Map.entry("heavy_cavalry", "Cuirassiers"), Map.entry("dragoons", "Dragoons"), Map.entry("engineers", "Sappers"), Map.entry("marines", "Marines"),
             Map.entry("highlanders", "Highlanders"), Map.entry("sharpshooters", "Sharpshtrs"), Map.entry("zouaves", "Zouaves"),
             Map.entry("guard_infantry", "Guard"), Map.entry("grenzer", "Grenzer"), Map.entry("bersaglieri", "Bersaglieri"),
             Map.entry("cazadores", "Cazadores"), Map.entry("cossacks", "Cossacks"), Map.entry("fieldjagers", "Fältjägare"),
@@ -45,7 +46,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
             Map.entry("artillery_company", "Horse arty"), Map.entry("military_police", "Provost"), Map.entry("observers", "Signallers"));
 
     private final Screen parent;
-    boolean divisionsTab;
+    boolean divisionsTab, generalsTab;
     /** the design being edited: its id ("" = new, unsaved), name and 20 slots */
     private String editId = "";
     private String editName = "New division";
@@ -127,12 +128,15 @@ public class ArmyScreen extends Screen implements StrategicUi {
         seenVersion = ClientState.version;
         int x = left(), y = top();
         boolean leader = ClientState.amLeader();
-        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Raise"), b -> { divisionsTab = false; rebuildWidgets(); })
-                .bounds(x + W - 172, y + 4, 80, 16).build()).active = divisionsTab;
-        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Divisions"), b -> { divisionsTab = true; rebuildWidgets(); })
-                .bounds(x + W - 88, y + 4, 80, 16).build()).active = !divisionsTab;
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Raise"), b -> { divisionsTab = false; generalsTab = false; rebuildWidgets(); })
+                .bounds(x + W - 224, y + 4, 70, 16).build()).active = divisionsTab || generalsTab;
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Divisions"), b -> { divisionsTab = true; generalsTab = false; rebuildWidgets(); })
+                .bounds(x + W - 150, y + 4, 70, 16).build()).active = !divisionsTab || generalsTab;
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Generals"), b -> { generalsTab = true; rebuildWidgets(); })
+                .bounds(x + W - 76, y + 4, 70, 16).build()).active = !generalsTab;
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + 8, y + H - 24, 60, 18).build());
-        if (divisionsTab) initDivisions(x, y, leader);
+        if (generalsTab) initGenerals(x, y, leader);
+        else if (divisionsTab) initDivisions(x, y, leader);
         else initDesigns(x, y, leader);
     }
 
@@ -148,7 +152,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
         return out;
     }
 
-    private int colW() { return (W - 12) / 3; }
+    private int colW() { return (W - 12) / Math.max(3, formations().size()); }
 
     private void initDesigns(int x, int y, boolean leader) {
         TownRecord town = trainTown();
@@ -161,7 +165,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
         for (int i = 0; i < f.size(); i++) {
             DivisionTemplate t = f.get(i);
             int cx = x + 6 + i * colW();
-            Button raise = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Raise " + t.name),
+            String label = font.width("Raise " + t.name) <= colW() - 16 ? "Raise " + t.name : "Raise";
+            Button raise = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(label),
                     b -> send(ArmyService.Op.TRAIN, t.id.toString(), trainTown().id().toString(), List.of()))
                     .bounds(cx + 4, by - 26, colW() - 12, 18).build());
             raise.active = leader && town != null;
@@ -173,9 +178,130 @@ public class ArmyScreen extends Screen implements StrategicUi {
         for (Division d : divisions()) {
             if (ry >= y + 58 && ry < y + H - 48) {
                 Button b = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Disband"),
-                        x2 -> send(ArmyService.Op.DISBAND, d.id.toString(), "", List.of())).bounds(x + W - 76, ry, 68, 18).build());
+                        x2 -> send(ArmyService.Op.DISBAND, d.id.toString(), "", List.of())).bounds(x + W - 60, ry, 54, 18).build());
                 b.active = leader;
                 b.setTooltip(Tooltip.create(Component.literal("The men go home to their town and the equipment back into its stockpile.")));
+                // its general: leading it, or the army it is attached to; click for the next choice
+                General cur = commanderOf(d.id);
+                String label = cur == null ? "-" : (d.id.equals(cur.division) ? "" : "› ") + cur.name;
+                Button gb = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(font.plainSubstrByWidth(label, 92)),
+                        x2 -> nextGeneral(d)).bounds(x + 330, ry, 100, 18).build());
+                gb.active = leader && !generals().isEmpty();
+                gb.setTooltip(Tooltip.create(Component.literal((cur == null ? "No general." : (d.id.equals(cur.division) ? "Led by " : "In the army of ")
+                        + cur.title() + " (" + cur.traitList() + ", " + cur.battles + " battles).")
+                        + "\nClick: lead it with the next general, or attach it to his army (›), or none. A general leads one division;"
+                        + " attached divisions follow his operations.")));
+            }
+            ry += 22;
+        }
+    }
+
+    // ---------------------------------------------------------------- generals
+
+    private List<General> generals() {
+        Nation n = ClientState.myNation();
+        if (n == null) return List.of();
+        return ClientState.snapshot.generals.stream().filter(g -> g.nation.equals(n.id)).toList();
+    }
+
+    private General commanderOf(java.util.UUID div) {
+        for (General g : generals()) if (g.commands(div)) return g;
+        return null;
+    }
+
+    /** the next choice for a division's general: none, then each general leading it, then each one's army */
+    private void nextGeneral(Division d) {
+        List<String[]> options = new ArrayList<>();                     // {op, general id} ("" op: none)
+        options.add(new String[] {"", ""});
+        for (General g : generals()) {
+            if (g.division == null || g.division.equals(d.id)) options.add(new String[] {"lead", g.id.toString()});
+            if (!d.id.equals(g.division)) options.add(new String[] {"attach", g.id.toString()});
+        }
+        General cur = commanderOf(d.id);
+        int at = 0;
+        for (int i = 0; i < options.size(); i++) {
+            String[] o = options.get(i);
+            if (cur != null && o[1].equals(cur.id.toString()) && o[0].equals(d.id.equals(cur.division) ? "lead" : "attach")) at = i;
+        }
+        String[] next = options.get((at + 1) % options.size());
+        String div = d.id.toString();
+        switch (next[0]) {
+            case "lead" -> send(ArmyService.Op.ASSIGN_GENERAL, next[1], div, List.of());
+            case "attach" -> send(ArmyService.Op.ATTACH_DIVISION, next[1], div, List.of());
+            default -> {                                                     // none: out of his hands
+                if (cur != null && d.id.equals(cur.division)) send(ArmyService.Op.ASSIGN_GENERAL, cur.id.toString(), "", List.of());
+                else if (cur != null) send(ArmyService.Op.ATTACH_DIVISION, cur.id.toString(), div, List.of());
+            }
+        }
+    }
+
+    /** the general whose log is open (null: the list) */
+    private java.util.UUID logOf;
+
+    private void initGenerals(int x, int y, boolean leader) {
+        Nation n = ClientState.myNation();
+        if (n == null) return;
+        Button raise = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Raise a general (" + Math.round(General.COST) + ")"),
+                b -> minecraft.setScreen(new NamePromptScreen(this, Component.literal("Raise a general"), Component.literal("His name"),
+                        General.randomName(n.culture, new java.util.Random()), 1, General.NAME_MAX,
+                        name -> send(ArmyService.Op.RAISE_GENERAL, name, "", List.of())))).bounds(x + W - 160, y + 26, 152, 18).build());
+        raise.active = leader && n.treasury >= General.COST && generals().size() < General.MAX_PER_NATION;
+        raise.setTooltip(Tooltip.create(Component.literal("A general costs " + Math.round(General.COST) + " from the treasury. He comes with a"
+                + " period name (change it if you like) and one or two traits, and gains rank in battle.")));
+        if (logOf != null) {
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("All generals"), b -> { logOf = null; rebuildWidgets(); })
+                    .bounds(x + W - 110, y + H - 24, 102, 18).build());
+            return;
+        }
+        int ry = y + 62 - scroll * 22;
+        for (General g : generals()) {
+            if (ry >= y + 58 && ry < y + H - 48) {
+                String gid = g.id.toString();
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Log"), b -> { logOf = g.id; rebuildWidgets(); })
+                        .bounds(x + W - 176, ry, 50, 18).build());
+                Button rn = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Rename"), b ->
+                        minecraft.setScreen(new NamePromptScreen(this, Component.literal("Rename general"), Component.literal("His name"),
+                                g.name, 1, General.NAME_MAX, name -> send(ArmyService.Op.RENAME_GENERAL, gid, name, List.of()))))
+                        .bounds(x + W - 124, ry, 58, 18).build());
+                rn.active = leader;
+                Button dm = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Retire"),
+                        b -> send(ArmyService.Op.DISMISS_GENERAL, gid, "", List.of())).bounds(x + W - 64, ry, 56, 18).build());
+                dm.active = leader;
+                dm.setTooltip(Tooltip.create(Component.literal("He leaves the army (the money is not refunded); his divisions stay.")));
+            }
+            ry += 22;
+        }
+    }
+
+    private void renderGenerals(GuiGraphics g, int x, int y) {
+        Nation n = ClientState.myNation();
+        g.drawString(font, "Treasury " + Math.round(n.treasury) + "   Generals " + generals().size() + " / " + General.MAX_PER_NATION, x + 8, y + 31, DIM);
+        if (logOf != null) {
+            General gen = generals().stream().filter(o -> o.id.equals(logOf)).findFirst().orElse(null);
+            if (gen == null) { logOf = null; return; }
+            g.drawString(font, gen.title() + " (" + gen.traitList() + ")", x + 8, y + 50, GOLD);
+            int ly = y + 64;
+            int rows = (y + H - 32 - ly) / 10;
+            List<String> log = gen.log.subList(Math.max(0, gen.log.size() - rows), gen.log.size());
+            if (log.isEmpty()) g.drawString(font, "No reports yet.", x + 8, ly, DIM);
+            for (String l : log) { g.drawString(font, font.plainSubstrByWidth(l, W - 20), x + 8, ly, TEXT); ly += 10; }
+            return;
+        }
+        g.drawString(font, "General", x + 8, y + 46, DIM);
+        g.drawString(font, "Battles", x + 200, y + 46, DIM);
+        g.drawString(font, "Army", x + 245, y + 46, DIM);
+        int ry = y + 62 - scroll * 22;
+        List<General> all = generals();
+        if (all.isEmpty()) g.drawString(font, "No generals. Raise one, then put him at the head of a division on the Divisions tab.", x + 8, y + 64, DIM);
+        for (General gen : all) {
+            if (ry >= y + 58 && ry < y + H - 48) {
+                g.drawString(font, font.plainSubstrByWidth(gen.title(), 188), x + 8, ry + 1, GOLD);
+                g.drawString(font, font.plainSubstrByWidth(gen.traitList(), 188), x + 8, ry + 10, DIM);
+                g.drawString(font, String.valueOf(gen.battles), x + 200, ry + 5, TEXT);
+                Division own = gen.division == null ? null : divisions().stream().filter(d -> d.id.equals(gen.division)).findFirst().orElse(null);
+                String army = (own == null ? "no division" : own.name) + (gen.attached.isEmpty() ? "" : " +" + gen.attached.size())
+                        + (gen.plan == General.Plan.NONE ? "" : gen.plan == General.Plan.OFFENSIVE ? " · offensive" : " · defending");
+                g.drawString(font, font.plainSubstrByWidth(army, W - 176 - 250), x + 245, ry + 5, TEXT);
             }
             ry += 22;
         }
@@ -193,8 +319,9 @@ public class ArmyScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        if (divisionsTab) {
-            scroll = Math.max(0, Math.min(Math.max(0, divisions().size() - 8), scroll - (int) Math.signum(dy)));
+        if (divisionsTab || generalsTab) {
+            int rows = generalsTab ? generals().size() : divisions().size();
+            scroll = Math.max(0, Math.min(Math.max(0, rows - 8), scroll - (int) Math.signum(dy)));
             rebuildWidgets();
         }
         return true;
@@ -217,6 +344,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
         if (mp != null) g.drawString(font, "Soldiers " + mp.soldiers() + " / " + mp.beds() + " barracks beds", x + 150, y + 8,
                 mp.beds() == 0 ? RED : TEXT);
         if (n == null) g.drawString(font, "You have no nation.", x + 8, y + 30, TEXT);
+        else if (generalsTab) renderGenerals(g, x, y);
         else if (divisionsTab) renderDivisions(g, x, y, mp);
         else renderDesigns(g, x, y);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
@@ -240,7 +368,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
             int cx = x + 6 + i * colW(), cw = colW() - 8, cy = y + 26;
             g.fill(cx, cy - 2, cx + cw + 4, y + H - 54, 0x40000000);
             g.drawString(font, t.name, cx + 4, cy, GOLD);
-            g.drawString(font, "★".repeat(i + 1), cx + cw - font.width("★★★") + 2, cy, GOLD);
+            if (tier != dev.octocraft.war.Formations.Tier.CAVALRY)               // the infantry's three grades; the horse apart
+                g.drawString(font, "★".repeat(i + 1), cx + cw - font.width("★★★") + 2, cy, GOLD);
             cy += 12;
             for (var line : font.split(Component.literal(tier == null ? "" : tier.description), cw)) { g.drawString(font, line, cx + 4, cy, DIM); cy += 9; }
             cy += 3;
@@ -293,20 +422,30 @@ public class ArmyScreen extends Screen implements StrategicUi {
         g.drawString(font, font.plainSubstrByWidth(towns.isEmpty() ? "No barracks yet: build one in a town (Military buildings)." : "Barracks: " + towns, W - 16),
                 x + 8, y + 26, towns.isEmpty() ? RED : DIM);
         g.drawString(font, "Division", x + 8, y + 46, DIM);
-        g.drawString(font, "Men", x + 230, y + 46, DIM);
-        g.drawString(font, "Barracks", x + 270, y + 46, DIM);
-        g.drawString(font, "Status", x + 380, y + 46, DIM);
+        g.drawString(font, "Men", x + 150, y + 46, DIM);
+        g.drawString(font, "Barracks", x + 182, y + 46, DIM);
+        g.drawString(font, "Amm/Food/Fod", x + 252, y + 46, DIM);
+        g.drawString(font, "General", x + 330, y + 46, DIM);
+        g.drawString(font, "Status", x + 436, y + 46, DIM);
         int ry = y + 62 - scroll * 22;
         long now = minecraft.level == null ? 0 : minecraft.level.getGameTime();
         List<Division> all = divisions();
-        if (all.isEmpty()) g.drawString(font, "No divisions. Design one, then train it at a town with barracks.", x + 8, y + 64, DIM);
+        if (all.isEmpty()) g.drawString(font, "No divisions. Raise one at a town with barracks.", x + 8, y + 64, DIM);
         for (Division d : all) {
             if (ry >= y + 58 && ry < y + H - 48) {
-                g.drawString(font, font.plainSubstrByWidth(d.name, 216), x + 8, ry + 5, TEXT);
-                g.drawString(font, String.valueOf(d.men), x + 230, ry + 5, TEXT);
-                g.drawString(font, ClientTowns.town(d.home).map(TownRecord::name).orElse("?"), x + 270, ry + 5, TEXT);
-                String status = d.training() ? "Training, " + Math.max(0, (d.readyAt - now) / 20) + " s" : "Ready";
-                g.drawString(font, status, x + 380, ry + 5, d.training() ? GOLD : GREEN);
+                g.drawString(font, font.plainSubstrByWidth(d.name, 138), x + 8, ry + 5, TEXT);
+                g.drawString(font, String.valueOf(d.men), x + 150, ry + 5, TEXT);
+                g.drawString(font, font.plainSubstrByWidth(ClientTowns.town(d.home).map(TownRecord::name).orElse("?"), 66), x + 182, ry + 5, TEXT);
+                int horses = dev.octocraft.war.Logistics.horses(d);
+                String sup = Math.round(d.supply * 100) + "/" + Math.round(d.food * 100) + "/" + (horses > 0 ? String.valueOf(Math.round(d.fodder * 100)) : "-");
+                boolean short_ = d.supply < 0.2 || d.food < 0.2 || horses > 0 && d.fodder < 0.2;
+                g.drawString(font, sup, x + 252, ry + 5, short_ ? RED : TEXT);
+                if (mouseXAt >= x + 252 && mouseXAt < x + 328 && mouseYAt >= ry && mouseYAt < ry + 18)
+                    hoverText = dev.octocraft.war.Logistics.readout(d.supply, d.food, d.fodder, horses)
+                            + ". Food: any food the towns stock (bread, the period dishes, meat, fish). Fodder: hay, wheat, oats or barley."
+                            + " Out of food the men desert and lose heart; out of fodder the horses can't charge and the guns crawl.";
+                String status = d.training() ? "Training " + Math.max(0, (d.readyAt - now) / 20) + "s" : "Ready";
+                g.drawString(font, font.plainSubstrByWidth(status, 70), x + 436, ry + 5, d.training() ? GOLD : GREEN);
             }
             ry += 22;
         }

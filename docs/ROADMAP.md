@@ -81,7 +81,8 @@ Built:
   equipment cost; divisions trained at a barracks town from its stockpile, disbanded back into it.
 - Divisions in the field: real positions, HOI-style orders, battles and fire missions. Near a player a division
   unpacks into real **soldiers** in its army's uniform with **rifles and muskets** and **bayonets**; far away it's
-  packed again. **Three fixed formations** for the men on the ground. **Squad micro**: pick a squad and send it.
+  packed again. **Four fixed formations** for the men on the ground (with the Cavalry Brigade). **Generals** lead
+  divisions and command armies on operational orders. Divisions eat **food** and their horses **fodder**. **Squad micro**: pick a squad and send it.
 - **Soldier AI with a hidden chain of command**: leaders lost and replaced; **experience** (Green to Elite) from drill
   and battle. Men hold houses, fire from windows and throw grenades.
 - **Navy**: the six period ships: clipper, steam clipper, man-of-war, ironclad, and the longboat and flatboat that

@@ -29,7 +29,13 @@ import java.util.UUID;
  * equipment back into the stockpile; men killed are gone for good (land is never lost for it).
  */
 public final class ArmyService {
-    public enum Op { SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, DISBAND }
+    /**
+     * the army screen's requests (ArmyRequest a, b): the generals' ops are RAISE_GENERAL (a: name, blank: a period
+     * name), RENAME_GENERAL (a: general, b: name), DISMISS_GENERAL (a), ASSIGN_GENERAL (a: general, b: division or ""),
+     * ATTACH_DIVISION (a: general, b: division; again detaches) and OPERATION (a: general, b: see Operations.operation)
+     */
+    public enum Op { SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, DISBAND, RAISE_GENERAL, RENAME_GENERAL, DISMISS_GENERAL, ASSIGN_GENERAL,
+        ATTACH_DIVISION, OPERATION }
 
     /** a town keeps at least this many civilians: it can't be stripped bare for the army */
     public static final int MIN_CIVILIANS = 10;
@@ -41,6 +47,7 @@ public final class ArmyService {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
             tick(e.getServer());
             Field.tick(e.getServer());
+            Operations.tick(e.getServer());
             dev.octocraft.war.navy.Fleets.tick(e.getServer());
             Fronts.tick(e.getServer());
             Soldiers.tick(e.getServer());
@@ -93,9 +100,15 @@ public final class ArmyService {
         if (n == null) return;
         if (!n.isLeader(p.getUUID())) { reply(p, "Only the nation's leader commands the army."); return; }
         String err = switch (op) {
-            case SAVE_TEMPLATE, DELETE_TEMPLATE -> "Formations are fixed: raise a Militia Regiment, a Line Regiment or a Brigade.";
+            case SAVE_TEMPLATE, DELETE_TEMPLATE -> "Formations are fixed: raise a Militia Regiment, a Line Regiment, a Brigade or a Cavalry Brigade.";
             case TRAIN -> { Formations.ensure(w); yield train(p.server, w, n, a, b); }
             case DISBAND -> disband(p.server, w, n, a);
+            case RAISE_GENERAL -> Operations.raise(p.server, w, n, a);
+            case RENAME_GENERAL -> Operations.rename(w, n, a, b);
+            case DISMISS_GENERAL -> Operations.dismiss(p.server, w, n, a);
+            case ASSIGN_GENERAL -> Operations.assign(w, n, a, b);
+            case ATTACH_DIVISION -> Operations.attach(w, n, a, b);
+            case OPERATION -> Operations.operation(p.server, w, n, a, b);
         };
         if (err != null) { reply(p, err); return; }
         data.setDirty();
@@ -151,7 +164,12 @@ public final class ArmyService {
             if (have < e.getValue()) missing.append(missing.isEmpty() ? "" : ", ").append(e.getValue() - have).append(' ')
                     .append(TownState.item(e.getKey()).getDescription().getString());
         }
-        if (!missing.isEmpty()) return "Short in " + town.name() + "'s stockpile: " + missing + ".";
+        if (!missing.isEmpty()) {
+            String hint = "";
+            if (st.stockpile.getOrDefault("octocraft:truck", 0) < d.equipment.getOrDefault("octocraft:truck", 0))
+                hint = " The commissariat needs its supply wagons: an Armoury makes them (Supply wagons line: planks, iron and remounts).";
+            return "Short in " + town.name() + "'s stockpile: " + missing + "." + hint;
+        }
         for (var e : d.equipment.entrySet()) st.take(TownState.item(e.getKey()), e.getValue());
         st.population -= d.men;
         TownService.recompute(st);

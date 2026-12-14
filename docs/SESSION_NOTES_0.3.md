@@ -38,7 +38,10 @@ Results, run in groups of 2-3:
 - **No verdict, logs look right:** coal, supply03, kit (these scenarios only log). In kit, `fgun_british` doesn't spawn on the first step, which looks like chunk-load timing.
 - **Still failing (military, for Mayo19x); they fail the same way on the branch base 5e02e67:**
   - **allycoal:** the scenario's fleet is two sailing men-of-war, which burn no coal. It needs a steam ship class.
+    *Fixed (military work): the fleet is an ironclad and a steam clipper. To be re-run.*
   - **beachcliff:** `DivisionVehicles` "fallen far behind: catch up out of sight" puts the field gun on top of the cliff.
+    *Fixed (military work): catch-up only onto ground reachable over the ground, and no hauling a gun up a cliff. To be re-run.*
+- **New military scenarios (to run):** fodder, rations, cavalry, generals, generalcommand.
 
 When a long run needs a mod update prompt skipped (Distant Horizons 3.4.1 appeared during the session), the driver closes it.
 
