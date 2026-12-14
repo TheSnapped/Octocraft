@@ -188,6 +188,10 @@ public final class Tribes {
 
     static String villageKey(String people, String village) { return people + "/" + village; }
 
+    /** builds a village (found, or a devtest's stand-in) */
+    @FunctionalInterface
+    interface Founder { boolean found(ServerLevel level, WorldSnapshot w, Nation n, People p, Village v, int x, int z); }
+
     /** a village as it stands now: where, its town if built */
     private record Site(String people, People p, Village v, String key, int x, int z, TownRecord town) {}
 
@@ -200,10 +204,11 @@ public final class Tribes {
         // lazy: a village is only built when a player comes near (FOUND_RANGE), at most FOUND_PER_ROUND a round; until
         // then it is a homeland circle and a line of data. The rest of the round walks the villages once.
         Map<String, TownRecord> built = built(server);
-        List<ServerPlayer> players = new ArrayList<>();
-        for (ServerPlayer pl : server.getPlayerList().getPlayers()) if (pl.level() == server.overworld()) players.add(pl);
+        List<double[]> players = new ArrayList<>();
+        for (ServerPlayer pl : server.getPlayerList().getPlayers()) if (pl.level() == server.overworld()) players.add(new double[]{pl.getX(), pl.getZ()});
         int[] budget = {FOUND_PER_ROUND};
-        for (var e : DEFS.server().entrySet()) changed |= people(server, w, data, e.getKey(), e.getValue(), now, built, players, budget);
+        for (var e : DEFS.server().entrySet())
+            changed |= people(server, w, data, e.getKey(), e.getValue(), now, built, players, budget, Tribes::found, true);
         if (budget[0] < FOUND_PER_ROUND) built = built(server);
         List<Site> sites = sites(data, built);
         changed |= homelands(w, sites);
@@ -252,7 +257,8 @@ public final class Tribes {
 
     /** the people's nation, and any village a player has come near built ({@code budget}: villages still to build this round) */
     private static boolean people(MinecraftServer server, WorldSnapshot w, TribesData data, String key, People p, long now,
-                                  Map<String, TownRecord> builtNow, List<ServerPlayer> players, int[] budget) {
+                                  Map<String, TownRecord> builtNow, List<double[]> players, int[] budget, Founder founder,
+                                  boolean needLoaded) {
         UUID id = nationId(key);
         boolean changed = false;
         Nation n = w.nations.get(id);
@@ -273,17 +279,17 @@ public final class Tribes {
             String vk = villageKey(key, v.name());
             if (data.taken.containsKey(vk) || builtNow.containsKey(vk)) continue;
             int x = v.x(), z = v.z();
-            ServerPlayer near = null;
-            for (ServerPlayer pl : players)
-                if (Math.abs(pl.getX() - x) < FOUND_RANGE && Math.abs(pl.getZ() - z) < FOUND_RANGE
-                        && Math.hypot(pl.getX() - x, pl.getZ() - z) < FOUND_RANGE) { near = pl; break; }
-            if (near == null) continue;
+            boolean near = false;
+            for (double[] pl : players)
+                if (Math.abs(pl[0] - x) < FOUND_RANGE && Math.abs(pl[1] - z) < FOUND_RANGE
+                        && Math.hypot(pl[0] - x, pl[1] - z) < FOUND_RANGE) { near = true; break; }
+            if (!near) continue;
             Long failedAt = data.failed.get(vk);
             if (failedAt != null && now - failedAt < FAIL_RETRY_SECONDS * 20L) continue;
-            if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
+            if (needLoaded && !level.isLoaded(new BlockPos(x, 0, z))) continue;
             if (budget[0] <= 0) break;
             budget[0]--;
-            if (found(level, w, n, p, v, x, z)) {
+            if (founder.found(level, w, n, p, v, x, z)) {
                 changed = true;
                 data.failed.remove(vk);
             } else {
@@ -854,6 +860,37 @@ public final class Tribes {
         boolean ok = found(server.overworld(), w, n, p, v, x, z);
         if (ok) homelands(server, w, TribesData.get(server));
         return ok ? "built" : "not built";
+    }
+
+    /**
+     * devtest: one founding round of the lazy rule for a people, without building (the villages it would build are
+     * returned): a player stands at every village of the people if {@code near}, else nowhere near any
+     */
+    public static List<String> lazyRound(MinecraftServer server, String key, boolean near) {
+        People p = DEFS.server().get(key);
+        if (p == null) return List.of("no people " + key);
+        List<double[]> players = new ArrayList<>();
+        if (near) for (Village v : p.villages()) players.add(new double[]{v.x() + 0.5, v.z() + 0.5});
+        else players.add(new double[]{1e8, 1e8});
+        List<String> chosen = new ArrayList<>();
+        TribesData data = TribesData.get(server);
+        Map<String, Long> failed = new HashMap<>(data.failed);
+        people(server, OctoWorldData.get(server).state, data, key, p, server.overworld().getGameTime(), built(server), players,
+                new int[]{FOUND_PER_ROUND}, (level, w, n, pp, v, x, z) -> chosen.add(v.name()), false);
+        data.failed.clear();
+        data.failed.putAll(failed);
+        return chosen;
+    }
+
+    /** devtest: the nation takes a built village of a people at once (as a column holding it would) */
+    public static boolean conquerNow(MinecraftServer server, String key, String village, UUID nation) {
+        TribesData data = TribesData.get(server);
+        for (Site s : sites(server, data))
+            if (s.people().equals(key) && s.v().name().equals(village)) {
+                conquer(server, OctoWorldData.get(server).state, data, s, new Occupier(nation, null));
+                return true;
+            }
+        return false;
     }
 
     /** devtest: the village key of a people's first village */
