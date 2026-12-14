@@ -15,6 +15,9 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
 - The Supply Wagon can now be produced.
 - Luxuries are actually used up.
 - Supplies are no longer lost when a building is removed during a repair.
+- Commander's map: N (loose order) closed the world map instead; Q and E turned the strategic view while forming square or facing; R over a drawn area opened its rename box instead of ordering a redeploy; Ctrl+A did nothing with nothing selected; the navy's D (keep off) panned the world map. See Interface cleanup.
+- The Emancipation offer's tooltip showed its raw text key.
+- The layer tabs and the wind compass were drawn over the date and the selected nation's panel; the barracks list's last line spilled out of its panel. See Interface cleanup.
 
 ### Towns and economy
 - **No more haulers.** Each building's own workers fetch what they need: builders send half the crew to fetch supplies, and workshops take inputs from the stockpile and put outputs back. Walking speed counts, and roads make it faster.
@@ -135,7 +138,7 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - Select a ship by clicking her (ctrl- or shift-click adds or removes), with ctrl+A for all your ships in the battle, or by clicking her card. Selected ships show their gun arcs (green when loaded), their course and their target.
   - Cards along the bottom show the name, class, hull, sails, crew and morale bars, shot, reload bars for each battery, and fire and leak marks.
   - Right-click the sea to sail there (several ships form a line ahead ending there); right-drag to also set the heading they finish on. Right-click an enemy to attack her, or one of your ships to follow her.
-  - Keys: 1–4 shot; F fire at will / hold fire; L line ahead, K line abreast, J screen (the others form on the first selected); H hold (heave to); C close with, D keep off (long range), B board, T follow (each then waits for a click on a ship; right-click or Esc cancels); R run; E sail/steam; Z full/half ahead; X hand her back to the admiral or captain; Delete scuttle.
+  - Keys: 1–4 shot; F fire at will / hold fire; L line ahead, K line abreast, J screen (the others form on the first selected); H hold (heave to); C close with, G keep off (long range; was D, which also panned the world map), B board, T follow (each then waits for a click on a ship; right-click or Esc cancels); R run; E sail/steam; Z full/half ahead; X hand her back to the admiral or captain; Delete scuttle. All of them can be rebound (docs/SETTINGS_AND_KEYS.md).
 
   The same orders are on two rows of buttons in the panel. Code: client/army/NavyBattleUi.java, NavyMapUi.java (hooks), ArmyMapUi.java (passes drag, release and keys to the navy layer), war/navy/NavalBattles.java (`order`, `formation`, `live`).
 - **Admirals fight battles:** a fleet under an admiral (unless he is advising only) is fought as a squadron. He keeps a line ahead behind his flagship and works to windward to win the gauge when far off. He tries to cross the enemy's T, concentrates on one enemy ship, chooses the shot for the range, boards beaten or short-handed ships at good odds, takes struck ships, and sends badly damaged ships away. Without an admiral, each captain closes with the nearest enemy and fights her. His bonuses now act per ship:
@@ -492,7 +495,7 @@ Every culture's buildings were redrawn to read as that culture in the 1830s-1880
   Code: tools/bld_landmarks.py `schonbrunn_palace()`; structure/austrian/schonbrunn_palace.nbt (49x26).
 - **Royal Palace of Madrid** (Spanish): a square palace round a court, with a grey granite base and white stone above, giant columns, a balustrade with statues of the kings, and the clock and bells over the Plaza de la Armeria.
   Code: tools/bld_landmarks.py `royal_palace_madrid()`; structure/spanish/royal_palace_madrid.nbt (43x39).
-- **Taj Mahal** (Indian), redrawn: a marble plinth, a tomb with chamfered corners and a great arched pishtaq on each face, four chhatris round an onion dome on a drum, four minarets, and a charbagh garden with a water channel and cypresses. It overrides the old `tools/bld_indian.py` `taj_mahal()`, which is kept but no longer used.
+- **Taj Mahal** (Indian), redrawn: a marble plinth, a tomb with chamfered corners and a great arched pishtaq on each face, four chhatris round an onion dome on a drum, four minarets, and a charbagh garden with a water channel and cypresses. The old `tools/bld_indian.py` `taj_mahal()` it replaced has been removed.
   Code: tools/bld_landmarks.py `taj_mahal()`; structure/indian/taj_mahal.nbt (39x45).
 - JSON change: the town_building JSONs of these 14 landmarks (all but the Taj Mahal, which already had its own) now point their `"structures"` entry at `octocraft:<culture>/<id>` instead of the culture's town hall. Footprints are much larger than a town hall (up to 49x39).
 - docs/CULTURE_BUILDINGS.md: the "Stand-in" column is now "Model" and names each generator function. It also explains how to keep a hand-built replacement from being overwritten.
@@ -575,6 +578,59 @@ Every culture's buildings were redrawn to read as that culture in the 1830s-1880
   - screens remember their tab, filter and sort for the session.
 - **"Find" in the town view** (or the F key) lists every building by name, so you can pick one to place.
 - Screens narrow to fit small windows and large GUI scales.
+
+#### Interface cleanup (after the parallel UI work)
+- **Keys help on the commander's map.** F1, "?" or the new "?" tab (beside Army / Navy / Barracks) shows every key of the layer showing, as currently bound, in a panel in the middle of the map; a click or any key closes it. The order panel's bottom line now points to it instead of listing letters.
+  Code: client/army/MapKeys.java `renderHelp`, `rows`; ArmyMapUi `layerTabs`, `handleKey`, `hits`.
+- **The commander's map keys can be rebound.** Every one-key army order and drill command (H V T F B P R G X, L C Q K U Y O I N J E Z, Backspace), every one-key order to ships in battle (1-4 F L K J H C G B T R E Z X Delete) and the keys help (F1) are in Options, Controls under "Octocraft: commander's map, army" and "... navy". They only work on the maps with their layer showing, so the army and the navy can share letters. Ctrl/shift combinations, Esc, Enter and the number keys stay fixed. Button tooltips name the key as bound.
+  Code: client/army/MapKeys.java (KeyMappings with a per-layer IKeyConflictContext), registered in OctocraftClient; TacticsUi.key, NavyBattleUi.KEYS/keyOf, ArmyMapUi.orderKey; 43 `key.octocraft.map.*` and 2 category lang keys.
+- **Navy "keep off" moved from D to G.** D is also the world map's pan-right key, so with ships selected panning the map gave the order.
+  Code: MapKeys.KEEP_OFF; docs/NAVAL_TACTICS.md.
+- **Keys no longer do two things at once:** a key the commander's map takes for an order (Q square, E face, ctrl+A, D, A...) no longer also turns or pans the strategic view or pans the world map while held; WASD doesn't pan the world map with ctrl held.
+  Code: MapKeys.claimed/held; StrategicCamera.down and the Q/E turn; WorldMapScreen.tick/pan.
+- **N on the world map with divisions selected is "loose order" again.** It used to close the map first. With nothing selected N still closes it (same for M on the strategic map).
+  Code: WorldMapScreen.keyPressed and StrategicMapScreen.keyPressed call ArmyMapUi first.
+- **Map orders never fire while typing** in a text box on the maps.
+  Code: the EditBox check in StrategicMapScreen/WorldMapScreen.keyPressed.
+- **Drawn areas' R (rename) and Delete (remove) only work with nothing selected.** Hovering an area with divisions selected took R from Redeploy.
+  Code: RegionTools.key(key, free).
+- **Ctrl+A selects all your divisions even when none is selected yet** (it only worked with a selection before).
+  Code: ArmyMapUi.handleKey.
+- **The world map's number keys match the strategic map's:** 1 political, 2 terrain, 5 diplomacy (it was 1 political, 2 diplomacy, 3 terrain).
+  Code: WorldMapScreen.keyPressed.
+- **The right-hand column of the commander's map no longer overlaps.** The Army / Navy / Barracks tabs sat on the date (strategic map) and on the selected nation's panel; the wind compass sat on that panel too. The tabs, the wind and the division list now stack below the screen's own panels.
+  Code: ArmyMapUi.COLUMN_W, layerTabs, list; NavyBattleUi.wind; `listTop` in StrategicMapScreen and WorldMapScreen.
+- **The Barracks tab is set apart from the Army / Navy tabs** (it opens a list, it isn't a layer).
+  Code: ArmyMapUi.layerTabs.
+- **The division list scrolls** with the mouse wheel (it used to cut off silently), shows "1-12 ▴▾" when there's more, and uses the full height when the order panel is clear of it. Long names end in "…" with the full name in the tooltip.
+  Code: ArmyMapUi.list, mouseScrolled, listScroll; the screens' mouseScrolled.
+- **The barracks list scrolls** too; its "more" line no longer spills out of the panel, and it stays on screen when the details panel is open on a narrow window. "No barracks yet: build one in a town."
+  Code: BarracksUi.list, scrolled.
+- **The unit details panel** keeps a minimum height so its buttons never cover the name on short windows.
+  Code: BarracksUi.details.
+- **The drill bar stays inside the order panel:** on a narrow window the last buttons go into a "More ▾" menu instead of running off the edge.
+  Code: TacticsUi.bar.
+- **The unit cards:** when the army has more units than fit, the last place shows "+N more" (its tooltip names them); names end in "…"; on short windows the cards are left out rather than drawn over the map's top bar.
+  Code: TacticsUi.cards; ArmyMapUi.panel.
+- **Long division names in the order panel's heading** end in "…" (full text on hover) instead of running under the Details and Rejoin buttons. Same for the navy panel's heading and its Navy… / Draw area buttons.
+  Code: ArmyMapUi.panel; NavyMapUi.render.
+- **The navy panel's Priority button** no longer overlaps Embark / Land / Merge / Lay up on narrow windows.
+  Code: NavyMapUi.render.
+- **One tooltip style everywhere on the maps:** counters, buttons, barracks badges, fleets and ships now use the shared tooltip box (kept on screen, wrapped) instead of five hand-drawn ones, some without a background.
+  Code: Tips.show in ArmyMapUi, BarracksUi, NavyMapUi, NavyBattleUi.
+- **The map layers' buttons use the Theme plate** (olive with a brass edge) instead of grey-blue; labels that don't fit end in "…" and show in full on hover.
+  Code: ArmyMapUi.hits.
+- **Shared colours:** the Strategic map, World map, Diplomacy, Laws, Bottlenecks, vehicle screens, style picker, town stock panel and the map layers take their colours from the Theme (the strategic map's side panels are walnut instead of blue-grey).
+  Code: the colour constants in those classes point at client/Theme.
+- **Back is at the bottom left, the main action at the bottom right** on every screen (Laws, Diplomacy, Bottlenecks, Travel, Move bonded, Send settlers, name prompts, Found a nation, Towns), as on the Army and Navy screens. Text that sat there moved right.
+  Code: the Back/Done buttons' bounds in those screens; LawScreen faction line; DiplomacyScreen mark hint.
+- **The Towns screen's bottom row** (Back, Bottlenecks, Move bonded, Disband) fits narrow windows instead of overlapping.
+  Code: TownsScreen.init.
+- **Wording:** "2 divisions formed into an army group: Group 1." (was "2 units grouped as Group 1"); "Gun target marked at x, z."; the strategic map's help line mentions F1; "turn" instead of "rotate".
+  Code: TacticsUi.key, ArmyMapUi.mouseClicked; hud.octocraft.strategic_help.
+- **New doc: docs/SETTINGS_AND_KEYS.md** lists every config option (common and client) with its default, and every key.
+- **Removed:** the unused `tools/bld_indian.py` `taj_mahal()` (bld_landmarks.py draws it); the unused `ArmyMapUi.addButton`; the unused lang keys `ui.octocraft.towns.header` and `supply.octocraft.luxury`. **Added** the missing `offer.octocraft.emancipation.desc` (the Emancipation offer's tooltip showed its raw key).
+  Code: tools/bld_indian.py, tools/gen_structures.py, en_us.json.
 
 ### Seasons and weather
 - **A calendar.** The game starts on 1 March 1836. A year lasts 24 days: two days a month, six days a season. The date and the season are shown on the strategic map, at the bottom of the world map and in the town view's top bar. Hover over the date to see the climate and the weather where you are.

@@ -432,7 +432,7 @@ final class TacticsUi {
             int k = 1;
             while (used.contains("Group " + k)) k++;
             ClientArmy.send(Command.Op.GROUP.ordinal(), sel, List.of(), "Group " + k, false);
-            ClientState.message(net.minecraft.network.chat.Component.literal(sel.size() + " units grouped as Group " + k));
+            ClientState.message(net.minecraft.network.chat.Component.literal(sel.size() + (sel.size() == 1 ? " division" : " divisions") + " formed into an army group: Group " + k + "."));
             return true;
         }
         if (ctrl && key == GLFW.GLFW_KEY_U) { ClientArmy.send(Command.Op.GROUP.ordinal(), sel, List.of(), "", false); return true; }

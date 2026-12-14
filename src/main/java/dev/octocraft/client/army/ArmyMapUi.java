@@ -825,7 +825,7 @@ public final class ArmyMapUi {
                 double[] w = v.world(mx, my);
                 if (w != null) {
                     dev.octocraft.client.rail.TankControls.gunTarget = w;
-                    ClientState.message(net.minecraft.network.chat.Component.literal(String.format("Gun target marked at %d, %d", Math.round(w[0]), Math.round(w[1]))));
+                    ClientState.message(net.minecraft.network.chat.Component.literal(String.format("Gun target marked at %d, %d.", Math.round(w[0]), Math.round(w[1]))));
                 }
                 pendingGunMark = false;
                 return true;
