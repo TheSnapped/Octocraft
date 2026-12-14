@@ -68,7 +68,42 @@ public final class ArmyMapUi {
     }
 
     private static final List<Btn> BUTTONS = new ArrayList<>();
+    /** invisible click regions (the unit cards) */
+    private record Region(int x, int y, int w, int h, Runnable act, @Nullable Consumer<double[]> menu) {}
+    private static final List<Region> REGIONS = new ArrayList<>();
     private static int panelTop = Integer.MAX_VALUE, panelX0, panelX1;
+
+    // ---- tactical command (TacticsUi): the face and front tools, a right-drag, a dragged waypoint, the last right click
+    private enum Tool { NONE, FACE, FRONT }
+    private static Tool tool = Tool.NONE;
+    private static boolean rightDrag;
+    private static double rightX1, rightY1;
+    @Nullable private static TacticsUi.Marker dragMarker;
+    private static double markerX, markerY;
+    private static long lastRightAt;
+    private static double lastRightX, lastRightY;
+    /** the enemy clicked for an attack or charge (followed; the order is done when it breaks) */
+    @Nullable private static UUID pendingTarget;
+
+    static void btn(int x, int y, int w, int h, String label, String tip, Runnable act, boolean on) {
+        BUTTONS.add(new Btn(x, y, w, h, label, tip, act, on));
+    }
+
+    static void region(int x, int y, int w, int h, Runnable act, @Nullable Consumer<double[]> menu) {
+        REGIONS.add(new Region(x, y, w, h, act, menu));
+    }
+
+    static void pendingFace() { tool = Tool.FACE; pending = null; pendingPts.clear(); }
+
+    static boolean facing() { return tool == Tool.FACE; }
+
+    static void pendingFront() { tool = Tool.FRONT; pending = null; pendingPts.clear(); }
+
+    static boolean fronting() { return tool == Tool.FRONT; }
+
+    static void pendingCharge() { tool = Tool.NONE; pending = Order.Type.CHARGE; pendingGunMark = false; pendingPts.clear(); }
+
+    static boolean charging() { return pending == Order.Type.CHARGE; }
     /** where the division list starts (below the screen's own right-hand panel) */
     public static int listTop = 50;
 
@@ -95,6 +130,8 @@ public final class ArmyMapUi {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
         BUTTONS.clear();
+        REGIONS.clear();
+        TacticsUi.MARKERS.clear();
         panelTop = Integer.MAX_VALUE;
         layerTabs(g, font, width);
         switch (layer) {
@@ -117,6 +154,15 @@ public final class ArmyMapUi {
         }
         // the selected divisions' orders
         for (Unit u : ClientArmy.selectedUnits()) drawOrder(g, v, u, t);
+        for (Unit u : ClientArmy.selectedUnits()) TacticsUi.queue(g, font, v, u, t);
+        // a right-drag: the destination, the facing there and the frontage
+        if (rightDrag && !Double.isNaN(rightX)) {
+            float dx = (float) (rightX1 - rightX), dy = (float) (rightY1 - rightY), l = (float) Math.max(1, Math.hypot(dx, dy));
+            float px = -dy / l * l / 2, py = dx / l * l / 2;
+            Draw.line(g, (float) rightX - px, (float) rightY - py, (float) rightX + px, (float) rightY + py, 2.5f, 0xC060E060);
+            Draw.arrow(g, (float) rightX, (float) rightY, (float) rightX1, (float) rightY1, 2, 0xE0FFE060);
+        }
+        if (dragMarker != null) Draw.disc(g, (float) markerX, (float) markerY, 4, 0xC0FFE060);
         // pending multi-point order
         if (pending != null && !pendingPts.isEmpty()) {
             float[] prev = null;
@@ -138,6 +184,7 @@ public final class ArmyMapUi {
             int frame = n == null ? 0xFFD23B2E : 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, n);
             Draw.counter(g, p[0], p[1], sc, u.symbol, "XX", n == null ? 0x808080 : n.colour, frame, u.org, u.equipment,
                     ClientArmy.SELECTED.contains(u.id), ClientArmy.inBattle(u.id), u.status);
+            TacticsUi.decorate(g, font, v, u, p, sc, t);
             if (sc >= 0.9f) {
                 String label = u.name.length() > 18 ? u.name.substring(0, 17) + "…" : u.name;
                 g.drawString(font, label, (int) (p[0] - font.width(label) / 2f), (int) (p[1] + 13 * sc + 3), 0xFFFFFFFF, true);
@@ -157,9 +204,13 @@ public final class ArmyMapUi {
             int w = font.width(rp) + 10;
             g.fill(width / 2 - w / 2, 46, width / 2 + w / 2, 60, BG);
             g.drawCenteredString(font, rp, width / 2, 49, GOLD);
-        } else if (pending != null || pendingGunMark || pendingOp != null) {
-            String msg = pendingOp != null ? (pendingOp.equals("OFFENSIVE") ? "Offensive: click the objective (a town, an area or an enemy force; Esc cancels)"
-                    : "Defend: click the town or area to hold (Esc cancels)")
+        } else if (pending != null || pendingGunMark || pendingOp != null || tool != Tool.NONE) {
+            String msg = tool == Tool.FACE ? "Face: click the point to face (Esc cancels)"
+                    : tool == Tool.FRONT ? (pendingPts.isEmpty() ? "Form front: click one end of the front (Esc cancels)" : "Form front: click the other end")
+                    : pending == Order.Type.CHARGE ? "Charge: click the enemy to charge (shift: after the queued orders; Esc cancels)"
+                    : pendingOp != null ? (pendingOp.equals("OFFENSIVE") ? "Offensive: click the objective (a town, an area or an enemy force; shift: add to his plan; Esc cancels)"
+                    : pendingOp.equals("MARCH") ? "March: click where the army is to go (shift: add to his plan; Esc cancels)"
+                    : "Defend: click the town or area to hold (shift: add to his plan; Esc cancels)")
                     : pendingGunMark ? "Click the target for the guns you crew (lay data shows in the sight)"
                     : pending == Order.Type.DEFEND_LINE || pending == Order.Type.PATROL
                     ? pending.title + ": click points along it, right click to finish (Esc cancels)"
@@ -241,6 +292,10 @@ public final class ArmyMapUi {
             dev.octocraft.war.General cmd = commander(u.id);
             if (cmd != null && !cmd.id.equals(generalOf(u.id))) lines.add("In the army of " + cmd.title());
         }
+        TacticsUi.tooltip(lines, u);
+        List<String> wrapped = new ArrayList<>();
+        for (String l : lines) wrapped.addAll(wrap(font, l, 300));
+        lines = wrapped;
         int w = 0;
         for (String l : lines) w = Math.max(w, font.width(l));
         int x = mx + 12, y = my + 8;
@@ -282,7 +337,7 @@ public final class ArmyMapUi {
             }
             return;
         }
-        int pw = Math.min(560, width - 12), x0 = (width - pw) / 2, y0 = height - 118;
+        int pw = Math.min(560, width - 12), x0 = (width - pw) / 2, y0 = height - 136;
         panelTop = y0;
         panelX0 = x0;
         panelX1 = x0 + pw;
@@ -302,9 +357,18 @@ public final class ArmyMapUi {
                 + dev.octocraft.war.Logistics.readout(avg(sel, "supply"), avg(sel, "food"), avgHorsed(sel), horses);
         g.drawString(font, font.plainSubstrByWidth(sub, pw - 12), x0 + 6, y0 + 16, TEXT);
         generalStrip(g, font, sel, x0, y0, pw);
+        // the unit cards: the selection's army, above the panel
+        {
+            int cy = panelTop - TacticsUi.CARD_H - 4;
+            var mc = Minecraft.getInstance();
+            double s = mc.getWindow().getGuiScale();
+            if (TacticsUi.cards(g, font, sel, x0, x0 + pw, cy, (int) (mc.mouseHandler.xpos() / s), (int) (mc.mouseHandler.ypos() / s)) > 0) panelTop = cy;
+        }
+        int buttons = 0;
+        for (Order.Type ty : Order.Type.values()) if (ty.button()) buttons++;
 
         // orders
-        int bx = x0 + 6, by = y0 + 28, bw = (pw - 12 - 38) / Order.Type.values().length - 2;
+        int bx = x0 + 6, by = y0 + 28, bw = (pw - 12 - 38) / buttons - 2;
         Order.Type cur = sel.size() == 1 ? Order.fromTag(first.own.getCompound("order")).type : null;
         if (bw < 40) {                                      // a narrow screen: the four common orders and the rest in a list
             Order.Type[] common = {Order.Type.MOVE, Order.Type.ATTACK, Order.Type.HOLD, Order.Type.FALL_BACK};
@@ -315,12 +379,13 @@ public final class ArmyMapUi {
                 bx += cw + 2;
             }
             List<dev.octocraft.client.ui.Choice<Order.Type>> all = new ArrayList<>();
-            for (Order.Type ty : Order.Type.values()) all.add(new dev.octocraft.client.ui.Choice<>(ty, ty.title, true, ty.help));
+            for (Order.Type ty : Order.Type.values()) if (ty.button()) all.add(new dev.octocraft.client.ui.Choice<>(ty, ty.title, true, ty.help));
             int mx0 = bx, my0 = by;
             BUTTONS.add(new Btn(bx, by, 68, 14, "More ▾", "Every order: patrol, defend line, redeploy, screen, reserve, fire mission, support",
                     () -> dev.octocraft.client.ui.Dropdown.openBelow(mx0, my0, 120, 14, all, pending != null ? pending : cur, t -> choose(t, sel)), false));
             bx += 70;
         } else for (Order.Type ty : Order.Type.values()) {
+            if (!ty.button()) continue;
             String label = switch (ty) {
                 case DEFEND_LINE -> "Line"; case FALL_BACK -> "Back"; case FIRE_MISSION -> "Fire"; case SUPPORT -> "Support";
                 case REDEPLOY -> "Redepl."; default -> ty.title;
@@ -334,12 +399,14 @@ public final class ArmyMapUi {
             BUTTONS.add(new Btn(x0 + pw - 60, y0 + 6, 54, 14, "Rejoin", "Squads: click a numbered marker to pick a squad (shift adds). Right-click: hold that spot in cover; ctrl + right-click: assault it; alt + right-click: rejoin. With squads picked, F fire at will, R return fire, H hold fire, D the division's rules. This button puts every squad back in the division's formation",
                     SquadView::rejoinAll, false));
 
-        // doctrine
+        // the drill: formations, limber, fire, ammunition, guard, order, run, face, charge, detach and rejoin (TacticsUi)
+        by += 18;
+        TacticsUi.bar(x0 + 6, by, pw - 12, sel);
+
+        // doctrine (the old march-order "formation" is left at its default: the drill formations above replace it)
         by += 18;
         bx = x0 + 6;
-        int dw = (pw - 12) / 5 - 2;
-        bx = cycle(bx, by, dw, "Formation", Doctrine.Formation.values(), first.get("formation"), sel, Command.Op.FORMATION,
-                f -> f.title, f -> f.effect);
+        int dw = (pw - 12) / 4 - 2;
         bx = cycle(bx, by, dw, "Stance", Doctrine.Stance.values(), first.get("stance"), sel, Command.Op.STANCE, f -> f.title, f -> f.effect);
         bx = cycle(bx, by, dw, "Attack", java.util.Arrays.stream(Doctrine.Tactic.values()).filter(x -> x.attack).toArray(Doctrine.Tactic[]::new),
                 first.get("attackTactic"), sel, Command.Op.ATTACK_TACTIC, f -> f.title, f -> f.effect);
@@ -368,7 +435,7 @@ public final class ArmyMapUi {
         bx += fw + 2;
         if (sel.size() == 1)
             BUTTONS.add(new Btn(bx, by, fw, 14, "Rename", "Rename the division", () -> rename(first), false));
-        String help = "Right click: move  ctrl: attack  alt: fall back  shift: queue  ctrl+1-9: group  keys V T H F L P R G X";
+        String help = "Right click: move (drag: facing and frontage, double: run)  ctrl: attack  alt: fall back  shift: queue  keys L C Q K U  Y O I N J E Z  V T H F B P R G X";
         while (font.width(help) > pw - 12) help = help.substring(0, help.lastIndexOf("  "));
         g.drawString(font, help, x0 + 6, height - 30, DIM);
     }
@@ -421,11 +488,13 @@ public final class ArmyMapUi {
         String plan = switch (gen.plan) {
             case OFFENSIVE -> "Offensive";
             case DEFEND -> "Defending";
+            case MARCH -> "Marching";
             default -> gen.adviseOnly ? "Advising: you command" : "No operation";
         };
+        if (!gen.queue.isEmpty()) plan += " (+" + gen.queue.size() + " planned)";
         String head = gen.title() + "  ·  " + gen.army().size() + " division" + (gen.army().size() == 1 ? "" : "s") + "  ·  " + plan
                 + (gen.traits.isEmpty() ? "" : "  ·  " + gen.traitList());
-        int bw = 52, bx = x0 + pw - 4 * (bw + 2) - 4;
+        int bw = 46, bx = x0 + pw - 5 * (bw + 2) - 4;
         g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, GOLD);
         boolean leader = ClientState.amLeader();
         String gid = gen.id.toString();
@@ -439,13 +508,27 @@ public final class ArmyMapUi {
                     () -> { pendingOp = "OFFENSIVE"; pendingGeneral = gid; pending = null; }, gen.plan == dev.octocraft.war.General.Plan.OFFENSIVE || "OFFENSIVE".equals(pendingOp)));
             BUTTONS.add(new Btn(bx + bw + 2, top + 2, bw, 13, "Defend", "Defend: click a town or an area; the army takes post round it, digs in and counter-attacks",
                     () -> { pendingOp = "DEFEND"; pendingGeneral = gid; pending = null; }, gen.plan == dev.octocraft.war.General.Plan.DEFEND || "DEFEND".equals(pendingOp)));
-            BUTTONS.add(new Btn(bx + 2 * (bw + 2), top + 2, bw, 13, "Halt", "End the operation: the army stands where it is",
-                    () -> sendGeneral(dev.octocraft.war.ArmyService.Op.OPERATION, gid, "HALT"), false));
-            BUTTONS.add(new Btn(bx + 3 * (bw + 2), top + 2, bw, 13, "Return", "End the operation: the army marches home",
+            BUTTONS.add(new Btn(bx + 2 * (bw + 2), top + 2, bw, 13, "March", "March: click a place; the army marches there as a body."
+                    + " Shift (on any of these three): add the step to his plan, begun when the one before is done",
+                    () -> { pendingOp = "MARCH"; pendingGeneral = gid; pending = null; }, gen.plan == dev.octocraft.war.General.Plan.MARCH || "MARCH".equals(pendingOp)));
+            BUTTONS.add(new Btn(bx + 3 * (bw + 2), top + 2, bw, 13, "Halt", "End the operation and his plan: the army stands where it is."
+                    + (gen.queue.isEmpty() ? "" : " Right-click: drop only the planned steps"),
+                    () -> sendGeneral(dev.octocraft.war.ArmyService.Op.OPERATION, gid, "HALT"), false,
+                    p -> sendGeneral(dev.octocraft.war.ArmyService.Op.OPERATION, gid, "UNQUEUE|all")));
+            BUTTONS.add(new Btn(bx + 4 * (bw + 2), top + 2, bw, 13, "Return", "End the operation: the army marches home",
                     () -> sendGeneral(dev.octocraft.war.ArmyService.Op.OPERATION, gid, "RETURN"), false));
         }
         int y = top + 17;
-        List<String> log = gen.log;
+        List<String> log = new ArrayList<>(gen.log);
+        if (!gen.queue.isEmpty()) {                                  // his plan, after what he is doing now
+            StringBuilder b = new StringBuilder("Plan: ");
+            for (int i = 0; i < gen.queue.size(); i++) {
+                String[] p = gen.queue.get(i).split("\\|");
+                b.append(i == 0 ? "" : " → ").append(i + 2).append(". ").append(switch (p[0]) { case "OFFENSIVE" -> "Offensive"; case "MARCH" -> "March"; default -> "Defend"; })
+                        .append(p.length > 2 ? " " + p[1] + "," + p[2] : "");
+            }
+            log.add(b.toString());
+        }
         for (int i = Math.max(0, log.size() - 3); i < log.size(); i++) {
             g.drawString(font, font.plainSubstrByWidth(log.get(i), pw - 12), x0 + 6, y, TEXT);
             y += 10;
@@ -611,6 +694,26 @@ public final class ArmyMapUi {
                 .item("Centre the map on it", () -> focus.accept(new double[] {u.x, u.z}))
                 .separator();
         orderEntries(m, List.of(u));
+        m.item("Charge…", "Charge: then click the enemy. " + Order.Type.CHARGE.help, () -> {
+            ClientArmy.SELECTED.clear();
+            ClientArmy.SELECTED.add(u.id);
+            pendingCharge();
+        });
+        m.separator();
+        TacticsUi.entries(m, u);                                   // detach the cavalry / guns / a unit / in two; rejoin
+        m.separator();
+        for (dev.octocraft.war.Drill.Arm a : dev.octocraft.war.Drill.Arm.values()) {
+            if (!u.has(a)) continue;
+            for (dev.octocraft.war.Drill.Form f : dev.octocraft.war.Drill.Form.values()) {
+                if (f.arm != a || u.form(a) == f) continue;
+                m.item("Form " + f.title.toLowerCase(), f.title + " (" + f.secs + " s): " + f.help,
+                        () -> ClientArmy.send(Command.Op.DRILL.ordinal(), List.of(u), List.of(), f.name(), Screen.hasShiftDown()));
+            }
+        }
+        Order cur = Order.fromTag(u.own.getCompound("order"));
+        if (!cur.then.isEmpty())
+            m.item("Clear its queue (" + cur.then.size() + ")", "Keep the order in hand, drop the ones queued after it",
+                    () -> ClientArmy.send(Command.Op.UNQUEUE.ordinal(), List.of(u), List.of(), "all", false));
         m.separator()
                 .item("Army group…", "Put it in an army group (listed together on the right)", () -> nameGroup(List.of(u)))
                 .item("Rename…", () -> rename(u))
@@ -656,6 +759,12 @@ public final class ArmyMapUi {
                 else if (button == 1 && b.menu != null) b.menu.accept(new double[] {mx, my});
                 return true;
             }
+        for (Region r : REGIONS)
+            if (mx >= r.x() && mx < r.x() + r.w() && my >= r.y() && my < r.y() + r.h()) {
+                if (button == 0) r.act().run();
+                else if (button == 1 && r.menu() != null) r.menu().accept(new double[] {mx, my});
+                return true;
+            }
         if (RegionTools.click(v, mx, my, button)) return true;
         if (layer == Layer.NAVY) return NavyMapUi.mouseClicked(v, mx, my, button);
         if (my >= panelTop && mx >= panelX0 && mx <= panelX1) return true;
@@ -680,18 +789,46 @@ public final class ArmyMapUi {
                             .filter(t -> Math.hypot(t.centre().getX() - w[0], t.centre().getZ() - w[1]) < 60).findFirst().orElse(null);
                     if (town != null) arg = pendingOp + "|" + town.centre().getX() + "|" + town.centre().getZ() + "|" + town.id();
                 }
-                sendGeneral(dev.octocraft.war.ArmyService.Op.OPERATION, pendingGeneral, arg);
+                sendGeneral(dev.octocraft.war.ArmyService.Op.OPERATION, pendingGeneral, (Screen.hasShiftDown() ? "+" : "") + arg);
                 pendingOp = null;
                 return true;
             }
-            if (pending != null) {
+            if (tool == Tool.FACE) {                              // the face tool: the selection turns to the point
+                double[] w = v.world(mx, my);
+                if (w != null) ClientArmy.send(Command.Op.FACE.ordinal(), ClientArmy.selectedUnits(), List.of(w[0], w[1]), "", false);
+                tool = Tool.NONE;
+                return true;
+            }
+            if (tool == Tool.FRONT) {                             // form a line on a front: two clicks, its ends
                 double[] w = v.world(mx, my);
                 if (w == null) return true;
+                pendingPts.add(w);
+                if (pendingPts.size() >= 2) {
+                    double[] a = pendingPts.get(0), b = pendingPts.get(1);
+                    ClientArmy.send(Command.Op.FRONT.ordinal(), ClientArmy.selectedUnits(), List.of(a[0], a[1], b[0], b[1]), "", Screen.hasShiftDown());
+                    pendingPts.clear();
+                    tool = Tool.NONE;
+                }
+                return true;
+            }
+            if (pending != null) {
+                Unit hit = unitAt(v, mx, my);
+                double[] w = hit != null && hit.own == null && hostile(hit) ? new double[] {hit.x, hit.z} : v.world(mx, my);
+                if (w == null) return true;
+                if (pending == Order.Type.CHARGE || pending == Order.Type.ATTACK)
+                    pendingTarget = hit != null && hit.own == null && hostile(hit) ? hit.id : null;
                 pendingPts.add(w);
                 if (pending != Order.Type.DEFEND_LINE && pending != Order.Type.PATROL) issue(pending, Screen.hasShiftDown());
                 return true;
             }
             if (SquadView.click(v, mx, my)) return true;
+            TacticsUi.Marker mk = TacticsUi.markerAt(mx, my);
+            if (mk != null) {                                     // a queued waypoint: drag it somewhere else
+                dragMarker = mk;
+                markerX = mx;
+                markerY = my;
+                return true;
+            }
             Unit hit = unitAt(v, mx, my);
             if (hit != null) {
                 if (hit.own == null) return true;
@@ -712,9 +849,14 @@ public final class ArmyMapUi {
                 else { pending = null; pendingPts.clear(); }
                 return true;
             }
+            TacticsUi.Marker mk = TacticsUi.markerAt(mx, my);
+            if (mk != null) { TacticsUi.markerMenu(mk, mx, my); return true; }   // a queued step: remove it, or clear the queue
             rightX = mx;                                        // a move order (or, with nothing selected, a menu) on release
             rightY = my;
-            return false;                                       // let the screen rotate the camera if this becomes a drag
+            rightX1 = mx;
+            rightY1 = my;
+            rightDrag = false;
+            return false;                                       // let the screen rotate the camera if this becomes a drag (nothing selected)
         }
         return false;
     }
@@ -730,12 +872,45 @@ public final class ArmyMapUi {
             boxY1 = my;
             return Math.abs(boxX1 - boxX) + Math.abs(boxY1 - boxY) > 4;
         }
-        if (button == 1 && !Double.isNaN(rightX) && Math.abs(mx - rightX) + Math.abs(my - rightY) > 5) rightX = Double.NaN;
+        if (button == 0 && dragMarker != null) { markerX = mx; markerY = my; return true; }
+        if (button == 1 && !Double.isNaN(rightX) && Math.abs(mx - rightX) + Math.abs(my - rightY) > 5) {
+            // with units selected a right-drag sets the destination (its start), the facing (its direction) and the frontage
+            // (its length); with none, the screen turns the camera
+            if (layer == Layer.ARMY && !ClientArmy.selectedUnits().isEmpty() && pending == null) {
+                rightDrag = true;
+                rightX1 = mx;
+                rightY1 = my;
+                return true;
+            }
+            rightX = Double.NaN;
+        }
         return false;
     }
 
     public static boolean mouseReleased(View v, double mx, double my, int button) {
         if (layer != Layer.ARMY) return false;
+        if (button == 0 && dragMarker != null) {                   // a waypoint dropped in its new place
+            TacticsUi.Marker m = dragMarker;
+            dragMarker = null;
+            if (Math.abs(mx - m.x()) + Math.abs(my - m.y()) > 4) {
+                double[] w = v.world(mx, my);
+                if (w != null) ClientArmy.send(Command.Op.UNQUEUE.ordinal(), List.of(m.unit()), List.of(w[0], w[1]), "move:" + m.index(), false);
+            }
+            return true;
+        }
+        if (button == 1 && rightDrag && !Double.isNaN(rightX)) {     // right-drag: move there, face the drag's way, take its frontage
+            rightDrag = false;
+            double[] a = v.world(rightX, rightY), b = v.world(rightX1, rightY1);
+            rightX = Double.NaN;
+            List<Unit> sel = ClientArmy.selectedUnits();
+            if (a == null || b == null || sel.isEmpty()) return true;
+            float face = dev.octocraft.war.Field.yaw(b[0] - a[0], b[1] - a[1]);
+            double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            Order.Type type = Screen.hasControlDown() ? Order.Type.ATTACK : Screen.hasAltDown() ? Order.Type.FALL_BACK : Order.Type.MOVE;
+            String arg = type.name() + "|face=" + face + (len >= 8 ? "|width=" + Math.round(len) : "");
+            ClientArmy.send(Command.Op.ORDER.ordinal(), sel, List.of(a[0], a[1]), arg, Screen.hasShiftDown());
+            return true;
+        }
         if (button == 0 && !Double.isNaN(boxX)) {
             boolean box = Math.abs(boxX1 - boxX) + Math.abs(boxY1 - boxY) > 4;
             if (box) {
@@ -766,9 +941,17 @@ public final class ArmyMapUi {
             if (w == null) return true;
             boolean enemy = target != null && target.own == null && hostile(target);
             Order.Type type = enemy || Screen.hasControlDown() ? Order.Type.ATTACK : Screen.hasAltDown() ? Order.Type.FALL_BACK : Order.Type.MOVE;
+            // a second right click on the same spot: at the double
+            long nowMs = System.currentTimeMillis();
+            boolean run = nowMs - lastRightAt < 350 && Math.abs(mx - lastRightX) + Math.abs(my - lastRightY) < 8;
+            lastRightAt = run ? 0 : nowMs;
+            lastRightX = mx;
+            lastRightY = my;
             pendingPts.clear();
             pendingPts.add(w);
-            issue(type, Screen.hasShiftDown());
+            pendingTarget = enemy ? target.id : null;
+            pendingRun = run;
+            issue(type, Screen.hasShiftDown() && !run);
             return true;
         }
         return false;
@@ -779,13 +962,19 @@ public final class ArmyMapUi {
         return mine != null && ClientState.snapshot.relation(mine.id, u.nation) == Relation.WAR;
     }
 
+    private static boolean pendingRun;
+
     private static void issue(Order.Type type, boolean queue) {
         List<Unit> sel = ClientArmy.selectedUnits();
         List<Double> pts = new ArrayList<>();
         for (double[] p : pendingPts) { pts.add(p[0]); pts.add(p[1]); }
         String arg = type == Order.Type.FIRE_MISSION ? type.name() + "|" + fireRounds + "|" + fireSpread : type.name();
+        if (pendingTarget != null && (type == Order.Type.ATTACK || type == Order.Type.CHARGE)) arg += "|target=" + pendingTarget;
+        if (pendingRun) arg += "|run";
         if (!sel.isEmpty() && !pts.isEmpty()) ClientArmy.send(Command.Op.ORDER.ordinal(), sel, pts, arg, queue);
         pending = null;
+        pendingTarget = null;
+        pendingRun = false;
         pendingPts.clear();
     }
 
@@ -808,7 +997,8 @@ public final class ArmyMapUi {
         boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0, shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
         if (layer == Layer.ARMY && SquadView.key(key)) return true;
         if (RegionTools.key(key)) return true;
-        if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark || pendingOp != null)) {
+        if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark || pendingOp != null || tool != Tool.NONE)) {
+            tool = Tool.NONE;
             pending = null;
             pendingOp = null;
             pendingGunMark = false;
@@ -826,12 +1016,13 @@ public final class ArmyMapUi {
         if (layer != Layer.ARMY) return false;
         List<Unit> sel = ClientArmy.selectedUnits();
         if (sel.isEmpty()) return false;
+        if (TacticsUi.key(key, mods, sel)) return true;            // the drill, fire, guard, run, face, charge, queue keys
         Order.Type t = switch (key) {
             case GLFW.GLFW_KEY_H -> Order.Type.HOLD;
             case GLFW.GLFW_KEY_V -> Order.Type.MOVE;
             case GLFW.GLFW_KEY_T -> Order.Type.ATTACK;
             case GLFW.GLFW_KEY_F -> Order.Type.FALL_BACK;
-            case GLFW.GLFW_KEY_L -> Order.Type.DEFEND_LINE;
+            case GLFW.GLFW_KEY_B -> Order.Type.DEFEND_LINE;       // (L is the line formation since 0.3.0)
             case GLFW.GLFW_KEY_P -> Order.Type.PATROL;
             case GLFW.GLFW_KEY_R -> Order.Type.REDEPLOY;
             case GLFW.GLFW_KEY_G -> Order.Type.FIRE_MISSION;
@@ -850,6 +1041,8 @@ public final class ArmyMapUi {
     /** is the mouse over the layer's own panels (so the map shouldn't take the click) */
     public static boolean over(double mx, double my) {
         for (Btn b : BUTTONS) if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) return true;
+        for (Region r : REGIONS) if (mx >= r.x() && mx < r.x() + r.w() && my >= r.y() && my < r.y() + r.h()) return true;
+        if (TacticsUi.markerAt(mx, my) != null) return true;
         return my >= panelTop && mx >= panelX0 && mx <= panelX1;
     }
 
@@ -862,7 +1055,10 @@ public final class ArmyMapUi {
         add.accept(new Btn(x, y, w, 14, label, tip, act, on));
     }
 
-    public static boolean busy() { return RegionTools.busy() || pending != null || pendingGunMark || pendingOp != null || !Double.isNaN(boxX) || NavyMapUi.busy(); }
+    public static boolean busy() {
+        return RegionTools.busy() || pending != null || pendingGunMark || pendingOp != null || !Double.isNaN(boxX) || NavyMapUi.busy()
+                || tool != Tool.NONE || dragMarker != null || rightDrag;
+    }
 
     static CompoundTag tag(Tag t) { return (CompoundTag) t; }
 }

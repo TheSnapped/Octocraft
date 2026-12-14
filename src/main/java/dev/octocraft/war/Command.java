@@ -123,6 +123,16 @@ public final class Command {
             case UNQUEUE -> {
                 for (Division d : sel) {
                     if (arg.equals("all")) { d.order.then.clear(); continue; }
+                    if (arg.startsWith("move:") && !points.isEmpty()) {     // a waypoint dragged on the map
+                        int i;
+                        try { i = Integer.parseInt(arg.substring(5)); } catch (NumberFormatException e) { continue; }
+                        List<Order> chain = d.order.chain();
+                        if (i < 0 || i >= chain.size() || chain.get(i).points.isEmpty()) continue;
+                        Order o = chain.get(i);
+                        o.points.set(o.points.size() - 1, points.getFirst());
+                        o.target = null;
+                        continue;
+                    }
                     int i;
                     try { i = Integer.parseInt(arg.strip()); } catch (NumberFormatException e) { continue; }
                     if (i == 0) Field.next(d);

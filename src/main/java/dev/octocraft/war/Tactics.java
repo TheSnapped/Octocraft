@@ -332,6 +332,16 @@ public final class Tactics {
         if (b == null || si >= b.squads.size()) return null;
         Squad s = b.squads.get(si);
         if (Double.isNaN(s.ax)) return null;
+        // formed troops (line, column, square, horse) stand in their drill formation, shoulder to shoulder, no cover:
+        // the squads' fire and movement is the skirmishers' way (war.Drill)
+        if (Drill.formed(d) && Soldiers.squadOrder(d, si) == null && b.mode != Mode.WITHDRAW) {
+            double[] p = Drill.place(d, slot, Math.max(1, Soldiers.count(d.id)));
+            boolean fight = b.contact && (b.mode == Mode.DEFEND || b.mode == Mode.ATTACK);
+            boolean charge = d.order.type == Order.Type.CHARGE;
+            Act act = charge ? Act.ASSAULT : fight ? Act.FIRE : Act.MOVE;
+            double speed = d.order.run || charge ? 1.45 : 1.0;
+            return new Post(p[0], p[1], speed, fight || charge, false, (float) p[2], act);
+        }
         int k = slot % Soldiers.SQUAD;
         double yaw = Math.toRadians(s.face);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;

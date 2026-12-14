@@ -31,7 +31,21 @@ public final class ClientArmy {
         public float facing, org, equipment;
         public int men;
         @Nullable public CompoundTag own;
+        /** everything the server sent (the drill anyone can see: formations, morale, detachment) */
+        public CompoundTag tag = new CompoundTag();
         long at;
+
+        /** a value of what anyone who sees it can see */
+        public String seen(String k) { return tag.getString(k); }
+
+        public boolean has(dev.octocraft.war.Drill.Arm a) { return (tag.getInt("arms") & (1 << a.ordinal())) != 0; }
+
+        public boolean forming(dev.octocraft.war.Drill.Arm a) { return (tag.getInt("forming") & (1 << a.ordinal())) != 0; }
+
+        public dev.octocraft.war.Drill.Form form(dev.octocraft.war.Drill.Arm a) {
+            String k = switch (a) { case FOOT -> "foot"; case HORSE -> "horse"; case GUNS -> "guns"; };
+            return dev.octocraft.war.Drill.Form.parse(tag.getString(k), null);
+        }
 
         public double x(float t) { return px + (x - px) * t; }
 
@@ -75,6 +89,7 @@ public final class ClientArmy {
             u.equipment = d.getFloat("equipment");
             u.men = d.getInt("men");
             u.own = d.contains("order") ? d : null;
+            u.tag = d;
         }
         UNITS.keySet().retainAll(seen);
         SELECTED.retainAll(seen);

@@ -235,6 +235,7 @@ public final class Soldiers {
      * the front, a column files behind, a wedge forms a V
      */
     public static double[] place(Division d, int i, int n) {
+        if (Drill.formed(d)) { double[] p = Drill.place(d, i, n); return new double[] {p[0], p[1]}; }
         double yaw = Math.toRadians(d.facing);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);              // forward
         double rx = -fz, rz = fx;                                     // right

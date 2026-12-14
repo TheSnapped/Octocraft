@@ -532,4 +532,73 @@ public final class Drill {
 
     /** the detachment's parent division's id, for a detachment; null for a division */
     public static UUID parentOf(Division d) { return d.parent; }
+
+    // ------------------------------------------------------------------------------------------- in the world
+
+    /** the formation its soldiers show in the world: the foot's, or the horse's for a mounted force (guns: their crews) */
+    public static Form shown(Division d) {
+        Mix m = mix(d);
+        if (m.has(Arm.FOOT) && m.bulk(Arm.FOOT) >= m.bulk(Arm.HORSE)) return d.foot;
+        if (m.has(Arm.HORSE)) return d.horse;
+        return d.foot;
+    }
+
+    /** do its soldiers stand in a drill formation (line, column, square, horse) rather than skirmish by squads? */
+    public static boolean formed(Division d) {
+        Form f = shown(d);
+        return f != Form.SKIRMISH && !d.routing && d.status != Division.Status.ROUTED;
+    }
+
+    /**
+     * soldier i of n's place in the formation round the division's position, facing its way: {x, z, facing}. A line
+     * is two or three ranks across its frontage ({@code Order.width} when it was given one), a column narrow and deep,
+     * a square hollow with every face outward, skirmishers scattered loose; horse in line two ranks knee to knee.
+     */
+    public static double[] place(Division d, int i, int n) {
+        Form f = shown(d);
+        double yaw = Math.toRadians(d.facing);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+        double across, back;
+        float face = d.facing;
+        double width = d.order.width > 0 ? d.order.width : 0;
+        double gap = d.loose ? 1.6 : 1;
+        switch (f) {
+            case COLUMN, HORSE_COLUMN -> {
+                int files = f == Form.COLUMN ? 4 : 2;
+                across = (i % files - (files - 1) / 2.0) * 1.4 * gap;
+                back = (i / files) * 1.7 * gap - (n / (double) files) * 0.85 * gap;
+            }
+            case SQUARE -> {
+                int side = Math.max(1, (int) Math.ceil(n / 4.0));
+                double half = Math.max(2.5, side * 1.4 / 2);
+                int s = i % 4, k = i / 4;
+                double t = side <= 1 ? 0 : (k / (double) (side - 1) - 0.5) * 2 * half;
+                double[][] sides = {{t, -half}, {half, t}, {-t, half}, {-half, -t}};   // front, right, back, left
+                across = sides[s][0];
+                back = sides[s][1];
+                face = (float) (d.facing + new double[] {0, -90, 180, 90}[s]);    // every face looks outward
+            }
+            case SKIRMISH -> {
+                int per = Math.max(1, (int) Math.ceil(n / 2.0));
+                double sp = width > 0 ? width / per : 5 * gap;
+                long h = d.id.getLeastSignificantBits() * 31 + i * 0x9E3779B97F4A7C15L;
+                across = (i % per - (per - 1) / 2.0) * sp + ((h & 0xff) / 255.0 - 0.5) * 3;
+                back = (i / per) * 6 + (((h >> 8) & 0xff) / 255.0 - 0.5) * 3 - 3;
+            }
+            case CHARGE -> {
+                int per = Math.max(1, (int) Math.ceil(n / 2.0));
+                double sp = width > 0 ? Math.max(1.5, width / per) : 2.5 * gap;
+                across = (i % per - (per - 1) / 2.0) * sp;
+                back = (i / per) * 3.0;
+            }
+            default -> {                                               // the line: two or three ranks
+                int ranks = n >= 12 ? 3 : 2;
+                int per = Math.max(1, (int) Math.ceil(n / (double) ranks));
+                double sp = width > 0 ? Math.max(1.0, width / per) : 1.6 * gap;
+                across = (i % per - (per - 1) / 2.0) * sp;
+                back = (i / per) * 1.5 * gap;
+            }
+        }
+        return new double[] {d.x + rx * across - fx * back, d.z + rz * across - fz * back, face};
+    }
 }
