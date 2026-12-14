@@ -16,6 +16,9 @@ import java.util.UUID;
  * or two traits, and gains experience and rank in battle. His division fights and is supplied better for him
  * (war.Field, war.Logistics). When his division is destroyed he may be killed or taken prisoner; when it surrenders he
  * is taken. Kept in {@code WorldSnapshot.generals}, so he is saved with the world and synced to every client.
+ * <p>He has four skills (Attack, Defence, Logistics, Manoeuvre; {@link Skill}), each level 1 to 5: battle teaches the
+ * ones he used (war.Field.generalsLearn) and officer school one at a time (war.Operations.school, up to
+ * {@link #SCHOOL_CAP}). His rank still comes from battles fought.
  * There is no officer to be seen in the world yet: he is a record and a set of modifiers.
  */
 public final class General {

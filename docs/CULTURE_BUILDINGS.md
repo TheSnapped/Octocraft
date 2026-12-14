@@ -66,6 +66,17 @@ jobs and +3 happiness in their own town.
 Note: India is not a playable nation culture at present (Indian peoples are natives), so the Bazaar and the Taj Mahal
 can only be built by a town in the Indian style that has no nation. They are ready for when an Indian culture returns.
 
+### Other buildings with a stand-in
+
+Not culture buildings (every culture may build them), but they also use a stand-in model for now.
+
+| Id | What it does | Save to (structure block name) | Stand-in |
+|---|---|---|---|
+| `military_academy` | Officer school: one general at a time studies a skill (war.Operations.school) | `data/octocraft/structure/military/military_academy.nbt` (`octocraft:military/military_academy`) | each culture's school (`octocraft:<culture>/school`) |
+
+Its JSON lists the stand-in for every culture under `"structures"`; once the real one is built, replace the whole
+map with a single `"structure": "octocraft:military/military_academy"` (as the Barracks does).
+
 ## Swapping in your own build
 
 1. Build it in-game, put a structure block in Save mode over it and name it as in the table, e.g.

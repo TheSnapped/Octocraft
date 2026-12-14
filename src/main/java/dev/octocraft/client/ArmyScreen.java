@@ -237,6 +237,95 @@ public class ArmyScreen extends Screen implements StrategicUi {
 
     /** the general whose log is open (null: the list) */
     private java.util.UUID logOf;
+    /** the general whose skills page is open (null: the list) */
+    private java.util.UUID skillsOf;
+    /** the academy picked for officer school: an index into academyChoices() (0: whichever has a free place) */
+    private int academyPick;
+
+    /**
+     * the academy choices: null first (the server picks the first with a free place), then the nation's academies the
+     * client knows of. Kept as a plain list so a dropdown can replace the cycling button later.
+     */
+    private List<General.Academy> academyChoices(Nation n) {
+        List<General.Academy> out = new ArrayList<>();
+        out.add(null);
+        out.addAll(General.academies(ClientTowns.towns(), ClientTowns::state, n.id));
+        return out;
+    }
+
+    private String academyLabel(General.Academy a) {
+        if (a == null) return "Academy: any with a free place";
+        int used = General.students(ClientState.snapshot.generals, a.town());
+        return "Academy: " + a.name() + " (" + (a.places() - used) + " of " + a.places() + " free)";
+    }
+
+    private long clientTime() { return minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0; }
+
+    /** the skills page's buttons: the academy choice, a Study button a skill, or Recall while he is away */
+    private void initSkills(int x, int y, boolean leader, Nation n) {
+        General gen = generals().stream().filter(o -> o.id.equals(skillsOf)).findFirst().orElse(null);
+        if (gen == null) return;
+        String gid = gen.id.toString();
+        int sy = y + 78;
+        if (gen.atSchool()) {
+            Button rc = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Recall"),
+                    b -> send(ArmyService.Op.SCHOOL, gid, "RECALL", List.of())).bounds(x + W - 90, sy + 4 * 32 + 10, 82, 18).build());
+            rc.active = leader;
+            rc.setTooltip(Tooltip.create(Component.literal("Call him back now: the course is lost, and the fee is not refunded.")));
+            return;
+        }
+        List<General.Academy> choices = academyChoices(n);
+        academyPick = Math.floorMod(academyPick, choices.size());
+        General.Academy pick = choices.get(academyPick);
+        Button ac = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(academyLabel(pick)),
+                b -> { academyPick++; rebuildWidgets(); }).bounds(x + 8, sy + 4 * 32 + 10, 260, 18).build());
+        ac.setTooltip(Tooltip.create(Component.literal("Click for the next academy. A Military Academy (or the Ecole Polytechnique)"
+                + " takes one student at a time.")));
+        for (General.Skill s : General.Skill.values()) {
+            int to = gen.level(s) + 1;
+            double cost = General.schoolCost(to);
+            boolean can = to <= General.SCHOOL_CAP;
+            Button st = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(can
+                            ? "Study (" + Math.round(cost) + ", " + General.schoolTicks(to) / 1200 + " min)" : "Battle only"),
+                    b -> send(ArmyService.Op.SCHOOL, gid, s.name() + "|" + (pick == null ? "" : pick.town().toString()), List.of()))
+                    .bounds(x + W - 140, sy + 2, 132, 18).build());
+            st.active = leader && can && n.treasury >= cost && choices.size() > 1
+                    && (pick == null || General.students(ClientState.snapshot.generals, pick.town()) < pick.places());
+            st.setTooltip(Tooltip.create(Component.literal(can
+                    ? "Send him to officer school to study " + s.title + " (to level " + to + "). He gives up his division and army, which keep"
+                    + " their orders, and is away " + General.schoolTicks(to) / 1200 + " minutes. " + Math.round(cost) + " from the treasury."
+                    + (choices.size() > 1 ? "" : " The nation has no Military Academy yet.")
+                    : "The academy teaches up to level " + General.SCHOOL_CAP + ": the rest only comes in battle.")));
+            sy += 32;
+        }
+    }
+
+    private void renderSkills(GuiGraphics g, int x, int y, General gen) {
+        g.drawString(font, gen.title() + (gen.traits.isEmpty() ? "" : " (" + gen.traitList() + ")"), x + 8, y + 50, GOLD);
+        g.drawString(font, gen.battles + " battles. Skills rise with battle (a victory teaches more than a defeat) and at officer school.",
+                x + 8, y + 62, DIM);
+        int sy = y + 78;
+        for (General.Skill s : General.Skill.values()) {
+            int l = gen.level(s);
+            g.drawString(font, s.title + "  " + l + " / " + General.MAX_LEVEL, x + 8, sy + 2, TEXT);
+            int bx = x + 120, bw = Math.max(60, W - 140 - 140), p = (int) Math.round(bw * gen.progress(s));
+            g.fill(bx, sy + 2, bx + bw, sy + 10, 0xFF303030);
+            g.fill(bx, sy + 2, bx + p, sy + 10, l >= General.MAX_LEVEL ? GOLD : GREEN);
+            String need = l >= General.MAX_LEVEL ? "top level" : Math.round(gen.skillXp[s.ordinal()]) + " / " + Math.round(General.need(l)) + " to " + (l + 1);
+            g.drawString(font, need, bx + 4, sy + 12, DIM);
+            g.drawString(font, font.plainSubstrByWidth(s.effect, W - 20), x + 8, sy + 22, DIM);
+            sy += 32;
+        }
+        if (gen.atSchool()) {
+            long now = clientTime(), left = Math.max(0, gen.schoolUntil - now) / 20;
+            String line = "At the academy at " + gen.schoolName + ": " + gen.studying.title + " " + gen.level(gen.studying) + " to "
+                    + (gen.level(gen.studying) + 1) + ", " + left / 60 + ":" + String.format("%02d", left % 60) + " left";
+            g.drawString(font, font.plainSubstrByWidth(line, W - 110), x + 8, sy + 10, TEXT);
+            int bw = Math.max(60, W - 120), p = (int) Math.round(bw * gen.schoolProgress(now));
+            g.fill(x + 8, sy + 22, x + 8 + bw, sy + 28, 0xFF303030);
+            g.fill(x + 8, sy + 22, x + 8 + p, sy + 28, GREEN);
+        }
+    }
 
     private void initGenerals(int x, int y, boolean leader) {
         Nation n = ClientState.myNation();
@@ -247,16 +336,20 @@ public class ArmyScreen extends Screen implements StrategicUi {
                         name -> send(ArmyService.Op.RAISE_GENERAL, name, "", List.of())))).bounds(x + W - 160, y + 26, 152, 18).build());
         raise.active = leader && n.treasury >= General.COST && generals().size() < General.MAX_PER_NATION;
         raise.setTooltip(Tooltip.create(Component.literal("A general costs " + Math.round(General.COST) + " from the treasury. He comes with a"
-                + " period name (change it if you like) and one or two traits, and gains rank in battle.")));
-        if (logOf != null) {
-            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("All generals"), b -> { logOf = null; rebuildWidgets(); })
+                + " period name (change it if you like), one or two traits and four skills at level 1-2. Battle brings rank and skill; a Military Academy trains a skill.")));
+        if (logOf != null || skillsOf != null) {
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("All generals"), b -> { logOf = null; skillsOf = null; rebuildWidgets(); })
                     .bounds(x + W - 110, y + H - 24, 102, 18).build());
+            if (skillsOf != null) initSkills(x, y, leader, n);
             return;
         }
         int ry = y + 62 - scroll * 22;
         for (General g : generals()) {
             if (ry >= y + 58 && ry < y + H - 48) {
                 String gid = g.id.toString();
+                addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Skills"), b -> { skillsOf = g.id; rebuildWidgets(); })
+                        .bounds(x + W - 230, ry, 52, 18).build())
+                        .setTooltip(Tooltip.create(Component.literal("His skills, what the next level needs, and officer school.")));
                 addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Log"), b -> { logOf = g.id; rebuildWidgets(); })
                         .bounds(x + W - 176, ry, 50, 18).build());
                 Button rn = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Rename"), b ->
@@ -287,6 +380,12 @@ public class ArmyScreen extends Screen implements StrategicUi {
             for (String l : log) { g.drawString(font, font.plainSubstrByWidth(l, W - 20), x + 8, ly, TEXT); ly += 10; }
             return;
         }
+        if (skillsOf != null) {
+            General gen = generals().stream().filter(o -> o.id.equals(skillsOf)).findFirst().orElse(null);
+            if (gen == null) { skillsOf = null; return; }
+            renderSkills(g, x, y, gen);
+            return;
+        }
         g.drawString(font, "General", x + 8, y + 46, DIM);
         g.drawString(font, "Battles", x + 200, y + 46, DIM);
         g.drawString(font, "Army", x + 245, y + 46, DIM);
@@ -296,12 +395,13 @@ public class ArmyScreen extends Screen implements StrategicUi {
         for (General gen : all) {
             if (ry >= y + 58 && ry < y + H - 48) {
                 g.drawString(font, font.plainSubstrByWidth(gen.title(), 188), x + 8, ry + 1, GOLD);
-                g.drawString(font, font.plainSubstrByWidth(gen.traitList(), 188), x + 8, ry + 10, DIM);
+                g.drawString(font, font.plainSubstrByWidth(gen.skillLine() + " · " + gen.traitList(), 188), x + 8, ry + 10, DIM);
                 g.drawString(font, String.valueOf(gen.battles), x + 200, ry + 5, TEXT);
                 Division own = gen.division == null ? null : divisions().stream().filter(d -> d.id.equals(gen.division)).findFirst().orElse(null);
-                String army = (own == null ? "no division" : own.name) + (gen.attached.isEmpty() ? "" : " +" + gen.attached.size())
+                String army = gen.atSchool() ? "at the academy (" + gen.studying.title + ")"
+                        : (own == null ? "no division" : own.name) + (gen.attached.isEmpty() ? "" : " +" + gen.attached.size())
                         + (gen.plan == General.Plan.NONE ? "" : gen.plan == General.Plan.OFFENSIVE ? " · offensive" : " · defending");
-                g.drawString(font, font.plainSubstrByWidth(army, W - 176 - 250), x + 245, ry + 5, TEXT);
+                g.drawString(font, font.plainSubstrByWidth(army, Math.max(40, W - 232 - 250)), x + 245, ry + 5, gen.atSchool() ? DIM : TEXT);
             }
             ry += 22;
         }

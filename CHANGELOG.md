@@ -60,6 +60,18 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - they gain rank with battles, from Brigadier General to General;
   - one general leads a division and makes it fight and keep supplied better;
   - a general can be killed or captured when his division is destroyed.
+- **Generals' skills:**
+  - every general has four skills, Attack, Defence, Logistics and Manoeuvre, from level 1 to 5; a new general starts at 1 or 2 in each, and a trait gives a head start in its skill (Aggressive: Attack, Defensive: Defence, Logistician: Logistics, Cavalry Leader: Manoeuvre);
+  - each level above 1 is worth about 4%: Attack hits harder when attacking, Defence holds better and digs in faster, Logistics uses less food, fodder and ammunition and reaches supplies further, Manoeuvre marches faster and keeps the men together under fire;
+  - battle teaches the skills he used: attacking teaches Attack, holding teaches Defence, falling on a flank or chasing a beaten enemy teaches Manoeuvre, and marching (above all beyond the supply lines) teaches Logistics;
+  - what a battle taught is counted when it is over, and a victory teaches more than a defeat; each level needs more experience than the last;
+  - the Generals tab shows each skill with its progress to the next level (the Skills button).
+- **Officer schools:**
+  - a new **Military Academy** (military, from town tier) trains generals; the French Ecole Polytechnique does too;
+  - send a general from his Skills page to study one skill: he leaves his division and army (they keep their orders), the course costs 100 a level from the treasury and takes 2 minutes a level (to level 3: 300 and 4 minutes);
+  - he comes back one level better; the academy teaches up to level 4, and only battle brings level 5;
+  - one student an academy at a time; you can recall him early, but the course and the fee are lost;
+  - his log records it: "Promoted Attack to 3 after the battle at X", "Returned from the academy at Y: Logistics 3".
 - **Armies and operations:**
   - attach more divisions to a general's army on the Divisions tab;
   - give the army an operational order on the army map: Offensive (a town, an area or an enemy force), Defend, Halt or Return;
@@ -67,6 +79,7 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - he reports each decision ("Attacking X at 3:2 odds", "Holding: food low", "Objective taken") on the map and in his log;
   - a direct order to one of his divisions takes it out of his hands.
 - Field guns no longer appear on top of cliffs when they catch up with their division, and gun crews can't haul a gun up a cliff.
+- Field guns come ashore from the flatboats again: they ride on her deck instead of going over the bow into the sea, and a gun in shallow water is waded out up the beach (but still not up a cliff).
 
 ### Nations and the map
 - **Claims tripled:** 1,200 chunks plus 6 per resident.
