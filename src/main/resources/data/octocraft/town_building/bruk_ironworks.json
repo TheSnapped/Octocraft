@@ -6,7 +6,7 @@
   "national": true,
   "category": "industry",
   "structures": {
-    "swedish": "octocraft:industry/iron_foundry"
+    "swedish": "octocraft:swedish/bruk_ironworks"
   },
   "description": "A Swedish bruk: forest, charcoal kilns and a blast furnace in one estate. Fine bar iron and Dannemora steel smelted with charcoal alone, no coal or coke.",
   "cost": {

@@ -5,7 +5,7 @@
   ],
   "category": "food",
   "structures": {
-    "american": "octocraft:industry/warehouse"
+    "american": "octocraft:american/grain_elevator"
   },
   "description": "A steam-powered elevator by the railway: stores 40,000 goods, and its roller mills turn wheat and maize into flour baked straight into bread, no firewood needed.",
   "min_tier": "town",

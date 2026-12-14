@@ -5,7 +5,7 @@
   ],
   "category": "military",
   "structures": {
-    "chinese": "octocraft:works/armoury"
+    "chinese": "octocraft:chinese/jiangnan_arsenal"
   },
   "description": "The Self-Strengthening arsenal at Shanghai: breech-loading rifles, gun parts, artillery shells and field guns, made in greater numbers than an armoury's.",
   "min_tier": "town",

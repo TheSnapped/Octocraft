@@ -8,7 +8,7 @@
     "market"
   ],
   "structures": {
-    "dutch": "octocraft:dutch/market"
+    "dutch": "octocraft:dutch/trading_house"
   },
   "description": "A merchant house on the canal with a trading floor below and lofts above: faith and leisure for 200 people (a happiness need) and room for 20,000 goods.",
   "min_tier": "town",

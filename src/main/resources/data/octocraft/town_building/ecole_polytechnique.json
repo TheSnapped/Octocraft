@@ -8,7 +8,7 @@
     "school"
   ],
   "structures": {
-    "french": "octocraft:french/school"
+    "french": "octocraft:french/ecole_polytechnique"
   },
   "description": "The grande ecole that trains the state's engineers and officers. Education for 300 people (a happiness need), and the town is proud of it. It also trains generals, as a Military Academy does.",
   "min_tier": "town",

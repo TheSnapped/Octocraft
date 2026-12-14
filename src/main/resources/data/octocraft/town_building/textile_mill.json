@@ -6,7 +6,7 @@
   "national": true,
   "category": "industry",
   "structures": {
-    "british": "octocraft:works/textile_mill"
+    "british": "octocraft:british/textile_mill"
   },
   "description": "A Lancashire cotton mill of spinning mules and power looms: cotton, wool and flax into cloth, faster and with more yield than an ordinary mill.",
   "cost": {

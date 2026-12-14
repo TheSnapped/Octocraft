@@ -6,7 +6,7 @@
   "national": true,
   "category": "industry",
   "structures": {
-    "japanese": "octocraft:works/textile_mill"
+    "japanese": "octocraft:japanese/silk_mill"
   },
   "description": "A steam filature of the kind built at Tomioka: raw silk reeled and woven into fine silk cloth, a luxury the towns prize.",
   "cost": {

@@ -8,7 +8,7 @@
     "clinic"
   ],
   "structures": {
-    "ottoman": "octocraft:ottoman/clinic"
+    "ottoman": "octocraft:ottoman/hamam"
   },
   "description": "Domed bathhouse of hot rooms and marble: clean, rested people fall ill less. Healthcare for 200 people (a happiness need), and a happier town.",
   "min_tier": "town",

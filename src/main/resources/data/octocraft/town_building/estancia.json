@@ -6,7 +6,7 @@
   "national": true,
   "category": "food",
   "structures": {
-    "south_american": "octocraft:farm/cattle_ranch"
+    "south_american": "octocraft:south_american/estancia"
   },
   "description": "A pampas cattle ranch worked by gauchos: more beef and hides than a farm's herd, charqui for the army, and cavalry remounts.",
   "cost": {
