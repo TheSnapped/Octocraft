@@ -43,6 +43,13 @@ def gear_for(path):
         j = os.path.join(ASSETS, "gear", "citizen", key + ".json")
         tx = os.path.join(ASSETS, "textures", "entity", "citizen_gear", key + ".png")
         return (j, tx) if os.path.exists(j) else None
+    if kind == "soldier":                                    # as client/SoldierRenderer looks it up
+        parts = key.split("_")
+        for i in range(len(parts), 0, -1):
+            k = "_".join(parts[:i])
+            j = os.path.join(ASSETS, "gear", k + ".json")
+            if os.path.exists(j):
+                return j, os.path.join(ASSETS, "textures", "entity", "soldier_gear", k + ".png")
     return None
 
 
@@ -135,7 +142,7 @@ def main():
         ps = sorted(glob.glob(os.path.join(CIT, st + "_[0-9]*.png")), key=num)
         rows = [ps[i:i + 8] for i in range(0, len(ps), 8)]
         sheet(rows, os.path.join(out, f"citizens_{st}.png"), cols=8)
-    nat = [s for s in gen_skins.STYLES if s.startswith("native_")]
+    nat = [s for s in gen_skins.all_styles() if s.startswith("native_")]
     rows = [sorted(glob.glob(os.path.join(CIT, st + "_[0-9]*.png")), key=num) for st in nat]
     half = (len(nat) + 1) // 2
     sheet(rows[:half], os.path.join(out, "natives_1.png"), label_rows=nat[:half], scale=4)
@@ -143,12 +150,17 @@ def main():
     import gen_soldier_skins as gs
     rows, labels = [], []
     for cu in gs.UNIFORMS:
-        row = [os.path.join(SOL, f"{cu}_{n}.png") for n in range(3)]
+        row = [os.path.join(SOL, f"{cu}_{n}.png") for n in range(2)]
         for kind in gs.dress_kinds(cu):
             row.append(os.path.join(SOL, f"{cu}_{kind}_0.png"))
         rows.append([p if os.path.exists(p) else None for p in row])
-        labels.append(cu + ": inf x3, " + ", ".join(gs.dress_kinds(cu)))
-    sheet(rows, os.path.join(out, "soldiers.png"), label_rows=[l[:20] for l in labels], scale=4)
+        labels.append(cu)
+    sheet(rows, os.path.join(out, "soldiers.png"), label_rows=labels, scale=4)
+    nat = [s for s in gen_skins.all_styles() if s.startswith("native_")]
+    rows = [[os.path.join(SOL, f"{st}_{n}.png") for n in range(3)] for st in nat]
+    half = (len(rows) + 1) // 2
+    sheet(rows[:half], os.path.join(out, "native_warriors_1.png"), label_rows=nat[:half], scale=4)
+    sheet(rows[half:], os.path.join(out, "native_warriors_2.png"), label_rows=nat[half:], scale=4)
     print("renders in", out)
 
 
