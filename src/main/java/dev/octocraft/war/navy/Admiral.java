@@ -80,6 +80,11 @@ public final class Admiral extends Officer {
     public final java.util.Set<UUID> refitting = new java.util.LinkedHashSet<>(), released = new java.util.LinkedHashSet<>();
     /** blocks sailed toward the next voyage lesson (Seamanship and Logistics) */
     public double voyage;
+    /**
+     * advise only: he keeps his bonuses but never fights his ships in battle or runs operations on his own; the player
+     * gives every order (ships without one are fought by their captains)
+     */
+    public boolean adviseOnly;
 
     public Admiral(UUID id, UUID nation, String name) {
         super(id, nation, name);
@@ -185,6 +190,33 @@ public final class Admiral extends Officer {
     /** his fleet breaks off for home below this share of its strength */
     public double breakOff() { return has(Trait.CAUTIOUS) ? 0.5 : has(Trait.AGGRESSIVE) ? 0.25 : has(Trait.INSPIRING) ? 0.3 : 0.35; }
 
+    // ---------------------------------------------------------------- in a tactical battle (NavalBattle)
+
+    /** a gun's reload time multiplied by this: Gunnery, and a Gunnery Expert's drill */
+    public double reloadMul() { return (1 - bonus(Skill.GUNNERY)) * (has(Trait.GUNNERY_EXPERT) ? 0.9 : 1); }
+
+    /** the share of shot that hits multiplied by this: his rank and experience */
+    public double accuracyMul() { return 1 + command(); }
+
+    /** his crews' morale raised by this: any admiral's presence, more for an Inspiring or Aggressive one */
+    public double moraleBonus() {
+        return NavalTactics.ADMIRAL_MORALE + (has(Trait.INSPIRING) ? NavalTactics.INSPIRING_MORALE : 0) + (has(Trait.AGGRESSIVE) ? 0.03 : 0);
+    }
+
+    /** degrees off the wind his ships can lie: Seamanship points them higher */
+    public double irons() { return NavalTactics.IRONS - NavalTactics.POINTING * (level(Skill.SEAMANSHIP) - 1); }
+
+    /** his ships' turning: Seamanship */
+    public double turnMul() { return 1 + 2 * bonus(Skill.SEAMANSHIP); }
+
+    /** blocks he likes to fight at: an Aggressive admiral closes, a Cautious one keeps off */
+    public double battleRange() {
+        return has(Trait.AGGRESSIVE) ? NavalTactics.RANGE_AGGRESSIVE : has(Trait.CAUTIOUS) ? NavalTactics.RANGE_CAUTIOUS : NavalTactics.RANGE_NORMAL;
+    }
+
+    /** a ship of his breaks off this much sooner (a share of hull or morale): Cautious earlier, Aggressive later */
+    public double fleeSooner() { return has(Trait.CAUTIOUS) ? 0.08 : has(Trait.AGGRESSIVE) ? -0.07 : 0; }
+
     /** the odds he wants before seeking battle */
     public double needOdds() { return has(Trait.AGGRESSIVE) ? NavalOps.AGGRESSIVE_ODDS : has(Trait.CAUTIOUS) ? NavalOps.CAUTIOUS_ODDS : NavalOps.NEED_ODDS; }
 
@@ -207,6 +239,7 @@ public final class Admiral extends Officer {
         t.put("refitting", uuids(refitting));
         t.put("released", uuids(released));
         t.putDouble("voyage", voyage);
+        if (adviseOnly) t.putBoolean("advise", true);
         if (school != null) t.putString("studying", studying == null ? Skill.GUNNERY.name() : studying.name());
         return t;
     }
@@ -233,6 +266,7 @@ public final class Admiral extends Officer {
         readUuids(t, "refitting", a.refitting);
         readUuids(t, "released", a.released);
         a.voyage = t.getDouble("voyage");
+        a.adviseOnly = t.getBoolean("advise");
         if (a.school != null) a.studying = parse(Skill.class, t.getString("studying"), Skill.GUNNERY);
         return a;
     }

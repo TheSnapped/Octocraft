@@ -33,8 +33,9 @@ import java.util.UUID;
  * Fleets: warships built at a naval dockyard are formed into fleets at a port and given HOI-style missions on the
  * commander's map (patrol, strike, raid, escort, shore bombardment, invasion, return). A fleet always has a real
  * position and sails at its slowest ship's speed over real water (the sea mask, else ocean and river biomes). Hostile
- * fleets that come within reach fight a naval battle each second: broadsides and turret guns (piercing against
- * armour); ships are hit in proportion to how big they are, and sink at no hit points. A beaten fleet runs for home.
+ * fleets that come within reach fight a tactical sea battle, ship by ship in real time ({@link NavalBattle},
+ * {@link NavalBattles}): the player commands his ships on the navy map, or his admiral or captains fight them. A beaten
+ * fleet runs for home.
  * In port a fleet repairs from the town's steel.
  */
 public final class Fleets {
@@ -53,12 +54,17 @@ public final class Fleets {
 
     private static final Random RND = new Random();
 
-    /** the map's fleet orders; RENAME_SHIP: ids the fleet, arg "ship id|name" */
-    public enum Op { CREATE, MISSION, RENAME, DISBAND, EMBARK, MERGE, LAND, RENAME_SHIP }
+    /**
+     * the map's fleet orders; RENAME_SHIP: ids the fleet, arg "ship id|name"; BATTLE: ids the ships, an order to them
+     * in battle (NavalBattles.order); ADVISE: arg "admiral id|on/off"; ENGAGE: ids an own fleet and an enemy fleet
+     * near it: give battle now
+     */
+    public enum Op { CREATE, MISSION, RENAME, DISBAND, EMBARK, MERGE, LAND, RENAME_SHIP, BATTLE, ADVISE, ENGAGE }
 
     public static void tick(MinecraftServer server) {
         ServerLevel level = server.overworld();
         long now = level.getGameTime();
+        NavalBattles.tick(server, now);                                  // the tactical battles, several times a second
         if (now % 20 != 0) return;
         WorldSnapshot w = OctoWorldData.get(server).state;
         if (w.fleets.isEmpty()) return;
@@ -345,6 +351,11 @@ public final class Fleets {
             s.hp = Math.min(s.cls.hp, s.hp + s.cls.hp * 0.05 * (adm == null || adm.atSchool() ? 1 : adm.repairMul()));
             any = true;
         }
+        // new hands and new canvas (free): a prize's crew made up, shot-away rigging replaced
+        for (Fleet.Ship s : f.ships) {
+            s.crew = Math.min(1, s.crew + CREW_REFIT);
+            s.sails = Math.min(1, s.sails + SAIL_REFIT);
+        }
         // coal: the bunkers, then the landing ships' holds for coaling at sea
         any |= coalShips(st, f, 100);
         any |= coalHolds(st, f, 200);
@@ -357,6 +368,9 @@ public final class Fleets {
         }
         if (any) dev.octocraft.vehicle.Supply.syncTown(server, f.home, st);
     }
+
+    /** in her home port, every 5 s: the share of her crew made up, and of her sails and rigging replaced */
+    public static double CREW_REFIT = 0.08, SAIL_REFIT = 0.1;
 
     // ---------------------------------------------------------------------------------------------- coal
 
@@ -382,7 +396,9 @@ public final class Fleets {
         if (f.status == Fleet.Status.IN_PORT) return;
         boolean open = openSea(f);
         for (Fleet.Ship s : f.ships) {
-            double d = f.fighting != null ? s.cls.speed * PACE * 20 : Math.max(moved, s.cls.speed * PACE * 20 * IDLE_BURN);
+            // in a tactical battle the battle burns her coal by the block (NavalBattle): here only steam kept up
+            double d = NavalBattles.of(f.id) != null ? s.cls.speed * PACE * 20 * IDLE_BURN
+                    : f.fighting != null ? s.cls.speed * PACE * 20 : Math.max(moved, s.cls.speed * PACE * 20 * IDLE_BURN);
             double m = mul * (open && s.cls.coastal() ? ShipClass.OPEN_SEA_BURN : 1);
             s.coal = Math.max(0, s.coal - s.cls.burn() * d / 1000 * m);
         }
@@ -508,14 +524,19 @@ public final class Fleets {
                 if (!fight) continue;
                 boolean aSees = sees(a, b, d), bSees = sees(b, a, d);
                 if (!aSees && !bSees) continue;
-                if (aSees && (aggressive(a) || bSees)) round(server, w, a, b, bSees);
-                if (bSees && (aggressive(b) || aSees)) round(server, w, b, a, aSees);
-                a.fighting = b.id;
-                b.fighting = a.id;
-                a.status = Fleet.Status.IN_BATTLE;
-                b.status = Fleet.Status.IN_BATTLE;
+                NavalBattles.engage(server, w, a, b);                  // fought out ship by ship (NavalBattle)
             }
         }
+        NavalBattles.reinforce(server, w);
+        // fleets in a tactical battle are fighting: their enemy is any hostile fleet in it
+        for (NavalBattle n : NavalBattles.ACTIVE)
+            for (NavalBattle.Warship s : n.ships) {
+                Fleet f = NavalOps.fleet(w, s.fleet);
+                if (f == null || f.fighting != null) continue;
+                for (NavalBattle.Warship o : n.ships)
+                    if (o.side != s.side) { f.fighting = o.fleet; break; }
+                if (f.fighting != null) f.status = f.status == Fleet.Status.RETREATING ? Fleet.Status.RETREATING : Fleet.Status.IN_BATTLE;
+            }
         for (Fleet f : all) {
             Admiral adm = NavalOps.commander(w, f.id);
             double brk = adm == null || adm.atSchool() ? 0.35 : adm.breakOff();
@@ -607,54 +628,6 @@ public final class Fleets {
         return false;
     }
 
-    /** one second of fire from a at b. seen: b can see a */
-    private static void round(MinecraftServer server, WorldSnapshot w, Fleet a, Fleet b, boolean seen) {
-        double vis = 0;
-        for (Fleet.Ship s : b.ships) vis += visibility(s, b);
-        if (vis <= 0) return;
-        Admiral aa = NavalOps.commander(w, a.id), ba = NavalOps.commander(w, b.id);
-        if (aa != null && aa.atSchool()) aa = null;
-        if (ba != null && ba.atSchool()) ba = null;
-        double fire = aa == null ? 1 : aa.fireMul(), taken = ba == null ? 1 : ba.damageTakenMul();
-        boolean open = openSea(a);
-        for (Fleet.Ship s : a.ships) {
-            if (s.hp <= 0) continue;
-            double eff = aa == null ? 0.4 + 0.6 * s.share() : aa.damagedFire(s.share());
-            if (s.cls.coastal()) eff *= open ? ShipClass.OPEN_SEA_FIRE : ShipClass.INSHORE_FIRE;   // a steady platform inshore, rolling at sea
-            Fleet.Ship t = pick(b, vis);
-            if (t == null) break;
-            double dmg;
-            // round shot against oak, rifled shell against iron: a broadside barely dents an ironclad
-            double pen = s.cls.piercing >= t.cls.armour ? 1 : 0.15 + 0.85 * s.cls.piercing / Math.max(0.01, t.cls.armour);
-            dmg = s.cls.surface * pen * eff * (0.5 + RND.nextDouble());
-            t.hp -= dmg * 0.5 * fire * taken;
-        }
-        for (Fleet.Ship s : new ArrayList<>(b.ships)) {
-            if (s.hp > 0) continue;
-            b.ships.remove(s);
-            tell(server, w, b.nation, s.name + " (" + s.cls.title() + ") of " + b.name + " has been sunk.");
-            tell(server, w, a.nation, a.name + " sank the enemy " + s.cls.title() + " " + s.name + ".");
-            NavalOps.flagshipLost(server, w, b, s, server.overworld().getGameTime());
-        }
-    }
-
-    /** how likely a ship is to be the one hit: bigger ships draw fire; wooden ships screen the ironclads */
-    private static double visibility(Fleet.Ship s, Fleet f) {
-        double v = s.cls.visibility;
-        if (s.cls == ShipClass.IRONCLAD && f.count(ShipClass.MAN_OF_WAR) >= 2) v *= 0.8;      // the wooden ships draw fire
-        return v;
-    }
-
-    private static Fleet.Ship pick(Fleet f, double total) {
-        double r = RND.nextDouble() * total;
-        for (Fleet.Ship s : f.ships) {
-            r -= visibility(s, f);
-            if (r <= 0 && s.hp > 0) return s;
-        }
-        for (Fleet.Ship s : f.ships) if (s.hp > 0) return s;
-        return null;
-    }
-
     // ---------------------------------------------------------------------------------------------- orders
 
     public static void command(ServerPlayer p, int op, List<String> ids, List<Double> pts, String arg, boolean queue) {
@@ -689,6 +662,14 @@ public final class Fleets {
                 yield null;
             }
             case RENAME_SHIP -> renameShip(mine, arg);
+            case BATTLE -> NavalBattles.order(w, n, ids, pts, arg);
+            case ADVISE -> {
+                String[] a = (arg == null ? "" : arg).split("\\|");
+                if (a.length < 2) yield "Which admiral?";
+                if (!n.leader.equals(p.getUUID())) yield "Only the nation's leader commands the admirals.";
+                yield NavalOps.advise(server, w, n, a[0], a[1]);
+            }
+            case ENGAGE -> giveBattle(server, w, n, ids);
             case DISBAND -> disband(server, w, mine);
             case EMBARK -> embark(w, mine, ids);
             case MERGE -> {
@@ -713,6 +694,29 @@ public final class Fleets {
         };
         if (msg != null) p.displayClientMessage(Component.literal(msg), true);
         OctoWorldData.get(server).setDirty();
+    }
+
+    /** blocks: a fleet can give battle to an enemy fleet this near (it sees) whatever their missions */
+    public static double GIVE_BATTLE = 160;
+
+    /** the player gives battle: ids his fleet(s) and the enemy fleet; within GIVE_BATTLE and seen, they fight now */
+    static String giveBattle(MinecraftServer server, WorldSnapshot w, Nation n, List<String> ids) {
+        Fleet enemy = null;
+        List<Fleet> own = new ArrayList<>();
+        for (Fleet f : w.fleets) {
+            if (!ids.contains(f.id.toString())) continue;
+            if (f.nation.equals(n.id)) own.add(f);
+            else if (w.relation(n.id, f.nation) == Relation.WAR) enemy = f;
+        }
+        if (own.isEmpty() || enemy == null) return "Select your fleet and pick an enemy fleet at war with you.";
+        int n0 = 0;
+        for (Fleet f : own) {
+            double d = Math.hypot(f.x - enemy.x, f.z - enemy.z);
+            if (d > GIVE_BATTLE || !sees(f, enemy, d) || f.status == Fleet.Status.IN_PORT) continue;
+            NavalBattles.engage(server, w, f, enemy);
+            n0++;
+        }
+        return n0 == 0 ? "Too far off: a fleet gives battle to an enemy within " + Math.round(GIVE_BATTLE) + " blocks that it can see (send it on a strike first)." : null;
     }
 
     /** renames one ship: arg "ship id|name" (checked like a general's name) */
@@ -876,6 +880,8 @@ public final class Fleets {
                 if (adm.flagship != null && f.ship(adm.flagship) != null) t.putString("flagship", adm.flagship.toString());
             }
             if (openSea(f)) t.putBoolean("openSea", true);
+            NavalBattles.live(t, f, own);                                // its ships in a tactical battle
+            if (adm != null && adm.adviseOnly) t.putBoolean("advising", true);
             if (t.getBoolean("own")) {
                 ListTag pts = new ListTag();
                 for (double[] p : f.points) {
@@ -904,7 +910,7 @@ public final class Fleets {
         return false;
     }
 
-    private static void tell(MinecraftServer server, WorldSnapshot w, UUID nation, String msg) {
+    static void tell(MinecraftServer server, WorldSnapshot w, UUID nation, String msg) {
         Nation n = w.nations.get(nation);
         if (n == null) return;
         Component c = Component.literal(msg);
