@@ -165,6 +165,13 @@
       "richness": 0.58
     },
     {
+      "name": "Arizona and southern California ranges (low-grade)",
+      "lon": -114.12,
+      "lat": 32.87,
+      "radius_km": 301,
+      "richness": 0.32
+    },
+    {
       "name": "Great Basin (low-grade)",
       "lon": -117.35,
       "lat": 37.83,
@@ -184,6 +191,20 @@
       "lat": 26.43,
       "radius_km": 259,
       "richness": 0.44
+    },
+    {
+      "name": "Sierra Madre Oriental (low-grade)",
+      "lon": -100.6,
+      "lat": 26.6,
+      "radius_km": 210,
+      "richness": 0.48
+    },
+    {
+      "name": "Southern Mexican highlands (low-grade)",
+      "lon": -98.17,
+      "lat": 17.05,
+      "radius_km": 222,
+      "richness": 0.59
     },
     {
       "name": "Peruvian Andes (low-grade)",

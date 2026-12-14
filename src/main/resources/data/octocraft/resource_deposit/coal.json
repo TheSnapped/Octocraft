@@ -757,6 +757,28 @@
       "richness": 0.5
     },
     {
+      "name": "Cerrillos and Madrid (New Mexico)",
+      "lon": -106.1,
+      "lat": 35.4,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Bozeman and Sand Coulee (Montana)",
+      "lon": -111.3,
+      "lat": 46.6,
+      "radius_km": 60,
+      "richness": 0.5
+    },
+    {
+      "name": "Coos Bay",
+      "lon": -124.15,
+      "lat": 43.35,
+      "radius_km": 25,
+      "richness": 0.6,
+      "discovered": 1854
+    },
+    {
       "name": "Mount Diablo",
       "lon": -121.85,
       "lat": 37.95,
@@ -1073,6 +1095,13 @@
       "richness": 0.47
     },
     {
+      "name": "Montana and Idaho Rockies (low-grade)",
+      "lon": -112.7,
+      "lat": 46.7,
+      "radius_km": 288,
+      "richness": 0.38
+    },
+    {
       "name": "Illinois basin (low-grade)",
       "lon": -89.17,
       "lat": 37.92,
@@ -1085,6 +1114,27 @@
       "lat": 47.0,
       "radius_km": 273,
       "richness": 0.32
+    },
+    {
+      "name": "Sierra Madre Oriental (low-grade)",
+      "lon": -101.3,
+      "lat": 26.0,
+      "radius_km": 237,
+      "richness": 0.47
+    },
+    {
+      "name": "Southern Mexican highlands (low-grade)",
+      "lon": -98.17,
+      "lat": 18.55,
+      "radius_km": 180,
+      "richness": 0.59
+    },
+    {
+      "name": "Gulf coastal plain (low-grade)",
+      "lon": -90.07,
+      "lat": 32.55,
+      "radius_km": 284,
+      "richness": 0.49
     },
     {
       "name": "Southern Brazil (low-grade)",

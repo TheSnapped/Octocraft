@@ -844,6 +844,20 @@
       "richness": 0.51
     },
     {
+      "name": "Montana and Idaho Rockies (low-grade)",
+      "lon": -112.5,
+      "lat": 47.4,
+      "radius_km": 279,
+      "richness": 0.39
+    },
+    {
+      "name": "Arizona and southern California ranges (low-grade)",
+      "lon": -114.7,
+      "lat": 34.85,
+      "radius_km": 284,
+      "richness": 0.6
+    },
+    {
       "name": "Ozark plateau (low-grade)",
       "lon": -92.42,
       "lat": 36.42,
@@ -856,6 +870,27 @@
       "lat": 21.75,
       "radius_km": 245,
       "richness": 0.54
+    },
+    {
+      "name": "Sierra Madre Oriental (low-grade)",
+      "lon": -101.4,
+      "lat": 27.2,
+      "radius_km": 249,
+      "richness": 0.5
+    },
+    {
+      "name": "Southern Mexican highlands (low-grade)",
+      "lon": -97.17,
+      "lat": 17.55,
+      "radius_km": 182,
+      "richness": 0.42
+    },
+    {
+      "name": "Gulf coastal plain (low-grade)",
+      "lon": -91.82,
+      "lat": 30.92,
+      "radius_km": 304,
+      "richness": 0.35
     },
     {
       "name": "Great Lakes woods (low-grade)",

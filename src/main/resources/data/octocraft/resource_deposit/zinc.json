@@ -109,6 +109,13 @@
       "richness": 0.36
     },
     {
+      "name": "Sierra Madre Oriental (low-grade)",
+      "lon": -100.4,
+      "lat": 27.2,
+      "radius_km": 291,
+      "richness": 0.58
+    },
+    {
       "name": "Peruvian Andes (low-grade)",
       "lon": -75.4,
       "lat": -11.2,
