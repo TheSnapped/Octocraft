@@ -192,6 +192,7 @@ public final class ArmyMapUi {
             if (Math.abs(mouseX - p[0]) < 14 * sc && Math.abs(mouseY - p[1]) < 10 * sc) hover = u;
         }
         SquadView.render(g, font, v);
+        BarracksUi.render(g, font, v, mouseX, mouseY, width, height);     // barracks badges, unit details, barracks list
         // box
         if (!Double.isNaN(boxX)) {
             Draw.rect(g, (float) Math.min(boxX, boxX1), (float) Math.min(boxY, boxY1), (float) Math.max(boxX, boxX1), (float) Math.max(boxY, boxY1), 0x30FFE060);
@@ -234,6 +235,8 @@ public final class ArmyMapUi {
             }, layer == l));
             x += 52;
         }
+        BUTTONS.add(new Btn(x, y, 50, 14, "Barracks", "The barracks list: each barracks, its beds and the divisions stationed in it"
+                + " (drag a division onto another barracks to move it there)", () -> BarracksUi.listOpen = !BarracksUi.listOpen, BarracksUi.listOpen));
     }
 
     private static void drawOrder(GuiGraphics g, View v, Unit u, float t) {
@@ -395,6 +398,9 @@ public final class ArmyMapUi {
             bx += bw + 2;
         }
         BUTTONS.add(new Btn(bx, by, 36, 14, "Stop", "Cancel all orders and hold where they stand", () -> ClientArmy.send(Command.Op.STOP.ordinal(), sel, List.of(), "", false), false));
+        if (sel.size() == 1)
+            BUTTONS.add(new Btn(x0 + pw - 118, y0 + 6, 54, 14, "Details", "The unit details panel: its units, strength, supplies, pay, orders;"
+                    + " station it in a barracks or move it between them", () -> BarracksUi.detail = first.id, first.id.equals(BarracksUi.detail)));
         if (sel.size() == 1 && SquadView.any())
             BUTTONS.add(new Btn(x0 + pw - 60, y0 + 6, 54, 14, "Rejoin", "Squads: click a numbered marker to pick a squad (shift adds). Right-click: hold that spot in cover; ctrl + right-click: assault it; alt + right-click: rejoin. With squads picked, F fire at will, R return fire, H hold fire, D the division's rules. This button puts every squad back in the division's formation",
                     SquadView::rejoinAll, false));
@@ -692,7 +698,12 @@ public final class ArmyMapUi {
                 .item("Select", () -> { ClientArmy.SELECTED.clear(); ClientArmy.SELECTED.add(u.id); })
                 .item("Add to the selection", () -> ClientArmy.SELECTED.add(u.id))
                 .item("Centre the map on it", () -> focus.accept(new double[] {u.x, u.z}))
-                .separator();
+                .item("Details", "The unit details panel", () -> BarracksUi.detail = u.id);
+        dev.octocraft.war.Division div = BarracksUi.division(u.id);
+        if (div != null)
+            m.item("Station at a barracks…", ClientState.amLeader() && div.parent == null, div.parent != null ? "A detachment: rejoin it first."
+                    : "March it to a barracks and put it in garrison", () -> BarracksUi.stationMenu(List.of(div), mx, my));
+        m.separator();
         orderEntries(m, List.of(u));
         m.item("Charge…", "Charge: then click the enemy. " + Order.Type.CHARGE.help, () -> {
             ClientArmy.SELECTED.clear();
@@ -867,6 +878,7 @@ public final class ArmyMapUi {
     }
 
     public static boolean mouseDragged(double mx, double my, int button) {
+        if (BarracksUi.dragging()) return true;                            // a division dragged in the barracks list
         if (layer == Layer.NAVY && NavyMapUi.mouseDragged(mx, my, button)) return true;      // a ship's course and heading
         if (button == 0 && !Double.isNaN(boxX)) {
             boxX1 = mx;
@@ -889,6 +901,7 @@ public final class ArmyMapUi {
     }
 
     public static boolean mouseReleased(View v, double mx, double my, int button) {
+        if (button == 0 && BarracksUi.dragging()) { BarracksUi.released(mx, my); return true; }
         if (layer == Layer.NAVY) return NavyMapUi.mouseReleased(v, mx, my, button);          // ships in a sea battle
         if (layer != Layer.ARMY) return false;
         if (button == 0 && dragMarker != null) {                   // a waypoint dropped in its new place
