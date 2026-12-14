@@ -7,7 +7,7 @@
   "unique": true,
   "category": "civic",
   "structures": {
-    "south_american": "octocraft:south_american/town_hall"
+    "south_american": "octocraft:south_american/casa_rosada"
   },
   "description": "National landmark: one per nation, in the capital once it is a city. The pink house of the government in Buenos Aires. More food and remounts from farms and estancias.",
   "min_tier": "city",

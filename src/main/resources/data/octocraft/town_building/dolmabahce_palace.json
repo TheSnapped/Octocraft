@@ -7,7 +7,7 @@
   "unique": true,
   "category": "civic",
   "structures": {
-    "ottoman": "octocraft:ottoman/town_hall"
+    "ottoman": "octocraft:ottoman/dolmabahce_palace"
   },
   "description": "National landmark: one per nation, in the capital once it is a city. The Sultan's palace on the Bosphorus, finished in 1856. Order in the towns of subjects, and some in the nation's own.",
   "min_tier": "city",

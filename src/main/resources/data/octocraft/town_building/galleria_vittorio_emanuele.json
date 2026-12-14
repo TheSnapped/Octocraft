@@ -7,7 +7,7 @@
   "unique": true,
   "category": "civic",
   "structures": {
-    "italian": "octocraft:italian/town_hall"
+    "italian": "octocraft:italian/galleria_vittorio_emanuele"
   },
   "description": "National landmark: one per nation, in the capital once it is a city. Milan's glass-roofed arcade of shops and cafes. Leisure and luxuries in every town.",
   "min_tier": "city",

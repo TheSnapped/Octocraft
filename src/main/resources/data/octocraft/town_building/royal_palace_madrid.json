@@ -7,7 +7,7 @@
   "unique": true,
   "category": "civic",
   "structures": {
-    "spanish": "octocraft:spanish/town_hall"
+    "spanish": "octocraft:spanish/royal_palace_madrid"
   },
   "description": "National landmark: one per nation, in the capital once it is a city. The Bourbon palace above the Manzanares. Settler convoys cost fewer supplies and travel faster.",
   "min_tier": "city",

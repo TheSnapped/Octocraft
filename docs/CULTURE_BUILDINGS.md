@@ -17,51 +17,53 @@ gets nothing from it). If it is pulled down or destroyed it is gone, and the nat
 
 ## The buildings
 
-All of them use a stand-in model for now (the "Stand-in" column). Build the real one in-game and save it to the path
-in the "Save to" column; the structure block's name is the same path without `data/`, `structure/` and `.nbt`.
+All of them now have a generated model (the "Model" column names the generator function; `tools/gen_structures.py`
+writes it to the "Save to" path). To replace one with your own build, build it in-game and save it to the path in the
+"Save to" column (the structure block's name is the same path without `data/`, `structure/` and `.nbt`), then take its
+function out of `buildings()` in the named module so the next generator run doesn't overwrite your file.
 
 ### Culture buildings
 
-| Culture | Id | What it does | Save to (structure block name) | Stand-in |
+| Culture | Id | What it does | Save to (structure block name) | Model |
 |---|---|---|---|---|
-| British | `textile_mill` | Cotton, wool and flax into cloth: 15 s cycles, 5 cloth from 3 cotton (a mill: 20 s, 4) | `data/octocraft/structure/british/textile_mill.nbt` (`octocraft:british/textile_mill`) | `octocraft:works/textile_mill` |
-| French | `ecole_polytechnique` | Education for 300 (a school: 150), +2 happiness | `data/octocraft/structure/french/ecole_polytechnique.nbt` (`octocraft:french/ecole_polytechnique`) | `octocraft:french/school` |
-| German | `krupp_steelworks` | Steel from 3 raw iron + 1 coke (a foundry: 2 coke); gun barrels; rifled field guns on 3 steel (an armoury: 4) | `data/octocraft/structure/german/krupp_steelworks.nbt` (`octocraft:german/krupp_steelworks`) | `octocraft:resources/steelworks` |
-| Dutch | `trading_house` | A market: faith and leisure for 200, plus 20,000 storage | `data/octocraft/structure/dutch/trading_house.nbt` (`octocraft:dutch/trading_house`) | `octocraft:dutch/market` |
-| Italian | `opera_house` | Faith and leisure for 400 (counts as a pub), +3 happiness | `data/octocraft/structure/italian/opera_house.nbt` (`octocraft:italian/opera_house`) | `octocraft:italian/pub` |
-| Japanese | `silk_mill` | Raw silk into fine cloth (a luxury): 2 raw silk -> 3 fine cloth, or silk + cloth -> 2 | `data/octocraft/structure/japanese/silk_mill.nbt` (`octocraft:japanese/silk_mill`) | `octocraft:works/textile_mill` |
-| Russian | `cossack_stanitsa` | Houses 64 soldiers; breeds cavalry remounts in 45 s on 4 wheat (a stud farm: 60 s, 6) | `data/octocraft/structure/russian/cossack_stanitsa.nbt` (`octocraft:russian/cossack_stanitsa`) | `octocraft:military/barracks` |
-| Swedish | `bruk_ironworks` | Charcoal iron (3 raw iron + 1 charcoal -> 4 iron), charcoal (4 logs -> 5), Dannemora steel on charcoal; no coal or coke | `data/octocraft/structure/swedish/bruk_ironworks.nbt` (`octocraft:swedish/bruk_ironworks`) | `octocraft:industry/iron_foundry` |
-| Ottoman | `hamam` | Healthcare for 200 (counts as a clinic: 150), +2 happiness | `data/octocraft/structure/ottoman/hamam.nbt` (`octocraft:ottoman/hamam`) | `octocraft:ottoman/clinic` |
-| South American | `estancia` | Cattle: 3 beef + 2 leather a cycle (a farm: 2 + 1); charqui (jerked beef); remounts | `data/octocraft/structure/south_american/estancia.nbt` (`octocraft:south_american/estancia`) | `octocraft:farm/cattle_ranch` |
-| Chinese | `jiangnan_arsenal` | 3 rifles a cycle (an armoury: 2), gun parts, 5 shells (an armoury: 4), field guns | `data/octocraft/structure/chinese/jiangnan_arsenal.nbt` (`octocraft:chinese/jiangnan_arsenal`) | `octocraft:works/armoury` |
+| British | `textile_mill` | Cotton, wool and flax into cloth: 15 s cycles, 5 cloth from 3 cotton (a mill: 20 s, 4) | `data/octocraft/structure/british/textile_mill.nbt` (`octocraft:british/textile_mill`) | procedural (`tools/bld_culture.py` `textile_mill`) |
+| French | `ecole_polytechnique` | Education for 300 (a school: 150), +2 happiness | `data/octocraft/structure/french/ecole_polytechnique.nbt` (`octocraft:french/ecole_polytechnique`) | procedural (`tools/bld_culture.py` `ecole_polytechnique`) |
+| German | `krupp_steelworks` | Steel from 3 raw iron + 1 coke (a foundry: 2 coke); gun barrels; rifled field guns on 3 steel (an armoury: 4) | `data/octocraft/structure/german/krupp_steelworks.nbt` (`octocraft:german/krupp_steelworks`) | procedural (`tools/bld_culture.py` `krupp_steelworks`) |
+| Dutch | `trading_house` | A market: faith and leisure for 200, plus 20,000 storage | `data/octocraft/structure/dutch/trading_house.nbt` (`octocraft:dutch/trading_house`) | procedural (`tools/bld_culture.py` `trading_house`) |
+| Italian | `opera_house` | Faith and leisure for 400 (counts as a pub), +3 happiness | `data/octocraft/structure/italian/opera_house.nbt` (`octocraft:italian/opera_house`) | procedural (`tools/bld_culture.py` `opera_house`) |
+| Japanese | `silk_mill` | Raw silk into fine cloth (a luxury): 2 raw silk -> 3 fine cloth, or silk + cloth -> 2 | `data/octocraft/structure/japanese/silk_mill.nbt` (`octocraft:japanese/silk_mill`) | procedural (`tools/bld_culture.py` `silk_mill`) |
+| Russian | `cossack_stanitsa` | Houses 64 soldiers; breeds cavalry remounts in 45 s on 4 wheat (a stud farm: 60 s, 6) | `data/octocraft/structure/russian/cossack_stanitsa.nbt` (`octocraft:russian/cossack_stanitsa`) | procedural (`tools/bld_culture.py` `cossack_stanitsa`) |
+| Swedish | `bruk_ironworks` | Charcoal iron (3 raw iron + 1 charcoal -> 4 iron), charcoal (4 logs -> 5), Dannemora steel on charcoal; no coal or coke | `data/octocraft/structure/swedish/bruk_ironworks.nbt` (`octocraft:swedish/bruk_ironworks`) | procedural (`tools/bld_culture.py` `bruk_ironworks`) |
+| Ottoman | `hamam` | Healthcare for 200 (counts as a clinic: 150), +2 happiness | `data/octocraft/structure/ottoman/hamam.nbt` (`octocraft:ottoman/hamam`) | procedural (`tools/bld_culture.py` `hamam`) |
+| South American | `estancia` | Cattle: 3 beef + 2 leather a cycle (a farm: 2 + 1); charqui (jerked beef); remounts | `data/octocraft/structure/south_american/estancia.nbt` (`octocraft:south_american/estancia`) | procedural (`tools/bld_culture.py` `estancia`) |
+| Chinese | `jiangnan_arsenal` | 3 rifles a cycle (an armoury: 2), gun parts, 5 shells (an armoury: 4), field guns | `data/octocraft/structure/chinese/jiangnan_arsenal.nbt` (`octocraft:chinese/jiangnan_arsenal`) | procedural (`tools/bld_culture.py` `jiangnan_arsenal`) |
 | Indian | `bazaar` | A market for 200 with 2,000 storage; its weavers make fine cloth (a luxury) from cotton or silk | `data/octocraft/structure/indian/bazaar.nbt` (`octocraft:indian/bazaar`) | procedural (`tools/bld_indian.py` `bazaar`) |
-| American | `grain_elevator` | 40,000 storage; wheat -> bread (6 -> 6) and maize -> cornbread with no firewood | `data/octocraft/structure/american/grain_elevator.nbt` (`octocraft:american/grain_elevator`) | `octocraft:industry/warehouse` |
-| Austrian | `kaffeehaus` | Faith and leisure and education for 120 (counts as a pub and a school) | `data/octocraft/structure/austrian/kaffeehaus.nbt` (`octocraft:austrian/kaffeehaus`) | `octocraft:austrian/pub` |
-| Spanish | `tobacco_factory` | 2 tobacco -> 3 cigars in 15 s (a mill: 2 in 20 s); cigarillos from tobacco and paper | `data/octocraft/structure/spanish/tobacco_factory.nbt` (`octocraft:spanish/tobacco_factory`) | `octocraft:works/cigar_factory` |
+| American | `grain_elevator` | 40,000 storage; wheat -> bread (6 -> 6) and maize -> cornbread with no firewood | `data/octocraft/structure/american/grain_elevator.nbt` (`octocraft:american/grain_elevator`) | procedural (`tools/bld_culture.py` `grain_elevator`) |
+| Austrian | `kaffeehaus` | Faith and leisure and education for 120 (counts as a pub and a school) | `data/octocraft/structure/austrian/kaffeehaus.nbt` (`octocraft:austrian/kaffeehaus`) | procedural (`tools/bld_culture.py` `kaffeehaus`) |
+| Spanish | `tobacco_factory` | 2 tobacco -> 3 cigars in 15 s (a mill: 2 in 20 s); cigarillos from tobacco and paper | `data/octocraft/structure/spanish/tobacco_factory.nbt` (`octocraft:spanish/tobacco_factory`) | procedural (`tools/bld_culture.py` `tobacco_factory`) |
 
 ### National landmarks
 
 All cost 2,000 brick, 1,600 stone, 500 glass, 600 wood, 200 metal and 300 luxuries, need a capital city, and add 6
 jobs and +3 happiness in their own town.
 
-| Culture | Id | Bonus for the whole nation | Save to (structure block name) | Stand-in |
+| Culture | Id | Bonus for the whole nation | Save to (structure block name) | Model |
 |---|---|---|---|---|
-| American | `white_house` | +6 happiness in every town; +15% political power | `data/octocraft/structure/american/white_house.nbt` (`octocraft:american/white_house`) | `octocraft:american/town_hall` |
-| British | `palace_of_westminster` | +25% order in every town; laws cost 20% less political power | `data/octocraft/structure/british/palace_of_westminster.nbt` (`octocraft:british/palace_of_westminster`) | `octocraft:british/town_hall` |
-| French | `arc_de_triomphe` | +15% organisation and +5% drill (experience) for every division | `data/octocraft/structure/french/arc_de_triomphe.nbt` (`octocraft:french/arc_de_triomphe`) | `octocraft:french/town_hall` |
-| German | `brandenburg_gate` | Divisions train 25% faster | `data/octocraft/structure/german/brandenburg_gate.nbt` (`octocraft:german/brandenburg_gate`) | `octocraft:german/town_hall` |
-| Dutch | `royal_palace_amsterdam` | +15% treasury income; +10% leisure in every town | `data/octocraft/structure/dutch/royal_palace_amsterdam.nbt` (`octocraft:dutch/royal_palace_amsterdam`) | `octocraft:dutch/town_hall` |
-| Italian | `galleria_vittorio_emanuele` | +20% leisure and +20% luxuries in every town | `data/octocraft/structure/italian/galleria_vittorio_emanuele.nbt` (`octocraft:italian/galleria_vittorio_emanuele`) | `octocraft:italian/town_hall` |
-| Japanese | `imperial_palace` | Factory lines retool 25% faster | `data/octocraft/structure/japanese/imperial_palace.nbt` (`octocraft:japanese/imperial_palace`) | `octocraft:japanese/town_hall` |
-| Russian | `winter_palace` | Towns grow a quarter larger before they expect services; soldiers' pay 20% lower | `data/octocraft/structure/russian/winter_palace.nbt` (`octocraft:russian/winter_palace`) | `octocraft:russian/town_hall` |
-| Swedish | `stockholm_palace` | +20% output from mines and timber camps | `data/octocraft/structure/swedish/stockholm_palace.nbt` (`octocraft:swedish/stockholm_palace`) | `octocraft:swedish/town_hall` |
-| Ottoman | `dolmabahce_palace` | +30% order in subjects' towns; +10% in the nation's own | `data/octocraft/structure/ottoman/dolmabahce_palace.nbt` (`octocraft:ottoman/dolmabahce_palace`) | `octocraft:ottoman/town_hall` |
-| South American | `casa_rosada` | +20% output from farms and estancias (food and remounts) | `data/octocraft/structure/south_american/casa_rosada.nbt` (`octocraft:south_american/casa_rosada`) | `octocraft:south_american/town_hall` |
-| Chinese | `temple_of_heaven` | Towns grow 25% faster | `data/octocraft/structure/chinese/temple_of_heaven.nbt` (`octocraft:chinese/temple_of_heaven`) | `octocraft:chinese/town_hall` |
-| Indian | `taj_mahal` | +4 happiness and +20% faith and leisure in every town | `data/octocraft/structure/indian/taj_mahal.nbt` (`octocraft:indian/taj_mahal`) | procedural (`tools/bld_indian.py` `taj_mahal`) |
-| Austrian | `schonbrunn_palace` | +10% tribute; subjects' desire for independence rises 25% slower and falls 25% faster | `data/octocraft/structure/austrian/schonbrunn_palace.nbt` (`octocraft:austrian/schonbrunn_palace`) | `octocraft:austrian/town_hall` |
-| Spanish | `royal_palace_madrid` | Settler convoys take 25% fewer supplies and travel 25% faster | `data/octocraft/structure/spanish/royal_palace_madrid.nbt` (`octocraft:spanish/royal_palace_madrid`) | `octocraft:spanish/town_hall` |
+| American | `white_house` | +6 happiness in every town; +15% political power | `data/octocraft/structure/american/white_house.nbt` (`octocraft:american/white_house`) | procedural (`tools/bld_landmarks.py` `white_house`) |
+| British | `palace_of_westminster` | +25% order in every town; laws cost 20% less political power | `data/octocraft/structure/british/palace_of_westminster.nbt` (`octocraft:british/palace_of_westminster`) | procedural (`tools/bld_landmarks.py` `palace_of_westminster`) |
+| French | `arc_de_triomphe` | +15% organisation and +5% drill (experience) for every division | `data/octocraft/structure/french/arc_de_triomphe.nbt` (`octocraft:french/arc_de_triomphe`) | procedural (`tools/bld_landmarks.py` `arc_de_triomphe`) |
+| German | `brandenburg_gate` | Divisions train 25% faster | `data/octocraft/structure/german/brandenburg_gate.nbt` (`octocraft:german/brandenburg_gate`) | procedural (`tools/bld_landmarks.py` `brandenburg_gate`) |
+| Dutch | `royal_palace_amsterdam` | +15% treasury income; +10% leisure in every town | `data/octocraft/structure/dutch/royal_palace_amsterdam.nbt` (`octocraft:dutch/royal_palace_amsterdam`) | procedural (`tools/bld_landmarks.py` `royal_palace_amsterdam`) |
+| Italian | `galleria_vittorio_emanuele` | +20% leisure and +20% luxuries in every town | `data/octocraft/structure/italian/galleria_vittorio_emanuele.nbt` (`octocraft:italian/galleria_vittorio_emanuele`) | procedural (`tools/bld_landmarks.py` `galleria_vittorio_emanuele`) |
+| Japanese | `imperial_palace` | Factory lines retool 25% faster | `data/octocraft/structure/japanese/imperial_palace.nbt` (`octocraft:japanese/imperial_palace`) | procedural (`tools/bld_landmarks.py` `imperial_palace`) |
+| Russian | `winter_palace` | Towns grow a quarter larger before they expect services; soldiers' pay 20% lower | `data/octocraft/structure/russian/winter_palace.nbt` (`octocraft:russian/winter_palace`) | procedural (`tools/bld_landmarks.py` `winter_palace`) |
+| Swedish | `stockholm_palace` | +20% output from mines and timber camps | `data/octocraft/structure/swedish/stockholm_palace.nbt` (`octocraft:swedish/stockholm_palace`) | procedural (`tools/bld_landmarks.py` `stockholm_palace`) |
+| Ottoman | `dolmabahce_palace` | +30% order in subjects' towns; +10% in the nation's own | `data/octocraft/structure/ottoman/dolmabahce_palace.nbt` (`octocraft:ottoman/dolmabahce_palace`) | procedural (`tools/bld_landmarks.py` `dolmabahce_palace`) |
+| South American | `casa_rosada` | +20% output from farms and estancias (food and remounts) | `data/octocraft/structure/south_american/casa_rosada.nbt` (`octocraft:south_american/casa_rosada`) | procedural (`tools/bld_landmarks.py` `casa_rosada`) |
+| Chinese | `temple_of_heaven` | Towns grow 25% faster | `data/octocraft/structure/chinese/temple_of_heaven.nbt` (`octocraft:chinese/temple_of_heaven`) | procedural (`tools/bld_landmarks.py` `temple_of_heaven`) |
+| Indian | `taj_mahal` | +4 happiness and +20% faith and leisure in every town | `data/octocraft/structure/indian/taj_mahal.nbt` (`octocraft:indian/taj_mahal`) | procedural (`tools/bld_landmarks.py` `taj_mahal`) |
+| Austrian | `schonbrunn_palace` | +10% tribute; subjects' desire for independence rises 25% slower and falls 25% faster | `data/octocraft/structure/austrian/schonbrunn_palace.nbt` (`octocraft:austrian/schonbrunn_palace`) | procedural (`tools/bld_landmarks.py` `schonbrunn_palace`) |
+| Spanish | `royal_palace_madrid` | Settler convoys take 25% fewer supplies and travel 25% faster | `data/octocraft/structure/spanish/royal_palace_madrid.nbt` (`octocraft:spanish/royal_palace_madrid`) | procedural (`tools/bld_landmarks.py` `royal_palace_madrid`) |
 
 Note: India is not a playable nation culture at present (Indian peoples are natives), so no nation builds the Bazaar or
 the Taj Mahal itself. They stand ready-built in the Indian princely states instead (docs/NATIVES.md): the Taj Mahal at

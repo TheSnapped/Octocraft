@@ -7,7 +7,7 @@
   "unique": true,
   "category": "civic",
   "structures": {
-    "austrian": "octocraft:austrian/town_hall"
+    "austrian": "octocraft:austrian/schonbrunn_palace"
   },
   "description": "National landmark: one per nation, in the capital once it is a city. The Habsburg summer palace outside Vienna. Subjects pay more tribute and are less eager for independence.",
   "min_tier": "city",
