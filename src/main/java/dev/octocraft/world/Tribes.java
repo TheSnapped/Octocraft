@@ -667,7 +667,7 @@ public final class Tribes {
 
     // ---- devtests ------------------------------------------------------------------------------------------
 
-    /** devtest: build a people's first village now at (x, z) under its own name, so its homeland moves there with it */
+    /** devtest: build a people's first village (the first one not built yet) now at (x, z) under its own name, so its homeland moves there with it */
     public static String foundNow(MinecraftServer server, String key, int x, int z) {
         People p = DEFS.server().get(key);
         if (p == null) return "no people " + key;
@@ -678,10 +678,11 @@ public final class Tribes {
             n.culture = "native_" + p.style();
             w.nations.put(n.id, n);
         }
-        Village v = p.villages().get(0);
         UUID id = n.id;
-        if (OctoWorld.get(server).towns().stream().anyMatch(t -> id.equals(t.nation()) && t.name().equals(v.name())))
-            return "already built";                                  // one village of a name (another test built it)
+        Village v = null;                                            // one village of a name: the first not built yet
+        for (Village c : p.villages())                               // (an earlier test may have built the first)
+            if (OctoWorld.get(server).towns().stream().noneMatch(t -> id.equals(t.nation()) && t.name().equals(c.name()))) { v = c; break; }
+        if (v == null) return "already built";
         boolean ok = found(server.overworld(), w, n, p, v, x, z);
         if (ok) homelands(server, w, TribesData.get(server));
         return ok ? "built" : "not built";

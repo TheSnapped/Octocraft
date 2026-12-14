@@ -83,6 +83,12 @@ final class DevDriver {
                 mc.options.onboardAccessibility = false;
                 mc.options.save();
             }
+            // a mod's "new version available" prompt (Distant Horizons) stands before the title screen: skip it
+            if (mc.screen != null && mc.screen.getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("update")) {
+                Octocraft.LOGGER.info("DEVTEST skipping {}", mc.screen.getClass().getName());
+                mc.setScreen(new TitleScreen());
+                return;
+            }
             if (mc.screen instanceof TitleScreen || mc.screen instanceof AccessibilityOnboardingScreen) {
                 started = true;
                 mc.options.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
@@ -92,6 +98,10 @@ final class DevDriver {
         }
         MinecraftServer server = mc.getSingleplayerServer();
         if (mc.player == null || mc.level == null || server == null || server.getPlayerList().getPlayers().isEmpty()) return;
+        // a long run loses the window's focus now and then: the pause menu would stop the integrated server while the
+        // steps (run as server tasks) carry on, and every town, army and fleet would stand still from then on
+        mc.options.pauseOnLostFocus = false;
+        if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) mc.setScreen(null);
         ticks++;
         if (queue == null) {
             queue = new ArrayList<>();
@@ -241,7 +251,8 @@ final class DevDriver {
                 "Norrvik", "Lindenau", "Kizilhisar", "San Telmo", "Takamura", "Huangshan"};
         for (int i = 0; i < ids.length; i++) {
             int k = i, t0 = i * 400;
-            BlockPos at = new BlockPos((i + 1) * 320, 0, 0);
+            // off the Earth map (no native village is built near them by the player coming by)
+            BlockPos at = new BlockPos(800000 + (i + 1) * 320, 0, 0);
             styles.add(step(t0, (mc, s) -> s.execute(() -> {
                 foundTestTown(s, at, ids[k], names[k]);
                 buildStyleBlock(s, k);
@@ -659,7 +670,7 @@ final class DevDriver {
                 var other = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Nation " + (i + 1), 0x40A040 + i * 0x0A0A00, java.util.UUID.randomUUID());
                 w.nations.put(other.id, other);
             }
-            foundTestTown(s, new BlockPos(0, 0, -640), "french", "Scrollton");
+            foundTestTown(s, new BlockPos(820000, 0, -640), "french", "Scrollton");     // apart from the ui test's Bellerive
             TownRecord town = OctoWorld.get(s).towns().stream().filter(t -> t.name().equals("Scrollton")).findFirst().orElseThrow();
             OctoWorld.get(s).setTier(s, town, dev.octocraft.world.SettlementTier.CITY);
             dev.octocraft.network.OctoNetwork.syncAll(s);
@@ -2072,14 +2083,14 @@ final class DevDriver {
         int[] before = new int[2];
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "time set noon");
-            foundTestTown(s, a, "american", "Hopewell");
+            foundTestTown(s, a, "american", "Homeford");
             foundTestTown(s, b, "british", "Farbrook");
-            TownRecord ta = townNamed(s, "Hopewell"), tb = townNamed(s, "Farbrook");
+            TownRecord ta = townNamed(s, "Homeford"), tb = townNamed(s, "Farbrook");
             town[0] = ta.id();
             town[1] = tb.id();
             c[0] = ta.centre();
             c[1] = tb.centre();
-            log("nationview: Hopewell nation " + ta.nation() + ", Farbrook nation " + tb.nation() + " -> same " + java.util.Objects.equals(ta.nation(), tb.nation())
+            log("nationview: Homeford nation " + ta.nation() + ", Farbrook nation " + tb.nation() + " -> same " + java.util.Objects.equals(ta.nation(), tb.nation())
                     + ", apart " + (int) Math.sqrt(ta.centre().distSqr(tb.centre())) + " blocks");
             // a camp of Farbrook's out in the country: a site for the list
             ServerPlayer p = player(s);
@@ -2098,7 +2109,7 @@ final class DevDriver {
             before[0] = sa.stats.food;
             p.teleportTo(s.overworld(), c[0].getX() + 0.5, c[0].getY() + 20, c[0].getZ() + 20.5, 180f, 30f);
         })));
-        st.add(step(160, (mc, s) -> log("nationview: open eagle view: " + OctocraftClient.openTownView(mc) + ", planning Hopewell "
+        st.add(step(160, (mc, s) -> log("nationview: open eagle view: " + OctocraftClient.openTownView(mc) + ", planning Homeford "
                 + town[0].equals(mode().townId()) + ", view distance " + mc.options.getEffectiveRenderDistance())));
         st.add(step(200, (mc, s) -> shot(mc, "oc_nation_home")));
         st.add(step(220, (mc, s) -> {
@@ -2153,7 +2164,7 @@ final class DevDriver {
             mode().debugCursor = null;
             TopDownCamera.INSTANCE.focusOn(c[0].getX() + 0.5, c[0].getZ() + 0.5);
         }));
-        st.add(step(1000, (mc, s) -> log("nationview: back home: far " + TopDownCamera.INSTANCE.farView() + ", planning Hopewell "
+        st.add(step(1000, (mc, s) -> log("nationview: back home: far " + TopDownCamera.INSTANCE.farView() + ", planning Homeford "
                 + town[0].equals(mode().townId()) + ", home chunk on the client " + mc.level.hasChunk(c[0].getX() >> 4, c[0].getZ() >> 4))));
         st.add(step(1010, (mc, s) -> TopDownCamera.INSTANCE.exit()));
         st.add(step(1060, (mc, s) -> s.execute(() -> {
@@ -2185,6 +2196,7 @@ final class DevDriver {
         BlockPos at = new BlockPos(360000, 0, 360000);
         java.util.UUID[] town = new java.util.UUID[1];
         int[] ids = {-1, -1};
+        boolean[] out = {true, true};
         int[] before = new int[2];
         st.add(step(0, (mc, s) -> s.execute(() -> {
             command(s, "time set noon");
@@ -2196,14 +2208,14 @@ final class DevDriver {
             town[0] = t.id();
             ChunkPos tc = new ChunkPos(t.centre());
             List<Long> req = new ArrayList<>();
-            for (int cx = tc.x + 3; cx <= tc.x + 8; cx++)
+            for (int cx = tc.x + 3; cx <= tc.x + 10; cx++)
                 for (int cz = tc.z - 3; cz <= tc.z + 3; cz++) req.add(ChunkPos.asLong(cx, cz));
             dev.octocraft.world.TerritoryService.claim(p, req, true);
             ServerLevel level = s.overworld();
-            command(s, "forceload add " + (tc.x + 3) * 16 + " " + (tc.z - 3) * 16 + " " + ((tc.x + 8) * 16 + 15) + " " + ((tc.z + 3) * 16 + 15));
+            command(s, "forceload add " + (tc.x + 3) * 16 + " " + (tc.z - 3) * 16 + " " + ((tc.x + 10) * 16 + 15) + " " + ((tc.z + 3) * 16 + 15));
             TownState ts = TownData.get(s).state(t.id());
             String[] types = {"farm", "mill"};
-            int[][] spots = {{72, -10}, {72, 30}};
+            int[][] spots = {{104, -10}, {104, 30}};          // beyond a settlement's 3-chunk land (0.3: claims tripled)
             for (int i = 0; i < 2; i++) {
                 var e = BuildingTypes.get(Octocraft.id(types[i])).orElseThrow();
                 int bx = t.centre().getX() + spots[i][0], bz = t.centre().getZ() + spots[i][1];
@@ -2212,6 +2224,7 @@ final class DevDriver {
                 int id = ts.nextBuildingId;
                 var err = TownService.placeBuilding(p, t.id(), Octocraft.id(types[i]), 0, origin, net.minecraft.world.level.block.Rotation.NONE);
                 boolean outside = !t.claims(new ChunkPos(origin));
+                out[i] = outside;
                 log("rural: " + types[i] + " at " + spots[i][0] + "," + spots[i][1] + " from the centre, outside the town's limits " + outside + " -> "
                         + (err == null ? "placed" : err.getString()));
                 if (err == null) ids[i] = id;
@@ -2267,8 +2280,8 @@ final class DevDriver {
             TownState ts = TownData.get(s).state(town[0]);
             int wheat = ts.count(Items.WHEAT), cloth = ts.count(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Octocraft.id("cloth")));
             boolean staffed = java.util.Arrays.stream(ids).allMatch(id -> id >= 0 && ts.building(id).map(b -> b.staffed > 0).orElse(false));
-            log("rural: housing " + ts.stats.housing + " pop " + ts.population + ", staffed " + staffed + ", wheat in the stockpile " + wheat + ", cloth " + cloth + " -> "
-                    + (staffed && wheat > 0 && cloth > 0 ? "PASS" : "FAIL"));
+            log("rural: housing " + ts.stats.housing + " pop " + ts.population + ", staffed " + staffed + ", outside the town " + out[0] + "/" + out[1] + ", wheat in the stockpile " + wheat + ", cloth " + cloth + " -> "
+                    + (staffed && out[0] && out[1] && wheat > 0 && cloth > 0 ? "PASS" : "FAIL"));
         })));
         st.add(step(4820, (mc, s) -> log("rural: open eagle view " + OctocraftClient.openTownView(mc))));
         st.add(step(4840, (mc, s) -> {
@@ -3664,9 +3677,11 @@ final class DevDriver {
         java.util.function.BiFunction<Double, Double, double[]> at = (lon, lat) -> new double[] {dev.octocraft.world.MapScale.x(lon), dev.octocraft.world.MapScale.z(lat)};
         int[] before = new int[2];
         st.add(step(0, (mc, s) -> s.execute(() -> {
+            // the 1850-1880 resource map: furs round York Factory, no 20th-century Pilbara iron (the Western Australian
+            // shield is low-grade copper and tin only), low-grade iron in New South Wales
             Object[][] where = {{"tobacco", -83.6, 22.4, true}, {"opium", 85.2, 25.6, true}, {"wine", -0.6, 44.9, true},
                     {"tea", 117.9, 27.7, true}, {"cotton", -90.6, 33.5, true}, {"sugar", -82.0, 22.8, true}, {"coffee", -43.8, -22.5, true},
-                    {"rice", 105.8, 10.0, true}, {"gold", -43.9, -19.9, true}, {"silver", -65.75, -19.6, true}, {"saltpetre", 85.4, 26.0, true}, {"furs", -95.0, 56.0, true}, {"naval_timber", 22.0, 56.0, true}, {"sulphur", 13.9, 37.45, true}, {"tin", -5.2, 50.25, true}, {"gold", -0.13, 51.5, false}, {"whaling", 13.4, 52.5, false}, {"cotton", 37.6, 55.75, false}, {"tea", 2.35, 48.85, false}, {"rubber", 101.8, 3.5, false}, {"iron", 121.0, -28.0, true}, {"coal", 146.0, -21.0, true}, {"tin", -45.0, -17.0, true}, {"copper", 26.5, -11.0, true}};
+                    {"rice", 105.8, 10.0, true}, {"gold", -43.9, -19.9, true}, {"silver", -65.75, -19.6, true}, {"saltpetre", 85.4, 26.0, true}, {"furs", -92.4, 57.0, true}, {"naval_timber", 22.0, 56.0, true}, {"sulphur", 13.9, 37.45, true}, {"tin", -5.2, 50.25, true}, {"gold", -0.13, 51.5, false}, {"whaling", 13.4, 52.5, false}, {"cotton", 37.6, 55.75, false}, {"tea", 2.35, 48.85, false}, {"rubber", 101.8, 3.5, false}, {"iron", 149.3, -31.9, true}, {"iron", 121.0, -28.0, false}, {"copper", 121.0, -28.0, true}, {"coal", 146.0, -21.0, true}, {"tin", -45.0, -17.0, true}, {"copper", 26.5, -11.0, true}};
             for (Object[] w : where) {
                 double[] b = at.apply((Double) w[1], (Double) w[2]);
                 double r = dev.octocraft.town.Deposits.richness((String) w[0], b[0], b[1], false);
@@ -3762,7 +3777,7 @@ final class DevDriver {
                 check.accept(!back.stockpile.containsKey("wood") && !back.stockpile.containsKey("stone") && back.stockpile.keySet().stream()
                         .allMatch(key -> TownState.item(key) != Items.AIR), "old save: supply ids turned back into items, no air " + back.stockpile);
             }
-            TownRecord t = testCity(s, new BlockPos(600000, 0, 0), "Snuffton", false, "workers_housing", "workers_housing", "farm", "supply_depot");
+            TownRecord t = testCity(s, new BlockPos(680000, 0, 0), "Snuffton", false, "workers_housing", "workers_housing", "farm", "supply_depot");
             TownState ts = TownData.get(s).state(t.id());
             ts.population = 100;
             ts.stockpile.merge("octocraft:tobacco", 200, Integer::sum);
@@ -3844,7 +3859,7 @@ final class DevDriver {
             n.laws.clear();
             n.pending.clear();
             n.laws.put("labour", "slavery");
-            TownRecord home = testCity(s, new BlockPos(460000, 0, 0), "Bondport", false, "workers_housing", "workers_housing", "wheat_farm");
+            TownRecord home = testCity(s, new BlockPos(460000, 0, 0), "Bondport", false, "workers_housing", "workers_housing", "mine");
             TownRecord prey = testCity(s, new BlockPos(460600, 0, 0), "Preyton", false, "workers_housing", "workers_housing");
             var enemy = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Prey Folk", 0x3355AA, java.util.UUID.randomUUID());
             w.nations.put(enemy.id, enemy);
@@ -3892,9 +3907,11 @@ final class DevDriver {
             dev.octocraft.world.Bondage.raid(s);
             int wf1 = dev.octocraft.town.Labour.workforce(hs);
             check.accept(d.captives == 0 && hs.enslaved == 15, "home: captives put to work (bonded " + hs.enslaved + ")");
-            check.accept(wf1 == wf0 + 15, "workforce " + wf0 + " -> " + wf1 + " (+15 bonded)");
+            check.accept(wf1 == wf0, "free workforce " + wf0 + " -> " + wf1 + " (the bonded are counted apart, 0.3)");
             check.accept(hs.population == 40, "free population unchanged (" + hs.population + ")");
             TownService.recompute(hs);
+            // 0.3: bonded workers work plantations and mines only, before the free workforce is spread
+            check.accept(hs.bondedWorking > 0 && hs.bondedWorking <= 15, "bonded put to work in the mine (" + hs.bondedWorking + " of 15)");
             log("slavery: Bondport stats: pop " + hs.stats.population + " bonded " + hs.stats.enslaved + " food/min " + hs.stats.foodPerMinute);
             // abolition through the law
             var n = w.nationOf(player(s).getUUID());
@@ -4844,7 +4861,7 @@ final class DevDriver {
      */
     private static List<Step> blockadeSteps() {
         List<Step> st = new ArrayList<>();
-        int X = 230000, Z = 230000;
+        int X = 270000, Z = 270000;                  // clear of the other scenarios (repair uses 230000)
         String T = "blockade";
         st.add(step(0, (mc, s) -> s.execute(() -> {
             ServerPlayer p = player(s);
