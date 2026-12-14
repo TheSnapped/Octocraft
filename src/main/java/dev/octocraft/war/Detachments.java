@@ -93,6 +93,7 @@ public final class Detachments {
     public static Result split(MinecraftServer server, WorldSnapshot w, Division p, String how, long now) {
         if (p.training()) return new Result(null, p.name + " is still training.");
         if (!p.embarked.isEmpty() || p.afloat()) return new Result(null, p.name + " is at sea.");
+        if (p.stationed()) return new Result(null, p.name + " is in barracks: muster it first.");
         if (p.routing || p.shattered) return new Result(null, p.name + " is routing: rally it first.");
         UUID root = root(p);
         if (detachments(w, root).size() >= Drill.MAX_DETACHMENTS)

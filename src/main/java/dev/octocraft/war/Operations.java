@@ -492,6 +492,11 @@ public final class Operations {
 
     /** one decision for general g (the army's orders and a line in his log when something changed) */
     static void think(MinecraftServer server, WorldSnapshot w, General g, long now) {
+        for (Division d : members(w, g))                                  // his divisions in barracks turn out for the operation
+            if (d.stationed() && d.railTo == null && !g.released.contains(d.id)) {
+                Barracks.muster(server, w, d, now);
+                say(server, w, g, d.name + " musters out of its barracks for the operation.", now);
+            }
         List<Division> army = new ArrayList<>();
         for (Division d : members(w, g)) if (!g.released.contains(d.id) && !d.routing && !d.shattered) army.add(d);   // the routed run, whatever he says
         if (army.isEmpty()) {

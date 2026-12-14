@@ -49,6 +49,17 @@ public final class Command {
                 if (sel.isEmpty()) return;
             }
         }
+        // a division in barracks takes a field order by mustering first (war.Barracks); not while on a troop train
+        if (op == Op.ORDER || op == Op.DRILL || op == Op.FRONT || op == Op.FACE || op == Op.SPLIT || op == Op.MERGE || op == Op.SQUAD) {
+            List<Division> train = sel.stream().filter(d -> d.railTo != null).toList();
+            if (!train.isEmpty()) {
+                reply(p, train.getFirst().name + " is on a troop train.");
+                sel.removeAll(train);
+                if (sel.isEmpty()) return;
+            }
+            long t = p.server.overworld().getGameTime();
+            for (Division d : sel) if (d.stationed()) Barracks.muster(p.server, w, d, t);
+        }
         List<double[]> points = new ArrayList<>();
         for (int i = 0; i + 1 < pts.size(); i += 2) points.add(new double[] {pts.get(i), pts.get(i + 1)});
         // a direct order takes a division out of its general's operation (until it is reassigned to him)

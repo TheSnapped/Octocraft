@@ -227,6 +227,7 @@ public final class Field {
         for (Division d : w.divisions) {
             if (d.training()) { d.status = Status.TRAINING; continue; }
             if (!d.embarked.isEmpty()) continue;                       // at sea aboard a fleet
+            if (d.stationed()) continue;                               // in barracks (war.Barracks): off the field
             if (d.afloat()) { dev.octocraft.war.navy.Landings.step(server, w, d, now); continue; }   // in the landing craft
             if (!d.placed) place(d, towns);
             if (d.org < 0) d.org = d.orgMax();
@@ -509,7 +510,7 @@ public final class Field {
         if (d.status == Status.ROUTED || d.routing || d.shattered || d.roe == Roe.HOLD_FIRE) return false;
         return switch (d.order.type) {
             case ATTACK, PATROL, SUPPORT, CHARGE -> true;
-            case FALL_BACK, REDEPLOY, RESERVE, SCREEN, FIRE_MISSION, REJOIN -> false;
+            case FALL_BACK, REDEPLOY, RESERVE, SCREEN, FIRE_MISSION, REJOIN, STATION -> false;
             default -> !d.guard && d.stance == Stance.AGGRESSIVE && d.roe == Roe.FIRE_AT_WILL;   // guard mode: never by itself
         };
     }
@@ -953,6 +954,7 @@ public final class Field {
                 if (o.type == Order.Type.FALL_BACK) d.status = Status.IDLE;
             }
             case DEFEND_LINE -> { }                                     // stays on its stretch of the line, digging in
+            case STATION -> Barracks.arrive(server, w, d);              // into the barracks, if there is room
             default -> { }
         }
     }

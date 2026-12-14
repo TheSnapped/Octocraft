@@ -809,7 +809,7 @@ public final class Fleets {
         if (room <= 0) return f.name + " has no room: landing ships carry two divisions each.";
         for (Division d : w.divisions) {
             if (n >= room) break;
-            if (!d.nation.equals(f.nation) || !ids.contains(d.id.toString()) || !d.embarked.isEmpty()) continue;
+            if (!d.nation.equals(f.nation) || !ids.contains(d.id.toString()) || !d.embarked.isEmpty() || d.stationed()) continue;
             if (Math.hypot(d.x - f.x, d.z - f.z) > 120) continue;
             d.embarked = f.id.toString();
             d.placed = true;
