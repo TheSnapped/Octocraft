@@ -335,8 +335,9 @@ public final class DiplomacyService {
         return null;
     }
 
+    /** a subject breaks free of its overlord: war with it (public for the devtests) */
     @Nullable
-    private static Component independence(MinecraftServer server, WorldSnapshot s, Nation n) {
+    public static Component independence(MinecraftServer server, WorldSnapshot s, Nation n) {
         UUID lord = s.overlordOf(n.id);
         Nation overlord = lord == null ? null : s.nations.get(lord);
         if (overlord == null) return null;

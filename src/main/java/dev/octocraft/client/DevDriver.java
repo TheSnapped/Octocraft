@@ -381,6 +381,7 @@ final class DevDriver {
         all.add(new Scenario("coal", coalSteps()));
         all.add(new Scenario("blockade", blockadeSteps()));
         all.add(new Scenario("supply03", supply03Steps()));
+        all.add(new Scenario("subjects", subjectSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -5008,5 +5009,90 @@ final class DevDriver {
             level.explode(null, p.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()),
                     p.getZ(), 4.5f, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
         }
+    }
+
+    // ---------------------------------------------------------------- subjects (C31): vassalise, submit, independence
+
+    /** a nation run by nobody (no player leads it), for the diplomacy tests */
+    private static dev.octocraft.world.Nation dummyNation(MinecraftServer s, String name, int colour) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        var n = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), name, colour, java.util.UUID.randomUUID());
+        n.culture = "british";
+        w.nations.put(n.id, n);
+        return n;
+    }
+
+    private static dev.octocraft.world.diplo.Offer testOffer(MinecraftServer s, dev.octocraft.world.diplo.Offer.Kind kind, java.util.UUID from,
+                                                             java.util.UUID to, java.util.UUID subject, int days) {
+        var o = new dev.octocraft.world.diplo.Offer(java.util.UUID.randomUUID(), kind, from, to, new long[0], new long[0], subject, "", days,
+                s.overworld().getGameTime() + 24000);
+        dev.octocraft.world.OctoWorldData.get(s).state.offers.add(o);
+        return o;
+    }
+
+    /**
+     * subjects (C31): a demand for submission and an offer of submission accepted; subjects can't take subjects or
+     * declare wars of their own; they join their overlord's wars; the state survives a save; independence means war
+     * with the overlord. (Extended below with the map look, the peace term and tribute.)
+     */
+    private static List<Step> subjectSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[4];               // overlord (the player's), vassal, submitter, enemy
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("subjects: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Subject Lord", 0x3B6FD9, "british");
+            var lord = w.nationOf(p.getUUID());
+            if (w.overlordOf(lord.id) != null) w.agreements.removeIf(g -> g.type() == dev.octocraft.world.diplo.AgreementType.SUBJECT && g.involves(lord.id));
+            var vassal = dummyNation(s, "Vassalia", 0xC8A040);
+            var submitter = dummyNation(s, "Submitia", 0x40A0C8);
+            var enemy = dummyNation(s, "Foeland", 0xA03030);
+            ids[0] = lord.id; ids[1] = vassal.id; ids[2] = submitter.id; ids[3] = enemy.id;
+            // vassalise: we demand, they accept
+            var o1 = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.VASSALISE, lord.id, vassal.id, null, 0);
+            var r1 = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, vassal, o1);
+            check.accept(r1 == null && lord.id.equals(w.overlordOf(vassal.id)), "Vassalia accepted the demand: overlord " + w.overlordOf(vassal.id));
+            check.accept(w.relation(lord.id, vassal.id) == dev.octocraft.world.Relation.ALLIANCE, "overlord and subject are allied");
+            // submit: they offer, we accept
+            var o2 = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.SUBMIT, submitter.id, lord.id, null, 0);
+            var r2 = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, lord, o2);
+            check.accept(r2 == null && lord.id.equals(w.overlordOf(submitter.id)), "Submitia's offer of submission accepted");
+            check.accept(w.hasSubjects(lord.id) && !w.hasSubjects(vassal.id), "the overlord has subjects, the subject none");
+            // a subject can't take a subject of its own, nor declare war
+            var o3 = testOffer(s, dev.octocraft.world.diplo.Offer.Kind.VASSALISE, vassal.id, enemy.id, null, 0);
+            var r3 = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, enemy, o3);
+            check.accept(r3 != null && w.overlordOf(enemy.id) == null, "a subject's demand for submission is refused (" + (r3 == null ? "" : r3.getString()) + ")");
+            var r4 = dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, vassal, enemy, false);
+            check.accept(r4 != null && w.relation(vassal.id, enemy.id) != dev.octocraft.world.Relation.WAR, "a subject can't declare war (" + (r4 == null ? "" : r4.getString()) + ")");
+            // the overlord attacked: both subjects join
+            var r5 = dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, enemy, lord, false);
+            check.accept(r5 == null && w.relation(vassal.id, enemy.id) == dev.octocraft.world.Relation.WAR
+                    && w.relation(submitter.id, enemy.id) == dev.octocraft.world.Relation.WAR, "both subjects joined their overlord's war");
+            w.setRelation(enemy.id, lord.id, dev.octocraft.world.Relation.NEUTRAL);
+            w.setRelation(enemy.id, vassal.id, dev.octocraft.world.Relation.NEUTRAL);
+            w.setRelation(enemy.id, submitter.id, dev.octocraft.world.Relation.NEUTRAL);
+            // the save round trip, and an agreement saved before tribute existed
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            check.accept(lord.id.equals(back.overlordOf(vassal.id)) && lord.id.equals(back.overlordOf(submitter.id))
+                    && back.relation(lord.id, vassal.id) == dev.octocraft.world.Relation.ALLIANCE, "subjects survive a save and load");
+            var g = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, lord.id, vassal.id);
+            var oldTag = g.toTag();
+            oldTag.remove("tribute");
+            var old = dev.octocraft.world.diplo.Agreement.fromTag(oldTag);
+            check.accept(old.type() == dev.octocraft.world.diplo.AgreementType.SUBJECT && old.a().equals(lord.id), "an old subject agreement loads");
+            // independence: Submitia breaks free, which is war with the overlord
+            var r6 = dev.octocraft.world.diplo.DiplomacyService.independence(s, w, submitter);
+            check.accept(w.overlordOf(submitter.id) == null && w.relation(submitter.id, lord.id) == dev.octocraft.world.Relation.WAR,
+                    "Submitia declared independence: free, and at war with its overlord" + (r6 == null ? "" : " (" + r6.getString() + ")"));
+            check.accept(lord.id.equals(w.overlordOf(vassal.id)), "Vassalia is still a subject");
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+        })));
+        st.add(step(40, (mc, s) -> s.execute(() -> log("subjects: " + (ok[0] ? "PASS" : "FAIL")))));
+        return st;
     }
 }
