@@ -27,6 +27,8 @@ import bld_defence
 import bld_resources
 import bld_plantation
 import bld_works
+import bld_landmarks
+import bld_culture
 import civic
 import kits
 import structlib
@@ -92,6 +94,8 @@ for n in ("livestock_farm",):                      # the others moved to farm/ a
 
 BUILDINGS.update(bld_native.buildings())
 BUILDINGS.update(bld_native_states.buildings())
+BUILDINGS.update(bld_landmarks.buildings())
+BUILDINGS.update(bld_culture.buildings())
 
 for n, fn in bld_plantation.ALL.items():
     BUILDINGS[f"farm/{n}"] = fn
