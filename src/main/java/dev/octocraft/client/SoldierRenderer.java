@@ -35,22 +35,54 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
      * tools/gen_soldier_gear.py): each set follows its part (head, body, legs) as it turns and swings
      */
     static final class GearLayer extends net.minecraft.client.renderer.entity.layers.RenderLayer<SoldierEntity, PlayerModel<SoldierEntity>> {
-        private static final java.util.Map<String, java.util.Map<String, net.minecraft.client.model.geom.ModelPart>> SETS = new java.util.HashMap<>();
+        static final java.util.Map<String, java.util.Map<String, net.minecraft.client.model.geom.ModelPart>> SETS = new java.util.HashMap<>();
 
         GearLayer(net.minecraft.client.renderer.entity.RenderLayerParent<SoldierEntity, PlayerModel<SoldierEntity>> parent) {
             super(parent);
         }
 
-        static void clear() { SETS.clear(); }
+        static void clear() { SETS.clear(); HAS.clear(); }
+
+        /** whether a resource is in the loaded packs, remembered */
+        private static final java.util.Map<String, Boolean> HAS = new java.util.HashMap<>();
+
+        static boolean has(String path) {
+            return HAS.computeIfAbsent(path, k -> net.minecraft.client.Minecraft.getInstance().getResourceManager()
+                    .getResource(Octocraft.id(k)).isPresent());
+        }
+
+        /** a man's unit's own dress ({culture}_{unit id} or {culture}_officer), null for the line infantry */
+        static String dressKey(SoldierEntity e) {
+            String d = e.dress();
+            return d == null || d.isEmpty() ? null : e.culture() + "_" + d;
+        }
+
+        /** his branch's dress ({culture}_cavalry, {culture}_artillery), from his unit's tags */
+        static String branchKey(SoldierEntity e) {
+            var u = dev.octocraft.war.UnitType.get(e.dress());
+            if (u == null) return null;
+            if (u.has(dev.octocraft.war.UnitType.Tag.CAVALRY)) return e.culture() + "_cavalry";
+            if (u.has(dev.octocraft.war.UnitType.Tag.ARTILLERY)) return e.culture() + "_artillery";
+            return null;
+        }
+
+        /** the gear of a man: his unit's own (gear/{culture}_{dress}.json), his branch's, his skin's (the native
+         *  warriors: gear/{culture}_{n}.json), else his army's (gear/{culture}.json) */
+        static String key(SoldierEntity e) {
+            for (String k : new String[]{dressKey(e), branchKey(e), e.culture() + "_" + e.skin()})
+                if (k != null && has("gear/" + k + ".json")) return k;
+            return e.culture();
+        }
 
         @Override
         public void render(PoseStack pose, MultiBufferSource buf, int light, SoldierEntity e, float limb, float limbAmount,
                            float pt, float age, float headYaw, float headPitch) {
             if (e.isInvisible()) return;
-            var set = SETS.computeIfAbsent(e.culture(), GearLayer::load);
+            String key = key(e);
+            var set = SETS.computeIfAbsent(key, GearLayer::load);
             if (set.isEmpty()) return;
             var vc = buf.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(
-                    Octocraft.id("textures/entity/soldier_gear/" + e.culture() + ".png")));
+                    Octocraft.id("textures/entity/soldier_gear/" + key + ".png")));
             int overlay = net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(e, 0);
             var m = getParentModel();
             draw(set.get("head"), m.head, pose, vc, light, overlay);
@@ -59,7 +91,7 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
             draw(set.get("left_leg"), m.leftLeg, pose, vc, light, overlay);
         }
 
-        private static void draw(net.minecraft.client.model.geom.ModelPart gear, net.minecraft.client.model.geom.ModelPart on,
+        static void draw(net.minecraft.client.model.geom.ModelPart gear, net.minecraft.client.model.geom.ModelPart on,
                                  PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vc, int light, int overlay) {
             if (gear == null) return;
             pose.pushPose();
@@ -69,7 +101,7 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
         }
 
         /** the cubes of one army's set, per body part; a cube with "rot" sits in a child part turned about "pivot" */
-        private static java.util.Map<String, net.minecraft.client.model.geom.ModelPart> load(String culture) {
+        static java.util.Map<String, net.minecraft.client.model.geom.ModelPart> load(String culture) {
             java.util.Map<String, net.minecraft.client.model.geom.ModelPart> out = new java.util.HashMap<>();
             var res = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(Octocraft.id("gear/" + culture + ".json"));
             if (res.isEmpty()) return out;
@@ -114,8 +146,18 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
         }
     }
 
+    /**
+     * his uniform: his unit's own (textures/entity/soldier/{culture}_{dress}_{n}.png: the officer, zouaves,
+     * highlanders...), else his branch's ({culture}_cavalry_{n}, {culture}_artillery_{n}), else his army's line
+     * infantry ({culture}_{n}); tools/gen_soldier_skins.py draws them
+     */
     @Override
     public ResourceLocation getTextureLocation(SoldierEntity e) {
+        for (String k : new String[]{GearLayer.dressKey(e), GearLayer.branchKey(e)}) {
+            if (k == null) continue;
+            String path = "textures/entity/soldier/" + k + "_" + e.skin() + ".png";
+            if (GearLayer.has(path)) return Octocraft.id(path);
+        }
         return Octocraft.id("textures/entity/soldier/" + e.culture() + "_" + e.skin() + ".png");
     }
 

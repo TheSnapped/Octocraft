@@ -568,3 +568,191 @@ Every culture's buildings were redrawn to read as that culture in the 1830s-1880
 - The 1:500 Earth map is measured from island centres worldwide: 73,728 blocks round the equator.
 - All map tools work at 1:500.
 - The 1:500 world itself is still being converted to 1.21.1; see docs/SESSION_NOTES_0.3.md.
+
+### People's dress redrawn
+- Every townsperson, soldier and native skin is redrawn for the 1830s-1880s:
+  - People are dressed by class, trade and region, with skin tones and hair to match each people.
+  - Hats too big for a flat skin are now real 3D hats on the head.
+  - Each culture has 12 townsfolk (up from 4), and each native style has 6 people (up from 3).
+  - Contact sheets are in `Desktop\OCTOCRAFT MAIN\skin renders\`.
+- Code shared by all townsfolk entries below:
+  - People: `tools/gen_skins.py` (`STYLES["<culture>"]`), painted with `tools/skinlib.py` (`Person`).
+  - Hats: `tools/skingear.py` (`shape()`).
+  - Outputs: `textures/entity/citizen/<culture>_0..11.png`, `gear/citizen/<culture>_<n>.json` and `textures/entity/citizen_gear/<culture>_<n>.png`.
+  - `citizen_skins` is now 12 in `data/octocraft/town_style/<culture>.json`.
+- **British townsfolk:**
+  - Men: a navvy in a cloth cap; a countryman in a smock-frock; a gentleman in a silk hat and frock coat; a clerk in a bowler; a Peeler; a Highlander in a kilt, plaid and Balmoral; a fisherman in a guernsey.
+  - Women: a Lancashire mill girl in a shawl and clogs; a housemaid; a lady of the 1860s in a poke bonnet and crinoline; a lady of the 1870s in a bustle; a Welsh woman in the tall hat.
+  - Code: `STYLES["british"]`.
+- **American townsfolk:**
+  - Men: a farmer; a frontiersman in buckskin; a cowboy in chaps; a city gentleman; a store clerk; a freedman field hand; a railroad worker; a Chinese railroad labourer.
+  - Women: a prairie wife in a sunbonnet; a lady in a crinoline; a woman in a bustle; a freedwoman in a headwrap.
+  - Code: `STYLES["american"]`.
+- **French townsfolk:**
+  - Men: a workman in a blue blouse; a Beauce peasant in sabots; a Breton in a ribboned hat; a Second Empire bourgeois with an imperial; a clerk in a melon; a Basque in a beret; a baker.
+  - Women: a Breton woman in a lace coiffe; an Alsatian girl with the great bow; Parisian ladies of the 1860s and 1870s; a market woman.
+  - Code: `STYLES["french"]`.
+- **German townsfolk:**
+  - Men: a factory hand; a smith; a Bavarian in Lederhosen and a Gamsbart hat; a Black Forest farmer; a Bürger; a Prussian official; a student.
+  - Women: a Black Forest girl in the Bollenhut; a Hessian countrywoman; a maid; ladies in a crinoline and a bustle.
+  - Code: `STYLES["german"]`.
+- **Austrian townsfolk:**
+  - Men: a Tyrolean; a Styrian in loden; a Hungarian peasant in gatya; a Hungarian gentleman in a braided dolman; a Viennese gentleman with Franz Joseph whiskers; a workman; a Galician peasant in a sukmana.
+  - Women: a woman in a dirndl; a Tyrolean woman; a Hungarian countrywoman; a Viennese lady in a crinoline; a maid.
+  - Code: `STYLES["austrian"]`.
+- **Italian townsfolk:**
+  - Men: a contadino; a Neapolitan fisherman in a red cap; a Calabrian shepherd; a signore; a Garibaldino in a red shirt; a clerk; a Venetian gondolier.
+  - Women: a Ciociara in a tovaglia; a Venetian woman in a zendale; a peasant woman; ladies of the 1860s and 1870s.
+  - Code: `STYLES["italian"]`.
+- **Spanish townsfolk:**
+  - Men: an Andalusian majo in a calañés; a Catalan in a barretina; a Basque in a boina; a Castilian in a capa; a caballero; an arriero; a priest in a shovel hat.
+  - Women: ladies in black and white mantillas; a flamenca in a polka-dot dress; a peasant woman; a maid.
+  - Code: `STYLES["spanish"]`.
+- **Russian townsfolk:**
+  - Men: a muzhik in a kosovorotka and bast shoes; a peasant; a bearded merchant in a poddyovka and kartuz; a yamshchik; a civil servant; a gentleman; a Tatar; a Caucasian in a cherkeska and papakha.
+  - Women: a peasant woman in a sarafan and kokoshnik; a married woman in a povoinik; a merchant's wife; a St Petersburg lady.
+  - Code: `STYLES["russian"]`.
+- **Swedish townsfolk:**
+  - Men: a Leksand man of Dalarna; a farmhand; a mill hand; a burgher; a clerk; a west-coast fisherman.
+  - Women: a Rättvik woman; a girl in folk dress; a servant; ladies of the 1860s and 1870s; a Sami woman in a gákti.
+  - Code: `STYLES["swedish"]`.
+- **Dutch townsfolk:**
+  - Men: a Volendam fisherman; a farmer in klompen; a dockworker; an Amsterdam merchant; a clerk; a Zeeland farmer.
+  - Women: a Volendam woman in a winged cap; a Zeeland woman with gold spirals; a Friesian woman with the gold helmet; a maid; a burgher's wife; a Javanese woman of the Indies in a kebaya.
+  - Code: `STYLES["dutch"]`.
+- **Ottoman townsfolk:**
+  - Men: a villager in a cepken; a hamal; a Tanzimat effendi in a fez and stambouline; an alim in a turban; a Syrian Arab in a keffiyeh; an Albanian in a fustanella; a Kurdish herdsman; a coffee-house waiter.
+  - Women: a lady in a ferace and yaşmak; a woman in an entari at home; a village woman; an Arab woman in an abaya.
+  - Code: `STYLES["ottoman"]`.
+- **South American townsfolk:**
+  - Men: a gaucho in a poncho and chiripá; a huaso; an Andean peasant in a chullo; a criollo gentleman; a merchant in white linen; a Brazilian labourer; a charro.
+  - Women: a Baiana; an Andean woman in a pollera; a tapada of Lima; a criolla lady; a mestiza in a rebozo.
+  - Code: `STYLES["south_american"]`.
+- **Japanese townsfolk:**
+  - Men: a farmer in a kasa; an artisan in a happi coat; a merchant in a crested haori; a samurai in hakama; a rickshaw puller; a Meiji gentleman in a suit; a fisherman.
+  - Women: a townswoman with a shimada; a young woman in a furisode; a farm woman; a samurai lady; a tea-house girl.
+  - Code: `STYLES["japanese"]`.
+- **Chinese townsfolk:** every man wears the queue.
+  - Men: a coolie; a farmer; a merchant in a changshan and magua; a scholar-official in the official hat; a shopkeeper; a Pearl River boatman; a Manchu bannerman.
+  - Women: a Han woman in an ao and skirt; a lady in red; a Manchu lady in a liangbatou; a peasant woman; a Tanka boatwoman.
+  - Code: `STYLES["chinese"]`.
+- **Indian townsfolk:**
+  - Men: a ryot in a dhoti; a Rajput in a safa and angarkha; a Sikh in a dastar; a Muslim gentleman in an achkan; a Bengali babu; a porter in a lungi; a Parsi merchant.
+  - Women: a village woman, a townswoman and a Tamil woman in saris; a Rajasthani woman in a ghagra and odhni; a Muslim woman in a dupatta.
+  - Code: `STYLES["indian"]`.
+- **Native clothing, all 28 native styles:** six people each, three men (the warriors' skins) and three women, each dressed for their region.
+  - Examples:
+    - North America: Plains war bonnets and quilled shirts; Northwest Chilkat and button blankets with spruce-root hats; Pueblo mantas; Southeast turbans and ribbon shirts; Arctic fur parkas with hoods.
+    - Africa: the Zulu isicholo; Maasai shuka; West African kente and gele; the Sahel tengaade.
+    - Pacific and South America: Maori moko; Amazon feather cocar and body paint; the Mapuche makuñ.
+    - Eurasia: the Sami four-winds hat; the Mongol deel; Desert keffiyeh and tagelmust; the Ainu attush; the Sinic gat; the Persian kolah.
+  - Native warriors now wear their headgear in 3D as soldier gear.
+  - `citizen_skins` is now 6 in `town_style/native_*.json`. `tools/natives.py` (`native_skin_count`) reads that count from `skins_native.py` instead of writing 3.
+  - Code: `tools/skins_native.py` (`NATIVE`, `NATIVE_KIT`), run by `tools/gen_skins.py`.
+  - Outputs:
+    - `textures/entity/citizen/native_<style>_0..5.png`
+    - `textures/entity/soldier/native_<style>_0..2.png` (copies of the men)
+    - `gear/citizen/native_<style>_<n>.json` and `gear/native_<style>_<n>.json`
+    - the matching textures in `textures/entity/citizen_gear/` and `textures/entity/soldier_gear/`
+- **Soldiers, all armies:** period uniforms, with headgear and field kit in 3D.
+  - The line infantry keeps its file names (`<culture>_0..2.png`) and now has the faces of the nation's people.
+  - Every army also gets a uniform for its cavalry, artillery and officers, and one for its own unit where it has one.
+  - To add a unit's dress, add a `DRESS` key named after its unit id (see the docstring of `gen_soldier_skins.py`).
+  - Code:
+    - `tools/gen_soldier_skins.py`: `UNIFORMS` (infantry), `DRESS[culture][dress]` (the rest), `soldier()`.
+    - `tools/gen_soldier_gear.py`: `HELMETS` and `dress_kit()`.
+  - Outputs: `textures/entity/soldier/<culture>_<dress>_0..2.png`, `gear/<culture>_<dress>.json` and `textures/entity/soldier_gear/<culture>_<dress>.png`.
+- **British soldiers:**
+  - Infantry: redcoat and shako.
+  - Cavalry: hussars in busby and dolman; dragoon guards in plumed helmets.
+  - Artillery: Royal Artillery in blue with a busby.
+  - Officers: a crimson sash.
+  - Own unit: highlanders in kilt and feather bonnet.
+- **American soldiers:**
+  - Infantry: sack coat, sky-blue trousers and kepi.
+  - Cavalry: yellow-trimmed shell jackets and slouch hats.
+  - Artillery: red-trimmed.
+  - Officers: frock coats.
+  - Own unit: Berdan's green sharpshooters.
+- **French soldiers:**
+  - Infantry: capote, red trousers and kepi.
+  - Cavalry: chasseurs d'Afrique; cuirassiers.
+  - Artillery and officers.
+  - Own unit: zouaves in a braided jacket, sash, saroual and chechia.
+- **German soldiers:**
+  - Infantry: Prussian blue and pickelhaube.
+  - Cavalry: uhlans in czapka; white cuirassiers.
+  - Artillery: the ball-topped helmet.
+  - Officers: a silver sash.
+  - Own unit: the Guard with Litzen and plume.
+- **Austrian soldiers:**
+  - Infantry: white coat and shako.
+  - Cavalry: Hungarian hussars; dragoons.
+  - Artillery: in brown.
+  - Officers: a gold sash.
+  - Own unit: Grenzer jäger in pike-grey with a Corsican hat.
+- **Italian soldiers:**
+  - Infantry: blue and kepi.
+  - Cavalry: crested helmets.
+  - Artillery.
+  - Officers: the Savoy-blue sash.
+  - Own unit: bersaglieri with the plumed hat.
+- **Spanish soldiers:**
+  - Infantry: blue capote, red trousers and kepi.
+  - Cavalry, artillery and officers.
+  - Own unit: cazadores in green.
+- **Russian soldiers:**
+  - Infantry: dark green, cap and white belts.
+  - Cavalry: dragoons.
+  - Artillery and officers.
+  - Own unit: Cossacks in cherkeska and papakha.
+- **Swedish soldiers:**
+  - Infantry: blue with a yellow collar and shako.
+  - Cavalry: hussars.
+  - Artillery and officers.
+  - Own unit: fältjägare in green.
+- **Dutch soldiers:**
+  - Infantry: dark blue and shako.
+  - Cavalry: hussars.
+  - Artillery.
+  - Officers: the orange sash.
+  - Own unit: KNIL colonial infantry.
+- **Ottoman soldiers:**
+  - Infantry: Nizam blue with the fez.
+  - Cavalry, artillery and officers.
+  - Own unit: bashi-bazouks in sarık and şalvar.
+- **South American soldiers:**
+  - Infantry: blue with white trousers and kepi.
+  - Cavalry, artillery and officers.
+  - Own unit: gauchos in poncho, chiripá and gaucho hat.
+- **Japanese soldiers:**
+  - Infantry: Meiji dark blue with a red-banded kepi.
+  - Cavalry: green facings.
+  - Artillery: yellow facings.
+  - Officers.
+  - Own unit: kiheitai in black with the jingasa and topknot.
+- **Chinese soldiers:**
+  - Infantry: Qing braves with the character disc, conical hat and queue.
+  - Cavalry: blue.
+  - Artillery: black.
+  - Officers: magua and the official hat.
+  - Own unit: the Ever Victorious Army in green with turbans.
+- **Indian soldiers:**
+  - Infantry: sepoys in red with turbans.
+  - Cavalry: sowars in a blue alkalak with a cummerbund.
+  - Artillery and officers.
+- **Java: soldiers wear their unit's uniform.**
+  - `SoldierEntity` has a new synced `DRESS` (`dress()` / `setDress()`).
+  - `Soldiers.unpack` sets it through the new `Soldiers.dress()`: a division's first man is its officer, and the others take their line units' ids in order.
+  - `SoldierRenderer.getTextureLocation` tries `<culture>_<dress>_<n>`, then `<culture>_cavalry_<n>` or `<culture>_artillery_<n>` (from the unit's tags), then the old `<culture>_<n>`.
+  - `GearLayer.key()` follows the same order for the gear, adding `<culture>_<n>` for the native warriors, then falls back to `<culture>`.
+  - Units with no art of their own fall back, so they look as before.
+  - To remove: delete `DRESS`, `dress()` and `setDress()` in `SoldierEntity`; the `setDress` line and `dress()` in `Soldiers`; the fallbacks in `SoldierRenderer`.
+  - Code: `war/SoldierEntity.java`, `war/Soldiers.java`, `client/SoldierRenderer.java` (`GearLayer.has`, `dressKey`, `branchKey`, `key`).
+- **Java: townsfolk's 3D hats.**
+  - The new `client/CitizenGearLayer.java`, added in `CitizenRenderer`, draws `gear/citizen/<style>_<n>.json` on the head. A skin without that file draws nothing extra.
+  - It reuses `SoldierRenderer.GearLayer.load` and `draw`, which are now package-visible.
+  - To remove: delete the `addLayer` line in `CitizenRenderer`.
+- **Tools: contact sheets.**
+  - Code: `tools/render_skins.py` (front and back views with the 3D gear).
+  - Outputs: `citizens_<culture>.png`, `natives_1/2.png`, `native_warriors_1/2.png` and `soldiers.png`.

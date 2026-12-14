@@ -1,652 +1,739 @@
-"""Generates citizen skins (64x64, standard player skin layout), four 1850-1880 outfits per culture.
+"""Generates the townsfolk's and the native peoples' skins (64x64 player layout): twelve people per culture as they
+dressed between the 1830s and the 1880s, by class and trade (labourers, craftsmen, countryfolk in their regional
+dress, gentlemen and clerks, servants, ladies), with the skin tones and hair of the culture's people; six per native
+style (three men first: the warriors wear skins 0-2, see tools/natives.py).
 
-    python tools/gen_skins.py
+    python -E tools/gen_skins.py            (then tools/render_skins.py for the contact sheets)
 
-Writes src/main/resources/assets/octocraft/textures/entity/citizen/<style>_<n>.png. The number of skins per
-style must match "citizen_skins" in data/octocraft/town_style/<style>.json.
+Writes src/main/resources/assets/octocraft/textures/entity/citizen/<style>_<n>.png and, for the native styles, the
+warrior skins textures/entity/soldier/native_<style>_<n>.png (n = 0..2), and sets "citizen_skins" in
+data/octocraft/town_style/<style>.json to the number of people drawn (Citizens and Convoys pick one at random).
+
+Each culture is a list of people: M(...) a man, F(...) a woman, each a function dressing a Folk (skinlib.Person) whose
+skin, hair and beard are drawn from the culture's KIT (several tones per population; override per person). To add a
+person, append to the culture's list: the skin count follows.
 """
 import os
 import random
+import re
 
-from gen_textures import png
+from skinlib import Person, Skin, rgb, shade, mix, seed_of, PARTS, faces, LINEN   # noqa: F401 (re-exported)
+from gen_textures import png  # noqa: F401
+import skingear
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "octocraft", "textures", "entity", "citizen")
-CLEAR = (0, 0, 0, 0)
+HERE = os.path.dirname(os.path.abspath(__file__))
+RES = os.path.join(HERE, "..", "src", "main", "resources")
+OUT = os.path.join(RES, "assets", "octocraft", "textures", "entity", "citizen")
+SOLDIER_OUT = os.path.join(RES, "assets", "octocraft", "textures", "entity", "soldier")
+STYLE_DIR = os.path.join(RES, "data", "octocraft", "town_style")
 
-# part -> (u, v, w, h, d) for the base layer and the overlay layer
-PARTS = {
-    "head": ((0, 0, 8, 8, 8), (32, 0, 8, 8, 8)),
-    "body": ((16, 16, 8, 12, 4), (16, 32, 8, 12, 4)),
-    "rarm": ((40, 16, 4, 12, 4), (40, 32, 4, 12, 4)),
-    "larm": ((32, 48, 4, 12, 4), (48, 48, 4, 12, 4)),
-    "rleg": ((0, 16, 4, 12, 4), (0, 32, 4, 12, 4)),
-    "lleg": ((16, 48, 4, 12, 4), (0, 48, 4, 12, 4)),
+# ---------------------------------------------------------------- skin tones and hair, by population
+NW_EU = ["#f2d0b4", "#eec4a4", "#e8ba98", "#f0c6a6", "#e6b498"]
+C_EU = ["#ecc4a2", "#e6b896", "#e0b08c", "#eec8a8"]
+S_EU = ["#e0b088", "#d6a47c", "#ccA070", "#e4b892", "#c8946a"]
+SLAV = ["#f0cdb0", "#eac0a0", "#e4b694", "#dcae8a"]
+TURK = ["#d8a47c", "#cc9870", "#c08a62", "#e0b08a"]
+ARAB = ["#b88058", "#c48c62", "#a87450"]
+SAS = ["#a8764e", "#9a6844", "#8a5a3a", "#b8845a", "#7a4e32"]
+EAS = ["#ecc8a0", "#e4bc92", "#dcb088", "#d4a67e"]
+AFR = ["#6e4630", "#5a3826", "#7e5438", "#4a2e20", "#8a5e40"]
+MEST = ["#c08a60", "#b07a52", "#c8946a", "#a87048"]
+INDIG = ["#a86e46", "#9a6440", "#b07a52", "#8e5a38"]
+CRIOLLO = ["#e0b08a", "#d6a47c"]
+
+BLOND = ["#d8b870", "#c8a060", "#e0c890", "#b89058"]
+BROWN = ["#6a4a2a", "#5a3a22", "#7a5230", "#4a3220"]
+DARK = ["#3a2a1e", "#2a1e16", "#32241a"]
+BLACK = ["#161210", "#1e1814", "#120e0c"]
+RED = ["#9a4a22", "#b0602a", "#8a3a1a"]
+GREY = "#b8b4ac"
+
+KIT = {
+    "british": dict(skin=NW_EU, hair=BROWN + DARK + BLOND[:2] + RED, beards=[None, "chops", "moustache", "full", "chops", None]),
+    "american": dict(skin=NW_EU + C_EU, hair=BROWN + DARK + BLOND + RED[:1], beards=[None, "full", "chinstrap", "moustache", "goatee", None]),
+    "french": dict(skin=C_EU + S_EU[:2], hair=DARK + BROWN + BLACK[:1], beards=[None, "imperial", "moustache", "full", None]),
+    "german": dict(skin=NW_EU + C_EU, hair=BLOND + BROWN + DARK[:1], beards=[None, "moustache", "full", "chops", "walrus"]),
+    "austrian": dict(skin=C_EU + SLAV, hair=BROWN + DARK + BLOND[:2], beards=[None, "chops", "moustache", "walrus", "full"]),
+    "italian": dict(skin=S_EU + C_EU[:2], hair=BLACK + DARK + BROWN[:2], beards=[None, "moustache", "full", "imperial", None]),
+    "spanish": dict(skin=S_EU, hair=BLACK + DARK, beards=[None, "moustache", "chops", "full", None]),
+    "russian": dict(skin=SLAV + C_EU[:2], hair=BLOND + BROWN + DARK[:1], beards=["full", "long", "full", "moustache", None]),
+    "swedish": dict(skin=NW_EU, hair=BLOND + BLOND + BROWN[:2], beards=[None, "full", "chinstrap", "moustache", None]),
+    "dutch": dict(skin=NW_EU, hair=BLOND + BROWN, beards=[None, "chinstrap", "full", "moustache", None]),
+    "ottoman": dict(skin=TURK + ARAB[:1], hair=BLACK + DARK, beards=["moustache", "full", "moustache", "full", None]),
+    "south_american": dict(skin=MEST + CRIOLLO + INDIG[:2], hair=BLACK + DARK, beards=[None, "moustache", "full", None, "goatee"]),
+    "japanese": dict(skin=EAS, hair=BLACK, beards=[None, None, None, "stubble"], east=True),
+    "chinese": dict(skin=EAS, hair=BLACK, beards=[None, None, "thin", None], east=True),
+    "indian": dict(skin=SAS, hair=BLACK + DARK[:1], beards=["moustache", "full", "moustache", None, "full"]),
 }
 
 
-def faces(u, v, w, h, d):
-    """face -> (x0, y0, width, height) in the texture."""
-    return {"top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d), "right": (u, v + d, d, h),
-            "front": (u + d, v + d, w, h), "left": (u + d + w, v + d, d, h), "back": (u + 2 * d + w, v + d, w, h)}
+class Folk(Person):
+    """a Person with the culture's face drawn for it: H hair colour, B beard, E eyes, EAST the East Asian eye"""
+    H, B, E, EAST = "#3a2a1a", None, "#3b2a1a", False
+
+    def face(self, style="short", beard="kit", grey=False, hair=None):
+        return self.head(hair or self.H, style, self.B if beard == "kit" else beard, self.E, self.EAST, grey)
 
 
-def rgb(h):
-    h = h.lstrip("#")
-    if len(h) == 3:
-        h = "".join(ch * 2 for ch in h)
-    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
+def M(fn, skin=None, hair=None):
+    return ("m", fn, skin, hair)
 
 
-def shade(c, f):
-    return tuple(max(0, min(255, int(v * f))) for v in c[:3]) + (c[3],)
+def F(fn, skin=None, hair=None):
+    return ("f", fn, skin, hair)
 
 
-class Skin:
-    def __init__(self, seed):
-        self.px = [[CLEAR for _ in range(64)] for _ in range(64)]
-        self.r = random.Random(seed)
-
-    def paint(self, part, fn, overlay=False):
-        """fn(face, x, y, w, h) -> colour or None (keep)."""
-        u, v, w, h, d = PARTS[part][1 if overlay else 0]
-        for face, (x0, y0, fw, fh) in faces(u, v, w, h, d).items():
-            for y in range(fh):
-                for x in range(fw):
-                    c = fn(face, x, y, fw, fh)
-                    if c is None:
-                        continue
-                    if c[3] and face in ("left", "right", "back"):
-                        c = shade(c, 0.9)                          # a touch of form shading
-                    if c[3]:
-                        c = shade(c, 0.95 + self.r.random() * 0.08)  # cloth texture
-                    self.px[y0 + y][x0 + x] = c
-
-    def save(self, name):
-        os.makedirs(OUT, exist_ok=True)
-        png(os.path.join(OUT, name + ".png"), self.px)
+def make(style, i, entry, kit):
+    sex, fn, skins, hairs = entry
+    r = random.Random(seed_of(style, i, "face"))
+    p = Folk(seed_of(style, i), r.choice(skins or kit["skin"]))
+    p.H = r.choice(hairs or kit["hair"])
+    p.B = r.choice(kit.get("beards", [None])) if sex == "m" else None
+    p.EAST = kit.get("east", False)
+    dark = rgb(p.H)[0] < 70
+    p.E = r.choice(["#2a1e14", "#3b2a1a"] if dark or p.EAST else ["#3b2a1a", "#3a5a7a", "#4a6a4a", "#5a4a2a", "#3a4a6a"])
+    fn(p)
+    return p
 
 
-# ---------------------------------------------------------------- body pieces
+# ================================================================ the cultures
+# Sources: period photographs (carte-de-visite studios, Thomson, Beato, Bourne, the Sébah & Joaillier costume plates,
+# the Ottoman "Elbise-i Osmaniyye" of 1873), Prokudin-Gorsky's colour plates, genre painting (Frith, Millet, Repin),
+# Racinet's "Le Costume historique" and the costume collections of the V&A, the Nordiska museet and the Rijksmuseum.
 
-def head(s, skin, hair, style="short", eyes="#3b2a1a"):
-    sk, hr, ey = rgb(skin), rgb(hair), rgb(eyes)
+STYLES = {}
 
-    def f(face, x, y, w, h):
-        if face == "top":
-            return hr
-        if face == "bottom":
-            return shade(sk, 0.85)
-        long_back = style in ("long", "bun")
-        if face == "front":
-            if y == 0 or (y == 1 and style != "bald"):
-                return hr
-            if style == "long" and x in (0, 7) and y < 6:
-                return hr
-            if y == 4 and x in (1, 5):
-                return (240, 240, 235, 255)
-            if y == 4 and x in (2, 6):
-                return ey
-            if y == 3 and x in (1, 2, 5, 6):
-                return shade(hr, 0.9)                              # brows
-            if y == 6 and x in (3, 4):
-                return shade(sk, 0.75)
-            return sk
-        if face in ("left", "right"):
-            return hr if y < (6 if long_back else 3) else sk
-        if face == "back":
-            return hr if y < (8 if long_back else 6) else sk
+STYLES["british"] = [
+    # a navvy or dock labourer: cloth cap, neckerchief, waistcoat over shirtsleeves, moleskin trousers, hobnail boots
+    M(lambda p: p.face("short").shirt(LINEN, sleeves="rolled").vest("#5a4632", kind="open").neck("kerchief", "#a8322c")
+      .legs("trousers", "#8a7656", feet="boots").waist_down("#8a7656").belt("#3a2a1c", y=8).hat("flatcap", "#4a4036")),
+    # the countryman in his smock-frock and billycock, leather gaiters
+    M(lambda p: p.face("short", "chops").legs("breeches", "#6a5a40", "#8a6a44", feet="boots")
+      .smock("#d8d0b4", length=7).hat("bowler", "#4a3a2a")),
+    # a gentleman: silk hat, black frock coat, a figured waistcoat, black cravat, grey striped trousers
+    M(lambda p: p.face("parted", "chops").shirt(LINEN).vest("#6a5a48").neck("cravat", "#151515")
+      .legs("striped", "#5a5a60", "#46464c", feet="shoes").coat("frock", "#1c1c20").hat("tophat", "#141414", "#2a2a2a")),
+    # a clerk of the 1870s: bowler, lounge suit, a necktie
+    M(lambda p: p.face("parted", "moustache").shirt(LINEN).vest("#3a3a40").neck("tie", "#2a2a4a")
+      .legs("checked", "#5a5248", "#4a4238", feet="shoes").coat("sack", "#3a3a40").hat("bowler", "#1a1a1a")),
+    # a Metropolitan police constable (1829-63): blue tailcoat, silk hat with a leather crown
+    M(lambda p: p.face("short", "chops").shirt(LINEN).vest("#1e2436", kind="high", button="#c8c8c8")
+      .neck("stock", "#141414").legs("trousers", "#1e2436", feet="boots").coat("frock_db", "#1e2436", button="#c8c8c8")
+      .hat("tophat", "#161616", "#1e1e1e")),
+    # a Highlander in tweed and tartan: Balmoral bonnet, kilt, hose, the plaid over the shoulder
+    M(lambda p: p.face("short", "full").shirt(LINEN).vest("#5a5a42").legs("kilt", "#1e3a2a", "#22264a", c3="#d8d0bc", feet="shoes")
+      .coat("sack", "#6a6a4a").shawl("#2a3a5a", "#1e3a2a", kind="plaid").hat("balmoral", "#1e2438", "#c8302a", "#c8302a")),
+    # a fisherman: the knitted guernsey, sea boots, a full beard
+    M(lambda p: p.face("short", "full").shirt("#232a40").legs("trousers", "#2a2a2e", feet="tall", fc="#1a1a1a")
+      .waist_down("#2a2a2e").hat("flatcap", "#2a2e3a").arm_trim("#1c2236", ys=(9,))),
+    # a Lancashire mill girl: the shawl over the head, a print dress, a pinafore, clogs
+    F(lambda p: p.face("centre").bodice("#5a4a6a", kind="high").skirt("#5a4a6a", feet="clogs", fc="#3a2a1c")
+      .apron("#e8e4d8", kind="bib").shawl("#5a5a5a", "#3a3a3a", kind="shoulders").hat("headscarf", "#5a5a5a", c3="#3a3a3a")),
+    # a housemaid: black dress, white apron and cap
+    F(lambda p: p.face("bun").bodice("#1e1e22", kind="high", cuff="#f0f0ea").skirt("#1e1e22")
+      .apron("#f4f2ec", kind="pinafore").hat("mobcap", "#f4f2ec", c3="#e0dcd0")),
+    # a lady of the 1860s: poke bonnet, mauve crinoline, Paisley shawl
+    F(lambda p: p.face("centre").bodice("#7a4a8a", kind="pagoda").skirt("#7a4a8a", kind="crinoline", hem="#5a3a6a")
+      .shawl("#c8a060", "#8a3a2a", kind="long").hat("bonnet", "#e8dcc4", "#7a4a8a", "#f0ece0")),
+    # a lady of the 1870s: a small hat, the bustle dress in aniline blue
+    F(lambda p: p.face("bun").bodice("#2a4a7a", kind="jacket", c2="#1a2a4a").skirt("#2a4a7a", kind="bustle")
+      .hat("boater", "#1a2a4a", "#a8322c")),
+    # a Welsh countrywoman: the tall black hat over a frilled cap, red flannel shawl, checked apron, striped petticoat
+    F(lambda p: p.face("centre").bodice("#3a2a2a", kind="high").skirt("#a8322c", "#2a2a2a", kind="banded")
+      .apron("#e8e4d8", stripes="#2a2a2a").shawl("#b02a2a", kind="crossed").hat("welsh", "#141414", "#f0ece0")),
+]
 
-    s.paint("head", f)
-    if style == "queue":                                            # shaved forehead, long braid down the back
-        s.paint("head", lambda face, x, y, w, h: sk if (face == "front" and y <= 1) else None)
-        s.paint("body", lambda face, x, y, w, h: hr if (face == "back" and x in (3, 4) and y <= 7) else None, overlay=True)
-    if style == "bun":
-        s.paint("head", lambda face, x, y, w, h: hr if (face == "back" and 1 <= y <= 3 and 2 <= x <= 5) else None, overlay=True)
+STYLES["american"] = [
+    # a farmer: straw hat, a homespun shirt and braces, denim trousers, boots
+    M(lambda p: p.face("short").shirt("#c8b89a", sleeves="rolled").braces("#3a2e24")
+      .legs("trousers", "#3a4a6a", feet="boots").waist_down("#3a4a6a").hat("straw", "#d8c48a", "#6a4a2a")),
+    # a frontiersman: slouch hat, fringed buckskin, a full beard
+    M(lambda p: p.face("long", "full").shirt("#8a3a2a").legs("leggings", "#9a7448", "#7a5a3a", feet="moccasins")
+      .coat("buckskin", "#a88660", "#8a6a44").belt("#3a2a1a", y=8).hat("slouch", "#5a4a3a")),
+    # a cowboy of the 1870s: wide hat, bandana, vest, leather chaps, boots
+    M(lambda p: p.face("short", "moustache").shirt("#8a5a3a").vest("#2a2a2a", kind="open").neck("kerchief", "#a8322c")
+      .legs("chaps", "#5a5a6a", "#6a4a2a", feet="tall", fc="#3a2a1a").belt("#3a2a1a", y=8, buckle="#c8c8c8")
+      .hat("stetson", "#8a7458", "#3a2a1a")),
+    # a city gentleman: silk hat, frock coat, a chin beard
+    M(lambda p: p.face("parted", "chinstrap").shirt(LINEN).vest("#2a2a30").neck("bow", "#151515")
+      .legs("trousers", "#4a4a50", feet="shoes").coat("frock", "#1e1e24").hat("tophat", "#161616")),
+    # a store clerk: sack coat, bowler
+    M(lambda p: p.face("parted", "moustache").shirt(LINEN).vest("#6a5a3a").neck("tie", "#7a2a2a")
+      .legs("trousers", "#5a5040", feet="shoes").coat("sack", "#4a4236").hat("bowler", "#3a2a1e")),
+    # a freedman field hand: straw hat, osnaburg shirt, braces
+    M(lambda p: p.face("cropped").shirt("#d8ccb0", sleeves="rolled").braces("#5a4a3a")
+      .legs("trousers", "#6a5a44", feet="boots").waist_down("#6a5a44").hat("straw", "#c8b47a", "#3a2a1a"), skin=AFR, hair=BLACK),
+    # a railroad worker: bib overalls, cap
+    M(lambda p: p.face("short", "moustache").shirt("#8a8aa8").apron("#2c3a5a", kind="bib").legs("trousers", "#2c3a5a", feet="boots")
+      .waist_down("#2c3a5a").hat("kartuz", "#3a3a4a")),
+    # a Chinese railroad labourer in California (the 1860s): the queue, a quilted jacket, a bamboo hat
+    M(lambda p: p.face("queue", None).tunic("#2a3a5a", length=2, fasten="diagonal", collar="stand")
+      .legs("trousers", "#2a2a30", feet="cloth").hat("kasa", "#c8b070", "#6a4a2a"), skin=EAS, hair=BLACK),
+    # a prairie wife: sunbonnet, calico dress, apron
+    F(lambda p: p.face("centre").bodice("#5a6a8a", kind="high").skirt("#5a6a8a", "#4a5a7a", kind="checked")
+      .apron("#e8e0cc").hat("sunbonnet", "#c8a8a0")),
+    # a city lady of the 1860s: bonnet, a striped silk crinoline
+    F(lambda p: p.face("centre").bodice("#4a6a5a", kind="pagoda").skirt("#4a6a5a", "#3a5a4a", kind="crinoline")
+      .shawl("#2a2a2a", kind="shoulders").hat("bonnet", "#e0d4bc", "#4a6a5a")),
+    # a woman of the 1870s: the bustle in plum
+    F(lambda p: p.face("bun").bodice("#6a2a3a", kind="jacket").skirt("#6a2a3a", kind="bustle").hat("boater", "#2a1a1a", "#6a2a3a")),
+    # a freedwoman: the headwrap, a work dress and apron
+    F(lambda p: p.face("bun").bodice("#7a6a4a", kind="high").skirt("#7a6a4a", "#6a5a3a", kind="checked")
+      .apron("#ece6d6").hat("headscarf", "#b03a2a", c3="#e8c040"), skin=AFR, hair=BLACK),
+]
+
+STYLES["french"] = [
+    # the workman in the blue linen blouse and the casquette
+    M(lambda p: p.face("short", "moustache").legs("trousers", "#4a4a4a", feet="shoes").smock("#3a5a9a", "#e8e8f0", length=4, kind="blouse")
+      .neck("kerchief", "#a8322c").hat("flatcap", "#1e1e24")),
+    # a peasant of the Beauce: the blouse, sabots, a broad felt hat
+    M(lambda p: p.face("short", "stubble").legs("trousers", "#6a5a44", feet="clogs").smock("#2a4a8a", "#e8e8f0", length=5, kind="blouse")
+      .hat("slouch", "#3a3a3a")),
+    # a Breton: the wide flat hat with velvet ribbons, the embroidered waistcoat (chupen), bragou-braz
+    M(lambda p: p.face("long", None).shirt(LINEN).vest("#1e1e3a", "#c8a040", kind="bolero", trim="#d8a040")
+      .legs("salvar", "#e8e4d8", "#1e1e22", feet="clogs").waist_down("#e8e4d8").belt("#1e1e22", y=7, h=2)
+      .hat("breton", "#141414", "#3a2a5a")),
+    # a bourgeois of the Second Empire: silk hat, frock coat, the imperial
+    M(lambda p: p.face("parted", "imperial").shirt(LINEN).vest("#8a7a5a").neck("cravat", "#151515")
+      .legs("trousers", "#5a5a62", feet="shoes").coat("frock", "#1e1e2a").hat("tophat", "#161616")),
+    # a commercial clerk: lounge suit, bowler (le melon)
+    M(lambda p: p.face("parted", "moustache").shirt(LINEN).vest("#4a4a52").neck("bow", "#1a1a2a")
+      .legs("trousers", "#4a4a52", feet="shoes").coat("sack", "#2a2a36").hat("bowler", "#1a1a1a")),
+    # a Basque or Provençal labourer: the beret, a red sash
+    M(lambda p: p.face("short", None).shirt(LINEN, sleeves="rolled").legs("trousers", "#3a3a4a", feet="sandals", fc="#c8b890")
+      .waist_down("#3a3a4a").belt("#a8322c", y=7, h=2, kind="sash").hat("boina", "#1e2238")),
+    # a gendarme? no: a cook in whites and toque-less cap (a baker)
+    M(lambda p: p.face("short", "moustache").shirt("#f0ede4", sleeves="rolled").apron("#f4f2ec", kind="smith")
+      .legs("checked", "#6a6a6a", "#3a3a3a", feet="shoes").hat("beret", "#f0ede4")),
+    # a Breton woman: the white lace coiffe, black dress, embroidered apron
+    F(lambda p: p.face("bun").bodice("#141418", kind="high").skirt("#141418").apron("#2a3a6a", stripes=None)
+      .shawl("#1e1e22", kind="crossed").hat("coiffe", "#f6f4ee")),
+    # an Alsatian girl: the great black bow, red skirt, black bodice
+    F(lambda p: p.face("braids").bodice("#141418", "#c8a040", kind="folk").skirt("#a8222a", kind="pleated")
+      .apron("#2a2a30").hat("alsatian", "#141414", "#a8222a")),
+    # a Parisian lady of the 1860s: the crinoline in green silk, a small bonnet
+    F(lambda p: p.face("centre").bodice("#2a6a5a", kind="pagoda").skirt("#2a6a5a", kind="crinoline", hem="#1a4a3a")
+      .hat("bonnet", "#f0e8d8", "#2a6a5a")),
+    # a Parisian lady of the 1870s: the bustle, a hat with a feather
+    F(lambda p: p.face("bun").bodice("#8a2a4a", kind="jacket").skirt("#8a2a4a", kind="bustle").hat("boater", "#1a1a1a", "#c8a040")),
+    # a market woman (la marchande): headscarf, shawl, apron, sabots
+    F(lambda p: p.face("bun").bodice("#5a3a2a", kind="high").skirt("#3a4a6a", kind="plain", feet="clogs")
+      .apron("#c8c0a8").shawl("#a8322c", "#7a1a1a", kind="crossed").hat("headscarf", "#e8e0cc")),
+]
+
+STYLES["german"] = [
+    # a factory hand: cap, waistcoat, shirtsleeves, boots
+    M(lambda p: p.face("short", "moustache").shirt(LINEN, sleeves="rolled").vest("#3a3a3a", kind="v")
+      .legs("trousers", "#4a4238", feet="boots").waist_down("#4a4238").hat("kartuz", "#2a2e3a")),
+    # a smith or miner: leather apron
+    M(lambda p: p.face("short", "full").shirt("#8a8070", sleeves="rolled").apron("#5a3a22", kind="smith")
+      .legs("trousers", "#2e2e30", feet="boots").hat("flatcap", "#2a2a2a")),
+    # a Bavarian countryman: the green hat with a gamsbart, short jacket, leather breeches, white stockings
+    M(lambda p: p.face("short", "walrus").shirt(LINEN).vest("#7a2a2a", kind="high", button="#c8c8c8")
+      .legs("breeches", "#5a4430", "#ece6d6", feet="shoes").braces("#3a5a2a").coat("jacket", "#4a5a3a", sleeves="long")
+      .hat("tyrolean", "#3a4a2a", "#1e1e1e", "#e8e0c8")),
+    # a Black Forest farmer: the broad black hat, red waistcoat, long black coat
+    M(lambda p: p.face("short", "chinstrap").shirt(LINEN).vest("#a8222a", kind="high", button="#e0c860")
+      .legs("breeches", "#1e1e1e", "#ece6d6", feet="shoes").coat("frock", "#1e1e22").hat("slouch", "#141414")),
+    # a Bürger: frock coat, silk hat
+    M(lambda p: p.face("parted", "chops").shirt(LINEN).vest("#6a2a2a").neck("cravat", "#151515")
+      .legs("trousers", "#55585c", feet="shoes").coat("frock", "#2e3038").hat("tophat", "#161616")),
+    # a Prussian official in civilian dress: dark coat, peaked cap, moustache
+    M(lambda p: p.face("cropped", "walrus").shirt(LINEN).neck("stock", "#141414")
+      .legs("trousers", "#2a2a2e", feet="boots").coat("overcoat", "#22283a", button="#c8a850").hat("kartuz", "#22283a")),
+    # a student (the Burschenschaft cap) in a velvet jacket
+    M(lambda p: p.face("long", None).shirt(LINEN).neck("bow", "#1e1e1e").legs("trousers", "#4a4a50", feet="boots")
+      .coat("sack", "#3a2a4a").hat("boina", "#a8222a", "#e8e0c8")),
+    # the Black Forest girl: the Bollenhut with red pompoms, black bodice, white blouse
+    F(lambda p: p.face("braids").bodice("#141418", "#a8222a", kind="folk").skirt("#141418", kind="pleated")
+      .apron("#2a2a5a").hat("bollenhut", "#f0ece0", "#c8222a")),
+    # a Hessian countrywoman: short pleated skirt, red stockings
+    F(lambda p: p.face("bun").bodice("#2a3a6a", "#c8a040", kind="folk").skirt("#1e1e22", kind="pleated", length=9)
+      .legs_lower("#a8222a").apron("#3a5a3a").hat("povoinik", "#1e1e22", "#a8222a")),
+    # a maid: dark dress, white apron
+    F(lambda p: p.face("bun").bodice("#3a3a4a", kind="high").skirt("#3a3a4a").apron("#f0ece0", kind="bib").hat("mobcap", "#f0ece0")),
+    # a Bürgersfrau of the 1860s: bonnet, crinoline
+    F(lambda p: p.face("centre").bodice("#4a3a5a", kind="pagoda").skirt("#4a3a5a", kind="crinoline")
+      .shawl("#7a5a3a", "#5a3a2a", kind="long").hat("bonnet", "#e8dcc4", "#4a3a5a")),
+    # a lady of the 1870s: bustle
+    F(lambda p: p.face("bun").bodice("#5a2a2a", kind="jacket").skirt("#5a2a2a", kind="bustle").hat("boater", "#2a1a1a", "#5a2a2a")),
+]
+
+STYLES["austrian"] = [
+    # a Tyrolean: green felt hat with a feather, the red waistcoat, braces, leather breeches, white stockings
+    M(lambda p: p.face("short", "full").shirt(LINEN).vest("#a8222a", kind="v", button="#c8c8c8")
+      .legs("breeches", "#4a3a26", "#ece6d6", feet="shoes").braces("#2a4a2a").belt("#2a1e14", y=8, h=2, buckle="#c8a040")
+      .hat("tyrolean", "#2a3a22", "#a8222a", "#f0ece0")),
+    # a Styrian: the grey loden jacket with green facings
+    M(lambda p: p.face("short", "moustache").shirt(LINEN).vest("#3a4a2a").legs("breeches", "#3a2e20", "#5a6a4a", feet="boots")
+      .coat("shooting", "#6a6a62", "#2a4a2a").hat("tyrolean", "#4a4a44", "#2a4a2a", "#e8e0c8")),
+    # a Hungarian peasant: the round black hat, wide white gatya, black waistcoat, the big moustache
+    M(lambda p: p.face("long", "walrus").shirt(LINEN, sleeves="wide").vest("#1e1e22", kind="high", button="#c8c8c8")
+      .legs("gatya", "#f0ece0", feet="tall").hat("hungarian", "#1a1a1a")),
+    # a Hungarian gentleman: the braided dolman (the national dress after 1860)
+    M(lambda p: p.face("short", "walrus").shirt(LINEN).legs("trousers", "#1e2a4a", feet="tall")
+      .coat("hussar", "#1e1e22", "#c8a040").hat("hungarian", "#1a1a1a")),
+    # a Viennese gentleman: silk hat, frock coat, mutton chops (the Franz Joseph)
+    M(lambda p: p.face("parted", "chops").shirt(LINEN).vest("#d8d0b8").neck("cravat", "#151515")
+      .legs("trousers", "#6a6a70", feet="shoes").coat("frock", "#1e2a22").hat("tophat", "#161616")),
+    # a workman: cap, waistcoat
+    M(lambda p: p.face("short", "moustache").shirt("#c8c0a8", sleeves="rolled").vest("#4a3a2a")
+      .legs("trousers", "#4a4a44", feet="boots").waist_down("#4a4a44").hat("flatcap", "#3a3a30")),
+    # a Bohemian or Galician peasant: the long white coat (sukmana), boots
+    M(lambda p: p.face("long", None).shirt(LINEN).legs("trousers", "#e8e0cc", feet="tall")
+      .coat("caftan", "#d8ccb0", "#7a2a2a").belt("#a8222a", y=8, h=1).hat("slouch", "#2a2a2a")),
+    # the dirndl: bodice, full skirt, apron, the blouse
+    F(lambda p: p.face("braids").bodice("#2a5a3a", "#c8a040", kind="folk").skirt("#7a2a3a", kind="pleated")
+      .apron("#3a4a8a").shawl("#e8d8a0", kind="crossed")),
+    # a Tyrolean woman: the black hat, a shawl
+    F(lambda p: p.face("bun").bodice("#1e1e22", kind="folk", c2="#a8222a").skirt("#2a2a3a", kind="pleated")
+      .apron("#4a2a5a").shawl("#a8222a", "#5a1a1a", kind="crossed").hat("tyrolean", "#1a1a1a", "#c8a040", "#c8a040")),
+    # a Hungarian countrywoman: the red embroidered skirt and the headscarf
+    F(lambda p: p.face("braids").bodice("#1e1e22", "#c8302a", kind="folk", sleeves="elbow").skirt("#a8222a", "#1e1e22", kind="flounced")
+      .apron("#1e1e22").hat("headscarf", "#a8222a", c3="#e8c040")),
+    # a Viennese lady of the 1860s: the yellow silk crinoline
+    F(lambda p: p.face("centre").bodice("#c8a840", kind="pagoda").skirt("#c8a840", kind="crinoline", hem="#a8882a")
+      .hat("bonnet", "#f0e8d8", "#3a5a8a")),
+    # a maid
+    F(lambda p: p.face("bun").bodice("#2a2a3a", kind="high").skirt("#2a2a3a").apron("#f0ece0", kind="pinafore").hat("mobcap", "#f0ece0")),
+]
+
+STYLES["italian"] = [
+    # a contadino: straw hat, waistcoat, sash, rolled sleeves
+    M(lambda p: p.face("short", "moustache").shirt(LINEN, sleeves="rolled").vest("#5a3a2a", kind="open")
+      .legs("trousers", "#6a5a44", feet="boots").waist_down("#6a5a44").belt("#a8322c", y=8, h=1, kind="sash").hat("straw", "#d8c48a", "#3a2a1a")),
+    # a Neapolitan fisherman: the red knitted cap, bare feet, rolled trousers
+    M(lambda p: p.face("curly", "stubble").shirt("#e8e0cc", sleeves="rolled", open_neck=True)
+      .legs("trousers", "#3a4a6a", feet="barefoot").waist_down("#3a4a6a").belt("#a8322c", y=8, h=1)
+      .hat("phrygian", "#b02a2a")),
+    # a Calabrian or Abruzzese shepherd: the conical hat, a sheepskin, cioce sandals with leg wraps
+    M(lambda p: p.face("long", "full").shirt(LINEN).vest("#1e1e22", kind="bolero", trim="#a8322c")
+      .legs("wrapped", "#2a2a2a", "#5a3a2a", c3="#e8e0cc", feet="sandals").hat("slouch", "#2a2a2a")),
+    # a signore: silk hat, frock coat
+    M(lambda p: p.face("parted", "imperial").shirt(LINEN).vest("#5a4a3a").neck("cravat", "#151515")
+      .legs("trousers", "#5a5a5e", feet="shoes").coat("frock", "#22222a").hat("tophat", "#161616")),
+    # a Garibaldino: the red shirt, a slouch hat
+    M(lambda p: p.face("short", "full").shirt("#b0222a").neck("kerchief", "#1e1e22").legs("trousers", "#5a5a62", feet="boots")
+      .belt("#3a2a1a", y=8).hat("slouch", "#2a2a2a")),
+    # a clerk: bowler, lounge suit
+    M(lambda p: p.face("parted", "moustache").shirt(LINEN).vest("#3a3a3a").neck("tie", "#3a2a2a")
+      .legs("trousers", "#5a5040", feet="shoes").coat("sack", "#3a3a30").hat("bowler", "#1a1a1a")),
+    # a gondolier of Venice: straw boater with a ribbon, white shirt, sash
+    M(lambda p: p.face("short", None).shirt("#f0ece4").legs("trousers", "#1e1e22", feet="shoes").waist_down("#1e1e22")
+      .belt("#a8322c", y=8, h=1, kind="sash").hat("boater", "#e0cc8a", "#1e2a5a")),
+    # a Ciociara: the folded white head-cloth (tovaglia), the laced bodice, apron
+    F(lambda p: p.face("bun").bodice("#a8222a", "#1e1e22", kind="folk").skirt("#2a3a6a", kind="pleated", feet="sandals")
+      .apron("#e8c040", stripes="#a8222a").hat("kerchief_back", "#f4f0e6")),
+    # a Venetian woman: the black zendale shawl over the head
+    F(lambda p: p.face("bun").bodice("#3a3a4a", kind="high").skirt("#3a3a4a").hat("zendale", "#141416")),
+    # a peasant woman: headscarf, shawl, apron
+    F(lambda p: p.face("bun").bodice("#6a4a3a", kind="high").skirt("#8a5a2a", kind="plain")
+      .apron("#2a3a5a").shawl("#c8a040", "#8a5a1a", kind="crossed").hat("headscarf", "#c8302a", c3="#e8c040")),
+    # a signora of the 1860s: crinoline
+    F(lambda p: p.face("centre").bodice("#2a5a5a", kind="pagoda").skirt("#2a5a5a", kind="crinoline").hat("mantilla", "#1a1a1a")),
+    # a lady of the 1870s: bustle
+    F(lambda p: p.face("bun").bodice("#6a3a2a", kind="jacket").skirt("#6a3a2a", kind="bustle").hat("boater", "#2a1a1a", "#6a3a2a")),
+]
+
+STYLES["spanish"] = [
+    # an Andalusian majo: the calañés hat, short jacket, red faja, breeches and leather gaiters
+    M(lambda p: p.face("short", "chops").shirt(LINEN).vest("#2a2a2a", kind="bolero", trim="#c8a040")
+      .legs("breeches", "#1e1e22", "#8a6a44", feet="boots", fc="#7a5a3a").belt("#a8222a", y=7, h=2, kind="sash")
+      .coat("bolero", "#6a4a2a", "#c8a040").hat("calanes", "#1a1a1a")),
+    # a Catalan peasant: the red barretina, a sash, espadrilles
+    M(lambda p: p.face("short", None).shirt(LINEN, sleeves="rolled").vest("#2a2a3a", kind="open")
+      .legs("trousers", "#4a3a2a", feet="sandals", fc="#e8e0cc").waist_down("#4a3a2a").belt("#7a1a1a", y=7, h=2, kind="sash")
+      .hat("barretina", "#a8222a", "#7a1a1a")),
+    # a Basque: the boina, a blouse, espadrilles
+    M(lambda p: p.face("short", None).shirt("#2a3a6a").legs("trousers", "#3a3a3a", feet="sandals", fc="#e8e0cc")
+      .waist_down("#3a3a3a").belt("#a8222a", y=8, h=1, kind="sash").hat("boina", "#1a1e2e")),
+    # a Castilian countryman: the capa (a long dark cloak), a wide hat
+    M(lambda p: p.face("short", "full").shirt(LINEN).legs("breeches", "#3a2a1a", "#3a3a3a", feet="boots")
+      .coat("overcoat", "#3a2a22").shawl("#3a2a22", kind="shoulders").hat("slouch", "#1e1e1e")),
+    # a caballero: silk hat, frock coat
+    M(lambda p: p.face("parted", "chops").shirt(LINEN).vest("#1e1e22").neck("cravat", "#151515")
+      .legs("trousers", "#3a3a3e", feet="shoes").coat("frock", "#1e1e22").hat("tophat", "#161616")),
+    # a muleteer (arriero): the kerchief round the head, the sash, a striped blanket over the shoulder
+    M(lambda p: p.face("short", "stubble").shirt(LINEN, sleeves="rolled").legs("trousers", "#5a4a3a", feet="sandals")
+      .waist_down("#5a4a3a").belt("#a8222a", y=7, h=2, kind="sash").poncho("#a8322c", "#2a2a2a", "#e8c040", kind="serape")
+      .hat("kerchief_back", "#a8322c")),
+    # a priest: the cassock and the shovel hat
+    M(lambda p: p.face("short", None).tunic("#141416", length=11, fasten="centre", collar="stand", buttons="#3a3a3a")
+      .robe_legs("#141416", feet="shoes").hat("slouch", "#141416")),
+    # a lady with the mantilla and fan: black lace over the comb
+    F(lambda p: p.face("centre").bodice("#1e1e22", kind="high").skirt("#1e1e22", kind="flounced").hat("mantilla", "#141414")),
+    # a lady in white mantilla (the festive blanca), red dress
+    F(lambda p: p.face("centre").bodice("#a8222a", kind="pagoda").skirt("#a8222a", kind="crinoline").hat("mantilla", "#f0ece4")),
+    # a gitana / Andalusian woman: the flounced polka-dot dress and a shawl
+    F(lambda p: p.face("bun").bodice("#c8302a", kind="high").skirt("#c8302a", "#f0e8d8", kind="flounced", hem="#f0e8d8")
+      .shawl("#141414", kind="crossed").hat("flowers", "#e8302a")),
+    # a peasant woman: headscarf, apron
+    F(lambda p: p.face("bun").bodice("#3a3a2a", kind="high").skirt("#5a3a2a").apron("#2a2a3a")
+      .shawl("#7a5a2a", kind="crossed").hat("headscarf", "#1e1e22")),
+    # a maid: the dark dress
+    F(lambda p: p.face("bun").bodice("#2a2a2e", kind="high").skirt("#2a2a2e").apron("#f0ece4", kind="bib")),
+]
+
+STYLES["russian"] = [
+    # a muzhik: the red kosovorotka belted with a cord, portki, onuchi and bast lapti, the beard
+    M(lambda p: p.face("cropped", "full").legs("wrapped", "#5a5a5a", "#6a5a3a", c3="#d8d0bc", feet="lapti")
+      .tunic("#b02a2a", trim="#e8c040", length=3, fasten="side", collar="round").belt("#2a2a5a", y=8, kind="cord", c2="#e8c040")
+      .hat("kartuz", "#2a2a2e")),
+    # a peasant in a white shirt, a felt hat
+    M(lambda p: p.face("cropped", "long").legs("wrapped", "#4a4a4a", "#5a4a30", c3="#e0d8c4", feet="lapti")
+      .tunic("#ece6d6", trim="#b02a2a", length=3, fasten="side", collar="round").belt("#b02a2a", y=8, kind="cord")
+      .hat("slouch", "#5a4a3a")),
+    # a merchant: the blue poddyovka, high boots, the kartuz, a long beard
+    M(lambda p: p.face("parted", "long").shirt("#e8e0cc").legs("trousers", "#1e1e22", feet="tall")
+      .coat("caftan", "#1e2a4a").belt("#1e1e22", y=8).hat("kartuz", "#1e1e22")),
+    # a coachman (yamshchik): the padded caftan, the low hat, the sash
+    M(lambda p: p.face("parted", "full").legs("trousers", "#1e1e22", feet="tall").shirt("#b02a2a")
+      .coat("caftan", "#2a2a3a").belt("#c8302a", y=8, h=1, kind="sash").hat("slouch", "#1e1e1e")),
+    # a civil servant: the uniform coat of the Table of Ranks, the cap with a cockade
+    M(lambda p: p.face("short", "chops").shirt(LINEN).legs("trousers", "#2a2a2e", feet="shoes")
+      .coat("frock_db", "#1e3a2e", button="#c8a850").hat("kartuz", "#1e3a2e")),
+    # a gentleman: silk hat, overcoat
+    M(lambda p: p.face("parted", "full").shirt(LINEN).neck("cravat", "#151515").legs("trousers", "#4a4a50", feet="shoes")
+      .coat("frock", "#22222a").hat("tophat", "#161616")),
+    # a Tatar: the embroidered skullcap, a long chapan
+    M(lambda p: p.face("shaved", "goatee").shirt(LINEN).legs("trousers", "#2a2a2a", feet="tall")
+      .coat("caftan", "#3a5a3a", "#c8a040").belt("#c8a040", y=8, kind="sash").hat("tyubeteika", "#2a2a4a", "#c8a040"),
+      skin=TURK + SLAV[:2], hair=BLACK),
+    # a Cossack or Caucasian: the cherkeska with gazyri, the papakha
+    M(lambda p: p.face("short", "moustache").shirt("#1e1e22").legs("trousers", "#1e1e22", feet="tall")
+      .coat("cherkeska", "#5a4a3a", "#e8e0c8").belt("#1e1e22", y=8, buckle="#c8c8c8").hat("papakha", "#2a2a2a", "#a8222a")),
+    # a peasant woman: the sarafan and the kokoshnik for a holiday
+    F(lambda p: p.face("plait").bodice("#a8222a", "#e8c040", kind="sarafan").skirt("#a8222a", "#e8c040", kind="plain", hem="#e8c040")
+      .hat("kokoshnik", "#a8222a", "#e8c040", "#f0f0e8")),
+    # a married peasant woman: the povoinik and a printed platok, the blue sarafan
+    F(lambda p: p.face("bun").bodice("#2a3a7a", "#c8302a", kind="sarafan").skirt("#2a3a7a", kind="plain")
+      .apron("#ece6d6").hat("platok", "#c8302a", "#1e1e22", "#e8c040")),
+    # a merchant's wife: the shawl, a silk dress
+    F(lambda p: p.face("centre").bodice("#5a2a5a", kind="high").skirt("#5a2a5a", kind="crinoline")
+      .shawl("#c8302a", "#e8c040", kind="long").hat("platok", "#c8302a", "#1e1e22", "#e8c040")),
+    # a lady of St Petersburg: bustle, a fur-trimmed jacket
+    F(lambda p: p.face("bun").bodice("#2a3a2a", kind="jacket").skirt("#2a3a2a", kind="bustle").hat("papakha", "#3a2a1e", "#2a3a2a")),
+]
+
+STYLES["swedish"] = [
+    # a Dalarna man (Leksand): the blue coat, yellow leather breeches, red-tasselled stockings, the round hat
+    M(lambda p: p.face("long", None).shirt(LINEN).vest("#a8222a", kind="high", button="#c8c8c8")
+      .legs("breeches", "#c8a050", "#ece6d6", feet="shoes").coat("frock", "#1e2a5a").hat("slouch", "#1a1a1a")),
+    # a farmhand: the knitted cap, a homespun waistcoat
+    M(lambda p: p.face("short", "chinstrap").shirt(LINEN, sleeves="rolled").vest("#4a4a3a")
+      .legs("trousers", "#4a4038", feet="boots").waist_down("#4a4038").hat("tam", "#a8222a", "#a8222a", "#e8e0cc")),
+    # a sawmill or iron-works hand
+    M(lambda p: p.face("short", "full").shirt("#5a6a8a", sleeves="rolled").apron("#5a3a22", kind="smith")
+      .legs("trousers", "#2e2e30", feet="boots").hat("flatcap", "#2a2a2a")),
+    # a Stockholm burgher: silk hat, frock coat
+    M(lambda p: p.face("parted", "chops").shirt(LINEN).vest("#4a4a4a").neck("cravat", "#151515")
+      .legs("trousers", "#5a5c62", feet="shoes").coat("frock", "#22283a").hat("tophat", "#161616")),
+    # a clerk
+    M(lambda p: p.face("parted", "moustache").shirt(LINEN).vest("#3a3a40").neck("tie", "#1e1e2a")
+      .legs("trousers", "#4a4a50", feet="shoes").coat("sack", "#3a3a40").hat("bowler", "#1a1a1a")),
+    # a fisherman of the west coast: sou'wester-ish cap, the knitted jersey, sea boots
+    M(lambda p: p.face("short", "chinstrap").shirt("#2a3050").legs("trousers", "#2a2a2e", feet="tall", fc="#1a1a1a")
+      .waist_down("#2a2a2e").hat("kartuz", "#2a2e3a")),
+    # a Dalarna woman (Rättvik): the striped apron, the red bodice, the white cap
+    F(lambda p: p.face("plait").bodice("#a8222a", "#2a4a8a", kind="folk").skirt("#1e1e22", kind="plain")
+      .apron("#c8302a", stripes="#2a3a7a").hat("mobcap", "#f4f0e6")),
+    # a girl in Swedish folk dress: the yellow apron, the red cap
+    F(lambda p: p.face("plait").bodice("#2a3a6a", "#c8302a", kind="folk").skirt("#1e3a5a", kind="plain")
+      .apron("#e8c040", stripes="#3a6a3a").hat("povoinik", "#c8302a", "#e8c040")),
+    # a servant: headscarf, apron
+    F(lambda p: p.face("bun").bodice("#3a3a4a", kind="high").skirt("#3a3a4a").apron("#ece6d6").hat("headscarf", "#f0ece0")),
+    # a burgher's wife: the 1860s crinoline
+    F(lambda p: p.face("centre").bodice("#4a5a3a", kind="pagoda").skirt("#4a5a3a", kind="crinoline")
+      .hat("bonnet", "#e8dcc4", "#4a5a3a")),
+    # a lady of the 1870s
+    F(lambda p: p.face("bun").bodice("#3a2a4a", kind="jacket").skirt("#3a2a4a", kind="bustle").hat("boater", "#1a1a1a", "#3a2a4a")),
+    # a Sami woman at the winter market: the blue gákti with red and yellow bands
+    F(lambda p: p.face("braids").tunic("#2a4aa8", trim="#c8302a", length=6, fasten="none", collar="stand", hem="#e8c040")
+      .belt("#c8302a", y=8, buckle="#c8c8c8").legs("trousers", "#2a2a3a", feet="mukluks").hat("bonnet", "#2a4aa8", "#c8302a", "#e8c040"),
+      skin=SLAV, hair=DARK),
+]
+
+STYLES["dutch"] = [
+    # a Volendam fisherman: the baggy dark trousers, a short jacket with silver buttons, a round cap, klompen
+    M(lambda p: p.face("short", None).shirt("#a8322c").vest("#1e1e22", kind="double", button="#d8d8d8")
+      .legs("salvar", "#1e1e22", "#1e1e22", feet="clogs").hat("kartuz", "#1e1e22")),
+    # a farmer: the cap, a smock, klompen
+    M(lambda p: p.face("short", "chinstrap").legs("trousers", "#3a3a3e", feet="clogs").smock("#5a6e86", length=4, kind="blouse")
+      .hat("flatcap", "#26324a")),
+    # a dockworker: the cap, a striped shirt
+    M(lambda p: p.face("short", "moustache").shirt("#e8e4dc", sleeves="rolled").legs("trousers", "#4a4a50", feet="clogs")
+      .waist_down("#4a4a50").braces("#2a2a2a").hat("flatcap", "#3a3a3a")),
+    # a merchant of Amsterdam: silk hat, frock coat
+    M(lambda p: p.face("parted", "chinstrap").shirt(LINEN).vest("#2a2a2a").neck("cravat", "#151515")
+      .legs("trousers", "#3c3e44", feet="shoes").coat("frock", "#1a1a1e").hat("tophat", "#161616")),
+    # a clerk
+    M(lambda p: p.face("parted", "moustache").shirt(LINEN).vest("#3a3a3a").neck("tie", "#2a2a2a")
+      .legs("trousers", "#4a4a44", feet="shoes").coat("sack", "#2a2a30").hat("bowler", "#1a1a1a")),
+    # a Zeeland farmer: the round hat, a short jacket with silver buttons
+    M(lambda p: p.face("short", None).shirt(LINEN).vest("#1e1e22", kind="high", button="#e0e0d8")
+      .legs("trousers", "#1e1e22", feet="shoes").belt("#1e1e22", y=8, buckle="#e0e0d8").hat("bowler", "#1a1a1a")),
+    # a Volendam woman: the winged lace cap, striped skirt, the coral necklace
+    F(lambda p: p.face("bun").bodice("#1e1e22", kind="folk", chemise="#c8a8a0", c2="#2a2a6a").skirt("#1e1e22", "#3a2a5a", kind="striped", feet="clogs")
+      .apron("#2a3a6a", stripes="#1e2a4a").necklace("#c8302a", y=1).hat("winged", "#f6f4ee")),
+    # a Zeeland woman: the lace cap with the gold spirals at the temples, the coral, the bodice
+    F(lambda p: p.face("bun").bodice("#2a4a2a", "#c8302a", kind="folk", sleeves="short").skirt("#1e1e22", kind="pleated")
+      .apron("#1e2a4a").necklace("#c8302a", "#e8c040", y=0).hat("coiffe", "#f6f4ee", "#d8b040")),
+    # a Friesian woman: the gold helmet under a lace cap
+    F(lambda p: p.face("centre").bodice("#3a2a3a", kind="high").skirt("#3a2a3a").shawl("#7a3a3a", "#c8a040", kind="crossed")
+      .hat("coiffe", "#f0ece4", "#e8c040")),
+    # a maid
+    F(lambda p: p.face("bun").bodice("#2a3a5a", kind="high").skirt("#2a3a5a", "#24324e", kind="checked").apron("#f0ece4", kind="bib")
+      .hat("mobcap", "#f4f2ec")),
+    # a burgher's wife: black silk, the crinoline
+    F(lambda p: p.face("centre").bodice("#1e1e22", kind="pagoda").skirt("#1e1e22", kind="crinoline").hat("bonnet", "#f4f0e6", "#1e1e22")),
+    # a Javanese servant in the Indies: the kebaya and batik sarong (the Dutch towns of the East)
+    F(lambda p: p.face("bun").tunic("#f0ece4", length=3, fasten="centre", collar="v").skirt("#6a3a1a", "#2a1a10", kind="wrap", feet="sandals")
+      .shawl("#a8322c", kind="plaid"), skin=["#b8845a", "#a8764e"], hair=BLACK),
+]
+
+STYLES["ottoman"] = [
+    # a Turkish villager: the fez wrapped in a cloth, the short jacket (cepken), the sash, şalvar
+    M(lambda p: p.face("shaved", "moustache").shirt(LINEN).vest("#3a5a3a", kind="bolero", trim="#c8a040")
+      .legs("salvar", "#2a3a6a", "#1e2a4a", feet="slippers", fc="#8a3a2a").belt("#a8322c", y=7, h=2, kind="sash", c2="#e8c040")
+      .coat("cepken", "#5a3a2a", "#c8a040").hat("sarik", "#e8e0cc", "#a8222a")),
+    # a porter (hamal): the saddle, a fez, şalvar
+    M(lambda p: p.face("shaved", "full").shirt("#d8ccb0", sleeves="rolled").vest("#6a4a2a", kind="open")
+      .legs("salvar", "#5a4a3a", feet="slippers", fc="#5a3a1e").belt("#2a2a2a", y=7, h=2, kind="sash").hat("fez", "#a02828", "#1a1a1a")),
+    # an effendi of the Tanzimat: the fez and the black stambouline
+    M(lambda p: p.face("short", "full").shirt(LINEN).legs("trousers", "#1e1e22", feet="shoes")
+      .coat("stambouline", "#1a1a22").hat("fez", "#a82424", "#141414")),
+    # an alim (a scholar): the white turban, the long robe (cübbe)
+    M(lambda p: p.face("shaved", "long", grey=True).shirt(LINEN).robe_legs("#3a4a3a", feet="slippers", fc="#c8a040")
+      .coat("entari", "#3a4a3a", "#ece6d6").belt("#ece6d6", y=8, h=1, kind="sash").hat("sarik", "#f4f0e6", "#3a6a3a")),
+    # an Arab of Syria or the Hejaz: the keffiyeh and agal, the bisht over the thobe
+    M(lambda p: p.face("short", "full").shirt("#f0ece0").robe_legs("#f0ece0", feet="sandals")
+      .coat("entari", "#5a3a22", "#c8a040").hat("keffiyeh", "#f0ece4", "#141414"), skin=ARAB, hair=BLACK),
+    # an Albanian or Greek: the white fustanella, the embroidered jacket, the red fez
+    M(lambda p: p.face("short", "moustache").shirt(LINEN, sleeves="wide").vest("#a8222a", kind="bolero", trim="#c8a040")
+      .legs("fustanella", "#f4f0e6", "#e8e4d8", feet="opanci").belt("#a8222a", y=7, h=2, kind="sash")
+      .coat("cepken", "#1e2a4a", "#c8a040").hat("fez", "#b02a2a", "#1a1a2a"), skin=C_EU + TURK[:1]),
+    # a Kurd or Anatolian herdsman: a felt cap wound with a scarf, a striped robe
+    M(lambda p: p.face("short", "full").shirt(LINEN).legs("salvar", "#5a4a3a", feet="opanci")
+      .tunic("#6a4a2a", trim="#c8a040", length=5, fasten="none", collar="v").belt("#a8322c", y=7, h=2, kind="sash")
+      .hat("sarik", "#8a2a2a", "#3a2a1a")),
+    # a coffee-house waiter: the fez, white shirt, embroidered vest
+    M(lambda p: p.face("short", "moustache").shirt(LINEN).vest("#2a2a5a", kind="bolero", trim="#c8a040")
+      .legs("salvar", "#1e1e22", feet="slippers", fc="#c8302a").belt("#a8322c", y=8, kind="sash").hat("fez", "#a82424", "#141414"),
+      skin=TURK + ARAB),
+    # a lady of Istanbul outdoors: the ferace and the white yaşmak
+    F(lambda p: p.face("bun").shirt("#5a6a3a").robe_legs("#5a6a3a", feet="slippers", fc="#c8a040").coat("stambouline", "#5a6a3a")
+      .hat("yashmak", "#f6f4ee")),
+    # a woman at home: the entari over şalvar, a headscarf (yemeni) with a printed edge
+    F(lambda p: p.face("braids").shirt("#f0ece0").legs("salvar", "#a8322c", feet="slippers", fc="#c8a040")
+      .coat("entari", "#2a4a7a", "#c8a040").belt("#c8a040", y=7, h=1, kind="sash").hat("headscarf", "#e8c040", c3="#a8222a")),
+    # a village woman: the şalvar, an apron, the headscarf tied back
+    F(lambda p: p.face("bun").shirt(LINEN).legs("salvar", "#7a2a3a", feet="opanci").apron("#c8302a", stripes="#2a2a5a", y=8)
+      .vest("#1e1e22", kind="bolero", trim="#c8a040").hat("kerchief_back", "#ece6d6")),
+    # an Arab woman: the black abaya over the head
+    F(lambda p: p.face("bun").bodice("#2a2a5a", kind="high").skirt("#2a2a5a").hat("chador", "#141416"), skin=ARAB, hair=BLACK),
+]
+
+STYLES["south_american"] = [
+    # a gaucho: the wide-brimmed hat, the poncho, the chiripá over fringed calzoncillos, the botas de potro
+    M(lambda p: p.face("long", "full").shirt(LINEN).legs("chiripa", "#5a2a2a", "#3a1a1a", c3="#f0ece4", feet="boots", fc="#c8a070")
+      .belt("#3a2a1a", y=8, h=2, buckle="#d8d8d8").poncho("#8a2a2a", "#1e1e22", "#e8c040", kind="stripes")
+      .hat("gaucho", "#1e1e1e")),
+    # a llanero / huaso: the straw hat, white shirt, the poncho over the shoulder
+    M(lambda p: p.face("short", "moustache").shirt(LINEN).legs("trousers", "#ece6d6", feet="sandals")
+      .poncho("#a8322c", "#2a3a6a", "#e8c040", kind="serape").hat("sombrero", "#d8c48a", "#3a2a1a")),
+    # an Andean peasant: the chullo, the poncho, sandals (ojotas)
+    M(lambda p: p.face("long", None).shirt("#ece6d6").legs("trousers", "#3a2a1e", feet="sandals")
+      .poncho("#a8222a", "#2a2a5a", "#e8c040", kind="bands").hat("chullo", "#a8222a", "#ece6d6"), skin=INDIG, hair=BLACK),
+    # a criollo gentleman: the silk hat, frock coat
+    M(lambda p: p.face("parted", "chops").shirt(LINEN).vest("#e8e0cc").neck("cravat", "#151515")
+      .legs("trousers", "#e0dacb", feet="shoes").coat("frock", "#1e1e24").hat("tophat", "#161616"), skin=CRIOLLO),
+    # a merchant: white linen suit, straw hat (the tropics)
+    M(lambda p: p.face("parted", "moustache").shirt(LINEN).vest("#e8e0cc").neck("bow", "#1e1e1e")
+      .legs("trousers", "#e8e2d2", feet="shoes").coat("sack", "#ece6d6").hat("boater", "#e0cc8a", "#1e1e1e")),
+    # a Brazilian labourer: white cotton, barefoot, a straw hat
+    M(lambda p: p.face("cropped", None).shirt("#ece6d6", sleeves="rolled").legs("trousers", "#ece6d6", feet="barefoot")
+      .waist_down("#ece6d6").belt("#5a3a1e", y=8).hat("straw", "#c8b47a", "#3a2a1a"), skin=AFR, hair=BLACK),
+    # a vaquero / charro: the sombrero, the short jacket, the sash
+    M(lambda p: p.face("short", "moustache").shirt(LINEN).legs("trousers", "#3a2a1e", "#d8d8d8", feet="tall", fc="#5a3a1e")
+      .belt("#a8222a", y=8, h=1, kind="sash").coat("bolero", "#3a2a1e", "#d8d8d8").hat("sombrero", "#2a2016", "#d8d8d8"), skin=MEST),
+    # a Baiana: the turban, white lace blouse, the full skirt, the striped cloth (pano da costa)
+    F(lambda p: p.face("bun").bodice("#f4f0e6", kind="folk", chemise="#f4f0e6", c2="#f4f0e6").skirt("#f4f0e6", kind="flounced")
+      .shawl("#2a4a8a", "#c8302a", kind="plaid").necklace("#e8c040", "#c8302a", y=1).hat("gele", "#f4f0e6", "#e0dcd0"), skin=AFR, hair=BLACK),
+    # an Andean woman: the pollera skirts, the shawl (lliclla), the montera
+    F(lambda p: p.face("braids").bodice("#a8222a", kind="high").skirt("#2a6a3a", "#a8222a", kind="banded")
+      .shawl("#c8302a", "#2a2a5a", kind="crossed").hat("montera", "#1e1e1e", "#c8302a"), skin=INDIG, hair=BLACK),
+    # a tapada of Lima: the saya and the manto (the 1830s-50s)
+    F(lambda p: p.face("bun").bodice("#141416", kind="high").skirt("#3a2a2a", kind="pleated").hat("manto", "#141416")),
+    # a criolla lady: the crinoline, a mantilla
+    F(lambda p: p.face("centre").bodice("#3a6a9a", kind="pagoda").skirt("#3a6a9a", kind="crinoline").hat("mantilla", "#141414"), skin=CRIOLLO),
+    # a mestiza: the rebozo over the head, the white blouse, a red skirt
+    F(lambda p: p.face("braids").bodice("#ece6d6", kind="folk", chemise="#ece6d6", c2="#ece6d6").skirt("#a8222a", kind="plain", feet="sandals")
+      .hat("rebozo", "#2a3a5a", c3="#ece6d6"), skin=MEST),
+]
+
+STYLES["japanese"] = [
+    # a farmer: the sedge kasa, a short kimono tucked up, momohiki, the straw rain cape is for winter
+    M(lambda p: p.face("topknot", None).kimono("#2e3a5e", collar="#e8e4d8", obi="#5a4a3a", men=True, sleeves="long", feet="sandals")
+      .legs("momohiki", "#24262c", feet="sandals").hat("kasa", "#c8b070", "#8a6a3a")),
+    # an artisan: the happi coat, momohiki, the hachimaki
+    M(lambda p: p.face("topknot", None).tunic("#26355a", trim="#e8e4d8", length=3, fasten="none", collar="v")
+      .belt("#a02a2a", y=7, h=1).legs("momohiki", "#1e2028", feet="tabi", fc="#2a2a3a").hat("hachimaki", "#f4f0e6", "#f4f0e6")),
+    # a merchant: kimono and haori with the crest, tabi and geta
+    M(lambda p: p.face("topknot", None).kimono("#5a4a3a", collar="#e8e4d8", obi="#2a2a2a", men=True, haori="#1e1e22", kamon="#e8e4d8")),
+    # a samurai: kimono, haori, hakama (the two swords left at the door)
+    M(lambda p: p.face("topknot", None).kimono("#2e3440", collar="#e8e4d8", obi="#6a5a3a", men=True, haori="#141418",
+                                                 hakama="#4a4a5a", feet="geta")),
+    # a rickshaw puller of the 1870s: the bowl hat, a short coat, bare legs
+    M(lambda p: p.face("cropped", None).tunic("#2a3a6a", trim="#ece6d6", length=1, fasten="none", collar="v")
+      .belt("#ece6d6", y=8).legs("momohiki", "#1e2a4a", feet="sandals").hat("jingasa", "#3a3a4a", c3="#e8e4d8")),
+    # a Meiji gentleman: the western suit and bowler, the hair cut short (the 1870s)
+    M(lambda p: p.face("parted", "moustache").shirt(LINEN).vest("#2a2a2a").neck("bow", "#1e1e1e")
+      .legs("trousers", "#3a3a40", feet="shoes").coat("frock", "#1e1e22").hat("bowler", "#1a1a1a")),
+    # a fisherman: the tenugui round the head, a short kimono
+    M(lambda p: p.face("topknot", None).kimono("#3a4a6a", collar="#ece6d6", obi="#ece6d6", men=True, sleeves="rolled", feet="barefoot")
+      .legs("momohiki", "#2a3a5a", feet="barefoot").hat("tenugui", "#ece6d6", "#2a3a5a")),
+    # a townswoman: the shimada with comb and pins, a striped kimono, the obi
+    F(lambda p: p.face("bun").kimono("#5a3a4a", collar="#f4f0e6", obi="#c8a838", obi2="#a8322c", pattern="#7a5a6a")
+      .hat("kanzashi", "#141210", "#c8302a")),
+    # a young woman: the bright furisode, the wide obi
+    F(lambda p: p.face("bun").kimono("#a8322c", collar="#f4f0e6", obi="#e8c040", obi2="#2a4a8a", pattern="#e8a0a0")
+      .hat("kanzashi", "#141210", "#e8c040")),
+    # a farm woman: the tenugui over the hair, the tasuki-tied sleeves, an apron, momohiki
+    F(lambda p: p.face("bun").kimono("#3a4a5a", collar="#ece6d6", obi="#5a4a3a", men=True, sleeves="rolled", feet="sandals")
+      .apron("#2a3a5a", y=8).legs("momohiki", "#2a3a5a", "#c8ccd8", feet="sandals").hat("tenugui", "#ece6d6", "#2a3a5a", "#2a3a5a")),
+    # a samurai lady: dark kimono, the haori
+    F(lambda p: p.face("bun").kimono("#2a2a3a", collar="#f4f0e6", obi="#8a6a3a", obi2="#c8a838", pattern="#3a3a5a")
+      .hat("kanzashi", "#141210", "#c8a838")),
+    # a tea-house girl: the kasa, a light kimono
+    F(lambda p: p.face("bun").kimono("#5a7a8a", collar="#f4f0e6", obi="#a8322c", obi2="#e8c040", pattern="#e8e4d8")
+      .hat("kasa", "#d8c080", "#a8322c")),
+]
+
+STYLES["chinese"] = [
+    # a coolie: the bamboo hat, a short jacket fastened at the side, rolled trousers, straw sandals
+    M(lambda p: p.face("queue", None).tunic("#3a4a6a", length=1, fasten="diagonal", collar="stand", sleeves="rolled")
+      .legs("trousers", "#2a2a30", feet="sandals").hat("kasa", "#c8b070", "#8a6a3a")),
+    # a farmer: the quilted jacket, the conical hat, cloth shoes
+    M(lambda p: p.face("queue", None).tunic("#2a3a5a", trim="#1e2a3a", length=1, fasten="diagonal", collar="stand")
+      .legs("trousers", "#1e1e24", feet="cloth").hat("kasa", "#b89a60", "#6a4a2a")),
+    # a merchant: the changshan, the magua riding jacket, the melon cap with its red knot
+    M(lambda p: p.face("queue", None).tunic("#4a6a8a", length=11, fasten="diagonal", collar="stand", sleeves="long")
+      .robe_legs("#4a6a8a", kind="changshan", feet="cloth").coat("magua", "#1e1e24", "#2a2a2e", button="#c8a040")
+      .hat("guapi", "#141414", "#c8302a")),
+    # a scholar-official: the official hat with its red fringe and button, a dark surcoat with the rank badge
+    M(lambda p: p.face("queue", "thin", grey=True).tunic("#2a3a5a", length=11, fasten="diagonal", collar="stand")
+      .robe_legs("#2a3a5a", kind="changshan", feet="cloth", fc="#141414").coat("magua", "#141418", "#1e1e22", button="#c8a040")
+      .rank_badge("#c8a040", "#2a4a8a").hat("qing_official", "#c8302a", "#e8dcc4", "#2a4aa8")),
+    # a shopkeeper: the long gown in grey, the cap
+    M(lambda p: p.face("queue", None).tunic("#6a6a6a", length=11, fasten="diagonal", collar="stand", trim="#3a3a3a")
+      .robe_legs("#6a6a6a", kind="changshan", feet="cloth").hat("guapi", "#141414", "#141414")),
+    # a boatman of the Pearl River: bare to the waist, a cloth round the head
+    M(lambda p: p.face("queue", None).legs("trousers", "#2a2a30", feet="barefoot").belt("#3a3a4a", y=8, h=1)
+      .hat("tenugui", "#ece6d6", "#3a3a4a")),
+    # a Manchu bannerman: the riding jacket over a long robe, boots
+    M(lambda p: p.face("queue", "thin").tunic("#7a5a3a", length=11, fasten="diagonal", collar="stand")
+      .robe_legs("#7a5a3a", kind="changshan", feet="tall", fc="#141414").coat("magua", "#2a2a4a", button="#c8a040")
+      .hat("guapi", "#2a2a2a", "#c8302a")),
+    # a Han woman: the ao jacket with its trimmed border, the pleated skirt, the hair in a bun with pins
+    F(lambda p: p.face("bun").tunic("#5a7a9a", trim="#1e2a3a", length=3, fasten="diagonal", collar="stand", sleeves="wide", hem="#1e2a3a")
+      .skirt("#1e2a3a", kind="pleated", feet="cloth", fc="#a8322c", flare=False)),
+    # a lady in red: the jacket with the broad embroidered border
+    F(lambda p: p.face("bun").tunic("#a8222a", trim="#e8c040", length=4, fasten="diagonal", collar="stand", sleeves="wide", hem="#e8c040")
+      .skirt("#2a2a5a", kind="pleated", feet="cloth", fc="#a8322c", flare=False).earrings("#e8c040")),
+    # a Manchu lady: the liangbatou headdress, the long robe, platform shoes
+    F(lambda p: p.face("bun").tunic("#2a6a5a", trim="#e8c040", length=11, fasten="diagonal", collar="stand", sleeves="wide")
+      .robe_legs("#2a6a5a", kind="changshan", feet="cloth", fc="#f0ece0").hat("liangbatou", "#141414", "#c8302a")),
+    # a peasant woman: the blue cotton jacket and trousers, the head cloth
+    F(lambda p: p.face("bun").tunic("#3a5a8a", trim="#1e2a3a", length=2, fasten="diagonal", collar="stand")
+      .legs("trousers", "#1e2a3a", feet="cloth").apron("#1e2a3a", y=8).hat("headscarf", "#2a3a5a")),
+    # a boatwoman (Tanka): the wide bamboo hat, black jacket and trousers
+    F(lambda p: p.face("bun").tunic("#1e1e24", length=2, fasten="diagonal", collar="stand", sleeves="rolled")
+      .legs("trousers", "#1e1e24", feet="barefoot").hat("kasa", "#c8b070", "#1e1e24")),
+]
+
+STYLES["indian"] = [
+    # a ryot (cultivator): the dhoti, a cloth over the shoulder, a loose pagri
+    M(lambda p: p.face("short", "moustache").legs("dhoti", "#ece6d6", feet="barefoot").shawl("#ece6d6", kind="plaid")
+      .hat("pagri", "#ece6d6", "#d8d0c0")),
+    # a Rajput: the bright safa, the angarkha tied at the side, the churidar
+    M(lambda p: p.face("short", "full").legs("trousers", "#f0ece4", feet="slippers", fc="#c8a040")
+      .coat("angarkha", "#f0ece4", "#c8a040").belt("#c8302a", y=8, h=1, kind="sash").hat("safa", "#e87a1a", "#c8302a")),
+    # a Sikh: the dastar, the kurta, the full beard
+    M(lambda p: p.face("short", "long").tunic("#ece6d6", length=6, fasten="centre", collar="round")
+      .legs("pajama", "#ece6d6", feet="slippers", fc="#5a3a1e").hat("dastar", "#2a3a7a")),
+    # a Muslim gentleman: the achkan and a white cap
+    M(lambda p: p.face("short", "full").legs("pajama", "#f0ece4", feet="slippers", fc="#c8a040")
+      .coat("achkan", "#2a3a2a", "#c8a040", button="#c8a040").hat("kufi", "#f0ece4", "#c8a040")),
+    # a Bengali babu: the dhoti to the ankle, the kurta, the shawl, no hat
+    M(lambda p: p.face("parted", "moustache").tunic("#f4f0e6", length=5, fasten="centre", collar="round")
+      .legs("dhoti_long", "#f4f0e6", feet="slippers", fc="#1e1e1e").shawl("#c8a060", "#8a5a2a", kind="plaid")),
+    # a bazaar porter: the lungi, bare chest, a head cloth
+    M(lambda p: p.face("short", None).legs("lungi", "#2a4a8a", "#a8322c", feet="barefoot").belt("#ece6d6", y=8, h=1)
+      .hat("pagri", "#c8302a")),
+    # a Parsi or Gujarati merchant: the long white coat (angarkha) and the dark pagri
+    M(lambda p: p.face("short", "moustache").legs("pajama", "#f0ece4", feet="slippers", fc="#1e1e1e")
+      .coat("achkan", "#f4f0e6", "#e8e0cc", button="#c8c8c8").hat("pagri", "#3a2a3a", "#c8a040")),
+    # a village woman: the sari, the pallu over the head
+    F(lambda p: p.face("bun").sari("#c8302a", "#e8c040", blouse="#2a4a8a", head=True)),
+    # a townswoman: a green sari with a gold border, bangles
+    F(lambda p: p.face("bun").sari("#2a6a4a", "#e8c040", blouse="#a8322c").earrings("#e8c040")),
+    # a Rajasthani woman: the ghagra (a full skirt), the choli, the odhni veil
+    F(lambda p: p.face("bun").bodice("#a8322c", kind="choli").skirt("#e87a1a", "#a8222a", kind="border", feet="barefoot", hem="#e8c040")
+      .hat("odhni", "#c8302a", "#e8c040", "#e8c040").earrings("#e8c040")),
+    # a Muslim woman: the kurta and pyjama, the dupatta
+    F(lambda p: p.face("bun").tunic("#5a3a7a", trim="#c8a040", length=6, fasten="centre", collar="round")
+      .legs("pajama", "#ece6d6", feet="slippers", fc="#c8a040").hat("dupatta", "#ece6d6")),
+    # a Tamil woman: the dark sari, the pallu round the waist
+    F(lambda p: p.face("bun").sari("#6a2a4a", "#c8a040", blouse="#6a2a4a").earrings("#e8c040"), skin=SAS[2:]),
+]
 
 
-def hat(s, kind, c1, c2="#222222"):
-    a, b = rgb(c1), rgb(c2)
-
-    def f(face, x, y, w, h):
-        if kind == "flatcap":                                       # flat cap with a short brim
-            if face == "top":
-                return a
-            if face == "front":
-                return a if y == 0 else (shade(a, 0.8) if y == 1 else None)
-            return a if y <= 1 else None
-        if kind == "fedora":
-            if face == "top":
-                return a if 1 <= x <= 6 and 1 <= y <= 6 else shade(a, 0.85)
-            return (b if y == 2 else a) if y <= 2 else None
-        if kind == "beret":
-            if face == "top":
-                return a
-            return a if y == 0 else None
-        if kind == "headscarf":
-            if face == "top":
-                return a
-            if face == "front":
-                return a if y <= 1 else None
-            if face == "back":
-                return a if y <= 6 else None
-            return a if y <= 4 else None
-        if kind == "fieldcap":                                      # soft field cap with a neck flap gap
-            if face == "top":
-                return a
-            if face == "front":
-                return a if y <= 1 else (shade(a, 0.75) if y == 2 else None)
-            return a if y <= 2 else None
-        if kind == "tophat":                                        # tall silk hat: the band, then the crown on the overlay
-            if face == "top":
-                return a
-            return (b if y == 1 else a) if y <= 1 else None
-        if kind == "bowler":
-            if face == "top":
-                return a
-            return a if y <= 1 else (shade(a, 0.7) if y == 2 and face == "front" else None)
-        if kind == "bonnet":                                        # poke bonnet framing the face, ribbon under the chin
-            if face == "top":
-                return a
-            if face == "front":
-                return a if (y <= 1 or x in (0, 7)) and y <= 5 else (b if y == 7 and x in (2, 5) else None)
-            return a if y <= 5 else None
-        if kind == "fez":
-            if face == "top":
-                return b if 3 <= x <= 4 and 3 <= y <= 4 else a
-            return a if y <= 2 else (b if face == "back" and x == 3 and y <= 5 else None)
-        if kind == "turban":
-            if face == "top":
-                return a
-            return (shade(a, 0.85) if (x + y) % 3 == 0 else a) if y <= 2 else None
-        if kind == "kasa":                                          # straw hat, its brim drawn as a band
-            if face == "top":
-                return a if (x + y) % 2 else shade(a, 0.9)
-            return a if y <= 1 else None
-        if kind == "kerchief":                                      # neckerchief only (painted at the chin)
-            return a if face not in ("top", "bottom") and y == 7 else None
-        if kind == "papakha":                                       # tall fur cap
-            if face == "top":
-                return b
-            return (a if (x + y) % 2 else shade(a, 0.8)) if y <= 2 else None
-        if kind == "feather":                                       # a beaded headband, an eagle feather at the back
-            if face == "back":
-                return b if x in (3, 4) and y <= 2 else (a if y == 3 else None)
-            return a if face not in ("top", "bottom") and y == 3 else None
-        if kind == "hood":                                          # fur-trimmed parka hood
-            if face == "top":
-                return a
-            if face == "front":
-                return b if (y == 0 or x in (0, 7)) else None
-            return a
-        if kind == "hachimaki":
-            return b if face != "top" and face != "bottom" and y == 1 else None
-        if kind == "bandana":                                       # red polka-dot work bandana
-            if face == "top":
-                return b if (x + y) % 3 == 0 else a
-            if face == "front":
-                return (b if x % 3 == 0 else a) if y == 0 else None
-            return (b if (x + y) % 3 == 0 else a) if y <= 2 else None
-        return None
-
-    s.paint("head", f, overlay=True)
+# ================================================================ the native peoples: tools/skins_native.py (NATIVE, NATIVE_KIT)
 
 
-def torso(s, kind, main, second="#e8e4d8", third="#7a1f1f"):
-    m, n, t = rgb(main), rgb(second), rgb(third)
-
-    def f(face, x, y, w, h):
-        if face in ("top", "bottom"):
-            return m
-        if kind == "suit":                                          # jacket, shirt V, tie, buttons
-            if face == "front":
-                if x in (3, 4) and y <= 3:
-                    return t if y >= 1 else n
-                if x in (2, 5) and y <= 1:
-                    return n
-                if x == 4 and y in (6, 9):
-                    return shade(m, 0.6)
-            return m
-        if kind == "overalls":                                      # work shirt with bib overalls
-            if face == "front":
-                if y <= 2:
-                    return t if x in (1, 6) else n
-                return m if not (y == 4 and x in (2, 5)) else shade(m, 0.7)
-            if face == "back":
-                return t if y <= 2 and x in (2, 5) else (n if y <= 2 else m)
-            return n if y <= 2 else m
-        if kind == "dress":
-            if face == "front" and y <= 1 and x in (3, 4):
-                return n                                            # collar
-            if y == 6:
-                return t                                            # belt
-            return m
-        if kind == "kimono":                                        # crossed collar and an obi sash
-            if face == "front":
-                if y in (6, 7, 8):
-                    return t
-                if (x == 4 - y // 2 or x == 3 + y // 2) and y < 6:
-                    return n
-            if y in (6, 7, 8):
-                return t
-            return m
-        if kind == "tunic":                                         # national-uniform tunic: standing collar, pockets
-            if face == "front":
-                if y == 0:
-                    return shade(m, 0.8)
-                if (y in (2, 3) and x in (1, 2, 5, 6)) or (y in (8, 9) and x in (1, 2, 5, 6)):
-                    return shade(m, 0.85)
-                if x == 4 and y in (2, 5, 8):
-                    return (200, 180, 90, 255)
-            return m
-        if kind == "happi":                                         # festival/work coat with collar band
-            if face == "front" and x in (2, 5):
-                return n
-            if face == "front" and y == 7:
-                return t
-            return m
-        if kind == "coat":                                          # long overcoat, double-breasted
-            if face == "front" and x in (2, 5) and y in (3, 6, 9):
-                return shade(m, 0.6)
-            if face == "front" and y <= 1 and x in (3, 4):
-                return n
-            return m
-        if kind == "frock":                                         # frock coat over a waistcoat, white shirt, cravat
-            if face == "front":
-                if x in (3, 4) and y <= 1:
-                    return n
-                if x in (3, 4) and y == 2:
-                    return t
-                if x in (3, 4) and y <= 6:
-                    return t if y in (3, 5) else shade(t, 0.8)
-            return m
-        if kind == "smock":                                         # countryman's smock, gathered across the chest
-            if face == "front" and 1 <= y <= 4 and x % 2 == 0:
-                return shade(m, 0.85)
-            return m
-        if kind == "bodice":                                        # dress bodice under a shawl crossed on the chest
-            if face == "front":
-                if (x == y or x == 7 - y) and y <= 5:
-                    return n
-                if y <= 2:
-                    return n
-            if face in ("back", "left", "right") and y <= 3:
-                return n
-            return m
-        if kind == "sari":                                          # sari over a short blouse, the pallu over one shoulder
-            if face == "front":
-                if x - 2 <= y // 2 <= x and y <= 11:
-                    return n
-                return m if y > 4 else t
-            if face == "back" and x >= 5:
-                return n
-            return m
-        if kind == "kurta":                                         # long kurta with a placket
-            if face == "front" and x == 4 and y <= 4:
-                return shade(m, 0.8)
-            return m
-        if kind == "changshan":                                     # long gown with a side fastening
-            if face == "front" and (x == 7 - y // 2) and y <= 6:
-                return n
-            if face == "front" and y == 0:
-                return n
-            return m
-        if kind == "bare":                                          # bare chest, a bead or bone necklace, a cloth belt
-            if face == "front" and y in (1, 2) and 1 <= x <= 6 and (x + y) % 2:
-                return n
-            if y >= 10:
-                return t
-            return m                                                # skin: the base layer must be opaque (no holes)
-        if kind == "workshirt":
-            if face == "front" and x == 4 and y in (1, 4, 7):
-                return shade(m, 0.7)
-            if face == "front" and y <= 1 and x in (2, 3, 4, 5):
-                return shade(m, 1.12)
-            return m
-        return m
-
-    s.paint("body", f)
+def set_count(style, n):
+    """write citizen_skins = n into the town style's JSON, keeping the file's own layout"""
+    path = os.path.join(STYLE_DIR, style + ".json")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    new = re.sub(r'("citizen_skins"\s*:\s*)\d+', lambda m: m.group(1) + str(n), text)
+    if new != text:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(new)
 
 
-def arms(s, sleeve, skin, short=False, cuff=None):
-    sl, sk = rgb(sleeve), rgb(skin)
-    cf = rgb(cuff) if cuff else None
-
-    def f(face, x, y, w, h):
-        if face == "top":
-            return sl
-        if face == "bottom":
-            return sk
-        if short and y >= 4:
-            return sk
-        if y >= 10:
-            return sk
-        if cf and y == 9:
-            return cf
-        return sl
-
-    s.paint("rarm", f)
-    s.paint("larm", f)
+def all_styles():
+    from skins_native import NATIVE
+    out = dict(STYLES)
+    for k, v in NATIVE.items():
+        out["native_" + k] = v
+    return out
 
 
-def legs(s, kind, main, shoes="#2a2520", third=None, skin="#e0b090"):
-    m, sh = rgb(main), rgb(shoes)
-    t = rgb(third) if third else m
-    sk = rgb(skin)
+def main(only=None):
+    n = 0
+    for style, people in all_styles().items():
+        if only and style not in only:
+            continue
+        from skins_native import NATIVE_KIT
+        kit = KIT.get(style) or NATIVE_KIT.get(style[len("native_"):], KIT["british"])
+        for i, entry in enumerate(people):
+            p = make(style, i, entry, kit)
+            p.save(os.path.join(OUT, f"{style}_{i}.png"))
+            hat = p.hats[-1] if p.hats else (None, None, None, None)
+            if skingear.shape(hat[0]) is None and getattr(p, "style", None) == "topknot":
+                hat = ("topknot", "#%02x%02x%02x" % p.hair[:3], None, None)
+            skingear.write(f"{style}_{i}", *hat)
+            if style.startswith("native_") and i < 3:              # the warriors: the first three, the men
+                p.save(os.path.join(SOLDIER_OUT, f"{style}_{i}.png"))
+                skingear.write(f"{style}_{i}", *hat, gear_dir=skingear.SOLDIER_GEAR_DIR, tex_dir=skingear.SOLDIER_TEX_DIR)
+            n += 1
+        set_count(style, len(people))
+    print("skins written:", n)
 
-    def f(face, x, y, w, h):
-        if face == "top":
-            return m
-        if face == "bottom":
-            return sh
-        if kind == "trousers":
-            return sh if y >= 11 else m
-        if kind == "skirt":                                         # knee-length skirt, stockings, shoes
-            if y <= 6:
-                return m
-            return sh if y >= 11 else shade(sk, 0.9)
-        if kind == "robe":                                          # ankle-length robe, white tabi
-            if y >= 11:
-                return (235, 235, 230, 255)
-            return m
-        if kind == "puttees":                                       # trousers with wrapped lower legs
-            if y >= 11:
-                return sh
-            if y >= 7:
-                return t if (x + y) % 2 else shade(t, 0.85)
-            return m
-        if kind == "longskirt":                                     # floor-length skirt over petticoats
-            return sh if y == 11 and x % 2 else m
-        if kind == "boots":                                         # trousers tucked into high boots
-            return sh if y >= 7 else m
-        if kind == "hakama":
-            return sh if y >= 11 else (shade(m, 0.85) if x % 2 else m)
-        if kind == "monpe":                                         # patterned work trousers gathered at the ankle
-            if y >= 11:
-                return sh
-            return t if (x * 3 + y) % 5 == 0 else m
-        return m
-
-    s.paint("rleg", f)
-    s.paint("lleg", f)
-
-
-# ---------------------------------------------------------------- outfits
-
-def outfit(seed, skin, hair, hair_style, hat_kind, hat_c, hat_c2, torso_kind, t_main, t_second, t_third,
-           sleeve, short, cuff, leg_kind, l_main, shoes, l_third=None):
-    s = Skin(seed)
-    head(s, skin, hair, hair_style)
-    if hat_kind:
-        hat(s, hat_kind, hat_c, hat_c2)
-    torso(s, torso_kind, t_main, t_second, t_third)
-    arms(s, sleeve, skin, short, cuff)
-    legs(s, leg_kind, l_main, shoes, l_third, skin)
-    return s
-
-
-def o(skin, hair, hs, hat, hc, hc2, torso, t1, t2, t3, sleeve, leg, l1, shoes, short=False, cuff=None, l3=None):
-    return dict(skin=skin, hair=hair, hair_style=hs, hat_kind=hat, hat_c=hc, hat_c2=hc2, torso_kind=torso, t_main=t1,
-                t_second=t2, t_third=t3, sleeve=sleeve, short=short, cuff=cuff, leg_kind=leg, l_main=l1, shoes=shoes,
-                l_third=l3)
-
-
-FAIR, MID, OLIVE, BROWN, DARK = "#f0c8a4", "#e2b48c", "#c8946a", "#a8764e", "#7a5234"
-EAST = "#e2bc92"
-
-# four people per culture from period photographs and genre paintings of 1850-1880: a working man, a working woman, a
-# townsman or official and a townswoman (top hats, bowlers, frock coats, crinolines and bonnets in the West)
-STYLES = {
-    "british": [
-        o(FAIR, "#5a3a22", "short", "flatcap", "#4a4036", "#222", "workshirt", "#8a6a4a", "#8a6a4a", "#8a6a4a", "#8a6a4a",
-          "trousers", "#4a4038", "#201a16", cuff="#e8e4d8"),
-        o(FAIR, "#7a4a22", "bun", "bonnet", "#e8e0cc", "#6a2a2a", "bodice", "#5a3a5a", "#c8b89a", "#5a3a5a", "#5a3a5a",
-          "longskirt", "#5a3a5a", "#2a1a12"),
-        o(FAIR, "#3a2a1e", "short", "tophat", "#151515", "#2a2a2a", "frock", "#1e1e22", "#f4f0e6", "#6a5a4a", "#1e1e22",
-          "trousers", "#5a5a5e", "#151210"),
-        o(FAIR, "#a0602a", "bun", None, "#000", "#000", "dress", "#2e4a6a", "#f4f0e6", "#2e4a6a", "#2e4a6a",
-          "longskirt", "#2e4a6a", "#2a1a12"),
-    ],
-    "american": [
-        o(MID, "#5a3a22", "short", "bowler", "#3a2a1e", "#222", "workshirt", "#a8322c", "#a8322c", "#a8322c", "#a8322c",
-          "boots", "#3a3a3e", "#3a2416"),
-        o(FAIR, "#7a4a22", "bun", "bonnet", "#c8b890", "#3a5a8a", "dress", "#6a7a5a", "#f4f0e6", "#6a7a5a", "#6a7a5a",
-          "longskirt", "#6a7a5a", "#2a1a12"),
-        o(FAIR, "#3a2a1e", "short", "tophat", "#2a2a2a", "#151515", "frock", "#2a2a30", "#f4f0e6", "#8a6a3a", "#2a2a30",
-          "trousers", "#4a4a50", "#151210"),
-        o(DARK, "#141210", "short", "flatcap", "#4a4036", "#222", "overalls", "#3a5a8a", "#d8d0c0", "#2c4466", "#d8d0c0",
-          "trousers", "#3a5a8a", "#201a16"),
-    ],
-    "french": [
-        o(MID, "#22180f", "short", "beret", "#1e1e24", "#222", "smock", "#3a5a9a", "#3a5a9a", "#3a5a9a", "#3a5a9a",
-          "trousers", "#4a4038", "#1c1814"),
-        o(FAIR, "#2a1a12", "bun", "headscarf", "#f0ece0", "#222", "bodice", "#7a2a36", "#e8d8b8", "#7a2a36", "#7a2a36",
-          "longskirt", "#5a3a2a", "#2a1a12"),
-        o(FAIR, "#3a2a1e", "short", "tophat", "#222226", "#151515", "frock", "#2a2a3a", "#f4f0e6", "#a08a5a", "#2a2a3a",
-          "trousers", "#6a6a6e", "#151210"),
-        o(FAIR, "#5a3a22", "bun", None, "#000", "#000", "dress", "#5a7a6a", "#f4f0e6", "#3a4a3a", "#5a7a6a",
-          "longskirt", "#5a7a6a", "#2a1a12"),
-    ],
-    "german": [
-        o(FAIR, "#c8a060", "short", "flatcap", "#2a3a5a", "#222", "workshirt", "#ece6d6", "#ece6d6", "#3a3a3a", "#ece6d6",
-          "boots", "#4a4038", "#1c1814", cuff="#5a4a3a"),
-        o(FAIR, "#c8a060", "bun", "headscarf", "#3a5a3a", "#222", "bodice", "#2a2a3a", "#e8e0cc", "#a8322c", "#e8e0cc",
-          "longskirt", "#7a2a2a", "#2a1a12"),
-        o(FAIR, "#7a5a30", "short", "tophat", "#2a2a2c", "#151515", "frock", "#3a3a40", "#f4f0e6", "#6a2a2a", "#3a3a40",
-          "trousers", "#55585c", "#151210"),
-        o(FAIR, "#7a4a22", "bun", None, "#000", "#000", "dress", "#4a3a5a", "#f4f0e6", "#4a3a5a", "#4a3a5a",
-          "longskirt", "#4a3a5a", "#2a1a12"),
-    ],
-    "austrian": [
-        o(MID, "#4a3020", "short", "flatcap", "#3a4a2a", "#222", "workshirt", "#ece6d6", "#ece6d6", "#3a5a2a", "#ece6d6",
-          "boots", "#5a4a34", "#1c1814", cuff="#3a5a2a"),
-        o(FAIR, "#7a4a22", "bun", "headscarf", "#a8322c", "#222", "bodice", "#2a4a3a", "#f0ece0", "#a8322c", "#f0ece0",
-          "longskirt", "#7a2a2a", "#2a1a12"),
-        o(FAIR, "#3a2a1e", "short", "tophat", "#2a2a2c", "#151515", "frock", "#2a3a2a", "#f4f0e6", "#c8a838", "#2a3a2a",
-          "trousers", "#6a6a6e", "#151210"),
-        o(FAIR, "#5a3a22", "bun", "bonnet", "#e8d8b8", "#3a5a8a", "dress", "#c8a840", "#f4f0e6", "#c8a840", "#c8a840",
-          "longskirt", "#c8a840", "#2a1a12"),
-    ],
-    "italian": [
-        o(OLIVE, "#1a1410", "short", "kerchief", "#a8322c", "#222", "workshirt", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6",
-          "trousers", "#4a3a2a", "#2a1c14", short=True),
-        o(OLIVE, "#1a1410", "bun", "headscarf", "#1e1c1c", "#222", "bodice", "#262428", "#e8e4d8", "#262428", "#262428",
-          "longskirt", "#5a2a2a", "#1a1410"),
-        o(OLIVE, "#1a1410", "short", "tophat", "#2a2a2c", "#151515", "frock", "#2a2a2e", "#f4f0e6", "#6a6a3a", "#2a2a2e",
-          "trousers", "#5a5a5e", "#151210"),
-        o(OLIVE, "#3a2414", "bun", None, "#000", "#000", "dress", "#3a6a5a", "#f4f0e6", "#3a6a5a", "#3a6a5a",
-          "longskirt", "#3a6a5a", "#5a3a1e"),
-    ],
-    "spanish": [
-        o(OLIVE, "#1a1410", "short", "kerchief", "#a8322c", "#222", "workshirt", "#ece6d6", "#ece6d6", "#2a2a2a", "#ece6d6",
-          "trousers", "#2a2a2e", "#3a2416", cuff="#a8322c"),
-        o(OLIVE, "#1a1410", "bun", "headscarf", "#1e1c1c", "#222", "bodice", "#262428", "#a8322c", "#262428", "#262428",
-          "longskirt", "#262428", "#1a1410"),
-        o(OLIVE, "#1a1410", "short", "bowler", "#1e1c1c", "#151515", "frock", "#2a2a2e", "#f4f0e6", "#a8322c", "#2a2a2e",
-          "trousers", "#3a3a3e", "#151210"),
-        o(OLIVE, "#1a1410", "bun", "headscarf", "#141414", "#222", "dress", "#a8322c", "#141414", "#a8322c", "#a8322c",
-          "longskirt", "#a8322c", "#1a1410"),
-    ],
-    "russian": [
-        o(FAIR, "#7a5a30", "short", "flatcap", "#2a2a2a", "#222", "workshirt", "#a8322c", "#a8322c", "#2a2a2a", "#a8322c",
-          "boots", "#2e2e30", "#1a1612"),
-        o(FAIR, "#c8a060", "long", "headscarf", "#b8302a", "#222", "bodice", "#2e5a3a", "#f0ece0", "#b8302a", "#f0ece0",
-          "longskirt", "#2e5a3a", "#2a1c14"),
-        o(FAIR, "#3a2a1e", "short", "papakha", "#2a2a2a", "#3a3a3a", "coat", "#2a2a2e", "#e8e4d8", "#222", "#2a2a2e",
-          "boots", "#3a3c40", "#151210"),
-        o(FAIR, "#7a4a22", "bun", "bonnet", "#5a3a5a", "#e8e0cc", "dress", "#5a3a5a", "#f4f0e6", "#5a3a5a", "#5a3a5a",
-          "longskirt", "#5a3a5a", "#2a1a12"),
-    ],
-    "swedish": [
-        o(FAIR, "#e0c890", "short", "flatcap", "#26324a", "#222", "workshirt", "#26344e", "#26344e", "#26344e", "#26344e",
-          "trousers", "#4a4038", "#2a2018", cuff="#e8e4d8"),
-        o(FAIR, "#ead29a", "long", "headscarf", "#f4f0e6", "#222", "bodice", "#2a2a3a", "#f4f0e6", "#a8322c", "#f4f0e6",
-          "longskirt", "#3a5a9a", "#2a2018"),
-        o(FAIR, "#d8b880", "short", "tophat", "#2a2a2c", "#151515", "frock", "#2a3040", "#f4f0e6", "#5a5a5a", "#2a3040",
-          "trousers", "#5a5c62", "#151210"),
-        o(FAIR, "#d8b880", "bun", "bonnet", "#e8e0cc", "#3a5a8a", "dress", "#5a6a4a", "#f4f0e6", "#5a6a4a", "#5a6a4a",
-          "longskirt", "#5a6a4a", "#2a2018"),
-    ],
-    "dutch": [
-        o(FAIR, "#c8a060", "short", "flatcap", "#26324a", "#222", "workshirt", "#5a6e86", "#5a6e86", "#5a6e86", "#5a6e86",
-          "trousers", "#2c3038", "#4a3a20"),
-        o(FAIR, "#d0a868", "long", "headscarf", "#ece8dc", "#222", "bodice", "#6a4a32", "#f0ece0", "#2a4a6a", "#6a4a32",
-          "longskirt", "#2a4a6a", "#4a3a20"),
-        o(FAIR, "#8a6a40", "short", "tophat", "#151515", "#2a2a2a", "frock", "#1e1e22", "#f4f0e6", "#5a5a5a", "#1e1e22",
-          "trousers", "#3c3e44", "#151210"),
-        o(FAIR, "#c8a060", "bun", "bonnet", "#f4f0e6", "#f4f0e6", "dress", "#262428", "#f4f0e6", "#262428", "#262428",
-          "longskirt", "#262428", "#151210"),
-    ],
-    "ottoman": [
-        o(BROWN, "#1a1410", "short", "turban", "#e8e0cc", "#222", "coat", "#c8b89a", "#e8e0cc", "#6a5a40", "#c8b89a",
-          "trousers", "#5a4a3a", "#5a3a1e"),
-        o(OLIVE, "#1a1410", "long", "headscarf", "#f0ece0", "#222", "dress", "#5a6a86", "#f0ece0", "#3a4a66", "#5a6a86",
-          "robe", "#5a6a86", "#6a4a2a"),
-        o(OLIVE, "#1a1410", "short", "fez", "#a02828", "#1a1a1a", "frock", "#1e2a3a", "#f4f0e6", "#2a3a4a", "#1e2a3a",
-          "trousers", "#2a2a2e", "#151210"),
-        o(BROWN, "#141210", "short", "fez", "#9a2626", "#1a1a1a", "workshirt", "#e8e2d2", "#e8e2d2", "#a8322c", "#e8e2d2",
-          "trousers", "#3a4a6a", "#5a3a1e", short=True),
-    ],
-    "south_american": [
-        o(OLIVE, "#1a1410", "short", "bowler", "#1e1c1c", "#a8322c", "workshirt", "#ece6d6", "#ece6d6", "#a8322c", "#ece6d6",
-          "boots", "#2e2a26", "#3a2416"),
-        o(BROWN, "#1a1410", "long", "headscarf", "#a8322c", "#222", "bodice", "#2a6a5a", "#e8c840", "#a8322c", "#2a6a5a",
-          "longskirt", "#a8322c", "#5a3a1e"),
-        o(MID, "#2a1c12", "short", "tophat", "#2a2a2a", "#151515", "frock", "#2a2a30", "#f4f0e6", "#e8e4d8", "#2a2a30",
-          "trousers", "#e0dacb", "#3a2416"),
-        o(DARK, "#141210", "bun", "headscarf", "#f4f0e6", "#222", "dress", "#ece6d6", "#f4f0e6", "#3a6a9a", "#ece6d6",
-          "longskirt", "#3a6a9a", "#3a2416"),
-    ],
-    "japanese": [
-        o(EAST, "#141210", "bun", "hachimaki", "#f4f0e6", "#f4f0e6", "happi", "#26355a", "#e8e4d8", "#a02a2a", "#26355a",
-          "trousers", "#24262c", "#3a2a1c"),
-        o(EAST, "#141210", "bun", None, "#000", "#000", "kimono", "#6a3a4a", "#f4f0e6", "#c8a838", "#6a3a4a",
-          "robe", "#6a3a4a", "#6a3a4a"),
-        o(EAST, "#141210", "bun", None, "#000", "#000", "kimono", "#2e3440", "#d8d4c8", "#6a5a3a", "#2e3440",
-          "hakama", "#4a4a5a", "#2e3440"),
-        o(EAST, "#141210", "short", "kasa", "#c8b070", "#8a6a3a", "kimono", "#5a6a7a", "#d8d4c8", "#3a3a4a", "#5a6a7a",
-          "monpe", "#2e3a5e", "#3a2a1c", l3="#c8ccd8"),
-    ],
-    "chinese": [
-        o(EAST, "#141210", "queue", "kasa", "#c8b070", "#8a6a3a", "workshirt", "#3a4a6a", "#3a4a6a", "#3a4a6a", "#3a4a6a",
-          "trousers", "#2a2a2e", "#2a2018", short=False),
-        o(EAST, "#141210", "bun", None, "#000", "#000", "changshan", "#5a7a9a", "#f4f0e6", "#5a7a9a", "#5a7a9a",
-          "trousers", "#2a2a3a", "#3a2a1c"),
-        o(EAST, "#141210", "queue", "fez", "#1e1e22", "#a8322c", "changshan", "#3a4a6a", "#1e1e22", "#3a4a6a", "#3a4a6a",
-          "robe", "#3a4a6a", "#1e1e22"),
-        o(EAST, "#141210", "bun", None, "#000", "#000", "changshan", "#a8322c", "#e8c840", "#a8322c", "#a8322c",
-          "trousers", "#2a2a3a", "#3a2a1c"),
-    ],
-    "indian": [
-        o(BROWN, "#141210", "short", "turban", "#f0ece0", "#222", "kurta", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6",
-          "robe", "#ece6d6", "#5a3a1e"),
-        o(BROWN, "#141210", "long", None, "#000", "#000", "sari", "#c8302a", "#e8c040", "#c8302a", "#c8302a",
-          "longskirt", "#c8302a", "#5a3a1e", short=True),
-        o(BROWN, "#141210", "short", "turban", "#c8302a", "#222", "kurta", "#2a4a6a", "#2a4a6a", "#2a4a6a", "#2a4a6a",
-          "trousers", "#ece6d6", "#5a3a1e"),
-        o(DARK, "#141210", "long", None, "#000", "#000", "sari", "#2a6a5a", "#e8c040", "#2a6a5a", "#2a6a5a",
-          "longskirt", "#2a6a5a", "#5a3a1e", short=True),
-    ],
-}
-
-
-# ---- native peoples (AI tribes): three outfits each, from 1850-1880 photographs and museum dress
-RED_BROWN, COPPER = "#b07a52", "#9a6440"
-BUCK, BUCK2, HIDE = "#b8925e", "#9a7448", "#7a5a3a"
-NATIVE = {
-    "plains": [o(RED_BROWN, "#141210", "long", "feather", "#c8302a", "#f0ece0", "smock", BUCK, BUCK, BUCK, BUCK, "trousers", BUCK2, "#7a5a3a"),
-               o(RED_BROWN, "#141210", "long", None, "#000", "#000", "smock", BUCK, "#3a6aa8", BUCK, BUCK, "longskirt", BUCK, "#7a5a3a"),
-               o(RED_BROWN, "#141210", "long", "feather", "#2a4a8a", "#f0ece0", "coat", "#8a2a2a", "#e8e0c8", "#222", "#8a2a2a", "trousers", BUCK2, "#7a5a3a")],
-    "woodland": [o(RED_BROWN, "#141210", "long", "feather", "#2a6a3a", "#e8e0c8", "smock", HIDE, "#c8302a", HIDE, HIDE, "trousers", "#2a3a4a", "#7a5a3a"),
-                 o(RED_BROWN, "#141210", "long", None, "#000", "#000", "bodice", "#2a3a5a", "#c8302a", "#2a3a5a", "#2a3a5a", "longskirt", "#2a3a5a", "#7a5a3a"),
-                 o(RED_BROWN, "#141210", "short", "headscarf", "#c8302a", "#222", "workshirt", "#c8b89a", "#c8b89a", "#c8b89a", "#c8b89a", "trousers", HIDE, "#7a5a3a")],
-    "northwest": [o(COPPER, "#141210", "long", "kasa", "#a8885a", "#6a4a2a", "coat", "#1a2030", "#c8302a", "#c8302a", "#1a2030", "robe", "#1a2030", "#3a2a1c"),
-                  o(COPPER, "#141210", "long", None, "#000", "#000", "changshan", "#a88a5a", "#c8302a", "#a88a5a", "#a88a5a", "robe", "#a88a5a", "#3a2a1c"),
-                  o(COPPER, "#141210", "long", None, "#000", "#000", "workshirt", "#c8b89a", "#c8b89a", "#c8b89a", "#c8b89a", "trousers", "#3a3a3a", "#3a2a1c")],
-    "pueblo": [o(COPPER, "#141210", "bun", "headscarf", "#c8302a", "#222", "workshirt", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6", "trousers", "#ece6d6", "#8a5a3a"),
-               o(COPPER, "#141210", "bun", None, "#000", "#000", "sari", "#1a1a1a", "#c8302a", "#1a1a1a", "#1a1a1a", "skirt", "#1a1a1a", "#ece6d6", short=True),
-               o(COPPER, "#141210", "short", "headscarf", "#2a6a8a", "#222", "kurta", "#8a2a2a", "#8a2a2a", "#8a2a2a", "#8a2a2a", "trousers", "#ece6d6", "#8a5a3a")],
-    "southeast": [o(COPPER, "#141210", "short", "turban", "#c8302a", "#222", "kurta", "#d8a83a", "#c8302a", "#2a4a8a", "#d8a83a", "trousers", "#3a3a5a", "#5a3a1e"),
-                  o(COPPER, "#141210", "bun", None, "#000", "#000", "bodice", "#2a6a8a", "#c8302a", "#2a6a8a", "#2a6a8a", "longskirt", "#c8302a", "#5a3a1e"),
-                  o(COPPER, "#141210", "short", "turban", "#2a6a3a", "#222", "kurta", "#c8302a", "#d8a83a", "#c8302a", "#c8302a", "trousers", "#3a3a5a", "#5a3a1e")],
-    "arctic": [o(MID, "#141210", "short", "hood", "#e0d8c4", "#f4f0e6", "smock", "#c8b08a", "#c8b08a", "#c8b08a", "#c8b08a", "boots", "#8a6a4a", "#5a4030"),
-               o(MID, "#141210", "bun", "hood", "#a88a62", "#f4f0e6", "smock", "#a88a62", "#a88a62", "#a88a62", "#a88a62", "boots", "#6a5038", "#5a4030"),
-               o(MID, "#141210", "short", "hood", "#5a4a3a", "#d8d0c0", "smock", "#5a4a3a", "#5a4a3a", "#5a4a3a", "#5a4a3a", "boots", "#3a3028", "#2a2018")],
-    "zulu": [o(DARK, "#100c0a", "short", "feather", "#1a1a1a", "#f0ece0", "bare", DARK, "#e8e0c8", "#5a3a22", DARK, "skirt", "#5a3a22", DARK),
-             o(DARK, "#100c0a", "short", None, "#000", "#000", "bare", DARK, "#c8302a", "#7a5a3a", DARK, "skirt", "#7a5a3a", DARK),
-             o(DARK, "#100c0a", "bun", "kasa", "#c8302a", "#7a2a1a", "bare", DARK, "#3a6aa8", "#3a2a1a", DARK, "longskirt", "#3a2a1a", DARK)],
-    "maasai": [o(DARK, "#100c0a", "short", None, "#000", "#000", "sari", "#c8302a", "#2a4a8a", "#c8302a", DARK, "robe", "#c8302a", "#5a3a1e", short=True),
-               o(DARK, "#100c0a", "short", "kerchief", "#e8e0c8", "#222", "sari", "#a82a2a", "#e8e0c8", "#a82a2a", DARK, "robe", "#a82a2a", "#5a3a1e", short=True),
-               o(DARK, "#100c0a", "short", None, "#000", "#000", "bare", DARK, "#2a6aa8", "#c8302a", DARK, "robe", "#c8302a", "#5a3a1e")],
-    "maori": [o(BROWN, "#141210", "bun", "feather", "#1a1a1a", "#f0ece0", "smock", "#c8b48a", "#c8b48a", "#c8b48a", "#c8b48a", "skirt", "#8a6a3a", BROWN),
-              o(BROWN, "#141210", "long", None, "#000", "#000", "bodice", "#3a3a3a", "#c8b48a", "#3a3a3a", "#3a3a3a", "longskirt", "#3a3a3a", "#3a2a1c"),
-              o(BROWN, "#141210", "short", None, "#000", "#000", "bare", BROWN, "#2a8a6a", "#8a6a3a", BROWN, "skirt", "#8a6a3a", BROWN)],
-    "amazon": [o(COPPER, "#100c0a", "long", "feather", "#d8a83a", "#c8302a", "bare", COPPER, "#e8e0c8", "#c8302a", COPPER, "skirt", "#c8302a", COPPER),
-               o(COPPER, "#100c0a", "long", None, "#000", "#000", "bare", COPPER, "#d8a83a", "#5a3a22", COPPER, "skirt", "#5a3a22", COPPER),
-               o(COPPER, "#100c0a", "short", "feather", "#2a8a4a", "#d8a83a", "bare", COPPER, "#e8e0c8", "#7a5a3a", COPPER, "skirt", "#7a5a3a", COPPER)],
-    "mapuche": [o(COPPER, "#141210", "long", "headscarf", "#c8302a", "#222", "smock", "#2a2a3a", "#c8302a", "#2a2a3a", "#2a2a3a", "trousers", "#3a3a3a", "#3a2a1c"),
-                o(COPPER, "#141210", "long", None, "#000", "#000", "sari", "#1a1a2a", "#c8c8d0", "#1a1a2a", "#1a1a2a", "longskirt", "#1a1a2a", "#3a2a1c"),
-                o(COPPER, "#141210", "short", "headscarf", "#2a4a8a", "#222", "smock", "#8a6a3a", "#e8e0c8", "#8a6a3a", "#8a6a3a", "trousers", "#3a3a3a", "#3a2a1c")],
-    "polynesian": [o(BROWN, "#141210", "short", None, "#000", "#000", "bare", BROWN, "#e8e0c8", "#c8a878", BROWN, "skirt", "#c8a878", BROWN),
-                   o(BROWN, "#141210", "long", "kerchief", "#c8302a", "#222", "dress", "#e8e0c8", "#c8302a", "#e8e0c8", BROWN, "skirt", "#c8a878", BROWN),
-                   o(BROWN, "#141210", "short", None, "#000", "#000", "bare", BROWN, "#d8a83a", "#5a3a22", BROWN, "skirt", "#5a3a22", BROWN)],
-    "sami": [o(FAIR, "#5a3a22", "short", "fez", "#2a4aa8", "#c8302a", "kurta", "#2a4aa8", "#c8302a", "#d8a83a", "#2a4aa8", "boots", "#3a3a5a", "#6a5038"),
-             o(FAIR, "#7a4a22", "bun", "bonnet", "#c8302a", "#d8a83a", "kurta", "#2a4aa8", "#c8302a", "#d8a83a", "#2a4aa8", "longskirt", "#2a4aa8", "#6a5038"),
-             o(FAIR, "#3a2a1e", "short", "papakha", "#e0d8c4", "#c8302a", "smock", "#c8b08a", "#c8b08a", "#c8b08a", "#c8b08a", "boots", "#3a3a5a", "#6a5038")],
-    "mongol": [o(MID, "#141210", "queue", "papakha", "#8a5a2a", "#c8302a", "changshan", "#2a4a8a", "#d8a83a", "#2a4a8a", "#2a4a8a", "boots", "#2a4a8a", "#3a2a1c"),
-               o(MID, "#141210", "bun", "papakha", "#5a3a22", "#c8302a", "changshan", "#8a2a3a", "#d8a83a", "#8a2a3a", "#8a2a3a", "boots", "#8a2a3a", "#3a2a1c"),
-               o(MID, "#141210", "short", "fez", "#d8a83a", "#c8302a", "changshan", "#6a4a2a", "#e8e0c8", "#6a4a2a", "#6a4a2a", "boots", "#6a4a2a", "#3a2a1c")],
-    "desert": [o(OLIVE, "#141210", "short", "headscarf", "#ece6d6", "#222", "kurta", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6", "robe", "#ece6d6", "#8a5a3a"),
-               o(OLIVE, "#141210", "long", "headscarf", "#1a1a2a", "#222", "kurta", "#1a1a2a", "#1a1a2a", "#1a1a2a", "#1a1a2a", "robe", "#1a1a2a", "#8a5a3a"),
-               o(BROWN, "#141210", "short", "turban", "#2a3a6a", "#222", "kurta", "#2a3a6a", "#2a3a6a", "#2a3a6a", "#2a3a6a", "robe", "#2a3a6a", "#8a5a3a")],
-    "ainu": [o(MID, "#141210", "long", "hachimaki", "#2a2a3a", "#2a2a3a", "kimono", "#a8906a", "#1a1a2a", "#1a1a2a", "#a8906a", "robe", "#a8906a", "#5a4030"),
-             o(MID, "#141210", "long", "kerchief", "#2a2a3a", "#222", "kimono", "#2a2a3a", "#e8e0c8", "#e8e0c8", "#2a2a3a", "robe", "#2a2a3a", "#5a4030"),
-             o(MID, "#141210", "long", None, "#000", "#000", "kimono", "#8a7a5a", "#2a3a5a", "#2a3a5a", "#8a7a5a", "robe", "#8a7a5a", "#5a4030")],
-    "dayak": [o(MID, "#141210", "short", "feather", "#1a1a1a", "#f0ece0", "bare", MID, "#d8a83a", "#c8302a", MID, "skirt", "#c8302a", MID),
-              o(MID, "#141210", "long", None, "#000", "#000", "bodice", "#1a1a1a", "#d8a83a", "#1a1a1a", MID, "skirt", "#1a1a1a", MID),
-              o(MID, "#141210", "short", "kasa", "#c8a868", "#6a4a2a", "bare", MID, "#e8e0c8", "#3a3a5a", MID, "skirt", "#3a3a5a", MID)],
-    # the hill and forest peoples of India (Bhil, Gond, Santal, Naga...): dhoti and turban, bare chest, the sari
-    "indian": [o(DARK, "#141210", "short", "turban", "#e8d8b0", "#222", "bare", DARK, "#c8302a", "#e8e0c8", DARK, "skirt", "#e8e0c8", DARK),
-               o(BROWN, "#141210", "long", None, "#000", "#000", "sari", "#2a6a3a", "#e8c040", "#2a6a3a", BROWN, "longskirt", "#2a6a3a", "#5a3a1e", short=True),
-               o(BROWN, "#141210", "short", "headscarf", "#c8302a", "#222", "bare", BROWN, "#e8c040", "#7a5a3a", BROWN, "skirt", "#d8c8a0", BROWN)],
-    # the native states (2026-12-13): the princely states' sowars and courtiers, the Islamic states, Qing and Joseon,
-    # the Japanese domains, the indigenous pueblos of Latin America
-    "princely": [o(BROWN, "#141210", "short", "turban", "#e8c040", "#222", "kurta", "#c8302a", "#e8c040", "#c8302a", "#c8302a", "trousers", "#ece6d6", "#5a3a1e"),
-                 o(BROWN, "#141210", "long", None, "#000", "#000", "sari", "#8a2a6a", "#e8c040", "#8a2a6a", "#8a2a6a", "longskirt", "#8a2a6a", "#5a3a1e", short=True),
-                 o(BROWN, "#141210", "short", "turban", "#ece6d6", "#222", "coat", "#2a4a2a", "#e8c040", "#ece6d6", "#2a4a2a", "trousers", "#ece6d6", "#5a3a1e")],
-    "islamic": [o(OLIVE, "#141210", "short", "fez", "#a8322c", "#1e1e22", "robe", "#ece6d6", "#2a4a6a", "#ece6d6", "#ece6d6", "robe", "#ece6d6", "#8a5a3a"),
-                o(OLIVE, "#141210", "long", "headscarf", "#2a2a3a", "#222", "robe", "#2a2a3a", "#2a2a3a", "#2a2a3a", "#2a2a3a", "robe", "#2a2a3a", "#5a3a1e"),
-                o(BROWN, "#141210", "short", "turban", "#ece6d6", "#222", "coat", "#6a4a2a", "#e8c040", "#6a4a2a", "#6a4a2a", "trousers", "#ece6d6", "#8a5a3a")],
-    "sinic": [o(EAST, "#141210", "queue", "kasa", "#c8b070", "#8a6a3a", "changshan", "#2a3a5a", "#2a3a5a", "#2a3a5a", "#2a3a5a", "trousers", "#2a2a2e", "#2a2018"),
-              o(EAST, "#141210", "bun", None, "#000", "#000", "changshan", "#6a8aa8", "#f4f0e6", "#6a8aa8", "#6a8aa8", "trousers", "#2a2a3a", "#3a2a1c"),
-              o(EAST, "#141210", "queue", "fez", "#1e1e22", "#a8322c", "coat", "#a8322c", "#e8c040", "#1e1e22", "#a8322c", "trousers", "#1e1e22", "#1e1e22")],
-    "daimyo": [o(EAST, "#141210", "bun", "hachimaki", "#f4f0e6", "#f4f0e6", "kimono", "#2e3440", "#d8d4c8", "#6a5a3a", "#2e3440", "hakama", "#4a4a5a", "#2e3440"),
-               o(EAST, "#141210", "bun", None, "#000", "#000", "kimono", "#7a2a3a", "#f4f0e6", "#c8a838", "#7a2a3a", "robe", "#7a2a3a", "#7a2a3a"),
-               o(EAST, "#141210", "short", "kasa", "#c8b070", "#8a6a3a", "happi", "#26355a", "#e8e4d8", "#a02a2a", "#26355a", "trousers", "#24262c", "#3a2a1c")],
-    "latin": [o(COPPER, "#141210", "short", "kasa", "#d8c890", "#6a4a2a", "workshirt", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6", "trousers", "#ece6d6", "#8a5a3a"),
-              o(COPPER, "#141210", "long", "headscarf", "#2a4a8a", "#222", "bodice", "#c8302a", "#e8c040", "#c8302a", "#c8302a", "longskirt", "#1a1a2a", "#5a3a1e"),
-              o(COPPER, "#141210", "short", "kasa", "#3a2a1c", "#c8302a", "smock", "#8a2a2a", "#2a6a3a", "#e8c040", "#8a2a2a", "trousers", "#3a3a3a", "#3a2a1c")],
-    # the new native architecture's peoples
-    "sahel": [o(DARK, "#100c0a", "short", "turban", "#2a3a8a", "#222", "robe", "#2a3a8a", "#ece6d6", "#2a3a8a", "#2a3a8a", "robe", "#2a3a8a", "#5a3a1e"),
-              o(DARK, "#100c0a", "long", "headscarf", "#e8c040", "#222", "sari", "#c8642a", "#e8c040", "#c8642a", DARK, "longskirt", "#c8642a", "#5a3a1e", short=True),
-              o(DARK, "#100c0a", "short", "turban", "#ece6d6", "#222", "robe", "#ece6d6", "#2a6a3a", "#ece6d6", "#ece6d6", "robe", "#ece6d6", "#5a3a1e")],
-    "ethiopian": [o(BROWN, "#141210", "short", None, "#000", "#000", "robe", "#ece6d6", "#c8302a", "#ece6d6", "#ece6d6", "trousers", "#ece6d6", BROWN),
-                  o(BROWN, "#141210", "long", "headscarf", "#ece6d6", "#222", "dress", "#ece6d6", "#2a6a3a", "#ece6d6", "#ece6d6", "longskirt", "#ece6d6", BROWN),
-                  o(BROWN, "#141210", "short", "kerchief", "#c8302a", "#222", "coat", "#3a2a1c", "#ece6d6", "#c8302a", "#3a2a1c", "trousers", "#ece6d6", BROWN)],
-    "persian": [o(OLIVE, "#141210", "short", "papakha", "#1a1a1a", "#1a1a1a", "coat", "#2a2a4a", "#ece6d6", "#8a2a2a", "#2a2a4a", "trousers", "#1a1a1a", "#3a2a1c"),
-                o(OLIVE, "#141210", "long", "headscarf", "#1a1a1a", "#222", "robe", "#1a1a1a", "#1a1a1a", "#1a1a1a", "#1a1a1a", "robe", "#1a1a1a", "#3a2a1c"),
-                o(OLIVE, "#141210", "short", "turban", "#ece6d6", "#222", "changshan", "#2a6a5a", "#c8302a", "#e8c040", "#2a6a5a", "boots", "#2a6a5a", "#3a2a1c")],
-    "seasian": [o(MID, "#141210", "short", None, "#000", "#000", "workshirt", "#3a4a6a", "#3a4a6a", "#3a4a6a", "#3a4a6a", "skirt", "#8a2a5a", MID),
-                o(MID, "#141210", "bun", None, "#000", "#000", "bodice", "#c8642a", "#e8c040", "#c8642a", MID, "longskirt", "#6a2a5a", MID),
-                o(MID, "#141210", "short", "headscarf", "#e8c040", "#222", "kurta", "#ece6d6", "#ece6d6", "#ece6d6", "#ece6d6", "skirt", "#2a5a3a", MID)],
-    "westafrican": [o(DARK, "#100c0a", "short", None, "#000", "#000", "sari", "#e8c040", "#2a6a3a", "#c8302a", DARK, "robe", "#e8c040", "#5a3a1e", short=True),
-                    o(DARK, "#100c0a", "bun", "headscarf", "#2a4a8a", "#222", "sari", "#2a4a8a", "#e8c040", "#2a4a8a", DARK, "longskirt", "#2a4a8a", DARK, short=True),
-                    o(DARK, "#100c0a", "short", None, "#000", "#000", "bare", DARK, "#c8302a", "#3a2a1c", DARK, "skirt", "#c8302a", DARK)],
-}
-for k, v in NATIVE.items():
-    STYLES["native_" + k] = v
 
 if __name__ == "__main__":
-    for style, outfits in STYLES.items():
-        for i, o in enumerate(outfits):
-            outfit(len(style) * 31 + i, **o).save(f"{style}_{i}")
-    print("skins written")
+    import sys
+    main(sys.argv[1:] or None)

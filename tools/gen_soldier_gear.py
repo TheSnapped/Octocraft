@@ -260,8 +260,120 @@ def kasa():
             C(H, (-1, -11.5, -1), (2, 1, 2), "trim", 0.2)]
 
 
+def busby():
+    """the hussar's or gunner's fur busby, the coloured bag falling to the side, a plume in front"""
+    H = "head"
+    return [C(H, (-4, -13, -4), (8, 5, 8), "helm", (0.45, 0, 0.45), detail=lambda f, x, y, w, h: "edge" if (x * 3 + y) % 4 == 0 else None),
+            C(H, (2.5, -13, -2), (2, 4, 4), "trim", 0),
+            C(H, (-0.5, -16, -4.4), (1, 3, 1), "trim", 0.1)]
+
+
+def dragoon():
+    """the dragoon or Household Cavalry helmet: a metal skull, a crest and a falling horsehair plume"""
+    H = "head"
+    return [C(H, (-4, -10, -4), (8, 3, 8), "helm", 0.55, detail=plate),
+            C(H, (-4, -7.4, -6), (8, 1, 2), "helm", (0.4, -0.3, 0)),
+            C(H, (-0.5, -12, -3), (1, 2, 6), "badge", 0.1),
+            C(H, (-1, -12, 2), (2, 7, 2), "trim", 0.2)]
+
+
+def crested():
+    """the cuirassier's or dragoon's steel helmet with a high crest and a horsetail"""
+    H = "head"
+    return [C(H, (-4, -10, -4), (8, 3, 8), "helm", 0.55),
+            C(H, (-4, -7.4, -6), (8, 1, 2), "helm", (0.4, -0.3, 0)),
+            C(H, (-0.5, -13, -4), (1, 3, 8), "badge", 0.1),
+            C(H, (-1, -12, 3.5), (2, 7, 1), "trim", 0.2)]
+
+
+def czapka():
+    """the uhlan's czapka: a skull cap and the square mortarboard top"""
+    H = "head"
+    return [C(H, (-4, -10, -4), (8, 2, 8), "helm", 0.45, detail=plate), C(H, (-3, -12, -3), (6, 2, 6), "helm", 0),
+            C(H, (-4.5, -13, -4.5), (9, 1, 9), "trim", 0), C(H, (-4, -7.6, -6), (8, 1, 2), "boot", (0.3, -0.35, 0))]
+
+
+def ballhelm():
+    """the Prussian gunner's pickelhaube: a ball in place of the spike"""
+    cs = pickelhaube()[:-1]
+    return cs + [C("head", (-1, -14, -1), (2, 2, 2), "trim", 0)]
+
+
+def pickelhaube_plume():
+    """the Guard's pickelhaube with the parade plume falling from the spike"""
+    return pickelhaube() + [C("head", (-1.5, -16, -1.5), (3, 4, 3), "gaiter", 0.2)]
+
+
+def feather_bonnet():
+    """the Highland feather bonnet: a tall drum of black ostrich plumes, the diced band, the hackle"""
+    H = "head"
+    return [C(H, (-4, -10, -4), (8, 2, 8), "trim", 0.4, detail=lambda f, x, y, w, h: "dark" if (x // 2 + y) % 2 else None),
+            C(H, (-4, -16, -4), (8, 6, 8), "helm", 0.7, detail=lambda f, x, y, w, h: "light" if (x * 3 + y) % 5 == 0 else None),
+            C(H, (2.5, -15, -3), (2, 4, 1), "badge", 0)]
+
+
+def slouch():
+    """the Hardee or slouch hat, the brim turned up on one side"""
+    H = "head"
+    return [C(H, (-6, -7.6, -6), (12, 1, 12), "helm", (0, -0.4, 0)), C(H, (-4, -11, -4), (8, 3, 8), "helm", 0.3, detail=band),
+            C(H, (-6, -10, -2), (1, 3, 5), "helm", 0)]
+
+
+def corsican():
+    """the Austrian jäger's corsican hat: the brim up on the left, a bunch of black cock feathers"""
+    H = "head"
+    return [C(H, (-6, -7.6, -6), (12, 1, 12), "helm", (0, -0.4, 0)), C(H, (-4, -11, -4), (8, 3, 8), "helm", 0.3),
+            C(H, (3, -13, -2), (2, 5, 4), "trim", 0.2)]
+
+
+def bersaglieri():
+    """the bersaglieri's round hat with its great plume of capercaillie feathers over the right side"""
+    H = "head"
+    return [C(H, (-6, -7.6, -6), (12, 1, 12), "helm", (0, -0.4, 0)), C(H, (-4, -10, -4), (8, 2, 8), "helm", 0.3),
+            C(H, (-6, -12, -2), (3, 4, 6), "trim", 0.3, detail=lambda f, x, y, w, h: "light" if (x + y) % 3 == 0 else None)]
+
+
+def chechia():
+    """the zouave's red chechia with its long tassel, a turban wound round it"""
+    H = "head"
+    return [C(H, (-4, -10, -4), (8, 2, 8), "helm", 0.5), C(H, (-3, -11, -3), (6, 1, 6), "helm", 0.2),
+            C(H, (-1, -11, 2), (2, 6, 1), "trim", 0)]
+
+
+def papakha():
+    H = "head"
+    return [C(H, (-4, -12, -4), (8, 4, 8), "helm", 0.6, detail=lambda f, x, y, w, h: "edge" if (x * 3 + y * 5) % 4 == 0 else None),
+            C(H, (-3, -12.6, -3), (6, 1, 6), "trim", 0)]
+
+
+def gaucho_hat():
+    H = "head"
+    return [C(H, (-6, -7.6, -6), (12, 1, 12), "helm", (0, -0.4, 0)), C(H, (-4, -9.6, -4), (8, 2, 8), "helm", 0.3)]
+
+
+def jingasa():
+    H = "head"
+    return [C(H, (-7, -8.6, -7), (14, 1, 14), "helm", (0, -0.3, 0)), C(H, (-3, -9.6, -3), (6, 1, 6), "helm", 0),
+            C(H, (-1, -9.4, -7.2), (2, 1, 1), "trim", 0)]
+
+
+def qing_official():
+    H = "head"
+    return [C(H, (-5, -9.4, -5), (10, 2, 10), "helm", 0.1), C(H, (-4, -10.6, -4), (8, 1, 8), "trim", 0.2),
+            C(H, (-1, -12.2, -1), (2, 2, 2), "badge", 0.1)]
+
+
+def sarik():
+    H = "head"
+    return [C(H, (-4, -10, -4), (8, 2, 8), "helm", 0.8, detail=lambda f, x, y, w, h: "edge" if (x + y) % 3 == 0 and f != "top" else None),
+            C(H, (-3, -12, -3), (6, 2, 6), "trim", 0.2)]
+
+
 HELMETS = {"shako": shako, "kepi": kepi, "pickelhaube": pickelhaube, "cap": cap, "fez": fez, "turban": turban,
-           "kasa": kasa}
+           "kasa": kasa, "busby": busby, "dragoon": dragoon, "crested": crested, "czapka": czapka, "ballhelm": ballhelm,
+           "pickelhaube_plume": pickelhaube_plume, "feather_bonnet": feather_bonnet, "slouch": slouch,
+           "corsican": corsican, "bersaglieri": bersaglieri, "chechia": chechia, "papakha": papakha,
+           "gaucho": gaucho_hat, "jingasa": jingasa, "qing_official": qing_official, "sarik": sarik}
 
 
 # ------------------------------------------------------------------------------------------------ field kit
@@ -496,10 +608,36 @@ KITS = {
 }
 
 
+def sabre(side=L):
+    """the sabre in its steel scabbard slung from the belt on the left hip"""
+    x = side * 4.4 - 0.5
+    return [C(B, (x, 8, -0.5), (1, 9, 1), "metal", (0, 0, -0.15), rot=(0.35, 0, 0), pivot=(x + 0.5, 8, 0)),
+            C(B, (x, 7, -1.2), (1, 2, 1), "badge", -0.1)]
+
+
+def dress_kit(kind, culture):
+    """the field kit of a dress: cavalry (crossbelt, pouch and sabre), artillery (belt, pouch, the short sword),
+    officer (sash belt, sabre, a pistol holster), light (light infantry: no knapsack); None: the army's own"""
+    if kind == "cavalry":
+        return belt("web") + [C(B, (-3.1, -0.2, -2.8), (1, 11, 1), "web", (0, 0, -0.3), rot=(0, 0, -0.62), pivot=(-2.6, -0.2, -2.3)),
+                              C(B, (-1.5, 6.4, 2.2), (3, 2, 1), "web", 0.1, detail=flap)] + sabre()
+    if kind == "artillery":
+        return belt("web") + [C(B, (-1.5, 6.4, 2.2), (3, 2, 1), "web", 0.1, detail=flap)] + side_bag(R, "canvas") + bayonet(L)
+    if kind == "officer":
+        return sabre() + [C(B, (-4.6, 8, -1), (1, 3, 2), "boot", 0, detail=flap)]
+    if kind == "light":
+        return period(knapsack=False)
+    return KITS[culture]()
+
+
 def legs(kind):
     """boots, puttees or gaiters as a skin-tight sleeve round the lower leg, a turn-down or a rolled top"""
     cs = []
     for part in ("right_leg", "left_leg"):
+        if kind == "tall":                     # riding boots to the knee, the top cut high in front
+            cs += [C(part, (-2, 5, -2), (4, 7, 4), "boot", 0.3), C(part, (-2, 4, -2.6), (4, 1, 1), "boot", (0.3, 0.2, 0))]
+        if kind == "spats":
+            cs += [C(part, (-2, 9, -2), (4, 3, 4), "gaiter", 0.25)]
         if kind == "boots":                    # marching boots to mid-calf
             cs += [C(part, (-2, 7, -2), (4, 5, 4), "boot", 0.3), C(part, (-2, 11, -3), (4, 1, 1), "boot", (0.3, 0.3, 0))]
         elif kind == "gaiters":                # canvas leggings laced up the side
@@ -569,8 +707,12 @@ def main():
     from gen_textures import png
     os.makedirs(os.path.join(ROOT, "gear"), exist_ok=True)
     os.makedirs(os.path.join(ROOT, "textures", "entity", "soldier_gear"), exist_ok=True)
-    for culture, u in UNIFORMS.items():
-        cubes = HELMETS[u["shape"]]() + KITS[culture]() + legs(u["leg"])
+    from gen_soldier_skins import dress_kinds, uniform_for
+    jobs = [(c, None) for c in UNIFORMS] + [(c, d) for c in UNIFORMS for d in dress_kinds(c)]
+    for culture, dress in jobs:
+        u = uniform_for(culture, dress)
+        key = culture if dress is None else culture + "_" + dress
+        cubes = HELMETS[u["shape"]]() + dress_kit(u.get("kit"), culture) + legs(u["leg"])
         for c in cubes:
             c.s = tuple(int(v) for v in c.s)
         pack_uv(cubes)
@@ -579,15 +721,15 @@ def main():
         pal = palette(u, culture)
         for c in cubes:
             paint(img, c, pal, rnd)
-        png(os.path.join(ROOT, "textures", "entity", "soldier_gear", culture + ".png"), img)
+        png(os.path.join(ROOT, "textures", "entity", "soldier_gear", key + ".png"), img)
         parts = {}
         for c in cubes:
             e = {"o": [round(v, 3) for v in c.o], "s": list(c.s), "uv": list(c.uv), "g": [round(v, 3) for v in c.grow]}
             if c.rot: e["rot"], e["pivot"] = list(c.rot), list(c.pivot)
             parts.setdefault(c.part, []).append(e)
-        with open(os.path.join(ROOT, "gear", culture + ".json"), "w") as fh:
+        with open(os.path.join(ROOT, "gear", key + ".json"), "w") as fh:
             json.dump({"tw": TW, "th": TH, "parts": parts}, fh, indent=1)
-        print(culture, len(cubes), "cubes")
+        print(key, len(cubes), "cubes")
 
 
 if __name__ == "__main__":

@@ -68,6 +68,16 @@ NATIVE_BUILDINGS = {"hamlet": [], "town": ["church"], "city": ["church"]}
 CHURCH_STYLES = ["sahel", "ethiopian", "persian", "seasian", "westafrican"]
 
 
+def native_skin_count(style):
+    """the people drawn for a native style in tools/skins_native.py (gen_skins writes them; the first three are the
+    warriors' skins)"""
+    try:
+        from skins_native import NATIVE
+        return len(NATIVE.get(style, [None] * 3))
+    except ImportError:
+        return 3
+
+
 def builds_as(style):
     """the civilised town style a native style builds in, or None (its own native_<style> buildings)"""
     v = STYLES[style]
@@ -561,7 +571,7 @@ def main():
         json.dump(d, open(os.path.join(pdir, k + ".json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     for i, (s, v) in enumerate(STYLES.items()):
         name, desc = v[:2]
-        json.dump({"name": name, "order": 100 + i, "citizen_skins": 3, "native": True, "description": desc},
+        json.dump({"name": name, "order": 100 + i, "citizen_skins": native_skin_count(s), "native": True, "description": desc},
                   open(os.path.join(DATA, "town_style", "native_" + s + ".json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     for bld, path in (("town_hall", "town_hall"), ("workers_housing", None), ("church", "church")):
         p = os.path.join(DATA, "town_building", bld + ".json")
