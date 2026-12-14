@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
  */
 public class BottleneckScreen extends Screen implements StrategicUi {
     private static final int W = 440, ROW = 11;
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A, RED = 0xFFE08060, GREEN = 0xFF7FD07F;
+    private static final int GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM, RED = Theme.RED, GREEN = Theme.GREEN;
 
     private final Screen parent;
     private int scroll;

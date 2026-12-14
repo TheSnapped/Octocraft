@@ -27,7 +27,7 @@ import java.util.UUID;
 
 /** The player's vehicles on the client: the keys while driving, the vehicle screen and the take-a-vehicle screen. */
 public final class VehicleScreens {
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
+    private static final int GOLD = dev.octocraft.client.Theme.BRASS, TEXT = dev.octocraft.client.Theme.PAPER, DIM = dev.octocraft.client.Theme.DIM;
     private static int lastThrottle, fireIn;
 
     /** each client tick: hand the keys to the vehicle being driven (trains: throttle to the server) */

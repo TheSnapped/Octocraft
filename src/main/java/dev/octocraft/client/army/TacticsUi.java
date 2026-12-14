@@ -26,7 +26,7 @@ import java.util.UUID;
 final class TacticsUi {
     private TacticsUi() {}
 
-    private static final int TEXT = dev.octocraft.client.Theme.KHAKI, DIM = dev.octocraft.client.Theme.DIM, GOLD = 0xFFE0C060;
+    private static final int TEXT = dev.octocraft.client.Theme.KHAKI, DIM = dev.octocraft.client.Theme.DIM, GOLD = dev.octocraft.client.Theme.BRASS;
 
     // ------------------------------------------------------------------------------------------------ the counters
 

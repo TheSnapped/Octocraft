@@ -307,8 +307,8 @@ public final class NavyBattleUi {
             if (l > 1e-3) { dx = (b[0] - a[0]) / l; dy = (b[1] - a[1]) / l; }
         }
         Draw.arrow(g, cx - dx * r, cy - dy * r, cx + dx * r, cy + dy * r, 1.5f + 2 * (float) w.strength(), 0xFFB0D8FF);
-        g.drawString(font, "Wind", cx + 16, cy - 12, 0xFFE0C060, false);
-        g.drawString(font, "from " + w.compass(), cx + 16, cy - 2, 0xFFD9CBA0, false);
+        g.drawString(font, "Wind", cx + 16, cy - 12, dev.octocraft.client.Theme.BRASS, false);
+        g.drawString(font, "from " + w.compass(), cx + 16, cy - 2, dev.octocraft.client.Theme.KHAKI, false);
         String f = w.force();
         g.drawString(font, font.plainSubstrByWidth(f, width - 10 - (cx + 16)), cx + 16, cy + 8, 0xFF9A9080, false);
     }
@@ -389,7 +389,7 @@ public final class NavyBattleUi {
                         m.t.getString("n"), Math.round(m.t.getFloat("hull") * 100), Math.round(m.t.getFloat("sails") * 100), Math.round(m.t.getFloat("crew") * 100),
                         Math.round(m.t.getFloat("morale") * 100), a.title, m.t.getBoolean("faw") ? "" : " (holding fire)", NavyMapUi.title(m.t.getString("order"))));
         }
-        if (show.size() > n) g.drawString(font, "+" + (show.size() - n), x0 + n * (cw + 2) + 2, y0 + 2, 0xFFD9CBA0, true);
+        if (show.size() > n) g.drawString(font, "+" + (show.size() - n), x0 + n * (cw + 2) + 2, y0 + 2, dev.octocraft.client.Theme.KHAKI, true);
     }
 
     private static void bar(GuiGraphics g, int x, int y, int w, float v, int col) {

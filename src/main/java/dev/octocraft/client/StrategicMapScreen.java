@@ -69,7 +69,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
     private int seenVersion = -1;
 
     private static final int PANEL_W = 160, PAD = 6;
-    private static final int BG = 0xB0101418, EDGE = 0xFF6B5A3A, GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
+    private static final int BG = 0xD82A1F16, EDGE = Theme.EDGE, GOLD = Theme.BRASS, TEXT = Theme.KHAKI, DIM = Theme.DIM;
 
     public StrategicMapScreen() {
         super(Component.translatable("screen.octocraft.strategic_map"));

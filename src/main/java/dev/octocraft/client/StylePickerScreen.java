@@ -18,7 +18,7 @@ import java.util.Map;
 
 /** Opened by the Town Charter: name the town and pick its architectural style. */
 public class StylePickerScreen extends Screen {
-    private static final int PANEL = 0xE02A1F16, EDGE = 0xFF8A6A3A, PAPER = 0xFFEDE3C4, KHAKI = 0xFFD9CBA0, DIM = 0xFF8A8670;
+    private static final int PANEL = 0xE02A1F16, EDGE = Theme.EDGE, PAPER = Theme.PAPER, KHAKI = Theme.KHAKI, DIM = Theme.DIM;
     private final BlockPos ground;
     private Direction facing;
     private final String presetName;

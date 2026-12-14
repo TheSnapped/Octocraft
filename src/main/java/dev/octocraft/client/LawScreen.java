@@ -24,7 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** National and faction laws: pick a category on the left, enact a level on the right. */
 public class LawScreen extends Screen implements StrategicUi {
     private static final int W = 420, H = 250;
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
+    private static final int GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM;
 
     private final Screen parent;
     private static boolean factionTab;

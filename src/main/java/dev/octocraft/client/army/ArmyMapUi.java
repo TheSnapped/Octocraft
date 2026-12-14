@@ -107,7 +107,7 @@ public final class ArmyMapUi {
     /** where the division list starts (below the screen's own right-hand panel) */
     public static int listTop = 50;
 
-    private static final int BG = dev.octocraft.client.Theme.PANEL_DEEP, EDGE = dev.octocraft.client.Theme.EDGE, GOLD = 0xFFE0C060,
+    private static final int BG = dev.octocraft.client.Theme.PANEL_DEEP, EDGE = dev.octocraft.client.Theme.EDGE, GOLD = dev.octocraft.client.Theme.BRASS,
             TEXT = dev.octocraft.client.Theme.KHAKI, DIM = dev.octocraft.client.Theme.DIM;
 
     private ArmyMapUi() {}

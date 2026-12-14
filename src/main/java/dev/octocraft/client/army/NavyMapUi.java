@@ -315,7 +315,7 @@ public final class NavyMapUi {
         String head = adm.title() + "  ·  " + adm.fleets().size() + " fleet" + (adm.fleets().size() == 1 ? "" : "s") + "  ·  " + plan
                 + (adm.traits.isEmpty() ? "" : "  ·  " + adm.traitList());
         int bw = 50, bx = x0 + pw - 7 * (bw + 2) - 4;
-        g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, 0xFFE0C060);
+        g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, dev.octocraft.client.Theme.BRASS);
         if (ClientState.amLeader() && !adm.atSchool()) {
             String id = adm.id.toString();
             ArmyMapUi.button(add, bx, top + 2, bw, 13, adm.adviseOnly ? "Command" : "Advise",

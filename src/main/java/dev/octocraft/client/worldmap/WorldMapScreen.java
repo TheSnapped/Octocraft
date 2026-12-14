@@ -49,7 +49,7 @@ import org.lwjgl.glfw.GLFW;
  * nation territory, names, towns, settler convoys and friendly players on top. Click a nation to select it.
  */
 public class WorldMapScreen extends Screen implements StrategicUi {
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A, OCEAN = 0xFF1C2448;
+    private static final int GOLD = dev.octocraft.client.Theme.BRASS, TEXT = dev.octocraft.client.Theme.KHAKI, DIM = dev.octocraft.client.Theme.DIM, OCEAN = 0xFF1C2448;
     private static final double MIN_BPP = 0.25, MAX_BPP = 96;   // blocks per GUI pixel
 
     // view survives closing and reopening

@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 public final class TownStockPanel {
     public static final int W = 212;
     private static final int CELL = 30, STOCK_ROWS = 2, LEDGER_ROWS = 8;
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A, GREEN = 0xFF7FD07F, RED = 0xFFE07060, AMBER = 0xFFE0B050;
+    private static final int GOLD = Theme.BRASS, TEXT = Theme.KHAKI, DIM = Theme.DIM, GREEN = Theme.GREEN, RED = Theme.RED, AMBER = Theme.AMBER;
 
     private TownStockPanel() {}
 

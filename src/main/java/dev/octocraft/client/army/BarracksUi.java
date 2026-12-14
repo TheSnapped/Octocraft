@@ -46,7 +46,7 @@ public final class BarracksUi {
     @Nullable private static UUID dragDiv;
     private static final List<Object[]> DROPS = new ArrayList<>();
 
-    private static final int BG = dev.octocraft.client.Theme.PANEL_DEEP, EDGE = dev.octocraft.client.Theme.EDGE, GOLD = 0xFFE0C060,
+    private static final int BG = dev.octocraft.client.Theme.PANEL_DEEP, EDGE = dev.octocraft.client.Theme.EDGE, GOLD = dev.octocraft.client.Theme.BRASS,
             TEXT = dev.octocraft.client.Theme.KHAKI, DIM = dev.octocraft.client.Theme.DIM, GREEN = 0xFF60C060, RED = 0xFFE06050;
 
     // ------------------------------------------------------------------------------------------- data

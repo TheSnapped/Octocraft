@@ -32,7 +32,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     private static final int LIST_W = 120;
     private int W = 480;                     // narrower on a small window, see init()
     private int H = 300;                     // grows with the window, see init()
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
+    private static final int GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM;
 
     private final Screen parent;
     @Nullable private static UUID target;
