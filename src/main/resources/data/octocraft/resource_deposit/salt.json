@@ -91,7 +91,7 @@
       "lon": -76.15,
       "lat": 43.05,
       "radius_km": 40,
-      "richness": 1.0
+      "richness": 1.2
     },
     {
       "name": "Kanawha Valley",
@@ -99,6 +99,30 @@
       "lat": 38.3,
       "radius_km": 50,
       "richness": 0.8
+    },
+    {
+      "name": "Saginaw",
+      "lon": -83.95,
+      "lat": 43.42,
+      "radius_km": 30,
+      "richness": 0.8,
+      "discovered": 1859
+    },
+    {
+      "name": "Goderich",
+      "lon": -81.7,
+      "lat": 43.74,
+      "radius_km": 20,
+      "richness": 0.6,
+      "discovered": 1866
+    },
+    {
+      "name": "Avery Island",
+      "lon": -91.9,
+      "lat": 29.9,
+      "radius_km": 15,
+      "richness": 0.6,
+      "discovered": 1862
     },
     {
       "name": "Cape Verde and Senegal",

@@ -6,7 +6,7 @@
       "name": "Upper Silesia",
       "lon": 18.9,
       "lat": 50.35,
-      "radius_km": 70,
+      "radius_km": 50,
       "richness": 2.5
     },
     {
@@ -20,22 +20,51 @@
       "name": "Carinthia (Bleiberg)",
       "lon": 13.7,
       "lat": 46.62,
-      "radius_km": 30,
+      "radius_km": 20,
       "richness": 0.8
     },
     {
       "name": "Somerset (Mendips)",
       "lon": -2.7,
       "lat": 51.28,
-      "radius_km": 30,
-      "richness": 0.6
+      "radius_km": 20,
+      "richness": 0.4
     },
     {
-      "name": "Rajasthan (Zawar)",
-      "lon": 73.7,
-      "lat": 24.35,
-      "radius_km": 40,
-      "richness": 0.4
+      "name": "Sardinia (Iglesias calamine)",
+      "lon": 8.5,
+      "lat": 39.3,
+      "radius_km": 30,
+      "richness": 1.0
+    },
+    {
+      "name": "Santander (Reocin)",
+      "lon": -4.08,
+      "lat": 43.37,
+      "radius_km": 20,
+      "richness": 1.2,
+      "discovered": 1856
+    },
+    {
+      "name": "Franklin and Sterling Hill (New Jersey)",
+      "lon": -74.58,
+      "lat": 41.12,
+      "radius_km": 15,
+      "richness": 1.2
+    },
+    {
+      "name": "Joplin and the Tri-State",
+      "lon": -94.5,
+      "lat": 37.1,
+      "radius_km": 30,
+      "richness": 0.8
+    },
+    {
+      "name": "Wisconsin (Mineral Point)",
+      "lon": -90.2,
+      "lat": 42.85,
+      "radius_km": 30,
+      "richness": 0.6
     },
     {
       "name": "Appalachian ridges (low-grade)",
@@ -136,11 +165,11 @@
       "richness": 0.45
     },
     {
-      "name": "Katanga and the Copperbelt (low-grade)",
-      "lon": 26.23,
-      "lat": -12.07,
-      "radius_km": 372,
-      "richness": 0.34
+      "name": "Katanga (Garenganze) (low-grade)",
+      "lon": 26.37,
+      "lat": -10.6,
+      "radius_km": 336,
+      "richness": 0.46
     },
     {
       "name": "Damaraland (low-grade)",

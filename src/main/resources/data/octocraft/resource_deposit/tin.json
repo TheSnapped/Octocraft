@@ -7,17 +7,25 @@
       "lon": -5.2,
       "lat": 50.25,
       "radius_km": 60,
-      "richness": 2.5
+      "richness": 2.4
     },
     {
       "name": "Bangka",
       "lon": 106.1,
       "lat": -2.2,
       "radius_km": 80,
-      "richness": 2.2
+      "richness": 2.0
     },
     {
-      "name": "Malay tin fields (Perak, Selangor)",
+      "name": "Billiton",
+      "lon": 107.9,
+      "lat": -2.85,
+      "radius_km": 30,
+      "richness": 1.2,
+      "discovered": 1851
+    },
+    {
+      "name": "Malay tin fields (Larut, Kinta, Selangor)",
       "lon": 101.3,
       "lat": 4.0,
       "radius_km": 150,
@@ -50,6 +58,37 @@
       "lat": 8.0,
       "radius_km": 80,
       "richness": 0.8
+    },
+    {
+      "name": "Mount Bischoff (Tasmania)",
+      "lon": 145.5,
+      "lat": -41.4,
+      "radius_km": 20,
+      "richness": 1.2,
+      "discovered": 1871
+    },
+    {
+      "name": "New England and Stanthorpe",
+      "lon": 151.5,
+      "lat": -29.2,
+      "radius_km": 60,
+      "richness": 0.8,
+      "discovered": 1872
+    },
+    {
+      "name": "Galicia (Spain)",
+      "lon": -8.0,
+      "lat": 42.3,
+      "radius_km": 50,
+      "richness": 0.4
+    },
+    {
+      "name": "Harney Peak (Black Hills)",
+      "lon": -103.5,
+      "lat": 43.9,
+      "radius_km": 20,
+      "richness": 0.3,
+      "discovered": 1883
     },
     {
       "name": "Brazilian Highlands (low-grade)",
@@ -101,11 +140,11 @@
       "richness": 0.55
     },
     {
-      "name": "Katanga and the Copperbelt (low-grade)",
-      "lon": 25.17,
-      "lat": -9.93,
-      "radius_km": 352,
-      "richness": 0.3
+      "name": "Katanga (Garenganze) (low-grade)",
+      "lon": 27.3,
+      "lat": -11.27,
+      "radius_km": 332,
+      "richness": 0.51
     },
     {
       "name": "Transvaal and Natal (low-grade)",
@@ -120,20 +159,6 @@
       "lat": 17.6,
       "radius_km": 210,
       "richness": 0.42
-    },
-    {
-      "name": "Great Lakes of Africa (low-grade)",
-      "lon": 31.8,
-      "lat": -4.0,
-      "radius_km": 228,
-      "richness": 0.58
-    },
-    {
-      "name": "Aldan and Yakutia (low-grade)",
-      "lon": 123.67,
-      "lat": 58.73,
-      "radius_km": 320,
-      "richness": 0.3
     },
     {
       "name": "Amur and Ussuri (low-grade)",

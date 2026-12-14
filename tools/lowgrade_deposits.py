@@ -7,6 +7,8 @@ tools/period_resources.py) cluster in Europe and a few famous districts, so a na
 nothing to mine. This adds large, poor fields (richness 0.3-0.6, a few hundred km across) of the strategic
 resources over the world's real mineral and forest belts: every continent has iron, coal, copper, lead, zinc, tin,
 sulphur, saltpetre and timber somewhere, just thin. Mines on them work at their richness (Deposits.richness).
+Fields known only from 20th-century finds are left out (Labrador and Pilbara iron, Rwandan tin, New Guinea copper,
+Aldan iron and tin), and the names are those of 1850-1880. Every centre lies on land on the 1:500 map.
 
 Idempotent: every deposit it writes is named "... (low-grade)"; a rerun drops those and writes them again, leaving
 the real deposits alone. tools/period_resources.py calls apply() at its end, so rerunning it keeps them.
@@ -30,8 +32,7 @@ REGIONS = {
     'Pacific Northwest forests': (-122.5, 46.0, 300, ['naval_timber', 'coal']),
     'Sierra Madre Occidental': (-105.5, 25.5, 350, ['lead', 'copper', 'zinc', 'sulphur']),
     'Mexican plateau': (-100.0, 21.0, 250, ['sulphur', 'saltpetre', 'iron']),
-    'Great Lakes woods': (-87.5, 46.0, 300, ['naval_timber', 'iron', 'copper']),
-    'Labrador': (-63.0, 53.5, 300, ['iron']),
+    'Great Lakes woods': (-88.0, 45.7, 300, ['naval_timber', 'iron', 'copper']),
     # ---- Central and South America
     'Central American highlands': (-88.0, 14.5, 250, ['sulphur', 'copper', 'naval_timber']),
     'Brazilian Highlands': (-45.0, -17.0, 400, ['iron', 'tin', 'saltpetre']),
@@ -62,8 +63,8 @@ REGIONS = {
     'Atlas mountains': (-5.0, 32.0, 300, ['iron', 'lead', 'zinc', 'copper']),
     'Guinea highlands': (-10.0, 9.0, 300, ['iron', 'naval_timber']),
     'Jos plateau': (9.0, 10.0, 300, ['tin', 'zinc', 'lead']),
-    'Katanga and the Copperbelt': (26.5, -11.0, 400, ['copper', 'tin', 'zinc']),
-    'Rhodesian plateau': (30.0, -18.5, 350, ['coal', 'iron', 'copper']),
+    'Katanga (Garenganze)': (26.5, -11.0, 400, ['copper', 'tin', 'zinc']),
+    'Zambezi plateau (Mashonaland)': (30.0, -18.5, 350, ['coal', 'iron', 'copper']),
     'Transvaal and Natal': (29.0, -26.0, 350, ['coal', 'iron', 'tin', 'lead']),
     'Ethiopian highlands': (39.0, 10.0, 300, ['iron', 'sulphur', 'saltpetre']),
     'Eastern Desert (Egypt and Nubia)': (33.5, 24.0, 250, ['saltpetre', 'copper', 'iron']),
@@ -71,7 +72,7 @@ REGIONS = {
     'Damaraland': (17.0, -21.0, 300, ['copper', 'lead', 'zinc']),
     'Air and the Sahel': (8.0, 17.5, 300, ['tin', 'copper', 'saltpetre']),
     'Congo forest': (20.0, 0.0, 400, ['naval_timber', 'iron']),
-    'Great Lakes of Africa': (31.5, -3.0, 300, ['tin', 'iron']),
+    'Great Lakes of Africa': (31.5, -3.0, 300, ['iron']),
     # ---- Asia
     'Anatolian plateau': (33.0, 39.0, 350, ['copper', 'lead', 'zinc', 'coal', 'sulphur']),
     'Zagros and Persia': (51.0, 32.0, 350, ['copper', 'lead', 'zinc', 'sulphur', 'saltpetre']),
@@ -80,7 +81,7 @@ REGIONS = {
     'Kazakh steppe': (72.0, 48.0, 400, ['copper', 'coal', 'iron', 'lead']),
     'Altai and Kuznetsk': (87.0, 53.0, 400, ['coal', 'iron', 'zinc', 'lead']),
     'Siberian taiga (Yenisei)': (95.0, 60.0, 400, ['naval_timber', 'iron', 'coal']),
-    'Aldan and Yakutia': (125.0, 59.0, 400, ['iron', 'coal', 'tin']),
+    'Aldan and Yakutia': (125.0, 59.0, 400, ['coal']),
     'Amur and Ussuri': (134.0, 48.5, 350, ['naval_timber', 'tin', 'coal', 'lead']),
     'Mongolian steppe': (105.0, 47.0, 400, ['copper', 'coal', 'iron']),
     'Deccan plateau': (77.0, 18.0, 400, ['iron', 'coal', 'saltpetre']),
@@ -100,13 +101,13 @@ REGIONS = {
     'Hejaz and Asir': (41.0, 22.0, 300, ['copper', 'iron', 'saltpetre']),
     'Oman mountains': (57.0, 23.0, 150, ['copper']),
     # ---- Oceania
-    'Western Australian shield': (121.0, -28.0, 450, ['iron', 'copper', 'tin']),
+    'Western Australian shield': (121.0, -28.0, 450, ['copper', 'tin']),
     'Queensland ranges': (146.0, -21.0, 400, ['copper', 'coal', 'tin']),
     'New South Wales': (149.5, -32.5, 300, ['coal', 'iron', 'lead', 'zinc']),
     'South Australian ranges': (138.5, -32.0, 300, ['copper', 'lead', 'zinc']),
     'Tasmania': (146.5, -42.0, 120, ['tin', 'iron', 'zinc', 'naval_timber']),
     'New Zealand': (171.5, -43.0, 200, ['coal', 'naval_timber', 'sulphur']),
-    'New Guinea': (144.0, -6.0, 300, ['copper', 'naval_timber']),
+    'New Guinea': (144.0, -6.0, 300, ['naval_timber']),
 }
 
 RESOURCES = ['iron', 'coal', 'copper', 'lead', 'zinc', 'tin', 'sulphur', 'saltpetre', 'naval_timber']

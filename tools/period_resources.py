@@ -1,11 +1,14 @@
 """1830s raw materials, more farming, forest and sea goods, and manufactured goods (after tools/period_economy.py).
 
-    python tools/period_resources.py
+    python tools/period_resources.py               everything below
+    python tools/period_resources.py --deposits    only the resource_deposit files (and the low-grade fields)
 
-Writes resource_deposit/<r>.json (real 1830s workings and growing regions), town_building/<b>.json, item models,
-lang names, and adds to the food and luxury supplies. Icons: tools/gen_period_items.py. Java registrations: ModItems
-(PERIOD_RESOURCES). Vanilla items are used where Minecraft has them: raw_gold, gold_ingot, gunpowder, paper,
-hay_block, leather. Structures are placeholders until the 1830s building redo.
+Writes resource_deposit/<r>.json (real 1850-1880 workings and growing regions; see docs/RESOURCES.md),
+town_building/<b>.json, item models, lang names, and adds to the food and luxury supplies. Icons:
+tools/gen_period_items.py. Java registrations: ModItems (PERIOD_RESOURCES). The buildings, models and lang have
+since been changed elsewhere, so a full run now overwrites newer work: use --deposits to change only the deposits.
+Vanilla items are used where Minecraft has them: raw_gold, gold_ingot, gunpowder, paper, hay_block, leather.
+Structures are placeholders until the 1830s building redo.
 """
 import json, os
 from period_economy import save, structure_for, d, DATA, ASSETS, recipe
@@ -23,42 +26,81 @@ FOUNDRY = 'octocraft:industry/iron_foundry'
 FACTORY = 'octocraft:industry/clothing_factory'
 DEPOT = 'octocraft:industry/supply_depot'
 
+
+def f(name, lon, lat, km, rich, found):
+    """a deposit first found (or first opened) in 1850-1900: shown on the map as "found <year>"."""
+    x = d(name, lon, lat, km, rich)
+    x['discovered'] = found
+    return x
+
+
+# 1850-1880 workings and growing regions; fields found 1850-1900 carry their year. Richness: the period's leading
+# districts are the richest; small real workings in Europe and North America are kept at 0.4-1.0 for playability.
 DEPOSITS = {
     # ---- mining
     'gold': ('Gold', '#E8C440', [
-        d('Minas Gerais', -43.9, -19.9, 200, 2.0), d('Southern Urals (Miass)', 60.1, 55.0, 200, 2.0), d('Siberia (Yenisei)', 92.0, 58.0, 300, 1.4),
-        d('Georgia gold belt (Dahlonega)', -84.0, 34.5, 70, 1.2), d('North Carolina (Charlotte)', -80.8, 35.3, 70, 0.8),
-        d('Gold Coast (Ashanti)', -1.6, 6.5, 150, 1.6), d('Bambuk and Bure', -10.0, 12.5, 150, 1.0), d('Choco (New Granada)', -76.6, 5.7, 120, 1.0),
+        d('California Mother Lode', -120.6, 38.5, 150, 2.6), f('Victoria (Ballarat, Bendigo)', 144.0, -37.2, 120, 2.5, 1851),
+        f('New South Wales (Bathurst)', 149.5, -33.4, 100, 1.2, 1851), f('Otago', 169.5, -45.5, 100, 1.2, 1861),
+        f('Fraser River and Cariboo', -121.5, 52.5, 150, 1.2, 1858), f('Colorado (Pikes Peak)', -105.5, 39.8, 80, 1.0, 1858),
+        f('Montana (Bannack, Alder Gulch)', -112.5, 45.5, 100, 0.9, 1862), f('Black Hills', -103.6, 44.0, 50, 1.0, 1874),
+        f('Queensland (Gympie, Charters Towers)', 146.3, -20.1, 120, 1.0, 1867), f('Witwatersrand', 28.0, -26.2, 60, 2.0, 1886),
+        f('Kalgoorlie and Coolgardie', 121.3, -30.9, 60, 1.4, 1892), f('Klondike', -139.0, 64.0, 80, 1.2, 1896),
+        f('Nova Scotia', -63.0, 44.9, 50, 0.4, 1861),
+        d('Minas Gerais', -43.9, -19.9, 200, 1.2), d('Southern Urals (Miass)', 60.1, 55.0, 200, 1.4), d('Siberia (Yenisei)', 92.0, 58.0, 300, 1.2),
+        d('Lena (Bodaibo)', 114.2, 58.0, 120, 1.2),
+        d('Georgia gold belt (Dahlonega)', -84.0, 34.5, 70, 0.5), d('North Carolina (Charlotte)', -80.8, 35.3, 70, 0.4),
+        d('Gold Coast (Ashanti)', -1.6, 6.5, 150, 1.0), d('Bambuk and Bure', -10.0, 12.5, 150, 0.8), d('Choco (New Granada)', -76.6, 5.7, 120, 0.8),
         d('Transylvania', 23.0, 46.2, 70, 0.8), d('Sofala and Manica', 33.0, -19.0, 150, 0.6), d('Sumatra and Borneo', 101.5, -0.5, 200, 0.6),
     ]),
     'silver': ('Silver', '#C8CCD4', [
-        d('Zacatecas', -102.6, 22.8, 100, 2.5), d('Guanajuato', -101.3, 21.0, 80, 2.2), d('Real del Monte', -98.7, 20.1, 50, 1.4),
-        d('Potosi', -65.75, -19.6, 80, 2.0), d('Cerro de Pasco', -76.25, -10.7, 70, 1.6), d('Copiapo (Chanarcillo, 1832)', -70.3, -27.4, 80, 1.4),
-        d('Harz', 10.6, 51.8, 50, 0.8), d('Erzgebirge (Freiberg)', 13.3, 50.9, 60, 1.0), d('Kongsberg', 9.65, 59.7, 30, 0.8),
-        d('Nerchinsk', 117.0, 51.0, 120, 0.8), d('Altai (Zmeinogorsk)', 82.2, 51.2, 90, 0.9), d('Iwami Ginzan', 132.4, 35.1, 30, 0.6),
+        f('Comstock Lode', -119.65, 39.3, 30, 2.6, 1859), f('Leadville', -106.3, 39.25, 30, 1.6, 1877),
+        f('Utah (Bingham, Park City)', -111.8, 40.6, 50, 0.8, 1863), d('Batopilas', -107.75, 27.0, 30, 0.8),
+        d('Zacatecas', -102.6, 22.8, 100, 2.2), d('Guanajuato', -101.3, 21.0, 80, 2.0), d('Real del Monte', -98.7, 20.1, 50, 1.2),
+        d('Potosi', -65.75, -19.6, 80, 1.4), d('Huanchaca (Pulacayo)', -66.7, -20.4, 30, 1.2), f('Caracoles', -69.0, -23.0, 30, 1.0, 1870),
+        d('Cerro de Pasco', -76.25, -10.7, 70, 1.4), d('Copiapo (Chanarcillo)', -70.3, -27.4, 80, 1.2), f('Broken Hill', 141.45, -31.95, 30, 1.6, 1883),
+        d('Harz', 10.6, 51.8, 50, 0.8), d('Erzgebirge (Freiberg)', 13.3, 50.9, 60, 1.0), d('Pribram', 14.0, 49.7, 25, 1.0), d('Kongsberg', 9.65, 59.7, 30, 0.8),
+        d('Nerchinsk', 117.0, 51.0, 120, 0.6), d('Altai (Zmeinogorsk)', 82.2, 51.2, 90, 0.8), d('Iwami Ginzan', 132.4, 35.1, 30, 0.4),
     ]),
     'tin': ('Tin', '#B8B4A8', [
-        d('Cornwall', -5.2, 50.25, 60, 2.5), d('Bangka', 106.1, -2.2, 80, 2.2), d('Malay tin fields (Perak, Selangor)', 101.3, 4.0, 150, 1.8),
+        d('Cornwall', -5.2, 50.25, 60, 2.4), d('Bangka', 106.1, -2.2, 80, 2.0), f('Billiton', 107.9, -2.85, 30, 1.2, 1851),
+        d('Malay tin fields (Larut, Kinta, Selangor)', 101.3, 4.0, 150, 1.8),
         d('Erzgebirge (Bohemia, Saxony)', 13.0, 50.5, 60, 0.8), d('Oruro (Bolivia)', -67.1, -17.95, 90, 1.0), d('Yunnan (Gejiu)', 103.15, 23.35, 60, 1.2),
-        d('Phuket and southern Siam', 98.4, 8.0, 80, 0.8),
+        d('Phuket and southern Siam', 98.4, 8.0, 80, 0.8), f('Mount Bischoff (Tasmania)', 145.5, -41.4, 20, 1.2, 1871),
+        f('New England and Stanthorpe', 151.5, -29.2, 60, 0.8, 1872), d('Galicia (Spain)', -8.0, 42.3, 50, 0.4),
+        f('Harney Peak (Black Hills)', -103.5, 43.9, 20, 0.3, 1883),
     ]),
     'lead': ('Lead', '#6E7282', [
-        d('Linares and the Sierra de Gador', -3.6, 37.6, 120, 2.2), d('Upper Mississippi (Galena)', -90.4, 42.4, 120, 1.8),
-        d('Missouri lead belt', -90.6, 37.8, 80, 1.4), d('North Pennines', -2.2, 54.75, 70, 1.4), d('Derbyshire', -1.7, 53.2, 40, 0.8),
-        d('Harz', 10.4, 51.8, 50, 1.0), d('Eifel (Mechernich)', 6.65, 50.6, 30, 0.8), d('Sardinia', 8.6, 39.4, 90, 1.0),
-        d('Wales (Cardiganshire)', -3.8, 52.4, 50, 0.8), d('Upper Silesia', 18.9, 50.4, 60, 0.8),
+        d('Linares and La Carolina', -3.65, 38.1, 50, 2.2), d('Cartagena and Mazarron', -1.1, 37.6, 30, 1.6),
+        d('Sierra de Gador and Almagrera', -2.3, 37.1, 50, 1.2), d('North Pennines (Alston, Weardale)', -2.2, 54.75, 50, 2.0),
+        d('Derbyshire', -1.7, 53.2, 30, 0.9), d('Cardiganshire', -3.8, 52.4, 40, 0.9), d('Flintshire and Halkyn', -3.2, 53.25, 25, 1.0),
+        d('Isle of Man (Laxey, Foxdale)', -4.5, 54.23, 15, 0.8), d('Leadhills and Wanlockhead', -3.77, 55.42, 15, 0.7),
+        d('Harz', 10.4, 51.8, 50, 1.4), d('Eifel (Mechernich)', 6.65, 50.6, 30, 1.0), d('Upper Silesia (Tarnowitz)', 18.9, 50.4, 40, 1.2),
+        d('Sardinia (Iglesiente, Montevecchio)', 8.6, 39.4, 60, 1.4), d('Laurium', 24.05, 37.72, 20, 1.0), d('Pontgibaud', 2.85, 45.83, 20, 0.6),
+        d('Bleiberg (Carinthia)', 13.7, 46.62, 20, 0.8),
+        d('Upper Mississippi (Galena)', -90.4, 42.4, 100, 1.8), d('Southeast Missouri (Bonne Terre, Mine La Motte)', -90.6, 37.8, 60, 1.6),
+        d('Joplin and Granby', -94.4, 37.0, 35, 1.0), f('Leadville', -106.3, 39.25, 25, 1.0, 1877), d('Wythe County (Austinville)', -80.9, 36.85, 20, 0.6),
     ]),
     'zinc': ('Zinc', '#A6B4B8', [
-        d('Upper Silesia', 18.9, 50.35, 70, 2.5), d('Vieille Montagne (Moresnet)', 6.0, 50.72, 25, 2.0), d('Carinthia (Bleiberg)', 13.7, 46.62, 30, 0.8),
-        d('Somerset (Mendips)', -2.7, 51.28, 30, 0.6), d('Rajasthan (Zawar)', 73.7, 24.35, 40, 0.4),
+        d('Upper Silesia', 18.9, 50.35, 50, 2.5), d('Vieille Montagne (Moresnet)', 6.0, 50.72, 25, 2.0), d('Carinthia (Bleiberg)', 13.7, 46.62, 20, 0.8),
+        d('Somerset (Mendips)', -2.7, 51.28, 20, 0.4), d('Sardinia (Iglesias calamine)', 8.5, 39.3, 30, 1.0), f('Santander (Reocin)', -4.08, 43.37, 20, 1.2, 1856),
+        d('Franklin and Sterling Hill (New Jersey)', -74.58, 41.12, 15, 1.2), d('Joplin and the Tri-State', -94.5, 37.1, 30, 0.8),
+        d('Wisconsin (Mineral Point)', -90.2, 42.85, 30, 0.6),
     ]),
     'sulphur': ('Sulphur', '#E8DA48', [
-        d('Sicily (Caltanissetta, Agrigento)', 13.9, 37.45, 90, 2.5), d('Romagna (Cesena)', 12.2, 44.05, 40, 0.8), d('Iceland', -16.8, 65.6, 60, 0.6),
-        d('Mount Ararat and Persia', 44.3, 39.7, 120, 0.4), d('Java volcanoes', 114.2, -8.05, 120, 0.6), d('Japan (Hokkaido, Kyushu)', 141.0, 43.0, 200, 0.6),
+        d('Sicily (Caltanissetta, Agrigento)', 13.9, 37.45, 90, 2.6), d('Romagna (Cesena)', 12.2, 44.05, 40, 0.8), d('Solfatara (Pozzuoli)', 14.1, 40.83, 15, 0.4),
+        d('Huelva pyrites (Tharsis, Rio Tinto)', -6.85, 37.65, 50, 1.4), f('Meggen pyrites (Sauerland)', 8.1, 51.15, 15, 0.8, 1853),
+        d('Chessy and Saint-Bel pyrites', 4.55, 45.85, 15, 0.6), d('Hellin (Murcia)', -1.7, 38.5, 20, 0.6), d('Swoszowice (Cracow)', 19.95, 49.98, 15, 0.4),
+        d('Iceland', -16.8, 65.6, 60, 0.6), d('Mount Ararat and Persia', 44.3, 39.7, 120, 0.4), d('Java volcanoes', 114.2, -8.05, 120, 0.6),
+        d('Japan (Hokkaido, Kyushu)', 141.0, 43.0, 200, 0.6),
+        f('Calcasieu (Louisiana)', -93.38, 30.23, 20, 0.8, 1865), f('Sulphur Bank (Clear Lake)', -122.67, 39.0, 15, 0.5, 1865),
+        d('Louisa County pyrites (Virginia)', -77.9, 37.95, 20, 0.5), d('Popocatepetl', -98.62, 19.02, 20, 0.5),
     ]),
     'saltpetre': ('Saltpetre', '#F0F0E4', [
-        d('Bihar (Tirhut and Saran)', 85.4, 26.0, 200, 2.5), d('Tarapaca nitrate pampa', -69.8, -20.2, 150, 1.6), d('Ceylon caves', 80.7, 7.3, 60, 0.4),
-        d('Kentucky caves (Mammoth Cave)', -86.1, 37.2, 80, 0.6), d('Spain (Aragon, La Mancha)', -1.5, 40.5, 200, 0.6), d('Hungary', 20.5, 47.0, 150, 0.5),
+        d('Bihar (Tirhut and Saran)', 85.4, 26.0, 200, 2.6), d('Tarapaca nitrate pampa', -69.8, -20.2, 150, 2.0),
+        f('Antofagasta nitrate (Salar del Carmen)', -70.2, -23.6, 80, 1.4, 1866), d('Ceylon caves', 80.7, 7.3, 60, 0.4),
+        d('Kentucky caves (Mammoth Cave)', -86.1, 37.2, 80, 0.6), d('Southern nitre caves (Tennessee, Alabama)', -86.0, 35.0, 80, 0.5),
+        d('Spain (Aragon, La Mancha)', -1.5, 40.5, 200, 0.6), d('Hungary', 20.5, 47.0, 150, 0.5), d('Touraine (nitre cellars)', 0.7, 47.3, 80, 0.4),
+        d('Ukraine (Poltava kurgans)', 34.5, 49.6, 100, 0.5),
         d('Egypt (Upper Egypt)', 32.5, 26.0, 120, 0.4), d('Shandong and Hebei', 116.5, 37.0, 200, 0.6),
     ]),
     'salt': ('Salt', '#F4F4F0', [
@@ -66,8 +108,9 @@ DEPOSITS = {
         d('Lorraine (Dieuze)', 6.7, 48.8, 40, 1.2), d('Halle and Stassfurt', 11.8, 51.6, 60, 1.4), d('Cardona', 1.68, 41.9, 30, 0.8),
         d('Bay of Biscay salt marshes', -1.2, 46.2, 80, 1.0), d('Lake Baskunchak and Elton', 46.9, 48.2, 80, 1.4), d('Perm (Solikamsk)', 56.75, 59.65, 70, 1.2),
         d('Zigong (Sichuan brine)', 104.8, 29.35, 60, 1.8), d('Changlu (Hebei coast)', 117.5, 38.8, 120, 1.4), d('Salt Range (Khewra)', 73.0, 32.65, 80, 1.6),
-        d('Onondaga (Syracuse)', -76.15, 43.05, 40, 1.0), d('Kanawha Valley', -81.6, 38.3, 50, 0.8), d('Cape Verde and Senegal', -16.5, 14.5, 150, 0.4),
-        d('Taoudenni (Sahara)', -3.98, 22.68, 60, 0.6),
+        d('Onondaga (Syracuse)', -76.15, 43.05, 40, 1.2), d('Kanawha Valley', -81.6, 38.3, 50, 0.8), f('Saginaw', -83.95, 43.42, 30, 0.8, 1859),
+        f('Goderich', -81.7, 43.74, 20, 0.6, 1866), f('Avery Island', -91.9, 29.9, 15, 0.6, 1862),
+        d('Cape Verde and Senegal', -16.5, 14.5, 150, 0.4), d('Taoudenni (Sahara)', -3.98, 22.68, 60, 0.6),
     ]),
     'kaolin': ('China Clay', '#F2EDE2', [
         d('Jingdezhen (Gaoling)', 117.2, 29.3, 60, 2.5), d('Arita', 129.9, 33.2, 30, 1.2), d('Limoges (Saint-Yrieix)', 1.2, 45.5, 40, 1.4),
@@ -81,8 +124,9 @@ DEPOSITS = {
     ]),
     'cattle': ('Cattle Ranges', '#8A5A34', [
         d('Pampas (Buenos Aires)', -59.5, -35.5, 300, 2.5), d('Banda Oriental (Uruguay)', -56.0, -33.0, 200, 2.0), d('Rio Grande do Sul', -53.5, -30.0, 200, 1.6),
-        d('Venezuelan llanos', -67.5, 8.0, 250, 1.4), d('Texas and northern Mexico', -98.5, 28.5, 300, 1.4), d('Hungarian Plain', 20.0, 47.0, 150, 1.0),
-        d('Ukrainian steppe', 34.0, 47.5, 300, 1.2), d('Ireland', -8.0, 53.0, 150, 1.0), d('New South Wales', 149.5, -33.0, 250, 0.6),
+        d('Venezuelan llanos', -67.5, 8.0, 250, 1.4), d('Texas and northern Mexico', -98.5, 28.5, 300, 2.0), d('Great Plains open range', -101.0, 40.0, 350, 1.4),
+        d('Hungarian Plain', 20.0, 47.0, 150, 1.0), d('Ukrainian steppe', 34.0, 47.5, 300, 1.2), d('Ireland', -8.0, 53.0, 150, 1.0),
+        d('New South Wales and Queensland', 149.5, -29.0, 300, 1.0),
     ]),
     'jute': ('Jute', '#B89A5C', [d('Eastern Bengal', 90.4, 23.8, 200, 2.5), d('Assam valley', 92.0, 26.3, 120, 0.6)]),
     'palm_oil': ('Palm Oil', '#D08A1E', [
@@ -90,7 +134,7 @@ DEPOSITS = {
         d('Sierra Leone', -12.0, 8.4, 120, 0.8), d('Cameroon coast', 9.7, 4.0, 100, 1.0), d('Angola (Luanda)', 13.5, -9.0, 150, 0.6),
     ]),
     'cochineal': ('Cochineal', '#B0203A', [
-        d('Oaxaca', -96.7, 17.1, 120, 2.5), d('Guatemala (Antigua)', -90.7, 14.55, 70, 1.6), d('Canary Islands (from the 1830s)', -15.5, 28.1, 120, 0.8),
+        d('Canary Islands', -15.6, 28.0, 120, 2.2), d('Oaxaca', -96.7, 17.1, 120, 1.4), d('Guatemala (Antigua)', -90.7, 14.55, 70, 1.6),
         d('Peru coast', -77.0, -12.0, 150, 0.4),
     ]),
     'madder': ('Madder', '#9C3A2C', [
@@ -103,7 +147,8 @@ DEPOSITS = {
     ]),
     'quinine': ('Cinchona Bark', '#A0623A', [
         d('Loja (Ecuador)', -79.2, -4.0, 120, 2.0), d('Peruvian montana', -75.5, -11.0, 250, 1.6), d('Bolivian Yungas', -67.5, -16.2, 150, 2.2),
-        d('New Granada (Popayan)', -76.6, 2.4, 120, 1.0),
+        d('New Granada (Popayan)', -76.6, 2.4, 120, 1.0), f('Java (Dutch plantations)', 107.6, -7.1, 60, 0.6, 1854),
+        f('Nilgiris (British plantations)', 76.7, 11.4, 50, 0.5, 1862),
     ]),
     'gum_arabic': ('Gum Arabic', '#E0B860', [
         d('Senegal river (Trarza)', -15.5, 16.5, 200, 2.0), d('Kordofan', 30.2, 13.2, 250, 2.5), d('Sennar', 33.6, 13.6, 150, 1.2),
@@ -113,29 +158,39 @@ DEPOSITS = {
     # ---- forest and sea
     'naval_timber': ('Naval Timber', '#4E6B2E', [
         d('Baltic oak and pine (Riga, Memel, Danzig)', 22.0, 56.0, 300, 2.5), d('Swedish and Finnish pine', 22.0, 62.5, 300, 1.8),
-        d('Norway', 10.0, 61.0, 200, 1.4), d('New Brunswick and the Saint John', -66.5, 46.5, 250, 2.0), d('Quebec and the Ottawa', -76.0, 46.0, 300, 2.0),
-        d('Maine', -69.0, 45.5, 150, 1.4), d('Georgia live oak coast', -81.5, 31.0, 120, 1.2), d('Malabar teak', 76.0, 11.5, 150, 1.6),
-        d('Burma teak (Tenasserim, Pegu)', 97.5, 17.0, 200, 2.0), d('Java teak', 111.5, -7.0, 150, 1.0), d('Adriatic oak (Istria, Dalmatia)', 14.5, 45.3, 120, 1.0),
-        d('Weald and New Forest', -0.5, 51.0, 80, 0.8), d('Brazilian hardwoods (Bahia)', -39.5, -15.0, 200, 0.8), d('Kauri (New Zealand)', 174.0, -35.8, 120, 0.8),
+        d('Norway', 10.0, 61.0, 200, 1.4), d('Kazan oak (Admiralty forests)', 49.0, 55.5, 150, 0.8), d('Anatolian Black Sea forests', 33.0, 41.3, 150, 0.8),
+        d('Adriatic oak (Istria, Dalmatia)', 14.5, 45.3, 120, 1.0), d('Weald and New Forest', -0.5, 51.0, 80, 0.8),
+        d('French state forests (Troncais, Berce)', 1.5, 47.0, 150, 0.8), d('Landes pine', -0.9, 44.2, 80, 0.6),
+        d('Asturian and Galician oak', -6.5, 43.0, 100, 0.6), d('Calabrian pine (Sila)', 16.5, 39.3, 80, 0.6),
+        d('New Brunswick and the Saint John', -66.5, 46.5, 250, 2.0), d('Quebec and the Ottawa', -76.0, 46.0, 300, 2.0),
+        d('Maine', -69.0, 45.5, 150, 1.4), d('Great Lakes white pine (Michigan, Wisconsin)', -86.0, 44.5, 250, 1.6),
+        d('Puget Sound (Douglas fir)', -122.5, 47.5, 200, 1.6), d('Redwood coast', -123.8, 40.8, 150, 0.8),
+        d('Georgia and Florida live oak coast', -81.8, 30.5, 150, 1.2), d('Gulf longleaf pine (Mobile, Pensacola)', -88.0, 31.0, 150, 0.8),
+        d('Malabar teak', 76.0, 11.5, 150, 1.6), d('Burma teak (Tenasserim, Pegu)', 97.5, 17.0, 200, 2.0), d('Java teak', 111.5, -7.0, 150, 1.0),
+        d('Brazilian hardwoods (Bahia)', -39.5, -15.0, 200, 0.8), d('Kauri (New Zealand)', 174.0, -35.8, 120, 0.8),
     ]),
     'tar': ('Tar and Pitch', '#2E2A24', [
         d('North Carolina pine barrens', -78.0, 35.0, 200, 2.5), d('Ostrobothnia', 23.5, 64.0, 200, 2.0), d('Sweden (Norrland)', 18.0, 64.0, 250, 1.4),
         d('Archangel', 40.5, 64.5, 200, 1.4), d('Landes', -0.9, 44.2, 80, 0.8),
     ]),
     'furs': ('Fur Country', '#7A5638', [
-        d("Rupert's Land", -95.0, 56.0, 700, 2.5), d('Athabasca and the Mackenzie', -115.0, 60.0, 500, 2.0), d('Oregon Country', -121.0, 46.0, 300, 1.4),
-        d('Russian America (Alaska)', -150.0, 61.0, 400, 1.6), d('Rocky Mountains (beaver)', -108.0, 43.0, 400, 1.2), d('Siberia (sable)', 105.0, 60.0, 900, 2.2),
-        d('Kamchatka', 159.0, 55.0, 250, 1.2), d('Great Lakes', -86.0, 46.5, 250, 0.8), d('Labrador', -62.0, 54.0, 300, 0.8),
+        d("Rupert's Land (Hudson Bay)", -90.0, 55.0, 450, 2.5), d('Saskatchewan and Red River', -103.0, 52.5, 400, 1.6),
+        d('Athabasca and the Mackenzie', -115.0, 60.0, 450, 2.0), d('Great Plains (buffalo robes)', -101.0, 42.0, 450, 1.8),
+        d('Alaska (Russian America to 1867)', -150.0, 61.0, 400, 1.6), d('Oregon and Washington', -121.0, 46.0, 250, 0.6),
+        d('Rocky Mountains (beaver)', -108.0, 43.0, 350, 0.6), d('Western Siberia (sable)', 90.0, 60.0, 450, 1.8),
+        d('Yakutia and the Okhotsk coast (sable)', 130.0, 62.0, 450, 1.6),
+        d('Kamchatka', 159.0, 55.0, 250, 1.2), d('Great Lakes', -86.0, 46.5, 250, 0.6), d('Labrador', -62.0, 54.0, 300, 0.8),
     ]),
     'whaling': ('Whaling Grounds', '#3A5470', [
-        d('New Bedford and Nantucket', -70.5, 41.5, 60, 2.0), d('Sag Harbor and New London', -72.2, 41.1, 40, 1.0), d('Hobart (Van Diemen\'s Land)', 147.3, -42.9, 50, 1.6),
-        d('Bay of Islands (New Zealand)', 174.1, -35.25, 40, 1.4), d('Lahaina (Sandwich Islands)', -156.7, 20.9, 30, 1.4), d('Hull and Whitby', -0.3, 53.9, 50, 1.0),
-        d('Peterhead and Dundee', -2.5, 56.8, 60, 1.0), d('Cape of Good Hope', 18.5, -34.0, 50, 0.6), d('Talcahuano (Chile)', -73.1, -36.7, 40, 0.8),
+        d('New Bedford and Nantucket', -70.5, 41.5, 60, 2.5), d('Sag Harbor and New London', -72.2, 41.1, 40, 1.0), d('San Francisco', -122.4, 37.8, 40, 1.0),
+        d('Hobart (Van Diemen\'s Land)', 147.3, -42.9, 50, 1.2),
+        d('Bay of Islands (New Zealand)', 174.1, -35.25, 40, 1.2), d('Lahaina and Honolulu (Hawaii)', -156.7, 20.9, 30, 1.6), d('Hull and Whitby', -0.3, 53.9, 50, 0.6),
+        d('Peterhead and Dundee', -2.5, 56.8, 60, 1.4), d('Cape of Good Hope', 18.5, -34.0, 50, 0.6), d('Talcahuano (Chile)', -73.1, -36.7, 40, 0.8),
     ]),
     'guano': ('Guano Islands', '#D8CCA0', [d('Chincha Islands', -76.25, -13.65, 25, 2.5), d('Lobos Islands', -80.7, -6.9, 25, 1.2),
-                                          d('Ichaboe (Namibia)', 14.9, -26.3, 20, 0.8)]),
+                                          f('Guanape and Macabi Islands', -78.95, -8.55, 20, 1.4, 1869), d('Ichaboe (Namibia)', 14.9, -26.3, 20, 0.8)]),
     'ivory': ('Ivory Country', '#EEE6D0', [
-        d('Swahili coast and its hinterland', 38.0, -6.0, 400, 2.0), d('Mozambique', 36.0, -15.0, 350, 1.4), d('Kordofan and the Upper Nile', 31.0, 10.0, 400, 1.2),
+        d('Swahili coast and its hinterland', 38.0, -6.0, 400, 2.0), d('Mozambique', 36.0, -15.0, 350, 1.4), d('Kordofan and the Upper Nile', 31.0, 10.0, 400, 1.6),
         d('Gabon and Loango', 11.0, -2.0, 300, 1.0), d('Kerala and Mysore', 76.5, 11.5, 150, 0.6), d('Ceylon', 80.8, 7.8, 80, 0.5), d('Siam and Burma', 99.0, 16.0, 300, 0.6),
     ]),
 }
@@ -272,6 +327,15 @@ BUILDINGS = {
 }
 
 
+def deposits():
+    """the resource_deposit files this tool owns, then the low-grade fields (which also go into the hand-kept iron,
+    coal and copper files)"""
+    for k, (name, col, deps) in DEPOSITS.items():
+        save(os.path.join(DATA, 'resource_deposit', k + '.json'), {'name': name, 'color': col, 'deposits': deps})
+    import lowgrade_deposits                     # the poor fields over every continent (C22): kept on every rerun
+    lowgrade_deposits.apply()
+
+
 def main():
     for k, (name, col, deps) in DEPOSITS.items():
         save(os.path.join(DATA, 'resource_deposit', k + '.json'), {'name': name, 'color': col, 'deposits': deps})
@@ -309,4 +373,5 @@ def java():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    deposits() if '--deposits' in sys.argv else main()

@@ -7,7 +7,7 @@
       "lon": 13.9,
       "lat": 37.45,
       "radius_km": 90,
-      "richness": 2.5
+      "richness": 2.6
     },
     {
       "name": "Romagna (Cesena)",
@@ -15,6 +15,49 @@
       "lat": 44.05,
       "radius_km": 40,
       "richness": 0.8
+    },
+    {
+      "name": "Solfatara (Pozzuoli)",
+      "lon": 14.1,
+      "lat": 40.83,
+      "radius_km": 15,
+      "richness": 0.4
+    },
+    {
+      "name": "Huelva pyrites (Tharsis, Rio Tinto)",
+      "lon": -6.85,
+      "lat": 37.65,
+      "radius_km": 50,
+      "richness": 1.4
+    },
+    {
+      "name": "Meggen pyrites (Sauerland)",
+      "lon": 8.1,
+      "lat": 51.15,
+      "radius_km": 15,
+      "richness": 0.8,
+      "discovered": 1853
+    },
+    {
+      "name": "Chessy and Saint-Bel pyrites",
+      "lon": 4.55,
+      "lat": 45.85,
+      "radius_km": 15,
+      "richness": 0.6
+    },
+    {
+      "name": "Hellin (Murcia)",
+      "lon": -1.7,
+      "lat": 38.5,
+      "radius_km": 20,
+      "richness": 0.6
+    },
+    {
+      "name": "Swoszowice (Cracow)",
+      "lon": 19.95,
+      "lat": 49.98,
+      "radius_km": 15,
+      "richness": 0.4
     },
     {
       "name": "Iceland",
@@ -43,6 +86,36 @@
       "lat": 43.0,
       "radius_km": 200,
       "richness": 0.6
+    },
+    {
+      "name": "Calcasieu (Louisiana)",
+      "lon": -93.38,
+      "lat": 30.23,
+      "radius_km": 20,
+      "richness": 0.8,
+      "discovered": 1865
+    },
+    {
+      "name": "Sulphur Bank (Clear Lake)",
+      "lon": -122.67,
+      "lat": 39.0,
+      "radius_km": 15,
+      "richness": 0.5,
+      "discovered": 1865
+    },
+    {
+      "name": "Louisa County pyrites (Virginia)",
+      "lon": -77.9,
+      "lat": 37.95,
+      "radius_km": 20,
+      "richness": 0.5
+    },
+    {
+      "name": "Popocatepetl",
+      "lon": -98.62,
+      "lat": 19.02,
+      "radius_km": 20,
+      "richness": 0.5
     },
     {
       "name": "Great Basin (low-grade)",

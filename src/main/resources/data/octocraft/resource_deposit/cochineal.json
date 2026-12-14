@@ -3,11 +3,18 @@
   "color": "#B0203A",
   "deposits": [
     {
+      "name": "Canary Islands",
+      "lon": -15.6,
+      "lat": 28.0,
+      "radius_km": 120,
+      "richness": 2.2
+    },
+    {
       "name": "Oaxaca",
       "lon": -96.7,
       "lat": 17.1,
       "radius_km": 120,
-      "richness": 2.5
+      "richness": 1.4
     },
     {
       "name": "Guatemala (Antigua)",
@@ -15,13 +22,6 @@
       "lat": 14.55,
       "radius_km": 70,
       "richness": 1.6
-    },
-    {
-      "name": "Canary Islands (from the 1830s)",
-      "lon": -15.5,
-      "lat": 28.1,
-      "radius_km": 120,
-      "richness": 0.8
     },
     {
       "name": "Peru coast",

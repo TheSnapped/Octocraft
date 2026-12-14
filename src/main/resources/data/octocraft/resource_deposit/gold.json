@@ -3,60 +3,170 @@
   "color": "#E8C440",
   "deposits": [
     {
+      "name": "California Mother Lode",
+      "lon": -120.6,
+      "lat": 38.5,
+      "radius_km": 150,
+      "richness": 2.6
+    },
+    {
+      "name": "Victoria (Ballarat, Bendigo)",
+      "lon": 144.0,
+      "lat": -37.2,
+      "radius_km": 120,
+      "richness": 2.5,
+      "discovered": 1851
+    },
+    {
+      "name": "New South Wales (Bathurst)",
+      "lon": 149.5,
+      "lat": -33.4,
+      "radius_km": 100,
+      "richness": 1.2,
+      "discovered": 1851
+    },
+    {
+      "name": "Otago",
+      "lon": 169.5,
+      "lat": -45.5,
+      "radius_km": 100,
+      "richness": 1.2,
+      "discovered": 1861
+    },
+    {
+      "name": "Fraser River and Cariboo",
+      "lon": -121.5,
+      "lat": 52.5,
+      "radius_km": 150,
+      "richness": 1.2,
+      "discovered": 1858
+    },
+    {
+      "name": "Colorado (Pikes Peak)",
+      "lon": -105.5,
+      "lat": 39.8,
+      "radius_km": 80,
+      "richness": 1.0,
+      "discovered": 1858
+    },
+    {
+      "name": "Montana (Bannack, Alder Gulch)",
+      "lon": -112.5,
+      "lat": 45.5,
+      "radius_km": 100,
+      "richness": 0.9,
+      "discovered": 1862
+    },
+    {
+      "name": "Black Hills",
+      "lon": -103.6,
+      "lat": 44.0,
+      "radius_km": 50,
+      "richness": 1.0,
+      "discovered": 1874
+    },
+    {
+      "name": "Queensland (Gympie, Charters Towers)",
+      "lon": 146.3,
+      "lat": -20.1,
+      "radius_km": 120,
+      "richness": 1.0,
+      "discovered": 1867
+    },
+    {
+      "name": "Witwatersrand",
+      "lon": 28.0,
+      "lat": -26.2,
+      "radius_km": 60,
+      "richness": 2.0,
+      "discovered": 1886
+    },
+    {
+      "name": "Kalgoorlie and Coolgardie",
+      "lon": 121.3,
+      "lat": -30.9,
+      "radius_km": 60,
+      "richness": 1.4,
+      "discovered": 1892
+    },
+    {
+      "name": "Klondike",
+      "lon": -139.0,
+      "lat": 64.0,
+      "radius_km": 80,
+      "richness": 1.2,
+      "discovered": 1896
+    },
+    {
+      "name": "Nova Scotia",
+      "lon": -63.0,
+      "lat": 44.9,
+      "radius_km": 50,
+      "richness": 0.4,
+      "discovered": 1861
+    },
+    {
       "name": "Minas Gerais",
       "lon": -43.9,
       "lat": -19.9,
       "radius_km": 200,
-      "richness": 2.0
+      "richness": 1.2
     },
     {
       "name": "Southern Urals (Miass)",
       "lon": 60.1,
       "lat": 55.0,
       "radius_km": 200,
-      "richness": 2.0
+      "richness": 1.4
     },
     {
       "name": "Siberia (Yenisei)",
       "lon": 92.0,
       "lat": 58.0,
       "radius_km": 300,
-      "richness": 1.4
+      "richness": 1.2
+    },
+    {
+      "name": "Lena (Bodaibo)",
+      "lon": 114.2,
+      "lat": 58.0,
+      "radius_km": 120,
+      "richness": 1.2
     },
     {
       "name": "Georgia gold belt (Dahlonega)",
       "lon": -84.0,
       "lat": 34.5,
       "radius_km": 70,
-      "richness": 1.2
+      "richness": 0.5
     },
     {
       "name": "North Carolina (Charlotte)",
       "lon": -80.8,
       "lat": 35.3,
       "radius_km": 70,
-      "richness": 0.8
+      "richness": 0.4
     },
     {
       "name": "Gold Coast (Ashanti)",
       "lon": -1.6,
       "lat": 6.5,
       "radius_km": 150,
-      "richness": 1.6
+      "richness": 1.0
     },
     {
       "name": "Bambuk and Bure",
       "lon": -10.0,
       "lat": 12.5,
       "radius_km": 150,
-      "richness": 1.0
+      "richness": 0.8
     },
     {
       "name": "Choco (New Granada)",
       "lon": -76.6,
       "lat": 5.7,
       "radius_km": 120,
-      "richness": 1.0
+      "richness": 0.8
     },
     {
       "name": "Transylvania",
