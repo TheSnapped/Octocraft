@@ -47,6 +47,11 @@ public final class Nation {
      * the building stands; it is {@link Landmark#active} (its bonus counts) while its town is still the nation's.
      */
     public final Map<String, Landmark> landmarks = new LinkedHashMap<>();
+    /**
+     * people this nation has bought and sold as bonded workers (world/BondedTrade). A nation that has traded in people
+     * counts as slaveholding for the war on slavery until it abolishes (Bondage#slaveholding). 0 in older saves.
+     */
+    public int peopleBought, peopleSold;
 
     /** a completed landmark: the town it stands in, the building's id there, and whether the nation still holds it */
     public static final class Landmark {
@@ -109,6 +114,8 @@ public final class Nation {
             t.putLong("moveAt", capitalMove.readyAt());
         }
         if (homeland.length > 0) t.putIntArray("homeland", homeland);
+        if (peopleBought > 0) t.putInt("peopleBought", peopleBought);
+        if (peopleSold > 0) t.putInt("peopleSold", peopleSold);
         if (!landmarks.isEmpty()) {
             CompoundTag lm = new CompoundTag();
             landmarks.forEach((id, l) -> {
@@ -144,6 +151,8 @@ public final class Nation {
         if (t.hasUUID("capital")) n.capital = t.getUUID("capital");
         if (t.hasUUID("moveTo")) n.capitalMove = new CapitalMove(t.getUUID("moveTo"), t.getLong("moveAt"));
         n.homeland = t.getIntArray("homeland");
+        n.peopleBought = t.getInt("peopleBought");
+        n.peopleSold = t.getInt("peopleSold");
         CompoundTag lm = t.getCompound("landmarks");                  // culture update: absent in older saves
         for (String id : lm.getAllKeys()) {
             CompoundTag x = lm.getCompound(id);

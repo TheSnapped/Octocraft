@@ -34,6 +34,8 @@ import net.minecraft.server.level.ServerPlayer;
  *       land in the last {@link #ENCROACH_MEMORY_SECONDS};</li>
  *   <li><b>gifts</b> (money from the treasury, goods from your town nearest them): a point per 10 money or 16 goods;
  *       goodwill rises by the points and grievance falls by a point per {@link #GIFT_PER_GRIEVANCE};</li>
+ *   <li><b>captives:</b> a people whose data says {@code "sells_captives": true} sells captives to a slaveholding nation
+ *       that is not at war with it and has its goodwill (world/BondedTrade#buyFromNatives: price, rise, goodwill);</li>
  *   <li>everything else (alliances, pacts, subjects...) is refused: they don't make such agreements.</li>
  * </ul>
  * War costs {@link #WAR_GOODWILL} goodwill; goodwill drifts back to 0 by a point a review. State in {@link TribesData}.
@@ -227,7 +229,8 @@ public final class NativeDiplomacy {
 
     // ---- what the Diplomacy screen shows ------------------------------------------------------------------
 
-    private static void reply(MinecraftServer server, TribesData data, Nation tribe, Nation to, String line) {
+    /** the people's answer: kept for the Diplomacy screen, told to the nation (also world/BondedTrade's purchases) */
+    public static void reply(MinecraftServer server, TribesData data, Nation tribe, Nation to, String line) {
         data.replies.put(key(tribe.id, to.id), line);
         data.setDirty();
         Component c = Component.literal(line);
@@ -251,7 +254,18 @@ public final class NativeDiplomacy {
         }
         String truce = truce(data, k, now) ? ", truce " + (data.truce.get(k) - now) / 1200 + " min left" : "";
         String r = tradeRefusal(s, data, tribe, n, now);
-        return "Trade now: " + (r == null ? "they would accept" : "they would refuse: " + r) + " (" + gw + truce + ")";
+        return "Trade now: " + (r == null ? "they would accept" : "they would refuse: " + r) + " (" + gw + truce + ")" + captives(data, tribe, n);
+    }
+
+    /** a people that sells captives (world/BondedTrade): their price to this nation, or why they won't sell */
+    private static String captives(TribesData data, Nation tribe, Nation n) {
+        if (!Tribes.isTribe(tribe) || !Tribes.sellsCaptives(tribe.id, false)) return "";
+        String why = dev.octocraft.world.BondedTrade.cannotTrade(n);
+        int gw = data.goodwill.getOrDefault(key(tribe.id, n.id), 0);
+        if (why == null && gw < 0) why = "their goodwill toward you is " + gw;
+        int bought = data.purchases.getOrDefault(key(tribe.id, n.id), 0);
+        return ". Captives: " + (why == null ? "they sell at " + dev.octocraft.world.BondedTrade.nativePrice(data, tribe.id, n.id) + " a head"
+                + (bought > 0 ? " (" + bought + " purchases before)" : "") : "they won't sell to you: " + why);
     }
 
     /** rebuilds the synced stances for every nation and people with anything between them */
@@ -267,7 +281,8 @@ public final class NativeDiplomacy {
                 boolean war = s.relation(tribe.id, n.id) == Relation.WAR;
                 if (war) data.warBegan.putIfAbsent(k, data.warSince.getOrDefault(k, now));
                 if (!war && !data.replies.containsKey(k) && !data.goodwill.containsKey(k) && !data.grievance.containsKey(k)
-                        && !data.truce.containsKey(k) && !data.encroached.containsKey(k)) continue;
+                        && !data.truce.containsKey(k) && !data.encroached.containsKey(k)
+                        && !(dev.octocraft.world.Bondage.holdsSlaves(n) && Tribes.sellsCaptives(tribe.id, false))) continue;
                 s.nativeStance.put(k, data.replies.getOrDefault(k, "") + "\n" + stance(s, data, tribe, n, now));
             }
         }
