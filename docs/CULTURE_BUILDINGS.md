@@ -35,7 +35,7 @@ in the "Save to" column; the structure block's name is the same path without `da
 | Ottoman | `hamam` | Healthcare for 200 (counts as a clinic: 150), +2 happiness | `data/octocraft/structure/ottoman/hamam.nbt` (`octocraft:ottoman/hamam`) | `octocraft:ottoman/clinic` |
 | South American | `estancia` | Cattle: 3 beef + 2 leather a cycle (a farm: 2 + 1); charqui (jerked beef); remounts | `data/octocraft/structure/south_american/estancia.nbt` (`octocraft:south_american/estancia`) | `octocraft:farm/cattle_ranch` |
 | Chinese | `jiangnan_arsenal` | 3 rifles a cycle (an armoury: 2), gun parts, 5 shells (an armoury: 4), field guns | `data/octocraft/structure/chinese/jiangnan_arsenal.nbt` (`octocraft:chinese/jiangnan_arsenal`) | `octocraft:works/armoury` |
-| Indian | `bazaar` | A market for 200 with 2,000 storage; its weavers make fine cloth (a luxury) from cotton or silk | `data/octocraft/structure/indian/bazaar.nbt` (`octocraft:indian/bazaar`) | `octocraft:indian/market` |
+| Indian | `bazaar` | A market for 200 with 2,000 storage; its weavers make fine cloth (a luxury) from cotton or silk | `data/octocraft/structure/indian/bazaar.nbt` (`octocraft:indian/bazaar`) | procedural (`tools/bld_indian.py` `bazaar`) |
 | American | `grain_elevator` | 40,000 storage; wheat -> bread (6 -> 6) and maize -> cornbread with no firewood | `data/octocraft/structure/american/grain_elevator.nbt` (`octocraft:american/grain_elevator`) | `octocraft:industry/warehouse` |
 | Austrian | `kaffeehaus` | Faith and leisure and education for 120 (counts as a pub and a school) | `data/octocraft/structure/austrian/kaffeehaus.nbt` (`octocraft:austrian/kaffeehaus`) | `octocraft:austrian/pub` |
 | Spanish | `tobacco_factory` | 2 tobacco -> 3 cigars in 15 s (a mill: 2 in 20 s); cigarillos from tobacco and paper | `data/octocraft/structure/spanish/tobacco_factory.nbt` (`octocraft:spanish/tobacco_factory`) | `octocraft:works/cigar_factory` |
@@ -59,12 +59,16 @@ jobs and +3 happiness in their own town.
 | Ottoman | `dolmabahce_palace` | +30% order in subjects' towns; +10% in the nation's own | `data/octocraft/structure/ottoman/dolmabahce_palace.nbt` (`octocraft:ottoman/dolmabahce_palace`) | `octocraft:ottoman/town_hall` |
 | South American | `casa_rosada` | +20% output from farms and estancias (food and remounts) | `data/octocraft/structure/south_american/casa_rosada.nbt` (`octocraft:south_american/casa_rosada`) | `octocraft:south_american/town_hall` |
 | Chinese | `temple_of_heaven` | Towns grow 25% faster | `data/octocraft/structure/chinese/temple_of_heaven.nbt` (`octocraft:chinese/temple_of_heaven`) | `octocraft:chinese/town_hall` |
-| Indian | `taj_mahal` | +4 happiness and +20% faith and leisure in every town | `data/octocraft/structure/indian/taj_mahal.nbt` (`octocraft:indian/taj_mahal`) | `octocraft:indian/town_hall` |
+| Indian | `taj_mahal` | +4 happiness and +20% faith and leisure in every town | `data/octocraft/structure/indian/taj_mahal.nbt` (`octocraft:indian/taj_mahal`) | procedural (`tools/bld_indian.py` `taj_mahal`) |
 | Austrian | `schonbrunn_palace` | +10% tribute; subjects' desire for independence rises 25% slower and falls 25% faster | `data/octocraft/structure/austrian/schonbrunn_palace.nbt` (`octocraft:austrian/schonbrunn_palace`) | `octocraft:austrian/town_hall` |
 | Spanish | `royal_palace_madrid` | Settler convoys take 25% fewer supplies and travel 25% faster | `data/octocraft/structure/spanish/royal_palace_madrid.nbt` (`octocraft:spanish/royal_palace_madrid`) | `octocraft:spanish/town_hall` |
 
-Note: India is not a playable nation culture at present (Indian peoples are natives), so the Bazaar and the Taj Mahal
-can only be built by a town in the Indian style that has no nation. They are ready for when an Indian culture returns.
+Note: India is not a playable nation culture at present (Indian peoples are natives), so no nation builds the Bazaar or
+the Taj Mahal itself. They stand ready-built in the Indian princely states instead (docs/NATIVES.md): the Taj Mahal at
+Agra, bazaars in Delhi, Lahore, Lucknow, Calcutta, Bombay, Hyderabad and the other trading cities. The Temple of Heaven
+stands at Peking and the Imperial Palace at Kyoto in the same way. A native state gets no landmark bonus. A nation
+that conquers the town and takes over its council house gains the landmark as its own, whatever its culture, if it
+has none yet (one landmark per nation still holds; with one already, the building is kept but gives no bonus).
 
 ## Swapping in your own build
 
