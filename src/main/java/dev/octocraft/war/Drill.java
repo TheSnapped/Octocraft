@@ -156,6 +156,104 @@ public final class Drill {
     public static int MAX_DETACHMENTS = 4;
     public static double REJOIN_RANGE = 64, AMMO_SHARE = 0.01;
 
+    // ---- the army designer's unit figures (war.UnitProfile, quality-adjusted by ArmyQuality) in the drill. Each is
+    // measured against its arm's standard (line infantry, hussars, a field battery), so a standard division fights as
+    // before and only better or worse units and designs differ. Weights: how strongly a ratio tells (ratio ^ weight).
+    /** the standards by arm (foot, horse, guns): reload (s), accuracy, reach (blocks), charge bonus, shock */
+    public static final double[] REF_RELOAD = {1.5, 3.0, 6.0}, REF_ACCURACY = {0.5, 0.35, 0.4}, REF_RANGE = {150, 60, 600},
+            REF_CHARGE = {0, 0.8, 0}, REF_SHOCK = {1.0, 1.0, 1.2};
+    /** fire weight = (ref reload / reload)^RELOAD_WEIGHT x (accuracy / ref)^ACCURACY_WEIGHT, quality included */
+    public static double RELOAD_WEIGHT = 0.35, ACCURACY_WEIGHT = 0.35;
+    /** beyond EFFECTIVE range the longer-reaching arms tell more: (reach / ref)^RANGE_WEIGHT */
+    public static double RANGE_WEIGHT = 0.35;
+    /** every one of these factors is held between these */
+    public static double PROFILE_MIN = 0.6, PROFILE_MAX = 1.5;
+    /** the charge's impact bonus: x (1 + CHARGE_PROFILE x (charge bonus - the arm's standard)) */
+    public static double CHARGE_PROFILE = 0.25;
+    /** organisation damage its blows do: x (shock / ref)^SHOCK_WEIGHT */
+    public static double SHOCK_WEIGHT = 0.5;
+    /** organisation damage taken: x (organisation / profile morale)^MORALE_WEIGHT (culture units with a nerve of their own) */
+    public static double MORALE_WEIGHT = 0.5;
+    /** horse without the pursuit trait (cuirassiers) rides down running men at this instead of PURSUIT */
+    public static double PURSUIT_NONE = 1.2;
+    /** the foot may form square if at least this share of its companies can; skirmish if at least this share are skirmishers */
+    public static double SQUARE_SHARE = 0.5, SKIRMISH_SHARE = 0.25;
+
+    /**
+     * a division's unit figures by arm (FOOT, HORSE, GUNS): fire weight (reload and accuracy, quality-adjusted), long-range
+     * weight, charge and shock multipliers; the horse's pursuit share; its steadiness; the shares of its foot that can
+     * form square and skirmish. Cached like the mix (Division.restat clears it).
+     */
+    public record Traits(double[] fire, double[] reach, double[] charge, double[] shock, double pursuit, double nerve,
+                         double square, double skirmish) {
+        public double fire(Arm a) { return fire[a.ordinal()]; }
+        public double reach(Arm a) { return reach[a.ordinal()]; }
+        public double charge(Arm a) { return charge[a.ordinal()]; }
+        public double shock(Arm a) { return shock[a.ordinal()]; }
+    }
+
+    public static Traits traits(Division d) {
+        if (d.traits == null) d.traits = traitsOf(d);
+        return d.traits;
+    }
+
+    private static double clampP(double v) { return Math.max(PROFILE_MIN, Math.min(PROFILE_MAX, v)); }
+
+    private static Traits traitsOf(Division d) {
+        ArmyQuality q = d.stats().quality;
+        double[] rel = new double[3], acc = new double[3], rng = new double[3], chg = new double[3], shk = new double[3];
+        int[] n = new int[3], firing = new int[3];
+        int horse = 0, pursuers = 0, foot = 0, squares = 0, skirmishers = 0;
+        double org = 0, morale = 0;
+        for (String s : d.slots) {
+            UnitType u = UnitType.get(s);
+            if (u == null || !fighting(u)) continue;
+            UnitProfile p = u.profile();
+            int a = arm(u).ordinal();
+            n[a]++;
+            boolean sup = UnitProfile.SUPPORT.equals(p.arm());              // horse artillery, scouts: their arm's standard
+            chg[a] += sup ? REF_CHARGE[a] : p.chargeBonus();
+            shk[a] += sup ? REF_SHOCK[a] : p.shock();
+            if (p.fireRange() > 0 && p.reload() > 0) { rel[a] += p.reload(); acc[a] += p.accuracy(); rng[a] += p.fireRange(); firing[a]++; }
+            if (a == Arm.HORSE.ordinal()) { horse++; if (p.pursuit() || sup) pursuers++; }
+            if (a == Arm.FOOT.ordinal()) { foot++; if (p.square()) squares++; if (p.skirmish()) skirmishers++; }
+            org += u.stats().org();
+            morale += p.morale();
+        }
+        double[] fire = new double[3], reach = new double[3], charge = new double[3], shock = new double[3];
+        for (int a = 0; a < 3; a++) {
+            fire[a] = 1; reach[a] = 1; charge[a] = 1; shock[a] = 1;
+            if (firing[a] > 0) {
+                double r = rel[a] / firing[a] * q.training().reload * q.arms().reload;
+                double ac = Math.min(1, acc[a] / firing[a] * q.training().accuracy);
+                double rg = rng[a] / firing[a] * q.arms().range;
+                fire[a] = clampP(Math.pow(REF_RELOAD[a] / Math.max(0.1, r), RELOAD_WEIGHT) * Math.pow(Math.max(0.01, ac) / REF_ACCURACY[a], ACCURACY_WEIGHT));
+                reach[a] = clampP(Math.pow(rg / REF_RANGE[a], RANGE_WEIGHT));
+            }
+            if (n[a] > 0) {
+                charge[a] = Math.max(0.5, 1 + CHARGE_PROFILE * (chg[a] / n[a] - REF_CHARGE[a]));
+                shock[a] = clampP(Math.pow(shk[a] / n[a] / REF_SHOCK[a], SHOCK_WEIGHT));
+            }
+        }
+        double nerve = morale <= 0 || org <= 0 ? 1 : clampP(Math.pow(org / morale, MORALE_WEIGHT));
+        return new Traits(fire, reach, charge, shock, horse == 0 ? 1 : pursuers / (double) horse, nerve,
+                foot == 0 ? 1 : squares / (double) foot, foot == 0 ? 1 : skirmishers / (double) foot);
+    }
+
+    /** can d take up formation f? A square needs companies drilled for it, skirmish order light troops (UnitProfile) */
+    public static boolean allowed(Division d, Form f) {
+        if (f == Form.SQUARE) return traits(d).square() >= SQUARE_SHARE;
+        if (f == Form.SKIRMISH) return traits(d).skirmish() >= SKIRMISH_SHARE;
+        return true;
+    }
+
+    /** why d can't take up formation f, or null */
+    public static String refusal(Division d, Form f) {
+        if (allowed(d, f)) return null;
+        return f == Form.SQUARE ? d.name + " can't form square: too few of its companies are drilled for it (militia, mounted rifles and machine guns aren't)."
+                : d.name + " can't skirmish: light troops (rifles, light companies, jäger, zouaves) must be at least a quarter of its foot.";
+    }
+
     // ------------------------------------------------------------------------------------------- composition
 
     /** a division's arms: what share of its punch (soft attack) and its bulk (hp) each arm is */
@@ -232,7 +330,7 @@ public final class Drill {
      */
     public static boolean set(Division d, Form f, long now) {
         int a = f.arm.ordinal();
-        if (form(d, f.arm) == f) return false;
+        if (form(d, f.arm) == f || !allowed(d, f)) return false;
         switch (f.arm) {
             case FOOT -> d.foot = f;
             case HORSE -> d.horse = f;
@@ -393,13 +491,13 @@ public final class Drill {
                     else {
                         double vs = 0;
                         for (Arm ab : Arm.values()) vs += mb.bulk(ab) * shotVs(shot, form(b, ab));
-                        o = vs * (slope(ta) ? HIGH_FIRE : 1) * (cover(ta) ? BAD_GROUND_GUNS : 1);
+                        o = vs * (slope(ta) ? HIGH_FIRE : 1) * (cover(ta) ? BAD_GROUND_GUNS : 1) * traits(a).fire(aa);
                     }
                 }
             } else if (melee) {
                 o = fa.melee;
                 double imp = momentum(a, now);
-                if (imp > 0) o *= 1 + ((aa == Arm.HORSE ? CHARGE_IMPACT_HORSE : CHARGE_IMPACT_FOOT) - 1) * imp;
+                if (imp > 0) o *= 1 + ((aa == Arm.HORSE ? CHARGE_IMPACT_HORSE : CHARGE_IMPACT_FOOT) * traits(a).charge(aa) - 1) * imp;
                 if (aa == Arm.HORSE) {
                     if (squareB) o *= CHARGE_VS_SQUARE;
                     if (a.meleeSince > 0 && (now - a.meleeSince) / 20.0 > MELEE_TIRE) o *= TIRED_HORSE;
@@ -409,11 +507,12 @@ public final class Drill {
                         double[] hla = heavyLight(a), hlb = heavyLight(b);
                         o *= 1 + (HEAVY_VS_LIGHT - 1) * (hla[0] * hlb[1] - hla[1] * hlb[0]) * mb.bulk(Arm.HORSE);
                     }
-                    if (bRouting) o *= PURSUIT;
+                    if (bRouting) { double pu = traits(a).pursuit(); o *= pu * PURSUIT + (1 - pu) * PURSUIT_NONE; }
                 }
                 if (a.loose) o *= LOOSE_MELEE;
             } else {
-                o = fa.fire;
+                o = fa.fire * traits(a).fire(aa);
+                if (dist > EFFECTIVE) o *= traits(a).reach(aa);
                 if (aa == Arm.FOOT) {
                     o *= dist <= POINT_BLANK ? POINT_BLANK_FIRE : dist <= EFFECTIVE ? EFFECTIVE_FIRE : 1;
                     if (a.fire == Fire.AT_WILL) o *= AT_WILL_FIRE;
@@ -460,7 +559,7 @@ public final class Drill {
                 g += bulk * t * og;
             }
             cas += share * c;
-            org += share * g;
+            org += share * g * traits(a).shock(aa);
         }
         // a's own fire control: volleys shake the enemy's nerve
         if (!melee && ma.has(Arm.FOOT) && a.fire == Fire.BY_RANK) org *= 1 + (BY_RANK_ORG - 1) * ma.punch(Arm.FOOT);
@@ -509,7 +608,7 @@ public final class Drill {
             if (f.general != null && r <= GENERAL_AURA) general = true;
             if (f != d && r <= FRIEND_NEAR && !f.routing) friend = true;
         }
-        double s = (general ? GENERAL_STEADY : 1) * (friend ? FRIEND_STEADY : 1) * (slope(ground) ? HIGH_STEADY : 1);
+        double s = (general ? GENERAL_STEADY : 1) * (friend ? FRIEND_STEADY : 1) * (slope(ground) ? HIGH_STEADY : 1) * traits(d).nerve();
         return s * (1 + FATIGUE_MORALE * d.fatigue);
     }
 

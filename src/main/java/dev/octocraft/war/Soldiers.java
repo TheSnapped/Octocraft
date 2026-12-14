@@ -109,7 +109,7 @@ public final class Soldiers {
             var e = it.next();
             Division d = byId.get(e.getKey());
             e.getValue().removeIf(s -> !s.isAlive() || s.isRemoved());
-            if (d == null || !d.embarked.isEmpty() || d.training() || nearest(players, d) > PACK || e.getValue().isEmpty()) {
+            if (d == null || !d.embarked.isEmpty() || d.training() || d.stationed() || nearest(players, d) > PACK || e.getValue().isEmpty()) {
                 for (SoldierEntity s : e.getValue()) s.discard();
                 DivisionVehicles.pack(server, e.getKey());
                 if (d != null) d.deployed = false;
@@ -119,7 +119,7 @@ public final class Soldiers {
         }
         // unpack the ones a player has come near
         for (Division d : w.divisions) {
-            if (LIVE.containsKey(d.id) || !d.placed || d.training() || !d.embarked.isEmpty() || d.men <= 0) continue;
+            if (LIVE.containsKey(d.id) || !d.placed || d.stationed() || d.training() || !d.embarked.isEmpty() || d.men <= 0) continue;
             if (nearest(players, d) > UNPACK) continue;
             if (!level.isLoaded(BlockPos.containing(d.x, 64, d.z))) continue;
             unpack(level, w, d);

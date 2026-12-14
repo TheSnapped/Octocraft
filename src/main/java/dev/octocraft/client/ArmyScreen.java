@@ -78,6 +78,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
             .filter("All divisions", d -> true)
             .filter("Ready", d -> !d.training(), "Raised and able to take orders")
             .filter("Training", Division::training, "Still being drilled at the barracks")
+            .filter("In barracks", Division::stationed, "Stationed in a barracks, off the field (war.Barracks)")
+            .filter("In the field", d -> !d.stationed() && !d.training())
             .filter("In battle", d -> ClientArmy.inBattle(d.id))
             .filter("Short of supplies", ArmyScreen::shortOfSupplies, "Ammunition, food or (with horses) fodder below 20%")
             .filter("Without a general", d -> commanderOf(d.id) == null)
@@ -407,6 +409,18 @@ public class ArmyScreen extends Screen implements StrategicUi {
                 .item("Hold and dig in", ready, ready ? orderHelp(dev.octocraft.war.Order.Type.HOLD) : notReady, () -> order(d, Command.Op.ORDER, "HOLD"))
                 .item("Reserve", ready, ready ? orderHelp(dev.octocraft.war.Order.Type.RESERVE) : notReady, () -> order(d, Command.Op.ORDER, "RESERVE"))
                 .item("Stop all orders", ready, ready ? "Cancel its orders: it stands where it is" : notReady, () -> order(d, Command.Op.STOP, ""))
+                .separator()
+                .item(d.stationed() ? "Transfer to…" : "Station at…", leader && ready && d.parent == null,
+                        !leader ? "Only the nation's leader commands the army." : !ready ? notReady : d.parent != null ? "A detachment: rejoin it first."
+                                : "Choose a barracks: it marches there (or goes by troop train between barracks the railway joins)",
+                        () -> dev.octocraft.client.army.BarracksUi.stationMenu(List.of(d), mx, my));
+        if (d.stationed())
+            m.item("Muster", leader && d.railTo == null, leader ? "Bring it out to the field beside its barracks" : "Only the nation's leader commands the army.",
+                    () -> send(ArmyService.Op.MUSTER, d.id.toString(), "", List.of()));
+        m.item((d.returnIdle ? "☑" : "☐") + " Return to barracks when idle", leader, leader
+                        ? "Once its orders are done and the fighting is over, it marches to the nearest barracks with room"
+                        : "Only the nation's leader commands the army.",
+                () -> send(ArmyService.Op.RETURN_IDLE, d.id.toString(), "toggle", List.of()))
                 .separator();
         General cur = commanderOf(d.id);
         if (cur != null)
@@ -826,8 +840,10 @@ public class ArmyScreen extends Screen implements StrategicUi {
             Tips.region(mouseX, mouseY, colSupply(), ry, 64, ROW, dev.octocraft.war.Logistics.readout(d.supply, d.food, d.fodder, horses)
                     + ".\nFood: any food the towns stock (bread, the period dishes, meat, fish). Fodder: hay, wheat, oats or barley."
                     + " Out of food the men desert and lose heart; out of fodder the horses can't charge and the guns crawl.");
-            String status = d.training() ? "Training " + Math.max(0, (d.readyAt - now) / 20) + "s" : "Ready";
-            g.drawString(font, font.plainSubstrByWidth(status, 58), colStatus(), ry + 7, d.training() ? GOLD : GREEN);
+            String status = d.training() ? "Training " + Math.max(0, (d.readyAt - now) / 20) + "s" : d.railTo != null ? "By train"
+                    : d.stationed() ? "In barracks" : "In the field";
+            g.drawString(font, font.plainSubstrByWidth(status, 58), colStatus(), ry + 7, d.training() ? GOLD : d.stationed() ? TEXT : GREEN);
+            Tips.region(mouseX, mouseY, colStatus(), ry, 58, ROW, dev.octocraft.client.army.BarracksUi.where(d));
         }
         g.disableScissor();
         scroll.renderBar(g, mouseX, mouseY);

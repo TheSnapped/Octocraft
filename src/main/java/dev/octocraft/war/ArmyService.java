@@ -44,7 +44,10 @@ public final class ArmyService {
         /** the army designer (war.ArmyBuilder): DUPLICATE_TEMPLATE (a: design, b: new name), RENAME_TEMPLATE (a, b: name),
          *  TRAIN_MANY (a: design, b: town, slots[0]: how many). SAVE_TEMPLATE is a: design ("" new), b: name, slots: 20 unit
          *  ids then optionally the quality (ArmyQuality.encode); DELETE_TEMPLATE a: design. */
-        DUPLICATE_TEMPLATE, RENAME_TEMPLATE, TRAIN_MANY }
+        DUPLICATE_TEMPLATE, RENAME_TEMPLATE, TRAIN_MANY,
+        /** barracks (war.Barracks): STATION (a: division ids, comma-separated; b: the town; also the transfer between
+         *  barracks), MUSTER (a: ids), RETURN_IDLE (a: ids; b: "on", "off" or "toggle") */
+        STATION, MUSTER, RETURN_IDLE }
 
     /** a town keeps at least this many civilians: it can't be stripped bare for the army */
     public static final int MIN_CIVILIANS = 10;
@@ -56,6 +59,7 @@ public final class ArmyService {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
             tick(e.getServer());
             Field.tick(e.getServer());
+            Barracks.tick(e.getServer());
             Operations.tick(e.getServer());
             dev.octocraft.war.navy.Fleets.tick(e.getServer());
             dev.octocraft.war.navy.NavalOps.tick(e.getServer());
@@ -132,6 +136,7 @@ public final class ArmyService {
             case NAVAL_OPERATION -> dev.octocraft.war.navy.NavalOps.operation(p.server, w, n, a, b);
             case NAVAL_SCHOOL -> dev.octocraft.war.navy.NavalOps.school(p.server, w, n, a, b);
             case ADVISE -> Operations.advise(p.server, w, n, a, b);
+            case STATION, MUSTER, RETURN_IDLE -> Barracks.request(p.server, w, n, op, a, b);
         };
         if (err != null) { reply(p, err); return; }
         data.setDirty();
@@ -194,6 +199,7 @@ public final class ArmyService {
                 t.slots(), d.men, now + Math.round(d.trainSeconds * 20L / speed));
         div.quality = t.quality.encode();                                 // the designer's dials go with it into the field
         if (t.quality.training().xp > 0) div.xp = Division.TRAINED_XP + t.quality.training().xp;
+        Barracks.enter(div, town);                                        // it starts in the barracks that raised it
         w.divisions.add(div);
         return null;
     }

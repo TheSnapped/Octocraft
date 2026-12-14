@@ -29,7 +29,8 @@ public final class Order {
         SUPPORT("Support attack", "Joins the nearest friendly battle within reach without taking ground"),
         CHARGE("Charge", "Close at the run and strike with bayonet or sabre: the longer the run-up, the harder the blow"),
         DRILL("Change formation", "Take up a formation (queued: when the order before is done)"),
-        REJOIN("Rejoin", "March to the division it was detached from and rejoin it");
+        REJOIN("Rejoin", "March to the division it was detached from and rejoin it"),
+        STATION("Station", "March to a barracks and go into garrison there (arg: the town)");
 
         public final String title, help;
 
@@ -38,7 +39,7 @@ public final class Order {
         public boolean moves() { return this != HOLD && this != RESERVE && this != FIRE_MISSION && this != DRILL; }
 
         /** offered as a button of its own on the order panel (formation changes and rejoining have their own) */
-        public boolean button() { return this != DRILL && this != REJOIN; }
+        public boolean button() { return this != DRILL && this != REJOIN && this != STATION; }
     }
 
     public Type type;

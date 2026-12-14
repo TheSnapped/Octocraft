@@ -413,6 +413,7 @@ final class DevDriver {
         all.add(new Scenario("navalwind", navalWindSteps()));
         all.add(new Scenario("broadside", broadsideSteps()));
         all.add(new Scenario("boarding", boardingSteps()));
+        all.add(new Scenario("barracks", barracksSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -3268,7 +3269,7 @@ final class DevDriver {
             TownRecord v = OctoWorld.get(s).towns().stream().filter(t -> cheyenne.equals(t.nation())).findFirst().orElseThrow();
             var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], townNamed(s, "Bondholm").id(), "", "1st Column",
                     List.of("light_infantry", "light_infantry", "light_infantry", "cavalry"), 200, 0);
-            d.placed = true;
+            d.placed = true; d.returnIdle = false;
             d.x = v.centre().getX() + 0.5;
             d.z = v.centre().getZ() + 0.5;
             w.divisions.add(d);
@@ -3306,7 +3307,7 @@ final class DevDriver {
             if (v == null) { check.accept(false, "the Zuni village stands"); return; }
             var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], townNamed(s, "Bondholm").id(), "", "2nd Column",
                     List.of("cavalry", "cavalry"), 120, 0);
-            d.placed = true;
+            d.placed = true; d.returnIdle = false;
             d.x = v.centre().getX() + 0.5;
             d.z = v.centre().getZ() + 0.5;
             w.divisions.add(d);
@@ -4433,14 +4434,19 @@ final class DevDriver {
 
     private static dev.octocraft.war.Division fieldDiv(MinecraftServer s, java.util.UUID nation, String name, double x, double z, String... line) {
         List<String> slots = new ArrayList<>(java.util.Collections.nCopies(20, ""));
-        int i = 0;
+        // line units in the 16 line slots, support companies (a "+" or a support unit type such as horse artillery)
+        // in the 4 support slots: DivisionStats counts a support unit only in a support slot
+        int i = 0, sup = 0;
         for (String u : line) {
-            if (u.startsWith("+")) { slots.set(16 + (i - 16 < 0 ? 0 : i - 16), u.substring(1)); continue; }
-            slots.set(i++, u);
+            String id = u.startsWith("+") ? u.substring(1) : u;
+            var ut = dev.octocraft.war.UnitType.get(id);
+            if (u.startsWith("+") || ut != null && ut.support()) { if (sup < 4) slots.set(16 + sup++, id); continue; }
+            slots.set(i++, id);
         }
         var stats = dev.octocraft.war.DivisionStats.of(slots.subList(0, 16), slots.subList(16, 20));
         var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), nation, java.util.UUID.randomUUID(), "test", name, slots, stats.men, 0);
         d.x = x; d.z = z; d.placed = true;
+        d.returnIdle = false;                                   // test divisions stay where they are put (war.Barracks)
         dev.octocraft.world.OctoWorldData.get(s).state.divisions.add(d);
         FIELD.put(name, d.id);
         return d;
@@ -5266,6 +5272,7 @@ final class DevDriver {
         w.divisions.remove(f);
         var d = new dev.octocraft.war.Division(f.id, nation, home, "test", name, f.slots, f.men, 0);
         d.x = x; d.z = z; d.placed = true;
+        d.returnIdle = false;                                   // test divisions stay where they are put (war.Barracks)
         w.divisions.add(d);
         return d;
     }
@@ -6067,7 +6074,7 @@ final class DevDriver {
             TownData.get(s).state(townNamed(s, "Bondport").id()).population = 40;
             w.setRelation(n.id, enemy.id, dev.octocraft.world.Relation.WAR);
             var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), n.id, home.id(), "", "1st Raiders", List.of("militia"), 200, 0);
-            d.placed = true;
+            d.placed = true; d.returnIdle = false;
             d.x = prey.centre().getX() + 0.5;
             d.z = prey.centre().getZ() + 0.5;
             w.divisions.add(d);
@@ -7420,6 +7427,130 @@ final class DevDriver {
     }
 
     /** Facing: front, flank and rear blows; a square has no flank; troops turn to face an enemy that appears */
+    /**
+     * Barracks (war.Barracks): a raised division starts stationed; muster; station at another barracks (march, arrive,
+     * garrisoned, its home moves); a full barracks refuses; pay x0.6 in barracks; back to barracks when idle after an
+     * order; transfer between barracks; saved and loaded (and an old save's division stays in the field, no return).
+     */
+    private static List<Step> barracksSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 990000;
+        java.util.UUID[] ids = new java.util.UUID[5];                // nation, town A, town B, d1, d2
+        boolean[] ok = {true};
+        var check = checker("barracks", ok);
+        int[] idleWas = {dev.octocraft.war.Barracks.IDLE_RETURN};
+        java.util.function.Function<MinecraftServer, dev.octocraft.war.Division[]> divs = s -> new dev.octocraft.war.Division[] {byId(s, ids[3]), byId(s, ids[4])};
+        java.util.function.BiFunction<MinecraftServer, java.util.UUID, TownRecord> town = (s, id) -> OctoWorld.get(s).town(id).orElse(null);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = testNation(s, "Kasernia", "british", 0x2266AA);
+            n.treasury = 1_000_000;
+            ids[0] = n.id;
+            testCity(s, new BlockPos(X, 0, 0), "Kasernheim", false, "barracks", "barracks", "barracks", "barracks", "workers_housing");
+            testCity(s, new BlockPos(X + 500, 0, 0), "Wachtdorf", false, "barracks", "workers_housing");
+            giveTown(s, "Kasernheim", n.id);
+            giveTown(s, "Wachtdorf", n.id);
+            TownRecord a = townNamed(s, "Kasernheim"), b = townNamed(s, "Wachtdorf");
+            ids[1] = a.id(); ids[2] = b.id();
+            var tpl = new dev.octocraft.war.DivisionTemplate(java.util.UUID.randomUUID(), n.id, "Barracks Test Regiment");
+            List<String> slots = new ArrayList<>(java.util.Collections.nCopies(20, ""));
+            for (int i = 0; i < 8; i++) slots.set(i, LI);                  // 64 men: one fits a 96-bed barracks, two don't
+            tpl.setSlots(slots);
+            w.templates.add(tpl);
+            for (TownRecord t : List.of(a, b)) {
+                TownState ts = TownData.get(s).state(t.id());
+                ts.population = 2000;
+                TownService.recompute(ts);
+                tpl.stats().equipment.forEach((k, c) -> ts.stockpile.merge(k, c * 10, Integer::sum));
+                for (String food : List.of("minecraft:bread")) ts.stockpile.merge(food, 2000, Integer::sum);
+            }
+            log("barracks: beds " + dev.octocraft.war.Barracks.beds(TownData.get(s).state(a.id())) + " / " + dev.octocraft.war.Barracks.beds(TownData.get(s).state(b.id())));
+            String e1 = dev.octocraft.war.ArmyService.train(s, w, n, tpl.id.toString(), a.id().toString());
+            String e2 = dev.octocraft.war.ArmyService.train(s, w, n, tpl.id.toString(), a.id().toString());
+            check.accept(e1 == null && e2 == null, "two regiments raised at Kasernheim: " + e1 + " / " + e2);
+            if (e1 != null || e2 != null) return;
+            var d1 = w.divisions.get(w.divisions.size() - 2);
+            var d2 = w.divisions.getLast();
+            ids[3] = d1.id; ids[4] = d2.id;
+            check.accept(a.id().equals(d1.station) && a.id().equals(d2.station) && !d1.placed && d1.returnIdle,
+                    "raised divisions start stationed in the barracks that raised them, return-when-idle on");
+            long now = s.overworld().getGameTime();
+            d1.readyAt = now + 20; d2.readyAt = now + 20;
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var d = divs.apply(s);
+            if (d[0] == null || d[1] == null) { check.accept(false, "the regiments are gone"); return; }
+            var n = w.nations.get(ids[0]);
+            check.accept(!d[0].training() && d[0].stationed() && d[0].status == dev.octocraft.war.Division.Status.STATIONED,
+                    "trained, still in barracks: " + d[0].status);
+            check.accept(dev.octocraft.war.Field.CONTACTS.stream().noneMatch(c -> c.attacker() == d[0] || c.defender() == d[0]) && !d[0].deployed,
+                    "no soldiers in the field while stationed");
+            double payIn = dev.octocraft.world.law.Treasury.spendingPerDay(w, n);
+            long now = s.overworld().getGameTime();
+            String m = dev.octocraft.war.Barracks.muster(s, w, d[0], now);
+            double payOut = dev.octocraft.world.law.Treasury.spendingPerDay(w, n);
+            double field = d[0].men * d[0].stats().upkeepFactor * dev.octocraft.world.law.Treasury.SOLDIER_PAY;
+            check.accept(m == null && !d[0].stationed() && d[0].placed, "mustered into the field: " + m);
+            check.accept(Math.abs((payOut - payIn) - field * (1 - dev.octocraft.war.Barracks.UPKEEP)) < 1e-6,
+                    String.format("pay in barracks x%.1f: %.2f -> %.2f a day (field pay %.2f)", dev.octocraft.war.Barracks.UPKEEP, payIn, payOut, field));
+            // station at the other barracks: an order to march there; the second regiment can't follow (beds promised)
+            String e = dev.octocraft.war.Barracks.station(s, w, d[0], ids[2].toString());
+            check.accept(e == null && d[0].order.type == dev.octocraft.war.Order.Type.STATION, "ordered to Wachtdorf's barracks: " + e);
+            String full = dev.octocraft.war.Barracks.station(s, w, d[1], ids[2].toString());
+            check.accept(full != null && full.contains("full"), "a full barracks refuses: " + full);
+            TownRecord b = town.apply(s, ids[2]);
+            d[0].x = b.centre().getX() + 3; d[0].z = b.centre().getZ() + 0.5;     // most of the march done
+        })));
+        st.add(step(160, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var d = divs.apply(s);
+            if (d[0] == null) { check.accept(false, "the first regiment is gone"); return; }
+            check.accept(ids[2].equals(d[0].station) && ids[2].equals(d[0].home) && !d[0].placed && d[0].status == dev.octocraft.war.Division.Status.STATIONED,
+                    "arrived and garrisoned at Wachtdorf (its home now): station " + d[0].station + ", " + d[0].status + " at " + Math.round(d[0].x) + "," + Math.round(d[0].z));
+            // transfer back: by train if the railway joins them, else it musters and marches
+            String e = dev.octocraft.war.Barracks.station(s, w, d[0], ids[1].toString());
+            boolean train = d[0].railTo != null, march = !d[0].stationed() && d[0].order.type == dev.octocraft.war.Order.Type.STATION;
+            check.accept(e == null && (train || march), "transfer to Kasernheim: " + (train ? "by train" : "marching") + " " + e);
+            if (march) { TownRecord a = town.apply(s, ids[1]); d[0].x = a.centre().getX() + 3; d[0].z = a.centre().getZ() + 0.5; }
+            if (train) d[0].railAt = s.overworld().getGameTime() + 20;
+            // the second regiment: out, a short march, then idle: back to barracks
+            dev.octocraft.war.Barracks.IDLE_RETURN = 2;
+            dev.octocraft.war.Barracks.muster(s, w, d[1], s.overworld().getGameTime());
+            var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.MOVE);
+            o.points.add(new double[] {d[1].x + 2, d[1].z});
+            d[1].order = o;
+        })));
+        st.add(step(300, (mc, s) -> s.execute(() -> {
+            var d = divs.apply(s);
+            if (d[0] == null || d[1] == null) { check.accept(false, "a regiment is gone"); return; }
+            check.accept(ids[1].equals(d[0].station) && d[0].railTo == null, "transferred: stationed at Kasernheim again (" + d[0].station + ")");
+            boolean back = d[1].order.type == dev.octocraft.war.Order.Type.STATION || d[1].stationed();
+            check.accept(back, "idle after its march, it returns to barracks: order " + d[1].order.type + ", stationed " + d[1].stationed());
+            if (!d[1].stationed()) { TownRecord a = town.apply(s, ids[1]); d[1].x = a.centre().getX() + 3; d[1].z = a.centre().getZ() + 0.5; }
+        })));
+        st.add(step(380, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            dev.octocraft.war.Barracks.IDLE_RETURN = idleWas[0];
+            var d = divs.apply(s);
+            if (d[1] == null) { check.accept(false, "the second regiment is gone"); return; }
+            check.accept(ids[1].equals(d[1].station), "back in Kasernheim's barracks: " + d[1].station);
+            // saved and loaded
+            d[1].returnIdle = false;
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var b1 = back.divisions.stream().filter(x -> x.id.equals(ids[4])).findFirst().orElse(null);
+            check.accept(b1 != null && ids[1].equals(b1.station) && ids[1].equals(b1.home) && !b1.returnIdle, "a stationed division survives a save");
+            var tag = d[1].toTag();
+            tag.remove("station"); tag.remove("returnIdle");
+            var old = dev.octocraft.war.Division.fromTag(tag);
+            check.accept(!old.stationed() && !old.returnIdle, "an older save's division is in the field and doesn't march off by itself");
+            pass("barracks", ok[0], "raised in barracks, muster, station (march, arrive), capacity, pay x" + dev.octocraft.war.Barracks.UPKEEP
+                    + ", return when idle, transfer, save");
+        })));
+        st.add(step(390, (mc, s) -> {}));
+        return st;
+    }
+
     private static List<Step> facingSteps() {
         List<Step> st = new ArrayList<>();
         final int X = 920000;
@@ -7436,7 +7567,7 @@ final class DevDriver {
             var front = fieldDiv(s, red.id, "Face Front", X, 25, LI, LI, LI, LI);
             var flank = fieldDiv(s, red.id, "Face Flank", X + 25, 0, LI, LI, LI, LI);
             var rear = fieldDiv(s, red.id, "Face Rear", X, -25, LI, LI, LI, LI);
-            for (var a : List.of(front, flank, rear)) faceTo(a, b);
+            for (var a : List.of(front, flank, rear)) { faceTo(a, b); a.fire = Drill.Fire.AT_WILL; }   // no volley rhythm: every second tells
             check.accept(Drill.side(b, front, now) == Drill.Side.FRONT && Drill.side(b, flank, now) == Drill.Side.FLANK
                     && Drill.side(b, rear, now) == Drill.Side.REAR, "front, flank and rear told apart");
             double of = orgOn(front, b, now), ofl = orgOn(flank, b, now), or = orgOn(rear, b, now);

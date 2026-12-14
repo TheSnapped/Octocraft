@@ -14,7 +14,23 @@ import java.util.UUID;
  * issued to it, organised as its template was when it was raised. {@code home}: the town whose barracks hold it.
  */
 public final class Division {
-    public final UUID id, nation, home;
+    public final UUID id, nation;
+    /** the town whose barracks it belongs to (its beds); stationing it in another barracks moves it there (war.Barracks) */
+    public UUID home;
+
+    // ---- barracks (war.Barracks) ----------------------------------------------------------------------------
+    /** the town whose barracks it is stationed in (garrison: off the field), null in the field */
+    public UUID station;
+    /** on a troop train to this town's barracks (with station still the one it left), arriving at game time railAt */
+    public UUID railTo;
+    public long railAt;
+    /** march back to the nearest barracks with room once its orders are done and it has stood idle a while */
+    public boolean returnIdle = true;
+    /** it had orders or a fight since it last stood idle, and since when it has been idle (not saved) */
+    public boolean wasBusy;
+    public long idleSince;
+
+    public boolean stationed() { return station != null; }
     public final String template;          // the template's id when raised (it may be changed or deleted since)
     public String name;
     /** the composition it was raised with, 16 line + 4 support slots */
@@ -84,10 +100,12 @@ public final class Division {
     public boolean detachment() { return parent != null; }
 
     /** its slots changed (a detachment split off or rejoined): stats worked out again */
-    public void restat() { stats = null; mix = null; }
+    public void restat() { stats = null; mix = null; traits = null; }
 
     /** its arms' shares (Drill.mix, cached like the stats) */
     Drill.Mix mix;
+    /** its units' figures for the drill (Drill.traits, cached like the stats) */
+    Drill.Traits traits;
 
     /**
      * a player's own orders to single squads (squad number -> order), kept across packing and unpacking: a point to
@@ -144,7 +162,7 @@ public final class Division {
     /** the quality it was raised at (ArmyQuality.encode: "" = standard; set by the army designer's raise) */
     public String quality = "";
 
-    public enum Status { IDLE, MOVING, ATTACKING, DEFENDING, RETREATING, ROUTED, DUG_IN, FIRING, TRAINING }
+    public enum Status { IDLE, MOVING, ATTACKING, DEFENDING, RETREATING, ROUTED, DUG_IN, FIRING, TRAINING, STATIONED }
 
     public double orgMax() { return stats().org * Math.max(0.3, 1 + lawOrg); }
 
@@ -250,6 +268,10 @@ public final class Division {
         t.putBoolean("shattered", shattered);
         t.putInt("routs", routs);
         if (parent != null) t.putUUID("parent", parent);
+        // barracks (optional: older saves have their divisions in the field and don't march them back)
+        if (station != null) t.putUUID("station", station);
+        if (railTo != null) { t.putUUID("railTo", railTo); t.putLong("railAt", railAt); }
+        t.putBoolean("returnIdle", returnIdle);
         return t;
     }
 
@@ -311,6 +333,9 @@ public final class Division {
             d.facing = to != null && Math.hypot(to[0] - d.x, to[1] - d.z) > 1 ? Field.yaw(to[0] - d.x, to[1] - d.z) : 180;
         }
         if (t.hasUUID("parent")) d.parent = t.getUUID("parent");
+        if (t.hasUUID("station")) d.station = t.getUUID("station");
+        if (t.hasUUID("railTo")) { d.railTo = t.getUUID("railTo"); d.railAt = t.getLong("railAt"); }
+        d.returnIdle = t.contains("returnIdle") && t.getBoolean("returnIdle");
         return d;
     }
 }

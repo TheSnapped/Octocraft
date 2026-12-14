@@ -195,6 +195,16 @@ public final class LogisticsService {
         return p == null ? null : onRails(p).points();
     }
 
+    /** seconds a train takes between two towns' stations, or -1 when no railway joins them (war.Barracks: troop trains) */
+    public static double trainSeconds(MinecraftServer server, UUID nation, TownState a, TownState b) {
+        Defs.Carrier c = Defs.CARRIERS.server().get("train");
+        if (c == null) return -1;
+        BlockPos ta = terminal(a, c.terminal()), tb = terminal(b, c.terminal());
+        if (ta == null || tb == null) return -1;
+        Network.Path p = net(server, nation, true).route(ta.getX(), ta.getZ(), tb.getX(), tb.getZ(), c.speed(), RAIL_REACH, c.speed() * 0.3);
+        return p == null ? -1 : p.seconds();
+    }
+
     /** a train's path without the legs off the line to the station buildings: it stops on the track beside them */
     private static Network.Path onRails(Network.Path p) {
         long[] pts = p.points();
