@@ -1088,6 +1088,16 @@ def orthodox_church(kit):
 
 # ---------------------------------------------------------------- market
 
+# market hall piers and gable infill per culture: cast-iron halls with glazed gables (Baltard's Halles, British
+# covered markets), brick piers (Dutch waag), stone loggias (Italian, Spanish, Ottoman bedesten), timber elsewhere
+MARKET = {"french": ("polished_blackstone_wall", "glass"), "british": ("polished_blackstone_wall", "glass"),
+          "american": ("polished_blackstone_wall", "glass"), "dutch": ("bricks", "bricks"),
+          "german": ("stripped_dark_oak_log", "white_concrete"), "italian": ("smooth_sandstone", "yellow_terracotta"),
+          "spanish": ("smooth_sandstone", "white_concrete"), "ottoman": ("stone_bricks", "stone_bricks"),
+          "austrian": ("smooth_quartz", "yellow_terracotta"), "russian": ("smooth_quartz", "yellow_terracotta"),
+          "swedish": ("stripped_spruce_log", "mangrove_planks")}
+
+
 def market(kit):
     """A covered market hall on pillars with stalls under it."""
     W, D = 15, 12
@@ -1095,7 +1105,7 @@ def market(kit):
     b.open_air = True
     pavement(b, kit, 0, W - 1, 0, D - 1)
     x0, x1, z0, z1 = 1, W - 2, 1, D - 3
-    pillar = kit.trim if "log" not in kit.trim else kit.trim
+    pillar, gable_fill = MARKET.get(kit.name, (kit.trim, full(kit.floor)))
     for x in range(x0, x1 + 1, 4):
         for z in (z0, z1):
             b.fill(x, 1, z, x, 4, z, pillar, **({"axis": "y"} if "log" in pillar else {}))
@@ -1105,7 +1115,7 @@ def market(kit):
     for z in range(z0, z1 + 1):
         b.set(x0, 5, z, full(kit.floor))
         b.set(x1, 5, z, full(kit.floor))
-    gable_roof(b, x0 - 1, x1 + 1, z0 - 1, z1 + 1, 6, mat=kit.roof, gable=full(kit.floor))
+    gable_roof(b, x0 - 1, x1 + 1, z0 - 1, z1 + 1, 6, mat=kit.roof, gable=gable_fill)
     b.fill(x0 + 1, 5, z0 + 1, x1 - 1, 5, z1 - 1, full(kit.floor))
     goods = ["melon", "pumpkin", "hay_block", "barrel", "composter", "carved_pumpkin"]
     colours = ["red", "white", "yellow", "blue", "green", "orange"]
