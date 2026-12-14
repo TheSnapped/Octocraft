@@ -4,14 +4,19 @@
   "package": "dev.octocraft.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BiomeSeasonMixin",
     "ChunkGeneratorMixin",
     "NoiseBasedChunkGeneratorMixin",
     "ChunkMapAccess",
     "ChunkMapMixin",
+    "LevelWeatherMixin",
+    "ServerLevelWeatherMixin",
     "TrackedEntityMixin"
   ],
   "client": [
-    "LevelRendererMixin"
+    "ClientLevelTintMixin",
+    "LevelRendererMixin",
+    "LevelRendererWeatherMixin"
   ],
   "injectors": {
     "defaultRequire": 1

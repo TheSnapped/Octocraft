@@ -7,6 +7,7 @@ public final class OctoClientConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue DISTANT_VIEW_CHUNKS;
     public static final ModConfigSpec.BooleanValue DISTANT_WORLD_GENERATION;
+    public static final ModConfigSpec.BooleanValue SEASON_TINT;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -17,6 +18,11 @@ public final class OctoClientConfig {
         DISTANT_WORLD_GENERATION = b.comment("Let Distant Horizons generate far-off land that no one has visited yet (on the Earth map the land",
                         "already exists, so this mostly matters beyond its edges).")
                 .define("distant_generation", true);
+        b.pop();
+        b.push("seasons");
+        SEASON_TINT = b.comment("Tint grass and leaves by season and climate: autumn golds and reds in temperate woods, browned grass in",
+                        "dry seasons and Mediterranean summers, lush green in the wet season.")
+                .define("tint", true);
         b.pop();
         SPEC = b.build();
     }

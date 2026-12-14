@@ -204,6 +204,22 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
 - **"Find" in the town view** (or the F key) lists every building by name, so you can pick one to place.
 - Screens narrow to fit small windows and large GUI scales.
 
+### Seasons and weather
+- **A calendar.** The game starts on 1 March 1836. A year lasts 24 days: two days a month, six days a season. The date and the season are shown on the strategic map, at the bottom of the world map and in the town view's top bar. Hover over the date to see the climate and the weather where you are.
+- **Weather is now local.** It can rain in London while Paris is dry. Rain areas a few hundred blocks wide drift across the map, form and break up. How often it rains depends on the climate and the time of year:
+  - Europe, North America and northern Asia have all four seasons, with snow in winter. Moscow is snowbound all winter. London only gets snow in a cold spell.
+  - The Mediterranean has dry, brown summers and wet winters.
+  - India and South-East Asia get the monsoon: heavy rain from June to September, then months of dry weather.
+  - The savanna has a wet season and a dry season. The rainforest is wet all year. Deserts almost never see rain.
+  - Africa, India's plains and the tropics never get snow. High mountains (the Alps, the Himalaya, the Andes) are cold for their latitude, and their peaks keep their snow.
+  - The southern hemisphere has its summer in December and its winter in July.
+  - Thunderstorms come mostly with tropical rains and continental summers.
+- **Snow and ice come and go.** Snow settles and ponds freeze in winter, where the climate has a winter. They melt again in spring.
+- **Autumn colours.** Leaves turn gold, orange and red in temperate woods in autumn. Grass browns in dry seasons and Mediterranean summers, and turns a lush green in the wet season. This can be switched off in the client config (`seasons.tint`).
+- **/weather still works.** It sets the weather for the whole world for the command's duration. After that, the local weather returns.
+- **Looks only.** Seasons don't change farming, food, armies, supply or towns.
+- Config: `seasons.enabled` and `seasons.year_days` (common), `seasons.tint` (client).
+
 ### Map scale (for the 1:500 map)
 - The map's scale and projection are now set in one place (`MapScale`).
 - The 1:500 Earth map is measured from island centres worldwide: 73,728 blocks round the equator.

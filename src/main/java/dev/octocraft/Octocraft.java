@@ -104,6 +104,7 @@ public class Octocraft {
         dev.octocraft.world.SettlementService.init();
         dev.octocraft.world.TerritoryService.init();
         dev.octocraft.world.DepositMarks.init();
+        dev.octocraft.world.season.Seasons.init(modBus);
         if (FMLEnvironment.dist.isClient()) {
             dev.octocraft.client.StrategicClient.init(modBus);   // never loaded on a dedicated server
         }

@@ -1019,9 +1019,20 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         String where = String.format("%d, %d   %.2f°%s %.2f°%s", Mth.floor(wx), Mth.floor(wz),
                 Math.abs(lat), lat >= 0 ? "N" : "S", Math.abs(lon), lon >= 0 ? "E" : "W");
         g.fill(0, height - 14, width, height, 0xC0000000);
-        g.drawString(font, where + (under != null ? "   " + under.name : ""), 6, height - 11, TEXT);
+        String climate = dev.octocraft.world.season.Climate.base(lon, lat).title + ", " + dev.octocraft.client.SeasonsClient.seasonAt(wx, wz);
+        g.drawString(font, where + "   " + climate + (under != null ? "   " + under.name : ""), 6, height - 11, TEXT);
         String zoom = bpp >= 1 ? String.format("1 px = %.0f blocks", bpp) : String.format("%.0f px = 1 block", 1 / bpp);
         g.drawString(font, zoom, width - font.width(zoom) - 6, height - 11, DIM);
+        // the date in the middle of the bar (hover: the climate and the weather at the centre of the map)
+        String date = dev.octocraft.client.SeasonsClient.date();
+        if (!date.isEmpty()) {
+            int dw = font.width(date), dx = width / 2 - dw / 2;
+            if (dx > 6 + font.width(where + "   " + climate) + 12 && dx + dw < width - font.width(zoom) - 18) {
+                g.drawString(font, date, dx, height - 11, GOLD);
+                if (dev.octocraft.client.ui.Tips.region(mouseX, mouseY, dx - 1, height - 13, dw + 2, 11, null))
+                    dev.octocraft.client.ui.Tips.show(dev.octocraft.client.SeasonsClient.tip(centreX, dev.octocraft.world.season.Climate.SEA_LEVEL + 1, centreZ));
+            }
+        }
 
         // selected nation
         Nation sel = selected == null ? null : s.nations.get(selected);

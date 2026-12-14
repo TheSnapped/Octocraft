@@ -28,6 +28,8 @@ public final class OctoConfig {
     public static final ModConfigSpec.IntValue VEIN_MINER_MAX;
     public static final ModConfigSpec.DoubleValue ROAD_MAX_GRADE;
     public static final ModConfigSpec.IntValue ROAD_MAX_BUMP, BUILDING_MAX_RELIEF;
+    public static final ModConfigSpec.BooleanValue SEASONS_ENABLED;
+    public static final ModConfigSpec.IntValue SEASONS_YEAR_DAYS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -108,6 +110,14 @@ public final class OctoConfig {
                 .define("veinMiner", true);
         VEIN_MINER_MAX = b.comment("Most blocks one vein-mined break takes, the first included.")
                 .defineInRange("veinMinerMax", 64, 2, 512);
+        b.pop();
+        b.push("seasons");
+        SEASONS_ENABLED = b.comment("Seasons and regional weather: a calendar from 1 March 1836, rain, snow and storms that differ by region",
+                        "and climate (no snow in Africa or India's plains, monsoons, dry seasons), winter snow and ice that melt in spring.",
+                        "Looks only: farming, food, armies and towns are not affected. False = vanilla's one weather for the whole world.")
+                .define("enabled", true);
+        SEASONS_YEAR_DAYS = b.comment("Minecraft days in a year (two months a day at 24: six days a season). Server and clients must agree.")
+                .defineInRange("year_days", 24, 4, 1200);
         b.pop();
         SPEC = b.build();
     }
