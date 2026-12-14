@@ -3269,7 +3269,7 @@ final class DevDriver {
             TownRecord v = OctoWorld.get(s).towns().stream().filter(t -> cheyenne.equals(t.nation())).findFirst().orElseThrow();
             var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], townNamed(s, "Bondholm").id(), "", "1st Column",
                     List.of("light_infantry", "light_infantry", "light_infantry", "cavalry"), 200, 0);
-            d.placed = true;
+            d.placed = true; d.returnIdle = false;
             d.x = v.centre().getX() + 0.5;
             d.z = v.centre().getZ() + 0.5;
             w.divisions.add(d);
@@ -3307,7 +3307,7 @@ final class DevDriver {
             if (v == null) { check.accept(false, "the Zuni village stands"); return; }
             var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], townNamed(s, "Bondholm").id(), "", "2nd Column",
                     List.of("cavalry", "cavalry"), 120, 0);
-            d.placed = true;
+            d.placed = true; d.returnIdle = false;
             d.x = v.centre().getX() + 0.5;
             d.z = v.centre().getZ() + 0.5;
             w.divisions.add(d);
@@ -4446,6 +4446,7 @@ final class DevDriver {
         var stats = dev.octocraft.war.DivisionStats.of(slots.subList(0, 16), slots.subList(16, 20));
         var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), nation, java.util.UUID.randomUUID(), "test", name, slots, stats.men, 0);
         d.x = x; d.z = z; d.placed = true;
+        d.returnIdle = false;                                   // test divisions stay where they are put (war.Barracks)
         dev.octocraft.world.OctoWorldData.get(s).state.divisions.add(d);
         FIELD.put(name, d.id);
         return d;
@@ -5271,6 +5272,7 @@ final class DevDriver {
         w.divisions.remove(f);
         var d = new dev.octocraft.war.Division(f.id, nation, home, "test", name, f.slots, f.men, 0);
         d.x = x; d.z = z; d.placed = true;
+        d.returnIdle = false;                                   // test divisions stay where they are put (war.Barracks)
         w.divisions.add(d);
         return d;
     }
@@ -6072,7 +6074,7 @@ final class DevDriver {
             TownData.get(s).state(townNamed(s, "Bondport").id()).population = 40;
             w.setRelation(n.id, enemy.id, dev.octocraft.world.Relation.WAR);
             var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), n.id, home.id(), "", "1st Raiders", List.of("militia"), 200, 0);
-            d.placed = true;
+            d.placed = true; d.returnIdle = false;
             d.x = prey.centre().getX() + 0.5;
             d.z = prey.centre().getZ() + 0.5;
             w.divisions.add(d);
