@@ -1,0 +1,86 @@
+# Changelog
+
+## 0.3.0: the playtest update
+
+Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy items were left for Mayo19x.
+
+### Bug fixes
+- Upgrading a town to Metropolis no longer crashes the game.
+- "Air" no longer appears in the stockpile after a repair. Old saves are cleaned when they load.
+- The auto-supply button shows its new state as soon as it is clicked.
+- Wagons, trains and ships keep to their roads, rails and sea lanes. They no longer cut across country, drive through buildings or cross water. Wagons that meet water stay on its surface.
+- "Logistics under attack" now appears only for real attacks: by a player, a soldier, a vehicle or an explosion that someone set off. Convoy crews no longer drown, suffocate or take fall damage.
+- The road builder lays each road at an even height across its width, follows the ground's profile, fills dips up to 12 blocks deep and clears trees and plants. It refuses roads that are too steep instead of building staircases.
+- Building sites on rough ground are levelled to the middle height. Sites that are far too uneven are refused.
+- The Supply Wagon can now be produced.
+- Luxuries are actually used up.
+- Supplies are no longer lost when a building is removed during a repair.
+
+### Towns and economy
+- **No more haulers.** Each building's own workers fetch what they need: builders send half the crew to fetch supplies, and workshops take inputs from the stockpile and put outputs back. Walking speed counts, and roads make it faster.
+- **One happiness score** replaces happiness and quality of life. It is built from food, variety of food, healthcare, order, education, faith and leisure, and luxuries, plus or minus unemployment, overcrowding, laws and building effects.
+- **Luxuries** are consumed (0.3 per person per minute) and speed up work by up to 10%.
+- **Production controls:**
+  - "stop at N in stock" per production line
+  - pause and resume any building
+  - a 5-day ledger of goods made and used
+  - a production rate setting (0.8 by default)
+- **Discard** any item from the stockpile, with a "no use" filter.
+- **Storage:** the supply depot holds 25,000. A new **Warehouse** holds 50,000.
+- **No building on ground that is more than half water**, except ports and fisheries.
+- **New production:** poultry (feathers and chicken), a stud farm (horses), saltpetre beds, simpler muskets and rifles, iron-ball and steel-cased cartridges. Ships are built only in the dockyard.
+- **Building names:** rename any building. The new name is used throughout the UI.
+- **Build priority:** High, Normal or Low for building sites, roads and earthworks. Builders and supply runs serve high-priority sites first.
+- **"Never spend" list:** stop the town paying generic supplies with chosen goods, e.g. no gold for "metal". Ctrl+click a good in the stock bar.
+- **Automatic footpaths** from each finished building's door to the nearest road. This can be switched off per town.
+- **Workers move 1.5x faster.**
+- **Stock and today's production** can be seen from the Towns screen and the world map, without opening the build menu.
+- **Bigger town claims:** radius 3/4/6/8 chunks by tier. Existing towns grow into free land when the server starts.
+
+### Logistics
+- Steamers burn 15 coal per 1000 blocks. A new coal-free **sailing clipper** is slower.
+- Choose which depot, station or port a supply line leaves from.
+- Auto-supply has three settings: off, domestic, or domestic + allies. Allies share only if they have chosen to share too.
+- **Mixed cargo:** one supply line can carry up to 8 kinds of goods.
+- Dropdown menus and scrolling lists in the Logistics screen.
+- Remote depots can be set to hold only chosen goods.
+- **Ride along:** right-click a passing convoy wagon, train or ship to board it. Riders are set down safely when the trip ends.
+- **Send settlers:** send any number from a chosen town (at least 4). Supplies scale with the party. Settlers sail from a port when their route crosses the sea.
+
+### Nations and the map
+- **Claims tripled:** 1,200 chunks plus 6 per resident.
+- **Nation names drawn HOI4-style:**
+  - every separate piece of land, including overseas colonies, gets its own label;
+  - each label is placed inside its land and stretched along it;
+  - smaller labels give way to larger ones.
+- **The Diplomacy screen** can filter between Players, Natives and All, and lists nations alphabetically.
+
+### Natives: the barbarians
+- **More native peoples:** 316 peoples in 464 villages, across the Americas, India, Africa, Asia, Siberia, Australia and the Pacific.
+- **Spears and bows only, no firearms.**
+  - Spearmen charge, and do double damage against cavalry.
+  - In the army map's battles, native melee units do double damage against cavalry but only about a third against infantry with firearms.
+- **Homelands:** each village holds a circle of land (25–180 km) that shows on the map. Settling or claiming there leads to war in about 10 minutes.
+- **Conquest:**
+  - be at war with the people;
+  - kill the village's warriors;
+  - hold the village for 2 minutes with a division or armed players.
+  - Its land becomes yours and does not count against your claim limit.
+  - A people whose last village falls is gone.
+- **India** is no longer a playable culture; its peoples are natives now. Old Indian nations load as British, Gurkha companies load as grenadiers, and old Indian towns keep their buildings.
+- **Slavery:** if your nation holds slaves, villagers from conquered villages become captives and bonded workers. Bonded workers work only on plantations and in mines. People are never traded.
+
+### Resources
+- **The map is redone for 1850–1880:**
+  - 20th-century finds are removed (Pilbara, Kursk, Chuquicamata and others);
+  - fields found between 1850 and 1900 show their year;
+  - names are those of the period;
+  - the period's leading fields are the richest.
+- **Playable iron and coal:** nearly every populated part of Europe and North America has both within about 300 km, mostly from real small workings. Peat stands in for coal where none existed.
+- **Low-grade deposits** of strategic resources are spread across every continent. A deposit's richness now fades smoothly from its centre to its edge.
+
+### Map scale (for the 1:500 map)
+- The map's scale and projection are now set in one place (`MapScale`).
+- The 1:500 Earth map is measured from island centres worldwide: 73,728 blocks round the equator.
+- All map tools work at 1:500.
+- The 1:500 world itself is still being converted to 1.21.1; see docs/SESSION_NOTES_0.3.md.
