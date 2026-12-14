@@ -1,4 +1,4 @@
-"""Civic buildings built from a style kit: town hall, canteen, school, clinic, pub, police station, church,
+﻿"""Civic buildings built from a style kit: town hall, canteen, school, clinic, pub, police station, church,
 market, park. Every style gets its own version from the same programme; Japanese and Anglo-American
 override a few (temple, steepled church) in their own modules."""
 from structlib import (B, pane, door, stairs, slab, full, hang_lantern, stand_lantern, ladder, table, chair, bed,
@@ -6,42 +6,165 @@ from structlib import (B, pane, door, stairs, slab, full, hang_lantern, stand_la
                        clock, hip_roof)
 from kits import townhouse, side_window, window, pavement, ground_fill, bays, top_height, shop_front, dress
 
-CIVIC_TOP = {"dutch": "eaves", "french": "hip", "german": "eaves", "italian": "low",
-             "british": "flat", "japanese": "eaves", "russian": "flat", "swedish": "eaves",
-             "ottoman": "flat", "south_american": "low", "chinese": "eaves", "indian": "flat",
-             "american": "flat", "austrian": "hip", "spanish": "low"}
-CIVIC_COLOUR = {"dutch": "brick", "french": "cream", "german": "ochre", "italian": "ochre",
-                "british": "brick", "japanese": "plaster", "russian": "cream", "swedish": "cream",
-                "ottoman": "white", "south_american": "yellow", "chinese": "grey",
+# Civic buildings (school, clinic, police, canteen, pub) per culture, 1830s-1880s: the roof form, wall colour, facade
+# features and the centrepiece on the street front (see frontispiece):
+#   dutch    brick under slate, a stepped centre gable, tall white-framed windows
+#   french   cut stone under a zinc mansard, a classical pediment
+#   german   Rundbogenstil brick (round-arched windows, sandstone dressings) under steep tiles, a stepped gable
+#   italian  ochre stucco palazzo under a low tile roof, arched windows, a pediment
+#   british  Victorian Gothic Revival brick under slate, a steep pointed gable with a lancet, chimneys
+#   russian  Empire-style yellow stucco, white pilasters, a columned portico and pediment, green iron hip roof
+#   swedish  Gustavian pale-yellow render, white corners, hipped roof, a small pediment
+#   ottoman  Tanzimat konak: stone ground floor, timber upper floor on a jetty with a cumba, hipped tile roof
+#   south_american / spanish  whitewash under low tiles, a curved (espadana) centre gable, wooden/iron balconies
+#   austrian Biedermeier Schoenbrunn-yellow render, hipped roof, a pediment
+#   american Greek Revival brick with a white columned portico and pediment
+CIVIC_TOP = {"dutch": "eaves", "french": "mansard", "german": "eaves", "italian": "low",
+             "british": "eaves", "japanese": "hip", "russian": "hip", "swedish": "hip",
+             "ottoman": "hip", "south_american": "low", "chinese": "eaves", "indian": "flat",
+             "american": "eaves", "austrian": "hip", "spanish": "low"}
+CIVIC_COLOUR = {"dutch": "brick", "french": "stone", "german": "brick", "italian": "ochre",
+                "british": "brick", "japanese": "plaster", "russian": "yellow", "swedish": "gustav",
+                "ottoman": "oxblood", "south_american": "white", "chinese": "grey",
                 "indian": "sandstone", "american": "brick", "austrian": "yellow", "spanish": "white"}
 CIVIC_FEAT = {
     "dutch": {"hoist": False, "win_tall": 3},
-    "french": {"shutters": "birch_trapdoor", "balcony": None},
-    "german": {"shutters": "spruce_trapdoor"},
+    "french": {"shutters": None, "balcony": None, "win_tall": 3},
+    "german": {"win": "arched", "dormers": False, "roof": "deepslate_tile"},
     "italian": {"win": "arched"},
-    "russian": {"rustic": "polished_granite", "pilasters": "smooth_quartz"},
-    "swedish": {"roof": "waxed_cut_copper"},
-    "ottoman": {"win": "arched", "balcony": None},
+    "russian": {"pilasters": "smooth_quartz"},
+    "swedish": {"corner": "quartz_block", "dormers": False},
+    "ottoman": {"rustic": "stone_bricks", "timber": "stripped_spruce_log", "timber_mat": "spruce", "timber_upper": True,
+                "win": "frame", "cumba": True, "chimney": None},
     "south_american": {"balcony": "wood"},
     "indian": {"win": "arched", "balcony": "mashrabiya", "balcony_mat": "dark_oak"},
-    "british": {"win_tall": 3},
+    "british": {"win_tall": 3, "dormers": False},
     "austrian": {"shutters": None},
     "spanish": {"win": "arched", "grille_ground": False},
+    "american": {"win_tall": 3, "dormers": False, "roof": "deepslate_tile"},
 }
+# the centrepiece of the street front: (kind, half width)
+CIVIC_FRONT = {"dutch": ("step", 3), "french": ("pediment", 3), "german": ("step", 3), "italian": ("pediment", 3),
+               "british": ("gothic", 2), "russian": ("portico", 3), "swedish": ("pediment", 2),
+               "south_american": ("espadana", 3), "spanish": ("espadana", 3), "austrian": ("pediment", 3),
+               "american": ("portico", 3), "indian": ("chhatri", 2), "japanese": ("plain", 2)}
 TREE = {"dutch": "oak", "french": "birch", "german": "oak", "italian": "spruce",
         "british": "oak", "japanese": "cherry", "russian": "birch", "swedish": "spruce",
         "ottoman": "acacia", "south_american": "jungle",
         "chinese": "dark_oak", "indian": "jungle", "american": "oak", "austrian": "oak", "spanish": "acacia"}
 
 
+def steep_gable_z(b, x0, x1, z0, z1, y, mat, gable):
+    """A Gothic roof with its ridge along Z, twice as steep as gable_roof_z (two blocks up for one in)."""
+    width = x1 - x0 + 1
+    for i in range((width + 1) // 2):
+        xw, xe = x0 + i, x1 - i
+        y0 = y + 2 * i
+        for z in range(z0, z1 + 1):
+            if xw == xe:
+                b.set(xw, y0, z, full(mat))
+                slab(b, xw, y0 + 1, z, mat)
+            else:
+                b.set(xw, y0, z, full(mat))
+                stairs(b, xw, y0 + 1, z, mat, "east")
+                b.set(xe, y0, z, full(mat))
+                stairs(b, xe, y0 + 1, z, mat, "west")
+        for x in range(xw + 1, xe):
+            for yy in (y0, y0 + 1):
+                b.set(x, yy, z0, gable)
+                b.set(x, yy, z1, gable)
+    return y + 2 * ((width + 1) // 2)
+
+
+def frontispiece(b, kit, cx, half, H, zb, zf, colour, kind):
+    """The centrepiece of a civic front, rising from the eaves into the roof behind on a short cross roof:
+    step / bell / plain (Low Countries, German and Spanish gables), pediment (a classical triangle in the trim),
+    gothic (a steep pointed gable with a lancet window), portico (a pediment carried on four columns standing
+    out from the front: Russian Empire style and American Greek Revival)."""
+    if not kind:
+        return
+    from kits import top_gable_front
+    x0, x1 = cx - half, cx + half
+    zm = max(zb + 1, zf - half - 2)
+    zfront = zf + 2 if kind == "portico" else zf + 1
+    wide = 0 if kind in ("step", "bell", "plain", "espadana", "chhatri") else 1
+    for x in range(x0 - wide, x1 + 1 + wide):         # the main roof's eaves give way to the centrepiece
+        for y in range(H + 1, b.size[1]):
+            for z in range(zf + 1, zfront + 1):
+                e = b.blocks.get((x, y, z))
+                if e and ("stairs" in e[0] or "slab" in e[0]):
+                    b.set(x, y, z, "air")
+    if kind in ("step", "bell", "plain"):
+        top_gable_front(b, kit, x0, x1, zm, zf, H, colour, gable=kind)
+        return
+    if kind == "espadana":                             # Hispanic bell gable: a stepped wall with a bell arch
+        wallb = kit.wall(colour)
+        for y in range(H + 1, H + 3):
+            for x in range(x0, x1 + 1):
+                b.set(x, y, zf, wallb)
+        for x in range(x0, x1 + 1):
+            slab(b, x, H + 3, zf, kit.trim_mat) if abs(x - cx) > 1 else None
+        for y in range(H + 3, H + 6):
+            for x in (cx - 1, cx, cx + 1):
+                b.set(x, y, zf, wallb)
+        b.set(cx, H + 4, zf, "air")
+        b.set(cx, H + 5, zf, wallb)
+        b.set(cx, H + 4, zf, "bell", attachment="ceiling", facing="south", powered=False)
+        for x in (cx - 1, cx + 1):
+            stairs(b, x, H + 6, zf, kit.trim_mat, "east" if x < cx else "west")
+        b.set(cx, H + 6, zf, kit.trim)
+        b.set(cx, H + 7, zf, "lightning_rod", facing="up", powered=False, waterlogged=False)
+        return
+    if kind == "chhatri":                              # Rajput / Mughal roofline: a raised centre and chhatris
+        import bld_indian
+        X0, X1 = 2, b.size[0] - 3                       # over the corners of the walls (detached: side = 1)
+        for x in range(x0, x1 + 1):
+            b.set(x, H + 1, zf, kit.trim)
+            b.set(x, H + 2, zf, "sandstone_wall" if (x - x0) % 2 else kit.trim)
+        bld_indian.chhatri(b, cx, H + 3, zf - 1)
+        for x in (X0, X1):
+            bld_indian.chhatri(b, x, H + 2, zf - 1)
+            bld_indian.chhatri(b, x, H + 2, zb + 1)
+        return
+    if kind == "gothic":
+        steep_gable_z(b, x0 - 1, x1 + 1, zm, zf + 1, H + 1, kit.roof, kit.wall(colour))
+        for x in range(x0, x1 + 1):                    # stone coping course at the foot of the gable
+            b.set(x, H + 1, zf + 1, kit.trim)
+        for y in range(H + 2, H + 2 + half + 1):        # the lancet
+            b.set(cx, y, zf + 1, kit.glass)
+        b.set(cx, H + 3 + half, zf + 1, kit.trim)
+        return
+    # pediment / portico: a trim triangle under a low cross roof, a round window in the tympanum
+    if kind == "portico":
+        for x in range(x0, x1 + 1, 2):
+            b.fill(x, 1, zf + 2, x, H - 1, zf + 2, "quartz_pillar", axis="y")
+            b.set(x, 0, zf + 2, kit.trim)
+        b.fill(x0 - 1, H, zf + 1, x1 + 1, H, zf + 2, kit.trim)          # entablature
+        for x in range(x0 - 1, x1 + 2):
+            stairs(b, x, H, zf + 3, kit.trim_mat, "north", half="top")
+        for x in range(x0 - 1, x1 + 2):
+            for z in (zf + 1, zf + 2):
+                slab(b, x, 0, z, "smooth_stone", top=True) if (x, 0, z) not in b.blocks else None
+    gable_roof_z(b, x0 - 1, x1 + 1, zm, zfront, H + 1, mat=kit.roof, gable=kit.trim)
+    if half >= 3:
+        b.set(cx, H + 2, zfront, kit.glass)
+
+
 def detached(kit, w, d, floors, colour=None, top=None, ground="door", front=3, back=1, side=1, extra_h=0,
-             interior=None, door_centre=True, feat=None):
-    """A free-standing building on a lot: townhouse shell + side windows + centred door.
+             interior=None, door_centre=True, feat=None, centre="culture"):
+    """A free-standing building on a lot: townhouse shell + side windows + centred door + the culture's
+    centrepiece on the front (CIVIC_FRONT; centre=None for none, or a (kind, half) pair).
     Returns (b, x0, x1, zb, zf, H, door_x)."""
     colour = colour or CIVIC_COLOUR[kit.name]
     top = top or CIVIC_TOP[kit.name]
+    if centre == "culture":
+        centre = CIVIC_FRONT.get(kit.name)
+    if centre and centre[0] == "portico":
+        front = max(front, 4)
     W, D = w + 2 * side, back + d + front
     h = 4 * floors + top_height(top, w, d) + 2 + extra_h
+    if centre:
+        h = max(h, 4 * floors + 2 * centre[1] + 9)
     b = B(W, h, D)
     x0, zb = side, back
     x1, zf = x0 + w - 1, zb + d - 1
@@ -49,6 +172,8 @@ def detached(kit, w, d, floors, colour=None, top=None, ground="door", front=3, b
     f = dict(CIVIC_FEAT.get(kit.name, {}), **(feat or {}))
     H, door_x = townhouse(b, kit, x0, w, zb, d, floors, colour, top, ground=ground,
                           door_at=(w // 2) if door_centre else None, interior=interior or "none", feat=f)
+    if centre:
+        frontispiece(b, dress(kit, f), x0 + w // 2, centre[1], H, zb, zf, colour, centre[0])
     # side windows (detached buildings show their sides)
     for k in range(floors):
         for z in range(zb + 2, zf - 1, 3):
@@ -197,6 +322,20 @@ def tower(b, kit, cx, z0, y0, size, top_y, cap, colour):
                         b.set(x, y + 1, z, kit.trim)
         b.fill(a + 1, y, z0 + 1, c - 1, y, z1 - 1, kit.trim)
         return pyramid(b, a + 1, c - 1, z0 + 1, z1 - 1, y + 1, "prismarine", tip="lightning_rod")
+    if cap == "lead":                                      # Ottoman clock tower (saat kulesi): lead-covered cap
+        cz = (z0 + z1) // 2
+        for x in range(a - 1, c + 2):
+            for z in range(z0 - 1, z1 + 2):
+                if x in (a - 1, c + 1) or z in (z0 - 1, z1 + 1):
+                    slab(b, x, y - 1, z, kit.trim_mat, top=True)
+        stair_ring(b, a, c, z0, z1, y, "polished_deepslate")
+        b.fill(a + 1, y, z0 + 1, c - 1, y, z1 - 1, "polished_deepslate")
+        stair_ring(b, a + 1, c - 1, z0 + 1, z1 - 1, y + 1, "polished_deepslate")
+        b.set(cx, y + 1, cz, "polished_deepslate")
+        b.set(cx, y + 2, cz, "polished_deepslate_wall")
+        b.set(cx, y + 3, cz, "gold_block")
+        b.set(cx, y + 4, cz, "lightning_rod")
+        return y + 5
     if cap == "cupola":                                    # small tiled dome with a lantern and cross
         cz = (z0 + z1) // 2
         stair_ring(b, a, c, z0, z1, y, kit.roof)
@@ -222,8 +361,8 @@ def tower(b, kit, cx, z0, y0, size, top_y, cap, colour):
 
 
 TOWER_CAP = {"dutch": "belfry", "french": "dome", "german": "spire", "italian": "tuscan",
-             "british": "dome", "japanese": "pagoda", "russian": "star", "swedish": "copper",
-             "ottoman": "green", "south_american": "cupola", "chinese": "pagoda", "indian": "green",
+             "british": "spire", "japanese": "pagoda", "russian": "cupola", "swedish": "copper",
+             "ottoman": "lead", "south_american": "cupola", "chinese": "pagoda", "indian": "green",
              "american": "dome", "austrian": "baroque", "spanish": "cupola"}
 
 # Town halls from period photographs: a Flemish belfry hall, a French mairie with a clock pediment, a German
@@ -233,21 +372,24 @@ TOWER_CAP = {"dutch": "belfry", "french": "dome", "german": "spire", "italian": 
 HALL = {
     "dutch": dict(w=15, floors=2, top="eaves", colour="brick", tower="front", tower_h=16,
                           feat={"win_tall": 3, "hoist": False, "trim": "quartz_block"}),
-    "french": dict(w=17, floors=2, top="hip", colour="cream", tower=None, pediment=True, flags=("blue", "white", "red"),
-                   feat={"shutters": "birch_trapdoor", "balcony": None, "win_tall": 3, "chimney": "bricks"}),
+    "french": dict(w=17, floors=2, top="mansard", colour="stone", tower=None, pediment=True, flags=("blue", "white", "red"),
+                   feat={"shutters": None, "balcony": None, "win_tall": 3, "chimney": "bricks"}),
     "german": dict(w=15, floors=2, top="eaves", colour="white", tower="ridge",
                              feat={"arcade": "stone_bricks", "arcade_mat": "stone_brick", "timber": "stripped_dark_oak_log",
                                    "timber_mat": "dark_oak", "timber_upper": True, "win": "frame", "dormers": False}),
-    "russian": dict(w=17, floors=3, top="flat", colour="cream", tower="front", tower_h=14, flags=("red", "red"),
-                             feat={"rustic": "polished_granite", "pilasters": "smooth_quartz"}),
+    # Russian city duma / governor's house in the Empire style: yellow stucco, a white columned portico with a
+    # pediment, a green iron roof with a belvedere, the imperial black-yellow-white flags
+    "russian": dict(w=17, floors=2, top="hip", colour="yellow", tower="ridge", centre=("portico", 3),
+                    flags=("black", "yellow"), feat={"pilasters": "smooth_quartz"}),
     "swedish": dict(w=15, floors=2, top="eaves", colour="brick", tower="corner", tower_h=18,
                    feat={"corner": None, "win": "arched", "roof": "oxidized_cut_copper", "chimney": None, "dormers": False}),
     "italian": dict(w=15, floors=2, top="low", colour="stone", tower="corner", tower_h=16,
                           feat={"arcade": "stone_bricks", "arcade_mat": "stone_brick", "win": "arched", "shutters": None,
                                 "trim": "stone_bricks", "trim_mat": "stone_brick"}),
-    "ottoman": dict(w=17, floors=2, top="flat", colour="white", tower="corner", tower_h=14,
-                          feat={"arcade": "smooth_sandstone", "arcade_mat": "smooth_sandstone", "win": "arched",
-                                "balcony": None}),
+    # Tanzimat hukumet konagi: a stucco konak on a stone ground floor, a cumba over the door, hipped tile roof,
+    # and a stone clock tower (saat kulesi) with a lead cap at the corner
+    "ottoman": dict(w=17, floors=2, top="hip", colour="white", tower="corner", tower_h=14, flags=("red", "red"),
+                    feat={"rustic": "stone_bricks", "win": "frame", "cumba": True, "balcony": None, "timber": None}),
     # Victorian town hall: brick and stone, a clock tower over the entrance
     "british": dict(w=17, floors=2, top="eaves", colour="brick", tower="front", tower_h=16,
                     feat={"win": "arched", "win_tall": 3, "roof": "deepslate_tile", "dormers": False}),
@@ -303,7 +445,7 @@ def town_hall(kit):
     front = tower_d + 3 if tw in ("front", "corner") else 4
     b, x0, x1, zb, zf, H, door_x = detached(kit, w, d, floors, top=s["top"], front=front,
                                              extra_h=(s.get("tower_h", 0) + 12) if tw else 6, colour=colour,
-                                             feat=s.get("feat"))
+                                             feat=s.get("feat"), centre=s.get("centre"))
     k2 = dress(kit, dict(kit.feat, **s.get("feat", {})))
     cx = (x0 + x1) // 2
     if tw in ("front", "corner"):
@@ -352,7 +494,7 @@ def town_hall(kit):
 # ---------------------------------------------------------------- canteen
 
 def canteen(kit):
-    """Eating house (chop house, bouillon, Gasthaus): big ground-floor windows, a kitchen at the back, long tables, café tables outside."""
+    """Eating house (chop house, bouillon, Gasthaus): big ground-floor windows, a kitchen at the back, long tables, cafÃ© tables outside."""
     b, x0, x1, zb, zf, H, door_x = detached(kit, 11, 9, 2, ground="shop", colour=None)
     for x in (x0 + 1, x0 + 2, x0 + 3):
         b.set(x, 1, zb + 1, "smoker", facing="south", lit=True)
@@ -366,7 +508,7 @@ def canteen(kit):
             chair(b, x, 1, z + 1, "south", kit.floor)
     for x in (x0 + 3, x1 - 3):
         hang_lantern(b, x, 3, zb + 4)
-    # café tables on the pavement
+    # cafÃ© tables on the pavement
     for x in (x0 + 1, x1 - 1):
         table(b, x, 1, zf + 2, kit.floor)
         chair(b, x - 1, 1, zf + 2, "west", kit.floor)
@@ -417,8 +559,47 @@ def clinic(kit):
 
 # ---------------------------------------------------------------- pub
 
+# The drinking house of each culture: (top, colour, features, centrepiece)
+PUB = {
+    # Victorian public house: dark green glazed-tile ground floor, brick above, slate and chimneys
+    "british": ("eaves", "brick", {"rustic": "green_terracotta", "chimney": "bricks", "dormers": False}, None),
+    # Gasthaus: half-timbered on a stone plinth, a gable to the street
+    "german": ("plain", "white", {"timber": "stripped_dark_oak_log", "timber_mat": "dark_oak", "win": "frame"}, None),
+    # brown cafe: narrow brick front under a neck gable
+    "dutch": ("bell", "dark", {"win_tall": 3}, None),
+    # cafe under a zinc mansard, red-and-white awning
+    "french": ("mansard", "cream", {"balcony_floors": [1]}, None),
+    # traktir: a log house with carved window frames under a green iron roof
+    "russian": ("eaves", "cream", {"logs": "stripped_spruce_log", "log_corner": "spruce_log", "win": "carved",
+                                   "win_frame_mat": "warped", "band": False, "cornice": False, "pilasters": None}, None),
+    # krog: falu-red timber with white corners under red tiles
+    "swedish": ("eaves", "red", {"corner": "quartz_block"}, None),
+    # kahvehane: a timber konak with a cumba
+    "ottoman": ("hip", "ochre", {}, None),
+    # saloon: clapboard with a covered gallery on posts and a false front
+    "american": ("plain", "tan", {"corner": "quartz_block", "canopy": "spruce"}, None),
+    # taberna / pulperia: whitewash, iron grilles, low tiles
+    "spanish": ("low", "white", {"grille_ground": True}, None),
+    "south_american": ("low", "yellow", {"balcony": "wood"}, None),
+    # osteria: ochre stucco with a pergola of vines
+    "italian": ("low", "sienna", {}, None),
+    # Heuriger / Gasthaus: yellow render, green shutters, hipped tiles
+    "austrian": ("hip", "yellow", {"shutters": "warped_trapdoor"}, None),
+}
+
+
 def pub(kit):
-    b, x0, x1, zb, zf, H, door_x = detached(kit, 9, 9, 2, ground="shop", door_centre=False)
+    top, colour, feat, centre = PUB.get(kit.name, (None, None, None, "culture"))
+    b, x0, x1, zb, zf, H, door_x = detached(kit, 9, 9, 2, ground="shop", door_centre=False, top=top, colour=colour,
+                                            feat=feat, centre=centre)
+    if kit.name == "italian":                             # a vine pergola over the door
+        for x in range(x0, x1 + 1):
+            b.set(x, 4, zf + 2, "oak_fence") if x in (x0, x1) else None
+            slab(b, x, 5, zf + 2, "oak")
+            b.set(x, 5, zf + 1, "oak_planks")
+            b.set(x, 4, zf + 2, "oak_leaves", persistent=True, distance=1, waterlogged=False) if x not in (x0, x1) else None
+        for x in (x0, x1):
+            b.fill(x, 1, zf + 2, x, 4, zf + 2, "oak_fence")
     # bar counter along the back, barrels behind it, stools in front
     for x in range(x0 + 1, x1 - 1):
         b.set(x, 1, zb + 3, "stripped_spruce_log", axis="x")
@@ -464,16 +645,20 @@ def police_station(kit):
 
 # Places of worship from period photographs (see church()).
 CHURCH = {
-    "dutch": dict(colour="brick", tower="front", tower_h=12, cap="steeple"),        # brick gothic, tall slate spire
-    "french": dict(colour="rubble", tower="front", tower_h=8, cap="steeple"),               # stone, slate spire
-    "german": dict(colour="white", tower="front", tower_h=10, cap="baroque"),     # white, Bavarian onion
+    # brick Gothic (Hollandse gotiek) with buttresses, a tall slate spire on the west tower
+    "dutch": dict(colour="brick", tower="front", tower_h=12, cap="steeple", gothic=True),
+    # stone Gothic Revival (Sainte-Clotilde): buttresses, steep slate roof, a spire
+    "french": dict(colour="stone", tower="front", tower_h=10, cap="steeple", gothic=True),
+    # Prussian brick church (Schinkel's Friedrichswerder, Rundbogen and Gothic Revival): brick, buttresses, spire
+    "german": dict(colour="brick", tower="front", tower_h=12, cap="steeple", gothic=True, roof="deepslate_tile"),
     "swedish": dict(colour="white", tower="front", tower_h=12, cap="steeple", roof="deepslate_tile"),  # white, black spire
     "italian": dict(colour="cream", tower="side", tower_h=14, cap="campanile", front_pediment=True),
     "south_american": dict(colour="white", tower="twin", tower_h=11, cap="cupola", dome=True, front_pediment=True),
     "ottoman": dict(colour="white", tower="front", tower_h=14, cap="minaret", mosque=True),
     "russian": dict(colour="white", orthodox=True),
     "american": dict(colour="cream", tower="front", tower_h=10, cap="steeple", roof="deepslate_tile"),  # clapboard
-    "british": dict(colour="grey", tower="front", tower_h=12, cap="steeple", roof="deepslate_tile"),   # Gothic Revival stone
+    # Victorian Gothic Revival (Pugin, Scott): grey ragstone, buttresses, steep slate roof, a broach spire
+    "british": dict(colour="grey", tower="front", tower_h=12, cap="steeple", roof="deepslate_tile", gothic=True),
     "austrian": dict(colour="yellow", tower="front", tower_h=11, cap="baroque"),                     # baroque onion
     "spanish": dict(colour="stone", tower="twin", tower_h=11, cap="cupola", front_pediment=True),    # baroque twin towers
 }
@@ -545,6 +730,8 @@ def church(kit, spire=None, colour=None):
     s = CHURCH.get(kit.name, dict(tower="front", tower_h=8, cap="spire"))
     if s.get("orthodox"):
         return orthodox_church(kit)
+    if s.get("mosque"):
+        return ottoman_mosque(kit)
     k2 = dress(kit, {"roof": s["roof"]} if "roof" in s else {})
     w, d, Hn = 9, 15, 8
     tower_d = 5
@@ -588,6 +775,22 @@ def church(kit, spire=None, colour=None):
         b.fill(cx - 2, Hn + 2, cz - 2, cx + 2, Hn + 2, cz + 2, full(kit.roof))
         b.set(cx, Hn + 4, cz, full(kit.roof))
         b.set(cx, Hn + 5, cz, "lightning_rod")
+    elif s.get("gothic"):
+        # steep Gothic roof, buttresses between the windows, a big pointed east window in the back gable
+        steep_gable_z(b, x0 - 1, x1 + 1, zb - 1, zf + 1, Hn + 1, k2.roof, wallb)
+        for z in range(zb, zf + 1, 3):
+            for x, f, o in ((x0 - 1, "east", -1), (x1 + 1, "west", 1)):
+                b.fill(x, 1, z, x, Hn - 3, z, kit.trim if "log" not in kit.trim else wallb)
+                stairs(b, x, Hn - 2, z, kit.trim_mat if "log" not in kit.trim else "stone_brick", f)
+        for y in range(Hn + 1, Hn + 6):
+            b.set(cx, y, zb, "yellow_stained_glass_pane" if y % 2 else "red_stained_glass_pane")
+        for x in (cx - 1, cx + 1):
+            for y in range(Hn + 1, Hn + 4):
+                b.set(x, y, zb, "blue_stained_glass_pane")
+        for i, z in enumerate(range(zb + 2, zf - 1, 3)):     # pointed heads on the side lancets
+            for x in (x0, x1):
+                b.set(x, 7, z, glass[(i + 7) % 3])
+                b.set(x, 8, z, kit.trim if "log" not in kit.trim else wallb)
     else:
         gable_roof_z(b, x0 - 1, x1 + 1, zb - 1, zf + 1, Hn + 1, mat=k2.roof, gable=wallb)
         b.set(cx, Hn + 2, zb, "yellow_stained_glass_pane")
@@ -650,6 +853,165 @@ def church(kit, spire=None, colour=None):
     b.fill(cx, 1, zb + 3, cx, 1, zf - 1, "red_carpet")
     for z in (zb + 5, zb + 10):
         hang_lantern(b, cx, Hn - 1, z)
+    return finish(b, kit)
+
+
+def round_dome(b, cx, cz, y, R, mat, finial=True):
+    """A hemispherical dome of radius R (solid, layer by layer) with a gilded alem finial. Returns the top y."""
+    import math
+    for dy in range(R + 1):
+        r2 = R * R - dy * dy
+        for x in range(cx - R, cx + R + 1):
+            for z in range(cz - R, cz + R + 1):
+                if (x - cx) ** 2 + (z - cz) ** 2 <= r2 + 0.5:
+                    b.set(x, y + dy, z, mat)
+    top = y + R + 1
+    if finial:
+        b.set(cx, top, cz, "gold_block")
+        b.set(cx, top + 1, cz, "lightning_rod", facing="up", powered=False, waterlogged=False)
+    return top + 2
+
+
+def minaret(b, x, z, y0, height, stone, trim, lead="polished_deepslate"):
+    """An Ottoman pencil minaret: a slender round-ish shaft, a balcony (serefe) on corbels, a tall lead cone."""
+    for y in range(y0, y0 + height):
+        for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            b.set(x + dx, y, z + dz, stone)
+    ys = y0 + height - 6                                   # the serefe
+    for dx in range(-2, 3):
+        for dz in range(-2, 3):
+            if abs(dx) == 2 or abs(dz) == 2:
+                if abs(dx) + abs(dz) < 4:
+                    slab(b, x + dx, ys, z + dz, "smooth_quartz", top=True)
+                    b.set(x + dx, ys + 1, z + dz, "iron_bars")
+            elif (dx, dz) != (0, 0) and abs(dx) + abs(dz) == 2:
+                slab(b, x + dx, ys, z + dz, "smooth_quartz", top=True)
+    for dx, dz in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+        stairs(b, x + dx, ys - 1, z + dz, "smooth_quartz", "south" if dz < 0 else "north", half="top")
+    yt = y0 + height
+    for dx, dz, f in ((1, 0, "west"), (-1, 0, "east"), (0, 1, "north"), (0, -1, "south")):
+        stairs(b, x + dx, yt, z + dz, lead, f)
+    for k in range(0, 4):
+        b.set(x, yt + k, z, lead if k < 2 else lead + "_wall")
+    b.set(x, yt + 4, z, "gold_block")
+    b.set(x, yt + 5, z, "lightning_rod", facing="up", powered=False, waterlogged=False)
+
+
+def ottoman_mosque(kit):
+    """Ottoman mosque after Sinan's and the Tanzimat-era city mosques (Nusretiye, Ortakoy): a square stone prayer
+    hall under one big lead-covered dome on a windowed drum, small domes at the corners, a domed portico
+    (son cemaat yeri) on columns in front, two slender pencil minarets with a balcony and lead cones, a
+    covered ablution fountain (sadirvan) in the court; inside, carpets, the mihrab and a stepped minbar."""
+    W, D = 21, 24
+    b = B(W, 34, D)
+    stone, trim, lead = "calcite", "smooth_quartz", "polished_deepslate"
+    pavement(b, kit, 0, W - 1, 0, D - 1)
+    x0, x1, zb, zf, Hn = 4, 16, 2, 14, 7
+    cx, cz = (x0 + x1) // 2, (zb + zf) // 2
+    b.walls(x0, 1, zb, x1, Hn, zf, stone)
+    b.walls(x0, 1, zb, x1, 1, zf, "stone_bricks")
+    b.air(x0 + 1, 1, zb + 1, x1 - 1, Hn, zf - 1)
+    b.room(x0 + 1, 1, zb + 1, x1 - 1, Hn, zf - 1)
+    b.fill(x0 + 1, 0, zb + 1, x1 - 1, 0, zf - 1, "spruce_planks")
+    b.fill(x0, Hn + 1, zb, x1, Hn + 1, zf, trim)                          # flat stone roof / cornice
+    for x in range(x0, x1 + 1):
+        stairs(b, x, Hn + 1, zb - 1, "smooth_quartz", "south", half="top")
+        stairs(b, x, Hn + 1, zf + 1, "smooth_quartz", "north", half="top")
+    for z in range(zb, zf + 1):
+        stairs(b, x0 - 1, Hn + 1, z, "smooth_quartz", "east", half="top")
+        stairs(b, x1 + 1, Hn + 1, z, "smooth_quartz", "west", half="top")
+    # two rows of windows: rectangular below, arched above
+    for x in (x0 + 2, x0 + 4, x1 - 4, x1 - 2):
+        for z in (zb, zf):
+            if z == zf and abs(x - cx) < 2:
+                continue
+            b.set(x, 2, z, "glass_pane")
+            b.set(x, 3, z, "glass_pane")
+            b.set(x, 5, z, "light_blue_stained_glass_pane")
+            b.set(x, 6, z, trim)
+    for z in (zb + 2, zb + 4, zf - 4, zf - 2):
+        for x in (x0, x1):
+            b.set(x, 2, z, "glass_pane")
+            b.set(x, 3, z, "glass_pane")
+            b.set(x, 5, z, "light_blue_stained_glass_pane")
+            b.set(x, 6, z, trim)
+    # the drum and the great dome
+    yd = Hn + 2
+    for y in (yd, yd + 1):
+        for x in range(cx - 5, cx + 6):
+            for z in range(cz - 5, cz + 6):
+                if (x - cx) ** 2 + (z - cz) ** 2 <= 25.5:
+                    b.set(x, y, z, stone)
+    for dx, dz in ((5, 0), (-5, 0), (0, 5), (0, -5), (4, 3), (-4, 3), (4, -3), (-4, -3)):
+        b.set(cx + dx, yd + 1, cz + dz, "glass")
+    for dx, dz in ((3, 4), (-3, 4), (3, -4), (-3, -4)):              # buttressing turrets round the drum
+        b.set(cx + dx, yd + 2, cz + dz, stone)
+        b.set(cx + dx, yd + 3, cz + dz, lead + "_wall")
+    round_dome(b, cx, cz, yd + 2, 5, lead)
+    # weight towers / small domes at the corners of the roof
+    for x, z in ((x0 + 1, zb + 1), (x1 - 1, zb + 1), (x0 + 1, zf - 1), (x1 - 1, zf - 1)):
+        b.set(x, Hn + 2, z, stone)
+        stair_ring(b, x - 1, x + 1, z - 1, z + 1, Hn + 2, lead)
+        b.set(x, Hn + 2, z, stone)
+        b.set(x, Hn + 3, z, lead)
+        b.set(x, Hn + 4, z, lead + "_wall")
+    # the door and the domed portico
+    zp = zf + 4
+    door(b, cx, 1, zf, facing="south", wood="dark_oak")
+    b.set(cx, 3, zf, trim)
+    stairs(b, cx - 1, 4, zf + 1, "smooth_quartz", "east", half="top")
+    stairs(b, cx + 1, 4, zf + 1, "smooth_quartz", "west", half="top")
+    b.set(cx, 4, zf + 1, trim)
+    b.fill(x0, 0, zf + 1, x1, 0, zp, "smooth_stone")
+    cols = [x0, x0 + 2, x0 + 4, cx - 1, cx + 1, x1 - 4, x1 - 2, x1]
+    for x in cols:
+        b.fill(x, 1, zp, x, 3, zp, "quartz_pillar", axis="y")
+    for x in range(x0, x1 + 1):
+        if x not in cols:
+            if x - 1 in cols and x + 1 in cols:
+                slab(b, x, 4, zp, "smooth_quartz", top=True)
+                b.set(x, 3, zp, "smooth_quartz_stairs", facing="south", half="top", shape="straight", waterlogged=False)
+            elif x - 1 in cols:
+                stairs(b, x, 3, zp, "smooth_quartz", "west", half="top")
+            else:
+                stairs(b, x, 3, zp, "smooth_quartz", "east", half="top")
+    b.fill(x0, 4, zf + 1, x1, 4, zp, trim)
+    for x in range(x0, x1 + 1):
+        stairs(b, x, 4, zp + 1, "smooth_quartz", "north", half="top")
+    for x in (x0 + 2, cx, x1 - 2):                                     # three small portico domes
+        round_dome(b, x, zf + 2, 5, 1, lead, finial=False)
+        b.set(x, 7, zf + 2, lead + "_wall")
+    # the minarets at the front corners of the hall
+    for mx in (x0 - 2, x1 + 2):
+        minaret(b, mx, zf - 1, 1, 24, stone, trim, lead)
+    # sadirvan: an octagonal fountain under a little lead roof in the court
+    fz = zp + 3
+    for dx, dz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        b.fill(cx + 2 * dx, 1, fz + dz, cx + 2 * dx, 3, fz + dz, "stone_brick_wall")
+    b.set(cx, 1, fz, "water_cauldron", level=3)
+    for x in (cx - 1, cx + 1):
+        b.set(x, 1, fz, "stone_bricks")
+    b.fill(cx - 2, 4, fz - 1, cx + 2, 4, fz + 1, lead)
+    b.fill(cx - 1, 5, fz - 1, cx + 1, 5, fz + 1, lead + "_slab", type="bottom", waterlogged=False)
+    b.set(cx, 5, fz, lead)
+    b.set(cx, 6, fz, "gold_block")
+    # interior: carpets in rows, the mihrab niche in the qibla (back) wall, the minbar, lamps
+    for z in range(zb + 2, zf):
+        for x in range(x0 + 1, x1):
+            b.set(x, 1, z, "red_carpet" if (z - zb) % 3 else "green_carpet")
+    b.set(cx, 1, zb, "air")
+    b.set(cx, 2, zb, "air")
+    b.set(cx, 1, zb - 1, trim)
+    b.set(cx, 2, zb - 1, trim)
+    b.set(cx, 3, zb, "smooth_quartz_stairs", facing="north", half="top", shape="straight", waterlogged=False)
+    b.set(cx + 1, 3, zb, "gold_block")
+    b.set(cx - 1, 3, zb, "gold_block")
+    for i in range(3):                                                # minbar: a straight stair with a cone
+        stairs(b, cx + 2 + i, 1 + i, zb + 1, "smooth_quartz", "west")
+        b.fill(cx + 2 + i, 1, zb + 1, cx + 2 + i, i, zb + 1, "smooth_quartz") if i else None
+    b.set(cx + 4, 4, zb + 1, "smooth_quartz_slab", type="bottom", waterlogged=False)
+    for x, z in ((cx - 3, cz - 2), (cx + 3, cz - 2), (cx - 3, cz + 3), (cx + 3, cz + 3), (cx, cz)):
+        hang_lantern(b, x, 5, z)
     return finish(b, kit)
 
 
