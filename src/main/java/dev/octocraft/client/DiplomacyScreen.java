@@ -209,6 +209,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         }
         ry += 4;
         ry = tributeSection(s, mine, t, rx, ry, leader);
+        if (native_(t)) ry = nativeSection(s, mine, t, rx, ry, leader);
 
         // terms the proposer sets
         int sw = (W - LIST_W - 26) / 2;
@@ -366,6 +367,39 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         clear.active = leader && tr != null;
         return ry + 22;
     }
+
+    /** a native people (Q2): their last answer and its reason, what they'd say now, and gifts */
+    private int nativeSection(WorldSnapshot s, Nation mine, Nation t, int rx, int ry, boolean leader) {
+        lines.add(new Line(Component.translatable("ui.octocraft.diplo.native"), rx, ry, GOLD));
+        ry += 11;
+        String st = s.nativeStance.get(t.id + ">" + mine.id);
+        String[] parts = st == null ? new String[] {"", ""} : st.split("\n", 2);
+        if (!parts[0].isEmpty()) ry = wrapped(Component.translatable("ui.octocraft.diplo.native_answer", parts[0]), rx, ry, TEXT, 11);
+        ry = wrapped(parts.length > 1 && !parts[1].isEmpty() ? Component.literal(parts[1]) : Component.translatable("ui.octocraft.diplo.native_default"),
+                rx, ry, DIM, 11);
+        int sw = (W - LIST_W - 26) / 2;
+        int maxMoney = Math.max(10, Math.min(5000, (int) mine.treasury / 10 * 10));
+        if (giftMoney > maxMoney) giftMoney = maxMoney;
+        addRenderableWidget(new TermSlider(rx, ry, sw, 16, 0, maxMoney, giftMoney,
+                v -> Component.translatable("ui.octocraft.diplo.gift_money", v), v -> giftMoney = v))
+                .setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.gift.desc")));
+        EditBox goods = new EditBox(font, rx + sw + 4, ry, sw, 16, Component.translatable("ui.octocraft.diplo.gift_goods"));
+        goods.setMaxLength(DiplomacyService.MESSAGE_MAX);
+        goods.setHint(Component.translatable("ui.octocraft.diplo.gift_goods_hint"));
+        goods.setValue(giftDraft);
+        goods.setResponder(v -> giftDraft = v);
+        addRenderableWidget(goods);
+        ry += 18;
+        Button send = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.gift_send"),
+                b -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.GIFT.ordinal(), t.id.toString(), "", "",
+                        List.of(), List.of(), giftDraft, giftMoney, 0))).bounds(rx, ry, sw, 16).build());
+        send.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.gift.desc")));
+        send.active = leader;
+        return ry + 22;
+    }
+
+    private static int giftMoney = 100;
+    private static String giftDraft = "";
 
     private static int tributeShare = 10;
     private static String tributeDraft = "";

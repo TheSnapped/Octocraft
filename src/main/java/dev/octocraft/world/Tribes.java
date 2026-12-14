@@ -374,13 +374,20 @@ public final class Tribes {
         for (var e : pressure.entrySet()) {
             String[] ids = e.getKey().split(">");
             Nation tribe = w.nations.get(UUID.fromString(ids[0])), other = w.nations.get(UUID.fromString(ids[1]));
-            if (tribe == null || other == null || w.relation(tribe.id, other.id) == Relation.WAR) continue;
+            if (tribe == null || other == null) continue;
+            data.encroached.put(e.getKey(), now);                    // remembered for trade (diplo.NativeDiplomacy)
+            if (w.relation(tribe.id, other.id) == Relation.WAR) continue;
             String[] at = where.getOrDefault(e.getKey(), "?|?").split("\\|");
             int g = data.grievance.merge(e.getKey(), e.getValue(), Integer::sum);
             if (g == e.getValue()) tell(server, other, "§6The " + tribe.name + " say " + at[0] + " stands on their land. Stay and it means war.");
+            if (g >= WAR_AT && dev.octocraft.world.diplo.NativeDiplomacy.truce(data, e.getKey(), now)) {
+                data.grievance.put(e.getKey(), WAR_AT - 1);           // a truce holds: grievance waits at the brink
+                continue;
+            }
             if (g >= WAR_AT) {
                 w.setRelation(tribe.id, other.id, Relation.WAR);
                 data.warSince.put(e.getKey(), now);
+                dev.octocraft.world.diplo.NativeDiplomacy.warBegun(server, tribe.id, other.id);
                 data.grievance.remove(e.getKey());
                 tell(server, other, "§cThe " + tribe.name + " have taken up arms over the land round " + at[1] + ".");
                 changed = true;
@@ -397,8 +404,15 @@ public final class Tribes {
                 if (tribe != null && other != null) tell(server, other, "The " + tribe.name + " have made peace.");
                 changed = true;
             }
+            data.warBegan.remove(e.getKey());
+            data.gifted.remove(e.getKey());
             it.remove();
         }
+        // goodwill drifts back toward nothing, a point a review
+        data.goodwill.replaceAll((k, v) -> v > 0 ? v - 1 : v < 0 ? v + 1 : 0);
+        data.goodwill.values().removeIf(v -> v == 0);
+        dev.octocraft.world.diplo.NativeDiplomacy.refresh(server, w);
+        changed = true;                                              // the synced stances
         // warriors come back to villages with no enemy at the gates
         for (Site s : sites) {
             Integer left = data.warriors.get(s.key());

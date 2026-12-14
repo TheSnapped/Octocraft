@@ -41,6 +41,7 @@ public final class DiplomacyService {
 
     public enum Op { PROPOSE, ACCEPT, DECLINE, CANCEL_OFFER, END_AGREEMENT, GRANT_ACCESS, GUARANTEE, EMBARGO, DECLARE_INDEPENDENCE,
         SET_TRIBUTE,             // the overlord sets its subject's tribute: duration = share percent (0: fixed goods), message = "item=n,item=n" (both empty: none)
+        GIFT,                    // to a native people: duration = money, message = "item=n,..." from the giver's town nearest them
     }
 
     private DiplomacyService() {}
@@ -62,7 +63,7 @@ public final class DiplomacyService {
     // ---- entry point from the network ----------------------------------------------------------------
     public static void handle(ServerPlayer p, Op op, String target, String kind, String subject,
                               List<Long> give, List<Long> take, String message, int duration, int replyHours) {
-        duration = Math.max(0, Math.min(duration, op == Op.END_AGREEMENT ? MAX_NOTICE_DAYS : MAX_DURATION_DAYS));
+        duration = Math.max(0, Math.min(duration, op == Op.END_AGREEMENT ? MAX_NOTICE_DAYS : op == Op.GIFT ? NativeDiplomacy.MAX_GIFT_MONEY : MAX_DURATION_DAYS));
         replyHours = Math.max(MIN_REPLY_HOURS, Math.min(replyHours, MAX_REPLY_HOURS));
         OctoWorldData data = OctoWorldData.get(p.server);
         WorldSnapshot s = data.state;
@@ -82,6 +83,7 @@ public final class DiplomacyService {
             case EMBARGO -> unilateral(p.server, s, n, s.nations.get(tid), AgreementType.EMBARGO, duration);
             case DECLARE_INDEPENDENCE -> independence(p.server, s, n);
             case SET_TRIBUTE -> TributeService.set(p.server, s, n, tid, duration, message);
+            case GIFT -> NativeDiplomacy.gift(p.server, s, n, s.nations.get(tid), duration, message);
         };
         if (err != null) {
             OctoNetwork.feedback(p, err.copy().withStyle(ChatFormatting.RED));
@@ -153,6 +155,7 @@ public final class DiplomacyService {
         s.offers.add(o);
         OctoNetwork.feedback(p, msg("offer_sent", kind.title(), t.name));
         notifyOffer(p.server, s, o);
+        if (dev.octocraft.world.Tribes.isTribe(t)) NativeDiplomacy.answer(p.server, s, o);   // native peoples answer at once (Q2)
         return null;
     }
 
@@ -280,7 +283,7 @@ public final class DiplomacyService {
     }
 
     @Nullable
-    private static Component decline(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Offer o) {
+    static Component decline(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Offer o) {
         if (o == null || !o.to().equals(n.id)) return o == null ? msg("offer_gone") : null;
         s.offers.remove(o);
         Nation from = s.nations.get(o.from());
@@ -382,6 +385,7 @@ public final class DiplomacyService {
         Faction f = s.factionOf(attacker.id);
         if (f != null && f.members.contains(defender.id)) return Component.translatable("msg.octocraft.faction_mate", f.name);
         startWar(s, attacker, defender);
+        nativeWar(server, attacker, defender);
         broadcast(server, crusade ? msg("war_on_slavery", attacker.name, defender.name)
                 : Component.translatable("msg.octocraft.war_declared", attacker.name, defender.name));
 
@@ -422,8 +426,15 @@ public final class DiplomacyService {
                 continue;
             }
             startWar(s, j, enemy);
+            nativeWar(server, j, enemy);
             broadcast(server, msg("joins_war", j.name, side.name, enemy.name));
         }
+    }
+
+    /** a war with a native people: they remember when it began (NativeDiplomacy) */
+    private static void nativeWar(MinecraftServer server, Nation a, Nation b) {
+        if (dev.octocraft.world.Tribes.isTribe(a) && !dev.octocraft.world.Tribes.isTribe(b)) NativeDiplomacy.warBegun(server, a.id, b.id);
+        else if (dev.octocraft.world.Tribes.isTribe(b) && !dev.octocraft.world.Tribes.isTribe(a)) NativeDiplomacy.warBegun(server, b.id, a.id);
     }
 
     /** set war and drop everything peaceful between the two (embassies stay open) */
