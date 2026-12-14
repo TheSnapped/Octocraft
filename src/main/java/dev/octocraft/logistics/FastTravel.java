@@ -838,7 +838,7 @@ public final class FastTravel {
     }
 
     /** firm dry ground with room to stand, nearest the spot (chunks loaded) */
-    static BlockPos stand(ServerLevel level, BlockPos spot) {
+    public static BlockPos stand(ServerLevel level, BlockPos spot) {
         for (int r = 0; r <= 8; r++)
             for (int dx = -r; dx <= r; dx++)
                 for (int dz = -r; dz <= r; dz++) {

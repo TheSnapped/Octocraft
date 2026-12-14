@@ -399,6 +399,7 @@ final class DevDriver {
         all.add(new Scenario("frigates", frigateSteps()));
         all.add(new Scenario("shipnames", shipNameSteps()));
         all.add(new Scenario("admirals", admiralSteps()));
+        all.add(new Scenario("fasttravel", fastTravelSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -7471,6 +7472,173 @@ final class DevDriver {
             dev.octocraft.world.OctoWorldData.get(s).setDirty();
             TownData.get(s).setDirty();
             dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- fast travel (logistics.FastTravel)
+
+    private static BlockPos ftTerminal(MinecraftServer s, String town, String type) {
+        return dev.octocraft.logistics.LogisticsService.terminal(TownData.get(s).state(townNamed(s, town).id()), Octocraft.id(type));
+    }
+
+    /** the player stands (survival, not flying) on the ground by this town's station or port */
+    private static void ftStandAt(MinecraftServer s, String town, String type) {
+        ServerPlayer p = player(s);
+        BlockPos at = dev.octocraft.logistics.FastTravel.stand(s.overworld(), ftTerminal(s, town, type));
+        p.setGameMode(GameType.SURVIVAL);
+        p.getAbilities().flying = false;
+        p.onUpdateAbilities();
+        p.teleportTo(s.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 10);
+        p.setHealth(p.getMaxHealth());
+        p.fallDistance = 0;
+    }
+
+    private static dev.octocraft.logistics.FastTravel.Journey ftOffer(ServerPlayer p, String town, String mode) {
+        for (var j : dev.octocraft.logistics.FastTravel.offers(p))
+            if (j.to().town().name().equals(town) && j.mode().name().equals(mode)) return j;
+        return null;
+    }
+
+    /**
+     * Fast travel: Railford and Linton have stations joined by a railway, Lonely has a station on no line. At
+     * Railford's station the list offers Linton (track length) and not Lonely; away from a station, by the front or
+     * to Lonely it is refused; the trip takes its time, the player is held unhurt meanwhile and set down at Linton on
+     * loaded chunks; a trip survives a logout (suspend / resume); and a ship sails between two ports.
+     */
+    private static List<Step> fastTravelSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 940000, Z = 60000;
+        boolean[] ok = {true};
+        double[] health = {0};
+        int[] saved = {0};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("fasttravel: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Rail Blue", 0x3B6FD9, "british");
+            dev.octocraft.logistics.FastTravel.testScale = 0.2;
+            testCity(s, new BlockPos(X, 0, Z), "Railford", false, "railway_station");
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> testCity(s, new BlockPos(X + 640, 0, Z), "Linton", false, "railway_station"))));
+        st.add(step(120, (mc, s) -> s.execute(() -> testCity(s, new BlockPos(X, 0, Z + 900), "Lonely", false, "railway_station"))));
+        st.add(step(180, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var blue = w.nationOf(p.getUUID());
+            BlockPos a = ftTerminal(s, "Railford", "railway_station"), b = ftTerminal(s, "Linton", "railway_station");
+            check.accept(a != null && b != null && ftTerminal(s, "Lonely", "railway_station") != null, "three stations built: " + a + ", " + b);
+            if (a == null || b == null) return;
+            // a finished railway between the two stations (the line itself; the graph is what travel follows)
+            int id = 1;
+            for (var r : w.routes) id = Math.max(id, r.id() + 1);
+            var stretches = new ArrayList<dev.octocraft.world.Route.Stretch>();
+            stretches.add(new dev.octocraft.world.Route.Stretch(townNamed(s, "Railford").id(), 0, a.getX(), a.getZ() + 6, b.getX(), b.getZ() + 6, true));
+            w.routes.add(new dev.octocraft.world.Route(id, blue.id, "railway", 5,
+                    new long[] {dev.octocraft.world.Route.pack(a.getX(), a.getZ() + 6), dev.octocraft.world.Route.pack(b.getX(), b.getZ() + 6)}, stretches));
+            dev.octocraft.logistics.LogisticsService.invalidate();
+            // away from any station: refused
+            p.teleportTo(s.overworld(), X + 320.5, 0, Z - 400.5, 0, 0);
+            String away = dev.octocraft.logistics.FastTravel.refusal(p);
+            check.accept(away != null && away.startsWith("Stand at"), "away from a station: '" + away + "'");
+            ftStandAt(s, "Railford", "railway_station");
+            String here = dev.octocraft.logistics.FastTravel.refusal(p);
+            check.accept(here == null, "at Railford's station: may travel ('" + here + "')");
+            var offers = dev.octocraft.logistics.FastTravel.offers(p);
+            var linton = ftOffer(p, "Linton", "RAIL");
+            boolean lonely = offers.stream().anyMatch(j -> j.to().town().name().equals("Lonely"));
+            check.accept(linton != null && !lonely, "the list: " + offers.stream().map(j -> j.to().town().name() + " " + j.mode()).toList());
+            if (linton != null) {
+                double expect = Math.hypot(b.getX() - a.getX(), b.getZ() - a.getZ()) / dev.octocraft.world.MapScale.blocksPerKm();
+                check.accept(Math.abs(linton.km() - expect) < expect * 0.08 + 12,
+                        String.format("distance along the track %.0f km (stations %.0f km apart), %.1f s, fare %d",
+                                linton.km(), expect, dev.octocraft.logistics.FastTravel.realSeconds(linton),
+                                dev.octocraft.logistics.FastTravel.fare(linton, blue.id)));
+            }
+            String toLonely = dev.octocraft.logistics.FastTravel.go(p, townNamed(s, "Lonely").id().toString(), "RAIL");
+            check.accept(toLonely != null && !dev.octocraft.logistics.FastTravel.travelling(p), "to the unconnected Lonely: refused ('" + toLonely + "')");
+            // the front: an enemy division 150 blocks off
+            var red = testNation(s, "Rail Red", "russian", 0xBB3333);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            var d = fieldDiv(s, red.id, "Red Rifles", p.getX() + 150, p.getZ(), "light_infantry", "light_infantry");
+            String front = dev.octocraft.logistics.FastTravel.refusal(p);
+            check.accept(front != null && front.contains("front"), "enemy division 150 blocks off: '" + front + "'");
+            w.divisions.remove(d);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.NEUTRAL);
+            health[0] = p.getHealth();
+            String go = dev.octocraft.logistics.FastTravel.go(p, townNamed(s, "Linton").id().toString(), "RAIL");
+            int[] pr = dev.octocraft.logistics.FastTravel.progress(p);
+            check.accept(go == null && pr != null, "boards for Linton ('" + go + "'), " + (pr == null ? "-" : pr[0] + " ticks"));
+        })));
+        for (int t = 200; t <= 260; t += 20)
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                ServerPlayer p = player(s);
+                BlockPos a = ftTerminal(s, "Railford", "railway_station");
+                int[] pr = dev.octocraft.logistics.FastTravel.progress(p);
+                if (pr == null) return;                     // arrived early
+                check.accept(p.getHealth() >= health[0] && p.fallDistance == 0 && Math.hypot(p.getX() - a.getX(), p.getZ() - a.getZ()) < 12,
+                        "travelling " + pr[1] + "/" + pr[0] + ": held at the platform, unhurt (health " + p.getHealth() + ", fall " + p.fallDistance + ")");
+            })));
+        st.add(step(500, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            BlockPos b = ftTerminal(s, "Linton", "railway_station");
+            double d = Math.hypot(p.getX() - b.getX(), p.getZ() - b.getZ());
+            boolean loaded = s.overworld().hasChunk(b.getX() >> 4, b.getZ() >> 4);
+            var below = s.overworld().getBlockState(p.blockPosition().below());
+            check.accept(!dev.octocraft.logistics.FastTravel.travelling(p) && d < 16 && loaded && p.getHealth() >= health[0]
+                            && !below.isAir() && below.getFluidState().isEmpty(),
+                    String.format("arrived at Linton: %.1f blocks from the station, chunk loaded %s, health %.0f, standing on %s", d, loaded, p.getHealth(), below));
+            // a trip survives a logout: back to Railford, then suspended and resumed mid-way
+            String go = dev.octocraft.logistics.FastTravel.go(p, townNamed(s, "Railford").id().toString(), "RAIL");
+            check.accept(go == null, "boards back to Railford ('" + go + "')");
+        })));
+        st.add(step(530, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            int[] pr = dev.octocraft.logistics.FastTravel.progress(p);
+            saved[0] = pr == null ? -1 : pr[1];
+            dev.octocraft.logistics.FastTravel.suspend(p);           // what a logout does
+            boolean kept = p.getPersistentData().contains(dev.octocraft.logistics.FastTravel.SAVE_KEY);
+            check.accept(kept && !dev.octocraft.logistics.FastTravel.travelling(p), "logged out mid-way (" + saved[0] + " ticks in): the trip is in the player's data");
+            dev.octocraft.logistics.FastTravel.resume(p);            // what the next login does
+            int[] back = dev.octocraft.logistics.FastTravel.progress(p);
+            check.accept(back != null && back[1] >= saved[0] && pr != null && back[0] == pr[0],
+                    "logged in: the trip carries on at " + (back == null ? "-" : back[1] + "/" + back[0]));
+        })));
+        st.add(step(820, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            BlockPos a = ftTerminal(s, "Railford", "railway_station");
+            double d = Math.hypot(p.getX() - a.getX(), p.getZ() - a.getZ());
+            check.accept(!dev.octocraft.logistics.FastTravel.travelling(p) && d < 16 && !p.getPersistentData().contains(dev.octocraft.logistics.FastTravel.SAVE_KEY),
+                    String.format("the resumed trip arrived at Railford (%.1f blocks off)", d));
+            testCity(s, new BlockPos(X + 3000, 0, Z), "Nordport", true, "port");
+        })));
+        st.add(step(880, (mc, s) -> s.execute(() -> testCity(s, new BlockPos(X + 3000, 0, Z + 700), "Southport", true, "port"))));
+        st.add(step(960, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            ftStandAt(s, "Nordport", "port");
+            var j = ftOffer(p, "Southport", "SEA");
+            var rail = ftOffer(p, "Linton", "RAIL");
+            check.accept(j != null, "at Nordport's port: Southport by sea " + (j == null ? "missing" : String.format("%.0f km, %.1f s", j.km(),
+                    dev.octocraft.logistics.FastTravel.realSeconds(j))));
+            check.accept(dev.octocraft.logistics.FastTravel.SEA_SPEED < dev.octocraft.logistics.FastTravel.RAIL_SPEED && rail == null,
+                    "ships slower than trains; no rail from a port with no station");
+            health[0] = p.getHealth();
+            String go = dev.octocraft.logistics.FastTravel.go(p, townNamed(s, "Southport").id().toString(), "SEA");
+            check.accept(go == null, "sails for Southport ('" + go + "')");
+        })));
+        st.add(step(1600, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            BlockPos b = ftTerminal(s, "Southport", "port");
+            double d = Math.hypot(p.getX() - b.getX(), p.getZ() - b.getZ());
+            var below = s.overworld().getBlockState(p.blockPosition().below());
+            check.accept(!dev.octocraft.logistics.FastTravel.travelling(p) && d < 16 && p.getHealth() >= health[0] && below.getFluidState().isEmpty() && !below.isAir(),
+                    String.format("landed at Southport: %.1f blocks from the port, on %s", d, below));
+            dev.octocraft.logistics.FastTravel.testScale = Double.NaN;
+            p.setGameMode(GameType.CREATIVE);
+            log("DEVTEST fasttravel: " + (ok[0] ? "PASS" : "FAIL"));
         })));
         return st;
     }
