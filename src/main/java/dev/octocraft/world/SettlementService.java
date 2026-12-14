@@ -326,7 +326,7 @@ public final class SettlementService {
     private static String cannotSend(MinecraftServer server, TownRecord t, int settlers) {
         TownState st = TownData.get(server).state(t.id());
         if (st.population < settlers + MIN_LEFT_BEHIND)
-            return Component.translatable("msg.octocraft.town.need_people", st.population, settlers + MIN_LEFT_BEHIND).getString();
+            return Component.translatable("msg.octocraft.town.need_people", st.population, settlers + MIN_LEFT_BEHIND, settlers, MIN_LEFT_BEHIND).getString();
         for (var e : supplies(settlers).entrySet()) {
             Defs.Supply sup = Defs.SUPPLIES.server().get(e.getKey());
             if (sup != null && st.supply(sup) < e.getValue())

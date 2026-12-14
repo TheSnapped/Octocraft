@@ -79,6 +79,7 @@ public final class OctocraftClient {
     static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         DevDriver.tick(mc);
+        BodyHold.tick(mc);
         dev.octocraft.client.rail.VehicleScreens.tick(mc);
         dev.octocraft.client.rail.VehicleSounds.tick(mc);
         TopDownCamera cam = TopDownCamera.INSTANCE;
