@@ -84,10 +84,12 @@ public final class Division {
     public boolean detachment() { return parent != null; }
 
     /** its slots changed (a detachment split off or rejoined): stats worked out again */
-    public void restat() { stats = null; mix = null; }
+    public void restat() { stats = null; mix = null; traits = null; }
 
     /** its arms' shares (Drill.mix, cached like the stats) */
     Drill.Mix mix;
+    /** its units' figures for the drill (Drill.traits, cached like the stats) */
+    Drill.Traits traits;
 
     /**
      * a player's own orders to single squads (squad number -> order), kept across packing and unpacking: a point to

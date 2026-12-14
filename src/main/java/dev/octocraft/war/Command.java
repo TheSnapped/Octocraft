@@ -97,6 +97,8 @@ public final class Command {
                     if (f == Drill.Form.COLUMN) forms.add(Drill.Form.HORSE_COLUMN);
                     for (Drill.Form x : forms) {
                         if (!m.has(x.arm)) continue;
+                        String no = Drill.refusal(d, x);                      // square and skirmish need the right companies
+                        if (no != null) { reply(p, no); continue; }
                         if (queue) { Order o = new Order(Order.Type.DRILL); o.arg = x.name(); give(d, o, true); continue; }
                         if (Drill.set(d, x, now) && x.arm == Drill.Arm.GUNS) d.gunsHeld = x == Drill.Form.LIMBERED;
                     }

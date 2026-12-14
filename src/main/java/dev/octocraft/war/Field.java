@@ -659,7 +659,8 @@ public final class Field {
             for (Division a : attackers) if (Drill.mix(a).bulk(Drill.Arm.HORSE) >= 0.5) horse = true;
             double[] to = d.order.next();
             boolean longMarch = wantsMove && !inCombat && !enemyClose && to != null && Math.hypot(to[0] - d.x, to[1] - d.z) > 150;
-            Drill.Form want = horse && d.orgShare() >= 0.4 ? Drill.Form.SQUARE : longMarch ? Drill.Form.COLUMN : Drill.Form.LINE;
+            Drill.Form want = horse && d.orgShare() >= 0.4 && Drill.allowed(d, Drill.Form.SQUARE) ? Drill.Form.SQUARE
+                    : longMarch ? Drill.Form.COLUMN : Drill.Form.LINE;
             if (want != d.foot && !Drill.forming(d, Drill.Arm.FOOT, now)) Drill.set(d, want, now);
         }
         if (m.has(Drill.Arm.HORSE)) {
@@ -820,7 +821,8 @@ public final class Field {
      * against b's formations, high ground under the guns, and loose order or a change of formation in b (war.Drill).
      */
     public static double[] bombardment(Division a, Division b, double share, Terrain ga, long now) {
-        double s = artillerySoft(a) * share * (0.5 + 0.5 * Math.min(1, a.supply * 4)) * b.formation.bombardment;
+        double s = artillerySoft(a) * share * (0.5 + 0.5 * Math.min(1, a.supply * 4)) * b.formation.bombardment
+                * Drill.traits(a).fire(Drill.Arm.GUNS);                       // the battery's reload and accuracy (UnitProfile)
         Drill.Ammo shot = Drill.shot(a, dist(a, b));
         if (shot == Drill.Ammo.CANISTER && dist(a, b) > Drill.CANISTER_RANGE) shot = Drill.Ammo.ROUND_SHOT;
         Drill.Mix mb = Drill.mix(b);
@@ -832,7 +834,7 @@ public final class Field {
         }
         s *= vs * (b.loose ? Drill.LOOSE_TAKEN : 1) * (Drill.slope(ga) ? Drill.HIGH_FIRE : 1) * (Drill.cover(ga) ? Drill.BAD_GROUND_GUNS : 1);
         s *= 1 - (shot == Drill.Ammo.SHELL ? 0.25 : 0.5) * b.entrench;       // shell bursts behind the earthworks
-        return new double[] {s * 0.015, s * 0.00004 * (1 - b.stats().hardness * 0.7)};
+        return new double[] {s * 0.015 * Drill.traits(a).shock(Drill.Arm.GUNS), s * 0.00004 * (1 - b.stats().hardness * 0.7)};
     }
 
     /** hostile divisions on every side (no gap of 150 degrees to slip out through) */

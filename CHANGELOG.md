@@ -282,6 +282,21 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - Code: war/Field.java (drill, gunsReady, fire missions), war/DivisionVehicles.java.
 - **Balance: soldiers stand in their formation.** Soldiers in the world now stand in ranks for line, column and square and don't seek cover. Skirmishers and routers still scatter and take cover.
   - Code: war/Tactics.java (post), war/Soldiers.java (place), war/Drill.java (place).
+- **Unit stats in the battle: rate of fire and aim.** A unit's reload time and accuracy (the army designer's figures, with its training and arms) now change how hard its foot, horse and guns hit. Each arm is measured against its standard (line infantry 1.5 s / 0.5, hussars 3 s / 0.35, a field battery 6 s / 0.4): fire x (standard reload / reload)^0.35 x (accuracy / standard)^0.35, held between x0.6 and x1.5. A standard division fights exactly as before. Examples: Guard needle guns about x1.23, sharpshooters x1.13, veteran cadre x1.13, raw recruits x0.84, old smoothbores x0.76; siege guns x0.78, rockets x0.76.
+  - Code: war/Drill.java (Traits, traitsOf, REF_RELOAD, REF_ACCURACY, RELOAD_WEIGHT, ACCURACY_WEIGHT; blow), war/Field.java (bombardment).
+- **Unit stats in the battle: reach.** Beyond 30 blocks (effective musket range) longer-reaching weapons hit harder and short ones weaker: x (reach / standard)^0.35 (standard: foot 150 blocks, horse 60), picked arms +15% reach, old arms -40%. Rifles (200) about x1.1, old muskets x0.84.
+  - Code: war/Drill.java (REF_RANGE, RANGE_WEIGHT; blow).
+- **Unit stats in the battle: the charge.** A unit's charge bonus now adds to the charge's impact: x (1 + 0.25 x (charge bonus - standard)); the standard is 0 for foot and 0.8 (hussars) for horse. Zouaves +22%, grenadiers +15%, highlanders +12%; cuirassiers +25%, gauchos +20%, lancers +17%, Cossacks +5%.
+  - Code: war/Drill.java (REF_CHARGE, CHARGE_PROFILE; blow).
+- **Unit stats in the battle: pursuit.** Only horse with the pursuit trait rides down running men at the full x2; horse without it (cuirassiers) at x1.2. Mixed horse in between.
+  - Code: war/Drill.java (PURSUIT_NONE; blow).
+- **Unit stats in the battle: shock.** A unit's shock figure multiplies the organisation damage its blows and bombardments do: x (shock / standard)^0.5 (standard 1, field guns 1.2). Rockets about x1.29, howitzers x1.04, Gatlings x1.14.
+  - Code: war/Drill.java (REF_SHOCK, SHOCK_WEIGHT; blow), war/Field.java (bombardment).
+- **Unit stats in the battle: morale.** Culture units with a nerve of their own (highlanders, zouaves, Bashi-bazouks) take organisation damage x (organisation / their morale)^0.5: steadier units lose heart more slowly, flighty ones faster.
+  - Code: war/Drill.java (MORALE_WEIGHT; steadiness).
+- **Square and skirmish need the right troops.** The foot forms square only if at least half its companies can (militia, mounted rifles and Gatling sections can't); it takes skirmish order only if at least a quarter are light troops (rifle and light companies, sharpshooters, zouaves, Grenzer, jäger and the like). The order is refused with the reason, the drill bar's tooltip says why, and a general's divisions don't try. Line infantry alone can no longer skirmish.
+  - Code: war/Drill.java (allowed, refusal, SQUARE_SHARE, SKIRMISH_SHARE; set), war/Command.java (DRILL), war/Field.java (drill), client/army/TacticsUi.java (bar).
+- **Devtest fixes (facing, formations).** The test divisions put horse artillery (a support company) in line slots, where it doesn't count, so the test batteries had no attack and no men; and the facing test compared single seconds of fire by rank, which only lands every 3 s. Code: client/DevDriver.java (fieldDiv, facingSteps).
 
 ### Nations and the map
 - **Claims tripled:** 1,200 chunks plus 6 per resident.
