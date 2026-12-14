@@ -5162,7 +5162,113 @@ final class DevDriver {
                 dev.octocraft.network.OctoNetwork.syncAll(s);
             });
         }));
-        st.add(step(140, (mc, s) -> s.execute(() -> log("subjects: " + (ok[0] ? "PASS" : "FAIL")))));
+        // tribute (C30): a locked line from the subject's town to the overlord's; the goods really travel
+        BlockPos lordAt = new BlockPos(190000, 0, 0), subAt = new BlockPos(190220, 0, 0);
+        st.add(step(150, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerLevel level = s.overworld();
+            foundTestTown(s, subAt, "british", "Vassalton");
+            foundTestTown(s, lordAt, "british", "Lordsburg");
+            int gx = ground.getX(), gz = ground.getZ();
+            TownRecord a = townNamed(s, "Lordsburg"), b = townNamed(s, "Vassalton");
+            log("subjects: depots " + placeAt(s, a, "supply_depot", gx - 20, gz - 22) + " " + placeAt(s, b, "supply_depot", subAt.getX() - 20, gz - 22));
+            for (TownState ts : TownData.get(s).all())
+                for (PlacedBuilding pb : ts.buildings) if (!pb.complete) BuildingTypes.get(pb.type).ifPresent(e -> TownService.finishSite(level, pb, e));
+            List<Long> pts = List.of(dev.octocraft.world.Route.pack(gx - 40, gz - 36), dev.octocraft.world.Route.pack(subAt.getX() + 20, gz - 36));
+            log("subjects: world road " + dev.octocraft.world.RouteService.build(p, "gravel_road", 3, pts));
+            for (TownState ts : TownData.get(s).all()) for (var r : ts.roads) if (!r.complete) TownService.finishRoad(level, r);
+            giveTown(s, "Vassalton", ids[1]);
+            dev.octocraft.logistics.LogisticsService.invalidate();
+            TownData.get(s).state(townNamed(s, "Vassalton").id()).stockpile.put("minecraft:oak_log", 500);
+            TownData.get(s).state(a.id()).stockpile.remove("minecraft:oak_log");
+            var lord = w.nations.get(ids[0]);
+            // out of bounds first, then a fixed tribute of 40 logs a day
+            var tooMuch = dev.octocraft.world.diplo.TributeService.set(s, w, lord, ids[1], 0, "minecraft:oak_log=5000");
+            var badShare = dev.octocraft.world.diplo.TributeService.set(s, w, lord, ids[1], 60, "");
+            check.accept(tooMuch != null && badShare != null, "out-of-bounds tribute refused (" + (tooMuch == null ? "" : tooMuch.getString())
+                    + " / " + (badShare == null ? "" : badShare.getString()) + ")");
+            var notMine = dev.octocraft.world.diplo.TributeService.set(s, w, lord, ids[2], 0, "minecraft:oak_log=10");
+            check.accept(notMine != null, "no tribute from a nation that isn't our subject");
+            var res = dev.octocraft.world.diplo.TributeService.set(s, w, lord, ids[1], 0, "minecraft:oak_log=40");
+            var g = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            var l = g == null ? null : dev.octocraft.world.diplo.TributeService.line(w, g.id());
+            check.accept(res == null && g != null && g.tribute() != null && l != null && l.locked() && l.nation.equals(ids[1])
+                    && l.from.equals(townNamed(s, "Vassalton").id()) && l.to.equals(a.id()) && l.items.getOrDefault("minecraft:oak_log", 0) == 40,
+                    "tribute set: a locked line of the subject's from Vassalton to Lordsburg, 40 logs a day" + (res == null ? "" : " (" + res.getString() + ")"));
+            // the subject can't remove it (the player stands in for the subject's leader for a moment)
+            var vassal = w.nations.get(ids[1]);
+            lord.members.remove(p.getUUID());
+            vassal.members.add(p.getUUID());
+            dev.octocraft.logistics.LogisticsService.handle(p, dev.octocraft.logistics.LogisticsService.Op.REMOVE_LINE, "", "", "", l == null ? -1 : l.id, 0);
+            vassal.members.remove(p.getUUID());
+            lord.members.add(p.getUUID());
+            check.accept(l != null && w.supplyLines.contains(l), "the subject could not remove the tribute line");
+            // the term survives a save; a line saved before tribute loads unlocked
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var bg = back.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            check.accept(bg != null && bg.tribute() != null && bg.tribute().goods.getOrDefault("minecraft:oak_log", 0) == 40
+                    && back.supplyLines.stream().anyMatch(x -> g.id().equals(x.tribute)), "the tribute and its line survive a save");
+            if (l != null) {
+                var tag = l.toTag();
+                tag.remove("tribute");
+                check.accept(!dev.octocraft.world.SupplyLine.fromTag(tag).locked(), "an old supply line loads unlocked");
+            }
+            p.teleportTo(level, gx, ground.getY() + 30, gz - 80, 0f, 30f);
+        })));
+        int[] sentAt = {0};
+        st.add(step(400, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            TownRecord b = townNamed(s, "Vassalton");
+            int left = TownData.get(s).state(b.id()).stockpile.getOrDefault("minecraft:oak_log", 0);
+            var f = w.freight.stream().filter(x -> x.from.equals(b.id()) && x.cargo.containsKey("minecraft:oak_log")).findFirst().orElse(null);
+            var g = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            var l = g == null ? null : dev.octocraft.world.diplo.TributeService.line(w, g.id());
+            log("subjects: tribute line status " + (l == null ? "-" : l.status) + "; Vassalton logs " + left);
+            check.accept(f != null && f.nation.equals(ids[1]) && left == 460, "the tribute left Vassalton by the subject's own "
+                    + (f == null ? "(no convoy)" : f.carrier + ", cargo " + f.cargo) + "; 500 -> " + left);
+            if (f != null) {                                            // hurry it there
+                long now = s.overworld().getGameTime();
+                f.frozen = -1;
+                f.halt = "";
+                f.departed = now;
+                f.arrives = now + 40;
+                sentAt[0] = 1;
+            }
+        })));
+        st.add(step(520, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            int got = TownData.get(s).state(townNamed(s, "Lordsburg").id()).stockpile.getOrDefault("minecraft:oak_log", 0);
+            check.accept(sentAt[0] == 1 && got >= 40, "the tribute arrived in Lordsburg: " + got + " logs");
+            // a short day: 10 of 40 sent, settled at the turn of the day
+            var g = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            var l = dev.octocraft.world.diplo.TributeService.line(w, g.id());
+            long day = l.day;
+            var keep = new java.util.LinkedHashMap<>(l.sentToday);
+            l.sentToday.clear();
+            l.sentToday.put("minecraft:oak_log", 10);
+            dev.octocraft.world.diplo.TributeService.settle(s, w, l, day + 1);
+            var t = g.tribute();
+            check.accept(t.shortDays == 1 && t.shortTotal == 30 && t.desire > 0 && t.lastSent == 10 && t.lastDue == 40,
+                    "a short day recorded: " + t.lastSent + "/" + t.lastDue + ", short days " + t.shortDays + ", independence desire " + t.desire);
+            l.day = day;                                                // back to today, as it was
+            l.sentToday.clear();
+            l.sentToday.putAll(keep);
+            // a share of production instead: follows yesterday's ledger
+            var st2 = TownData.get(s).state(townNamed(s, "Vassalton").id());
+            st2.ledger.computeIfAbsent(st2.day - 1, d -> new java.util.TreeMap<>()).put("minecraft:wheat", new int[] {200, 0});
+            var rs = dev.octocraft.world.diplo.TributeService.set(s, w, w.nations.get(ids[0]), ids[1], 10, "");
+            var g2 = w.agreement(dev.octocraft.world.diplo.AgreementType.SUBJECT, ids[0], ids[1]);
+            var l2 = dev.octocraft.world.diplo.TributeService.line(w, g2.id());
+            check.accept(rs == null && g2.tribute().isShare() && g2.tribute().desire == t.desire && l2 != null
+                    && l2.items.getOrDefault("minecraft:wheat", 0) == 20, "a 10% share: 20 of yesterday's 200 wheat due, record kept (" + (l2 == null ? "-" : l2.items) + ")");
+            // independence ends it: the line goes
+            dev.octocraft.world.diplo.DiplomacyService.independence(s, w, w.nations.get(ids[1]));
+            check.accept(w.supplyLines.stream().noneMatch(x -> g2.id().equals(x.tribute)) && w.overlordOf(ids[1]) == null,
+                    "independence removed the tribute line");
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+        })));
+        st.add(step(540, (mc, s) -> s.execute(() -> log("subjects: " + (ok[0] ? "PASS" : "FAIL")))));
         return st;
     }
 }

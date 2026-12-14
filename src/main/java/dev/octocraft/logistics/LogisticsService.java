@@ -553,6 +553,8 @@ public final class LogisticsService {
     }
 
     private static void runLine(MinecraftServer server, WorldSnapshot w, TownData towns, OctoWorld world, SupplyLine l, long day) {
+        // a subject's tribute: settle the day before (shortfalls count even if the line can't run) and set today's due
+        if (l.locked() && l.day != day) dev.octocraft.world.diplo.TributeService.settle(server, w, l, day);
         Optional<TownRecord> oa = world.town(l.from), ob = world.town(l.to);
         if (oa.isEmpty() || ob.isEmpty()) { l.status = "A town on this line no longer exists"; return; }
         TownRecord a = oa.get(), b = ob.get();
@@ -751,6 +753,8 @@ public final class LogisticsService {
         WorldSnapshot w = OctoWorldData.get(player.server).state;
         Nation n = w.nationOf(player.getUUID());
         if (n == null) return null;
+        for (SupplyLine l : w.supplyLines)                                    // a tribute line is the overlord's term (C30)
+            if (l.id == id && l.nation.equals(n.id) && l.locked()) return Component.literal("A tribute line can't be removed: it ends with independence or release.");
         w.supplyLines.removeIf(l -> l.id == id && l.nation.equals(n.id));      // freight already sent keeps going
         dirty = true;
         return null;

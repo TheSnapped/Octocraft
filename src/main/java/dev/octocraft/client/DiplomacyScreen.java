@@ -208,6 +208,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             ry += 12;
         }
         ry += 4;
+        ry = tributeSection(s, mine, t, rx, ry, leader);
 
         // terms the proposer sets
         int sw = (W - LIST_W - 26) / 2;
@@ -321,6 +322,54 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         if (detailScroll > detailMax) { detailScroll = detailMax; rebuildLater = true; }
         lines.add(new Line(Component.translatable("ui.octocraft.diplo.mark_hint"), x + 8, top() + H - 18, DIM, true));
     }
+
+    /** tribute (C30): the overlord sets it here (a share of production, or goods per day); the subject sees its term */
+    private int tributeSection(WorldSnapshot s, Nation mine, Nation t, int rx, int ry, boolean leader) {
+        boolean overlord = mine.id.equals(s.overlordOf(t.id)), subject = t.id.equals(s.overlordOf(mine.id));
+        if (!overlord && !subject) return ry;
+        Agreement g = overlord ? s.agreement(AgreementType.SUBJECT, mine.id, t.id) : s.agreement(AgreementType.SUBJECT, t.id, mine.id);
+        if (g == null) return ry;
+        dev.octocraft.world.diplo.Tribute tr = g.tribute();
+        lines.add(new Line(Component.translatable("ui.octocraft.diplo.tribute"), rx, ry, GOLD));
+        ry += 11;
+        Component term = tr == null ? Component.translatable("ui.octocraft.diplo.tribute_none")
+                : Component.translatable("ui.octocraft.diplo.tribute_term", tr.describe());
+        ry = wrapped(term, rx, ry, TEXT, 11);
+        if (tr != null) {
+            ry = wrapped(Component.translatable("ui.octocraft.diplo.tribute_record", tr.lastSent, tr.lastDue, tr.shortDays, tr.shortTotal,
+                    tr.paidTotal, tr.desire), rx, ry, tr.desire >= 50 ? 0xFFC8553D : DIM, 11);
+            if (!tr.problem.isEmpty()) ry = wrapped(Component.literal(tr.problem), rx, ry, 0xFFC8553D, 11);
+            for (var l : s.supplyLines)
+                if (g.id().equals(l.tribute)) ry = wrapped(Component.translatable("ui.octocraft.diplo.tribute_line", l.status), rx, ry, DIM, 11);
+        }
+        if (!overlord) return ry + 4;
+        int sw = (W - LIST_W - 26) / 2;
+        addRenderableWidget(new TermSlider(rx, ry, sw, 16, 0, dev.octocraft.world.diplo.Tribute.MAX_SHARE, tributeShare,
+                v -> v == 0 ? Component.translatable("ui.octocraft.diplo.tribute_fixed")
+                        : Component.translatable("ui.octocraft.diplo.tribute_share", v), v -> tributeShare = v))
+                .setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.tribute_share.desc")));
+        tributeGoods = new EditBox(font, rx + sw + 4, ry, sw, 16, Component.translatable("ui.octocraft.diplo.tribute_goods"));
+        tributeGoods.setMaxLength(DiplomacyService.MESSAGE_MAX);
+        tributeGoods.setHint(Component.translatable("ui.octocraft.diplo.tribute_goods_hint"));
+        tributeGoods.setValue(tributeDraft);
+        tributeGoods.setResponder(v -> tributeDraft = v);
+        tributeGoods.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.tribute_goods.desc")));
+        addRenderableWidget(tributeGoods);
+        ry += 18;
+        Button set = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.tribute_set"),
+                b -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.SET_TRIBUTE.ordinal(), t.id.toString(), "", "",
+                        List.of(), List.of(), tributeShare > 0 ? "" : tributeDraft, tributeShare, 0))).bounds(rx, ry, sw, 16).build());
+        set.active = leader;
+        Button clear = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.tribute_clear"),
+                b -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.SET_TRIBUTE.ordinal(), t.id.toString(), "", "",
+                        List.of(), List.of(), "", 0, 0))).bounds(rx + sw + 4, ry, sw, 16).build());
+        clear.active = leader && tr != null;
+        return ry + 22;
+    }
+
+    private static int tributeShare = 10;
+    private static String tributeDraft = "";
+    private EditBox tributeGoods;
 
     /** a line wrapped to end before {@code right}; returns the y below its last line */
     private int wrappedTo(Component text, int x, int y, int colour, int right) {

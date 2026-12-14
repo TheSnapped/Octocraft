@@ -29,6 +29,13 @@ public final class SupplyLine {
     public long day = -1;
     /** per-day lines: what has gone today, per item */
     public final Map<String, Integer> sentToday = new LinkedHashMap<>();
+    /**
+     * a subject's tribute (C30): the SUBJECT agreement it carries for (diplo.TributeService), null for an ordinary
+     * line. Locked: the subject (whose line it is) can't remove or change it; it goes when the agreement does.
+     */
+    public UUID tribute;
+
+    public boolean locked() { return tribute != null; }
 
     public SupplyLine(int id, UUID nation, UUID from, UUID to, String item, boolean keep, int amount, String carrier) {
         this(id, nation, from, to, new LinkedHashMap<>(Map.of(item, amount)), keep, carrier, ANY);
@@ -73,6 +80,7 @@ public final class SupplyLine {
         t.putInt("terminal", terminal);
         t.putString("status", status);
         t.putLong("day", day);
+        if (tribute != null) t.putUUID("tribute", tribute);
         return t;
     }
 
@@ -93,6 +101,7 @@ public final class SupplyLine {
         l.status = t.getString("status");
         l.day = t.getLong("day");
         l.sentToday.putAll(sent);
+        if (t.hasUUID("tribute")) l.tribute = t.getUUID("tribute");     // lines saved before 0.3 have none
         return l;
     }
 }

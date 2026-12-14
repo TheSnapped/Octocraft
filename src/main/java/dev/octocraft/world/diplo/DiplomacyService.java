@@ -39,7 +39,9 @@ public final class DiplomacyService {
     public static final int MAX_DURATION_DAYS = 120, MIN_REPLY_HOURS = 1, MAX_REPLY_HOURS = 120, MAX_NOTICE_DAYS = 30;
     public static final long HOUR = LawService.DAY / 24;
 
-    public enum Op { PROPOSE, ACCEPT, DECLINE, CANCEL_OFFER, END_AGREEMENT, GRANT_ACCESS, GUARANTEE, EMBARGO, DECLARE_INDEPENDENCE }
+    public enum Op { PROPOSE, ACCEPT, DECLINE, CANCEL_OFFER, END_AGREEMENT, GRANT_ACCESS, GUARANTEE, EMBARGO, DECLARE_INDEPENDENCE,
+        SET_TRIBUTE,             // the overlord sets its subject's tribute: duration = share percent (0: fixed goods), message = "item=n,item=n" (both empty: none)
+    }
 
     private DiplomacyService() {}
 
@@ -79,6 +81,7 @@ public final class DiplomacyService {
             case GUARANTEE -> unilateral(p.server, s, n, s.nations.get(tid), AgreementType.GUARANTEE, duration);
             case EMBARGO -> unilateral(p.server, s, n, s.nations.get(tid), AgreementType.EMBARGO, duration);
             case DECLARE_INDEPENDENCE -> independence(p.server, s, n);
+            case SET_TRIBUTE -> TributeService.set(p.server, s, n, tid, duration, message);
         };
         if (err != null) {
             OctoNetwork.feedback(p, err.copy().withStyle(ChatFormatting.RED));
@@ -340,11 +343,12 @@ public final class DiplomacyService {
             // a notice period: the agreement keeps binding both sides until it runs out
             long ends = now + noticeDays * LawService.DAY;
             if (g.expires() >= 0 && g.expires() <= ends) return msg("already_ending");
-            s.agreements.set(s.agreements.indexOf(g), new Agreement(g.id(), g.type(), g.a(), g.b(), g.started(), ends));
+            s.agreements.set(s.agreements.indexOf(g), g.withExpires(ends));
             broadcast(server, msg("notice", n.name, g.type().title(), other == null ? "?" : other.name, noticeDays));
             return null;
         }
         s.agreements.remove(g);
+        TributeService.ended(s, g);
         if (g.type() == AgreementType.ALLIANCE) s.setRelation(g.a(), g.b(), Relation.NEUTRAL);
         broadcast(server, msg("ended." + g.type().name().toLowerCase(), n.name, other == null ? "?" : other.name));
         return null;
@@ -356,7 +360,8 @@ public final class DiplomacyService {
         UUID lord = s.overlordOf(n.id);
         Nation overlord = lord == null ? null : s.nations.get(lord);
         if (overlord == null) return null;
-        s.agreements.removeIf(g -> g.type() == AgreementType.SUBJECT && g.b().equals(n.id));
+        for (Agreement g : new ArrayList<>(s.agreements))
+            if (g.type() == AgreementType.SUBJECT && g.b().equals(n.id)) { s.agreements.remove(g); TributeService.ended(s, g); }
         broadcast(server, msg("independence", n.name, overlord.name));
         return declareWar(server, s, n, overlord, true);
     }
@@ -438,6 +443,7 @@ public final class DiplomacyService {
         for (Agreement g : new ArrayList<>(s.agreements)) {
             if (g.expires() >= 0 && g.expires() <= now) {
                 s.agreements.remove(g);
+                TributeService.ended(s, g);
                 if (g.type() == AgreementType.ALLIANCE && s.relation(g.a(), g.b()) == Relation.ALLIANCE) {
                     Faction fa = s.factionOf(g.a());
                     if (fa == null || !fa.members.contains(g.b())) s.setRelation(g.a(), g.b(), Relation.NEUTRAL);
@@ -458,6 +464,7 @@ public final class DiplomacyService {
             }
         }
         changed |= dev.octocraft.world.FactionService.tick(server, s, now);
+        changed |= TributeService.tick(server, s);
         return changed;
     }
 
