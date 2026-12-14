@@ -7,7 +7,6 @@ import net.minecraft.nbt.Tag;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 
@@ -18,16 +17,15 @@ import java.util.UUID;
  * is taken. Kept in {@code WorldSnapshot.generals}, so he is saved with the world and synced to every client.
  * <p>He has four skills (Attack, Defence, Logistics, Manoeuvre; {@link Skill}), each level 1 to 5: battle teaches the
  * ones he used (war.Field.generalsLearn) and officer school one at a time (war.Operations.school, up to
- * {@link #SCHOOL_CAP}). His rank still comes from battles fought.
+ * {@link #SCHOOL_CAP}). His rank still comes from battles fought. The skill levels, school, log and naming are shared
+ * with the admirals ({@link Officer}).
  * There is no officer to be seen in the world yet: he is a record and a set of modifiers.
  */
-public final class General {
+public final class General extends Officer {
     /** what one costs out of the treasury to raise */
     public static double COST = 150;
     /** most generals a nation keeps */
     public static int MAX_PER_NATION = 12;
-    /** most characters in a general's name (the same as a building's, TownService.BUILDING_NAME_MAX) */
-    public static final int NAME_MAX = dev.octocraft.town.TownService.BUILDING_NAME_MAX;
     /** a die for his fate when his division is destroyed (a devtest may fix it) */
     public static java.util.function.DoubleSupplier ROLL = Math::random;
 
@@ -58,45 +56,18 @@ public final class General {
         Skill(String title, String abbrev, String effect) { this.title = title; this.abbrev = abbrev; this.effect = effect; }
     }
 
-    /** the highest skill level; officer school trains up to {@link #SCHOOL_CAP}, the last level only comes in battle */
-    public static final int MAX_LEVEL = 5;
-    public static int SCHOOL_CAP = 4;
-    /** what each level above 1 adds (see Skill) */
-    public static double PER_LEVEL = 0.04;
-
-    /** skill experience needed to go from level L to L + 1: 100, 200, 300, 400 */
-    public static double need(int level) { return 100.0 * level; }
-
-    /** each skill's level (1..5) and its experience toward the next one */
-    public final int[] level = {1, 1, 1, 1};
-    public final double[] skillXp = new double[4];
-
-    /** the battle he is fighting: skill experience learnt in it so far (credited when it ends), when he last fought, where, lost */
-    public final double[] pending = new double[4];
-    public long fought = -1;
-    public String battleAt = "";
-    public boolean beaten;
-
-    /** at officer school: the academy's town (null: not studying), the skill, when he went and when he is done (game time) */
-    public UUID school;
+    /** at officer school: the skill */
     public Skill studying;
-    public long schoolFrom, schoolUntil;
-    public String schoolName = "";
 
     public int level(Skill s) { return level[s.ordinal()]; }
 
     /** 0..1 toward the next level (1 at the top) */
-    public double progress(Skill s) {
-        int l = level(s);
-        return l >= MAX_LEVEL ? 1 : Math.min(1, skillXp[s.ordinal()] / need(l));
-    }
+    public double progress(Skill s) { return progressAt(s.ordinal()); }
 
     /** the bonus a skill gives: PER_LEVEL a level above 1 */
-    public double bonus(Skill s) { return PER_LEVEL * (level(s) - 1); }
+    public double bonus(Skill s) { return bonusAt(s.ordinal()); }
 
-    public int totalSkill() { return level[0] + level[1] + level[2] + level[3]; }
-
-    public boolean atSchool() { return school != null; }
+    @Override protected int studyingIndex() { return studying == null ? 0 : studying.ordinal(); }
 
     /** "Atk 2 Def 1 Log 3 Man 1" */
     public String skillLine() {
@@ -109,19 +80,7 @@ public final class General {
      * skill experience: levels come up while there is enough (at the top the rest is dropped). Returns the levels
      * reached, in order (empty: none).
      */
-    public List<Integer> learn(Skill s, double amount) {
-        List<Integer> up = new ArrayList<>();
-        int i = s.ordinal();
-        if (amount <= 0 || level[i] >= MAX_LEVEL) return up;
-        skillXp[i] += amount;
-        while (level[i] < MAX_LEVEL && skillXp[i] >= need(level[i])) {
-            skillXp[i] -= need(level[i]);
-            level[i]++;
-            up.add(level[i]);
-        }
-        if (level[i] >= MAX_LEVEL) skillXp[i] = 0;
-        return up;
-    }
+    public List<Integer> learn(Skill s, double amount) { return learnAt(s.ordinal(), amount); }
 
     /** the trait that gives a head start in a skill (Inspiring gives none) */
     public static Trait traitFor(Skill s) {
@@ -154,58 +113,20 @@ public final class General {
 
     // ---------------------------------------------------------------- officer school (war.Operations.school)
 
-    /** what a session at officer school costs: this times the level he is trained to (200, 300, 400) */
-    public static double SCHOOL_COST_PER_LEVEL = 100;
-    /** seconds of game time at school for each level above 1 he is trained to (to 2: 2 minutes, 3: 4, 4: 6) */
-    public static int SCHOOL_SECONDS_PER_LEVEL = 120;
     /** town buildings that are officer schools (one student each at a time) */
     public static final java.util.Set<String> ACADEMIES = java.util.Set.of("military_academy", "ecole_polytechnique");
 
-    public static double schoolCost(int toLevel) { return SCHOOL_COST_PER_LEVEL * toLevel; }
-
-    public static long schoolTicks(int toLevel) { return 20L * SCHOOL_SECONDS_PER_LEVEL * Math.max(1, toLevel - 1); }
-
-    /** 0..1 through his course */
-    public double schoolProgress(long now) {
-        if (!atSchool() || schoolUntil <= schoolFrom) return 0;
-        return Math.max(0, Math.min(1, (now - schoolFrom) / (double) (schoolUntil - schoolFrom)));
-    }
-
-    /** a nation's officer schools: town, its name, and how many academies it has (complete ones) */
-    public record Academy(UUID town, String name, int places) {}
-
     public static List<Academy> academies(Iterable<dev.octocraft.world.TownRecord> towns,
                                           java.util.function.Function<UUID, dev.octocraft.town.TownState> state, UUID nation) {
-        List<Academy> out = new ArrayList<>();
-        for (dev.octocraft.world.TownRecord t : towns) {
-            if (!nation.equals(t.nation())) continue;
-            dev.octocraft.town.TownState st = state.apply(t.id());
-            if (st == null) continue;
-            int n = 0;
-            for (dev.octocraft.town.PlacedBuilding b : st.buildings) if (b.complete && ACADEMIES.contains(b.type.getPath())) n++;
-            if (n > 0) out.add(new Academy(t.id(), t.name(), n));
-        }
-        return out;
-    }
-
-    /** students now at the school in town {@code town} */
-    public static int students(Iterable<General> all, UUID town) {
-        int n = 0;
-        for (General g : all) if (town.equals(g.school)) n++;
-        return n;
+        return academies(towns, state, nation, ACADEMIES, false);
     }
 
     /** ranks by battles fought: 0, 3, 8, 15 (skills don't make rank: a general is promoted for what he has done) */
     public static final String[] RANKS = {"Brigadier General", "Major General", "Lieutenant General", "General"};
-    private static final int[] RANK_AT = {0, 3, 8, 15};
 
-    public final UUID id, nation;
-    public String name;
+    @Override protected String[] ranks() { return RANKS; }
+
     public final List<Trait> traits = new ArrayList<>();
-    /** experience, 0..1: battle teaches it */
-    public double xp;
-    /** battles fought (each new enemy met counts one) */
-    public int battles;
     /** the division he commands, or null */
     public UUID division;
 
@@ -225,15 +146,9 @@ public final class General {
     public double startPower;
     /** divisions sent back to refit (they rejoin when whole again) and ones the player took under direct command */
     public final java.util.Set<UUID> refitting = new java.util.LinkedHashSet<>(), released = new java.util.LinkedHashSet<>();
-    /** his reports, newest last (at most LOG_MAX), and the last one (said once, not every few seconds) */
-    public final List<String> log = new ArrayList<>();
-    public String last = "";
-    public static int LOG_MAX = 20;
 
     public General(UUID id, UUID nation, String name) {
-        this.id = id;
-        this.nation = nation;
-        this.name = name;
+        super(id, nation, name);
     }
 
     /** his own division and the attached ones */
@@ -246,27 +161,6 @@ public final class General {
 
     public boolean commands(UUID div) { return div != null && (div.equals(division) || attached.contains(div)); }
 
-    /** adds a report to his log (a repeat of the last one is dropped); true if it was new */
-    public boolean note(String msg, long gameTime) {
-        if (msg.equals(last)) return false;
-        last = msg;
-        long s = gameTime / 20;
-        log.add(String.format("[%d:%02d] %s", s / 60, s % 60, msg));
-        while (log.size() > LOG_MAX) log.removeFirst();
-        return true;
-    }
-
-    public int rankIndex() {
-        int r = 0;
-        for (int i = 0; i < RANK_AT.length; i++) if (battles >= RANK_AT[i]) r = i;
-        return r;
-    }
-
-    public String rank() { return RANKS[rankIndex()]; }
-
-    /** "Major General Arthur Cathcart" */
-    public String title() { return rank() + " " + name; }
-
     public boolean has(Trait t) { return traits.contains(t); }
 
     public String traitList() {
@@ -276,9 +170,6 @@ public final class General {
     }
 
     // ---------------------------------------------------------------- what he does for his division
-
-    /** the plain command bonus every general gives: 2-15% by rank and experience */
-    public double command() { return (rankIndex() + 1) * 0.03 * (0.75 + 0.5 * xp); }
 
     /** multiplier on the division's attack */
     public double attackMul(Division d, boolean attacking) {
@@ -321,54 +212,6 @@ public final class General {
 
     // ---------------------------------------------------------------- naming
 
-    /** letters, numbers and simple punctuation, at most NAME_MAX (as a building's name); null if the name won't do */
-    public static String clean(String raw) {
-        String name = raw == null ? "" : raw.strip().replaceAll("\\s+", " ");
-        if (name.isEmpty() || name.length() > NAME_MAX) return null;
-        if (!name.matches("[\\p{L}\\p{N} '\\-.,&()#]+")) return null;
-        return name;
-    }
-
-    /** given names and surnames by culture; {@code surnameFirst}: East Asian order */
-    private record Names(String[] given, String[] surnames, boolean surnameFirst) {}
-
-    private static final Map<String, Names> NAMES = Map.ofEntries(
-            Map.entry("british", new Names(new String[] {"Arthur", "Henry", "George", "Charles", "Edward", "William", "Frederick", "Hugh"},
-                    new String[] {"Cathcart", "Pemberton", "Ashworth", "Whitmore", "Hallam", "Fanshawe", "Lennox", "Thornton", "Ellery"}, false)),
-            Map.entry("american", new Names(new String[] {"Ambrose", "Silas", "Josiah", "Ezra", "Nathaniel", "Lucius", "Thaddeus", "Elias"},
-                    new String[] {"Whitcomb", "Harlan", "Pruitt", "Calloway", "Ransom", "Bledsoe", "Abernathy", "Talbot", "Merriweather"}, false)),
-            Map.entry("french", new Names(new String[] {"Achille", "Louis", "Edmond", "Pierre", "Gaston", "Armand", "Hippolyte", "Félix"},
-                    new String[] {"Valmont", "Duchesne", "Lacombe", "de Rochebrune", "Fontenay", "Bréval", "Castagnier", "Morvan"}, false)),
-            Map.entry("german", new Names(new String[] {"Friedrich", "Karl", "Wilhelm", "Otto", "August", "Albrecht", "Ludwig", "Hermann"},
-                    new String[] {"von Hardenfeld", "von Steinau", "von Kessel", "Brandt", "von Wedell", "von Treskow", "Ostermann", "von Ahlen"}, false)),
-            Map.entry("austrian", new Names(new String[] {"Franz", "Josef", "Anton", "Ferdinand", "Leopold", "Rudolf", "Karl", "Maximilian"},
-                    new String[] {"von Hohenau", "Strassoldo", "von Lindenberg", "von Moll", "von Thurnfeld", "Csáky", "Bianchi", "Pejković"}, false)),
-            Map.entry("italian", new Names(new String[] {"Giuseppe", "Enrico", "Alfonso", "Raffaele", "Vittorio", "Carlo", "Giacomo", "Luigi"},
-                    new String[] {"Della Torre", "Morozzo", "Sanfront", "Brancaleone", "Cavalli", "Orsini", "Valfrè", "Montebruno"}, false)),
-            Map.entry("spanish", new Names(new String[] {"Juan", "Francisco", "Leopoldo", "Manuel", "Ramón", "Fernando", "Joaquín", "Diego"},
-                    new String[] {"de la Serna", "Ortega", "Villacampa", "Montesinos", "Echagüe", "Salcedo", "Zabala", "Ibáñez"}, false)),
-            Map.entry("russian", new Names(new String[] {"Pavel", "Mikhail", "Aleksandr", "Nikolai", "Dmitri", "Ivan", "Fyodor", "Konstantin"},
-                    new String[] {"Volynsky", "Obolensky", "Zherebtsov", "Lazarev", "Kutepov", "Bakhmetev", "Rostovtsev", "Shcherbatov"}, false)),
-            Map.entry("swedish", new Names(new String[] {"Gustaf", "Carl", "Johan", "Axel", "Fredrik", "Magnus", "Nils", "Erik"},
-                    new String[] {"Adlercreutz", "Lagerhielm", "von Platen", "Stjernsvärd", "Cederström", "Lilliehöök", "Gyllenram", "Ehrensvärd"}, false)),
-            Map.entry("dutch", new Names(new String[] {"Jan", "Willem", "Hendrik", "Cornelis", "Pieter", "Frederik", "Gerrit", "Karel"},
-                    new String[] {"van Doorn", "van Heemskerck", "Verspyck", "van Roosmalen", "ten Bosch", "van Lynden", "Hooft", "van Asch"}, false)),
-            Map.entry("ottoman", new Names(new String[] {"Mehmed", "Ahmed", "Hüseyin", "Ömer", "Ali", "Süleyman", "Halil", "Hasan"},
-                    new String[] {"Rıza Pasha", "Hilmi Pasha", "Nazım Pasha", "Tevfik Pasha", "Şevket Pasha", "Fuad Pasha", "Kâmil Pasha", "Sami Pasha"}, false)),
-            Map.entry("south_american", new Names(new String[] {"José", "Bartolomé", "Domingo", "Wenceslao", "Emilio", "Lucio", "Julio", "Ignacio"},
-                    new String[] {"Arredondo", "Rivas", "Paunero", "Gelly", "Mansilla", "Conesa", "Ocampo", "Iriarte"}, false)),
-            Map.entry("japanese", new Names(new String[] {"Tadanori", "Kagenori", "Masatake", "Michitsura", "Sukenori", "Hisamitsu", "Morinaga", "Kiyotaka"},
-                    new String[] {"Takeda", "Kuroda", "Nozu", "Tani", "Kawakami", "Miyoshi", "Ōtori", "Hayashi"}, true)),
-            Map.entry("chinese", new Names(new String[] {"Mingchuan", "Guoquan", "Chao", "Zicai", "Xueqi", "Kaifang", "Rongguang", "Shusheng"},
-                    new String[] {"Liu", "Zeng", "Li", "Bao", "Feng", "Cheng", "Song", "Zhang"}, true)));
-
-    /** a period name for a general of this culture (British for an unknown one) */
-    public static String randomName(String culture, Random r) {
-        Names n = NAMES.getOrDefault(culture == null ? "" : culture, NAMES.get("british"));
-        String g = n.given[r.nextInt(n.given.length)], s = n.surnames[r.nextInt(n.surnames.length)];
-        return n.surnameFirst ? s + " " + g : g + " " + s;
-    }
-
     /** one trait, or two (a third of the time) */
     public static List<Trait> randomTraits(Random r) {
         List<Trait> all = new ArrayList<>(List.of(Trait.values()));
@@ -380,14 +223,10 @@ public final class General {
 
     public CompoundTag toTag() {
         CompoundTag t = new CompoundTag();
-        t.putUUID("id", id);
-        t.putUUID("nation", nation);
-        t.putString("name", name);
+        writeCommon(t);
         ListTag tr = new ListTag();
         for (Trait x : traits) tr.add(StringTag.valueOf(x.name()));
         t.put("traits", tr);
-        t.putDouble("xp", xp);
-        t.putInt("battles", battles);
         if (division != null) t.putUUID("division", division);
         t.put("attached", uuids(attached));
         t.putString("plan", plan.name());
@@ -398,39 +237,8 @@ public final class General {
         t.putDouble("startPower", startPower);
         t.put("refitting", uuids(refitting));
         t.put("released", uuids(released));
-        ListTag lg = new ListTag();
-        for (String s : log) lg.add(StringTag.valueOf(s));
-        t.put("log", lg);
-        t.putString("last", last);
-        t.putIntArray("skills", level.clone());
-        ListTag sx = new ListTag();
-        for (double v : skillXp) sx.add(net.minecraft.nbt.DoubleTag.valueOf(v));
-        t.put("skillXp", sx);
-        ListTag pd = new ListTag();
-        for (double v : pending) pd.add(net.minecraft.nbt.DoubleTag.valueOf(v));
-        t.put("pending", pd);
-        t.putLong("fought", fought);
-        t.putString("battleAt", battleAt);
-        t.putBoolean("beaten", beaten);
-        if (school != null) {
-            t.putUUID("school", school);
-            t.putString("studying", studying == null ? Skill.ATTACK.name() : studying.name());
-            t.putLong("schoolFrom", schoolFrom);
-            t.putLong("schoolUntil", schoolUntil);
-            t.putString("schoolName", schoolName);
-        }
+        if (school != null) t.putString("studying", studying == null ? Skill.ATTACK.name() : studying.name());
         return t;
-    }
-
-    private static ListTag uuids(java.util.Collection<UUID> ids) {
-        ListTag l = new ListTag();
-        for (UUID u : ids) l.add(StringTag.valueOf(u.toString()));
-        return l;
-    }
-
-    private static void readUuids(CompoundTag t, String key, java.util.Collection<UUID> into) {
-        for (Tag x : t.getList(key, Tag.TAG_STRING))
-            try { into.add(UUID.fromString(x.getAsString())); } catch (IllegalArgumentException ignored) { }
     }
 
     public static General fromTag(CompoundTag t) {
@@ -439,8 +247,7 @@ public final class General {
             Trait tr = Doctrine.parse(Trait.class, x.getAsString(), null);
             if (tr != null && !g.traits.contains(tr)) g.traits.add(tr);
         }
-        g.xp = t.getDouble("xp");
-        g.battles = t.getInt("battles");
+        boolean hadSkills = g.readCommon(t);
         if (t.hasUUID("division")) g.division = t.getUUID("division");
         readUuids(t, "attached", g.attached);
         g.plan = Doctrine.parse(Plan.class, t.getString("plan"), Plan.NONE);
@@ -451,25 +258,8 @@ public final class General {
         g.startPower = t.getDouble("startPower");
         readUuids(t, "refitting", g.refitting);
         readUuids(t, "released", g.released);
-        for (Tag x : t.getList("log", Tag.TAG_STRING)) g.log.add(x.getAsString());
-        g.last = t.getString("last");
-        int[] sk = t.getIntArray("skills");
-        if (sk.length == 4) for (int i = 0; i < 4; i++) g.level[i] = Math.max(1, Math.min(MAX_LEVEL, sk[i]));
-        else g.deriveSkills();                                          // a save from before the skills
-        ListTag sx = t.getList("skillXp", Tag.TAG_DOUBLE);
-        for (int i = 0; i < 4 && i < sx.size(); i++) g.skillXp[i] = sx.getDouble(i);
-        ListTag pd = t.getList("pending", Tag.TAG_DOUBLE);
-        for (int i = 0; i < 4 && i < pd.size(); i++) g.pending[i] = pd.getDouble(i);
-        g.fought = t.contains("fought") ? t.getLong("fought") : -1;
-        g.battleAt = t.getString("battleAt");
-        g.beaten = t.getBoolean("beaten");
-        if (t.hasUUID("school")) {
-            g.school = t.getUUID("school");
-            g.studying = Doctrine.parse(Skill.class, t.getString("studying"), Skill.ATTACK);
-            g.schoolFrom = t.getLong("schoolFrom");
-            g.schoolUntil = t.getLong("schoolUntil");
-            g.schoolName = t.getString("schoolName");
-        }
+        if (!hadSkills) g.deriveSkills();                               // a save from before the skills
+        if (g.school != null) g.studying = Doctrine.parse(Skill.class, t.getString("studying"), Skill.ATTACK);
         return g;
     }
 }
