@@ -59,10 +59,10 @@ public class NationCreateScreen extends Screen implements StrategicUi {
         cultureBox.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ui.octocraft.culture_hint")));
         addRenderableWidget(cultureBox);
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.found"), b -> found())
-                .bounds(left() + 10, top() + 182, 96, 20)
+                .bounds(left() + 114, top() + 182, 96, 20)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Enter: found · Esc: back"))).build());
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
-                .bounds(left() + 114, top() + 182, 96, 20).build());
+                .bounds(left() + 10, top() + 182, 96, 20).build());
     }
 
     private void found() {

@@ -81,7 +81,7 @@ public class BottleneckScreen extends Screen implements StrategicUi {
     @Override
     protected void init() {
         int x = (width - W) / 2, y = (height - h()) / 2;
-        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 - 40, y + h() - 24, 80, 18).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + Theme.PAD, y + h() - 24, 60, 18).build());
     }
 
     @Override

@@ -80,11 +80,11 @@ public class MoveBondedScreen extends Screen implements StrategicUi {
             PacketDistributor.sendToServer(new OctoNetwork.TownOp(SettlementService.Op.MOVE_BONDED.ordinal(),
                     source + "|" + dest + "|" + parse(count)));
             onClose();
-        }).bounds(x + W / 2 - 92, y + H - 26, 90, 18).build();
+        }).bounds(x + W / 2 + 2, y + H - 26, 90, 18).build();
         send.active = source != null && dest != null && ClientState.amLeader() && why == null;
         if (why != null) send.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(why + ".")));
         addRenderableWidget(send);
-        addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 + 2, y + H - 26, 90, 18).build());
+        addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 - 92, y + H - 26, 90, 18).build());
     }
 
     private void keep() {

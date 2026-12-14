@@ -102,8 +102,9 @@ public final class StrategicCamera {
                 if (my > h - EDGE) fwd -= 1;
             }
         }
-        if (input && InputConstants.isKeyDown(win, InputConstants.KEY_Q)) yaw -= 90 * dt;
-        if (input && InputConstants.isKeyDown(win, InputConstants.KEY_E)) yaw += 90 * dt;
+        // Q/E turn the view, unless the commander's map took the key (square / face with divisions selected)
+        if (input && InputConstants.isKeyDown(win, InputConstants.KEY_Q) && !dev.octocraft.client.army.MapKeys.claimed(InputConstants.KEY_Q)) yaw -= 90 * dt;
+        if (input && InputConstants.isKeyDown(win, InputConstants.KEY_E) && !dev.octocraft.client.army.MapKeys.claimed(InputConstants.KEY_E)) yaw += 90 * dt;
 
         double rad = Math.toRadians(yaw);
         double fx = -Math.sin(rad), fz = Math.cos(rad);     // Minecraft yaw: 0 = +Z (south)

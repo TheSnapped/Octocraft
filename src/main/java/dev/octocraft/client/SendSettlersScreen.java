@@ -88,11 +88,11 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
         nameBox.setValue(name);
         nameBox.setHint(Component.literal("empty = a random name"));
         addRenderableWidget(nameBox);
-        send = Theme.button(Component.literal("Send settlers"), b -> send()).bounds(x + W / 2 - 92, y + H - 26, 90, 18).build();
+        send = Theme.button(Component.literal("Send settlers"), b -> send()).bounds(x + W / 2 + 2, y + H - 26, 90, 18).build();
         send.active = source != null && ClientState.amLeader();
         send.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("" + (send.active ? "Enter: send them · Esc: back" : source == null ? "You have no town to send from" : "Only the nation's leader sends settlers") + "")));
         addRenderableWidget(send);
-        addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 + 2, y + H - 26, 90, 18).build());
+        addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 - 92, y + H - 26, 90, 18).build());
     }
 
     private Button send;

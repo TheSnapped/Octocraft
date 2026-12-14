@@ -8,7 +8,7 @@
   "entity.octocraft.citizen": "Citizen",
   "key.octocraft.strategic_map": "Strategic map",
   "screen.octocraft.strategic_map": "Strategic Map",
-  "hud.octocraft.strategic_help": "WASD/edges: pan · Scroll: zoom · Q/E, right-drag: rotate · 1-5: map mode · M/Esc: back",
+  "hud.octocraft.strategic_help": "WASD/edges: pan · Scroll: zoom · Q/E, right-drag: turn · 1-5: map mode · F1: commander's keys · M/Esc: back",
   "mapmode.octocraft.political": "Political",
   "mapmode.octocraft.political.desc": "Nations and their borders",
   "mapmode.octocraft.terrain": "Terrain",

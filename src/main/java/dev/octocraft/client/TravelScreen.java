@@ -105,7 +105,7 @@ public class TravelScreen extends Screen {
             }
         }
         addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose())
-                .bounds(x + W / 2 - 40, y + H - 24, 80, 18).build());
+                .bounds(x + Theme.PAD, y + H - 24, 60, 18).build());
     }
 
     /** the middle of a journey's route and its size in blocks */

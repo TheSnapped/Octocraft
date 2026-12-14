@@ -101,7 +101,7 @@ public class LawScreen extends Screen implements StrategicUi {
         }
 
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
-                .bounds(x + W - 68, y + H - 24, 60, 18).build());
+                .bounds(x + Theme.PAD, y + H - 24, 60, 18).build());
     }
 
     private static Component tab(String key, boolean on) {
@@ -200,7 +200,7 @@ public class LawScreen extends Screen implements StrategicUi {
         if (factionTab && f != null) {
             Nation lead = s.nations.get(f.leader);
             g.drawString(font, Component.translatable("ui.octocraft.laws.faction_info", f.name, f.members.size(),
-                    lead == null ? "?" : lead.name), x + 8, y + H - 20, DIM);
+                    lead == null ? "?" : lead.name), x + Theme.PAD + 64, y + H - 20, DIM);      // right of Back
         }
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
     }

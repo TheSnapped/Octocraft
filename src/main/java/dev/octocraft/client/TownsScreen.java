@@ -148,23 +148,30 @@ public class TownsScreen extends Screen implements StrategicUi {
             addRenderableWidget(Theme.button(Component.translatable("ui.octocraft.towns.cancel_move"),
                     b -> send(SettlementService.Op.CANCEL_MOVE, "")).bounds(x + W - 108, y + 28, 100, 16).build());
         }
+        // the bottom row: Back at the left, the other screens after it, Disband at the right; narrower on a small screen
         int by = y + H - 24;
+        TownRecord withBonded = towns.stream().filter(t -> MoveBondedScreen.bonded(t.id()) > 0).findFirst().orElse(null);
+        boolean bondedBtn = n != null && leader && withBonded != null && towns.size() > 1 && dev.octocraft.world.Bondage.holdsSlaves(n);
+        int want = 60 + 80 + (bondedBtn ? 84 : 0) + (leader ? 110 : 0), gaps = Theme.GAP * (1 + (bondedBtn ? 1 : 0) + (leader ? 1 : 0));
+        double k = Math.min(1, (W - 2 * Theme.PAD - gaps) / (double) want);
+        int bx = x + Theme.PAD;
+        int wBack = (int) (60 * k), wBott = (int) (80 * k), wBond = (int) (84 * k), wDis = (int) (110 * k);
+        addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(bx, by, wBack, 18).build());
+        bx += wBack + Theme.GAP;
+        addRenderableWidget(Theme.button(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
+                .bounds(bx, by, wBott, 18)
+                .tooltip(Tooltip.create(Component.literal("What each town is short of, and what holds its production back"))).build());
+        bx += wBott + Theme.GAP;
+        if (bondedBtn)
+            addRenderableWidget(Theme.button(Component.literal("Move bonded"),       // the slavery law (world/BondedTrade)
+                    b -> minecraft.setScreen(new MoveBondedScreen(this, withBonded.id()))).bounds(bx, by, wBond, 18)
+                    .tooltip(Tooltip.create(Component.literal("Move bonded workers from one of your towns to another"))).build());
         if (leader)
             addRenderableWidget(Theme.button(Component.translatable("ui.octocraft.nation.disband"),
                     b -> confirm(Component.translatable("ui.octocraft.nation.disband_confirm", n.name),
                             Component.translatable("ui.octocraft.nation.disband_detail"),
                             () -> send(SettlementService.Op.DISBAND_NATION, "")))
-                    .bounds(x + W - Theme.PAD - 110, by, 110, 18).build());
-        TownRecord withBonded = towns.stream().filter(t -> MoveBondedScreen.bonded(t.id()) > 0).findFirst().orElse(null);
-        if (n != null && leader && withBonded != null && towns.size() > 1 && dev.octocraft.world.Bondage.holdsSlaves(n))
-            addRenderableWidget(Theme.button(Component.literal("Move bonded"),       // the slavery law (world/BondedTrade)
-                    b -> minecraft.setScreen(new MoveBondedScreen(this, withBonded.id()))).bounds(x + W / 2 - 172, by, 84, 18)
-                    .tooltip(Tooltip.create(Component.literal("Move bonded workers from one of your towns to another"))).build());
-        addRenderableWidget(Theme.button(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
-                .bounds(x + W / 2 - 84, by, 80, 18)
-                .tooltip(Tooltip.create(Component.literal("What each town is short of, and what holds its production back"))).build());
-        addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose())
-                .bounds(x + W / 2 + 4, by, 80, 18).build());
+                    .bounds(x + W - Theme.PAD - wDis, by, wDis, 18).build());
     }
 
     /** why the capital can't move now, or null */
