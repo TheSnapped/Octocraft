@@ -89,6 +89,15 @@ public final class Field {
             double dx = t.centre().getX() - x, dz = t.centre().getZ() - z;
             if (dx * dx + dz * dz < 60 * 60) return Terrain.URBAN;
         }
+        // where the chunk is loaded the blocks say more than the biome: a wood, a ford (war.March)
+        Terrain g = March.ground(level, x, z);
+        if (g != null) return g;
+        // an unloaded chunk's biome is the world generator's, not the map's: the map's sea mask knows the sea
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        if (level.getChunkSource().getChunkNow(bx >> 4, bz >> 4) == null) {
+            Boolean sea = dev.octocraft.world.SeaMask.isSea(bx >> 4, bz >> 4);
+            if (sea != null && sea) return Terrain.WATER;
+        }
         Holder<Biome> b = level.getBiome(BlockPos.containing(x, 64, z));
         if (b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_DEEP_OCEAN)) return Terrain.WATER;
         if (b.is(BiomeTags.IS_RIVER)) return Terrain.RIVER;
@@ -211,10 +220,32 @@ public final class Field {
 
     // ------------------------------------------------------------------------------------------- the tick
 
+    /** milliseconds the last field second took, and the most any took since reset (devtests watch these) */
+    public static double LAST_MS, MAX_MS;
+
+    /**
+     * forgets the last world's battles when the server stops (singleplayer: quitting one world and opening another
+     * kept its running sea battles, land contacts, report timers and the march routes' picture of the ground)
+     */
+    public static void reset() {
+        CONTACTS.clear();
+        MET.clear();
+        LAST_REPORT.clear();
+        March.forget();
+        dev.octocraft.war.navy.NavalBattles.ACTIVE.clear();
+    }
+
     public static void tick(MinecraftServer server) {
+        if (server.overworld().getGameTime() % 20 != 0) return;
+        long t0 = System.nanoTime();
+        second(server);
+        LAST_MS = (System.nanoTime() - t0) / 1e6;
+        MAX_MS = Math.max(MAX_MS, LAST_MS);
+    }
+
+    private static void second(MinecraftServer server) {
         ServerLevel level = server.overworld();
         long now = level.getGameTime();
-        if (now % 20 != 0) return;
         NOW = now;
         OctoWorldData data = OctoWorldData.get(server);
         WorldSnapshot w = data.state;
@@ -475,7 +506,7 @@ public final class Field {
                 }
             }
             if (!inCombat && now % 200 == 0) Logistics.resupply(server, w, d, towns);
-            if (inCombat) d.status = foes.isEmpty() ? Status.DEFENDING : attacking(d) ? Status.ATTACKING : Status.DEFENDING;
+            if (inCombat) d.status = attacking(d) ? Status.ATTACKING : Status.DEFENDING;      // (was DEFENDING for an attacker nobody attacked back)
             else if (d.status != Status.FIRING || d.order.type != Order.Type.FIRE_MISSION)
                 d.status = d.order.type == Order.Type.FALL_BACK ? (d.org <= 0.001 ? Status.ROUTED : Status.RETREATING)
                         : d.order.next() != null && d.order.type.moves() ? Status.MOVING
@@ -867,6 +898,18 @@ public final class Field {
             if (dd < 600 && (dx * ax + dz * az) < 0 && dd < bestD) { bestD = dd; best = t; }
         }
         if (best != null) { tx = best.centre().getX() + 0.5; tz = best.centre().getZ() + 0.5; }
+        else {
+            // not into a lake or the sea behind it: the nearest dry ground that way, or else straight back along its flank
+            double[] dry = March.landNear(level, tx, tz, 64);
+            if (dry == null) {
+                for (int turn : new int[] {60, -60, 100, -100}) {
+                    double a = Math.atan2(-az, -ax) + Math.toRadians(turn);
+                    dry = March.landNear(level, d.x + Math.cos(a) * 160, d.z + Math.sin(a) * 160, 32);
+                    if (dry != null) break;
+                }
+            }
+            if (dry != null) { tx = dry[0]; tz = dry[1]; }
+        }
         Order o = new Order(Order.Type.FALL_BACK);
         o.points.add(new double[] {tx, tz});
         d.order = o;
@@ -894,48 +937,55 @@ public final class Field {
 
     private static void move(Division d, ServerLevel level, List<TownRecord> towns, boolean inCombat, MinecraftServer server, WorldSnapshot w, long now) {
         double[] tgt = d.order.next();
-        if (tgt == null || !d.order.type.moves()) return;
+        if (tgt == null || !d.order.type.moves()) { d.route = null; return; }
         // attackers stop to fight what they've met; everyone else keeps going (and is shot at on the way)
-        if (inCombat && d.order.type == Order.Type.ATTACK) return;
-        if (inCombat && (d.order.type == Order.Type.MOVE || d.order.type == Order.Type.PATROL) && d.stance != Stance.CAUTIOUS) return;
+        if (inCombat && d.order.type == Order.Type.ATTACK) { March.excuse(d, now); return; }
+        if (inCombat && (d.order.type == Order.Type.MOVE || d.order.type == Order.Type.PATROL) && d.stance != Stance.CAUTIOUS) { March.excuse(d, now); return; }
         if (d.order.type == Order.Type.CHARGE && d.order.target != null) {
             // the charge goes home: it halts at sword's length, or (horse) where the square's bayonets turn it
             Division t = Detachments.byId(w, d.order.target);
             if (t != null) {
                 double r = dist(d, t);
-                if (r <= Drill.MELEE_RANGE * 0.8) return;
-                if (Drill.formedSquare(t, now) && Drill.mix(d).bulk(Drill.Arm.HORSE) >= 0.5 && r <= Drill.SQUARE_BALK) return;
+                if (r <= Drill.MELEE_RANGE * 0.8) { March.excuse(d, now); return; }
+                if (Drill.formedSquare(t, now) && Drill.mix(d).bulk(Drill.Arm.HORSE) >= 0.5 && r <= Drill.SQUARE_BALK) { March.excuse(d, now); return; }
             }
         }
         double mul = Drill.speedMul(d, now);                               // squares and deployed guns can't move; forming slows
-        if (mul <= 0) return;
-        double dx = tgt[0] - d.x, dz = tgt[1] - d.z, dist = Math.hypot(dx, dz);
-        Terrain here = terrain(level, d.x, d.z, towns);
-        double step = speed(d, here == Terrain.WATER ? Terrain.PLAINS : here) * mul;
-        if (d.routing) step *= 1.2;                                         // men running for their lives
-        if (dist <= Math.max(step, 2)) {
-            d.x = tgt[0];
-            d.z = tgt[1];
-            arrived(d, server, w);
+        if (mul <= 0) { March.excuse(d, now); return; }
+        // the way there (war.March): round lakes and cliffs, over bridges and fords, along the streets
+        String[] why = {null};
+        double[] aim = March.aim(level, d, tgt[0], tgt[1], now, why);
+        if (aim == March.WAIT) return;
+        if (aim == null) {
+            report(server, w, d, why[0]);                                  // (rate-limited: a general may give it again)
+            d.order = Order.hold();
             return;
         }
-        double heading = Math.atan2(dz, dx);
-        for (int k = 0; k <= 8; k++) {                                 // steer round water
-            double off = Math.toRadians((k + 1) / 2 * 25.0) * (k % 2 == 0 ? 1 : -1);
-            if (k == 0) off = 0;
-            double hx = Math.cos(heading + off), hz = Math.sin(heading + off);
-            double nx = d.x + hx * step, nz = d.z + hz * step;
-            Terrain t = terrain(level, nx, nz, towns);
-            if (t == Terrain.WATER) continue;
-            double v = speed(d, t) * mul * (d.routing ? 1.2 : 1);
-            if (Drill.mix(d).has(Drill.Arm.HORSE) && !Drill.mix(d).has(Drill.Arm.FOOT) && (t == Terrain.FOREST || t == Terrain.MOUNTAINS)) v *= 0.7;   // horse in woods and on steep ground
-            d.x += hx * Math.min(v, dist);
-            d.z += hz * Math.min(v, dist);
-            d.facing = yaw(hx, hz);
+        double left = -1;
+        for (int guard = 0; guard < 64 && aim != null; guard++) {
+            double dx = aim[0] - d.x, dz = aim[1] - d.z, dist = Math.hypot(dx, dz);
+            if (left < 0) {                                                // this second's pace: the ground just ahead of it
+                double look = Math.min(dist, 4);
+                Terrain t = dist < 1e-6 ? terrain(level, d.x, d.z, towns) : terrain(level, d.x + dx / dist * look, d.z + dz / dist * look, towns);
+                if (t == Terrain.WATER) t = Terrain.PLAINS;
+                left = speed(d, t) * mul * (d.routing ? 1.2 : 1);          // men running for their lives
+                if (Drill.mix(d).has(Drill.Arm.HORSE) && !Drill.mix(d).has(Drill.Arm.FOOT) && (t == Terrain.FOREST || t == Terrain.MOUNTAINS)) left *= 0.7;   // horse in woods and on steep ground
+            }
+            boolean last = March.finalLeg(d);
+            if (dist <= left || last && dist <= 2) {
+                d.x = aim[0];
+                d.z = aim[1];
+                left -= dist;
+                if (last) { arrived(d, server, w); return; }
+                March.passed(d, now);
+                aim = March.after(d);
+                continue;
+            }
+            d.x += dx / dist * left;
+            d.z += dz / dist * left;
+            d.facing = yaw(dx / dist, dz / dist);
             return;
         }
-        tell(server, w, d, d.name + " can't find a way across the water and has halted.");
-        d.order = Order.hold();
     }
 
     private static void arrived(Division d, MinecraftServer server, WorldSnapshot w) {

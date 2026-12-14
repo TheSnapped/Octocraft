@@ -502,7 +502,10 @@ public final class LogisticsService {
             Defs.Carrier c = e.getValue();
             if (c.mode().equals("rail") || c.mode().equals("sea")) continue;        // out to a field site: by road
             BlockPos ta = terminal(sa, c.terminal());
-            if (ta == null) continue;
+            if (ta == null) {                                    // no yard of its own in the town to send them from
+                if (reason.startsWith(" (nothing")) reason = " (" + a.name() + " has no " + dev.octocraft.town.BuildingTypes.get(c.terminal()).map(x -> x.type().name().toLowerCase()).orElse("depot") + " of its own to send " + c.name().toLowerCase() + "s from)";
+                continue;
+            }
             int free = fleet(sa, c) - busy(w, a.id(), e.getKey());
             if (free <= 0) { reason = " (" + a.name() + "'s " + c.name().toLowerCase() + "s are all out)"; continue; }
             if (total < Math.max(1, c.capacity() / 4)) return " (gathering a load)";

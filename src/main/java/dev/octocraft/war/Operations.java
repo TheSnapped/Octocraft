@@ -27,7 +27,8 @@ import java.util.UUID;
  *   objective nearest his army, weighs the odds (his army's strength against the enemy's there) and attacks with the
  *   whole army together when they are good enough ({@link #NEED_ODDS}: an Aggressive general goes in at worse odds, a
  *   Defensive one wants better and digs in rather than attack). With no enemy there he marches on the objective; it is
- *   taken when no enemy division is within its radius and one of his divisions stands on it. He halts while
+ *   taken when no enemy division is within its radius (a beaten one falling back out of it doesn't count) and one
+ *   of his divisions stands on it. He halts while
  *   ammunition, food or fodder is low (a Logistician waits for less), closes up a straggling army before going on,
  *   sends a badly hurt division back to its home town to refit (it rejoins when whole), and gives up when the army is
  *   spent (a third of the strength it started with). A Cavalry Leader sends his cavalry round the flank and lets it
@@ -568,7 +569,16 @@ public final class Operations {
         }
         // enemy forces in and round the objective
         List<Division> there = new ArrayList<>();
-        for (Division e : enemies) if (Math.hypot(e.x - g.tx, e.z - g.tz) <= g.radius + 120) there.add(e);
+        for (Division e : enemies) {
+            double r = Math.hypot(e.x - g.tx, e.z - g.tz);
+            if (r > g.radius + 120) continue;
+            // a beaten enemy falling back out of the objective no longer holds it (with the rout and fall-back rules of
+            // 0.3.0 a broken garrison runs instead of dying in place, and the army chased it round the town for ever)
+            boolean beaten = e.routing || e.order.type == Order.Type.FALL_BACK || e.status == Division.Status.ROUTED
+                    || e.status == Division.Status.RETREATING;
+            if (beaten && r > Field.CONTACT) continue;
+            there.add(e);
+        }
         if (there.isEmpty()) {
             boolean on = false;
             for (Division d : active) if (Math.hypot(d.x - g.tx, d.z - g.tz) <= 50) on = true;

@@ -71,7 +71,7 @@ public final class ArmyService {
             dev.octocraft.vehicle.Garrisons.tick(e.getServer());
             dev.octocraft.world.Bondage.tick(e.getServer());
         });
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> Soldiers.clear());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { Soldiers.clear(); Field.reset(); });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> DivisionVehicles.clear(e.getServer()));
     }
 
