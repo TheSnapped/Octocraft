@@ -18,6 +18,42 @@ def _parade(b, x0, x1, z0, z1):
         b.set(x, 0, z1, "stone_bricks")
 
 
+def _frontispiece(b, cx, zf, H):
+    """The centre bay of a Georgian/early-Victorian barrack block: stone pilasters, a stone door surround and a
+    pediment with the regimental clock in it, standing in front of the eaves."""
+    for x in (cx - 3, cx + 3):
+        b.fill(x, 1, zf, x, H, zf, "smooth_sandstone")
+    for x in range(cx - 3, cx + 4):
+        b.set(x, H, zf, "smooth_sandstone")
+    for x in (cx - 1, cx + 1):
+        b.fill(x, 1, zf, x, 3, zf, "smooth_sandstone")
+    b.set(cx, 3, zf, "smooth_sandstone")
+    for i in range(4):                                       # the pediment, one block proud of the eaves
+        a, c = cx - 3 + i, cx + 3 - i
+        for x in range(a, c + 1):
+            b.set(x, H + 1 + i, zf + 1, "smooth_sandstone")
+        if i:
+            b.set(a - 1, H + 1 + i, zf + 1, "smooth_sandstone_stairs", facing="east", half="bottom", shape="straight",
+                  waterlogged=False)
+            b.set(c + 1, H + 1 + i, zf + 1, "smooth_sandstone_stairs", facing="west", half="bottom", shape="straight",
+                  waterlogged=False)
+    from structlib import clock
+    clock(b, cx, H + 2, zf + 1, face="smooth_quartz", facing="south")
+
+
+def _sentry_box(b, x, z):
+    """A stone guardhouse with a slate pyramid roof, open to the front."""
+    from structlib import stair_ring
+    b.walls(x, 1, z, x + 2, 3, z + 2, "stone_bricks")
+    b.air(x + 1, 1, z + 1, x + 1, 2, z + 1)
+    b.room(x + 1, 1, z + 1, x + 1, 2, z + 1)
+    b.fill(x, 4, z, x + 2, 4, z + 2, "smooth_sandstone")
+    stair_ring(b, x - 1, x + 3, z - 1, z + 3, 4, "deepslate_tile")
+    b.set(x + 1, 5, z + 1, "deepslate_tile_slab", type="bottom", waterlogged=False)
+    b.set(x + 1, 1, z + 2, "air"), b.set(x + 1, 2, z + 2, "air")
+    b.opening(x + 1, 1, z + 2, x + 1, 2, z + 2)
+
+
 def small_barracks():
     """A timber hut on a stone footing: two rows of bunks, a stove, a rifle rack; a small parade yard. 32 men."""
     b = B(15, 11, 15)
@@ -45,13 +81,14 @@ def barracks():
     b = B(23, 17, 21)
     b.fill(0, 0, 0, 22, 0, 20, "coarse_dirt")
     x0, x1, z0, z1 = 1, 21, 1, 9
-    hall(b, x0, x1, z0, z1, 8, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="dark_oak",
+    hall(b, x0, x1, z0, z1, 8, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="deepslate_tile",
          gable="bricks", floor="spruce_planks", pier_step=4, window_y=(2, 3, 6, 7))
     b.fill(x0 + 1, 4, z0 + 1, x1 - 1, 4, z1 - 1, "spruce_planks")         # the upper floor
     b.fill(x0 + 2, 4, z0 + 2, x0 + 2, 4, z0 + 3, "air")                   # stairwell
     for i in range(3):
         b.set(x0 + 2, 1 + i, z0 + 4 - i, "spruce_stairs", facing="north", half="bottom", shape="straight", waterlogged=False)
     b.room(x0 + 1, 5, z0 + 1, x1 - 1, 7, z1 - 1)
+    _frontispiece(b, 11, z1, 8)
     door(b, 11, 1, z1, facing="south", wood="dark_oak")
     # mess hall
     for x in range(x0 + 5, x1 - 2, 4):
@@ -70,13 +107,14 @@ def barracks():
         hang_lantern(b, x, 7, 5)
     _parade(b, 3, 19, 12, 19)
     _flagpole(b, 11, 16, h=9)
-    # guard hut at the south-east corner
-    b.walls(20, 1, 16, 22, 3, 18, "stone_bricks")
-    b.air(21, 1, 17, 21, 2, 17)
-    b.room(21, 1, 17, 21, 2, 17)
-    b.fill(20, 4, 16, 22, 4, 18, "spruce_slab", type="bottom", waterlogged=False)
-    b.set(21, 1, 16, "air"), b.set(21, 2, 16, "air")
-    b.opening(21, 1, 16, 21, 2, 16)
+    # guardhouse at the south-east corner, a low wall with gate piers round the parade
+    _sentry_box(b, 19, 16)
+    for x in range(1, 18):
+        if x not in (9, 10, 11, 12, 13):
+            b.set(x, 1, 20, "stone_brick_wall")
+    for x in (8, 14):
+        b.fill(x, 1, 20, x, 2, 20, "stone_bricks")
+        b.set(x, 3, 20, "lantern", hanging=False, waterlogged=False)
     lamp_post(b, 2, 1, 19)
     return b
 
@@ -88,8 +126,19 @@ def large_barracks():
     b.fill(0, 0, 0, 32, 0, 32, "coarse_dirt")
     for (x0, x1) in ((1, 13), (19, 31)):                     # two blocks, gables to the parade ground
         z0, z1 = 1, 21
-        hall(b, x0, x1, z0, z1, 8, wall="bricks", pier="stone_bricks", roof="gable_z", roof_mat="dark_oak",
+        hall(b, x0, x1, z0, z1, 8, wall="bricks", pier="stone_bricks", roof="gable_z", roof_mat="deepslate_tile",
              gable="bricks", floor="spruce_planks", pier_step=4, window_y=(2, 3, 6, 7))
+        m = (x0 + x1) // 2                                   # stone coping up the gable, a clock in it
+        for i in range(7):
+            for x in (x0 - 1 + i, x1 + 1 - i):
+                e = b.blocks.get((x, 9 + i, z1 + 1))
+                if e and e[0].endswith("_stairs"):
+                    b.set(x, 9 + i, z1 + 1, "smooth_sandstone_stairs", facing=e[1]["facing"], half="bottom",
+                          shape="straight", waterlogged=False)
+        from structlib import clock
+        clock(b, m, 11, z1 + 1, face="smooth_quartz", facing="south")
+        for x in (x0, x1):
+            b.fill(x, 1, z1, x, 8, z1, "smooth_sandstone")
         b.fill(x0 + 1, 4, z0 + 1, x1 - 1, 4, z1 - 1, "spruce_planks")
         b.fill(x0 + 2, 4, z1 - 3, x0 + 3, 4, z1 - 3, "air")
         for i in range(3):
@@ -115,7 +164,9 @@ def large_barracks():
     b.walls(14, 1, 1, 18, 4, 6, "stone_bricks")
     b.air(15, 1, 2, 17, 3, 5)
     b.room(15, 1, 2, 17, 3, 5)
-    b.fill(14, 5, 1, 18, 5, 6, "stone_brick_slab", type="bottom", waterlogged=False)
+    b.fill(14, 5, 1, 18, 5, 6, "stone_bricks")
+    from structlib import hip_roof
+    hip_roof(b, 14, 18, 1, 6, 6, mat="deepslate_tile", fill="deepslate_tiles")
     door(b, 16, 1, 6, facing="south", wood="dark_oak")
     for z in (2, 3, 4):
         b.set(15, 1, z, "barrel", facing="up", open=False)

@@ -7,7 +7,7 @@
   "unique": true,
   "category": "civic",
   "structures": {
-    "russian": "octocraft:russian/town_hall"
+    "russian": "octocraft:russian/winter_palace"
   },
   "description": "National landmark: one per nation, in the capital once it is a city. The Tsar's palace on the Neva. Towns grow larger before they expect services, and soldiers cost less to pay.",
   "min_tier": "city",

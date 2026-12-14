@@ -63,18 +63,19 @@ FRENCH = Kit(
     pave="smooth_stone", door_wood="dark_oak", window="surround", balcony="iron", band=True, cornice=True,
     awning=("red", "white"), lamp="polished_blackstone_wall", sign="blue", feat={"chimney": "bricks"})
 
-# Germany, Austria, Bohemia: half-timbered houses (dark or red timber on white) with jettied floors, plastered
-# burgher houses with shutters, 1930s Siedlung terraces; steep red tile roofs
+# German lands, 1830s-1880s: half-timbered houses (dark or red timber on white) with jettied floors, plastered
+# burgher houses with shutters, Gruenderzeit tenements, Rundbogenstil brick civic buildings; steep red tile roofs
 CENTRAL_EUROPEAN = Kit(
     "german",
     walls={"white": "white_concrete", "red": "red_terracotta", "ochre": "yellow_terracotta", "grey": "light_gray_concrete",
-           "blue": "light_blue_terracotta", "green": "lime_terracotta", "pink": "pink_terracotta", "cream": "white_terracotta"},
+           "blue": "light_blue_terracotta", "green": "lime_terracotta", "pink": "pink_terracotta", "cream": "white_terracotta",
+           "brick": "bricks"},
     base="polished_andesite", trim="smooth_sandstone", trim_mat="smooth_sandstone", roof="brick", floor="spruce",
     pave="polished_andesite", door_wood="spruce", window="surround", band=True, cornice=False,
     awning=("white", "blue"), lamp="spruce_fence", sign="red", feat={"chimney": "bricks"})
 
-# Italy and Greece: ochre, sienna and salmon plaster with green persiane under low terracotta roofs; long
-# rationalist workers' blocks; whitewashed island houses
+# Italy, Risorgimento era: ochre, sienna and salmon stuccoed palazzi with green persiane, stone cornices and loggias
+# under low terracotta roofs; Ligurian painted fronts; whitewashed southern village houses
 MEDITERRANEAN = Kit(
     "italian",
     walls={"ochre": "yellow_terracotta", "sienna": "orange_terracotta", "salmon": "pink_terracotta",
@@ -83,10 +84,11 @@ MEDITERRANEAN = Kit(
     pave="smooth_stone", door_wood="spruce", window="surround", shutters="warped_trapdoor", balcony=None,
     band=True, cornice=True, awning=("white", "lime"), lamp="iron_bars", sign="lime")
 
-# United States: clapboard New England villages, Federal brick rows, brownstones
+# United States, 1830s-1880s: white clapboard New England villages, Federal and Greek Revival brick and white
+# temple fronts, Italianate brownstones
 ANGLO_AMERICAN = Kit(
     "american",
-    walls={"cream": "birch_planks", "teal": "warped_planks", "red": "mangrove_planks", "violet": "crimson_planks",
+    walls={"cream": "birch_planks", "white": "white_concrete", "red": "mangrove_planks", "grey": "light_gray_terracotta",
            "tan": "oak_planks", "brown": "brown_terracotta", "brick": "bricks"},
     base="stone_bricks", trim="quartz_block", trim_mat="quartz", roof="dark_oak", floor="spruce",
     pave="smooth_stone", door_wood="dark_oak", window="frame", band=False, cornice=True,
@@ -99,35 +101,38 @@ EAST_ASIAN = Kit(
     pave="smooth_stone", door_wood="spruce", window="timber", band=True, cornice=False,
     awning=("red", "red"), lamp="stone_brick_wall", sign="red")
 
-# Soviet, 1930s-40s: Stalinist blocks (cream, salmon, pale grey stucco, white pilasters, red granite plinths,
-# hipped grey metal roofs), constructivist ribbon-window blocks, wooden izbas with carved window frames
+# Imperial Russia, 1830s-1880s: Empire-style stucco (yellow, cream, salmon) with white pilasters and porticoes under
+# green-painted iron roofs, half-stone merchant houses (stone below, logs above), log izbas with carved nalichniki
 EASTERN_EUROPEAN = Kit(
     "russian",
     walls={"cream": "smooth_sandstone", "salmon": "pink_terracotta", "grey": "light_gray_concrete",
-           "white": "white_terracotta", "concrete": "gray_concrete", "yellow": "yellow_terracotta"},
-    base="polished_granite", trim="smooth_quartz", trim_mat="smooth_quartz", roof="polished_andesite", floor="spruce",
+           "white": "white_terracotta", "yellow": "yellow_terracotta"},
+    base="polished_granite", trim="smooth_quartz", trim_mat="smooth_quartz", roof="oxidized_cut_copper", floor="spruce",
     pave="polished_andesite", door_wood="dark_oak", window="surround", balcony=None, band=True, cornice=True,
     awning=("white", "red"), lamp="iron_bars", sign="red")
 
 # Sweden, Norway, Finland: painted clapboard houses (cream, yellow, white, falu red) with white corner boards,
-# gables to the street and orange tile roofs; brown-brick functionalist blocks in the cities
+# gables to the street and red tile roofs; Gustavian stuccoed civic buildings (pale yellow, grey) under hipped
+# and broken saeteri roofs
 NORDIC = Kit(
     "swedish",
     walls={"red": "mangrove_planks", "cream": "birch_planks", "yellow": "bamboo_planks", "ochre": "oak_planks",
-           "white": "white_concrete", "brick": "bricks", "plaster": "light_gray_concrete"},
+           "white": "white_concrete", "brick": "bricks", "plaster": "light_gray_concrete", "gustav": "yellow_terracotta"},
     base="polished_andesite", trim="quartz_block", trim_mat="quartz", roof="waxed_cut_copper", floor="spruce",
     pave="polished_andesite", door_wood="spruce", window="frame", band=False, cornice=False,
     awning=("white", "blue"), lamp="spruce_fence", sign="blue", feat={"corner": "quartz_block", "chimney": "bricks"})
 
-# Maghreb: whitewashed medina houses with blue doors, barred windows and wooden mashrabiya boxes, flat roofs;
-# white French-colonial blocks in Casablanca and Algiers; earthen kasbahs
+# Ottoman Empire, Tanzimat era (Istanbul, Bursa, Safranbolu, Plovdiv): konak houses with a stone ground floor and
+# painted timber upper floors (oxblood, ochre, cream) that overhang on brackets, cumba bay windows, deep eaves under
+# hipped red-tile roofs; whitewashed stone for mosques, hans and hamams
 NORTH_AFRICAN = Kit(
     "ottoman",
-    walls={"white": "white_concrete", "sand": "smooth_sandstone", "ochre": "yellow_terracotta", "earth": "packed_mud",
-           "blue": "light_blue_terracotta", "lime": "white_terracotta"},
-    base="smooth_sandstone", trim="smooth_sandstone", trim_mat="smooth_sandstone", roof="smooth_sandstone", floor="acacia",
-    pave="smooth_sandstone", door_wood="warped", window="grille", shutters=None, band=False, cornice=False,
-    awning=("white", "green"), lamp="iron_bars", sign="green")
+    walls={"white": "white_terracotta", "sand": "smooth_sandstone", "ochre": "yellow_terracotta",
+           "oxblood": "mangrove_planks", "pale": "birch_planks", "timber": "spruce_planks", "stone": "stone_bricks",
+           "lime": "white_concrete", "blue": "light_blue_terracotta", "earth": "packed_mud"},
+    base="stone_bricks", trim="stripped_spruce_log", trim_mat="spruce", roof="brick", floor="spruce",
+    pave="cobblestone", door_wood="spruce", window="frame", shutters=None, band=True, cornice=False,
+    awning=("red", "white"), lamp="iron_bars", sign="red")
 
 # Spanish and Portuguese colonial: bright stucco, big dark-wood balconies, barred windows, arcaded portales,
 # low clay-tile roofs; Buenos Aires apartment blocks with iron balconies
@@ -473,7 +478,7 @@ def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", 
            win_tall, ribbon (continuous strip windows on the upper floors), grille_ground (bars downstairs)
       balcony: iron / wood (covered wooden gallery) / mashrabiya, balcony_floors, balcony_mat
       arcade: column block (an arcade in front of the ground floor with a deck above)
-      hoist (Dutch hoist beam), chimney (block), canopy (door canopy material)
+      hoist (Dutch hoist beam), chimney (block), canopy (door canopy material), cumba (Ottoman bay window)
       and any kit attribute (roof, trim, shutters, base, window, door_wood, band, cornice, ...)
     """
     f = dict(kit.feat)
@@ -618,6 +623,23 @@ def townhouse(b, kit, x0, w, zb, d, floors, colour, top="eaves", ground="door", 
                     b.set(xx, 4 * k + 2, zf + 1, bm + "_fence")
                     b.set(xx, 4 * k + 3, zf + 1, bm + "_fence")
                     slab(b, xx, 4 * k + 4, zf + 1, bm)
+    # Ottoman cumba: a closed timber bay window on brackets, centred on the upper floors, its own little tiled roof
+    if f.get("cumba") and floors >= 2:
+        cmat = f.get("cumba_mat", "spruce")
+        cx = x0 + w // 2
+        for k in range(1, floors):
+            yb = 4 * k
+            for x in (cx - 1, cx, cx + 1):
+                stairs(b, x, yb, zf + 1, cmat, "north", half="top")
+                b.set(x, yb + 1, zf + 1, full(cmat))
+                for t in (2, 3):
+                    if x == cx:
+                        b.set(x, yb + t, zf + 1, kit.glass)
+                    else:
+                        b.set(x, yb + t, zf + 1, "stripped_" + cmat + "_log", axis="y")
+                stairs(b, x, yb + 4, zf + 1, kit.roof, "north")
+            b.set(cx, yb + 2, zf, kit.glass)
+            b.set(cx, yb + 3, zf, kit.glass)
     # Japanese: a tiled pent roof over the ground floor, lattice in front of the upper windows
     if kit.name == "japanese" and floors >= 2:
         for x in range(x0, x1 + 1):

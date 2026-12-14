@@ -5,7 +5,7 @@
   ],
   "category": "military",
   "structures": {
-    "russian": "octocraft:military/barracks"
+    "russian": "octocraft:russian/cossack_stanitsa"
   },
   "description": "A Cossack village of horsemen who serve in return for their land: houses 64 soldiers and breeds cavalry remounts faster than a stud farm.",
   "min_tier": "town",

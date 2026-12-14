@@ -7,7 +7,11 @@ from kits import ground_fill
 
 def hall(b, x0, x1, z0, z1, H, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="stone_brick",
          gable=None, windows=True, pier_step=4, floor="polished_andesite", window_y=(2, 3)):
-    """A factory hall: walls with piers, windows between the piers, a roof; rooms declared for the check."""
+    """A factory hall: walls with piers, windows between the piers, a roof; rooms declared for the check.
+    Pitched roofs asked for in stone are laid in Welsh slate (deepslate tiles), as on period mills and sheds;
+    brick walls get round-arched window heads in stone over their top window row."""
+    if roof_mat == "stone_brick":
+        roof_mat = "deepslate_tile"
     b.fill(x0, 0, z0, x1, 0, z1, floor)
     b.walls(x0, 1, z0, x1, H, z1, wall)
     for x in range(x0, x1 + 1, pier_step):
@@ -30,6 +34,12 @@ def hall(b, x0, x1, z0, z1, H, wall="bricks", pier="stone_bricks", roof="gable",
                 for y in window_y:
                     b.set(x0, y, z, "glass_pane")
                     b.set(x1, y, z, "glass_pane")
+        if wall == "bricks":                     # stone window heads over each glazed column
+            head = pier if pier != wall else "stone_bricks"
+            for (x, y, z), (n, _) in list(b.blocks.items()):
+                if n == "minecraft:glass_pane" and x0 <= x <= x1 and z0 <= z <= z1 and (x in (x0, x1) or z in (z0, z1)) \
+                        and b.blocks.get((x, y + 1, z), ("",))[0] == "minecraft:bricks" and y + 1 < H:
+                    b.set(x, y + 1, z, head)
     if roof == "gable":                  # ridge along X
         gable_roof(b, x0 - 1, x1 + 1, z0 - 1, z1 + 1, H + 1, mat=roof_mat, gable=gable or wall)
         b.attic(x0 + 1, x1 - 1, z0 + 1, z1 - 1, H + 1)
@@ -71,16 +81,22 @@ def stack(b, x, z, y0, y1, mat="bricks"):
 # ---------------------------------------------------------------- logistics and old industry
 
 def supply_depot():
-    """Timber-frame warehouse with a big loading door, barrels and the town's supply crates."""
-    b = B(13, 13, 12)
+    """Commissariat store of the 1840s-60s: a brick depot on a stone plinth under a slate roof, a big arched cart
+    door with a loading door and hoist beam in the gable above, barrels, hay and the town's supply crates."""
+    b = B(13, 14, 12)
     b.fill(0, 0, 0, 12, 0, 11, "cobblestone")
     x0, x1, z0, z1 = 1, 11, 1, 9
-    hall(b, x0, x1, z0, z1, 4, wall="spruce_planks", pier="stripped_dark_oak_log", roof="gable", roof_mat="dark_oak",
-         gable="spruce_planks", floor="spruce_planks", pier_step=5)
-    for x in range(x0, x1 + 1, 5):
-        for z in (z0, z1):
-            b.fill(x, 1, z, x, 4, z, "stripped_dark_oak_log", axis="y")
-    gate(b, 5, 7, z1, 3, lintel="stripped_dark_oak_log")
+    hall(b, x0, x1, z0, z1, 5, wall="bricks", pier="stone_bricks", roof="gable_z", roof_mat="deepslate_tile",
+         gable="bricks", floor="spruce_planks", pier_step=5, window_y=(2, 3))
+    b.walls(x0, 1, z0, x1, 1, z1, "stone_bricks")
+    gate(b, 5, 7, z1, 3, lintel="stone_bricks")
+    stairs(b, 4, 4, z1, "stone_brick", "east", half="top"), stairs(b, 8, 4, z1, "stone_brick", "west", half="top")
+    # loading door in the front gable, the hoist beam and its chain above the cart door
+    b.set(6, 7, z1 + 1, "spruce_planks")
+    b.set(6, 7, z1 + 2, "spruce_trapdoor", facing="south", half="bottom", open=True, powered=False, waterlogged=False)
+    b.set(6, 9, z1 + 2, "stripped_dark_oak_log", axis="z")
+    b.set(6, 8, z1 + 2, "chain", axis="y", waterlogged=False)
+    wall_banner(b, 2, 4, z1 + 1, "white", "south"), wall_banner(b, 10, 4, z1 + 1, "white", "south")
     for x in range(x0 + 1, x1):
         if x in (5, 6, 7):
             continue
@@ -241,22 +257,55 @@ def charcoal_kiln():
 
 
 def iron_foundry():
-    """Brick foundry hall with blast furnaces and a tall chimney: smelts raw iron with coal."""
-    b = B(13, 17, 11)
-    x0, x1, z0, z1 = 1, 11, 1, 9
-    b.fill(0, 0, 0, 12, 0, 10, "stone_bricks")
-    hall(b, x0, x1, z0, z1, 5, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="stone_brick", pier_step=5)
-    gate(b, 5, 7, z1, 3, lintel="stone_bricks")
-    for x in (2, 3, 4):
+    """Iron foundry of the 1840s-70s: a brick casting hall under a slate roof with a louvred ridge vent, round-
+    arched windows and a big arched door; beside it the cupola furnace (an iron-banded brick shaft with its
+    charging stage) and a tall square chimney stack. Casting floor with moulds and ladles inside."""
+    b = B(15, 24, 11)
+    x0, x1, z0, z1 = 1, 10, 1, 9
+    b.fill(0, 0, 0, 14, 0, 10, "stone_bricks")
+    hall(b, x0, x1, z0, z1, 6, wall="bricks", pier="stone_bricks", roof="gable_z", roof_mat="deepslate_tile",
+         pier_step=3, window_y=(2, 3, 4))
+    gate(b, 4, 7, z1, 4, lintel="stone_bricks")
+    stairs(b, 3, 5, z1, "stone_brick", "east", half="top"), stairs(b, 8, 5, z1, "stone_brick", "west", half="top")
+    # louvred ridge vent along the roof
+    ry = max(y for y in range(7, 20) if solid_at(b, 5, y, 5))
+    for z in range(z0 + 1, z1, 2):
+        b.set(5, ry + 1, z, "iron_bars"), b.set(6, ry + 1, z, "iron_bars")
+        slab(b, 5, ry + 2, z, "deepslate_tile"), slab(b, 6, ry + 2, z, "deepslate_tile")
+    # cupola furnace: a round brick shaft with iron bands on a stone base, east of the hall
+    cx, cz = 13, 3
+    for y in range(1, 14):
+        for (dx, dz) in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)):
+            corner = dx and dz
+            if corner and y > 4:
+                continue
+            b.set(cx + dx, y, cz + dz, "stone_bricks" if y <= 2 else ("iron_block" if y % 4 == 0 and not corner else "bricks"))
+        b.set(cx, y, cz, "bricks" if y > 2 else "magma_block")
+    b.set(cx, 14, cz, "stone_brick_wall")
+    b.set(cx, 1, cz + 2, "blast_furnace", facing="south", lit=True)       # the tapping spout
+    # charging stage: a timber platform on brick piers beside the shaft, coke and pig iron stacked on it
+    for x in (12, 14):
+        b.fill(x, 1, 7, x, 6, 7, "bricks")
+    b.fill(12, 7, 5, 14, 7, 7, "spruce_planks")
+    b.set(12, 8, 6, "coal_block"), b.set(14, 8, 6, "iron_block")
+    # the main chimney stack (2x2, banded) at the back corner
+    stack(b, 13, 8, 1, 21)
+    b.fill(13, 22, 8, 14, 22, 9, "stone_brick_slab", type="bottom", waterlogged=False)
+    # casting floor: furnaces, moulds in sand, ladles, a crane post
+    for x in (2, 3):
         b.set(x, 1, z0 + 1, "blast_furnace", facing="south", lit=True)
+    b.fill(3, 0, 4, 8, 0, 6, "sand")
+    for x in (4, 6):
+        b.set(x, 1, 5, "cauldron")
     b.set(8, 1, 3, "anvil", facing="east")
-    b.set(9, 1, z0 + 1, "cauldron")
-    b.set(10, 1, z0 + 1, "barrel", facing="up", open=False)
-    b.set(10, 1, z1 - 1, "barrel", facing="up", open=False)
+    b.set(9, 1, z0 + 1, "barrel", facing="up", open=False)
+    b.set(9, 1, z1 - 1, "barrel", facing="up", open=False)
     b.set(2, 1, z1 - 1, "coal_block")
-    for y in range(2, 16):                                   # chimney above the first furnace, through the roof
-        b.set(2, y, 2, "bricks")
-    hang_lantern(b, 6, 4, 5)
+    b.fill(9, 1, 5, 9, 5, 5, "stripped_spruce_log", axis="y")
+    for y in (3, 4):
+        b.set(7, y, 5, "chain", axis="y", waterlogged=False)
+    b.fill(7, 5, 5, 8, 5, 5, "stripped_spruce_log", axis="x")
+    hang_lantern(b, 3, 5, 6)
     return b
 
 
@@ -371,29 +420,26 @@ def glassworks():
     b.fill(0, 0, 0, 18, 0, 14, "smooth_stone")
     hall(b, 1, 11, 1, 11, 5, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="stone_brick", pier_step=5)
     gate(b, 5, 7, 11, 3, lintel="stone_bricks")
-    # glass cone beside the hall: rings tapering upward
+    # English glass cone beside the hall (Catcliffe, Alloa): a round brick cone stepping in to an open neck
+    from bld_works import round_tower
     cx, cz = 15, 5
-    rings = [(3, 1, 6), (2, 7, 12), (1, 13, 18)]
-    for r, y0, y1 in rings:
-        for y in range(y0, y1 + 1):
+    bands = [(3, 1, 5), (2, 6, 11), (1, 12, 17)]          # (radius, y from, y to)
+    for i, (r, y0, y1) in enumerate(bands):
+        round_tower(b, cx, cz, r, y0, y1, "bricks")
+        if i + 1 < len(bands):                              # close the step to the next, narrower band
+            rn = bands[i + 1][0]
             for x in range(cx - r, cx + r + 1):
                 for z in range(cz - r, cz + r + 1):
-                    if abs(x - cx) == r or abs(z - cz) == r:
-                        if r == 3 and abs(x - cx) == 3 and abs(z - cz) == 3:
-                            continue
-                        b.set(x, y, z, "bricks")
-        b.room(cx - r + 1, y0, cz - r + 1, cx + r - 1, y1, cz + r - 1)
-    for r, y in ((3, 7), (2, 13)):           # close the steps between rings
-        for x in range(cx - r + 1, cx + r):
-            for z in range(cz - r + 1, cz + r):
-                if abs(x - cx) == r - 1 or abs(z - cz) == r - 1:
-                    b.set(x, y - 1, z, "bricks")
-    for y in range(1, 6):
-        b.set(cx, y, cz, "air")
+                    d2 = (x - cx) ** 2 + (z - cz) ** 2
+                    if d2 <= r * r + r * 0.6 and d2 > max(0, (rn - 1) ** 2 + (rn - 1) * 0.6) and (rn > 1 or d2 > 0):
+                        b.set(x, y1, z, "bricks")
+    b.air(cx, 5, cz, cx, 17, cz)                           # the flue up the middle, open at the top
+    b.opening(cx, 12, cz, cx, 17, cz)
+    b.set(cx - 1, 18, cz, "stone_brick_wall"), b.set(cx + 1, 18, cz, "stone_brick_wall")
+    b.room(cx - 2, 1, cz - 2, cx + 2, 2, cz + 2)
     b.fill(cx - 1, 1, cz - 1, cx + 1, 1, cz + 1, "magma_block")
-    b.set(cx, 19, cz, "air")
-    b.set(cx - 1, 19, cz, "bricks"), b.set(cx + 1, 19, cz, "bricks"), b.set(cx, 19, cz - 1, "bricks"), b.set(cx, 19, cz + 1, "bricks")
-    b.opening(cx, 19, cz, cx, 19, cz)                       # the cone is a chimney: open at the top
+    b.set(cx, 1, cz, "blast_furnace", facing="south", lit=True)       # the central furnace
+    b.air(cx, 1, cz + 3, cx, 2, cz + 3)
     door(b, cx, 1, cz + 3, facing="south", wood="spruce")
     # inside the hall: furnaces, glass stock
     for x in (2, 3, 4):

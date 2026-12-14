@@ -7,7 +7,7 @@
   "unique": true,
   "category": "civic",
   "structures": {
-    "american": "octocraft:american/town_hall"
+    "american": "octocraft:american/white_house"
   },
   "description": "National landmark: one per nation, in the capital once it is a city. The President's mansion in Washington, its portico white against the trees. Every town is happier, and political power comes quicker.",
   "min_tier": "city",

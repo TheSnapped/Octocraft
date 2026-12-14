@@ -7,7 +7,7 @@
   "unique": true,
   "category": "civic",
   "structures": {
-    "french": "octocraft:french/town_hall"
+    "french": "octocraft:french/arc_de_triomphe"
   },
   "description": "National landmark: one per nation, in the capital once it is a city. The great arch for the armies of France, finished in 1836. Every division is better organised and drilled.",
   "min_tier": "city",

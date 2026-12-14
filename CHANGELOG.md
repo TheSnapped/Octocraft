@@ -326,7 +326,147 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - **Royal Palace of Madrid** (Spanish): settler convoys take 25% fewer supplies and travel 25% faster.
 - If the capital moves, the landmark keeps working where it stands. If its town is lost, the bonus stops until the town is retaken. If it is pulled down, the nation may build another.
 - The Laws screen and the Diplomacy screen show a nation's landmark.
-- The culture buildings and landmarks use stand-in models for now: docs/CULTURE_BUILDINGS.md lists where to save the real ones.
+- The culture buildings and landmarks now have their own generated models (see "Buildings redrawn" below). docs/CULTURE_BUILDINGS.md lists where to save a hand-built one to replace any of them.
+
+### Buildings redrawn
+Every culture's buildings were redrawn to read as that culture in the 1830s-1880s: period materials, roof forms, windows and ornament. Nothing left of the old WW2-era designs (Soviet red-star towers, 1930s blocks, Maghreb medina for the Ottomans). The building rules are unchanged; only the models are new. Each entry below can be undone on its own: "Code:" names the generator and the structure files it writes (under `src/main/resources/data/octocraft/structure/`). Regenerate with `python -E tools/gen_structures.py <filter>`.
+
+**Shared machinery (affects every culture listed below)**
+- **Civic street-front centrepieces.** Schools, clinics, police stations and canteens now carry the culture's centrepiece on the front: a stepped gable (Dutch, German), a classical pediment (French, Italian, Swedish, Austrian), a steep Gothic gable with a lancet (British), a columned portico with a pediment (Russian, American), a bell gable with a hanging bell (espadana: Spanish, South American), a raised parapet with chhatris (Indian), a small front gable (Japanese). Chinese civic buildings keep their plain Qing halls.
+  Code: tools/civic.py `frontispiece()`, `CIVIC_FRONT`, `detached(centre=...)`, `steep_gable_z()`; structure/<culture>/{school,clinic,police_station,canteen}.nbt.
+- **Civic roof forms and colours per culture** (`CIVIC_TOP`, `CIVIC_COLOUR`, `CIVIC_FEAT`). Changes: French mansard on cut stone, German brick with round-arched windows under slate, British brick with Gothic touches under slate, Russian yellow stucco under a green iron hip roof, Swedish Gustavian pale yellow with white corners, Ottoman timber konak, American brick under slate with a white portico, Japanese hipped roof. Previously most were flat-roofed boxes.
+  Code: tools/civic.py; structure/<culture>/{school,clinic,police_station,canteen,pub}.nbt.
+- **Pubs per culture**: a Victorian public house with a green glazed-tile ground floor (British), a half-timbered Gasthaus (German), a brown cafe under a neck gable (Dutch), a cafe under a mansard (French), a log traktir (Russian), a falu-red krog (Swedish), a konak kahvehane (Ottoman), a clapboard saloon with a front gable (American), a whitewashed taberna (Spanish), a pulperia with a timber balcony (South American), an osteria with a vine pergola (Italian), a yellow Gasthaus with green shutters (Austrian).
+  Code: tools/civic.py `PUB`, `pub()`; structure/<culture>/pub.nbt.
+- **Gothic Revival churches** with a steep roof twice the old pitch, buttresses, pointed lancet heads and a stained east window: British (grey ragstone, slate spire), Dutch (brick, slate spire), French (cut stone), German (brick under slate, after Schinkel's Friedrichswerder).
+  Code: tools/civic.py `church()` (`gothic=True` in `CHURCH`); structure/{british,dutch,french,german}/church.nbt.
+- **Market halls per culture**: cast-iron piers with glazed gables (French, British, American), brick piers (Dutch), timber (German, Swedish), stone loggias (Italian, Spanish, Ottoman, Austrian, Russian).
+  Code: tools/civic.py `MARKET`, `market()`; structure/<culture>/market.nbt.
+- **Style kits re-dated** to the period: the Ottoman kit is now an Istanbul konak (stone below, painted timber above, red tile roofs), the Russian kit is Imperial Empire style under green iron roofs, the American kit loses its teal and violet planks, and the German kit gains brick.
+  Code: tools/kits.py `KITS`; also a new `cumba` feature (an Ottoman bay window on brackets) in `townhouse()`.
+
+**Per culture**
+- **Dutch:** stepped centre gables on brick civic buildings, a neck-gabled brown cafe, a brick Gothic church with buttresses and a slate spire, brick-pier market. The canal-house rows are unchanged.
+  Code: tools/civic.py (`CIVIC_FRONT["dutch"]`, `PUB`, `CHURCH`); structure/dutch/{school,clinic,police_station,canteen,pub,church,market}.nbt.
+- **French:** housing_0 is now a row of Haussmann immeubles (1853-70): five floors of cut limestone, a rusticated shop storey, continuous iron balconies on the second and fifth floors, zinc mansards. housing_1 gains a narrow mansard house. The mairie is in cut stone under a mansard. Civic buildings are stone under a mansard with a pediment. The church is stone Gothic Revival.
+  Code: tools/bld_europe.py `HOUSING["french"]`; tools/civic.py `HALL["french"]`; structure/french/{housing_0,housing_1,town_hall,school,clinic,police_station,canteen,pub,church,market}.nbt.
+- **German:** civic buildings are now in the Rundbogenstil: brick, round-arched windows, sandstone bands, a stepped gable, slate roofs. The pub is a half-timbered Gasthaus with its gable to the street. The church is a brick Gothic Revival church under slate (it used to be white with a Bavarian onion). The half-timbered and Gruenderzeit housing is unchanged.
+  Code: tools/civic.py (`CIVIC_FEAT`, `CIVIC_FRONT`, `PUB`, `CHURCH["german"]`), tools/kits.py (brick wall); structure/german/{school,clinic,police_station,canteen,pub,church,market}.nbt.
+- **Italian:** housing_2 is now a Bologna and Padua portici street: sienna, ochre and salmon houses over a continuous stone arcade, with arched windows. It replaces the Greek island village. The pub is an osteria with a vine pergola. Civic buildings are ochre with a pediment.
+  Code: tools/bld_europe.py `HOUSING["italian"][2]`; tools/civic.py; structure/italian/{housing_2,school,clinic,police_station,canteen,pub,market}.nbt.
+- **British:** civic buildings are Victorian Gothic Revival brick with a steep pointed gable, a lancet, slate roofs and chimneys (they used to be flat-roofed). The pub is a public house with a green glazed-tile ground floor. The town hall's clock tower has a slate spire instead of a dome. The church is Gothic Revival. The terraces are unchanged.
+  Code: tools/civic.py (`CIVIC_FRONT["british"]`, `PUB`, `TOWER_CAP`, `CHURCH`); structure/british/{town_hall,school,clinic,police_station,canteen,pub,church,market}.nbt.
+- **Russian:** the Soviet red-star town hall is gone. The city duma is now an Empire-style building: yellow stucco, a white four-column portico with a pediment, a green iron roof with a belvedere, imperial black-yellow flags. Civic buildings follow the same Empire style with a portico. The pub is a log traktir with carved window frames. The kit's default roof is green-painted iron. The izbas, the merchant house and the Orthodox church are unchanged.
+  Code: tools/civic.py `HALL["russian"]`, `CIVIC_*`, `PUB`; tools/kits.py; tools/bld_europe.py (`STALINKA` renamed `EMPIRE`); structure/russian/{town_hall,school,clinic,police_station,canteen,pub,market}.nbt.
+- **Swedish:** civic buildings are Gustavian, in pale yellow render with white corner pilasters, hipped roofs and a small pediment. The pub is a falu-red krog. Housing is unchanged.
+  Code: tools/civic.py; tools/kits.py (`gustav` wall); structure/swedish/{school,clinic,police_station,canteen,pub,market}.nbt.
+- **Ottoman:** fully redrawn, from a Maghreb medina to Tanzimat-era Istanbul and Anatolia.
+  - Housing: housing_0 is Istanbul wooden konaks in oxblood, ochre and cream on stone ground floors, with jettied upper floors and cumba bay windows under hipped red-tile roofs. housing_1 is Safranbolu and Bursa whitewashed timber-framed houses. housing_2 is an arasta (market street) with shops below and timber rooms above.
+  - Civic buildings: timber konaks.
+  - Town hall: a hukumet konagi with a cumba and a stone saat kulesi (clock tower) under a lead cap.
+  - The "church" is now a proper Ottoman mosque. It has a stone prayer hall under a big lead dome on a windowed drum, corner domes, a domed portico on columns, two pencil minarets with balconies and lead cones, and a sadirvan fountain. Inside are carpets, a mihrab and a minbar.
+  - Footprint change: the mosque is 21x24 (the old mosque was 13x23).
+  Code: tools/bld_europe.py `HOUSING["ottoman"]`, `KONAK`, `HIMIS`; tools/civic.py `ottoman_mosque()`, `minaret()`, `round_dome()`, `HALL["ottoman"]`, `TOWER_CAP` "lead"; tools/kits.py `NORTH_AFRICAN` (the Ottoman kit); structure/ottoman/*.nbt.
+- **Spanish:** civic buildings are whitewashed under low tiles with an espadana (a bell gable with its bell). The pub is a whitewashed taberna with rejas. Housing is unchanged.
+  Code: tools/civic.py (`frontispiece` "espadana", `PUB`); structure/spanish/{school,clinic,police_station,canteen,pub,market}.nbt.
+- **South American:** civic buildings are whitewashed colonial with an espadana and timber balconies. The pub is a pulperia. Housing and the twin-towered Baroque church are unchanged.
+  Code: tools/civic.py; structure/south_american/{school,clinic,police_station,canteen,pub}.nbt.
+- **Austrian:** civic buildings are Biedermeier, Schoenbrunn-yellow under hipped roofs with a pediment. The pub is a yellow Gasthaus with green shutters. Housing, the baroque town hall and the onion-domed church are unchanged.
+  Code: tools/civic.py; structure/austrian/{school,clinic,police_station,canteen,pub,market}.nbt.
+- **American:** civic buildings are Greek Revival brick with a white four-column portico and pediment under slate (they used to be flat-roofed). The pub is a clapboard saloon with a front gable and a canopy. Housing, the town hall and the church are unchanged.
+  Code: tools/civic.py (`CIVIC_FRONT["american"]`, `CIVIC_FEAT`, `PUB`); tools/kits.py (wall colours); structure/american/{school,clinic,police_station,canteen,pub,market}.nbt.
+- **Japanese:** civic buildings have hipped kawara roofs with a small front gable over the entrance, after the Meiji giyofu schools. Housing, the town hall and the temple are unchanged.
+  Code: tools/civic.py (`CIVIC_TOP["japanese"]`, `CIVIC_FRONT`); structure/japanese/{school,clinic,police_station,canteen,pub}.nbt.
+- **Indian:** civic buildings gain a Rajput roofline: a raised, crenellated centre parapet with a chhatri over the door and chhatris on the corners. The havelis, bazaar houses, village, temple and town hall are unchanged.
+  Code: tools/civic.py (`frontispiece` "chhatri", which uses tools/bld_indian.py `chhatri()`); structure/indian/{school,clinic,police_station,canteen,pub}.nbt.
+- **Chinese:** unchanged. The courtyard houses, Huizhou houses, shophouses, yamen, temple and pagoda already followed Qing models.
+
+**Industry, infrastructure and military (shared by all cultures)**
+- **Railway station**, rewritten. It now has a brick head house with stone quoins, round-arched windows and a hipped slate roof, a clock turret, and a cast-iron and glass arched train shed over the platform. Footprint change: 28x14 becomes 28x16, and the height grows from 11 to 22.
+  Code: tools/bld_infra.py `railway_station()`; structure/infra/railway_station.nbt.
+- **Iron foundry**, rewritten: a brick casting hall under slate, a round cupola furnace with a charging stage, and a tall chimney. Footprint change: 13x11 becomes 15x11.
+  Code: tools/bld_industry.py `iron_foundry()`; structure/industry/iron_foundry.nbt.
+- **Steelworks**, rewritten as a Bessemer works: a masonry blast furnace, hot-blast stoves, a converter shed and a stack.
+  Code: tools/bld_resources.py `steelworks()`; structure/resources/steelworks.nbt.
+- **Glassworks**: a round brick glass cone.
+  Code: tools/bld_industry.py `glassworks()`; structure/industry/glassworks.nbt.
+- **Supply depot**: a brick store under slate with an arched cart door and a hoist.
+  Code: tools/bld_industry.py `supply_depot()`; structure/industry/supply_depot.nbt.
+- **Every brick industrial hall** (warehouse, clothing factory, brickworks, sawmill and others) now has a slate roof and stone window heads.
+  Code: tools/bld_industry.py `hall()`; structure/industry/*.nbt, infra/*.nbt, military/*.nbt, resources/*.nbt, food/livestock_farm.nbt.
+- **Port**: a harbour office under a hipped slate roof, a timber quay crane in place of the iron one, and a warehouse hoist. The water and piers are unchanged.
+  Code: tools/bld_infra.py `port()`; structure/infra/port.nbt.
+- **Naval dockyard**: timber masting sheers replace the hammerhead crane, and the slip is now granite.
+  Code: tools/bld_infra.py `naval_dockyard()`; structure/infra/naval_dockyard.nbt.
+- **Textile mill (works)**: a stair tower with a slate pyramid roof, an engine house and a tall chimney.
+  Code: tools/bld_works.py `textile_mill()`; structure/works/textile_mill.nbt.
+- **Barracks**: a pedimented centre bay with a clock, a stone guardhouse, and a walled parade ground. The large barracks gets slate roofs and clock gables.
+  Code: tools/bld_military.py `barracks()`, `large_barracks()`, `_frontispiece()`, `_sentry_box()`; structure/military/{barracks,large_barracks}.nbt.
+
+**Culture buildings (each used to be a stand-in borrowed from another building)**
+- British **Textile Mill**: a Lancashire cotton mill of five red-brick storeys with a stair tower, engine house, boiler house and round chimney.
+  Code: tools/bld_culture.py `textile_mill()`; structure/british/textile_mill.nbt (32x22).
+- French **Ecole Polytechnique**: a limestone college around a cour d'honneur, under a mansard, with a pedimented front, a clock and railings.
+  Code: tools/bld_culture.py `ecole_polytechnique()`; structure/french/ecole_polytechnique.nbt (27x23).
+- German **Krupp Steelworks**: a brick crucible hall with round-arched windows, a Bessemer shed, a hammer house, five chimneys, a works railway and Krupp's half-timbered Stammhaus.
+  Code: tools/bld_culture.py `krupp_steelworks()`; structure/german/krupp_steelworks.nbt (32x24).
+- Dutch **Trading House**: three Amsterdam warehouses with step and neck gables, loading doors, hoist beams and a quay.
+  Code: tools/bld_culture.py `trading_house()`; structure/dutch/trading_house.nbt (19x16).
+- Italian **Opera House**: after La Scala, with a rusticated carriage portico, a terrace, a pediment and a stage house. Inside are a horseshoe of three box tiers, a stage and stalls.
+  Code: tools/bld_culture.py `opera_house()`; structure/italian/opera_house.nbt (23x26).
+- Japanese **Silk Mill**: after Tomioka, a brick-in-timber-frame cocoon warehouse under kawara tiles, a reeling hall and a chimney.
+  Code: tools/bld_culture.py `silk_mill()`; structure/japanese/silk_mill.nbt (32x22).
+- Russian **Cossack Stanitsa**: a fenced compound with a kuren, whitewashed thatched khaty, stables, a corral and a log watchtower.
+  Code: tools/bld_culture.py `cossack_stanitsa()`, `kuren()`, `khata()`; structure/russian/cossack_stanitsa.nbt (30x28).
+- Swedish **Bruk Ironworks**: a stone blast furnace, a falu-red hammer forge with a waterwheel, workers' cottages, a yellow manor and a charcoal stack.
+  Code: tools/bld_culture.py `bruk_ironworks()`, `falu_house()`; structure/swedish/bruk_ironworks.nbt (32x26).
+- Ottoman **Hamam**: a double-domed bath in banded stone and brick. The hot-room dome is studded with glass, and the domed entrance hall has a fountain.
+  Code: tools/bld_culture.py `hamam()`; structure/ottoman/hamam.nbt (21x22).
+- South American **Estancia**: a whitewashed casco with a gallery under a tile roof, a mirador, a shearing shed, corrals, an ombu tree and an aljibe.
+  Code: tools/bld_culture.py `estancia()`; structure/south_american/estancia.nbt (32x28).
+- Chinese **Jiangnan Arsenal**: grey-brick Western-style workshop halls behind a Chinese gatehouse, with an engine house and chimney and a boundary wall.
+  Code: tools/bld_culture.py `jiangnan_arsenal()`; structure/chinese/jiangnan_arsenal.nbt (32x26).
+- American **Grain Elevator**: an 1870s timber elevator with a headhouse and cupola, a wagon shed and a rail siding.
+  Code: tools/bld_culture.py `grain_elevator()`; structure/american/grain_elevator.nbt (22x20).
+- Austrian **Kaffeehaus**: a Biedermeier block with a cafe ground floor, marble tables, bentwood chairs, a billiard table and a Schanigarten.
+  Code: tools/bld_culture.py `kaffeehaus()`; structure/austrian/kaffeehaus.nbt (15x16).
+- Spanish **Tobacco Factory**: after the Real Fabrica de Tabacos in Seville, a long stone block with a baroque portal, corner pavilions and arcaded patios.
+  Code: tools/bld_culture.py `tobacco_factory()`; structure/spanish/tobacco_factory.nbt (32x22).
+- JSON change: each of these 14 town_building JSONs (`textile_mill`, `ecole_polytechnique`, `krupp_steelworks`, `trading_house`, `opera_house`, `silk_mill`, `cossack_stanitsa`, `bruk_ironworks`, `hamam`, `estancia`, `jiangnan_arsenal`, `grain_elevator`, `kaffeehaus`, `tobacco_factory`) now points its `"structures"` entry at `octocraft:<culture>/<id>` instead of the stand-in. Footprints are larger than the stand-ins, up to 32x28.
+
+**National landmarks (each used to be its culture's town hall, except the Taj Mahal)**
+- **White House** (American): a white two-storey block with pedimented windows, a balustrade, a low hip roof, the bowed Ionic south portico and the pedimented north portico.
+  Code: tools/bld_landmarks.py `white_house()`; structure/american/white_house.nbt (39x32).
+- **Palace of Westminster** (British): a buff Perpendicular Gothic front with buttresses, tall pointed windows, pinnacles and a slate roof. It has the Victoria Tower with the Sovereign's Entrance, the clock tower (Big Ben) with four gilded clock faces and an iron spire, the Central Tower spire and a river terrace.
+  Code: tools/bld_landmarks.py `palace_of_westminster()`; structure/british/palace_of_westminster.nbt (47x22).
+- **Arc de Triomphe** (French): a walkable great arch and side arches, four sculpture groups, reliefs, a frieze and an attic storey with shields.
+  Code: tools/bld_landmarks.py `arc_de_triomphe()`; structure/french/arc_de_triomphe.nbt (27x15).
+- **Brandenburg Gate** (German): twelve sandstone Doric columns forming five passages (the middle one wider), a frieze, the attic, a copper quadriga and the two guardhouses.
+  Code: tools/bld_landmarks.py `brandenburg_gate()`; structure/german/brandenburg_gate.nbt (39x11).
+- **Royal Palace of Amsterdam** (Dutch): a four-storey sandstone block with two orders of pilasters, a projecting centre with a carved pediment, seven small doors, and a copper-domed cupola with a gilded ship weathervane.
+  Code: tools/bld_landmarks.py `royal_palace_amsterdam()`; structure/dutch/royal_palace_amsterdam.nbt (41x24).
+- **Galleria Vittorio Emanuele II** (Italian): a cruciform arcade with glass vaults on iron ribs, a central glass dome, shopfronts, a mosaic floor and a triumphal entrance arch.
+  Code: tools/bld_landmarks.py `galleria_vittorio_emanuele()`; structure/italian/galleria_vittorio_emanuele.nbt (39x37).
+- **Imperial Palace** (Japanese): the Kyoto Gosho. Its Shishinden throne hall stands on a raised floor with a veranda and stair, under a cypress-bark hip-and-gable roof. It also has a white gravel court with the cherry and mandarin trees, tiled earthen walls and the Kenreimon gate.
+  Code: tools/bld_landmarks.py `imperial_palace()`; structure/japanese/imperial_palace.nbt (37x37). Its JSON description now says Kyoto, not Tokyo.
+- **Winter Palace** (Russian): a sea-green baroque front with two tiers of white columns (gilded upper capitals), three gate arches, statues along the roof balustrade, and the Alexander Column beside it.
+  Code: tools/bld_landmarks.py `winter_palace()`; structure/russian/winter_palace.nbt (47x27).
+- **Stockholm Palace** (Swedish): Tessin's palace, four ochre wings round a court on a rusticated ground floor, with a roof balustrade, a columned south centre and the gate into the court.
+  Code: tools/bld_landmarks.py `stockholm_palace()`; structure/swedish/stockholm_palace.nbt (43x37).
+- **Dolmabahce Palace** (Ottoman): a long white marble waterfront, a taller Ceremonial Hall with columns and a shallow dome, a quay with an iron railing and two sea gates.
+  Code: tools/bld_landmarks.py `dolmabahce_palace()`; structure/ottoman/dolmabahce_palace.nbt (49x27).
+- **Casa Rosada** (South American): a pink Italianate front with an iron balcony, taller corner pavilions under slate, and the great central arch with the flag.
+  Code: tools/bld_landmarks.py `casa_rosada()`; structure/south_american/casa_rosada.nbt (47x20).
+- **Temple of Heaven** (Chinese): the Hall of Prayer for Good Harvests. It is a round red hall under three tiers of blue roof with a gold finial, on a three-tier white marble terrace with balustrades and stairs on all four sides.
+  Code: tools/bld_landmarks.py `temple_of_heaven()`; structure/chinese/temple_of_heaven.nbt (35x35).
+- **Schonbrunn Palace** (Austrian): a long Schonbrunn-yellow front with white trim and green shutters, giant columns on the centre, and the double outside stair over a carriage arch.
+  Code: tools/bld_landmarks.py `schonbrunn_palace()`; structure/austrian/schonbrunn_palace.nbt (49x26).
+- **Royal Palace of Madrid** (Spanish): a square palace round a court, with a grey granite base and white stone above, giant columns, a balustrade with statues of the kings, and the clock and bells over the Plaza de la Armeria.
+  Code: tools/bld_landmarks.py `royal_palace_madrid()`; structure/spanish/royal_palace_madrid.nbt (43x39).
+- **Taj Mahal** (Indian), redrawn: a marble plinth, a tomb with chamfered corners and a great arched pishtaq on each face, four chhatris round an onion dome on a drum, four minarets, and a charbagh garden with a water channel and cypresses. It overrides the old `tools/bld_indian.py` `taj_mahal()`, which is kept but no longer used.
+  Code: tools/bld_landmarks.py `taj_mahal()`; structure/indian/taj_mahal.nbt (39x45).
+- JSON change: the town_building JSONs of these 14 landmarks (all but the Taj Mahal, which already had its own) now point their `"structures"` entry at `octocraft:<culture>/<id>` instead of the culture's town hall. Footprints are much larger than a town hall (up to 49x39).
+- docs/CULTURE_BUILDINGS.md: the "Stand-in" column is now "Model" and names each generator function. It also explains how to keep a hand-built replacement from being overwritten.
 
 ### Diplomacy
 - **Subjects look like subjects on the map**, not allies:

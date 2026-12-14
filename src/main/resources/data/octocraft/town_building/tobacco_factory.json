@@ -6,7 +6,7 @@
   "national": true,
   "category": "industry",
   "structures": {
-    "spanish": "octocraft:works/cigar_factory"
+    "spanish": "octocraft:spanish/tobacco_factory"
   },
   "description": "The Real Fabrica of Seville, where the cigarreras roll by hand: more cigars from the same tobacco, and quicker, than a mill.",
   "cost": {

@@ -7,9 +7,9 @@
   "unique": true,
   "category": "civic",
   "structures": {
-    "japanese": "octocraft:japanese/town_hall"
+    "japanese": "octocraft:japanese/imperial_palace"
   },
-  "description": "National landmark: one per nation, in the capital once it is a city. The Emperor's palace in Tokyo, seat of the Meiji government. Factory lines retool faster.",
+  "description": "National landmark: one per nation, in the capital once it is a city. The Emperor's palace at Kyoto, its cypress-roofed throne hall behind a white gravel court. Factory lines retool faster.",
   "min_tier": "city",
   "cost": {
     "brick": 2000,

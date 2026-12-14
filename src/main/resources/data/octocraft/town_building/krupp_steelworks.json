@@ -6,7 +6,7 @@
   "national": true,
   "category": "industry",
   "structures": {
-    "german": "octocraft:resources/steelworks"
+    "german": "octocraft:german/krupp_steelworks"
   },
   "description": "Crucible steel from the Ruhr: steel on half the coke of a foundry, cast-steel gun barrels and rifled field guns.",
   "min_tier": "town",

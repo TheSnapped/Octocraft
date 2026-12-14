@@ -609,6 +609,31 @@ def textile_mill():
     for x in range(4, 23, 3):
         for y in (1, 2):
             b.set(x, y, 6, "loom", facing="south") if y == 1 else None
+    # the stair tower on the front, rising above the eaves under a slate pyramid with a bell louvre
+    tx0, tx1, tz1 = 11, 14, 13
+    for y in range(1, 21):
+        for x in range(tx0, tx1 + 1):
+            for z in range(11, tz1 + 1):
+                edge = x in (tx0, tx1) or z == tz1
+                b.set(x, y, z, ("stone_bricks" if (x in (tx0, tx1) and z == tz1) or y in (1, 20) else "bricks")
+                      if edge or y == 20 else "air")
+    b.air(13, 1, 10, 13, 2, 10)                                # through to the mill's own door
+    door(b, 13, 1, 10, "south", wood="spruce")
+    for y in (5, 9, 13):
+        for x in (12, 13):
+            b.set(x, y, tz1, "glass_pane", east=True, west=True, north=False, south=False, waterlogged=False)
+            b.set(x, y + 1, tz1, "glass_pane", east=True, west=True, north=False, south=False, waterlogged=False)
+    for x in (12, 13):
+        b.set(x, 18, tz1, "iron_bars")
+    for z in (11, 12):
+        b.set(tx0, 18, z, "iron_bars"), b.set(tx1, 18, z, "iron_bars")
+    b.air(12, 1, 13, 12, 2, 13)
+    door(b, 12, 1, 13, "south", wood="dark_oak")
+    b.room(12, 1, 11, 13, 19, 12)
+    hip_roof(b, tx0 - 1, tx1 + 1, 10, tz1 + 1, 21, mat="deepslate_tile", fill="deepslate_tiles")
+    # the engine house and its tall chimney (steam supplements the wheel from the 1840s)
+    house(b, 1, 14, 6, 5, H=4, wall="bricks", roof="deepslate_tile", windows=2, quoins="stone_bricks")
+    chimney(b, 8, 17, 1, 21, big=True)
     return b
 
 
