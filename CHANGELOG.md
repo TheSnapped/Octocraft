@@ -72,6 +72,7 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - he comes back one level better; the academy teaches up to level 4, and only battle brings level 5;
   - one student an academy at a time; you can recall him early, but the course and the fee are lost;
   - his log records it: "Promoted Attack to 3 after the battle at X", "Returned from the academy at Y: Logistics 3".
+- **Generals can advise only:** choose "Advise only (you command)" from a general's menu on the Generals tab. He keeps his skill and trait bonuses but never acts on his own: you give every order to his army. It ends his current operation; his row shows "advising", and the map strip shows a "Command" button to hand him the army back. While advising he refuses Offensive and Defend operations (Halt and Return still work). Saved with the game.
 - **Armies and operations:**
   - attach more divisions to a general's army on the Divisions tab;
   - give the army an operational order on the army map: Offensive (a town, an area or an enemy force), Defend, Halt or Return;
@@ -165,6 +166,7 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - **The Taj Mahal** stands at Agra, the Temple of Heaven at Peking and the Imperial Palace at Kyoto. Natives get no bonus from them. Conquer the town and take over its council house, and the landmark is yours (if your nation has none yet).
   - **Bazaars** stand in the great trading cities (Delhi, Lahore, Lucknow, Calcutta, Bombay, Hyderabad and others). Weavers' works stand where the cloth was made: Dacca, Surat, Ahmedabad, Benares, Murshidabad, Srinagar.
   - A conquered village keeps all its buildings.
+- **Native states keep their own style:** a native state's towns (Agra, for example) are no longer rebuilt as huts in the people's tribal style; they stay in the Indian, Ottoman, Chinese, Japanese or South American style they were founded in.
 - **New native architecture:** Sahel mud-brick towns with the great mud mosque; Ethiopian round houses and round churches; Persian courtyard houses with wind towers and blue-domed mosques; South-East Asian stilt houses and wats; West African compounds and shrine houses. Each has its own clothing.
 - **Villages are built only when a player comes near**, one a round, so a world with 1,750 villages stays fast.
 - **Spears and bows only, no firearms.**
