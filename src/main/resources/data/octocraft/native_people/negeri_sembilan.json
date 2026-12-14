@@ -1,0 +1,13 @@
+{
+  "name": "Negeri Sembilan",
+  "style": "seasian",
+  "color": "#3E3482",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Sri Menanti",
+      "lon": 102.04,
+      "lat": 2.73
+    }
+  ]
+}

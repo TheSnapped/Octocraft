@@ -1,0 +1,34 @@
+{
+  "name": "Aydin (Smyrna)",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#45319E",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Smyrna",
+      "lon": 27.2,
+      "lat": 38.42,
+      "size": "city",
+      "buildings": [
+        "church",
+        "hamam",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Aydin",
+      "lon": 27.84,
+      "lat": 37.85,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Denizli",
+      "lon": 29.09,
+      "lat": 37.78
+    }
+  ]
+}

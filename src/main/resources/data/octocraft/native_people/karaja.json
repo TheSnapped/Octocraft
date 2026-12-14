@@ -1,0 +1,13 @@
+{
+  "name": "Karaja",
+  "style": "amazon",
+  "color": "#96422D",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Bananal",
+      "lon": -50.2,
+      "lat": -11.0
+    }
+  ]
+}

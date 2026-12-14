@@ -1,0 +1,13 @@
+{
+  "name": "Antanosy",
+  "style": "seasian",
+  "color": "#802989",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Fort Dauphin",
+      "lon": 46.95,
+      "lat": -25.01
+    }
+  ]
+}

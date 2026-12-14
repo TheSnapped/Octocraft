@@ -1,0 +1,13 @@
+{
+  "name": "Sto:lo",
+  "style": "northwest",
+  "color": "#682966",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Yale",
+      "lon": -121.43,
+      "lat": 49.56
+    }
+  ]
+}

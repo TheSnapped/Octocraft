@@ -1,0 +1,37 @@
+{
+  "name": "Kingdom of Cambodia",
+  "style": "seasian",
+  "color": "#7A3841",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Phnom Penh",
+      "lon": 104.92,
+      "lat": 11.56,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Kampot",
+      "lon": 104.18,
+      "lat": 10.62
+    },
+    {
+      "name": "Pursat",
+      "lon": 103.92,
+      "lat": 12.54
+    },
+    {
+      "name": "Kampong Thom",
+      "lon": 104.89,
+      "lat": 12.71
+    },
+    {
+      "name": "Kratie",
+      "lon": 106.02,
+      "lat": 12.49
+    }
+  ]
+}

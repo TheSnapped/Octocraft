@@ -145,7 +145,15 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - every answer comes with its reason, shown in the Diplomacy screen.
 
 ### Natives: the barbarians
-- **More native peoples:** 316 peoples in 464 villages, across the Americas, India, Africa, Asia, Siberia, Australia and the Pacific.
+- **More native peoples:** 723 peoples in 1,750 villages, across the Americas, India, Africa, the Middle East, Asia, Siberia, Australia and the Pacific. Europe has none.
+- **Native states:** the Indian princely states, the Islamic emirates and sultanates, Qing provinces and Korea, the Japanese domains and the indigenous towns of Latin America now build real towns in the Indian, Ottoman, Chinese, Japanese and South American styles.
+  - Villages come as hamlets, towns and cities. Towns have a market; cities also have a temple or mosque.
+  - **India is crowded:** 220 villages in 50 states, from Peshawar to Ceylon and from Sindh to Assam.
+  - **The Taj Mahal** stands at Agra, the Temple of Heaven at Peking and the Imperial Palace at Kyoto. Natives get no bonus from them. Conquer the town and take over its council house, and the landmark is yours (if your nation has none yet).
+  - **Bazaars** stand in the great trading cities (Delhi, Lahore, Lucknow, Calcutta, Bombay, Hyderabad and others). Weavers' works stand where the cloth was made: Dacca, Surat, Ahmedabad, Benares, Murshidabad, Srinagar.
+  - A conquered village keeps all its buildings.
+- **New native architecture:** Sahel mud-brick towns with the great mud mosque; Ethiopian round houses and round churches; Persian courtyard houses with wind towers and blue-domed mosques; South-East Asian stilt houses and wats; West African compounds and shrine houses. Each has its own clothing.
+- **Villages are built only when a player comes near**, one a round, so a world with 1,750 villages stays fast.
 - **Spears and bows only, no firearms.**
   - Spearmen charge, and do double damage against cavalry.
   - In the army map's battles, native melee units do double damage against cavalry but only about a third against infantry with firearms.

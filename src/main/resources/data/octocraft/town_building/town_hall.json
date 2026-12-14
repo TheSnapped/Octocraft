@@ -70,6 +70,26 @@
     ],
     "native_indian": [
       "octocraft:native_indian/town_hall"
+    ],
+    "native_princely": "octocraft:indian/town_hall",
+    "native_islamic": "octocraft:ottoman/town_hall",
+    "native_sinic": "octocraft:chinese/town_hall",
+    "native_daimyo": "octocraft:japanese/town_hall",
+    "native_latin": "octocraft:south_american/town_hall",
+    "native_sahel": [
+      "octocraft:native_sahel/town_hall"
+    ],
+    "native_ethiopian": [
+      "octocraft:native_ethiopian/town_hall"
+    ],
+    "native_persian": [
+      "octocraft:native_persian/town_hall"
+    ],
+    "native_seasian": [
+      "octocraft:native_seasian/town_hall"
+    ],
+    "native_westafrican": [
+      "octocraft:native_westafrican/town_hall"
     ]
   },
   "placeable": false,

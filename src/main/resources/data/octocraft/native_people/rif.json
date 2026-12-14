@@ -1,0 +1,14 @@
+{
+  "name": "Rif Berbers",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#5B3B30",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Ajdir",
+      "lon": -3.93,
+      "lat": 35.15
+    }
+  ]
+}

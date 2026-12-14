@@ -1,0 +1,13 @@
+{
+  "name": "Enga",
+  "style": "dayak",
+  "color": "#255E53",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Wabag",
+      "lon": 143.7,
+      "lat": -5.48
+    }
+  ]
+}

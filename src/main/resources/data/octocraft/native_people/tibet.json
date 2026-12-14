@@ -1,0 +1,51 @@
+{
+  "name": "Ganden Phodrang (Tibet)",
+  "style": "pueblo",
+  "color": "#6C569E",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Lhasa",
+      "lon": 91.13,
+      "lat": 29.65,
+      "size": "city"
+    },
+    {
+      "name": "Shigatse",
+      "lon": 88.88,
+      "lat": 29.27,
+      "size": "town"
+    },
+    {
+      "name": "Gyantse",
+      "lon": 89.6,
+      "lat": 28.92,
+      "size": "town"
+    },
+    {
+      "name": "Tingri",
+      "lon": 87.12,
+      "lat": 28.65
+    },
+    {
+      "name": "Purang",
+      "lon": 81.18,
+      "lat": 30.3
+    },
+    {
+      "name": "Gartok",
+      "lon": 80.4,
+      "lat": 31.75
+    },
+    {
+      "name": "Nagqu",
+      "lon": 92.05,
+      "lat": 31.48
+    },
+    {
+      "name": "Kongpo",
+      "lon": 94.36,
+      "lat": 29.65
+    }
+  ]
+}

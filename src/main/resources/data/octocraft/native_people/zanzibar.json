@@ -1,0 +1,86 @@
+{
+  "name": "Sultanate of Zanzibar",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#758C3A",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Zanzibar",
+      "lon": 39.21,
+      "lat": -6.16,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Chake-Chake",
+      "lon": 39.77,
+      "lat": -5.25
+    },
+    {
+      "name": "Pangani",
+      "lon": 38.97,
+      "lat": -5.43
+    },
+    {
+      "name": "Kilwa Kivinje",
+      "lon": 39.39,
+      "lat": -8.75,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Lindi",
+      "lon": 39.69,
+      "lat": -9.99
+    },
+    {
+      "name": "Mombasa",
+      "lon": 39.65,
+      "lat": -4.05,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Malindi",
+      "lon": 40.1,
+      "lat": -3.22
+    },
+    {
+      "name": "Lamu",
+      "lon": 40.9,
+      "lat": -2.27,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Ujiji",
+      "lon": 29.68,
+      "lat": -4.91,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Nyangwe",
+      "lon": 26.2,
+      "lat": -4.25
+    },
+    {
+      "name": "Kota Kota",
+      "lon": 34.29,
+      "lat": -12.93
+    }
+  ]
+}

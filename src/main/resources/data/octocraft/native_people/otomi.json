@@ -1,0 +1,14 @@
+{
+  "name": "Otomi (Hnahnu)",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#4C3270",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Ixmiquilpan",
+      "lon": -99.22,
+      "lat": 20.48
+    }
+  ]
+}

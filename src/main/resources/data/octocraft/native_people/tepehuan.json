@@ -1,0 +1,13 @@
+{
+  "name": "Southern Tepehuan",
+  "style": "pueblo",
+  "color": "#753A2D",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Santa Maria de Ocotan",
+      "lon": -104.5,
+      "lat": 22.95
+    }
+  ]
+}

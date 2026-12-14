@@ -1,0 +1,13 @@
+{
+  "name": "Yuin",
+  "style": "woodland",
+  "color": "#5D8E25",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Wallaga Lake",
+      "lon": 150.0,
+      "lat": -36.37
+    }
+  ]
+}

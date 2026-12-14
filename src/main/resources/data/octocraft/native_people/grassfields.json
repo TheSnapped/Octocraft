@@ -1,0 +1,13 @@
+{
+  "name": "Grassfields chiefdoms",
+  "style": "westafrican",
+  "color": "#7F5A3B",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Bali-Nyonga",
+      "lon": 10.0,
+      "lat": 5.88
+    }
+  ]
+}

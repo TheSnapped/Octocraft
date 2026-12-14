@@ -1,0 +1,13 @@
+{
+  "name": "Caddo",
+  "style": "southeast",
+  "color": "#4A3E9B",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Caddo Lake",
+      "lon": -94.0,
+      "lat": 32.75
+    }
+  ]
+}

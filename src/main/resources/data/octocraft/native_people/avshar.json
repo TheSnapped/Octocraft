@@ -1,0 +1,13 @@
+{
+  "name": "Avshar Turkmen",
+  "style": "desert",
+  "color": "#3AAA56",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Uzunyayla",
+      "lon": 36.5,
+      "lat": 38.48
+    }
+  ]
+}

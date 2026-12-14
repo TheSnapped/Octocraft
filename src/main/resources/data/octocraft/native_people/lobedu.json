@@ -1,0 +1,13 @@
+{
+  "name": "Lobedu",
+  "style": "zulu",
+  "color": "#895344",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Modjadji",
+      "lon": 30.33,
+      "lat": -23.63
+    }
+  ]
+}

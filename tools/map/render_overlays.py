@@ -33,7 +33,10 @@ REGIONS = {  # name: (lon0, lat1, lon1, lat0)
     'india_central_asia': (40, 56, 105, 4),
     'east_asia': (95, 60, 150, 5),
     'southeast_asia_pacific': (90, 25, 180, -48),
+    'india': (66, 37, 93, 6),
+    'middle_east_central_asia': (25, 46, 75, 12),
 }
+NATIVES_ONLY = os.environ.get('OVERLAYS') == 'natives'   # OVERLAYS=natives: only the natives_* pictures
 
 
 def font(size):
@@ -214,14 +217,16 @@ def main():
     os.makedirs(out, exist_ok=True)
     meta = json.load(open(os.path.join(tiles, 'worldmap.json')))
     tag = f'1:{R.SCALE} map'
-    img, X0, Z0, bpp = base(tiles, meta, -180, 84, 180, -58, 6000)
-    draw_resources(img, X0, Z0, bpp, f'Resources on the {tag}', 13, 2.2).convert('RGB').save(f'{out}/resources_world.png')
+    if not NATIVES_ONLY:
+        img, X0, Z0, bpp = base(tiles, meta, -180, 84, 180, -58, 6000)
+        draw_resources(img, X0, Z0, bpp, f'Resources on the {tag}', 13, 2.2).convert('RGB').save(f'{out}/resources_world.png')
     img, X0, Z0, bpp = base(tiles, meta, -180, 84, 180, -58, 6000)
     draw_natives(img, X0, Z0, bpp, f'Native peoples on the {tag}', 13).convert('RGB').save(f'{out}/natives_world.png')
     for name, (lo0, la1, lo1, la0) in REGIONS.items():
-        img, X0, Z0, bpp = base(tiles, meta, lo0, la1, lo1, la0, 3200)
-        draw_resources(img, X0, Z0, bpp, f'Resources: {name.replace("_", " ")}', 12, 1.0).convert('RGB') \
-            .save(f'{out}/resources_{name}.png')
+        if not NATIVES_ONLY:
+            img, X0, Z0, bpp = base(tiles, meta, lo0, la1, lo1, la0, 3200)
+            draw_resources(img, X0, Z0, bpp, f'Resources: {name.replace("_", " ")}', 12, 1.0).convert('RGB') \
+                .save(f'{out}/resources_{name}.png')
         img, X0, Z0, bpp = base(tiles, meta, lo0, la1, lo1, la0, 3200)
         draw_natives(img, X0, Z0, bpp, f'Native peoples: {name.replace("_", " ")}', 13).convert('RGB') \
             .save(f'{out}/natives_{name}.png')

@@ -1,0 +1,36 @@
+{
+  "name": "Lanna (Chiang Mai)",
+  "style": "seasian",
+  "color": "#429B75",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Chiang Mai",
+      "lon": 98.99,
+      "lat": 18.79,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Lampang",
+      "lon": 99.49,
+      "lat": 18.29
+    },
+    {
+      "name": "Nan",
+      "lon": 100.78,
+      "lat": 18.78,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Mae Hong Son",
+      "lon": 97.97,
+      "lat": 19.3
+    }
+  ]
+}

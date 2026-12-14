@@ -1,0 +1,54 @@
+{
+  "name": "Agra and the Doab",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#A83072",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Agra",
+      "lon": 78.02,
+      "lat": 27.18,
+      "size": "city",
+      "buildings": [
+        "church",
+        "taj_mahal",
+        "bazaar"
+      ]
+    },
+    {
+      "name": "Aligarh",
+      "lon": 78.08,
+      "lat": 27.88,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Etawah",
+      "lon": 79.02,
+      "lat": 26.78
+    },
+    {
+      "name": "Farrukhabad",
+      "lon": 79.58,
+      "lat": 27.39,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Cawnpore",
+      "lon": 80.33,
+      "lat": 26.45,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "works"
+      ]
+    }
+  ]
+}

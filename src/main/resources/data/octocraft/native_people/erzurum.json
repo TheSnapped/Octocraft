@@ -1,0 +1,57 @@
+{
+  "name": "Erzurum and Trebizond",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#578443",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Erzurum",
+      "lon": 41.27,
+      "lat": 39.9,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Trebizond",
+      "lon": 39.73,
+      "lat": 40.97,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Erzincan",
+      "lon": 39.49,
+      "lat": 39.75
+    },
+    {
+      "name": "Kars",
+      "lon": 43.1,
+      "lat": 40.6,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Van",
+      "lon": 43.42,
+      "lat": 38.48,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Bitlis",
+      "lon": 42.11,
+      "lat": 38.4
+    }
+  ]
+}

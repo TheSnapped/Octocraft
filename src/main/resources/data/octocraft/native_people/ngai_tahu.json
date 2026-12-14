@@ -13,6 +13,11 @@
       "name": "Otakou",
       "lon": 170.7,
       "lat": -45.8
+    },
+    {
+      "name": "Awarua",
+      "lon": 168.4,
+      "lat": -46.5
     }
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "name": "Kelantan",
+  "style": "seasian",
+  "color": "#914E7C",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Kota Bharu",
+      "lon": 102.24,
+      "lat": 6.1,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

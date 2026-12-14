@@ -1,0 +1,13 @@
+{
+  "name": "Tonkawa",
+  "style": "plains",
+  "color": "#459637",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Fort Griffin",
+      "lon": -99.23,
+      "lat": 32.93
+    }
+  ]
+}

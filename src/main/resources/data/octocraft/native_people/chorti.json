@@ -1,0 +1,13 @@
+{
+  "name": "Ch'orti' Maya",
+  "style": "mapuche",
+  "color": "#2A8E5C",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Jocotan",
+      "lon": -89.39,
+      "lat": 14.82
+    }
+  ]
+}

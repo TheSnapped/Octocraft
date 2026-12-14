@@ -13,6 +13,26 @@
       "name": "Levuka",
       "lon": 178.83,
       "lat": -17.68
+    },
+    {
+      "name": "Somosomo",
+      "lon": 179.98,
+      "lat": -16.77
+    },
+    {
+      "name": "Lakeba",
+      "lon": -178.8,
+      "lat": -18.2
+    },
+    {
+      "name": "Bua",
+      "lon": 178.62,
+      "lat": -16.8
+    },
+    {
+      "name": "Nadroga",
+      "lon": 177.5,
+      "lat": -18.13
     }
   ]
 }

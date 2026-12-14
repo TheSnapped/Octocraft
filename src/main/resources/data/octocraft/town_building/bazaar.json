@@ -8,7 +8,7 @@
     "market"
   ],
   "structures": {
-    "indian": "octocraft:indian/market"
+    "indian": "octocraft:indian/bazaar"
   },
   "description": "Covered lanes of stalls and workshops: faith and leisure for 200 people (a happiness need), and its weavers print calico and silk, luxuries for the town.",
   "cost": {

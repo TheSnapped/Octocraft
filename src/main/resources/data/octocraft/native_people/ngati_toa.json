@@ -1,0 +1,13 @@
+{
+  "name": "Ngati Toa",
+  "style": "maori",
+  "color": "#44648E",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Porirua",
+      "lon": 174.87,
+      "lat": -41.13
+    }
+  ]
+}

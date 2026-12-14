@@ -1,0 +1,13 @@
+{
+  "name": "Harb",
+  "style": "desert",
+  "color": "#7AAF54",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Rabigh",
+      "lon": 39.06,
+      "lat": 22.8
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Secwepemc (Shuswap)",
+  "style": "plains",
+  "color": "#71397C",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Kamloops",
+      "lon": -120.33,
+      "lat": 50.67
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Toro",
+  "style": "zulu",
+  "color": "#224765",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Kabarole",
+      "lon": 30.27,
+      "lat": 0.67
+    }
+  ]
+}

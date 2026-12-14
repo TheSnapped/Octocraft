@@ -1,0 +1,64 @@
+{
+  "name": "Nepal (the Gorkhas)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#59182D",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Kathmandu",
+      "lon": 85.32,
+      "lat": 27.7,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Gorkha",
+      "lon": 84.63,
+      "lat": 28.0
+    },
+    {
+      "name": "Pokhara",
+      "lon": 83.98,
+      "lat": 28.21
+    },
+    {
+      "name": "Tansen",
+      "lon": 83.54,
+      "lat": 27.87
+    },
+    {
+      "name": "Nepalganj",
+      "lon": 81.62,
+      "lat": 28.05
+    },
+    {
+      "name": "Dipayal",
+      "lon": 80.94,
+      "lat": 29.26
+    },
+    {
+      "name": "Jumla",
+      "lon": 82.18,
+      "lat": 29.27
+    },
+    {
+      "name": "Janakpur",
+      "lon": 85.92,
+      "lat": 26.73,
+      "size": "town",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Dhankuta",
+      "lon": 87.34,
+      "lat": 26.98
+    }
+  ]
+}

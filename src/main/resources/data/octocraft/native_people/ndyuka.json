@@ -1,0 +1,13 @@
+{
+  "name": "Ndyuka Maroons",
+  "style": "amazon",
+  "color": "#315938",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Diitabiki",
+      "lon": -54.67,
+      "lat": 4.05
+    }
+  ]
+}

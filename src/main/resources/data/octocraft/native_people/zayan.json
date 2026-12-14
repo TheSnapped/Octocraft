@@ -1,0 +1,19 @@
+{
+  "name": "Zayan and Middle Atlas Berbers",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#562E65",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Khenifra",
+      "lon": -5.67,
+      "lat": 32.94
+    },
+    {
+      "name": "Upper Moulouya",
+      "lon": -4.74,
+      "lat": 32.68
+    }
+  ]
+}

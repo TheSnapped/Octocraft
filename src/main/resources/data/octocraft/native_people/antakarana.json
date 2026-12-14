@@ -1,0 +1,13 @@
+{
+  "name": "Antakarana",
+  "style": "seasian",
+  "color": "#82402C",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Ambilobe",
+      "lon": 49.05,
+      "lat": -13.2
+    }
+  ]
+}

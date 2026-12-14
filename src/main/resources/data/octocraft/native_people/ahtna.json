@@ -1,0 +1,13 @@
+{
+  "name": "Ahtna",
+  "style": "woodland",
+  "color": "#35683B",
+  "radius_km": 140,
+  "villages": [
+    {
+      "name": "Copper River",
+      "lon": -145.0,
+      "lat": 62.0
+    }
+  ]
+}

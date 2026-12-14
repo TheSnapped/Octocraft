@@ -1,0 +1,19 @@
+{
+  "name": "Ajmer",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#4B3263",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Ajmer",
+      "lon": 74.64,
+      "lat": 26.45,
+      "size": "town",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    }
+  ]
+}

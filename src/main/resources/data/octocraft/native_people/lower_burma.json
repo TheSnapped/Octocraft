@@ -1,0 +1,66 @@
+{
+  "name": "Lower Burma (Pegu and Arakan)",
+  "style": "seasian",
+  "color": "#377575",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Rangoon",
+      "lon": 96.16,
+      "lat": 16.8,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Bassein",
+      "lon": 94.73,
+      "lat": 16.78
+    },
+    {
+      "name": "Prome",
+      "lon": 95.22,
+      "lat": 18.82,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Toungoo",
+      "lon": 96.43,
+      "lat": 18.94,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Moulmein",
+      "lon": 97.63,
+      "lat": 16.49,
+      "size": "town",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Tavoy",
+      "lon": 98.19,
+      "lat": 14.08
+    },
+    {
+      "name": "Mergui",
+      "lon": 98.62,
+      "lat": 12.45
+    },
+    {
+      "name": "Mrauk U",
+      "lon": 93.19,
+      "lat": 20.6
+    }
+  ]
+}

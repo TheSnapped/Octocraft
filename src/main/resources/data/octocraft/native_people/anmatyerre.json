@@ -1,0 +1,13 @@
+{
+  "name": "Anmatyerre",
+  "style": "woodland",
+  "color": "#879940",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Ti Tree",
+      "lon": 133.42,
+      "lat": -22.13
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Shambaa",
+  "style": "zulu",
+  "color": "#43592D",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Vugha",
+      "lon": 38.43,
+      "lat": -4.79,
+      "size": "town"
+    }
+  ]
+}

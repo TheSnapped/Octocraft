@@ -1,6 +1,6 @@
 {
   "name": "Yoruba",
-  "style": "zulu",
+  "style": "westafrican",
   "color": "#843F47",
   "radius_km": 60,
   "sells_captives": true,
@@ -8,17 +8,57 @@
     {
       "name": "Abeokuta",
       "lon": 3.35,
-      "lat": 7.15
+      "lat": 7.15,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
     },
     {
       "name": "Ibadan",
       "lon": 3.9,
-      "lat": 7.4
+      "lat": 7.4,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
     },
     {
       "name": "Oyo",
       "lon": 3.93,
-      "lat": 7.85
+      "lat": 7.85,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Ife",
+      "lon": 4.56,
+      "lat": 7.48,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Ijebu-Ode",
+      "lon": 3.92,
+      "lat": 6.82,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Ado-Ekiti",
+      "lon": 5.22,
+      "lat": 7.62
+    },
+    {
+      "name": "Saki",
+      "lon": 3.38,
+      "lat": 8.67
     }
   ]
 }

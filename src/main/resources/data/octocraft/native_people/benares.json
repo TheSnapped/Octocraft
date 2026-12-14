@@ -1,0 +1,45 @@
+{
+  "name": "Benares",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#258E70",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Benares",
+      "lon": 83.0,
+      "lat": 25.32,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar",
+        "silk_mill",
+        "school"
+      ]
+    },
+    {
+      "name": "Allahabad",
+      "lon": 81.85,
+      "lat": 25.44,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Azamgarh",
+      "lon": 83.18,
+      "lat": 26.07
+    },
+    {
+      "name": "Gorakhpur",
+      "lon": 83.37,
+      "lat": 26.76,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Karakalpaks",
+  "style": "mongol",
+  "color": "#35247F",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Chimbay",
+      "lon": 59.78,
+      "lat": 42.94
+    }
+  ]
+}

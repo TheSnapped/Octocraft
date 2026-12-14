@@ -1,0 +1,13 @@
+{
+  "name": "Igala",
+  "style": "westafrican",
+  "color": "#4B8E34",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Idah",
+      "lon": 6.73,
+      "lat": 7.11
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "Moorish emirates",
+  "style": "desert",
+  "color": "#8E8D3A",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Trarza",
+      "lon": -15.5,
+      "lat": 17.3
+    },
+    {
+      "name": "Aleg",
+      "lon": -13.92,
+      "lat": 17.05
+    },
+    {
+      "name": "Tidjikja",
+      "lon": -11.43,
+      "lat": 18.55
+    },
+    {
+      "name": "Atar",
+      "lon": -13.05,
+      "lat": 20.52
+    },
+    {
+      "name": "Walata",
+      "lon": -7.03,
+      "lat": 17.3
+    }
+  ]
+}

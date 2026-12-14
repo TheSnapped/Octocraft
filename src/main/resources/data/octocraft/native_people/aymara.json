@@ -13,6 +13,16 @@
       "name": "Carangas",
       "lon": -68.5,
       "lat": -18.5
+    },
+    {
+      "name": "Jesus de Machaca",
+      "lon": -68.82,
+      "lat": -16.74
+    },
+    {
+      "name": "Sica Sica",
+      "lon": -67.73,
+      "lat": -17.33
     }
   ]
 }

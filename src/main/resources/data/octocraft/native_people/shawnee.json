@@ -1,0 +1,18 @@
+{
+  "name": "Shawnee and Lenape",
+  "style": "woodland",
+  "color": "#914E72",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Shawnee Town",
+      "lon": -96.93,
+      "lat": 35.33
+    },
+    {
+      "name": "Delaware Reserve",
+      "lon": -94.95,
+      "lat": 39.3
+    }
+  ]
+}

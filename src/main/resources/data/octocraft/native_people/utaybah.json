@@ -1,0 +1,13 @@
+{
+  "name": "Utaybah",
+  "style": "desert",
+  "color": "#4C3B93",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Al-Muwayh",
+      "lon": 41.75,
+      "lat": 22.43
+    }
+  ]
+}

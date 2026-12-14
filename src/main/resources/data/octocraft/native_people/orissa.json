@@ -1,0 +1,43 @@
+{
+  "name": "Orissa",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#8C3A86",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Cuttack",
+      "lon": 85.88,
+      "lat": 20.46,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Puri",
+      "lon": 85.82,
+      "lat": 19.82,
+      "size": "town",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Balasore",
+      "lon": 86.9,
+      "lat": 21.5
+    },
+    {
+      "name": "Keonjhar",
+      "lon": 85.58,
+      "lat": 21.63
+    },
+    {
+      "name": "Sambalpur",
+      "lon": 83.97,
+      "lat": 21.47
+    }
+  ]
+}

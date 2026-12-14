@@ -1,0 +1,17 @@
+{
+  "name": "Dagomba",
+  "style": "sahel",
+  "color": "#355E18",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Yendi",
+      "lon": -0.01,
+      "lat": 9.44,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

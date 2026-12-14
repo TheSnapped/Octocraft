@@ -1,0 +1,13 @@
+{
+  "name": "Sikuani (Guahibo)",
+  "style": "amazon",
+  "color": "#5A265B",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Llanos del Meta",
+      "lon": -69.5,
+      "lat": 5.0
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Ternate",
+  "style": "seasian",
+  "color": "#276375",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Ternate",
+      "lon": 127.36,
+      "lat": 0.8,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Tobelo",
+      "lon": 127.98,
+      "lat": 1.72
+    }
+  ]
+}

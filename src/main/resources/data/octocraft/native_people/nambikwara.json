@@ -1,0 +1,13 @@
+{
+  "name": "Nambikwara",
+  "style": "amazon",
+  "color": "#328435",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Juruena Headwaters",
+      "lon": -59.3,
+      "lat": -13.4
+    }
+  ]
+}

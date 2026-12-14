@@ -1,0 +1,13 @@
+{
+  "name": "Satere-Mawe",
+  "style": "amazon",
+  "color": "#3E1F6D",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Maues",
+      "lon": -57.72,
+      "lat": -3.38
+    }
+  ]
+}

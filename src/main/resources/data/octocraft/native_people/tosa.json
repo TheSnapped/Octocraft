@@ -1,0 +1,27 @@
+{
+  "name": "Tosa and Shikoku",
+  "style": "daimyo",
+  "town_style": "japanese",
+  "color": "#934D32",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Kochi",
+      "lon": 133.53,
+      "lat": 33.56,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Tokushima",
+      "lon": 134.55,
+      "lat": 34.07,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Pemon",
+  "style": "amazon",
+  "color": "#706A31",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Gran Sabana",
+      "lon": -61.2,
+      "lat": 5.5
+    }
+  ]
+}

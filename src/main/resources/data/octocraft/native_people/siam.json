@@ -1,0 +1,85 @@
+{
+  "name": "Siam",
+  "style": "seasian",
+  "color": "#6B3B39",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Bangkok",
+      "lon": 100.5,
+      "lat": 13.75,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house",
+        "school"
+      ]
+    },
+    {
+      "name": "Ayutthaya",
+      "lon": 100.57,
+      "lat": 14.35,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Phetchaburi",
+      "lon": 99.95,
+      "lat": 13.11
+    },
+    {
+      "name": "Chanthaburi",
+      "lon": 102.1,
+      "lat": 12.61
+    },
+    {
+      "name": "Nakhon Ratchasima",
+      "lon": 102.1,
+      "lat": 14.97,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Nakhon Sawan",
+      "lon": 100.12,
+      "lat": 15.7
+    },
+    {
+      "name": "Phitsanulok",
+      "lon": 100.26,
+      "lat": 16.82,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Tak",
+      "lon": 99.13,
+      "lat": 16.88
+    },
+    {
+      "name": "Ubon",
+      "lon": 104.86,
+      "lat": 15.23
+    },
+    {
+      "name": "Battambang",
+      "lon": 103.2,
+      "lat": 13.1,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Siem Reap",
+      "lon": 103.86,
+      "lat": 13.4
+    }
+  ]
+}

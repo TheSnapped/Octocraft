@@ -1,0 +1,41 @@
+{
+  "name": "Baroda (Gaekwad)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#5CA542",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Baroda",
+      "lon": 73.19,
+      "lat": 22.31,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Patan",
+      "lon": 72.12,
+      "lat": 23.85,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Amreli",
+      "lon": 71.22,
+      "lat": 21.6
+    },
+    {
+      "name": "Dwarka",
+      "lon": 69.0,
+      "lat": 22.25,
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "Kham",
+  "style": "pueblo",
+  "color": "#319B64",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Chamdo",
+      "lon": 97.17,
+      "lat": 31.14,
+      "size": "town"
+    },
+    {
+      "name": "Derge",
+      "lon": 98.58,
+      "lat": 31.8,
+      "size": "town"
+    },
+    {
+      "name": "Jyekundo",
+      "lon": 97.0,
+      "lat": 33.0
+    },
+    {
+      "name": "Batang",
+      "lon": 99.1,
+      "lat": 30.0
+    },
+    {
+      "name": "Litang",
+      "lon": 100.27,
+      "lat": 30.0
+    },
+    {
+      "name": "Dajianlu",
+      "lon": 101.96,
+      "lat": 30.05,
+      "size": "town"
+    }
+  ]
+}

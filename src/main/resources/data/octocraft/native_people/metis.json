@@ -1,0 +1,29 @@
+{
+  "name": "Metis",
+  "style": "plains",
+  "color": "#AD975A",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Red River",
+      "lon": -97.1,
+      "lat": 49.9,
+      "size": "town"
+    },
+    {
+      "name": "Batoche",
+      "lon": -106.1,
+      "lat": 52.75
+    },
+    {
+      "name": "St. Albert",
+      "lon": -113.63,
+      "lat": 53.63
+    },
+    {
+      "name": "Pembina",
+      "lon": -97.24,
+      "lat": 48.97
+    }
+  ]
+}

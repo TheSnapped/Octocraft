@@ -1,0 +1,13 @@
+{
+  "name": "Tapirape",
+  "style": "amazon",
+  "color": "#366B6D",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Tapirape River",
+      "lon": -50.9,
+      "lat": -10.6
+    }
+  ]
+}

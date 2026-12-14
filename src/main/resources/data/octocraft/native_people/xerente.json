@@ -1,0 +1,13 @@
+{
+  "name": "Xerente",
+  "style": "amazon",
+  "color": "#5D377A",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Tocantins Xerente",
+      "lon": -48.3,
+      "lat": -10.0
+    }
+  ]
+}

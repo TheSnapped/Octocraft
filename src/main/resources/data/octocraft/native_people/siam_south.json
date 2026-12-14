@@ -1,0 +1,41 @@
+{
+  "name": "Siam (Southern Provinces)",
+  "style": "seasian",
+  "color": "#3E592D",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Chumphon",
+      "lon": 99.18,
+      "lat": 10.5
+    },
+    {
+      "name": "Chaiya",
+      "lon": 99.27,
+      "lat": 9.38
+    },
+    {
+      "name": "Nakhon Si Thammarat",
+      "lon": 99.96,
+      "lat": 8.43,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Songkhla",
+      "lon": 100.59,
+      "lat": 7.2,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Phuket",
+      "lon": 98.36,
+      "lat": 7.95
+    }
+  ]
+}

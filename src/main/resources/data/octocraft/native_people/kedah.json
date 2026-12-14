@@ -1,0 +1,17 @@
+{
+  "name": "Kedah",
+  "style": "seasian",
+  "color": "#964E6B",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Alor Setar",
+      "lon": 100.37,
+      "lat": 6.12,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

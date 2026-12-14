@@ -1,0 +1,18 @@
+{
+  "name": "Bakhtiari",
+  "style": "desert",
+  "color": "#60A356",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Chaharmahal",
+      "lon": 50.66,
+      "lat": 32.0
+    },
+    {
+      "name": "Malamir",
+      "lon": 49.87,
+      "lat": 31.83
+    }
+  ]
+}

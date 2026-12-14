@@ -1,0 +1,22 @@
+{
+  "name": "Sultanate of Agadez",
+  "style": "sahel",
+  "color": "#894D4A",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Agadez",
+      "lon": 7.99,
+      "lat": 16.97,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "In Gall",
+      "lon": 6.92,
+      "lat": 16.78
+    }
+  ]
+}

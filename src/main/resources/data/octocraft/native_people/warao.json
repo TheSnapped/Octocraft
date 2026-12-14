@@ -1,0 +1,13 @@
+{
+  "name": "Warao",
+  "style": "amazon",
+  "color": "#59194F",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Orinoco Delta",
+      "lon": -61.6,
+      "lat": 8.75
+    }
+  ]
+}

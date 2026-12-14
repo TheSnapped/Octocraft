@@ -1,0 +1,24 @@
+{
+  "name": "Nahua pueblos",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#3A824F",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Huejutla",
+      "lon": -98.42,
+      "lat": 21.14
+    },
+    {
+      "name": "Zacapoaxtla",
+      "lon": -97.58,
+      "lat": 19.87
+    },
+    {
+      "name": "San Pablo del Monte",
+      "lon": -98.17,
+      "lat": 19.12
+    }
+  ]
+}

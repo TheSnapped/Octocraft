@@ -1,0 +1,13 @@
+{
+  "name": "Wardaman",
+  "style": "woodland",
+  "color": "#8C323B",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Willeroo",
+      "lon": 131.4,
+      "lat": -15.3
+    }
+  ]
+}

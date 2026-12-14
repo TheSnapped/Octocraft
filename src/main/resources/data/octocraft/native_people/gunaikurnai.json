@@ -1,0 +1,13 @@
+{
+  "name": "Gunaikurnai",
+  "style": "woodland",
+  "color": "#8C4055",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Lake Tyers",
+      "lon": 148.05,
+      "lat": -37.82
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "name": "Emirate of Bukhara",
+  "style": "persian",
+  "color": "#3D7C75",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Bukhara",
+      "lon": 64.42,
+      "lat": 39.77,
+      "size": "city",
+      "buildings": [
+        "church",
+        "school",
+        "trading_house",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Samarkand",
+      "lon": 66.96,
+      "lat": 39.65,
+      "size": "city",
+      "buildings": [
+        "church",
+        "school"
+      ]
+    },
+    {
+      "name": "Karshi",
+      "lon": 65.79,
+      "lat": 38.86,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Shahrisabz",
+      "lon": 66.83,
+      "lat": 39.05,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Shirabad",
+      "lon": 67.0,
+      "lat": 37.67
+    },
+    {
+      "name": "Hisar",
+      "lon": 68.55,
+      "lat": 38.53
+    },
+    {
+      "name": "Charjui",
+      "lon": 63.58,
+      "lat": 39.08
+    },
+    {
+      "name": "Kerki",
+      "lon": 65.21,
+      "lat": 37.84
+    }
+  ]
+}

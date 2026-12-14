@@ -1,0 +1,52 @@
+{
+  "name": "Qing Henan",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#723F67",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Kaifeng",
+      "lon": 114.31,
+      "lat": 34.8,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Luoyang",
+      "lon": 112.45,
+      "lat": 34.62,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Zhangde",
+      "lon": 114.35,
+      "lat": 36.1
+    },
+    {
+      "name": "Guide",
+      "lon": 115.65,
+      "lat": 34.45
+    },
+    {
+      "name": "Nanyang",
+      "lon": 112.53,
+      "lat": 33.0,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Xinyang",
+      "lon": 114.07,
+      "lat": 32.13
+    }
+  ]
+}

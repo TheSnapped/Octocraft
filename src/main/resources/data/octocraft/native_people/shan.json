@@ -1,0 +1,50 @@
+{
+  "name": "Shan States",
+  "style": "seasian",
+  "color": "#4A9973",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Hsipaw",
+      "lon": 97.3,
+      "lat": 22.62,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Hsenwi",
+      "lon": 97.97,
+      "lat": 23.3
+    },
+    {
+      "name": "Yawnghwe",
+      "lon": 96.96,
+      "lat": 20.66
+    },
+    {
+      "name": "Mong Nai",
+      "lon": 97.95,
+      "lat": 20.5,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Kengtung",
+      "lon": 99.6,
+      "lat": 21.29,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Chiang Hung",
+      "lon": 100.8,
+      "lat": 22.0
+    }
+  ]
+}

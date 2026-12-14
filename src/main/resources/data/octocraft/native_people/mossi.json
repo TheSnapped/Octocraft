@@ -1,18 +1,27 @@
 {
   "name": "Mossi",
-  "style": "zulu",
+  "style": "sahel",
   "color": "#499376",
   "radius_km": 90,
   "villages": [
     {
       "name": "Ouagadougou",
       "lon": -1.52,
-      "lat": 12.37
+      "lat": 12.37,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
     },
     {
       "name": "Yatenga",
       "lon": -2.4,
       "lat": 13.6
+    },
+    {
+      "name": "Tenkodogo",
+      "lon": -0.37,
+      "lat": 11.78
     }
   ]
 }

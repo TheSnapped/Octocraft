@@ -392,6 +392,7 @@ final class DevDriver {
         all.add(new Scenario("culture", cultureSteps()));
         all.add(new Scenario("generalskills", generalSkillSteps()));
         all.add(new Scenario("bondedtrade", bondedTradeSteps()));
+        all.add(new Scenario("nativestates", nativeStatesSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -2273,6 +2274,115 @@ final class DevDriver {
             dev.octocraft.world.Tribes.OCCUPY_SECONDS = 120;
             dev.octocraft.world.Tribes.SKIRMISH_SECONDS = 20;
             log("conquest: " + (ok[0] ? "PASS" : "FAIL"));
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+        })));
+        return st;
+    }
+
+    /**
+     * native states: an Indian princely city (Agra of the Doab) built in the Indian civilised style with its bazaar and
+     * the Taj Mahal, natives holding no landmark bonus; the lazy founding rule (nothing far from players, one village a
+     * round); conquest handing the buildings over and the taker gaining the Taj; save and load of town and nation
+     */
+    private static List<Step> nativeStatesSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 452000, Z = 0;
+        boolean[] ok = {true};
+        int[] counts = new int[2];
+        java.util.UUID[] me = new java.util.UUID[1];
+        java.util.Map<String, dev.octocraft.world.Nation.Landmark> kept = new java.util.LinkedHashMap<>();
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("nativestates: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            command(s, "weather clear");
+            player(s).teleportTo(s.overworld(), X, -40, Z - 70, 0, 30);
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> log("nativestates: doab " + dev.octocraft.world.Tribes.foundNow(s, "doab", X, Z)))));
+        st.add(step(120, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var doab = dev.octocraft.world.Tribes.nationId("doab");
+            TownRecord agra = townNamed(s, "Agra");
+            check.accept(agra != null && doab.equals(agra.nation()), "Agra stands as a town of the Doab");
+            if (agra == null) return;
+            TownState ts = TownData.get(s).state(agra.id());
+            var n = w.nations.get(doab);
+            check.accept(n != null && "native_princely".equals(n.culture) && dev.octocraft.world.Tribes.isTribe(n),
+                    "the Doab is a native state (" + (n == null ? "-" : n.culture) + ")");
+            check.accept("indian".equals(ts.style), "it builds in the Indian style (" + ts.style + ")");
+            java.util.Map<String, Integer> types = new java.util.TreeMap<>();
+            for (PlacedBuilding b : ts.buildings) types.merge(b.type.getPath(), 1, Integer::sum);
+            log("nativestates: Agra's buildings " + types + ", tier " + agra.tier());
+            check.accept(types.containsKey("bazaar"), "it has its bazaar");
+            check.accept(types.containsKey("taj_mahal"), "Agra has the Taj Mahal");
+            check.accept(types.containsKey("church"), "a city has its temple");
+            check.accept(types.getOrDefault("workers_housing", 0) >= 6, "a city of houses (" + types.getOrDefault("workers_housing", 0) + ")");
+            check.accept(ts.buildings.stream().allMatch(b -> b.complete && "indian".equals(b.style)),
+                    "every building finished, in the Indian (civilised) style, no native huts");
+            check.accept(n != null && n.landmarks.isEmpty(), "natives hold no landmark bonus for the Taj");
+            // lazy founding: nothing far from a player; one village a round near one
+            var far = dev.octocraft.world.Tribes.lazyRound(s, "doab", false);
+            var near = dev.octocraft.world.Tribes.lazyRound(s, "doab", true);
+            check.accept(far.isEmpty(), "no player near: no village is built (" + far + ")");
+            check.accept(near.size() == dev.octocraft.world.Tribes.FOUND_PER_ROUND,
+                    "players at every village: " + dev.octocraft.world.Tribes.FOUND_PER_ROUND + " a round (" + near + ")");
+            counts[0] = (int) OctoWorld.get(s).towns().stream().filter(t -> dev.octocraft.world.Tribes.keyOf(t.nation()) != null).count();
+            // save and load: the town's style and buildings, the nation's culture
+            TownState back = TownState.load(ts.save());
+            check.accept("indian".equals(back.style) && back.buildings.size() == ts.buildings.size()
+                    && back.buildings.stream().anyMatch(b -> b.type.getPath().equals("taj_mahal") && "indian".equals(b.style)),
+                    "the town saves and loads with its style and buildings");
+            var w2 = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            check.accept(w2.nations.get(doab) != null && "native_princely".equals(w2.nations.get(doab).culture), "the native state saves and loads");
+            var bytes = new java.io.ByteArrayOutputStream();
+            try { net.minecraft.nbt.NbtIo.write(w.toTag(), new java.io.DataOutputStream(bytes)); } catch (java.io.IOException e) { throw new RuntimeException(e); }
+            check.accept(bytes.size() < 1_000_000, "the synced state with every people stays under 1 MiB (" + bytes.size() + " bytes, "
+                    + w.nations.size() + " nations)");
+        })));
+        st.add(step(200, (mc, s) -> shot(mc, "oc_nativestates_agra")));
+        st.add(step(500, (mc, s) -> s.execute(() -> {
+            // a dozen founding rounds passed with the player here, far from every village on the map
+            int now = (int) OctoWorld.get(s).towns().stream().filter(t -> dev.octocraft.world.Tribes.keyOf(t.nation()) != null).count();
+            check.accept(now == counts[0], "lazy: no village built while no player is near one (" + counts[0] + " -> " + now + ")");
+            // conquest: the village falls to my nation, its buildings stay; I take over the council house
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            var n = w.nationOf(p.getUUID());
+            if (n == null) {
+                n = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Native States Test", 0x3355AA, p.getUUID());
+                n.culture = "british";
+                w.nations.put(n.id, n);
+            }
+            me[0] = n.id;
+            kept.putAll(n.landmarks);                                 // an earlier test's landmark: set aside for this one
+            n.landmarks.clear();
+            TownRecord agra = townNamed(s, "Agra");
+            if (agra == null) { check.accept(false, "Agra stands"); return; }
+            int before = TownData.get(s).state(agra.id()).buildings.size();
+            check.accept(dev.octocraft.world.Tribes.conquerNow(s, "doab", "Agra", n.id), "Agra is conquered");
+            agra = townNamed(s, "Agra");
+            TownState ts = TownData.get(s).state(agra.id());
+            check.accept(agra.nation() == null, "its council house stands empty");
+            check.accept(ts.buildings.size() == before, "every building stands after the conquest (" + before + " -> " + ts.buildings.size() + ")");
+            OctoWorld.get(s).setNation(s, agra, n.id);
+            dev.octocraft.world.SettlementService.tookOver(p, agra);
+            agra = townNamed(s, "Agra");
+            ts = TownData.get(s).state(agra.id());
+            check.accept(n.id.equals(agra.nation()), "Agra is ours");
+            check.accept(ts.buildings.size() == before && ts.buildings.stream().anyMatch(b -> b.type.getPath().equals("taj_mahal") && "indian".equals(b.style)),
+                    "the Taj Mahal and the bazaar are ours as they stand (style " + ts.style + " for new building)");
+            check.accept(n.landmarks.containsKey("octocraft:taj_mahal"), "the taker holds the Taj Mahal as its landmark (" + n.landmarks.keySet() + ")");
+            var w2 = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            check.accept(w2.nations.get(n.id).landmarks.containsKey("octocraft:taj_mahal"), "the landmark saves and loads");
+        })));
+        st.add(step(560, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = me[0] == null ? null : w.nations.get(me[0]);
+            if (n != null) { n.landmarks.remove("octocraft:taj_mahal"); n.landmarks.putAll(kept); }
+            log("nativestates: " + (ok[0] ? "PASS" : "FAIL"));
             dev.octocraft.world.OctoWorldData.get(s).setDirty();
         })));
         return st;

@@ -1,0 +1,13 @@
+{
+  "name": "Paresi",
+  "style": "amazon",
+  "color": "#2A3D5E",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Parecis Plateau",
+      "lon": -57.8,
+      "lat": -14.0
+    }
+  ]
+}

@@ -16,7 +16,22 @@
     "indian": "octocraft:indian/church",
     "american": "octocraft:american/church",
     "austrian": "octocraft:austrian/church",
-    "spanish": "octocraft:spanish/church"
+    "spanish": "octocraft:spanish/church",
+    "native_sahel": [
+      "octocraft:native_sahel/church"
+    ],
+    "native_ethiopian": [
+      "octocraft:native_ethiopian/church"
+    ],
+    "native_persian": [
+      "octocraft:native_persian/church"
+    ],
+    "native_seasian": [
+      "octocraft:native_seasian/church"
+    ],
+    "native_westafrican": [
+      "octocraft:native_westafrican/church"
+    ]
   },
   "description": "The town's church (a temple in East Asian towns). Comfort in hard times. Faith and leisure for 200 people (a happiness need).",
   "min_tier": "town",

@@ -1,0 +1,70 @@
+{
+  "name": "Qing Jiangsu",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#592739",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Nanjing",
+      "lon": 118.78,
+      "lat": 32.06,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "works"
+      ]
+    },
+    {
+      "name": "Suzhou",
+      "lon": 120.62,
+      "lat": 31.3,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "silk_mill",
+        "park"
+      ]
+    },
+    {
+      "name": "Shanghai",
+      "lon": 121.44,
+      "lat": 31.22,
+      "size": "city",
+      "buildings": [
+        "church",
+        "jiangnan_arsenal",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Yangzhou",
+      "lon": 119.42,
+      "lat": 32.39,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Huai'an",
+      "lon": 119.02,
+      "lat": 33.6,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Xuzhou",
+      "lon": 117.18,
+      "lat": 34.26,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

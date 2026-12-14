@@ -1,0 +1,32 @@
+{
+  "name": "Sultanate of Darfur",
+  "style": "sahel",
+  "color": "#7D38AA",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "El Fasher",
+      "lon": 25.35,
+      "lat": 13.63,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Nyala",
+      "lon": 24.88,
+      "lat": 12.05
+    },
+    {
+      "name": "Kabkabiya",
+      "lon": 24.08,
+      "lat": 13.65
+    },
+    {
+      "name": "Dar Masalit",
+      "lon": 22.45,
+      "lat": 13.45
+    }
+  ]
+}

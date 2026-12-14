@@ -1,0 +1,14 @@
+{
+  "name": "Sultanate of Angoche",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#372759",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Angoche",
+      "lon": 39.88,
+      "lat": -16.21
+    }
+  ]
+}

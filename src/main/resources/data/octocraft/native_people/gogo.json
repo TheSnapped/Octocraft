@@ -1,0 +1,13 @@
+{
+  "name": "Gogo",
+  "style": "zulu",
+  "color": "#538943",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Mpwapwa",
+      "lon": 36.48,
+      "lat": -6.35
+    }
+  ]
+}

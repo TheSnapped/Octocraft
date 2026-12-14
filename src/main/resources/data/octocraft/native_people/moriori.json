@@ -1,0 +1,13 @@
+{
+  "name": "Moriori",
+  "style": "polynesian",
+  "color": "#277F84",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Rekohu",
+      "lon": -176.5,
+      "lat": -43.85
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Patani",
+  "style": "seasian",
+  "color": "#A3983A",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Patani",
+      "lon": 101.25,
+      "lat": 6.87,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

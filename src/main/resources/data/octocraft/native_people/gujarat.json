@@ -1,0 +1,41 @@
+{
+  "name": "Gujarat",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#32327A",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Ahmedabad",
+      "lon": 72.58,
+      "lat": 23.03,
+      "size": "city",
+      "buildings": [
+        "church",
+        "works",
+        "bazaar"
+      ]
+    },
+    {
+      "name": "Surat",
+      "lon": 72.85,
+      "lat": 21.19,
+      "size": "city",
+      "buildings": [
+        "church",
+        "works",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Idar",
+      "lon": 73.0,
+      "lat": 23.84
+    },
+    {
+      "name": "Godhra",
+      "lon": 73.61,
+      "lat": 22.78
+    }
+  ]
+}

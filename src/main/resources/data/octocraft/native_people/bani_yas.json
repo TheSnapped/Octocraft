@@ -1,0 +1,28 @@
+{
+  "name": "Bani Yas (Abu Dhabi and Dubai)",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#3731A5",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Abu Dhabi",
+      "lon": 54.45,
+      "lat": 24.42,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Dubai",
+      "lon": 55.32,
+      "lat": 25.22
+    },
+    {
+      "name": "Liwa",
+      "lon": 53.8,
+      "lat": 23.12
+    }
+  ]
+}

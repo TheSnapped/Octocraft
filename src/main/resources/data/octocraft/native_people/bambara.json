@@ -1,6 +1,6 @@
 {
   "name": "Bambara",
-  "style": "zulu",
+  "style": "sahel",
   "color": "#7F3E42",
   "radius_km": 90,
   "sells_captives": true,
@@ -8,7 +8,11 @@
     {
       "name": "Segou",
       "lon": -6.27,
-      "lat": 13.44
+      "lat": 13.44,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
     }
   ]
 }

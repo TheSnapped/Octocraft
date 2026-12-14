@@ -1,0 +1,13 @@
+{
+  "name": "Warlpiri",
+  "style": "woodland",
+  "color": "#7A5543",
+  "radius_km": 160,
+  "villages": [
+    {
+      "name": "Tanami",
+      "lon": 131.8,
+      "lat": -21.6
+    }
+  ]
+}

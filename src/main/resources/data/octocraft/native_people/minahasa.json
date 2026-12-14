@@ -1,0 +1,22 @@
+{
+  "name": "Minahasa and Gorontalo",
+  "style": "seasian",
+  "color": "#3B8263",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Manado",
+      "lon": 124.87,
+      "lat": 1.45,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Gorontalo",
+      "lon": 123.06,
+      "lat": 0.54
+    }
+  ]
+}

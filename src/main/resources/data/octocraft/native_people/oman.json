@@ -1,0 +1,61 @@
+{
+  "name": "Sultanate of Muscat and Oman",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#2C8956",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Muscat",
+      "lon": 58.55,
+      "lat": 23.57,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Nizwa",
+      "lon": 57.53,
+      "lat": 22.93,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Sohar",
+      "lon": 56.7,
+      "lat": 24.33,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Sur",
+      "lon": 59.5,
+      "lat": 22.55,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Ibra",
+      "lon": 58.53,
+      "lat": 22.69
+    },
+    {
+      "name": "Buraimi",
+      "lon": 55.78,
+      "lat": 24.25
+    },
+    {
+      "name": "Salalah",
+      "lon": 54.1,
+      "lat": 17.05
+    }
+  ]
+}

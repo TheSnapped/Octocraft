@@ -1,0 +1,13 @@
+{
+  "name": "Wendat",
+  "style": "woodland",
+  "color": "#616D31",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Wendake",
+      "lon": -71.35,
+      "lat": 46.86
+    }
+  ]
+}

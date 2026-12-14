@@ -1,0 +1,13 @@
+{
+  "name": "Muntafiq",
+  "style": "desert",
+  "color": "#4CAD83",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Suq al-Shuyukh",
+      "lon": 46.46,
+      "lat": 30.89
+    }
+  ]
+}

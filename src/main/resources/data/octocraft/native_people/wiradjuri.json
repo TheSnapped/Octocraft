@@ -13,6 +13,11 @@
       "name": "Bathurst Plains",
       "lon": 149.0,
       "lat": -33.2
+    },
+    {
+      "name": "Condobolin",
+      "lon": 147.15,
+      "lat": -33.08
     }
   ]
 }

@@ -1,0 +1,22 @@
+{
+  "name": "Mirs of Badakhshan",
+  "style": "persian",
+  "color": "#963D2B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Faizabad",
+      "lon": 70.58,
+      "lat": 37.12,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Ishkashim",
+      "lon": 71.6,
+      "lat": 36.72
+    }
+  ]
+}

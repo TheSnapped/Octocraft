@@ -8,6 +8,11 @@
       "name": "Chamula",
       "lon": -92.7,
       "lat": 16.8
+    },
+    {
+      "name": "Ocosingo",
+      "lon": -92.1,
+      "lat": 16.9
     }
   ]
 }

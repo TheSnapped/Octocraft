@@ -1,0 +1,35 @@
+{
+  "name": "Surakarta and Yogyakarta",
+  "style": "seasian",
+  "color": "#528E2A",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Surakarta",
+      "lon": 110.82,
+      "lat": -7.57,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Yogyakarta",
+      "lon": 110.36,
+      "lat": -7.8,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Kediri",
+      "lon": 112.01,
+      "lat": -7.82,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Shewa",
+  "style": "ethiopian",
+  "color": "#4B6D28",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Ankober",
+      "lon": 39.73,
+      "lat": 9.58,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Entoto",
+      "lon": 38.76,
+      "lat": 9.08
+    }
+  ]
+}

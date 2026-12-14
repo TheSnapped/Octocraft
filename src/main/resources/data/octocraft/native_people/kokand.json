@@ -1,0 +1,74 @@
+{
+  "name": "Khanate of Kokand",
+  "style": "persian",
+  "color": "#638C4D",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Kokand",
+      "lon": 70.94,
+      "lat": 40.53,
+      "size": "city",
+      "buildings": [
+        "church",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Tashkent",
+      "lon": 69.24,
+      "lat": 41.3,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Namangan",
+      "lon": 71.67,
+      "lat": 41.0,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Andijan",
+      "lon": 72.34,
+      "lat": 40.78,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Khujand",
+      "lon": 69.62,
+      "lat": 40.28,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Chimkent",
+      "lon": 69.6,
+      "lat": 42.32
+    },
+    {
+      "name": "Turkestan",
+      "lon": 68.25,
+      "lat": 43.3,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Aulie-Ata",
+      "lon": 71.37,
+      "lat": 42.9
+    }
+  ]
+}

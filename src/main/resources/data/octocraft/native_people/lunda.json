@@ -8,6 +8,16 @@
       "name": "Musumba",
       "lon": 22.5,
       "lat": -8.5
+    },
+    {
+      "name": "Kalene",
+      "lon": 24.2,
+      "lat": -11.15
+    },
+    {
+      "name": "Kasaji",
+      "lon": 23.45,
+      "lat": -10.37
     }
   ]
 }

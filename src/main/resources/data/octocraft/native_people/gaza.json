@@ -1,0 +1,19 @@
+{
+  "name": "Gaza (Shangaan)",
+  "style": "zulu",
+  "color": "#406184",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Manjacaze",
+      "lon": 33.88,
+      "lat": -24.71,
+      "size": "town"
+    },
+    {
+      "name": "Mossurize",
+      "lon": 32.9,
+      "lat": -20.75
+    }
+  ]
+}

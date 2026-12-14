@@ -1,0 +1,18 @@
+{
+  "name": "Efik of Old Calabar",
+  "style": "westafrican",
+  "color": "#698437",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Calabar",
+      "lon": 8.33,
+      "lat": 4.97,
+      "size": "town",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    }
+  ]
+}

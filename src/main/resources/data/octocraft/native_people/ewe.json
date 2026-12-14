@@ -1,0 +1,18 @@
+{
+  "name": "Ewe",
+  "style": "westafrican",
+  "color": "#32934A",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Anloga",
+      "lon": 0.9,
+      "lat": 5.81
+    },
+    {
+      "name": "Peki",
+      "lon": 0.25,
+      "lat": 6.53
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Tidore",
+  "style": "seasian",
+  "color": "#4C4084",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Weda",
+      "lon": 127.87,
+      "lat": 0.35
+    }
+  ]
+}

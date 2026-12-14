@@ -13,6 +13,11 @@
       "name": "Bow River",
       "lon": -113.3,
       "lat": 50.9
+    },
+    {
+      "name": "Belly River",
+      "lon": -112.9,
+      "lat": 49.4
     }
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "name": "Abelam",
+  "style": "dayak",
+  "color": "#4C914B",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Maprik",
+      "lon": 143.05,
+      "lat": -3.63
+    }
+  ]
+}

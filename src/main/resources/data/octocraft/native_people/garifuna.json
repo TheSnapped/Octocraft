@@ -1,0 +1,23 @@
+{
+  "name": "Garifuna",
+  "style": "amazon",
+  "color": "#772C37",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Trujillo",
+      "lon": -85.95,
+      "lat": 15.88
+    },
+    {
+      "name": "Livingston",
+      "lon": -88.75,
+      "lat": 15.82
+    },
+    {
+      "name": "Stann Creek",
+      "lon": -88.25,
+      "lat": 16.97
+    }
+  ]
+}

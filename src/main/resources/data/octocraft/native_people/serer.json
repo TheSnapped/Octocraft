@@ -1,0 +1,13 @@
+{
+  "name": "Serer of Sine",
+  "style": "zulu",
+  "color": "#40993E",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Diakhao",
+      "lon": -16.38,
+      "lat": 14.43
+    }
+  ]
+}

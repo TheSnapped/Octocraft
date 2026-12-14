@@ -205,6 +205,44 @@ public final class Landmarks {
     }
 
     /**
+     * A nation took over a town ({@code SettlementService#tookOver}): a finished landmark there that no nation holds as
+     * its own (one a native state raised, the Taj Mahal at Agra; or one whose nation is gone) becomes the new owner's
+     * landmark, whatever its culture, if the nation has none yet. A landmark another nation built stays theirs (a
+     * captured landmark gives the captor nothing, {@link #validate}). Returns the landmark's name, or null.
+     */
+    @Nullable
+    public static String acquired(MinecraftServer server, Nation n, TownRecord town) {
+        if (server == null || n == null || town == null) return null;
+        OctoWorldData data = OctoWorldData.get(server);
+        TownState st = TownData.get(server).state(town.id());
+        for (PlacedBuilding b : st.buildings) {
+            var e = BuildingTypes.get(b.type);
+            if (e.isEmpty() || !e.get().type().landmark() || !b.complete) continue;
+            boolean held = false;
+            for (Nation o : data.state.nations.values())
+                for (Nation.Landmark l : o.landmarks.values())
+                    if (l.town.equals(town.id()) && l.building == b.id) held = true;
+            if (held) continue;
+            String name = e.get().type().name();
+            if (!n.landmarks.isEmpty()) {
+                tell(server, n, Component.literal("The " + name + " in " + town.name() + " is yours, but " + n.name
+                        + " already has its landmark: it gives no further bonus."));
+                continue;
+            }
+            n.landmarks.put(b.type.toString(), new Nation.Landmark(town.id(), b.id, town.name(), server.overworld().getGameTime()));
+            Component msg = Component.literal("§6" + n.name + " holds the " + name + " at " + town.name() + ".");
+            lastAnnouncement = msg;
+            dev.octocraft.world.diplo.DiplomacyService.broadcast(server, msg);
+            Def d = def(b.type.toString());
+            if (d != null) tell(server, n, Component.literal("§6" + name + ":§r " + d.bonus));
+            data.setDirty();
+            OctoNetwork.syncAll(server);
+            return name;
+        }
+        return null;
+    }
+
+    /**
      * Once a second: a landmark pulled down or destroyed is gone; one whose town another nation holds stops working
      * until it is the nation's again.
      */

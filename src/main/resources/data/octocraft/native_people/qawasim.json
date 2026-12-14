@@ -1,0 +1,23 @@
+{
+  "name": "Qawasim",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#683977",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Ras al-Khaimah",
+      "lon": 55.98,
+      "lat": 25.76,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Lengeh",
+      "lon": 54.9,
+      "lat": 26.58
+    }
+  ]
+}

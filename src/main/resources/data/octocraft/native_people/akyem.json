@@ -1,0 +1,13 @@
+{
+  "name": "Akyem",
+  "style": "westafrican",
+  "color": "#896432",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Kyebi",
+      "lon": -0.56,
+      "lat": 6.17
+    }
+  ]
+}

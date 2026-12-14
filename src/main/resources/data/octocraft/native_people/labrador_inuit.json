@@ -1,0 +1,23 @@
+{
+  "name": "Labrador Inuit",
+  "style": "arctic",
+  "color": "#AD43A6",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Nain",
+      "lon": -61.7,
+      "lat": 56.55
+    },
+    {
+      "name": "Hopedale",
+      "lon": -60.25,
+      "lat": 55.45
+    },
+    {
+      "name": "Hebron",
+      "lon": -62.65,
+      "lat": 58.2
+    }
+  ]
+}

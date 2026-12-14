@@ -1,0 +1,17 @@
+{
+  "name": "Ambon",
+  "style": "seasian",
+  "color": "#7C316F",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Ambon",
+      "lon": 128.2,
+      "lat": -3.68,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

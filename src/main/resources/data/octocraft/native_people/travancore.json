@@ -1,0 +1,29 @@
+{
+  "name": "Travancore",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#6B3464",
+  "radius_km": 35,
+  "villages": [
+    {
+      "name": "Trivandrum",
+      "lon": 76.95,
+      "lat": 8.5,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "school"
+      ]
+    },
+    {
+      "name": "Quilon",
+      "lon": 76.62,
+      "lat": 8.9,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

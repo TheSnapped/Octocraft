@@ -1,0 +1,25 @@
+{
+  "name": "Jaipur (Amber)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#6E389E",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Jaipur",
+      "lon": 75.82,
+      "lat": 26.92,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar",
+        "works"
+      ]
+    },
+    {
+      "name": "Sikar",
+      "lon": 75.14,
+      "lat": 27.61
+    }
+  ]
+}

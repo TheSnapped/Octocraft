@@ -1,0 +1,13 @@
+{
+  "name": "Yorta Yorta",
+  "style": "woodland",
+  "color": "#845B37",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Maloga",
+      "lon": 144.97,
+      "lat": -35.97
+    }
+  ]
+}

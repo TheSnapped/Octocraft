@@ -1,0 +1,23 @@
+{
+  "name": "Pipil",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#875140",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Izalco",
+      "lon": -89.67,
+      "lat": 13.75,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Cojutepeque",
+      "lon": -88.93,
+      "lat": 13.72
+    }
+  ]
+}

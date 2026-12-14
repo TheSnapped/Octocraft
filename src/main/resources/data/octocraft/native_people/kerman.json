@@ -1,0 +1,33 @@
+{
+  "name": "Kerman and Yazd",
+  "style": "persian",
+  "color": "#844133",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Kerman",
+      "lon": 57.08,
+      "lat": 30.28,
+      "size": "city",
+      "buildings": [
+        "church",
+        "works"
+      ]
+    },
+    {
+      "name": "Yazd",
+      "lon": 54.37,
+      "lat": 31.9,
+      "size": "city",
+      "buildings": [
+        "church",
+        "silk_mill"
+      ]
+    },
+    {
+      "name": "Bam",
+      "lon": 58.36,
+      "lat": 29.1
+    }
+  ]
+}

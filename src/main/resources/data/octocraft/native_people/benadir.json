@@ -1,0 +1,38 @@
+{
+  "name": "Benadir coast",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#692F93",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Mogadishu",
+      "lon": 45.34,
+      "lat": 2.05,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Brava",
+      "lon": 44.03,
+      "lat": 1.11
+    },
+    {
+      "name": "Kismayo",
+      "lon": 42.53,
+      "lat": -0.35
+    },
+    {
+      "name": "Luuq",
+      "lon": 42.55,
+      "lat": 3.8
+    },
+    {
+      "name": "Bardera",
+      "lon": 42.3,
+      "lat": 2.35
+    }
+  ]
+}

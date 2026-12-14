@@ -1,0 +1,14 @@
+{
+  "name": "Chaouia of the Aures",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#3E9391",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Arris",
+      "lon": 6.35,
+      "lat": 35.26
+    }
+  ]
+}

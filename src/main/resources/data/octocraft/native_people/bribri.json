@@ -1,0 +1,13 @@
+{
+  "name": "Bribri and Cabecar",
+  "style": "amazon",
+  "color": "#2A2F5E",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Talamanca",
+      "lon": -82.95,
+      "lat": 9.6
+    }
+  ]
+}

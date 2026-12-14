@@ -1,0 +1,13 @@
+{
+  "name": "Chuuk",
+  "style": "polynesian",
+  "color": "#1B4663",
+  "radius_km": 25,
+  "villages": [
+    {
+      "name": "Weno",
+      "lon": 151.85,
+      "lat": 7.45
+    }
+  ]
+}

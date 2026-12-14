@@ -1,0 +1,13 @@
+{
+  "name": "Bougainvilleans",
+  "style": "dayak",
+  "color": "#4E6299",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Bougainville",
+      "lon": 155.5,
+      "lat": -6.2
+    }
+  ]
+}

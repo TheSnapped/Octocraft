@@ -1,0 +1,13 @@
+{
+  "name": "Wik",
+  "style": "woodland",
+  "color": "#3B7282",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Archer River",
+      "lon": 142.0,
+      "lat": -13.4
+    }
+  ]
+}

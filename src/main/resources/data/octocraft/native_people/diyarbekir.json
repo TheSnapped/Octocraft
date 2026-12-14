@@ -1,0 +1,42 @@
+{
+  "name": "Diyarbekir",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#AA2E81",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Diyarbakir",
+      "lon": 40.23,
+      "lat": 37.91,
+      "size": "town",
+      "buildings": [
+        "market",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Malatya",
+      "lon": 38.31,
+      "lat": 38.35
+    },
+    {
+      "name": "Urfa",
+      "lon": 38.79,
+      "lat": 37.16,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Antep",
+      "lon": 37.38,
+      "lat": 37.06,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

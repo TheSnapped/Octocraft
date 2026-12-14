@@ -1,0 +1,67 @@
+{
+  "name": "The Carnatic (Arcot)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#2D4D5E",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Madras",
+      "lon": 80.24,
+      "lat": 13.07,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house",
+        "school"
+      ]
+    },
+    {
+      "name": "Conjeeveram",
+      "lon": 79.7,
+      "lat": 12.83,
+      "size": "town",
+      "buildings": [
+        "market",
+        "silk_mill",
+        "church"
+      ]
+    },
+    {
+      "name": "Cuddalore",
+      "lon": 79.72,
+      "lat": 11.75
+    },
+    {
+      "name": "Tirupati",
+      "lon": 79.42,
+      "lat": 13.63,
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Nellore",
+      "lon": 79.99,
+      "lat": 14.44,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Cuddapah",
+      "lon": 78.82,
+      "lat": 14.47
+    },
+    {
+      "name": "Salem",
+      "lon": 78.15,
+      "lat": 11.66,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

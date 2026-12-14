@@ -13,6 +13,16 @@
       "name": "Jazira",
       "lon": 41.5,
       "lat": 35.8
+    },
+    {
+      "name": "Al-Jawf",
+      "lon": 39.87,
+      "lat": 29.81
+    },
+    {
+      "name": "Tayma",
+      "lon": 38.55,
+      "lat": 27.63
     }
   ]
 }

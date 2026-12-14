@@ -1,0 +1,18 @@
+{
+  "name": "Aimaq",
+  "style": "mongol",
+  "color": "#49AF6F",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Chaghcharan",
+      "lon": 65.25,
+      "lat": 34.52
+    },
+    {
+      "name": "Qala-i Naw",
+      "lon": 63.12,
+      "lat": 34.98
+    }
+  ]
+}

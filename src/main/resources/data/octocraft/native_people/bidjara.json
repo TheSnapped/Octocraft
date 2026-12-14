@@ -1,0 +1,13 @@
+{
+  "name": "Bidjara and Yiman",
+  "style": "woodland",
+  "color": "#A5803A",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Dawson River",
+      "lon": 149.0,
+      "lat": -25.6
+    }
+  ]
+}

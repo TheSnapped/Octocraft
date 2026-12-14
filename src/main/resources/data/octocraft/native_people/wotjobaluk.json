@@ -1,0 +1,13 @@
+{
+  "name": "Wotjobaluk",
+  "style": "woodland",
+  "color": "#359E5F",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Lake Hindmarsh",
+      "lon": 142.0,
+      "lat": -36.25
+    }
+  ]
+}

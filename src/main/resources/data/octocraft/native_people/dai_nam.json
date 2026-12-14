@@ -1,0 +1,87 @@
+{
+  "name": "Dai Nam (Annam)",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#7C362E",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Hue",
+      "lon": 107.58,
+      "lat": 16.46,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "school"
+      ]
+    },
+    {
+      "name": "Dong Hoi",
+      "lon": 106.6,
+      "lat": 17.47
+    },
+    {
+      "name": "Vinh",
+      "lon": 105.68,
+      "lat": 18.67,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Hoi An",
+      "lon": 108.33,
+      "lat": 15.88,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Quang Ngai",
+      "lon": 108.8,
+      "lat": 15.12
+    },
+    {
+      "name": "Qui Nhon",
+      "lon": 109.1,
+      "lat": 13.9,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Nha Trang",
+      "lon": 109.15,
+      "lat": 12.25
+    },
+    {
+      "name": "Phan Thiet",
+      "lon": 108.1,
+      "lat": 10.95
+    },
+    {
+      "name": "Gia Dinh",
+      "lon": 106.69,
+      "lat": 10.78,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Vinh Long",
+      "lon": 105.97,
+      "lat": 10.25
+    },
+    {
+      "name": "Chau Doc",
+      "lon": 105.12,
+      "lat": 10.7
+    }
+  ]
+}

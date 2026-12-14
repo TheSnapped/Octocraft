@@ -1,6 +1,6 @@
 {
   "name": "Asante",
-  "style": "zulu",
+  "style": "westafrican",
   "color": "#539B29",
   "radius_km": 90,
   "sells_captives": true,
@@ -8,12 +8,31 @@
     {
       "name": "Kumasi",
       "lon": -1.62,
-      "lat": 6.69
+      "lat": 6.69,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
     },
     {
       "name": "Mampong",
       "lon": -1.4,
       "lat": 7.06
+    },
+    {
+      "name": "Kintampo",
+      "lon": -1.73,
+      "lat": 8.05
+    },
+    {
+      "name": "Wiawso",
+      "lon": -2.49,
+      "lat": 6.2
+    },
+    {
+      "name": "Atebubu",
+      "lon": -0.98,
+      "lat": 7.75
     }
   ]
 }

@@ -1,0 +1,18 @@
+{
+  "name": "Gonja",
+  "style": "sahel",
+  "color": "#6B2461",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Salaga",
+      "lon": -0.52,
+      "lat": 8.55,
+      "size": "town",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    }
+  ]
+}

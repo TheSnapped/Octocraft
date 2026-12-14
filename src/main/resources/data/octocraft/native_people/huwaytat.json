@@ -1,0 +1,13 @@
+{
+  "name": "Huwaytat",
+  "style": "desert",
+  "color": "#504893",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Ma'an",
+      "lon": 35.73,
+      "lat": 30.2
+    }
+  ]
+}

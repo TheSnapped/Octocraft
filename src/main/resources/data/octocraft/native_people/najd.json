@@ -1,0 +1,33 @@
+{
+  "name": "Emirate of Najd (Al Saud)",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#822A72",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Riyadh",
+      "lon": 46.72,
+      "lat": 24.69,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Majma'ah",
+      "lon": 45.34,
+      "lat": 25.9
+    },
+    {
+      "name": "Hotat Bani Tamim",
+      "lon": 46.84,
+      "lat": 23.49
+    },
+    {
+      "name": "Sulayyil",
+      "lon": 45.58,
+      "lat": 20.46
+    }
+  ]
+}

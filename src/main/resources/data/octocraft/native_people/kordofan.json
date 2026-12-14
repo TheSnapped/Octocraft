@@ -1,0 +1,22 @@
+{
+  "name": "Kordofan",
+  "style": "sahel",
+  "color": "#872430",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "El Obeid",
+      "lon": 30.22,
+      "lat": 13.18,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Nahud",
+      "lon": 28.43,
+      "lat": 12.7
+    }
+  ]
+}

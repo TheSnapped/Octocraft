@@ -1,0 +1,18 @@
+{
+  "name": "Embera",
+  "style": "amazon",
+  "color": "#422793",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Darien",
+      "lon": -77.8,
+      "lat": 8.2
+    },
+    {
+      "name": "Upper Atrato",
+      "lon": -76.65,
+      "lat": 5.7
+    }
+  ]
+}

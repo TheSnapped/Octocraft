@@ -1,0 +1,78 @@
+{
+  "name": "Yettishar (Kashgaria)",
+  "style": "persian",
+  "color": "#823B57",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Kashgar",
+      "lon": 75.99,
+      "lat": 39.47,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Yarkand",
+      "lon": 77.24,
+      "lat": 38.42,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Khotan",
+      "lon": 79.92,
+      "lat": 37.11,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Keriya",
+      "lon": 81.67,
+      "lat": 36.85
+    },
+    {
+      "name": "Maralbashi",
+      "lon": 79.07,
+      "lat": 39.78
+    },
+    {
+      "name": "Aksu",
+      "lon": 80.26,
+      "lat": 41.17,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Kucha",
+      "lon": 82.96,
+      "lat": 41.72
+    },
+    {
+      "name": "Korla",
+      "lon": 86.15,
+      "lat": 41.76
+    },
+    {
+      "name": "Charklik",
+      "lon": 88.17,
+      "lat": 39.02
+    },
+    {
+      "name": "Turfan",
+      "lon": 89.18,
+      "lat": 42.95,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

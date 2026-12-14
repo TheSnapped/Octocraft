@@ -1,0 +1,18 @@
+{
+  "name": "Ovambo",
+  "style": "zulu",
+  "color": "#2E4284",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Olukonda",
+      "lon": 15.95,
+      "lat": -17.9
+    },
+    {
+      "name": "Ondjiva",
+      "lon": 15.73,
+      "lat": -17.07
+    }
+  ]
+}

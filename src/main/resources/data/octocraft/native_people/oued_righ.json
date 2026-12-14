@@ -1,0 +1,23 @@
+{
+  "name": "Oued Righ and Ouargla",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#84375F",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Touggourt",
+      "lon": 6.07,
+      "lat": 33.1,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Ouargla",
+      "lon": 5.33,
+      "lat": 31.95
+    }
+  ]
+}

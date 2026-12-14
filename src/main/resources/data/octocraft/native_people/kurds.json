@@ -1,6 +1,6 @@
 {
   "name": "Kurdish tribes",
-  "style": "desert",
+  "style": "persian",
   "color": "#247253",
   "radius_km": 80,
   "villages": [
@@ -13,6 +13,48 @@
       "name": "Soran",
       "lon": 44.5,
       "lat": 36.6
+    },
+    {
+      "name": "Sulaymaniyah",
+      "lon": 45.43,
+      "lat": 35.56,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Mahabad",
+      "lon": 45.72,
+      "lat": 36.76
+    },
+    {
+      "name": "Sanandaj",
+      "lon": 47.0,
+      "lat": 35.31,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Botan",
+      "lon": 42.19,
+      "lat": 37.33
+    },
+    {
+      "name": "Quchan",
+      "lon": 58.51,
+      "lat": 37.1,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Bojnurd",
+      "lon": 57.33,
+      "lat": 37.47
     }
   ]
 }

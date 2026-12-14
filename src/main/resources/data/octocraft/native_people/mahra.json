@@ -1,0 +1,19 @@
+{
+  "name": "Mahra Sultanate",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#5B399B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Qishn",
+      "lon": 51.68,
+      "lat": 15.45
+    },
+    {
+      "name": "Hadibu",
+      "lon": 54.0,
+      "lat": 12.62
+    }
+  ]
+}

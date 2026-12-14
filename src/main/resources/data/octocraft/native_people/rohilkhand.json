@@ -1,0 +1,32 @@
+{
+  "name": "Rohilkhand (Rampur)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#3C5F93",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Rampur",
+      "lon": 79.03,
+      "lat": 28.8,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Bareilly",
+      "lon": 79.42,
+      "lat": 28.37,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Najibabad",
+      "lon": 78.34,
+      "lat": 29.61
+    }
+  ]
+}

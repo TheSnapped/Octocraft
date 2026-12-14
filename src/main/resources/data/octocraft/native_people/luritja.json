@@ -1,0 +1,13 @@
+{
+  "name": "Luritja",
+  "style": "woodland",
+  "color": "#354960",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Hermannsburg",
+      "lon": 132.78,
+      "lat": -23.95
+    }
+  ]
+}

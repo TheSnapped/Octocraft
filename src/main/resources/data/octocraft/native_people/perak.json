@@ -1,0 +1,17 @@
+{
+  "name": "Perak",
+  "style": "seasian",
+  "color": "#18435E",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Kuala Kangsar",
+      "lon": 100.93,
+      "lat": 4.77,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

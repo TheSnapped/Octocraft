@@ -1,0 +1,13 @@
+{
+  "name": "Ouled Sidi Cheikh",
+  "style": "desert",
+  "color": "#8E564D",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "El Abiodh Sidi Cheikh",
+      "lon": 0.55,
+      "lat": 32.9
+    }
+  ]
+}

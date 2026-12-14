@@ -1,0 +1,23 @@
+{
+  "name": "Kaingang",
+  "style": "amazon",
+  "color": "#463B72",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Guarapuava",
+      "lon": -51.46,
+      "lat": -25.39
+    },
+    {
+      "name": "Palmas",
+      "lon": -51.99,
+      "lat": -26.48
+    },
+    {
+      "name": "Nonoai",
+      "lon": -52.77,
+      "lat": -27.36
+    }
+  ]
+}

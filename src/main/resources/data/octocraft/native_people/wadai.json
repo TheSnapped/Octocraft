@@ -1,0 +1,37 @@
+{
+  "name": "Sultanate of Wadai",
+  "style": "sahel",
+  "color": "#661E75",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Abeche",
+      "lon": 20.83,
+      "lat": 13.83,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Goz Beida",
+      "lon": 21.41,
+      "lat": 12.22
+    },
+    {
+      "name": "Am Timan",
+      "lon": 20.28,
+      "lat": 10.99
+    },
+    {
+      "name": "Ati",
+      "lon": 18.33,
+      "lat": 13.22
+    },
+    {
+      "name": "Mao",
+      "lon": 15.31,
+      "lat": 14.12
+    }
+  ]
+}

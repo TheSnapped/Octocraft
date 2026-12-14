@@ -1,0 +1,22 @@
+{
+  "name": "Bugis Kingdoms",
+  "style": "seasian",
+  "color": "#2B683F",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Bone",
+      "lon": 120.33,
+      "lat": -4.54,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Pare-Pare",
+      "lon": 119.63,
+      "lat": -4.01
+    }
+  ]
+}

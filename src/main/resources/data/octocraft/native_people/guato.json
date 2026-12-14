@@ -1,0 +1,13 @@
+{
+  "name": "Guato",
+  "style": "amazon",
+  "color": "#408470",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Uberaba Lagoon",
+      "lon": -57.6,
+      "lat": -17.75
+    }
+  ]
+}

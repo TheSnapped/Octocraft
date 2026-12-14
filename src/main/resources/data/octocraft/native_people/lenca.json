@@ -1,0 +1,14 @@
+{
+  "name": "Lenca",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#89A84B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Intibuca",
+      "lon": -88.17,
+      "lat": 14.31
+    }
+  ]
+}

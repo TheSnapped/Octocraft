@@ -1,0 +1,52 @@
+{
+  "name": "Nagpur (the Bhonsles)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#3C6034",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Nagpur",
+      "lon": 79.09,
+      "lat": 21.15,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Wardha",
+      "lon": 78.6,
+      "lat": 20.74
+    },
+    {
+      "name": "Amraoti",
+      "lon": 77.75,
+      "lat": 20.93,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Akola",
+      "lon": 77.0,
+      "lat": 20.7
+    },
+    {
+      "name": "Raipur",
+      "lon": 81.63,
+      "lat": 21.25,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Bilaspur",
+      "lon": 82.15,
+      "lat": 22.08
+    }
+  ]
+}

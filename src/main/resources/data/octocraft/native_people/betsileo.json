@@ -1,0 +1,22 @@
+{
+  "name": "Betsileo",
+  "style": "seasian",
+  "color": "#2C7556",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Fianarantsoa",
+      "lon": 47.09,
+      "lat": -21.45,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Ambositra",
+      "lon": 47.25,
+      "lat": -20.53
+    }
+  ]
+}

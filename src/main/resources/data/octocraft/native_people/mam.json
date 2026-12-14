@@ -1,0 +1,13 @@
+{
+  "name": "Mam Maya",
+  "style": "mapuche",
+  "color": "#1C651F",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Tacana",
+      "lon": -92.07,
+      "lat": 15.24
+    }
+  ]
+}

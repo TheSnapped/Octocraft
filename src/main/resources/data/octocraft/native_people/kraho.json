@@ -1,0 +1,13 @@
+{
+  "name": "Kraho",
+  "style": "amazon",
+  "color": "#47888C",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Manoel Alves",
+      "lon": -47.5,
+      "lat": -8.0
+    }
+  ]
+}

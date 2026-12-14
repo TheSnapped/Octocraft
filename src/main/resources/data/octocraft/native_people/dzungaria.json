@@ -1,0 +1,61 @@
+{
+  "name": "Qing Dzungaria",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#408C65",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Urumqi",
+      "lon": 87.62,
+      "lat": 43.82,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Manas",
+      "lon": 86.22,
+      "lat": 44.3
+    },
+    {
+      "name": "Gucheng",
+      "lon": 89.59,
+      "lat": 44.02
+    },
+    {
+      "name": "Barkol",
+      "lon": 93.0,
+      "lat": 43.6
+    },
+    {
+      "name": "Hami",
+      "lon": 93.51,
+      "lat": 42.83,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Kulja",
+      "lon": 81.32,
+      "lat": 43.92,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Jinghe",
+      "lon": 82.9,
+      "lat": 44.6
+    },
+    {
+      "name": "Tarbagatai",
+      "lon": 82.98,
+      "lat": 46.75
+    }
+  ]
+}

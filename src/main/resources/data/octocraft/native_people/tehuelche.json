@@ -13,6 +13,26 @@
       "name": "Santa Cruz",
       "lon": -70.0,
       "lat": -49.0
+    },
+    {
+      "name": "Lower Chubut",
+      "lon": -65.6,
+      "lat": -43.25
+    },
+    {
+      "name": "Valcheta",
+      "lon": -66.15,
+      "lat": -40.68
+    },
+    {
+      "name": "Senguer",
+      "lon": -70.0,
+      "lat": -45.5
+    },
+    {
+      "name": "Rio Gallegos",
+      "lon": -69.8,
+      "lat": -51.6
     }
   ]
 }

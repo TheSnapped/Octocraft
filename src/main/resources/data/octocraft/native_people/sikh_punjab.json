@@ -1,0 +1,92 @@
+{
+  "name": "The Sikhs (Punjab)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#366163",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Lahore",
+      "lon": 74.34,
+      "lat": 31.56,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar",
+        "park"
+      ]
+    },
+    {
+      "name": "Amritsar",
+      "lon": 74.87,
+      "lat": 31.63,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar"
+      ]
+    },
+    {
+      "name": "Multan",
+      "lon": 71.47,
+      "lat": 30.2,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar"
+      ]
+    },
+    {
+      "name": "Peshawar",
+      "lon": 71.58,
+      "lat": 34.01,
+      "size": "town",
+      "buildings": [
+        "bazaar"
+      ]
+    },
+    {
+      "name": "Rawalpindi",
+      "lon": 73.07,
+      "lat": 33.6,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Jhelum",
+      "lon": 73.73,
+      "lat": 32.94
+    },
+    {
+      "name": "Shahpur",
+      "lon": 72.67,
+      "lat": 32.1
+    },
+    {
+      "name": "Jhang",
+      "lon": 72.33,
+      "lat": 31.27
+    },
+    {
+      "name": "Jullundur",
+      "lon": 75.58,
+      "lat": 31.33,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Dera Ismail Khan",
+      "lon": 70.9,
+      "lat": 31.83
+    },
+    {
+      "name": "Dera Ghazi Khan",
+      "lon": 70.63,
+      "lat": 30.05
+    }
+  ]
+}

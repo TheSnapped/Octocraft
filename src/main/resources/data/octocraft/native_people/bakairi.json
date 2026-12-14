@@ -1,0 +1,13 @@
+{
+  "name": "Bakairi",
+  "style": "amazon",
+  "color": "#6B2A55",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Paranatinga",
+      "lon": -54.9,
+      "lat": -13.5
+    }
+  ]
+}

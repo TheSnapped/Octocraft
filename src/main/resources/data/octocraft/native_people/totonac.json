@@ -1,0 +1,18 @@
+{
+  "name": "Totonac",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#AF3148",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Papantla",
+      "lon": -97.32,
+      "lat": 20.45,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

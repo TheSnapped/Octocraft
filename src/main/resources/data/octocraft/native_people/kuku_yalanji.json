@@ -1,0 +1,13 @@
+{
+  "name": "Kuku Yalanji",
+  "style": "woodland",
+  "color": "#23633E",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Mossman",
+      "lon": 145.35,
+      "lat": -16.46
+    }
+  ]
+}

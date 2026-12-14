@@ -1,0 +1,13 @@
+{
+  "name": "Marind-anim",
+  "style": "dayak",
+  "color": "#335660",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Merauke Coast",
+      "lon": 140.4,
+      "lat": -8.45
+    }
+  ]
+}

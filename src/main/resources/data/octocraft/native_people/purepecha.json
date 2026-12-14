@@ -1,0 +1,14 @@
+{
+  "name": "Purepecha",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#3D7053",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Tzintzuntzan",
+      "lon": -101.58,
+      "lat": 19.63
+    }
+  ]
+}

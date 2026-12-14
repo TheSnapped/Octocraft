@@ -13,6 +13,11 @@
       "name": "Guadalcanal",
       "lon": 160.0,
       "lat": -9.6
+    },
+    {
+      "name": "Roviana",
+      "lon": 157.35,
+      "lat": -8.25
     }
   ]
 }

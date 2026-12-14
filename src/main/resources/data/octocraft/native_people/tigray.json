@@ -1,0 +1,26 @@
+{
+  "name": "Tigray",
+  "style": "ethiopian",
+  "color": "#27845C",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Adwa",
+      "lon": 38.9,
+      "lat": 14.16,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Mekele",
+      "lon": 39.47,
+      "lat": 13.5,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

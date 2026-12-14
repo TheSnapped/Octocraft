@@ -13,6 +13,16 @@
       "name": "Malakula",
       "lon": 167.5,
       "lat": -16.2
+    },
+    {
+      "name": "Efate",
+      "lon": 168.3,
+      "lat": -17.7
+    },
+    {
+      "name": "Espiritu Santo",
+      "lon": 167.0,
+      "lat": -15.4
     }
   ]
 }

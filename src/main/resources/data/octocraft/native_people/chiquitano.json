@@ -1,0 +1,19 @@
+{
+  "name": "Chiquitano",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#1C5B31",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "San Jose de Chiquitos",
+      "lon": -60.25,
+      "lat": -17.85
+    },
+    {
+      "name": "Concepcion",
+      "lon": -61.57,
+      "lat": -16.13
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Kawesqar",
+  "style": "sami",
+  "color": "#983B9B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Wellington Island",
+      "lon": -74.4,
+      "lat": -49.1
+    }
+  ]
+}

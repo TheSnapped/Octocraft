@@ -1,0 +1,23 @@
+{
+  "name": "Asir",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#5A3C6D",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Abha",
+      "lon": 42.5,
+      "lat": 18.22,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Jizan",
+      "lon": 42.6,
+      "lat": 16.9
+    }
+  ]
+}

@@ -13,6 +13,11 @@
       "name": "Green River",
       "lon": -110.0,
       "lat": 41.8
+    },
+    {
+      "name": "Lemhi",
+      "lon": -113.9,
+      "lat": 44.9
     }
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "name": "Buton",
+  "style": "seasian",
+  "color": "#9E439C",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Bau-Bau",
+      "lon": 122.62,
+      "lat": -5.46,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

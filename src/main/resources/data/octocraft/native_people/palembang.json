@@ -1,0 +1,46 @@
+{
+  "name": "Palembang and Jambi",
+  "style": "seasian",
+  "color": "#7E8232",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Palembang",
+      "lon": 104.75,
+      "lat": -2.98,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Jambi",
+      "lon": 103.61,
+      "lat": -1.6,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Muara Enim",
+      "lon": 103.77,
+      "lat": -3.65
+    },
+    {
+      "name": "Bengkulu",
+      "lon": 102.27,
+      "lat": -3.78
+    },
+    {
+      "name": "Lampung",
+      "lon": 105.26,
+      "lat": -5.38
+    },
+    {
+      "name": "Muntok",
+      "lon": 105.2,
+      "lat": -2.08
+    }
+  ]
+}

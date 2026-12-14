@@ -1,0 +1,13 @@
+{
+  "name": "Gurma",
+  "style": "sahel",
+  "color": "#2F37A3",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Fada N'Gourma",
+      "lon": 0.35,
+      "lat": 12.06
+    }
+  ]
+}

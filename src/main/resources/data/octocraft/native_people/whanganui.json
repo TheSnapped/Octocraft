@@ -1,0 +1,13 @@
+{
+  "name": "Whanganui iwi",
+  "style": "maori",
+  "color": "#3B75AA",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Hiruharama",
+      "lon": 175.07,
+      "lat": -39.55
+    }
+  ]
+}

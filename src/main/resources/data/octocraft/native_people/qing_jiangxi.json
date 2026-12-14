@@ -1,0 +1,57 @@
+{
+  "name": "Qing Jiangxi",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#604C28",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Nanchang",
+      "lon": 115.89,
+      "lat": 28.68,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Jingdezhen",
+      "lon": 117.21,
+      "lat": 29.29,
+      "size": "town",
+      "buildings": [
+        "market",
+        "works"
+      ]
+    },
+    {
+      "name": "Jiujiang",
+      "lon": 116.0,
+      "lat": 29.71,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Guangxin",
+      "lon": 117.97,
+      "lat": 28.45
+    },
+    {
+      "name": "Ji'an",
+      "lon": 114.99,
+      "lat": 27.11
+    },
+    {
+      "name": "Ganzhou",
+      "lon": 114.93,
+      "lat": 25.85,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Duala",
+  "style": "westafrican",
+  "color": "#631F3F",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Douala",
+      "lon": 9.72,
+      "lat": 4.05
+    }
+  ]
+}

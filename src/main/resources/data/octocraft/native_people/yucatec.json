@@ -1,0 +1,28 @@
+{
+  "name": "Maya pueblos of Yucatan",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#967240",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Tekax",
+      "lon": -89.29,
+      "lat": 20.2,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Izamal",
+      "lon": -89.02,
+      "lat": 20.93
+    },
+    {
+      "name": "Halacho",
+      "lon": -90.08,
+      "lat": 20.48
+    }
+  ]
+}

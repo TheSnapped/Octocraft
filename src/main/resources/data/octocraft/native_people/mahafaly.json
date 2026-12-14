@@ -1,0 +1,13 @@
+{
+  "name": "Mahafaly",
+  "style": "zulu",
+  "color": "#5B4B22",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Ampanihy",
+      "lon": 44.75,
+      "lat": -24.7
+    }
+  ]
+}

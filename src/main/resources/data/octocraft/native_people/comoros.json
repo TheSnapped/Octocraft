@@ -1,0 +1,19 @@
+{
+  "name": "Comoro sultanates",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#523B93",
+  "radius_km": 30,
+  "villages": [
+    {
+      "name": "Moroni",
+      "lon": 43.26,
+      "lat": -11.7
+    },
+    {
+      "name": "Mutsamudu",
+      "lon": 44.4,
+      "lat": -12.17
+    }
+  ]
+}

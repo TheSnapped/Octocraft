@@ -1,0 +1,13 @@
+{
+  "name": "Alutiiq (Sugpiaq)",
+  "style": "arctic",
+  "color": "#1E2875",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Kodiak",
+      "lon": -152.5,
+      "lat": 57.8
+    }
+  ]
+}

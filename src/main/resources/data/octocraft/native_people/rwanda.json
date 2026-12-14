@@ -1,0 +1,14 @@
+{
+  "name": "Kingdom of Rwanda",
+  "style": "zulu",
+  "color": "#482F91",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Nyanza",
+      "lon": 29.75,
+      "lat": -2.35,
+      "size": "town"
+    }
+  ]
+}

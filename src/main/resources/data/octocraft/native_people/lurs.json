@@ -1,0 +1,19 @@
+{
+  "name": "Lurs",
+  "style": "desert",
+  "color": "#8E445A",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Khorramabad",
+      "lon": 48.36,
+      "lat": 33.49,
+      "size": "town"
+    },
+    {
+      "name": "Posht-e Kuh",
+      "lon": 46.42,
+      "lat": 33.64
+    }
+  ]
+}

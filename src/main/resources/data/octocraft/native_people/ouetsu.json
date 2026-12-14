@@ -1,0 +1,42 @@
+{
+  "name": "Ou Domains",
+  "style": "daimyo",
+  "town_style": "japanese",
+  "color": "#46A8AF",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Sendai",
+      "lon": 140.87,
+      "lat": 38.27,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Aizu-Wakamatsu",
+      "lon": 139.93,
+      "lat": 37.49,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Morioka",
+      "lon": 141.15,
+      "lat": 39.7,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Kubota",
+      "lon": 140.1,
+      "lat": 39.72
+    }
+  ]
+}

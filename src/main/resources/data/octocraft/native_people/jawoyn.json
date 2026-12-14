@@ -1,0 +1,13 @@
+{
+  "name": "Jawoyn",
+  "style": "woodland",
+  "color": "#419138",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Katherine",
+      "lon": 132.4,
+      "lat": -14.45
+    }
+  ]
+}

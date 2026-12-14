@@ -1,0 +1,106 @@
+{
+  "name": "The Maratha Deccan",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#386D34",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Poona",
+      "lon": 73.86,
+      "lat": 18.52,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "school"
+      ]
+    },
+    {
+      "name": "Bombay",
+      "lon": 72.87,
+      "lat": 19.05,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar",
+        "trading_house",
+        "works"
+      ]
+    },
+    {
+      "name": "Nasik",
+      "lon": 73.79,
+      "lat": 20.0,
+      "size": "town",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Ahmednagar",
+      "lon": 74.74,
+      "lat": 19.09,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Satara",
+      "lon": 74.0,
+      "lat": 17.68,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Ratnagiri",
+      "lon": 73.32,
+      "lat": 16.99
+    },
+    {
+      "name": "Kolhapur",
+      "lon": 74.24,
+      "lat": 16.7,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Sholapur",
+      "lon": 75.91,
+      "lat": 17.66,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Bijapur",
+      "lon": 75.72,
+      "lat": 16.83,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Belgaum",
+      "lon": 74.5,
+      "lat": 15.85,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Dharwar",
+      "lon": 75.0,
+      "lat": 15.46
+    }
+  ]
+}

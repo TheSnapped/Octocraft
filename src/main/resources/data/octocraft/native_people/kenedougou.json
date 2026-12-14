@@ -1,0 +1,17 @@
+{
+  "name": "Kenedougou",
+  "style": "sahel",
+  "color": "#60371A",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Sikasso",
+      "lon": -5.67,
+      "lat": 11.32,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

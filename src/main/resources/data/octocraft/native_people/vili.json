@@ -1,0 +1,13 @@
+{
+  "name": "Kingdom of Loango",
+  "style": "westafrican",
+  "color": "#935D42",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Loango",
+      "lon": 11.88,
+      "lat": -4.65
+    }
+  ]
+}

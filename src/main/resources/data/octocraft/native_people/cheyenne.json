@@ -13,6 +13,11 @@
       "name": "Sand Creek",
       "lon": -102.5,
       "lat": 38.5
+    },
+    {
+      "name": "Darlington",
+      "lon": -98.0,
+      "lat": 35.6
     }
   ]
 }

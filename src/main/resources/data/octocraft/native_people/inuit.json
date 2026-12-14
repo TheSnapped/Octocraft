@@ -18,6 +18,36 @@
       "name": "Kitikmeot",
       "lon": -105.0,
       "lat": 69.1
+    },
+    {
+      "name": "Naujaat",
+      "lon": -86.2,
+      "lat": 66.5
+    },
+    {
+      "name": "Baker Lake",
+      "lon": -96.0,
+      "lat": 64.3
+    },
+    {
+      "name": "Fort Chimo",
+      "lon": -68.4,
+      "lat": 58.1
+    },
+    {
+      "name": "Pond Inlet",
+      "lon": -77.96,
+      "lat": 72.65
+    },
+    {
+      "name": "Mackenzie Delta",
+      "lon": -135.0,
+      "lat": 68.9
+    },
+    {
+      "name": "Little Whale River",
+      "lon": -77.7,
+      "lat": 55.3
     }
   ]
 }

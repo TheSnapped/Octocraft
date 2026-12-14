@@ -1,0 +1,17 @@
+{
+  "name": "Kingdom of Benin",
+  "style": "westafrican",
+  "color": "#604726",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Benin City",
+      "lon": 5.63,
+      "lat": 6.34,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

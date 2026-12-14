@@ -1,0 +1,37 @@
+{
+  "name": "Malabar and Canara",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#824778",
+  "radius_km": 35,
+  "villages": [
+    {
+      "name": "Calicut",
+      "lon": 75.8,
+      "lat": 11.25,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Cannanore",
+      "lon": 75.39,
+      "lat": 11.87
+    },
+    {
+      "name": "Mangalore",
+      "lon": 74.87,
+      "lat": 12.87,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Honavar",
+      "lon": 74.47,
+      "lat": 14.28
+    }
+  ]
+}

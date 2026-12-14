@@ -1,0 +1,31 @@
+{
+  "name": "Uzbek khanates of the Oxus",
+  "style": "persian",
+  "color": "#507C2A",
+  "radius_km": 65,
+  "villages": [
+    {
+      "name": "Maimana",
+      "lon": 64.78,
+      "lat": 35.93,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Shibarghan",
+      "lon": 65.75,
+      "lat": 36.67
+    },
+    {
+      "name": "Kunduz",
+      "lon": 68.86,
+      "lat": 36.73,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

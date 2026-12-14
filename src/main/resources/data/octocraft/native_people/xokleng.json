@@ -1,0 +1,13 @@
+{
+  "name": "Xokleng",
+  "style": "amazon",
+  "color": "#3D459E",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Itajai Valley",
+      "lon": -49.6,
+      "lat": -27.0
+    }
+  ]
+}

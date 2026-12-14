@@ -1,0 +1,13 @@
+{
+  "name": "Palau",
+  "style": "polynesian",
+  "color": "#362182",
+  "radius_km": 30,
+  "villages": [
+    {
+      "name": "Babeldaob",
+      "lon": 134.6,
+      "lat": 7.5
+    }
+  ]
+}

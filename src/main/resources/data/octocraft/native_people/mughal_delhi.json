@@ -1,0 +1,40 @@
+{
+  "name": "Mughal Delhi",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#2C7768",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Delhi",
+      "lon": 77.23,
+      "lat": 28.65,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar",
+        "school",
+        "park"
+      ]
+    },
+    {
+      "name": "Panipat",
+      "lon": 76.97,
+      "lat": 29.39
+    },
+    {
+      "name": "Hissar",
+      "lon": 75.72,
+      "lat": 29.15
+    },
+    {
+      "name": "Saharanpur",
+      "lon": 77.55,
+      "lat": 29.97,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

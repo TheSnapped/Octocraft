@@ -1,0 +1,13 @@
+{
+  "name": "Awajun (Aguaruna)",
+  "style": "amazon",
+  "color": "#7F8E3B",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Maranon",
+      "lon": -78.0,
+      "lat": -4.6
+    }
+  ]
+}

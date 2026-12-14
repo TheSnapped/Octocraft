@@ -1,0 +1,22 @@
+{
+  "name": "Bima and Sumbawa",
+  "style": "seasian",
+  "color": "#5B2C3A",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Bima",
+      "lon": 118.72,
+      "lat": -8.46,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Sumbawa",
+      "lon": 117.42,
+      "lat": -8.5
+    }
+  ]
+}

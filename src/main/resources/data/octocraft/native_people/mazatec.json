@@ -1,0 +1,14 @@
+{
+  "name": "Mazatec",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#A5564A",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Huautla",
+      "lon": -96.84,
+      "lat": 18.13
+    }
+  ]
+}

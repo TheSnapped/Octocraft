@@ -7,7 +7,8 @@
     {
       "name": "Bulawayo",
       "lon": 28.58,
-      "lat": -20.15
+      "lat": -20.15,
+      "size": "town"
     },
     {
       "name": "Inyati",

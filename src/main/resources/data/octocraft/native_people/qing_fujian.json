@@ -1,0 +1,66 @@
+{
+  "name": "Qing Fujian and Taiwan",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#AD964C",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Fuzhou",
+      "lon": 119.3,
+      "lat": 26.08,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Amoy",
+      "lon": 118.09,
+      "lat": 24.49,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Yanping",
+      "lon": 118.17,
+      "lat": 26.64
+    },
+    {
+      "name": "Tingzhou",
+      "lon": 116.36,
+      "lat": 25.84
+    },
+    {
+      "name": "Longyan",
+      "lon": 117.03,
+      "lat": 25.08
+    },
+    {
+      "name": "Tainan",
+      "lon": 120.22,
+      "lat": 23.0,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Changhua",
+      "lon": 120.54,
+      "lat": 24.08
+    },
+    {
+      "name": "Bangka",
+      "lon": 121.5,
+      "lat": 25.04,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

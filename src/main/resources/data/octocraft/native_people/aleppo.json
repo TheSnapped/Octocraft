@@ -1,0 +1,30 @@
+{
+  "name": "Aleppo",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#A33582",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Aleppo",
+      "lon": 37.16,
+      "lat": 36.2,
+      "size": "city",
+      "buildings": [
+        "church",
+        "hamam",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Latakia",
+      "lon": 35.85,
+      "lat": 35.52
+    },
+    {
+      "name": "Deir ez-Zor",
+      "lon": 40.14,
+      "lat": 35.33
+    }
+  ]
+}

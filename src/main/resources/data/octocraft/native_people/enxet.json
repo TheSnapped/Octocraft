@@ -1,0 +1,13 @@
+{
+  "name": "Enxet (Lengua)",
+  "style": "amazon",
+  "color": "#8E7A2F",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Chaco Lengua",
+      "lon": -59.0,
+      "lat": -23.0
+    }
+  ]
+}

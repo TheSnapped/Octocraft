@@ -18,6 +18,16 @@
       "name": "Palo Duro",
       "lon": -101.4,
       "lat": 34.95
+    },
+    {
+      "name": "Big Spring",
+      "lon": -101.48,
+      "lat": 32.25
+    },
+    {
+      "name": "Concho",
+      "lon": -100.4,
+      "lat": 31.45
     }
   ]
 }

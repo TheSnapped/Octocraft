@@ -1,0 +1,54 @@
+{
+  "name": "Abyssinia (Begemder)",
+  "style": "ethiopian",
+  "color": "#2A934D",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Gondar",
+      "lon": 37.47,
+      "lat": 12.6,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Debre Tabor",
+      "lon": 38.02,
+      "lat": 11.85,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Magdala",
+      "lon": 39.37,
+      "lat": 11.35,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Lalibela",
+      "lon": 39.05,
+      "lat": 12.03,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Metemma",
+      "lon": 36.15,
+      "lat": 12.96
+    },
+    {
+      "name": "Derasge",
+      "lon": 38.2,
+      "lat": 13.25
+    }
+  ]
+}

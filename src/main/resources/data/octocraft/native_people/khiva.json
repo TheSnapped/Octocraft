@@ -1,0 +1,23 @@
+{
+  "name": "Khanate of Khiva",
+  "style": "persian",
+  "color": "#9B45A8",
+  "radius_km": 65,
+  "villages": [
+    {
+      "name": "Khiva",
+      "lon": 60.36,
+      "lat": 41.38,
+      "size": "city",
+      "buildings": [
+        "church",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Kunya-Urgench",
+      "lon": 59.15,
+      "lat": 42.32
+    }
+  ]
+}

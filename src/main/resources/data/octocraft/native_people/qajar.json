@@ -1,0 +1,128 @@
+{
+  "name": "Qajar Persia",
+  "style": "persian",
+  "color": "#1E4775",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Tehran",
+      "lon": 51.42,
+      "lat": 35.69,
+      "size": "city",
+      "buildings": [
+        "church",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Qazvin",
+      "lon": 50.0,
+      "lat": 36.27,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Qom",
+      "lon": 50.88,
+      "lat": 34.64,
+      "size": "town",
+      "buildings": [
+        "church",
+        "school"
+      ]
+    },
+    {
+      "name": "Kashan",
+      "lon": 51.44,
+      "lat": 33.98,
+      "size": "town",
+      "buildings": [
+        "church",
+        "works"
+      ]
+    },
+    {
+      "name": "Isfahan",
+      "lon": 51.67,
+      "lat": 32.65,
+      "size": "city",
+      "buildings": [
+        "church",
+        "hamam",
+        "works"
+      ]
+    },
+    {
+      "name": "Hamadan",
+      "lon": 48.51,
+      "lat": 34.8,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Zanjan",
+      "lon": 48.48,
+      "lat": 36.67
+    },
+    {
+      "name": "Kermanshah",
+      "lon": 47.07,
+      "lat": 34.31,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Semnan",
+      "lon": 53.39,
+      "lat": 35.57
+    },
+    {
+      "name": "Rasht",
+      "lon": 49.58,
+      "lat": 37.28,
+      "size": "town",
+      "buildings": [
+        "church",
+        "silk_mill"
+      ]
+    },
+    {
+      "name": "Chalus",
+      "lon": 51.42,
+      "lat": 36.65
+    },
+    {
+      "name": "Sari",
+      "lon": 53.06,
+      "lat": 36.56,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Astarabad",
+      "lon": 54.43,
+      "lat": 36.84,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Shushtar",
+      "lon": 48.85,
+      "lat": 32.05,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

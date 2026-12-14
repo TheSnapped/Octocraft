@@ -1,0 +1,13 @@
+{
+  "name": "Bundjalung",
+  "style": "woodland",
+  "color": "#235E40",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Richmond River",
+      "lon": 153.15,
+      "lat": -28.8
+    }
+  ]
+}

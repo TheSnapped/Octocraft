@@ -1,0 +1,13 @@
+{
+  "name": "Pilaga",
+  "style": "amazon",
+  "color": "#734B8E",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Pilaga Chaco",
+      "lon": -59.0,
+      "lat": -24.6
+    }
+  ]
+}

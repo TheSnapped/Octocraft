@@ -1,0 +1,13 @@
+{
+  "name": "Warumungu",
+  "style": "woodland",
+  "color": "#A36937",
+  "radius_km": 140,
+  "villages": [
+    {
+      "name": "Tennant Creek",
+      "lon": 134.2,
+      "lat": -19.65
+    }
+  ]
+}

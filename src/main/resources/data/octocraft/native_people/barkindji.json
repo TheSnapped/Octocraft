@@ -1,0 +1,13 @@
+{
+  "name": "Barkindji",
+  "style": "woodland",
+  "color": "#84375C",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Menindee",
+      "lon": 142.42,
+      "lat": -32.39
+    }
+  ]
+}

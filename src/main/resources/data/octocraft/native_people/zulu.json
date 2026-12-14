@@ -7,7 +7,8 @@
     {
       "name": "Ulundi",
       "lon": 31.43,
-      "lat": -28.3
+      "lat": -28.3,
+      "size": "town"
     },
     {
       "name": "Nodwengu",

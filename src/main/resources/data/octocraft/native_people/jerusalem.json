@@ -1,0 +1,38 @@
+{
+  "name": "Jerusalem and Palestine",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#9B3B93",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Jerusalem",
+      "lon": 35.22,
+      "lat": 31.78,
+      "size": "town",
+      "buildings": [
+        "market",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Acre",
+      "lon": 35.11,
+      "lat": 32.92,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Gaza",
+      "lon": 34.48,
+      "lat": 31.5
+    },
+    {
+      "name": "Karak",
+      "lon": 35.7,
+      "lat": 31.18
+    }
+  ]
+}

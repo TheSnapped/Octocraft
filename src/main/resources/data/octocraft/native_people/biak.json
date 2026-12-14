@@ -1,0 +1,13 @@
+{
+  "name": "Biak",
+  "style": "polynesian",
+  "color": "#8A8C40",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Biak",
+      "lon": 136.05,
+      "lat": -1.05
+    }
+  ]
+}

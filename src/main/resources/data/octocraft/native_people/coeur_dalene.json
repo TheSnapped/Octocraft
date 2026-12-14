@@ -1,0 +1,13 @@
+{
+  "name": "Coeur d'Alene",
+  "style": "plains",
+  "color": "#539E7F",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Cataldo Mission",
+      "lon": -116.36,
+      "lat": 47.55
+    }
+  ]
+}

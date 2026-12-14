@@ -1,0 +1,13 @@
+{
+  "name": "Niue",
+  "style": "polynesian",
+  "color": "#8E4339",
+  "radius_km": 25,
+  "villages": [
+    {
+      "name": "Alofi",
+      "lon": -169.9,
+      "lat": -19.05
+    }
+  ]
+}

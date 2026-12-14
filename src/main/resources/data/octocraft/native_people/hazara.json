@@ -1,0 +1,27 @@
+{
+  "name": "Hazara",
+  "style": "persian",
+  "color": "#457030",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Bamiyan",
+      "lon": 67.83,
+      "lat": 34.82,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Daikundi",
+      "lon": 66.13,
+      "lat": 33.72
+    },
+    {
+      "name": "Jaghori",
+      "lon": 67.4,
+      "lat": 33.15
+    }
+  ]
+}

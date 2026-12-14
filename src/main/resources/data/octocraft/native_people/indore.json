@@ -1,0 +1,34 @@
+{
+  "name": "Indore (Holkar)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#822527",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Indore",
+      "lon": 75.86,
+      "lat": 22.72,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Maheshwar",
+      "lon": 75.59,
+      "lat": 22.18,
+      "size": "town",
+      "buildings": [
+        "market",
+        "works"
+      ]
+    },
+    {
+      "name": "Bhanpura",
+      "lon": 75.45,
+      "lat": 24.5
+    }
+  ]
+}

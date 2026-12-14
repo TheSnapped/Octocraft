@@ -1,0 +1,24 @@
+{
+  "name": "Bhopal",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#276D41",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Bhopal",
+      "lon": 77.41,
+      "lat": 23.26,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Hoshangabad",
+      "lon": 77.72,
+      "lat": 22.75
+    }
+  ]
+}

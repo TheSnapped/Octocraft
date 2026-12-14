@@ -1,0 +1,34 @@
+{
+  "name": "Pingnan Sultanate (Panthay)",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#43225B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Dali",
+      "lon": 100.16,
+      "lat": 25.69,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Lijiang",
+      "lon": 100.23,
+      "lat": 26.87
+    },
+    {
+      "name": "Shunning",
+      "lon": 99.9,
+      "lat": 24.6
+    },
+    {
+      "name": "Tengyue",
+      "lon": 98.49,
+      "lat": 25.02
+    }
+  ]
+}

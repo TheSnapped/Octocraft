@@ -1,0 +1,18 @@
+{
+  "name": "Kickapoo",
+  "style": "woodland",
+  "color": "#6B46AF",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Nacimiento",
+      "lon": -101.6,
+      "lat": 27.95
+    },
+    {
+      "name": "Kickapoo Reserve",
+      "lon": -95.6,
+      "lat": 39.7
+    }
+  ]
+}

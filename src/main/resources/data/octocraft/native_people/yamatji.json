@@ -1,0 +1,13 @@
+{
+  "name": "Yamatji",
+  "style": "woodland",
+  "color": "#5B352A",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Greenough",
+      "lon": 114.75,
+      "lat": -28.9
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Basra",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#326B2F",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Basra",
+      "lon": 47.82,
+      "lat": 30.51,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Amara",
+      "lon": 47.15,
+      "lat": 31.84
+    }
+  ]
+}

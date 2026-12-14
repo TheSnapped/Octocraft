@@ -1,0 +1,13 @@
+{
+  "name": "Dobu",
+  "style": "polynesian",
+  "color": "#4B822E",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Fergusson Island",
+      "lon": 150.75,
+      "lat": -9.55
+    }
+  ]
+}

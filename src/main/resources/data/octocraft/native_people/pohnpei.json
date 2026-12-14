@@ -1,0 +1,13 @@
+{
+  "name": "Pohnpei",
+  "style": "polynesian",
+  "color": "#3D893D",
+  "radius_km": 30,
+  "villages": [
+    {
+      "name": "Pohnpei",
+      "lon": 158.21,
+      "lat": 6.88
+    }
+  ]
+}

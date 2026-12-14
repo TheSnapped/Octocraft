@@ -1,0 +1,17 @@
+{
+  "name": "Sultanate of Damagaram",
+  "style": "sahel",
+  "color": "#999141",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Zinder",
+      "lon": 8.99,
+      "lat": 13.8,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

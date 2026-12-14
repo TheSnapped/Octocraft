@@ -1,0 +1,13 @@
+{
+  "name": "Temne",
+  "style": "westafrican",
+  "color": "#278387",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Port Loko",
+      "lon": -12.79,
+      "lat": 8.77
+    }
+  ]
+}

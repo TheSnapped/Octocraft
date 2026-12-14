@@ -1,0 +1,28 @@
+{
+  "name": "Cochin",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#683929",
+  "radius_km": 35,
+  "villages": [
+    {
+      "name": "Tripunithura",
+      "lon": 76.36,
+      "lat": 9.95,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Trichur",
+      "lon": 76.21,
+      "lat": 10.52,
+      "size": "town",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    }
+  ]
+}

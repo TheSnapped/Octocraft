@@ -1,0 +1,43 @@
+{
+  "name": "Qing Shaanxi",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#3F2963",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Xi'an",
+      "lon": 108.94,
+      "lat": 34.26,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Hanzhong",
+      "lon": 107.03,
+      "lat": 33.07,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Xing'an",
+      "lon": 109.02,
+      "lat": 32.68
+    },
+    {
+      "name": "Yan'an",
+      "lon": 109.49,
+      "lat": 36.6
+    },
+    {
+      "name": "Yulin",
+      "lon": 109.73,
+      "lat": 38.28
+    }
+  ]
+}

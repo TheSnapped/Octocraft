@@ -1,0 +1,13 @@
+{
+  "name": "Wapishana",
+  "style": "amazon",
+  "color": "#7FAA5C",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Rupununi",
+      "lon": -59.6,
+      "lat": 2.8
+    }
+  ]
+}

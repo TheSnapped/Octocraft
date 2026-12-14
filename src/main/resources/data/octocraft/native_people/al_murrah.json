@@ -1,0 +1,13 @@
+{
+  "name": "Al Murrah",
+  "style": "desert",
+  "color": "#4E33AF",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Jabrin",
+      "lon": 49.6,
+      "lat": 23.3
+    }
+  ]
+}

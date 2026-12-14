@@ -1,0 +1,13 @@
+{
+  "name": "Nivacle (Chulupi)",
+  "style": "amazon",
+  "color": "#6E4493",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Upper Pilcomayo",
+      "lon": -61.5,
+      "lat": -22.2
+    }
+  ]
+}

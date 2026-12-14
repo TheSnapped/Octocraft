@@ -1,0 +1,22 @@
+{
+  "name": "Sultanate of Bagirmi",
+  "style": "sahel",
+  "color": "#406196",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Massenya",
+      "lon": 16.17,
+      "lat": 11.4,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Bousso",
+      "lon": 16.72,
+      "lat": 10.48
+    }
+  ]
+}

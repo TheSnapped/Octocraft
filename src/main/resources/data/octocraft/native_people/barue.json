@@ -1,0 +1,13 @@
+{
+  "name": "Barue",
+  "style": "zulu",
+  "color": "#572A75",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Barue",
+      "lon": 33.3,
+      "lat": -17.4
+    }
+  ]
+}

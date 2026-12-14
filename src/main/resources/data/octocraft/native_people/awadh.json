@@ -1,0 +1,40 @@
+{
+  "name": "Awadh",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#526532",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Lucknow",
+      "lon": 80.95,
+      "lat": 26.85,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar",
+        "works",
+        "park"
+      ]
+    },
+    {
+      "name": "Faizabad",
+      "lon": 82.13,
+      "lat": 26.77,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Sitapur",
+      "lon": 80.68,
+      "lat": 27.57
+    },
+    {
+      "name": "Rae Bareli",
+      "lon": 81.23,
+      "lat": 26.23
+    }
+  ]
+}

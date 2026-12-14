@@ -1,0 +1,46 @@
+{
+  "name": "Kandy (the Sinhalese)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#5E274C",
+  "radius_km": 35,
+  "villages": [
+    {
+      "name": "Kandy",
+      "lon": 80.63,
+      "lat": 7.29,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Colombo",
+      "lon": 79.88,
+      "lat": 6.93,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Galle",
+      "lon": 80.23,
+      "lat": 6.05
+    },
+    {
+      "name": "Ratnapura",
+      "lon": 80.4,
+      "lat": 6.68,
+      "buildings": [
+        "works"
+      ]
+    },
+    {
+      "name": "Anuradhapura",
+      "lon": 80.4,
+      "lat": 8.31
+    }
+  ]
+}

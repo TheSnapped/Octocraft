@@ -1,0 +1,13 @@
+{
+  "name": "Imbangala of Kasanje",
+  "style": "zulu",
+  "color": "#3B5926",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Kasanje",
+      "lon": 17.1,
+      "lat": -9.55
+    }
+  ]
+}

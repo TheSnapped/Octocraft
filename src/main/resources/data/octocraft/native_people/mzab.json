@@ -1,0 +1,18 @@
+{
+  "name": "Mozabites of the Mzab",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#5B2837",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Ghardaia",
+      "lon": 3.67,
+      "lat": 32.49,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Ngabe",
+  "style": "amazon",
+  "color": "#7F562C",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Chiriqui Highlands",
+      "lon": -81.9,
+      "lat": 8.6
+    }
+  ]
+}

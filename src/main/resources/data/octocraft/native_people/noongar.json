@@ -13,6 +13,16 @@
       "name": "King George Sound",
       "lon": 117.9,
       "lat": -34.9
+    },
+    {
+      "name": "New Norcia",
+      "lon": 116.2,
+      "lat": -30.97
+    },
+    {
+      "name": "Bunbury",
+      "lon": 115.7,
+      "lat": -33.33
     }
   ]
 }

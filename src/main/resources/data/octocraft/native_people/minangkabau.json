@@ -1,0 +1,32 @@
+{
+  "name": "Minangkabau",
+  "style": "seasian",
+  "color": "#5E5B21",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Pagaruyung",
+      "lon": 100.62,
+      "lat": -0.47,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Air Bangis",
+      "lon": 99.38,
+      "lat": 0.2
+    },
+    {
+      "name": "Rao",
+      "lon": 100.25,
+      "lat": 0.6
+    },
+    {
+      "name": "Kerinci",
+      "lon": 101.4,
+      "lat": -2.07
+    }
+  ]
+}

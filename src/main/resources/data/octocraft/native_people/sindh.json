@@ -1,0 +1,60 @@
+{
+  "name": "Sindh (the Talpur Mirs)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#34965B",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Hyderabad (Sindh)",
+      "lon": 68.37,
+      "lat": 25.39,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Karachi",
+      "lon": 67.08,
+      "lat": 24.9,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Thatta",
+      "lon": 67.92,
+      "lat": 24.75
+    },
+    {
+      "name": "Sehwan",
+      "lon": 67.86,
+      "lat": 26.42
+    },
+    {
+      "name": "Khairpur",
+      "lon": 68.76,
+      "lat": 27.53,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Shikarpur",
+      "lon": 68.64,
+      "lat": 27.96,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Umarkot",
+      "lon": 69.74,
+      "lat": 25.36
+    }
+  ]
+}

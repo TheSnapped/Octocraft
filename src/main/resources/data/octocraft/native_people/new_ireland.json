@@ -1,0 +1,13 @@
+{
+  "name": "New Irelanders",
+  "style": "dayak",
+  "color": "#35A6A8",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Northern New Ireland",
+      "lon": 151.0,
+      "lat": -2.85
+    }
+  ]
+}

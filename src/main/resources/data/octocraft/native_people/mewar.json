@@ -1,0 +1,29 @@
+{
+  "name": "Udaipur (Mewar)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#367C43",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Udaipur",
+      "lon": 73.71,
+      "lat": 24.58,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "park"
+      ]
+    },
+    {
+      "name": "Chittor",
+      "lon": 74.63,
+      "lat": 24.88,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

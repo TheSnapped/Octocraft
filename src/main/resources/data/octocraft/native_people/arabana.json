@@ -1,0 +1,13 @@
+{
+  "name": "Arabana",
+  "style": "woodland",
+  "color": "#898434",
+  "radius_km": 140,
+  "villages": [
+    {
+      "name": "Peake",
+      "lon": 136.15,
+      "lat": -28.25
+    }
+  ]
+}

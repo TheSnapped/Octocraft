@@ -1,0 +1,49 @@
+{
+  "name": "Sunda and Bantam",
+  "style": "seasian",
+  "color": "#706F3B",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Bantam",
+      "lon": 106.15,
+      "lat": -6.12,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Buitenzorg",
+      "lon": 106.8,
+      "lat": -6.6,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Bandung",
+      "lon": 107.61,
+      "lat": -6.91,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Cirebon",
+      "lon": 108.55,
+      "lat": -6.72,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Banyumas",
+      "lon": 109.3,
+      "lat": -7.51
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Larrakia",
+  "style": "woodland",
+  "color": "#3E9AAD",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Port Darwin",
+      "lon": 130.95,
+      "lat": -12.5
+    }
+  ]
+}

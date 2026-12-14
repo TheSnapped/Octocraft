@@ -1,0 +1,13 @@
+{
+  "name": "Yap",
+  "style": "polynesian",
+  "color": "#39286D",
+  "radius_km": 25,
+  "villages": [
+    {
+      "name": "Yap",
+      "lon": 138.12,
+      "lat": 9.53
+    }
+  ]
+}

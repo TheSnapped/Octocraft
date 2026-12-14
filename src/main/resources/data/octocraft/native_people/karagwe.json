@@ -1,0 +1,13 @@
+{
+  "name": "Karagwe",
+  "style": "zulu",
+  "color": "#892E40",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Bweranyange",
+      "lon": 31.1,
+      "lat": -1.6
+    }
+  ]
+}

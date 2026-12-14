@@ -1,0 +1,13 @@
+{
+  "name": "Busoga",
+  "style": "zulu",
+  "color": "#4C81A5",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Kamuli",
+      "lon": 33.12,
+      "lat": 0.95
+    }
+  ]
+}

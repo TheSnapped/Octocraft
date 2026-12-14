@@ -1,0 +1,29 @@
+{
+  "name": "Patiala and the Phulkian states",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#63205D",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Patiala",
+      "lon": 76.39,
+      "lat": 30.34,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Jind",
+      "lon": 76.32,
+      "lat": 29.32
+    },
+    {
+      "name": "Faridkot",
+      "lon": 74.75,
+      "lat": 30.68
+    }
+  ]
+}
