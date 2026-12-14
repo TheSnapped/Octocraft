@@ -154,8 +154,10 @@ public final class ArmyMapUi {
             int w = font.width(rp) + 10;
             g.fill(width / 2 - w / 2, 46, width / 2 + w / 2, 60, BG);
             g.drawCenteredString(font, rp, width / 2, 49, GOLD);
-        } else if (pending != null || pendingGunMark) {
-            String msg = pendingGunMark ? "Click the target for the guns you crew (lay data shows in the sight)"
+        } else if (pending != null || pendingGunMark || pendingOp != null) {
+            String msg = pendingOp != null ? (pendingOp.equals("OFFENSIVE") ? "Offensive: click the objective (a town, an area or an enemy force; Esc cancels)"
+                    : "Defend: click the town or area to hold (Esc cancels)")
+                    : pendingGunMark ? "Click the target for the guns you crew (lay data shows in the sight)"
                     : pending == Order.Type.DEFEND_LINE || pending == Order.Type.PATROL
                     ? pending.title + ": click points along it, right click to finish (Esc cancels)"
                     : pending.title + ": click the place on the map (Esc cancels)";
@@ -230,7 +232,11 @@ public final class ArmyMapUi {
         if (u.own != null) {
             Order o = Order.fromTag(u.own.getCompound("order"));
             lines.add("Order: " + o.type.title + (o.then.isEmpty() ? "" : " (+" + o.then.size() + " queued)"));
-            lines.add("Dug in " + Math.round(u.own.getFloat("entrench") * 100) + "%   supplies " + Math.round(u.own.getFloat("supply") * 100) + "%");
+            lines.add("Dug in " + Math.round(u.own.getFloat("entrench") * 100) + "%");
+            lines.add(supplies(u));
+            if (u.own.contains("general")) lines.add("Commanded by " + u.own.getString("general"));
+            dev.octocraft.war.General cmd = commander(u.id);
+            if (cmd != null && !cmd.id.equals(generalOf(u.id))) lines.add("In the army of " + cmd.title());
         }
         int w = 0;
         for (String l : lines) w = Math.max(w, font.width(l));
@@ -286,10 +292,13 @@ public final class ArmyMapUi {
         String head = sel.size() == 1 ? first.name + " — " + pretty(first.status) + (first.own.contains("grade") ? " — " + first.own.getString("grade") : "")
                 : sel.size() + " divisions, " + men + " men";
         g.drawString(font, head, x0 + 6, y0 + 5, GOLD);
-        String sub = String.format("Organisation %d%%   Equipment %d%%   Supplies %d%%   Dug in %d%%",
-                Math.round(org / sel.size() * 100), Math.round(eq / sel.size() * 100),
-                Math.round(avg(sel, "supply") * 100), Math.round(avg(sel, "entrench") * 100));
-        g.drawString(font, sub, x0 + 6, y0 + 16, TEXT);
+        int horses = 0;
+        for (Unit u : sel) horses += u.own == null ? 0 : u.own.getInt("horses");
+        String sub = String.format("Org %d%%  Equip %d%%  Dug in %d%%  ", Math.round(org / sel.size() * 100),
+                Math.round(eq / sel.size() * 100), Math.round(avg(sel, "entrench") * 100))
+                + dev.octocraft.war.Logistics.readout(avg(sel, "supply"), avg(sel, "food"), avgHorsed(sel), horses);
+        g.drawString(font, font.plainSubstrByWidth(sub, pw - 12), x0 + 6, y0 + 16, TEXT);
+        generalStrip(g, font, sel, x0, y0, pw);
 
         // orders
         int bx = x0 + 6, by = y0 + 28, bw = (pw - 12 - 38) / Order.Type.values().length - 2;
@@ -340,6 +349,83 @@ public final class ArmyMapUi {
         String help = "Right click: move  ctrl: attack  alt: fall back  shift: queue  ctrl+1-9: group  keys V T H F L P R G X";
         while (font.width(help) > pw - 12) help = help.substring(0, help.lastIndexOf("  "));
         g.drawString(font, help, x0 + 6, height - 30, DIM);
+    }
+
+    // ------------------------------------------------------------------------------------------------ generals
+
+    /** an operation waiting for its objective on the map: the general's id and "OFFENSIVE" or "DEFEND" */
+    private static String pendingOp, pendingGeneral;
+
+    /** "Ammunition 80%  Food 60%  Fodder 40% (24 horses)" for one division */
+    private static String supplies(Unit u) {
+        return dev.octocraft.war.Logistics.readout(u.own.getFloat("supply"), u.own.contains("food") ? u.own.getFloat("food") : 1,
+                u.own.contains("fodder") ? u.own.getFloat("fodder") : 1, u.own.getInt("horses"));
+    }
+
+    /** the fodder of the selected divisions that have horses */
+    private static double avgHorsed(List<Unit> sel) {
+        double s = 0;
+        int n = 0;
+        for (Unit u : sel) if (u.own != null && u.own.getInt("horses") > 0) { s += u.own.getFloat("fodder"); n++; }
+        return n == 0 ? 1 : s / n;
+    }
+
+    /** the general whose army division {@code id} is in (his own or attached), from the synced state */
+    @Nullable
+    static dev.octocraft.war.General commander(UUID id) {
+        for (dev.octocraft.war.General g : ClientState.snapshot.generals) if (g.commands(id)) return g;
+        return null;
+    }
+
+    /** the id of the general at the head of division {@code id}, or null */
+    @Nullable
+    private static UUID generalOf(UUID id) {
+        for (dev.octocraft.war.General g : ClientState.snapshot.generals) if (id.equals(g.division)) return g.id;
+        return null;
+    }
+
+    private static void sendGeneral(dev.octocraft.war.ArmyService.Op op, String a, String b) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.ArmyRequest(op.ordinal(), a, b, List.of()));
+    }
+
+    /** over the order panel: the selected division's general, his operational orders and his latest reports */
+    private static void generalStrip(GuiGraphics g, Font font, List<Unit> sel, int x0, int y0, int pw) {
+        dev.octocraft.war.General gen = commander(sel.getFirst().id);
+        if (gen == null) return;
+        int top = y0 - 52;
+        panelTop = top;
+        g.fill(x0, top, x0 + pw, y0 - 2, BG);
+        g.renderOutline(x0, top, pw, y0 - 2 - top, EDGE);
+        String plan = switch (gen.plan) {
+            case OFFENSIVE -> "Offensive";
+            case DEFEND -> "Defending";
+            default -> "No operation";
+        };
+        String head = gen.title() + "  ·  " + gen.army().size() + " division" + (gen.army().size() == 1 ? "" : "s") + "  ·  " + plan
+                + (gen.traits.isEmpty() ? "" : "  ·  " + gen.traitList());
+        int bw = 52, bx = x0 + pw - 4 * (bw + 2) - 4;
+        g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, GOLD);
+        boolean leader = ClientState.amLeader();
+        String gid = gen.id.toString();
+        if (leader) {
+            BUTTONS.add(new Btn(bx, top + 2, bw, 13, "Offensive", "Offensive: click a town, an area or an enemy force on the map. "
+                    + gen.name + " picks the targets, attacks at good odds, waits for supplies and sends hurt divisions back to refit",
+                    () -> { pendingOp = "OFFENSIVE"; pendingGeneral = gid; pending = null; }, gen.plan == dev.octocraft.war.General.Plan.OFFENSIVE || "OFFENSIVE".equals(pendingOp)));
+            BUTTONS.add(new Btn(bx + bw + 2, top + 2, bw, 13, "Defend", "Defend: click a town or an area; the army takes post round it, digs in and counter-attacks",
+                    () -> { pendingOp = "DEFEND"; pendingGeneral = gid; pending = null; }, gen.plan == dev.octocraft.war.General.Plan.DEFEND || "DEFEND".equals(pendingOp)));
+            BUTTONS.add(new Btn(bx + 2 * (bw + 2), top + 2, bw, 13, "Halt", "End the operation: the army stands where it is",
+                    () -> sendGeneral(dev.octocraft.war.ArmyService.Op.OPERATION, gid, "HALT"), false));
+            BUTTONS.add(new Btn(bx + 3 * (bw + 2), top + 2, bw, 13, "Return", "End the operation: the army marches home",
+                    () -> sendGeneral(dev.octocraft.war.ArmyService.Op.OPERATION, gid, "RETURN"), false));
+        }
+        int y = top + 17;
+        List<String> log = gen.log;
+        for (int i = Math.max(0, log.size() - 3); i < log.size(); i++) {
+            g.drawString(font, font.plainSubstrByWidth(log.get(i), pw - 12), x0 + 6, y, TEXT);
+            y += 10;
+        }
+        if (log.isEmpty()) g.drawString(font, "No reports yet. Give an operational order; a direct order to a division takes it out of his hands.",
+                x0 + 6, y, DIM);
     }
 
     private static double avg(List<Unit> sel, String key) {
@@ -490,6 +576,21 @@ public final class ArmyMapUi {
                 pendingGunMark = false;
                 return true;
             }
+            if (pendingOp != null) {                            // the objective of a general's operation
+                Unit hit = unitAt(v, mx, my);
+                double[] w = hit != null && hit.own == null && hostile(hit) ? new double[] {hit.x, hit.z} : v.world(mx, my);
+                if (w == null) return true;
+                String arg = pendingOp + "|" + Math.round(w[0]) + "|" + Math.round(w[1]);
+                if (hit != null && hit.own == null && hostile(hit)) arg += "|" + hit.id;
+                else {
+                    var town = dev.octocraft.client.ClientTowns.towns().stream()
+                            .filter(t -> Math.hypot(t.centre().getX() - w[0], t.centre().getZ() - w[1]) < 60).findFirst().orElse(null);
+                    if (town != null) arg = pendingOp + "|" + town.centre().getX() + "|" + town.centre().getZ() + "|" + town.id();
+                }
+                sendGeneral(dev.octocraft.war.ArmyService.Op.OPERATION, pendingGeneral, arg);
+                pendingOp = null;
+                return true;
+            }
             if (pending != null) {
                 double[] w = v.world(mx, my);
                 if (w == null) return true;
@@ -611,8 +712,9 @@ public final class ArmyMapUi {
         boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0, shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
         if (layer == Layer.ARMY && SquadView.key(key)) return true;
         if (RegionTools.key(key)) return true;
-        if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark)) {
+        if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark || pendingOp != null)) {
             pending = null;
+            pendingOp = null;
             pendingGunMark = false;
             pendingPts.clear();
             return true;
@@ -664,7 +766,7 @@ public final class ArmyMapUi {
         add.accept(new Btn(x, y, w, 14, label, tip, act, on));
     }
 
-    public static boolean busy() { return RegionTools.busy() || pending != null || pendingGunMark || !Double.isNaN(boxX) || NavyMapUi.busy(); }
+    public static boolean busy() { return RegionTools.busy() || pending != null || pendingGunMark || pendingOp != null || !Double.isNaN(boxX) || NavyMapUi.busy(); }
 
     static CompoundTag tag(Tag t) { return (CompoundTag) t; }
 }
