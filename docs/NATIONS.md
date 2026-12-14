@@ -122,7 +122,8 @@ isn't built yet); for now the leader acts.
 ## 4. Diplomacy (*now*)
 
 Multiplayer only: no AI nations, no opinion scores, no war score. Everything that moves goods is physical (see
-"Physical deliveries" below).
+"Physical deliveries" below). The one exception, since 0.3: native peoples answer offers by fixed rules (see
+"Native peoples" below).
 
 Opened from the strategic map (**Diplomacy**). Offers go to the other nation's leader, who accepts or declines
 from the Diplomacy inbox or by clicking [Accept]/[Decline] in chat; a toast pops up when one arrives. An
@@ -149,12 +150,54 @@ optional message can be sent with any offer.
 | Embargo | One-sided: your depots and borders refuse their convoys. Never stops anyone else trading with them. |
 | Land Exchange | Mark land on the map (Mark tool); your marked chunks go to them, theirs to you. Gift = only yours, request = only theirs. |
 | Ultimatum | Demand marked land; declining or ignoring it means war. |
-| Subjects | Demand submission / offer submission. Overlord and subject are allied and fight each other's wars; subjects can't declare war. Declare Independence = war with the overlord. |
+| Subjects | Demand submission / offer submission, or the "become our subject" term of a peace offer. Overlord and subject are allied and fight each other's wars; subjects can't declare war or take subjects. The overlord may set a tribute (below). Declare Independence = war with the overlord. |
 | Messages | A note on its own. |
 
 **Who joins a war:** when a nation is attacked, its guarantors, defensive-pact partners, faction mates, overlord
 and subjects join against the attacker; the attacker's subjects join it. Anyone bound to both sides stays out.
 War ends every agreement between the two except embassies and embargoes.
+
+**Peace terms:** the marked land either way (none: a white peace), a truce (non-aggression) of the chosen length,
+and optionally **"they become our subject"**: on acceptance the enemy becomes the proposer's subject and the two
+are allied (no truce). Only offered where it's allowed (neither is a subject, they have no subjects; not natives).
+
+### Subjects (0.3, C31)
+- **On the maps** subjects are no longer shown as allies. Political mode: the subject's land is its overlord's
+  colour in diagonal stripes with a lighter shade of it. Diplomacy mode: my subjects are my colour, striped; my
+  overlord and its other subjects a colour of their own (purple); anyone else's subject is coloured by my relation
+  to it, striped. Labels read "X (subject of Y)" where that fits at a readable size, else just "X"; the selection
+  panels and the Diplomacy screen say "Your subject", "Your overlord" or "subject of Y" (`client/SubjectLook`).
+- **Tribute (C30)** is a term of the subject agreement (`Agreement.tribute`, `diplo/Tribute`), set by the
+  overlord on the Diplomacy screen within bounds:
+  - a **share** of 1–25% of what the subject's towns produced the day before (from the towns' ledgers; its 8
+    biggest goods), or
+  - **fixed goods** per day: up to 8 kinds, at most 64 per subject town in all (64–1024).
+- **The goods move physically** (`diplo/TributeService`): a supply line owned by the subject, *locked* (its
+  owner can't remove or change it), from the subject's best town (one with a depot, station or port; then the
+  most people; then the capital) to the overlord's nearest town (with a terminal first). The subject's own
+  carriers run it through the normal logistics (`LogisticsService`), so convoys can be intercepted. The line is
+  made when the term is set, follows the towns if they change (checked once a minute), and is removed at
+  independence, release, or a war between the two.
+- **Shortfalls:** at each new day the line's due and sent amounts are settled. A short day is recorded (short
+  days, goods short, total delivered) and raises the subject's **independence desire** by up to 20 points (0–100;
+  a day paid in full lowers it by 5); both sides are told. This is the stand-in for "relations" (there are no
+  opinion scores); it has no automatic effect yet.
+
+### Native peoples (0.3, Q2)
+Still no AI nations. As the small step the review recommends, native peoples answer offers at once, by fixed rules,
+and the reason is told to the proposer and shown on the Diplomacy screen with what they'd say now
+(`diplo/NativeDiplomacy`, state in `TribesData`):
+- **Embassy:** accepted unless at war.
+- **Peace:** accepted once the war has lasted 15 minutes, or they've lost a village to you, or your gifts during
+  the war come to 10 points. Never for their land, nor as subjects. Peace halves their grievance and starts a
+  truce (40 minutes, or the offer's longer one) during which grievance can't lead to war (it waits at the brink).
+- **Trade agreement:** accepted if not at war, their goodwill isn't below 0, and you haven't encroached on their
+  land (a town or claims in or near it) in the last 10 minutes.
+- **Gifts:** money from the treasury and goods from your town nearest them (taken at once). A point per 10 money
+  or 16 goods: goodwill +1, and grievance −1 per 5 points; during a war they count toward peace.
+- **Anything else** (alliances, pacts, subjects, land) is refused: they don't make such agreements. A refused
+  ultimatum means war, as with anyone.
+- **Goodwill:** −10 for each war, drifts back toward 0 by a point a review (5 minutes).
 
 ### Physical deliveries (with the logistics system)
 **Rule: every exchange of resources between nations is a real event on the map.** Nothing appears in a stockpile.
@@ -165,7 +208,7 @@ vehicles:
   supply depot to the other and can be intercepted.
 - **Lend-lease:** equipment or resources sent as convoys, free or on credit.
 - **Loans:** repayments delivered by convoy.
-- **Tribute from subjects:** delivered by convoy.
+- **Tribute from subjects:** *now* (0.3): a locked supply line from the subject to the overlord (see Subjects).
 - **Lend divisions:** hand command of divisions to an ally (with the military system).
 - Trade agreements and embargoes decide which convoys depots and borders accept.
 

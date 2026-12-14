@@ -59,7 +59,7 @@ import java.util.UUID;
  *       council house stands empty for the conqueror to take over, its people are carried off as captives by a
  *       slave-holding conqueror (world.Bondage) or scatter. A people whose last village falls is gone;</li>
  *   <li><b>peace:</b> after {@link #WAR_SECONDS} of a war they started, the people make peace and the grievance starts
- *       again from nothing. A nation may also go to war or make peace with a people by diplomacy.</li>
+ *       again from nothing. A nation may also go to war with a people, and they answer offers of peace, embassies and trade and take gifts by fixed rules (diplo.NativeDiplomacy); a peace brings a truce in which grievance waits.</li>
  * </ul>
  * Minimal tech: no armies on the march, fleets or research; they don't expand.
  */
