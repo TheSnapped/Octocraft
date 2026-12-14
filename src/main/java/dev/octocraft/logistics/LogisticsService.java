@@ -89,7 +89,7 @@ public final class LogisticsService {
     /** freight changed outside the service (test trains): sync soon */
     public static void changed() { dirty = true; }
 
-    private static Network net(MinecraftServer server, UUID nation, boolean rail) {
+    static Network net(MinecraftServer server, UUID nation, boolean rail) {
         long now = server.overworld().getGameTime();
         if (now - netBuilt > 1200) {                              // and once a minute anyway
             nets.clear();

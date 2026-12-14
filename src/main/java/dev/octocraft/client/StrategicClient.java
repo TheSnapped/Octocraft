@@ -60,6 +60,7 @@ public final class StrategicClient {
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             StrategicCamera.deactivate();
             ClientState.reset();
+            ClientTravel.reset();
             BorderNotifier.reset();
             dev.octocraft.client.worldmap.MapTiles.clear();
             dev.octocraft.client.worldmap.LiveTiles.clear();
