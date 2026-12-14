@@ -4159,7 +4159,12 @@ final class DevDriver {
                 var tpl = b.template(e);
                 var box = tpl.box(b.origin, b.rotation);
                 int outside = 0, inside = 0, want = 0;
-                for (int i = 0; i < tpl.steps(); i++) if (!tpl.worldState(i, b.rotation).getFluidState().isEmpty()) want++;
+                for (int i = 0; i < tpl.steps(); i++) if (!tpl.worldState(i, b.rotation).getFluidState().isEmpty()) {
+                    want++;
+                    BlockPos q = tpl.worldPos(i, b.origin, b.rotation);
+                    if (level.getFluidState(q).isEmpty() && want < 400)
+                        log("water: " + b.type.getPath() + " dry at " + q.subtract(b.origin).toShortString() + ": template " + tpl.worldState(i, b.rotation) + ", world " + level.getBlockState(q));
+                }
                 for (int x = box.minX() - 8; x <= box.maxX() + 8; x++)
                     for (int z = box.minZ() - 8; z <= box.maxZ() + 8; z++)
                         for (int y = box.minY() - 3; y <= box.maxY(); y++) {
@@ -6687,6 +6692,12 @@ final class DevDriver {
             })));
             if (t == 740) st.add(step(t + 10, (mc, s) -> shot(mc, "oc_towing_march")));
         }
+        // since the drill (war.Drill) guns stay limbered to their teams after a march unless a battle is near: the
+        // player unlimbers them, and the teams unhitch
+        st.add(step(2900, (mc, s) -> s.execute(() -> {
+            towLog(s, "halted, still limbered");
+            dev.octocraft.war.Command.handle(player(s), dev.octocraft.war.Command.Op.DRILL, List.of(towDiv.toString()), List.of(), "UNLIMBERED", false);
+        })));
         st.add(step(3300, (mc, s) -> s.execute(() -> {
             towLog(s, "arrived");
             boolean towed = TOW_HITCHED.entrySet().stream().anyMatch(e -> e.getValue() > 0);
@@ -6758,6 +6769,7 @@ final class DevDriver {
             for (int cx = (RX >> 4) - 8; cx <= (RX >> 4) + 8; cx++)
                 for (int cz = (RZ >> 4) - 8; cz <= (RZ >> 4) + 8; cz++) w.claims.putIfAbsent(net.minecraft.world.level.ChunkPos.asLong(cx, cz), n.id);
             log("remote: depot " + placeAt(s, town, "supply_depot", RX, RZ + 60));
+            log("remote: the town's own depot (its wagons drive out) " + placeAt(s, town, "supply_depot", at.getX() - 20, at.getZ() - 22));
             command(s, "octocraft town finish");
             TownState ts = TownData.get(s).state(town.id());
             for (String[] e : new String[][]{{"small_arms_ammo", "300"}, {"artillery_shells", "200"}, {"ap_shells", "100"}})
@@ -6792,6 +6804,14 @@ final class DevDriver {
             final int tt = t;
             st.add(step(t, (mc, s) -> s.execute(() -> remoteLog(s, "division " + (tt - 3810) / 20 + " s"))));
         }
+        st.add(step(4520, (mc, s) -> s.execute(() -> {
+            int shells = 0, sites = 0;
+            for (var r : dev.octocraft.logistics.Sites.remotes(s, null)) {
+                sites++;
+                shells += r.b().store.getOrDefault("octocraft:artillery_shells", 0);
+            }
+            pass("remote", sites == 1 && shells > 0, "the far depot stocked by the town's wagons: " + sites + " site, " + shells + " shells");
+        })));
         return st;
     }
 
@@ -6815,7 +6835,7 @@ final class DevDriver {
      */
     private static List<Step> roadBuildSteps() {
         List<Step> st = new ArrayList<>();
-        BlockPos at = new BlockPos(140000, 0, 0), at2 = new BlockPos(140200, 0, 0);
+        BlockPos at = new BlockPos(140000, 0, 0), at2 = new BlockPos(140240, 0, 0);   // 15 chunks: towns stand 13 apart
         int[] g = new int[1];
         st.add(step(0, (mc, s) -> s.execute(() -> {
             ServerPlayer p = player(s);
