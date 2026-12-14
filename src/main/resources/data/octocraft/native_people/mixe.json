@@ -1,0 +1,14 @@
+{
+  "name": "Mixe",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#8C4E2F",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Zacatepec",
+      "lon": -95.88,
+      "lat": 17.17
+    }
+  ]
+}

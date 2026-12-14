@@ -1,0 +1,13 @@
+{
+  "name": "Cocama",
+  "style": "amazon",
+  "color": "#475491",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Nauta",
+      "lon": -73.6,
+      "lat": -4.5
+    }
+  ]
+}

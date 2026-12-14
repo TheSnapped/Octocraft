@@ -8,6 +8,16 @@
       "name": "Thaba Bosiu",
       "lon": 27.67,
       "lat": -29.37
+    },
+    {
+      "name": "Leribe",
+      "lon": 28.05,
+      "lat": -28.87
+    },
+    {
+      "name": "Mohale's Hoek",
+      "lon": 27.47,
+      "lat": -30.15
     }
   ]
 }

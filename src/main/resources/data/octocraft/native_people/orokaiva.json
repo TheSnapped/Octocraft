@@ -1,0 +1,13 @@
+{
+  "name": "Orokaiva",
+  "style": "dayak",
+  "color": "#75AF33",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Kumusi",
+      "lon": 148.2,
+      "lat": -8.8
+    }
+  ]
+}

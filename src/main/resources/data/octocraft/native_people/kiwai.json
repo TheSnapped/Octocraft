@@ -1,0 +1,13 @@
+{
+  "name": "Kiwai",
+  "style": "dayak",
+  "color": "#725331",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Fly Delta",
+      "lon": 143.3,
+      "lat": -8.75
+    }
+  ]
+}

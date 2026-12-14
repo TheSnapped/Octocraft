@@ -1,0 +1,13 @@
+{
+  "name": "Wolaita",
+  "style": "ethiopian",
+  "color": "#7C482C",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Areka",
+      "lon": 37.7,
+      "lat": 7.07
+    }
+  ]
+}

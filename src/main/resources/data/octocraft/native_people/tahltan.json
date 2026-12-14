@@ -1,0 +1,13 @@
+{
+  "name": "Tahltan",
+  "style": "woodland",
+  "color": "#7E9954",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Telegraph Creek",
+      "lon": -131.16,
+      "lat": 57.9
+    }
+  ]
+}

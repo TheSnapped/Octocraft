@@ -1,0 +1,102 @@
+{
+  "name": "Hyderabad (the Nizam)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#84743E",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Hyderabad",
+      "lon": 78.47,
+      "lat": 17.37,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar",
+        "works",
+        "park"
+      ]
+    },
+    {
+      "name": "Aurangabad",
+      "lon": 75.34,
+      "lat": 19.88,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Nanded",
+      "lon": 77.32,
+      "lat": 19.15,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Adilabad",
+      "lon": 78.53,
+      "lat": 19.67
+    },
+    {
+      "name": "Karimnagar",
+      "lon": 79.13,
+      "lat": 18.43
+    },
+    {
+      "name": "Warangal",
+      "lon": 79.59,
+      "lat": 17.97,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Khammam",
+      "lon": 80.15,
+      "lat": 17.25
+    },
+    {
+      "name": "Nalgonda",
+      "lon": 79.27,
+      "lat": 17.05
+    },
+    {
+      "name": "Mahbubnagar",
+      "lon": 77.98,
+      "lat": 16.74
+    },
+    {
+      "name": "Bidar",
+      "lon": 77.52,
+      "lat": 17.91,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Latur",
+      "lon": 76.56,
+      "lat": 18.4
+    },
+    {
+      "name": "Gulbarga",
+      "lon": 76.83,
+      "lat": 17.33,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Raichur",
+      "lon": 77.36,
+      "lat": 16.2
+    }
+  ]
+}

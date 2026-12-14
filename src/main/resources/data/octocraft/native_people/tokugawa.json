@@ -1,0 +1,74 @@
+{
+  "name": "Tokugawa Shogunate",
+  "style": "daimyo",
+  "town_style": "japanese",
+  "color": "#ADAB2E",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Edo",
+      "lon": 139.75,
+      "lat": 35.69,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Tomioka",
+      "lon": 138.89,
+      "lat": 36.26,
+      "size": "town",
+      "buildings": [
+        "market",
+        "silk_mill"
+      ]
+    },
+    {
+      "name": "Mito",
+      "lon": 140.47,
+      "lat": 36.37,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Sunpu",
+      "lon": 138.38,
+      "lat": 34.98,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Niigata",
+      "lon": 139.03,
+      "lat": 37.9,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Hakodate",
+      "lon": 140.74,
+      "lat": 41.8,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Nagasaki",
+      "lon": 129.87,
+      "lat": 32.76,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    }
+  ]
+}

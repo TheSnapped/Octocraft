@@ -1,0 +1,13 @@
+{
+  "name": "Saramaka Maroons",
+  "style": "amazon",
+  "color": "#45938D",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Asindoopo",
+      "lon": -55.55,
+      "lat": 3.85
+    }
+  ]
+}

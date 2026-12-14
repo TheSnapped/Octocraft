@@ -1,0 +1,13 @@
+{
+  "name": "Chagga",
+  "style": "zulu",
+  "color": "#932A82",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Moshi",
+      "lon": 37.34,
+      "lat": -3.35
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "Pasisir and East Java",
+  "style": "seasian",
+  "color": "#684329",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Semarang",
+      "lon": 110.42,
+      "lat": -7.0,
+      "size": "town",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Rembang",
+      "lon": 111.34,
+      "lat": -6.72
+    },
+    {
+      "name": "Surabaya",
+      "lon": 112.74,
+      "lat": -7.27,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Sumenep",
+      "lon": 113.86,
+      "lat": -7.01,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Malang",
+      "lon": 112.63,
+      "lat": -7.98
+    },
+    {
+      "name": "Banyuwangi",
+      "lon": 114.33,
+      "lat": -8.22
+    }
+  ]
+}

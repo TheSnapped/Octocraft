@@ -1,0 +1,13 @@
+{
+  "name": "Teke (Makoko)",
+  "style": "zulu",
+  "color": "#84328C",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Mbe",
+      "lon": 15.85,
+      "lat": -3.4
+    }
+  ]
+}

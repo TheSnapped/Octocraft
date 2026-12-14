@@ -1,0 +1,59 @@
+{
+  "name": "Inner Mongol Banners",
+  "style": "mongol",
+  "color": "#5D2B6D",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Guihua",
+      "lon": 111.65,
+      "lat": 40.82,
+      "size": "town"
+    },
+    {
+      "name": "Baotou",
+      "lon": 109.84,
+      "lat": 40.66
+    },
+    {
+      "name": "Ejen Khoroo",
+      "lon": 109.73,
+      "lat": 39.45
+    },
+    {
+      "name": "Alashan",
+      "lon": 105.67,
+      "lat": 38.84
+    },
+    {
+      "name": "Chakhar",
+      "lon": 113.8,
+      "lat": 42.2
+    },
+    {
+      "name": "Dolon Nor",
+      "lon": 116.47,
+      "lat": 42.2
+    },
+    {
+      "name": "Ujumchin",
+      "lon": 116.8,
+      "lat": 45.5
+    },
+    {
+      "name": "Juu Uda",
+      "lon": 118.96,
+      "lat": 42.27
+    },
+    {
+      "name": "Khorchin",
+      "lon": 122.27,
+      "lat": 43.62
+    },
+    {
+      "name": "Barga",
+      "lon": 119.74,
+      "lat": 49.21
+    }
+  ]
+}

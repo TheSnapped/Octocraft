@@ -1,0 +1,18 @@
+{
+  "name": "Chamorro",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#3B7F4B",
+  "radius_km": 30,
+  "villages": [
+    {
+      "name": "Hagatna",
+      "lon": 144.76,
+      "lat": 13.46,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

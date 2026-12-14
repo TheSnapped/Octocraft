@@ -1,0 +1,28 @@
+{
+  "name": "Bornu",
+  "style": "sahel",
+  "color": "#682E54",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Kukawa",
+      "lon": 13.57,
+      "lat": 12.93,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Dikwa",
+      "lon": 13.92,
+      "lat": 12.03
+    },
+    {
+      "name": "Geidam",
+      "lon": 11.93,
+      "lat": 12.89
+    }
+  ]
+}

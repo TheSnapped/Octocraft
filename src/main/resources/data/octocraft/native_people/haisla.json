@@ -1,0 +1,13 @@
+{
+  "name": "Haisla",
+  "style": "northwest",
+  "color": "#1F4959",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Kitamaat",
+      "lon": -128.65,
+      "lat": 54.0
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Bamum",
+  "style": "westafrican",
+  "color": "#945CAA",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Foumban",
+      "lon": 10.9,
+      "lat": 5.73,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

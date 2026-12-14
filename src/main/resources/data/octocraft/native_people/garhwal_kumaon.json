@@ -1,0 +1,27 @@
+{
+  "name": "Garhwal and Kumaon",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#753C34",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Tehri",
+      "lon": 78.48,
+      "lat": 30.38,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Almora",
+      "lon": 79.66,
+      "lat": 29.6,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

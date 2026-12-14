@@ -8,6 +8,21 @@
       "name": "Khovd",
       "lon": 91.6,
       "lat": 48.0
+    },
+    {
+      "name": "Ulaangom",
+      "lon": 92.07,
+      "lat": 49.98
+    },
+    {
+      "name": "Tsaidam",
+      "lon": 96.0,
+      "lat": 36.6
+    },
+    {
+      "name": "Kokonor",
+      "lon": 100.1,
+      "lat": 37.45
     }
   ]
 }

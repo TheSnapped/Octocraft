@@ -1,0 +1,13 @@
+{
+  "name": "Bara",
+  "style": "maasai",
+  "color": "#4C9386",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Ihosy",
+      "lon": 46.12,
+      "lat": -22.4
+    }
+  ]
+}

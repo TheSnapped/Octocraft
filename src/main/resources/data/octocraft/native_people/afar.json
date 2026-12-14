@@ -8,6 +8,16 @@
       "name": "Danakil",
       "lon": 41.0,
       "lat": 12.5
+    },
+    {
+      "name": "Aussa",
+      "lon": 41.44,
+      "lat": 11.57
+    },
+    {
+      "name": "Tadjoura",
+      "lon": 42.88,
+      "lat": 11.78
     }
   ]
 }

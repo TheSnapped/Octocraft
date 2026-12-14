@@ -1,0 +1,38 @@
+{
+  "name": "Timbuktu and the Kunta",
+  "style": "sahel",
+  "color": "#2A6845",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Timbuktu",
+      "lon": -3.0,
+      "lat": 16.77,
+      "size": "city",
+      "buildings": [
+        "church",
+        "school",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Gao",
+      "lon": -0.04,
+      "lat": 16.27,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Araouane",
+      "lon": -3.53,
+      "lat": 18.9
+    },
+    {
+      "name": "Hombori",
+      "lon": -1.7,
+      "lat": 15.28
+    }
+  ]
+}

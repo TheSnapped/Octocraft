@@ -1,0 +1,13 @@
+{
+  "name": "Antaimoro",
+  "style": "seasian",
+  "color": "#275E2C",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Vohipeno",
+      "lon": 47.85,
+      "lat": -22.35
+    }
+  ]
+}

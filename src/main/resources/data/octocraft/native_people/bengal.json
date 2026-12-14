@@ -1,0 +1,99 @@
+{
+  "name": "Bengal",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#474999",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Calcutta",
+      "lon": 88.36,
+      "lat": 22.57,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar",
+        "trading_house",
+        "school"
+      ]
+    },
+    {
+      "name": "Murshidabad",
+      "lon": 88.27,
+      "lat": 24.18,
+      "size": "town",
+      "buildings": [
+        "market",
+        "silk_mill"
+      ]
+    },
+    {
+      "name": "Burdwan",
+      "lon": 87.86,
+      "lat": 23.24,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Midnapore",
+      "lon": 87.32,
+      "lat": 22.42
+    },
+    {
+      "name": "Jessore",
+      "lon": 89.21,
+      "lat": 23.17
+    },
+    {
+      "name": "Bogra",
+      "lon": 89.37,
+      "lat": 24.85
+    },
+    {
+      "name": "Rangpur",
+      "lon": 89.25,
+      "lat": 25.75
+    },
+    {
+      "name": "Dacca",
+      "lon": 90.41,
+      "lat": 23.72,
+      "size": "city",
+      "buildings": [
+        "church",
+        "works",
+        "bazaar"
+      ]
+    },
+    {
+      "name": "Mymensingh",
+      "lon": 90.4,
+      "lat": 24.75
+    },
+    {
+      "name": "Barisal",
+      "lon": 90.37,
+      "lat": 22.7
+    },
+    {
+      "name": "Sylhet",
+      "lon": 91.87,
+      "lat": 24.9,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Chittagong",
+      "lon": 91.83,
+      "lat": 22.36,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    }
+  ]
+}

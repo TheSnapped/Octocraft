@@ -1,0 +1,13 @@
+{
+  "name": "Tiriyo",
+  "style": "amazon",
+  "color": "#8E7548",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Sipaliwini",
+      "lon": -56.0,
+      "lat": 2.0
+    }
+  ]
+}

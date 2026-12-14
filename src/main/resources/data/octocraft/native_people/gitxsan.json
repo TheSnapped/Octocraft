@@ -1,0 +1,13 @@
+{
+  "name": "Gitxsan",
+  "style": "northwest",
+  "color": "#ADAB47",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Gitanmaax",
+      "lon": -127.67,
+      "lat": 55.25
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Kota and Bundi (Hadoti)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#75491E",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Kota",
+      "lon": 75.83,
+      "lat": 25.18,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Jhalawar",
+      "lon": 76.16,
+      "lat": 24.6
+    }
+  ]
+}

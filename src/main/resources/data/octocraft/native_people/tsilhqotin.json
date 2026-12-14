@@ -1,0 +1,13 @@
+{
+  "name": "Tsilhqot'in",
+  "style": "woodland",
+  "color": "#247C5A",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Chilcotin",
+      "lon": -123.6,
+      "lat": 51.95
+    }
+  ]
+}

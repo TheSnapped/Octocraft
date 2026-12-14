@@ -1,0 +1,13 @@
+{
+  "name": "Mayangna (Sumu)",
+  "style": "amazon",
+  "color": "#937727",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Musawas",
+      "lon": -85.15,
+      "lat": 13.9
+    }
+  ]
+}

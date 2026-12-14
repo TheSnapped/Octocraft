@@ -1,0 +1,19 @@
+{
+  "name": "Buganda",
+  "style": "zulu",
+  "color": "#774170",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Mengo",
+      "lon": 32.57,
+      "lat": 0.3,
+      "size": "city"
+    },
+    {
+      "name": "Budu",
+      "lon": 31.73,
+      "lat": -0.33
+    }
+  ]
+}

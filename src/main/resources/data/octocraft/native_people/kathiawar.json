@@ -1,0 +1,55 @@
+{
+  "name": "Kathiawar and Kutch",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#319B7F",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Junagadh",
+      "lon": 70.46,
+      "lat": 21.52,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Bhavnagar",
+      "lon": 72.12,
+      "lat": 21.76,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Nawanagar",
+      "lon": 70.07,
+      "lat": 22.45,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Porbandar",
+      "lon": 69.63,
+      "lat": 21.65
+    },
+    {
+      "name": "Rajkot",
+      "lon": 70.8,
+      "lat": 22.3
+    },
+    {
+      "name": "Bhuj",
+      "lon": 69.67,
+      "lat": 23.25,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

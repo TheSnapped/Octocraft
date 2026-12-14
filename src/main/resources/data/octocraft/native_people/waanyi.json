@@ -1,0 +1,13 @@
+{
+  "name": "Waanyi",
+  "style": "woodland",
+  "color": "#2C789E",
+  "radius_km": 130,
+  "villages": [
+    {
+      "name": "Lawn Hill",
+      "lon": 138.6,
+      "lat": -18.7
+    }
+  ]
+}

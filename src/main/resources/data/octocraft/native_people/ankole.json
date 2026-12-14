@@ -1,0 +1,13 @@
+{
+  "name": "Ankole",
+  "style": "maasai",
+  "color": "#24575E",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Mbarara",
+      "lon": 30.65,
+      "lat": -0.61
+    }
+  ]
+}

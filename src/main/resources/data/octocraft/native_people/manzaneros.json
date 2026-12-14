@@ -1,0 +1,13 @@
+{
+  "name": "Mapuche of the Manzanas (Sayhueque)",
+  "style": "mapuche",
+  "color": "#AD773E",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Caleufu",
+      "lon": -70.95,
+      "lat": -40.4
+    }
+  ]
+}

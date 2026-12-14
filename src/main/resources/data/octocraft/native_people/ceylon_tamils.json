@@ -1,0 +1,28 @@
+{
+  "name": "The Tamils of Jaffna",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#315E28",
+  "radius_km": 35,
+  "villages": [
+    {
+      "name": "Jaffna",
+      "lon": 80.02,
+      "lat": 9.67,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Trincomalee",
+      "lon": 81.2,
+      "lat": 8.58
+    },
+    {
+      "name": "Batticaloa",
+      "lon": 81.68,
+      "lat": 7.73
+    }
+  ]
+}

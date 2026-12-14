@@ -1,0 +1,48 @@
+{
+  "name": "Qing Guizhou",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#297036",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Guiyang",
+      "lon": 106.71,
+      "lat": 26.58,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Zunyi",
+      "lon": 106.93,
+      "lat": 27.73,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Dading",
+      "lon": 105.6,
+      "lat": 27.14
+    },
+    {
+      "name": "Xingyi",
+      "lon": 104.9,
+      "lat": 25.09
+    },
+    {
+      "name": "Tongren",
+      "lon": 109.19,
+      "lat": 27.72
+    },
+    {
+      "name": "Liping",
+      "lon": 109.13,
+      "lat": 26.23
+    }
+  ]
+}

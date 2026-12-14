@@ -1,0 +1,36 @@
+{
+  "name": "Sultanates of East Sumatra",
+  "style": "seasian",
+  "color": "#9FA354",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Labuhan Deli",
+      "lon": 98.68,
+      "lat": 3.75,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Asahan",
+      "lon": 99.8,
+      "lat": 2.97
+    },
+    {
+      "name": "Siak",
+      "lon": 102.05,
+      "lat": 0.8,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Indragiri",
+      "lon": 102.55,
+      "lat": -0.38
+    }
+  ]
+}

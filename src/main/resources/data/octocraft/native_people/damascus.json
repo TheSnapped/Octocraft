@@ -1,0 +1,44 @@
+{
+  "name": "Damascus",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#3A3472",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Damascus",
+      "lon": 36.29,
+      "lat": 33.51,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "hamam",
+        "works"
+      ]
+    },
+    {
+      "name": "Homs",
+      "lon": 36.72,
+      "lat": 34.73,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Beirut",
+      "lon": 35.53,
+      "lat": 33.88,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Tadmur",
+      "lon": 38.27,
+      "lat": 34.56
+    }
+  ]
+}

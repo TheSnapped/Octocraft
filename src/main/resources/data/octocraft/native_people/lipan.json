@@ -1,0 +1,13 @@
+{
+  "name": "Lipan Apache",
+  "style": "plains",
+  "color": "#4F629E",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Devils River",
+      "lon": -101.0,
+      "lat": 29.9
+    }
+  ]
+}

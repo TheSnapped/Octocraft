@@ -1,0 +1,13 @@
+{
+  "name": "Kaurna",
+  "style": "woodland",
+  "color": "#336DA0",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Adelaide Plains",
+      "lon": 138.65,
+      "lat": -34.65
+    }
+  ]
+}

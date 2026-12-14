@@ -1,0 +1,128 @@
+{
+  "name": "Joseon",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#226470",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Hanseong",
+      "lon": 126.98,
+      "lat": 37.57,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "school"
+      ]
+    },
+    {
+      "name": "Gaeseong",
+      "lon": 126.55,
+      "lat": 37.97,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Pyongyang",
+      "lon": 125.75,
+      "lat": 39.02,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Uiju",
+      "lon": 124.53,
+      "lat": 40.2,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Kanggye",
+      "lon": 126.6,
+      "lat": 40.97
+    },
+    {
+      "name": "Hamhung",
+      "lon": 127.54,
+      "lat": 39.92,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Gyeongseong",
+      "lon": 129.6,
+      "lat": 41.6
+    },
+    {
+      "name": "Wonju",
+      "lon": 127.95,
+      "lat": 37.34
+    },
+    {
+      "name": "Gangneung",
+      "lon": 128.9,
+      "lat": 37.75
+    },
+    {
+      "name": "Gongju",
+      "lon": 127.12,
+      "lat": 36.46,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Jeonju",
+      "lon": 127.15,
+      "lat": 35.82,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Naju",
+      "lon": 126.71,
+      "lat": 35.02
+    },
+    {
+      "name": "Daegu",
+      "lon": 128.6,
+      "lat": 35.87,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Jinju",
+      "lon": 128.08,
+      "lat": 35.18
+    },
+    {
+      "name": "Dongnae",
+      "lon": 129.08,
+      "lat": 35.21,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Jeju",
+      "lon": 126.53,
+      "lat": 33.48
+    }
+  ]
+}

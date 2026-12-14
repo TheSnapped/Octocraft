@@ -1,0 +1,13 @@
+{
+  "name": "Terena",
+  "style": "amazon",
+  "color": "#963156",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Miranda",
+      "lon": -56.38,
+      "lat": -20.24
+    }
+  ]
+}

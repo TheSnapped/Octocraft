@@ -1,0 +1,31 @@
+{
+  "name": "Bali and Lombok",
+  "style": "seasian",
+  "color": "#503AA8",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Klungkung",
+      "lon": 115.4,
+      "lat": -8.54,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Buleleng",
+      "lon": 115.09,
+      "lat": -8.15
+    },
+    {
+      "name": "Cakranegara",
+      "lon": 116.14,
+      "lat": -8.59,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

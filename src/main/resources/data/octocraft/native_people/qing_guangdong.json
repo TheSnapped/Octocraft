@@ -1,0 +1,66 @@
+{
+  "name": "Qing Guangdong",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#87245C",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Canton",
+      "lon": 113.26,
+      "lat": 23.13,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Huizhou (Guangdong)",
+      "lon": 114.41,
+      "lat": 23.11
+    },
+    {
+      "name": "Shaozhou",
+      "lon": 113.6,
+      "lat": 24.81,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Chaozhou",
+      "lon": 116.63,
+      "lat": 23.66,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Jiaying",
+      "lon": 116.12,
+      "lat": 24.29
+    },
+    {
+      "name": "Gaozhou",
+      "lon": 110.92,
+      "lat": 21.92
+    },
+    {
+      "name": "Leizhou",
+      "lon": 110.08,
+      "lat": 20.91
+    },
+    {
+      "name": "Qiongzhou",
+      "lon": 110.35,
+      "lat": 19.98,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

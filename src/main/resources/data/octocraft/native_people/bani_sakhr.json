@@ -1,0 +1,13 @@
+{
+  "name": "Bani Sakhr",
+  "style": "desert",
+  "color": "#7A4243",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Balqa",
+      "lon": 36.2,
+      "lat": 31.9
+    }
+  ]
+}

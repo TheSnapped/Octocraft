@@ -1,0 +1,44 @@
+{
+  "name": "Gwalior (Scindia)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#2A7230",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Gwalior",
+      "lon": 78.18,
+      "lat": 26.22,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Shivpuri",
+      "lon": 77.66,
+      "lat": 25.42
+    },
+    {
+      "name": "Guna",
+      "lon": 77.31,
+      "lat": 24.65
+    },
+    {
+      "name": "Ujjain",
+      "lon": 75.78,
+      "lat": 23.18,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Mandsaur",
+      "lon": 75.07,
+      "lat": 24.07
+    }
+  ]
+}

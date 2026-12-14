@@ -1,0 +1,33 @@
+{
+  "name": "The Punjab hill states",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#685820",
+  "radius_km": 35,
+  "villages": [
+    {
+      "name": "Kangra",
+      "lon": 76.27,
+      "lat": 32.1
+    },
+    {
+      "name": "Mandi",
+      "lon": 76.93,
+      "lat": 31.71,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Rampur Bushahr",
+      "lon": 77.63,
+      "lat": 31.45
+    },
+    {
+      "name": "Nahan",
+      "lon": 77.3,
+      "lat": 30.56
+    }
+  ]
+}

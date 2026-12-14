@@ -1,0 +1,76 @@
+{
+  "name": "Qing Manchuria",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#4E8891",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Mukden",
+      "lon": 123.43,
+      "lat": 41.8,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Newchwang",
+      "lon": 122.3,
+      "lat": 40.68,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Jilin",
+      "lon": 126.55,
+      "lat": 43.84,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Hulan",
+      "lon": 126.6,
+      "lat": 45.98
+    },
+    {
+      "name": "Qiqihar",
+      "lon": 123.92,
+      "lat": 47.35,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Mergen",
+      "lon": 125.22,
+      "lat": 49.18
+    },
+    {
+      "name": "Aigun",
+      "lon": 127.5,
+      "lat": 50.25
+    },
+    {
+      "name": "Sanxing",
+      "lon": 129.56,
+      "lat": 46.32
+    },
+    {
+      "name": "Ningguta",
+      "lon": 129.47,
+      "lat": 44.35
+    },
+    {
+      "name": "Hunchun",
+      "lon": 130.36,
+      "lat": 42.86
+    }
+  ]
+}

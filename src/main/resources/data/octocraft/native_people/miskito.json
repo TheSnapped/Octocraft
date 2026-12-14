@@ -13,6 +13,16 @@
       "name": "Bluefields",
       "lon": -83.8,
       "lat": 12.0
+    },
+    {
+      "name": "Sandy Bay",
+      "lon": -83.4,
+      "lat": 13.6
+    },
+    {
+      "name": "Brus Laguna",
+      "lon": -84.55,
+      "lat": 15.75
     }
   ]
 }

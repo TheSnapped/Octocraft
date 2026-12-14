@@ -1,0 +1,14 @@
+{
+  "name": "Kaqchikel Maya",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#354F84",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Comalapa",
+      "lon": -90.89,
+      "lat": 14.74
+    }
+  ]
+}

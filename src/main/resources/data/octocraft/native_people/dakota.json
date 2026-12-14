@@ -13,6 +13,16 @@
       "name": "James River",
       "lon": -98.3,
       "lat": 44.4
+    },
+    {
+      "name": "Devils Lake",
+      "lon": -98.9,
+      "lat": 48.0
+    },
+    {
+      "name": "Lake Traverse",
+      "lon": -96.9,
+      "lat": 45.6
     }
   ]
 }

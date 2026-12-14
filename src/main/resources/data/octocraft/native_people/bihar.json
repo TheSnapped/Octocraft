@@ -1,0 +1,57 @@
+{
+  "name": "Bihar",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#59A576",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Patna",
+      "lon": 85.14,
+      "lat": 25.6,
+      "size": "city",
+      "buildings": [
+        "church",
+        "bazaar"
+      ]
+    },
+    {
+      "name": "Gaya",
+      "lon": 85.0,
+      "lat": 24.79,
+      "size": "town",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Bhagalpur",
+      "lon": 86.98,
+      "lat": 25.25,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Darbhanga",
+      "lon": 85.9,
+      "lat": 26.15,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Bettiah",
+      "lon": 84.5,
+      "lat": 26.8
+    },
+    {
+      "name": "Purnea",
+      "lon": 87.47,
+      "lat": 25.78
+    }
+  ]
+}

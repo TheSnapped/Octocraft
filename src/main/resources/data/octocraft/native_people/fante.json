@@ -1,0 +1,13 @@
+{
+  "name": "Fante",
+  "style": "westafrican",
+  "color": "#4982A0",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Mankessim",
+      "lon": -1.06,
+      "lat": 5.27
+    }
+  ]
+}

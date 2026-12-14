@@ -1,0 +1,14 @@
+{
+  "name": "Kazembe",
+  "style": "zulu",
+  "color": "#2C2CA3",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Mwansabombwe",
+      "lon": 28.75,
+      "lat": -9.8,
+      "size": "town"
+    }
+  ]
+}

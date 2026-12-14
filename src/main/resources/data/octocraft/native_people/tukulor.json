@@ -1,0 +1,41 @@
+{
+  "name": "Tukulor Empire",
+  "style": "sahel",
+  "color": "#755237",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Nioro",
+      "lon": -9.6,
+      "lat": 15.23,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Dinguiraye",
+      "lon": -10.71,
+      "lat": 11.3,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Koniakary",
+      "lon": -10.9,
+      "lat": 14.58
+    },
+    {
+      "name": "Kita",
+      "lon": -9.49,
+      "lat": 13.04
+    },
+    {
+      "name": "Matam",
+      "lon": -13.25,
+      "lat": 15.62
+    }
+  ]
+}

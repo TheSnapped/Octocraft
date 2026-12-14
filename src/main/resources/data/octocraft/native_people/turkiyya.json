@@ -1,0 +1,127 @@
+{
+  "name": "Egyptian Sudan (Turkiyya)",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#AF4456",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Khartoum",
+      "lon": 32.53,
+      "lat": 15.6,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Shendi",
+      "lon": 33.43,
+      "lat": 16.69,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Berber",
+      "lon": 33.98,
+      "lat": 18.02,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Abu Hamad",
+      "lon": 33.32,
+      "lat": 19.53
+    },
+    {
+      "name": "Merowe",
+      "lon": 31.82,
+      "lat": 18.48
+    },
+    {
+      "name": "Dongola",
+      "lon": 30.48,
+      "lat": 19.17,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Wadi Halfa",
+      "lon": 31.35,
+      "lat": 21.8
+    },
+    {
+      "name": "Kassala",
+      "lon": 36.4,
+      "lat": 15.45,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Suakin",
+      "lon": 37.3,
+      "lat": 19.08,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Massawa",
+      "lon": 39.42,
+      "lat": 15.6,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Sennar",
+      "lon": 33.62,
+      "lat": 13.55,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Wad Medani",
+      "lon": 33.52,
+      "lat": 14.4
+    },
+    {
+      "name": "Gedaref",
+      "lon": 35.38,
+      "lat": 14.03
+    },
+    {
+      "name": "Roseires",
+      "lon": 34.38,
+      "lat": 11.85
+    },
+    {
+      "name": "Ed Dueim",
+      "lon": 32.31,
+      "lat": 14.0
+    },
+    {
+      "name": "Zeila",
+      "lon": 43.47,
+      "lat": 11.34
+    },
+    {
+      "name": "Berbera",
+      "lon": 45.02,
+      "lat": 10.42
+    }
+  ]
+}

@@ -1,13 +1,32 @@
 {
   "name": "Fon (Dahomey)",
-  "style": "zulu",
+  "style": "westafrican",
   "color": "#8E4362",
   "radius_km": 90,
   "villages": [
     {
       "name": "Abomey",
       "lon": 1.99,
-      "lat": 7.18
+      "lat": 7.18,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Ouidah",
+      "lon": 2.08,
+      "lat": 6.38,
+      "size": "town",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Savalou",
+      "lon": 1.98,
+      "lat": 7.93
     }
   ]
 }

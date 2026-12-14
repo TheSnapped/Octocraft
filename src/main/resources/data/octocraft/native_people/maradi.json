@@ -1,0 +1,13 @@
+{
+  "name": "Maradi (free Katsina and Gobir)",
+  "style": "sahel",
+  "color": "#8C58AD",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Maradi",
+      "lon": 7.1,
+      "lat": 13.5
+    }
+  ]
+}

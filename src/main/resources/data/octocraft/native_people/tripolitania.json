@@ -1,0 +1,86 @@
+{
+  "name": "Tripolitania and Fezzan",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#41917E",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Tripoli",
+      "lon": 13.19,
+      "lat": 32.86,
+      "size": "city",
+      "buildings": [
+        "church",
+        "hamam",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Misrata",
+      "lon": 15.09,
+      "lat": 32.37,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Gharyan",
+      "lon": 13.02,
+      "lat": 32.17
+    },
+    {
+      "name": "Nalut",
+      "lon": 10.98,
+      "lat": 31.87
+    },
+    {
+      "name": "Ghadames",
+      "lon": 9.5,
+      "lat": 30.13,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Murzuk",
+      "lon": 13.92,
+      "lat": 25.92,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Sabha",
+      "lon": 14.43,
+      "lat": 27.04
+    },
+    {
+      "name": "Ghat",
+      "lon": 10.17,
+      "lat": 24.96
+    },
+    {
+      "name": "Sirte",
+      "lon": 16.59,
+      "lat": 31.2
+    },
+    {
+      "name": "Benghazi",
+      "lon": 20.07,
+      "lat": 32.11,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Derna",
+      "lon": 22.64,
+      "lat": 32.76
+    }
+  ]
+}

@@ -8,6 +8,16 @@
       "name": "Mpezeni",
       "lon": 32.6,
       "lat": -13.6
+    },
+    {
+      "name": "Songea",
+      "lon": 35.65,
+      "lat": -10.68
+    },
+    {
+      "name": "Ekwendeni",
+      "lon": 33.87,
+      "lat": -11.37
     }
   ]
 }

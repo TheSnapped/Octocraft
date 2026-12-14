@@ -1,0 +1,13 @@
+{
+  "name": "Wayana",
+  "style": "amazon",
+  "color": "#5F8736",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Litani",
+      "lon": -54.4,
+      "lat": 2.6
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "Assam (the Ahom lands)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#734999",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Sibsagar",
+      "lon": 94.64,
+      "lat": 26.98,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Gauhati",
+      "lon": 91.75,
+      "lat": 26.18,
+      "size": "town",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Tezpur",
+      "lon": 92.8,
+      "lat": 26.63
+    },
+    {
+      "name": "Goalpara",
+      "lon": 90.62,
+      "lat": 26.17
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Wajarri",
+  "style": "woodland",
+  "color": "#297284",
+  "radius_km": 150,
+  "villages": [
+    {
+      "name": "Murchison",
+      "lon": 116.4,
+      "lat": -26.6
+    }
+  ]
+}

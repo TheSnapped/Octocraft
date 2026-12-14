@@ -1,0 +1,13 @@
+{
+  "name": "Maranao (Lanao)",
+  "style": "seasian",
+  "color": "#39627A",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Dansalan",
+      "lon": 124.29,
+      "lat": 8.0
+    }
+  ]
+}

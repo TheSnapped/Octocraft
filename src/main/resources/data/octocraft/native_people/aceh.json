@@ -1,0 +1,37 @@
+{
+  "name": "Aceh Sultanate",
+  "style": "seasian",
+  "color": "#281C60",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Kutaraja",
+      "lon": 95.32,
+      "lat": 5.55,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Pidie",
+      "lon": 95.96,
+      "lat": 5.38
+    },
+    {
+      "name": "Pasai",
+      "lon": 97.15,
+      "lat": 5.18
+    },
+    {
+      "name": "Meulaboh",
+      "lon": 96.13,
+      "lat": 4.14
+    },
+    {
+      "name": "Tapaktuan",
+      "lon": 97.18,
+      "lat": 3.27
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Mpondo",
+  "style": "zulu",
+  "color": "#30594E",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Qaukeni",
+      "lon": 29.55,
+      "lat": -31.37
+    }
+  ]
+}

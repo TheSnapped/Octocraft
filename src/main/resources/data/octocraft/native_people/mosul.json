@@ -1,0 +1,29 @@
+{
+  "name": "Mosul",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#449173",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Mosul",
+      "lon": 43.13,
+      "lat": 36.34,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "works"
+      ]
+    },
+    {
+      "name": "Kirkuk",
+      "lon": 44.39,
+      "lat": 35.47,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

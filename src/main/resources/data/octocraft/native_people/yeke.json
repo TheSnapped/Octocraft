@@ -1,0 +1,14 @@
+{
+  "name": "Yeke (Garanganja)",
+  "style": "zulu",
+  "color": "#1D6B3F",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Bunkeya",
+      "lon": 26.95,
+      "lat": -10.4,
+      "size": "town"
+    }
+  ]
+}

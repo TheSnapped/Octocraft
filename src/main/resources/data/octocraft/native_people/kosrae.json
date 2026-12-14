@@ -1,0 +1,13 @@
+{
+  "name": "Kosrae",
+  "style": "polynesian",
+  "color": "#55AA3D",
+  "radius_km": 25,
+  "villages": [
+    {
+      "name": "Kosrae",
+      "lon": 162.97,
+      "lat": 5.32
+    }
+  ]
+}

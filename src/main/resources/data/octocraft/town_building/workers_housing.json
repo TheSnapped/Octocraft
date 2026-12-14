@@ -166,6 +166,56 @@
       "octocraft:native_indian/housing_0",
       "octocraft:native_indian/housing_1",
       "octocraft:native_indian/housing_2"
+    ],
+    "native_princely": [
+      "octocraft:indian/housing_0",
+      "octocraft:indian/housing_1",
+      "octocraft:indian/housing_2"
+    ],
+    "native_islamic": [
+      "octocraft:ottoman/housing_0",
+      "octocraft:ottoman/housing_1",
+      "octocraft:ottoman/housing_2"
+    ],
+    "native_sinic": [
+      "octocraft:chinese/housing_0",
+      "octocraft:chinese/housing_1",
+      "octocraft:chinese/housing_2"
+    ],
+    "native_daimyo": [
+      "octocraft:japanese/housing_0",
+      "octocraft:japanese/housing_1",
+      "octocraft:japanese/housing_2"
+    ],
+    "native_latin": [
+      "octocraft:south_american/housing_0",
+      "octocraft:south_american/housing_1",
+      "octocraft:south_american/housing_2"
+    ],
+    "native_sahel": [
+      "octocraft:native_sahel/housing_0",
+      "octocraft:native_sahel/housing_1",
+      "octocraft:native_sahel/housing_2"
+    ],
+    "native_ethiopian": [
+      "octocraft:native_ethiopian/housing_0",
+      "octocraft:native_ethiopian/housing_1",
+      "octocraft:native_ethiopian/housing_2"
+    ],
+    "native_persian": [
+      "octocraft:native_persian/housing_0",
+      "octocraft:native_persian/housing_1",
+      "octocraft:native_persian/housing_2"
+    ],
+    "native_seasian": [
+      "octocraft:native_seasian/housing_0",
+      "octocraft:native_seasian/housing_1",
+      "octocraft:native_seasian/housing_2"
+    ],
+    "native_westafrican": [
+      "octocraft:native_westafrican/housing_0",
+      "octocraft:native_westafrican/housing_1",
+      "octocraft:native_westafrican/housing_2"
     ]
   },
   "description": "Homes for factory workers in the town's style. Each placement picks one of three designs (V cycles).",

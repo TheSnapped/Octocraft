@@ -1,0 +1,36 @@
+{
+  "name": "Hudavendigar (Bursa)",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#448199",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Bursa",
+      "lon": 29.06,
+      "lat": 40.19,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "silk_mill",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Balikesir",
+      "lon": 27.89,
+      "lat": 39.65
+    },
+    {
+      "name": "Kutahya",
+      "lon": 29.98,
+      "lat": 39.42,
+      "size": "town",
+      "buildings": [
+        "market",
+        "works"
+      ]
+    }
+  ]
+}

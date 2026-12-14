@@ -1,0 +1,48 @@
+{
+  "name": "Persian Azerbaijan",
+  "style": "persian",
+  "color": "#307993",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Tabriz",
+      "lon": 46.29,
+      "lat": 38.08,
+      "size": "city",
+      "buildings": [
+        "church",
+        "hamam",
+        "works",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Ardabil",
+      "lon": 48.29,
+      "lat": 38.25,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Urmia",
+      "lon": 45.07,
+      "lat": 37.55,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Khoy",
+      "lon": 44.95,
+      "lat": 38.55
+    },
+    {
+      "name": "Maragheh",
+      "lon": 46.24,
+      "lat": 37.39
+    }
+  ]
+}

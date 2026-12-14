@@ -1,0 +1,61 @@
+{
+  "name": "Tanjore and Madura",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#2B5884",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Tanjore",
+      "lon": 79.14,
+      "lat": 10.79,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Trichinopoly",
+      "lon": 78.69,
+      "lat": 10.8,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Madura",
+      "lon": 78.12,
+      "lat": 9.93,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Ramnad",
+      "lon": 78.83,
+      "lat": 9.37
+    },
+    {
+      "name": "Tinnevelly",
+      "lon": 77.7,
+      "lat": 8.73,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Coimbatore",
+      "lon": 76.96,
+      "lat": 11.0,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

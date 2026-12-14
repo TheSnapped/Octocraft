@@ -1,0 +1,13 @@
+{
+  "name": "Macuxi",
+  "style": "amazon",
+  "color": "#1D5B55",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Surumu",
+      "lon": -60.8,
+      "lat": 4.3
+    }
+  ]
+}

@@ -8,6 +8,16 @@
       "name": "Parima",
       "lon": -63.8,
       "lat": 2.8
+    },
+    {
+      "name": "Catrimani",
+      "lon": -62.5,
+      "lat": 1.8
+    },
+    {
+      "name": "Upper Orinoco",
+      "lon": -65.0,
+      "lat": 2.5
     }
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "name": "Guajajara (Tenetehara)",
+  "style": "amazon",
+  "color": "#3A9636",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Pindare",
+      "lon": -45.9,
+      "lat": -3.8
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "name": "Yemen",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#6B4D21",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Sana'a",
+      "lon": 44.21,
+      "lat": 15.35,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Sa'dah",
+      "lon": 43.76,
+      "lat": 16.94,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Marib",
+      "lon": 45.32,
+      "lat": 15.46
+    },
+    {
+      "name": "Ta'izz",
+      "lon": 44.02,
+      "lat": 13.58,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Zabid",
+      "lon": 43.32,
+      "lat": 14.2,
+      "size": "town",
+      "buildings": [
+        "market",
+        "school"
+      ]
+    },
+    {
+      "name": "Hodeidah",
+      "lon": 42.98,
+      "lat": 14.8,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    }
+  ]
+}

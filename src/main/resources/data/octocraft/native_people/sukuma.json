@@ -1,0 +1,13 @@
+{
+  "name": "Sukuma",
+  "style": "zulu",
+  "color": "#684C1D",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Usukuma",
+      "lon": 33.4,
+      "lat": -3.0
+    }
+  ]
+}

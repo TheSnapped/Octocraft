@@ -1,0 +1,23 @@
+{
+  "name": "Kabyles",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#89255F",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Larbaa Nath Irathen",
+      "lon": 4.2,
+      "lat": 36.63,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Kherrata",
+      "lon": 5.27,
+      "lat": 36.49
+    }
+  ]
+}

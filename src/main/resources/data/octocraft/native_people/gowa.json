@@ -1,0 +1,17 @@
+{
+  "name": "Gowa (Makassar)",
+  "style": "seasian",
+  "color": "#753F51",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Gowa",
+      "lon": 119.46,
+      "lat": -5.2,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

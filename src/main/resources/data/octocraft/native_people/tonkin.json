@@ -1,0 +1,57 @@
+{
+  "name": "Dai Nam (Tonkin)",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#28316B",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Hanoi",
+      "lon": 105.85,
+      "lat": 21.03,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Nam Dinh",
+      "lon": 106.17,
+      "lat": 20.42,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Thanh Hoa",
+      "lon": 105.78,
+      "lat": 19.8,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Lang Son",
+      "lon": 106.76,
+      "lat": 21.85
+    },
+    {
+      "name": "Cao Bang",
+      "lon": 106.25,
+      "lat": 22.67
+    },
+    {
+      "name": "Tuyen Quang",
+      "lon": 105.22,
+      "lat": 21.82
+    },
+    {
+      "name": "Lao Cai",
+      "lon": 103.97,
+      "lat": 22.48
+    }
+  ]
+}

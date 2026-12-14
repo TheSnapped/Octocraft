@@ -1,0 +1,63 @@
+{
+  "name": "Qing Zhili",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#AFA559",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Peking",
+      "lon": 116.39,
+      "lat": 39.91,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "temple_of_heaven",
+        "school"
+      ]
+    },
+    {
+      "name": "Tianjin",
+      "lon": 117.19,
+      "lat": 39.13,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Baoding",
+      "lon": 115.47,
+      "lat": 38.87,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Chengde",
+      "lon": 117.94,
+      "lat": 40.97,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Kalgan",
+      "lon": 114.88,
+      "lat": 40.82,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Shanhaiguan",
+      "lon": 119.72,
+      "lat": 40.02
+    }
+  ]
+}

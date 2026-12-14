@@ -1,0 +1,60 @@
+{
+  "name": "Lao Kingdoms",
+  "style": "seasian",
+  "color": "#53A374",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Luang Prabang",
+      "lon": 102.13,
+      "lat": 19.89,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Muang Sing",
+      "lon": 101.15,
+      "lat": 21.18
+    },
+    {
+      "name": "Sam Neua",
+      "lon": 104.05,
+      "lat": 20.42
+    },
+    {
+      "name": "Vientiane",
+      "lon": 102.6,
+      "lat": 17.97,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Savannakhet",
+      "lon": 104.75,
+      "lat": 16.55
+    },
+    {
+      "name": "Champasak",
+      "lon": 105.87,
+      "lat": 14.9,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Attapeu",
+      "lon": 106.83,
+      "lat": 14.8
+    },
+    {
+      "name": "Stung Treng",
+      "lon": 105.97,
+      "lat": 13.52
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Adnyamathanha",
+  "style": "woodland",
+  "color": "#60204B",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Flinders Ranges",
+      "lon": 138.6,
+      "lat": -31.3
+    }
+  ]
+}

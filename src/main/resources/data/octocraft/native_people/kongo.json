@@ -8,6 +8,16 @@
       "name": "Sao Salvador",
       "lon": 14.24,
       "lat": -6.27
+    },
+    {
+      "name": "Soyo",
+      "lon": 12.4,
+      "lat": -6.15
+    },
+    {
+      "name": "Zombo",
+      "lon": 15.11,
+      "lat": -6.05
     }
   ]
 }

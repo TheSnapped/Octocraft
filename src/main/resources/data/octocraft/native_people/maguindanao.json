@@ -1,0 +1,17 @@
+{
+  "name": "Maguindanao",
+  "style": "seasian",
+  "color": "#26593F",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Cotabato",
+      "lon": 124.25,
+      "lat": 7.22,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

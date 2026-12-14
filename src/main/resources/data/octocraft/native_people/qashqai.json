@@ -1,0 +1,18 @@
+{
+  "name": "Qashqai",
+  "style": "desert",
+  "color": "#557DA0",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Firuzabad",
+      "lon": 52.57,
+      "lat": 28.84
+    },
+    {
+      "name": "Semirom",
+      "lon": 51.57,
+      "lat": 31.42
+    }
+  ]
+}

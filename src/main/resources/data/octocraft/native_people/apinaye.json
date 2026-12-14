@@ -1,0 +1,13 @@
+{
+  "name": "Apinaye",
+  "style": "amazon",
+  "color": "#306D4D",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Bico do Papagaio",
+      "lon": -48.2,
+      "lat": -5.7
+    }
+  ]
+}

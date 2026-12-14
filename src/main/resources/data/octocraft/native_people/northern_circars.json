@@ -1,0 +1,44 @@
+{
+  "name": "The Northern Circars",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#638C41",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Guntur",
+      "lon": 80.44,
+      "lat": 16.3,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Masulipatam",
+      "lon": 81.12,
+      "lat": 16.18,
+      "buildings": [
+        "works"
+      ]
+    },
+    {
+      "name": "Rajahmundry",
+      "lon": 81.78,
+      "lat": 17.0,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Vizagapatam",
+      "lon": 83.28,
+      "lat": 17.72,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

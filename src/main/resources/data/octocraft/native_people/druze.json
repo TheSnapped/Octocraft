@@ -1,0 +1,14 @@
+{
+  "name": "Druze of the Hauran",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#578223",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Suwayda",
+      "lon": 36.57,
+      "lat": 32.71
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Mekeo",
+  "style": "dayak",
+  "color": "#287A61",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Mekeo Plains",
+      "lon": 146.6,
+      "lat": -8.55
+    }
+  ]
+}

@@ -8,6 +8,11 @@
       "name": "Chaco Salteno",
       "lon": -62.6,
       "lat": -23.0
+    },
+    {
+      "name": "Rivadavia",
+      "lon": -62.9,
+      "lat": -24.2
     }
   ]
 }

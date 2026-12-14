@@ -1,0 +1,13 @@
+{
+  "name": "Barngarla",
+  "style": "woodland",
+  "color": "#9B4A49",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Eyre Peninsula",
+      "lon": 135.75,
+      "lat": -34.3
+    }
+  ]
+}

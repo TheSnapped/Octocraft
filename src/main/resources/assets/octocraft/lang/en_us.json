@@ -823,5 +823,15 @@
   "msg.octocraft.town.disbanded": "%s has been disbanded.",
   "msg.octocraft.nation.disbanded": "The nation of %s has been dissolved.",
   "culture.octocraft.native_indian": "Tribal peoples of India",
-  "item.octocraft.native_spear": "Spear"
+  "item.octocraft.native_spear": "Spear",
+  "culture.octocraft.native_princely": "Princely states of India",
+  "culture.octocraft.native_islamic": "Islamic states",
+  "culture.octocraft.native_sinic": "Qing China, Korea and Vietnam",
+  "culture.octocraft.native_daimyo": "Japanese domains",
+  "culture.octocraft.native_latin": "Indigenous pueblos of Latin America",
+  "culture.octocraft.native_sahel": "Sahel and Sudan",
+  "culture.octocraft.native_ethiopian": "Ethiopian highlands",
+  "culture.octocraft.native_persian": "Persia and Central Asia",
+  "culture.octocraft.native_seasian": "South-East Asian kingdoms",
+  "culture.octocraft.native_westafrican": "Forest kingdoms of West Africa"
 }

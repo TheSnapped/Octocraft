@@ -1,0 +1,22 @@
+{
+  "name": "Sulu Sultanate",
+  "style": "seasian",
+  "color": "#2B6851",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Jolo",
+      "lon": 121.0,
+      "lat": 6.04,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Sandakan",
+      "lon": 118.07,
+      "lat": 5.84
+    }
+  ]
+}

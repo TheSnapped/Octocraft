@@ -1,0 +1,44 @@
+{
+  "name": "Fars",
+  "style": "persian",
+  "color": "#A03153",
+  "radius_km": 65,
+  "villages": [
+    {
+      "name": "Shiraz",
+      "lon": 52.54,
+      "lat": 29.6,
+      "size": "city",
+      "buildings": [
+        "church",
+        "hamam",
+        "works"
+      ]
+    },
+    {
+      "name": "Bushehr",
+      "lon": 50.86,
+      "lat": 28.94,
+      "size": "town",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Lar",
+      "lon": 54.28,
+      "lat": 27.68
+    },
+    {
+      "name": "Bandar Abbas",
+      "lon": 56.28,
+      "lat": 27.21,
+      "size": "town",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    }
+  ]
+}

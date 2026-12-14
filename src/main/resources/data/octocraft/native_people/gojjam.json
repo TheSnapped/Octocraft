@@ -1,0 +1,22 @@
+{
+  "name": "Gojjam",
+  "style": "ethiopian",
+  "color": "#3E7F60",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Debre Markos",
+      "lon": 37.73,
+      "lat": 10.33,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Agaw Meder",
+      "lon": 36.84,
+      "lat": 11.25
+    }
+  ]
+}

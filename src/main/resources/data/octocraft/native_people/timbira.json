@@ -1,0 +1,13 @@
+{
+  "name": "Timbira (Canela)",
+  "style": "amazon",
+  "color": "#5B3622",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Barra do Corda",
+      "lon": -45.25,
+      "lat": -5.5
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "Qing Shanxi",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#9B5C2B",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Taiyuan",
+      "lon": 112.55,
+      "lat": 37.87,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Pingyao",
+      "lon": 112.17,
+      "lat": 37.2,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Datong",
+      "lon": 113.3,
+      "lat": 40.09,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Pingyang",
+      "lon": 111.52,
+      "lat": 36.08,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Xiezhou",
+      "lon": 110.85,
+      "lat": 34.92
+    }
+  ]
+}

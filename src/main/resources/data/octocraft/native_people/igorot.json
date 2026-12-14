@@ -13,6 +13,16 @@
       "name": "Benguet",
       "lon": 120.6,
       "lat": 16.4
+    },
+    {
+      "name": "Apayao",
+      "lon": 121.1,
+      "lat": 18.05
+    },
+    {
+      "name": "Caraballo",
+      "lon": 121.4,
+      "lat": 16.0
     }
   ]
 }

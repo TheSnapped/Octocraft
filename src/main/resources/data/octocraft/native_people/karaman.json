@@ -1,0 +1,44 @@
+{
+  "name": "Konya and Adana",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#4F652E",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Konya",
+      "lon": 32.49,
+      "lat": 37.87,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Antalya",
+      "lon": 30.72,
+      "lat": 36.93,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Karaman",
+      "lon": 33.22,
+      "lat": 37.18
+    },
+    {
+      "name": "Adana",
+      "lon": 35.32,
+      "lat": 37.0,
+      "size": "town",
+      "buildings": [
+        "market",
+        "works"
+      ]
+    }
+  ]
+}

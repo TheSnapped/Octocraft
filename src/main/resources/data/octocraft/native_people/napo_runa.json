@@ -1,0 +1,13 @@
+{
+  "name": "Napo Runa",
+  "style": "amazon",
+  "color": "#AF842D",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Archidona",
+      "lon": -77.8,
+      "lat": -0.95
+    }
+  ]
+}

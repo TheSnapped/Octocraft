@@ -1,0 +1,18 @@
+{
+  "name": "Manipur",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#A0464F",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Imphal",
+      "lon": 93.94,
+      "lat": 24.81,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Maya of Icaiche (Pacificos del Sur)",
+  "style": "mapuche",
+  "color": "#894B74",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Icaiche",
+      "lon": -89.2,
+      "lat": 18.4
+    },
+    {
+      "name": "Xkanha",
+      "lon": -89.65,
+      "lat": 19.05
+    }
+  ]
+}

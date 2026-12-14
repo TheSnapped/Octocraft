@@ -1,0 +1,41 @@
+{
+  "name": "Kingdom of Hawaii",
+  "style": "polynesian",
+  "color": "#8C3D85",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Honolulu",
+      "lon": -157.86,
+      "lat": 21.32,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Lahaina",
+      "lon": -156.66,
+      "lat": 20.89,
+      "size": "town",
+      "buildings": [
+        "school"
+      ]
+    },
+    {
+      "name": "Hilo",
+      "lon": -155.1,
+      "lat": 19.71
+    },
+    {
+      "name": "Kailua-Kona",
+      "lon": -155.97,
+      "lat": 19.65
+    },
+    {
+      "name": "Waimea",
+      "lon": -159.66,
+      "lat": 21.97
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Thembu",
+  "style": "zulu",
+  "color": "#382859",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Mthatha",
+      "lon": 28.78,
+      "lat": -31.59
+    }
+  ]
+}

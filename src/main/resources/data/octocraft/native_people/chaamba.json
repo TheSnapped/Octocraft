@@ -1,0 +1,13 @@
+{
+  "name": "Chaamba",
+  "style": "desert",
+  "color": "#373499",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "El Golea",
+      "lon": 2.88,
+      "lat": 30.57
+    }
+  ]
+}

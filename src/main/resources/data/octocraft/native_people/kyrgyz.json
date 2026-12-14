@@ -8,6 +8,21 @@
       "name": "Issyk-Kul",
       "lon": 77.0,
       "lat": 42.4
+    },
+    {
+      "name": "Alai",
+      "lon": 73.0,
+      "lat": 39.65
+    },
+    {
+      "name": "Talas",
+      "lon": 72.6,
+      "lat": 42.3
+    },
+    {
+      "name": "Naryn",
+      "lon": 76.0,
+      "lat": 41.43
     }
   ]
 }

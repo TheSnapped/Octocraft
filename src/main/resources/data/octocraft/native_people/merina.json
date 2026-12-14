@@ -1,0 +1,41 @@
+{
+  "name": "Merina Kingdom",
+  "style": "seasian",
+  "color": "#4A2375",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Antananarivo",
+      "lon": 47.52,
+      "lat": -18.91,
+      "size": "city",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Tamatave",
+      "lon": 49.37,
+      "lat": -18.15,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Ambatondrazaka",
+      "lon": 48.42,
+      "lat": -17.83
+    },
+    {
+      "name": "Tsiroanomandidy",
+      "lon": 46.03,
+      "lat": -18.77
+    },
+    {
+      "name": "Mandritsara",
+      "lon": 48.82,
+      "lat": -15.83
+    }
+  ]
+}

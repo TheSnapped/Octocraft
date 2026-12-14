@@ -1,0 +1,55 @@
+{
+  "name": "Mysore (the Wodeyars)",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#603260",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Mysore",
+      "lon": 76.64,
+      "lat": 12.3,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "silk_mill",
+        "park"
+      ]
+    },
+    {
+      "name": "Bangalore",
+      "lon": 77.59,
+      "lat": 12.97,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "park"
+      ]
+    },
+    {
+      "name": "Hassan",
+      "lon": 76.1,
+      "lat": 13.0
+    },
+    {
+      "name": "Shimoga",
+      "lon": 75.57,
+      "lat": 13.93,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Chitradurga",
+      "lon": 76.4,
+      "lat": 14.23,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

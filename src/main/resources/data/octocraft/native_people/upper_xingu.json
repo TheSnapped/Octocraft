@@ -1,0 +1,13 @@
+{
+  "name": "Upper Xingu (Kamayura and Kuikuro)",
+  "style": "amazon",
+  "color": "#7A7739",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Kuluene",
+      "lon": -53.2,
+      "lat": -12.4
+    }
+  ]
+}

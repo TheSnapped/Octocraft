@@ -1,0 +1,60 @@
+{
+  "name": "Kamigata Domains",
+  "style": "daimyo",
+  "town_style": "japanese",
+  "color": "#3B367C",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Kyoto",
+      "lon": 135.76,
+      "lat": 35.02,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "imperial_palace",
+        "silk_mill"
+      ]
+    },
+    {
+      "name": "Osaka",
+      "lon": 135.5,
+      "lat": 34.69,
+      "size": "city",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Himeji",
+      "lon": 134.69,
+      "lat": 34.83,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Nagoya",
+      "lon": 136.9,
+      "lat": 35.18,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Kanazawa",
+      "lon": 136.65,
+      "lat": 36.56,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    }
+  ]
+}

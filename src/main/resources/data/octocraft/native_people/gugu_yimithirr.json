@@ -1,0 +1,13 @@
+{
+  "name": "Guugu Yimithirr",
+  "style": "woodland",
+  "color": "#376B72",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Endeavour River",
+      "lon": 145.15,
+      "lat": -15.47
+    }
+  ]
+}

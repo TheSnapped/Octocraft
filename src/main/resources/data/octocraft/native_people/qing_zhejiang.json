@@ -1,0 +1,58 @@
+{
+  "name": "Qing Zhejiang",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#652625",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Hangzhou",
+      "lon": 120.16,
+      "lat": 30.27,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "silk_mill"
+      ]
+    },
+    {
+      "name": "Huzhou",
+      "lon": 120.09,
+      "lat": 30.87,
+      "size": "town",
+      "buildings": [
+        "market",
+        "silk_mill"
+      ]
+    },
+    {
+      "name": "Ningbo",
+      "lon": 121.55,
+      "lat": 29.87,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Jinhua",
+      "lon": 119.65,
+      "lat": 29.08
+    },
+    {
+      "name": "Taizhou",
+      "lon": 121.13,
+      "lat": 28.85
+    },
+    {
+      "name": "Wenzhou",
+      "lon": 120.62,
+      "lat": 28.0,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

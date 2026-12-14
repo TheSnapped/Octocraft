@@ -1,0 +1,65 @@
+{
+  "name": "Hejaz (Sharifate of Mecca)",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#681C4C",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Mecca",
+      "lon": 39.83,
+      "lat": 21.42,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "school",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Medina",
+      "lon": 39.61,
+      "lat": 24.47,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "school"
+      ]
+    },
+    {
+      "name": "Jeddah",
+      "lon": 39.23,
+      "lat": 21.5,
+      "size": "town",
+      "buildings": [
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Ta'if",
+      "lon": 40.41,
+      "lat": 21.27,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Yanbu",
+      "lon": 38.1,
+      "lat": 24.1
+    },
+    {
+      "name": "Al-Ula",
+      "lon": 37.92,
+      "lat": 26.62
+    },
+    {
+      "name": "Tabuk",
+      "lon": 36.57,
+      "lat": 28.38
+    }
+  ]
+}

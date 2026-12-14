@@ -1,0 +1,23 @@
+{
+  "name": "Bahawalpur",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#1A5954",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Bahawalpur",
+      "lon": 71.68,
+      "lat": 29.4,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Rahim Yar Khan",
+      "lon": 70.3,
+      "lat": 28.42
+    }
+  ]
+}

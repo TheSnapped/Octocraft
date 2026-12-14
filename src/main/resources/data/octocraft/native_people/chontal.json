@@ -1,0 +1,14 @@
+{
+  "name": "Chontal Maya of Tabasco",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#376191",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Nacajuca",
+      "lon": -93.02,
+      "lat": 18.17
+    }
+  ]
+}

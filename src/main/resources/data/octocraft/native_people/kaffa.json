@@ -1,0 +1,17 @@
+{
+  "name": "Kingdom of Kaffa",
+  "style": "ethiopian",
+  "color": "#7A3E93",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Bonga",
+      "lon": 36.23,
+      "lat": 7.27,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

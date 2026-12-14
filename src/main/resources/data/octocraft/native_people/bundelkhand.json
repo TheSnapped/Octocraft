@@ -1,0 +1,64 @@
+{
+  "name": "Bundelkhand and Baghelkhand",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#899B4D",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Jhansi",
+      "lon": 78.57,
+      "lat": 25.45,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Banda",
+      "lon": 80.33,
+      "lat": 25.48
+    },
+    {
+      "name": "Chhatarpur",
+      "lon": 79.59,
+      "lat": 24.92
+    },
+    {
+      "name": "Panna",
+      "lon": 80.19,
+      "lat": 24.72,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Rewa",
+      "lon": 81.3,
+      "lat": 24.53,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Sagar",
+      "lon": 78.74,
+      "lat": 23.84,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Jabalpur",
+      "lon": 79.95,
+      "lat": 23.18,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

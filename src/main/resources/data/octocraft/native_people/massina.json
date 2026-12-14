@@ -1,0 +1,26 @@
+{
+  "name": "Massina",
+  "style": "sahel",
+  "color": "#412C5E",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Djenne",
+      "lon": -4.55,
+      "lat": 13.9,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Bandiagara",
+      "lon": -3.61,
+      "lat": 14.35,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

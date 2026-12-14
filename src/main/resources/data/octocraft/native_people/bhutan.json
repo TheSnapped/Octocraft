@@ -1,0 +1,24 @@
+{
+  "name": "Bhutan",
+  "style": "pueblo",
+  "color": "#379E84",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Punakha",
+      "lon": 89.86,
+      "lat": 27.58,
+      "size": "town"
+    },
+    {
+      "name": "Trongsa",
+      "lon": 90.5,
+      "lat": 27.5
+    },
+    {
+      "name": "Tashigang",
+      "lon": 91.55,
+      "lat": 27.33
+    }
+  ]
+}

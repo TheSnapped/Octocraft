@@ -1,0 +1,14 @@
+{
+  "name": "Nasa (Paez)",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#A55133",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Tierradentro",
+      "lon": -76.03,
+      "lat": 2.65
+    }
+  ]
+}

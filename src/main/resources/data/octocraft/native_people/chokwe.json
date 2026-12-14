@@ -1,0 +1,18 @@
+{
+  "name": "Chokwe",
+  "style": "amazon",
+  "color": "#3442AA",
+  "radius_km": 110,
+  "villages": [
+    {
+      "name": "Upper Kasai",
+      "lon": 20.4,
+      "lat": -9.7
+    },
+    {
+      "name": "Moxico",
+      "lon": 20.0,
+      "lat": -11.8
+    }
+  ]
+}

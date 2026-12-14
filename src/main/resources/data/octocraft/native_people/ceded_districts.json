@@ -1,0 +1,32 @@
+{
+  "name": "Kurnool and the Ceded Districts",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#6D559E",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Kurnool",
+      "lon": 78.04,
+      "lat": 15.83,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Bellary",
+      "lon": 76.92,
+      "lat": 15.14,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Anantapur",
+      "lon": 77.6,
+      "lat": 14.68
+    }
+  ]
+}

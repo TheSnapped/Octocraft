@@ -1,0 +1,13 @@
+{
+  "name": "Mura",
+  "style": "amazon",
+  "color": "#3A5F6B",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Autazes",
+      "lon": -59.13,
+      "lat": -3.58
+    }
+  ]
+}

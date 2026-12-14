@@ -1,0 +1,61 @@
+{
+  "name": "Qing Guangxi",
+  "style": "sinic",
+  "town_style": "chinese",
+  "color": "#575922",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Guilin",
+      "lon": 110.29,
+      "lat": 25.27,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church"
+      ]
+    },
+    {
+      "name": "Liuzhou",
+      "lon": 109.41,
+      "lat": 24.33,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Wuzhou",
+      "lon": 111.28,
+      "lat": 23.48,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Jintian",
+      "lon": 110.12,
+      "lat": 23.47
+    },
+    {
+      "name": "Nanning",
+      "lon": 108.37,
+      "lat": 22.82,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Taiping",
+      "lon": 107.36,
+      "lat": 22.4
+    },
+    {
+      "name": "Baise",
+      "lon": 106.62,
+      "lat": 23.9
+    }
+  ]
+}

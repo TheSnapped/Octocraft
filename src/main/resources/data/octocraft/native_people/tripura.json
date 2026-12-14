@@ -1,0 +1,18 @@
+{
+  "name": "Tripura",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#4360A0",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Agartala",
+      "lon": 91.28,
+      "lat": 23.83,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    }
+  ]
+}

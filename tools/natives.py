@@ -11,6 +11,12 @@ lang file. Run after tools/gen_skins.py (the skins) and tools/gen_structures.py 
 Homelands (decided 2026-12-13): every village holds the land round it, a circle of radius_km (the people's, or the
 style's default below). Tribes turns km into chunks through world/MapScale, so the land keeps its real size whatever
 the map's scale. The natives are the game's "barbarians": spears and bows only, and easily conquered.
+
+Native states (2026-12-13): a style may name a civilised town style it builds in (STYLES' fourth item: the Indian
+princely states build "indian"); the people's JSON then carries "town_style". A village may have a size (hamlet, town,
+city: SIZES) and buildings (town_building ids, built round the council house: the Taj Mahal at Agra, bazaars). The
+states and the peoples added for the world outside Europe live in tools/natives_data/<region>.py (see its __init__).
+Check the places with tools/map/check_villages.py; docs/NATIVES.md has the counts.
 """
 import json, os, shutil, colorsys, zlib
 from collections import OrderedDict
@@ -19,7 +25,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "ma
 DATA = os.path.join(ROOT, "data", "octocraft")
 ASSETS = os.path.join(ROOT, "assets", "octocraft")
 
-# style: (name, description, default homeland radius per village in km)
+# style: (name, description, default homeland radius per village in km[, civilised town style it builds in])
 STYLES = OrderedDict([
     ("plains", ("Plains peoples", "Painted hide tipis round a great council tipi; drying racks for meat and hides.", 150)),
     ("woodland", ("Woodland and forest peoples", "Birch-bark wigwams and brush shelters; the Haudenosaunee longhouse as the council house.", 110)),
@@ -39,7 +45,33 @@ STYLES = OrderedDict([
     ("ainu", ("Ainu and Amur peoples", "Chise of reed thatch with the god window to the east.", 70)),
     ("dayak", ("Hill and longhouse peoples", "Longhouses on stilts with a long gallery and a notched-log ladder.", 80)),
     ("indian", ("Tribal peoples of India", "Mud-walled huts under curved thatch, a headman's house, a granary of sheaves.", 60)),
+    # native states (2026-12-13): settled kingdoms; a fourth item names the civilised town style they build in
+    ("princely", ("Princely states of India", "Palaces, havelis, temples and bazaars: the princely states, the Mughal, Maratha and Sikh cities.", 45, "indian")),
+    ("islamic", ("Islamic states", "Mosques, courtyard houses and souks: the Maghreb, Egypt, Arabia and the Swahili coast.", 70, "ottoman")),
+    ("sinic", ("Qing China, Korea and Vietnam", "Walled cities of tiled halls and courtyard houses round the yamen.", 50, "chinese")),
+    ("daimyo", ("Japanese domains", "Castle towns of the han: tiled roofs, machiya and temples.", 40, "japanese")),
+    ("latin", ("Indigenous pueblos of Latin America", "Plaza towns of adobe and tile round a church.", 60, "south_american")),
+    # new native architecture (2026-12-13), procedural like the rest (tools/bld_native.py)
+    ("sahel", ("Sahel and Sudan", "Flat-roofed mud-brick towns, conical granaries, the spiked mud mosque.", 80)),
+    ("ethiopian", ("Ethiopian highlands", "Round thatched tukuls in walled compounds, the round church.", 60)),
+    ("persian", ("Persia and Central Asia", "Domed mud-brick houses round courtyards, wind towers, the blue-tiled mosque.", 70)),
+    ("seasian", ("South-East Asian kingdoms", "Teak houses on stilts under steep roofs, the wat with its stupa.", 50)),
+    ("westafrican", ("Forest kingdoms of West Africa", "Courtyard compounds of red earth under steep thatch, the shrine house.", 50)),
 ])
+
+# a village's size: dwellings round the council house, and the buildings every village of that size gets on top of its
+# own "buildings" list (civilised-style states a market and a temple; the new native styles their mosque or church)
+SIZES = OrderedDict([("hamlet", 5), ("town", 8), ("city", 12)])
+CIVIL_BUILDINGS = {"hamlet": [], "town": ["market"], "city": ["market", "church"]}
+NATIVE_BUILDINGS = {"hamlet": [], "town": ["church"], "city": ["church"]}
+# the new native styles that have a church of their own (bld_native.py, kind "church")
+CHURCH_STYLES = ["sahel", "ethiopian", "persian", "seasian", "westafrican"]
+
+
+def builds_as(style):
+    """the civilised town style a native style builds in, or None (its own native_<style> buildings)"""
+    v = STYLES[style]
+    return v[3] if len(v) > 3 else None
 
 # id: (name, style, colour, [(village, lon, lat)])   -- the first 48 (2026-12-10)
 PEOPLES = {
@@ -62,7 +94,7 @@ PEOPLES = {
     "inuit": ("Inuit", "arctic", "#7A9AB8", [("Iglulik", -81.8, 69.4), ("Cumberland Sound", -66.0, 65.5), ("Kitikmeot", -105.0, 69.1)]),
     "kalaallit": ("Kalaallit", "arctic", "#9AB8C8", [("Uummannaq", -52.1, 70.7), ("Ammassalik", -37.6, 65.6)]),
     "yupik": ("Yup'ik", "arctic", "#5A7A9A", [("Kuskokwim", -161.8, 60.8), ("Nunivak", -166.2, 60.1)]),
-    "zulu": ("Zulu Kingdom", "zulu", "#2A2A2A", [("Ulundi", 31.43, -28.3), ("Nodwengu", 31.4, -28.35), ("Eshowe", 31.46, -28.9)]),
+    "zulu": ("Zulu Kingdom", "zulu", "#2A2A2A", [("Ulundi", 31.43, -28.3, "town"), ("Nodwengu", 31.4, -28.35), ("Eshowe", 31.46, -28.9)]),
     "xhosa": ("Xhosa", "zulu", "#8A3A2A", [("Butterworth", 28.15, -32.33), ("Peddie", 27.12, -33.2)]),
     "swazi": ("Swazi", "zulu", "#3A5A9A", [("Lobamba", 31.2, -26.45)]),
     "maasai": ("Maasai", "maasai", "#B82A2A", [("Loita", 35.8, -1.8), ("Ngorongoro", 35.6, -3.2), ("Naivasha", 36.4, -0.7)]),
@@ -81,7 +113,7 @@ PEOPLES = {
     "tahiti": ("Tahiti", "polynesian", "#6A8A2A", [("Papeete", -149.57, -17.54)]),
     "fiji": ("Fiji", "polynesian", "#4A4A8A", [("Bau", 178.6, -18.0), ("Levuka", 178.83, -17.68)]),
     "sami": ("Sami", "sami", "#2A5AA8", [("Guovdageaidnu", 23.04, 69.0), ("Karesuando", 22.5, 68.44), ("Jokkmokk", 19.83, 66.6)]),
-    "khalkha": ("Khalkha Mongols", "mongol", "#2A6AA8", [("Urga", 106.9, 47.9), ("Uliastai", 96.85, 47.75), ("Kherlen", 113.5, 47.3)]),
+    "khalkha": ("Khalkha Mongols", "mongol", "#2A6AA8", [("Urga", 106.9, 47.9, "town"), ("Uliastai", 96.85, 47.75), ("Kherlen", 113.5, 47.3)]),
     "kazakh": ("Kazakhs", "mongol", "#4AA8C8", [("Sary-Arka", 71.0, 48.0), ("Semirechye", 78.0, 44.5)]),
     "kyrgyz": ("Kyrgyz", "mongol", "#C82A2A", [("Issyk-Kul", 77.0, 42.4)]),
     "anizzah": ("Anizzah Bedouin", "desert", "#1A1A1A", [("Nafud", 40.0, 28.6), ("Syrian Desert", 39.5, 33.5)]),
@@ -254,17 +286,17 @@ MORE = OrderedDict([
         "nicobarese": ("Nicobarese", "polynesian", [("Car Nicobar", 92.8, 9.17)], 30),
     }),
     ("Africa", {
-        "asante": ("Asante", "zulu", [("Kumasi", -1.62, 6.69), ("Mampong", -1.4, 7.06)]),
-        "fon": ("Fon (Dahomey)", "zulu", [("Abomey", 1.99, 7.18)]),
-        "yoruba": ("Yoruba", "zulu", [("Abeokuta", 3.35, 7.15), ("Ibadan", 3.9, 7.4), ("Oyo", 3.93, 7.85)], 60),
+        "asante": ("Asante", "zulu", [("Kumasi", -1.62, 6.69, "city"), ("Mampong", -1.4, 7.06)]),
+        "fon": ("Fon (Dahomey)", "zulu", [("Abomey", 1.99, 7.18, "city")]),
+        "yoruba": ("Yoruba", "zulu", [("Abeokuta", 3.35, 7.15, "town"), ("Ibadan", 3.9, 7.4, "city"), ("Oyo", 3.93, 7.85, "town")], 60),
         "igbo": ("Igbo", "zulu", [("Onitsha Hinterland", 7.0, 6.0), ("Arochukwu", 7.9, 5.4)], 70),
         "mende": ("Mende", "zulu", [("Mendeland", -11.5, 7.9)]),
         "kru": ("Kru", "zulu", [("Kru Coast", -8.5, 4.9)], 60),
-        "mossi": ("Mossi", "zulu", [("Ouagadougou", -1.52, 12.37), ("Yatenga", -2.4, 13.6)]),
-        "bambara": ("Bambara", "zulu", [("Segou", -6.27, 13.44)]),
+        "mossi": ("Mossi", "zulu", [("Ouagadougou", -1.52, 12.37, "town"), ("Yatenga", -2.4, 13.6)]),
+        "bambara": ("Bambara", "zulu", [("Segou", -6.27, 13.44, "town")]),
         "wolof": ("Wolof", "zulu", [("Cayor", -16.5, 15.2)], 70),
         "tiv": ("Tiv", "zulu", [("Benue", 9.0, 7.4)]),
-        "fulani": ("Fulani", "desert", [("Fouta Djallon", -12.0, 11.3), ("Macina", -4.2, 14.5), ("Sokoto Plains", 5.2, 13.06)], 110),
+        "fulani": ("Fulani", "desert", [("Fouta Djallon", -12.0, 11.3), ("Macina", -4.2, 14.5), ("Zamfara Plains", 6.6, 12.1)], 110),
         "kongo": ("Kongo", "zulu", [("Sao Salvador", 14.24, -6.27)]),
         "ovimbundu": ("Ovimbundu", "zulu", [("Bailundo", 15.87, -12.2), ("Bie", 16.9, -12.4)]),
         "lunda": ("Lunda", "zulu", [("Musumba", 22.5, -8.5)], 130),
@@ -290,7 +322,7 @@ MORE = OrderedDict([
         "yao": ("Yao", "zulu", [("Mangoche", 35.3, -14.5)]),
         "basotho": ("Basotho", "zulu", [("Thaba Bosiu", 27.67, -29.37)], 80),
         "tswana": ("Tswana", "zulu", [("Shoshong", 26.5, -23.0), ("Molepolole", 25.5, -24.4)], 120),
-        "ndebele": ("Ndebele (Matabele)", "zulu", [("Bulawayo", 28.58, -20.15), ("Inyati", 28.85, -19.5)]),
+        "ndebele": ("Ndebele (Matabele)", "zulu", [("Bulawayo", 28.58, -20.15, "town"), ("Inyati", 28.85, -19.5)]),
         "shona": ("Shona", "zulu", [("Mashonaland", 31.0, -17.8), ("Manica", 32.7, -18.95)]),
         "herero": ("Herero", "zulu", [("Okahandja", 16.9, -21.98)], 140),
         "nama": ("Nama", "desert", [("Gibeon", 17.77, -25.12), ("Bethanie", 17.15, -26.5)], 120),
@@ -396,16 +428,82 @@ def colour_for(key):
     return "#%02X%02X%02X" % (int(r * 255), int(g * 255), int(b * 255))
 
 
+# the native states and the peoples added for the world outside Europe (2026-12-13): tools/natives_data/<region>.py,
+# each with REGIONS (region -> {id: (name, style, [village], km)} as MORE), EXTEND (existing id -> more villages) and
+# RESTYLE (existing id -> style). A village is (name, lon, lat[, size[, [building id, ...]]]), size one of SIZES.
+DATA_MODULES = ["india", "africa", "west_asia", "east_asia", "americas_oceania"]
+
+
+def data_modules():
+    import importlib
+    out = []
+    only = [m for m in os.environ.get("NATIVES_MODULES", "").split(",") if m]      # a check of some modules alone
+    for m in DATA_MODULES:
+        if only and m not in only:
+            continue
+        try:
+            out.append(importlib.import_module("natives_data." + m))
+        except ModuleNotFoundError as e:
+            if e.name != "natives_data." + m:
+                raise
+    return out
+
+
+def village(v):
+    """(name, lon, lat, size, [buildings]) from a village as written in the data"""
+    name, lon, lat = v[:3]
+    size = v[3] if len(v) > 3 else "hamlet"
+    extra = list(v[4]) if len(v) > 4 else []
+    assert size in SIZES, (name, size)
+    return name, lon, lat, size, extra
+
+
+def regions():
+    """region -> {id: people tuple}: MORE, then every data module's REGIONS"""
+    out = OrderedDict((r, ps) for r, ps in MORE.items())
+    for m in data_modules():
+        for r, ps in m.REGIONS.items():
+            out.setdefault(r, OrderedDict())
+            out[r] = OrderedDict(list(out[r].items()) + list(ps.items()))
+    return out
+
+
 def all_peoples():
-    """id -> (name, style, colour, villages, radius_km)"""
+    """id -> (name, style, colour, villages, radius_km); villages as village() gives them"""
     out = OrderedDict()
     for k, (name, style, col, vs) in PEOPLES.items():
-        out[k] = (name, style, col, vs, STYLES[style][2])
-    for region, ps in MORE.items():
+        out[k] = [name, style, col, [village(v) for v in vs], STYLES[style][2]]
+    for region, ps in regions().items():
         for k, v in ps.items():
             assert k not in out, k
             name, style, vs = v[:3]
-            out[k] = (name, style, colour_for(k), vs, v[3] if len(v) > 3 else STYLES[style][2])
+            out[k] = [name, style, colour_for(k), [village(x) for x in vs], v[3] if len(v) > 3 else STYLES[style][2]]
+    for m in data_modules():
+        for k, vs in getattr(m, "EXTEND", {}).items():
+            assert k in out, k
+            have = {x[0] for x in out[k][3]}
+            for x in vs:
+                assert x[0] not in have, (k, x[0])
+                out[k][3].append(village(x))
+        for k, st in getattr(m, "RESTYLE", {}).items():
+            assert k in out and st in STYLES, (k, st)
+            out[k][1] = st
+    for k, p in out.items():
+        names = [x[0] for x in p[3]]
+        assert len(names) == len(set(names)), (k, names)
+        assert p[1] in STYLES, (k, p[1])
+    return OrderedDict((k, tuple(v)) for k, v in out.items())
+
+
+def buildings_of(style, size, extra):
+    """the buildings a village is built with: its size's defaults for the style, then its own list"""
+    base = CIVIL_BUILDINGS[size] if builds_as(style) else NATIVE_BUILDINGS[size] if style in CHURCH_STYLES else []
+    if {"bazaar", "trading_house"} & set(extra):                # those are the town's market already
+        base = [b for b in base if b != "market"]
+    out = []
+    for b in list(base) + list(extra):
+        if b not in out:
+            out.append(b)
     return out
 
 
@@ -435,20 +533,40 @@ def main():
     if os.path.isdir(pdir):
         shutil.rmtree(pdir)
     os.makedirs(pdir)
+    building_ids = {f[:-5] for f in os.listdir(os.path.join(DATA, "town_building"))}
     for k, (name, style, col, vs, km) in peoples.items():
         assert style in STYLES, style
-        json.dump({"name": name, "style": style, "color": col, "radius_km": km,
-                   "villages": [{"name": n, "lon": lon, "lat": lat} for n, lon, lat in vs]},
-                  open(os.path.join(pdir, k + ".json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-    for i, (s, (name, desc, _)) in enumerate(STYLES.items()):
+        d = OrderedDict([("name", name), ("style", style)])
+        if builds_as(style):
+            d["town_style"] = builds_as(style)
+        d.update([("color", col), ("radius_km", km), ("villages", [])])
+        for n, lon, lat, size, extra in vs:
+            v = OrderedDict([("name", n), ("lon", lon), ("lat", lat)])
+            if size != "hamlet":
+                v["size"] = size
+            bl = buildings_of(style, size, extra)
+            for b in bl:
+                assert b in building_ids, (k, n, b)
+            if bl:
+                v["buildings"] = bl
+            d["villages"].append(v)
+        json.dump(d, open(os.path.join(pdir, k + ".json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    for i, (s, v) in enumerate(STYLES.items()):
+        name, desc = v[:2]
         json.dump({"name": name, "order": 100 + i, "citizen_skins": 3, "native": True, "description": desc},
                   open(os.path.join(DATA, "town_style", "native_" + s + ".json"), "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-    for bld, path in (("town_hall", "town_hall"), ("workers_housing", None)):
+    for bld, path in (("town_hall", "town_hall"), ("workers_housing", None), ("church", "church")):
         p = os.path.join(DATA, "town_building", bld + ".json")
         d = json.load(open(p, encoding="utf-8"), object_pairs_hook=OrderedDict)
         for s in STYLES:
             st = "native_" + s
-            d["structures"][st] = [f"octocraft:{st}/town_hall"] if path else [f"octocraft:{st}/housing_{k}" for k in range(3)]
+            civ = builds_as(s)
+            if bld == "church" and s not in CHURCH_STYLES:
+                continue
+            if civ:                                     # a native state: the civilised style's own designs
+                d["structures"][st] = d["structures"][civ]
+            else:
+                d["structures"][st] = [f"octocraft:{st}/{path}"] if path else [f"octocraft:{st}/housing_{k}" for k in range(3)]
         json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     cit = os.path.join(ASSETS, "textures", "entity", "citizen")
     sol = os.path.join(ASSETS, "textures", "entity", "soldier")
@@ -458,14 +576,22 @@ def main():
     spear()
     lp = os.path.join(ASSETS, "lang", "en_us.json")
     lang = json.load(open(lp, encoding="utf-8"), object_pairs_hook=OrderedDict)
-    for s, (name, _, _) in STYLES.items():
-        lang["culture.octocraft.native_" + s] = name
+    for s, v in STYLES.items():
+        lang["culture.octocraft.native_" + s] = v[0]
     lang["item.octocraft.native_spear"] = "Spear"
     json.dump(lang, open(lp, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-    regions = OrderedDict([("First peoples (2026-12-10)", len(PEOPLES))] + [(r, len(ps)) for r, ps in MORE.items()])
-    for r, n in regions.items():
-        print(f"  {r}: {n}")
-    print(len(peoples), "peoples,", sum(len(v[3]) for v in peoples.values()), "villages,", len(STYLES), "styles")
+    print(f"  First peoples (2026-12-10): {len(PEOPLES)} peoples, {sum(len(v[3]) for v in PEOPLES.values())} villages")
+    for r, ps in regions().items():
+        print(f"  {r}: {len(ps)} peoples, {sum(len(v[2]) for v in ps.values())} villages")
+    for m in data_modules():
+        ext = getattr(m, "EXTEND", {})
+        if ext:
+            print(f"  {m.__name__}: {sum(len(v) for v in ext.values())} more villages for {len(ext)} peoples")
+    sizes = OrderedDict((s, 0) for s in SIZES)
+    for p in peoples.values():
+        for v in p[3]:
+            sizes[v[3]] += 1
+    print(len(peoples), "peoples,", sum(len(v[3]) for v in peoples.values()), "villages", dict(sizes), len(STYLES), "styles")
 
 
 if __name__ == "__main__":

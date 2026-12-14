@@ -1,0 +1,13 @@
+{
+  "name": "Dhafir",
+  "style": "desert",
+  "color": "#3F5084",
+  "radius_km": 120,
+  "villages": [
+    {
+      "name": "Southern Desert",
+      "lon": 45.6,
+      "lat": 29.9
+    }
+  ]
+}

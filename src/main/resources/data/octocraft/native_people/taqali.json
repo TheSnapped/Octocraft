@@ -1,0 +1,13 @@
+{
+  "name": "Taqali (Nuba Mountains)",
+  "style": "zulu",
+  "color": "#475A8E",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Taqali",
+      "lon": 31.0,
+      "lat": 11.8
+    }
+  ]
+}

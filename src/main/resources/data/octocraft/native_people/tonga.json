@@ -8,6 +8,16 @@
       "name": "Nuku'alofa",
       "lon": -175.2,
       "lat": -21.13
+    },
+    {
+      "name": "Vava'u",
+      "lon": -173.98,
+      "lat": -18.65
+    },
+    {
+      "name": "Ha'apai",
+      "lon": -174.35,
+      "lat": -19.8
     }
   ]
 }

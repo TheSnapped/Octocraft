@@ -8,6 +8,11 @@
       "name": "Papeete",
       "lon": -149.57,
       "lat": -17.54
+    },
+    {
+      "name": "Raiatea",
+      "lon": -151.45,
+      "lat": -16.83
     }
   ]
 }

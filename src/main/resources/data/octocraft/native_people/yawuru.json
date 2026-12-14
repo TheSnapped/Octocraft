@@ -1,0 +1,13 @@
+{
+  "name": "Yawuru",
+  "style": "woodland",
+  "color": "#335E70",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Roebuck Bay",
+      "lon": 122.35,
+      "lat": -17.95
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "name": "Beylik of Tunis",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#25347C",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Tunis",
+      "lon": 10.17,
+      "lat": 36.8,
+      "size": "city",
+      "buildings": [
+        "market",
+        "church",
+        "hamam",
+        "works"
+      ]
+    },
+    {
+      "name": "Kairouan",
+      "lon": 10.1,
+      "lat": 35.68,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Sfax",
+      "lon": 10.72,
+      "lat": 34.76,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Gabes",
+      "lon": 10.09,
+      "lat": 33.88
+    },
+    {
+      "name": "Djerba",
+      "lon": 10.88,
+      "lat": 33.82
+    },
+    {
+      "name": "Le Kef",
+      "lon": 8.71,
+      "lat": 36.17
+    },
+    {
+      "name": "Gafsa",
+      "lon": 8.78,
+      "lat": 34.42
+    },
+    {
+      "name": "Beja",
+      "lon": 9.18,
+      "lat": 36.73
+    }
+  ]
+}

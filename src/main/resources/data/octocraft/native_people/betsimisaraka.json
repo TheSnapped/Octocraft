@@ -1,0 +1,18 @@
+{
+  "name": "Betsimisaraka",
+  "style": "seasian",
+  "color": "#652E1D",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Fenerive",
+      "lon": 49.4,
+      "lat": -17.38
+    },
+    {
+      "name": "Maroantsetra",
+      "lon": 49.74,
+      "lat": -15.43
+    }
+  ]
+}

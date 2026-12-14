@@ -1,0 +1,28 @@
+{
+  "name": "Bikaner",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#4EA334",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Bikaner",
+      "lon": 73.31,
+      "lat": 28.02,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Churu",
+      "lon": 74.97,
+      "lat": 28.3
+    },
+    {
+      "name": "Suratgarh",
+      "lon": 73.9,
+      "lat": 29.32
+    }
+  ]
+}

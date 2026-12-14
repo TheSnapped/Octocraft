@@ -13,6 +13,26 @@
       "name": "Akhal",
       "lon": 58.4,
       "lat": 38.0
+    },
+    {
+      "name": "Atrek",
+      "lon": 54.75,
+      "lat": 37.75
+    },
+    {
+      "name": "Balkan",
+      "lon": 54.9,
+      "lat": 39.55
+    },
+    {
+      "name": "Tejen",
+      "lon": 60.5,
+      "lat": 37.38
+    },
+    {
+      "name": "Pendjeh",
+      "lon": 62.35,
+      "lat": 35.65
     }
   ]
 }

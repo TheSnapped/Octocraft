@@ -1,0 +1,13 @@
+{
+  "name": "Uvea (Wallis)",
+  "style": "polynesian",
+  "color": "#262165",
+  "radius_km": 25,
+  "villages": [
+    {
+      "name": "Uvea",
+      "lon": -176.2,
+      "lat": -13.29
+    }
+  ]
+}

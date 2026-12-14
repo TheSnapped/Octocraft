@@ -23,6 +23,21 @@
       "name": "Jicarilla",
       "lon": -106.9,
       "lat": 36.6
+    },
+    {
+      "name": "Ojo Caliente",
+      "lon": -107.6,
+      "lat": 33.6
+    },
+    {
+      "name": "Aravaipa",
+      "lon": -110.5,
+      "lat": 32.9
+    },
+    {
+      "name": "Janos",
+      "lon": -108.2,
+      "lat": 30.9
     }
   ]
 }

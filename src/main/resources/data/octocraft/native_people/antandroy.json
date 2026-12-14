@@ -1,0 +1,13 @@
+{
+  "name": "Antandroy",
+  "style": "zulu",
+  "color": "#A05B4E",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Ambovombe",
+      "lon": 46.09,
+      "lat": -25.17
+    }
+  ]
+}

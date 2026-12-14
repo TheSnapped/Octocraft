@@ -1,0 +1,33 @@
+{
+  "name": "Quechua pueblos of Bolivia",
+  "style": "latin",
+  "town_style": "south_american",
+  "color": "#936638",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Tarabuco",
+      "lon": -64.92,
+      "lat": -19.18,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Quillacollo",
+      "lon": -66.28,
+      "lat": -17.39
+    },
+    {
+      "name": "Macha",
+      "lon": -66.0,
+      "lat": -18.83
+    },
+    {
+      "name": "Challapata",
+      "lon": -66.78,
+      "lat": -18.9
+    }
+  ]
+}

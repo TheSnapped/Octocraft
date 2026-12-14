@@ -1,0 +1,13 @@
+{
+  "name": "Makua",
+  "style": "zulu",
+  "color": "#962E45",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Makua",
+      "lon": 38.6,
+      "lat": -14.9
+    }
+  ]
+}

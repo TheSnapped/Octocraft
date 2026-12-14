@@ -1,0 +1,13 @@
+{
+  "name": "Arfak",
+  "style": "dayak",
+  "color": "#683956",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Arfak Mountains",
+      "lon": 133.9,
+      "lat": -1.1
+    }
+  ]
+}

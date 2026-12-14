@@ -18,6 +18,11 @@
       "name": "Grand River",
       "lon": -80.1,
       "lat": 43.05
+    },
+    {
+      "name": "Akwesasne",
+      "lon": -74.65,
+      "lat": 45.0
     }
   ]
 }

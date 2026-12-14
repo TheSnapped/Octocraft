@@ -13,6 +13,31 @@
       "name": "Saskatchewan Forks",
       "lon": -105.3,
       "lat": 53.25
+    },
+    {
+      "name": "Moose Factory",
+      "lon": -80.6,
+      "lat": 51.25
+    },
+    {
+      "name": "York Factory",
+      "lon": -92.45,
+      "lat": 56.95
+    },
+    {
+      "name": "Fort Pitt",
+      "lon": -109.8,
+      "lat": 53.6
+    },
+    {
+      "name": "Norway House",
+      "lon": -97.85,
+      "lat": 53.98
+    },
+    {
+      "name": "Cumberland House",
+      "lon": -102.3,
+      "lat": 53.96
     }
   ]
 }

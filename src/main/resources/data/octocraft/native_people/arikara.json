@@ -1,0 +1,13 @@
+{
+  "name": "Arikara",
+  "style": "plains",
+  "color": "#373989",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Fort Clark",
+      "lon": -101.1,
+      "lat": 47.15
+    }
+  ]
+}

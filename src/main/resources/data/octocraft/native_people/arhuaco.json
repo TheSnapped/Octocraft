@@ -1,0 +1,13 @@
+{
+  "name": "Arhuaco and Kogi",
+  "style": "mapuche",
+  "color": "#2A246D",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Nabusimake",
+      "lon": -73.6,
+      "lat": 10.6
+    }
+  ]
+}

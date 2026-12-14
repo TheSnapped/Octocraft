@@ -1,0 +1,22 @@
+{
+  "name": "Wassoulou (Samori)",
+  "style": "sahel",
+  "color": "#4641A3",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Kankan",
+      "lon": -9.31,
+      "lat": 10.38,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Odienne",
+      "lon": -7.56,
+      "lat": 9.51
+    }
+  ]
+}

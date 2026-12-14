@@ -1,0 +1,13 @@
+{
+  "name": "Diyari",
+  "style": "woodland",
+  "color": "#4CA1AA",
+  "radius_km": 140,
+  "villages": [
+    {
+      "name": "Cooper Creek",
+      "lon": 138.95,
+      "lat": -28.6
+    }
+  ]
+}

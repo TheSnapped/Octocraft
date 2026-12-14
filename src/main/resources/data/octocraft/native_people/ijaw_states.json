@@ -1,0 +1,23 @@
+{
+  "name": "Niger Delta city-states",
+  "style": "westafrican",
+  "color": "#814B91",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Bonny",
+      "lon": 7.17,
+      "lat": 4.45,
+      "size": "town",
+      "buildings": [
+        "church",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Nembe",
+      "lon": 6.4,
+      "lat": 4.54
+    }
+  ]
+}

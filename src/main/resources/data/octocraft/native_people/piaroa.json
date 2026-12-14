@@ -1,0 +1,13 @@
+{
+  "name": "Piaroa",
+  "style": "amazon",
+  "color": "#A645AD",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Sipapo",
+      "lon": -67.6,
+      "lat": 4.9
+    }
+  ]
+}

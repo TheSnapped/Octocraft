@@ -1,0 +1,14 @@
+{
+  "name": "Bunyoro",
+  "style": "zulu",
+  "color": "#25236D",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Mparo",
+      "lon": 31.35,
+      "lat": 1.43,
+      "size": "town"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Kingdom of Burundi",
+  "style": "zulu",
+  "color": "#751F25",
+  "radius_km": 50,
+  "villages": [
+    {
+      "name": "Muramvya",
+      "lon": 29.61,
+      "lat": -3.27,
+      "size": "town"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Alwar and Karauli",
+  "style": "princely",
+  "town_style": "indian",
+  "color": "#1A5463",
+  "radius_km": 45,
+  "villages": [
+    {
+      "name": "Alwar",
+      "lon": 76.6,
+      "lat": 27.55,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Karauli",
+      "lon": 77.02,
+      "lat": 26.5
+    }
+  ]
+}

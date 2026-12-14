@@ -13,6 +13,31 @@
       "name": "Molepolole",
       "lon": 25.5,
       "lat": -24.4
+    },
+    {
+      "name": "Kuruman",
+      "lon": 23.43,
+      "lat": -27.45
+    },
+    {
+      "name": "Taung",
+      "lon": 24.78,
+      "lat": -27.55
+    },
+    {
+      "name": "Mafikeng",
+      "lon": 25.64,
+      "lat": -25.86
+    },
+    {
+      "name": "Thaba Nchu",
+      "lon": 26.82,
+      "lat": -29.2
+    },
+    {
+      "name": "Toteng",
+      "lon": 22.4,
+      "lat": -20.37
     }
   ]
 }

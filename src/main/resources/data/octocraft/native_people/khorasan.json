@@ -1,0 +1,53 @@
+{
+  "name": "Khorasan",
+  "style": "persian",
+  "color": "#AA9B5C",
+  "radius_km": 65,
+  "villages": [
+    {
+      "name": "Mashhad",
+      "lon": 59.6,
+      "lat": 36.3,
+      "size": "city",
+      "buildings": [
+        "church",
+        "school",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Nishapur",
+      "lon": 58.8,
+      "lat": 36.21
+    },
+    {
+      "name": "Sabzevar",
+      "lon": 57.68,
+      "lat": 36.21
+    },
+    {
+      "name": "Torbat-e Heydarieh",
+      "lon": 59.22,
+      "lat": 35.27
+    },
+    {
+      "name": "Birjand",
+      "lon": 59.21,
+      "lat": 32.87,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Sistan",
+      "lon": 61.49,
+      "lat": 31.03
+    },
+    {
+      "name": "Sarakhs",
+      "lon": 61.16,
+      "lat": 36.53
+    }
+  ]
+}

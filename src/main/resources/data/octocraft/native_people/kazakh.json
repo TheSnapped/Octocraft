@@ -13,6 +13,16 @@
       "name": "Semirechye",
       "lon": 78.0,
       "lat": 44.5
+    },
+    {
+      "name": "Mangyshlak",
+      "lon": 53.0,
+      "lat": 44.3
+    },
+    {
+      "name": "Lower Syr Darya",
+      "lon": 64.0,
+      "lat": 45.6
     }
   ]
 }

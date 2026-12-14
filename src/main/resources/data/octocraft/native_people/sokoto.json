@@ -1,0 +1,128 @@
+{
+  "name": "Sokoto Caliphate",
+  "style": "sahel",
+  "color": "#8FAF34",
+  "radius_km": 60,
+  "villages": [
+    {
+      "name": "Sokoto",
+      "lon": 5.24,
+      "lat": 13.06,
+      "size": "city",
+      "buildings": [
+        "church",
+        "school"
+      ]
+    },
+    {
+      "name": "Gwandu",
+      "lon": 4.64,
+      "lat": 12.5,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Kaura Namoda",
+      "lon": 6.59,
+      "lat": 12.6
+    },
+    {
+      "name": "Kano",
+      "lon": 8.52,
+      "lat": 12.0,
+      "size": "city",
+      "buildings": [
+        "church",
+        "works",
+        "trading_house"
+      ]
+    },
+    {
+      "name": "Katsina",
+      "lon": 7.6,
+      "lat": 13.0,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Zaria",
+      "lon": 7.7,
+      "lat": 11.07,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Hadejia",
+      "lon": 10.04,
+      "lat": 12.45
+    },
+    {
+      "name": "Bauchi",
+      "lon": 9.84,
+      "lat": 10.31,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Gombe",
+      "lon": 11.17,
+      "lat": 10.29
+    },
+    {
+      "name": "Yola",
+      "lon": 12.47,
+      "lat": 9.21,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Muri",
+      "lon": 11.0,
+      "lat": 9.1
+    },
+    {
+      "name": "Ngaoundere",
+      "lon": 13.58,
+      "lat": 7.32
+    },
+    {
+      "name": "Bida",
+      "lon": 6.01,
+      "lat": 9.08,
+      "size": "town",
+      "buildings": [
+        "church",
+        "works"
+      ]
+    },
+    {
+      "name": "Kontagora",
+      "lon": 5.47,
+      "lat": 10.4
+    },
+    {
+      "name": "Ilorin",
+      "lon": 4.55,
+      "lat": 8.5,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    },
+    {
+      "name": "Keffi",
+      "lon": 7.87,
+      "lat": 8.85
+    }
+  ]
+}

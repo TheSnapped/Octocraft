@@ -18,6 +18,16 @@
       "name": "Fort Defiance",
       "lon": -109.05,
       "lat": 35.6
+    },
+    {
+      "name": "Bosque Redondo",
+      "lon": -104.2,
+      "lat": 34.4
+    },
+    {
+      "name": "Navajo Mountain",
+      "lon": -110.8,
+      "lat": 37.0
     }
   ]
 }

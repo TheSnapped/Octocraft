@@ -1,0 +1,17 @@
+{
+  "name": "Terengganu",
+  "style": "seasian",
+  "color": "#3F7C60",
+  "radius_km": 80,
+  "villages": [
+    {
+      "name": "Kuala Terengganu",
+      "lon": 103.12,
+      "lat": 5.3,
+      "size": "town",
+      "buildings": [
+        "church"
+      ]
+    }
+  ]
+}

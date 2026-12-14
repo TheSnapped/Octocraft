@@ -1,0 +1,18 @@
+{
+  "name": "Pehuenche",
+  "style": "mapuche",
+  "color": "#4E6D2B",
+  "radius_km": 100,
+  "villages": [
+    {
+      "name": "Lonquimay",
+      "lon": -71.24,
+      "lat": -38.43
+    },
+    {
+      "name": "Chos Malal",
+      "lon": -70.27,
+      "lat": -37.38
+    }
+  ]
+}

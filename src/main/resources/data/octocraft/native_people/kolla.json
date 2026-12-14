@@ -1,0 +1,13 @@
+{
+  "name": "Kolla of the Puna",
+  "style": "pueblo",
+  "color": "#1C6B23",
+  "radius_km": 90,
+  "villages": [
+    {
+      "name": "Casabindo",
+      "lon": -65.88,
+      "lat": -22.78
+    }
+  ]
+}

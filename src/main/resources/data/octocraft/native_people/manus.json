@@ -1,0 +1,13 @@
+{
+  "name": "Manus Islanders",
+  "style": "dayak",
+  "color": "#8C6A43",
+  "radius_km": 40,
+  "villages": [
+    {
+      "name": "Manus",
+      "lon": 147.0,
+      "lat": -2.07
+    }
+  ]
+}

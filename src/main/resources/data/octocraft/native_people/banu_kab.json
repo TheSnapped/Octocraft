@@ -1,0 +1,13 @@
+{
+  "name": "Banu Ka'b",
+  "style": "desert",
+  "color": "#8C3854",
+  "radius_km": 70,
+  "villages": [
+    {
+      "name": "Fallahiyeh",
+      "lon": 48.66,
+      "lat": 30.65
+    }
+  ]
+}

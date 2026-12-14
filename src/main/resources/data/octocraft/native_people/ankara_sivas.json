@@ -1,0 +1,58 @@
+{
+  "name": "Ankara and Sivas",
+  "style": "islamic",
+  "town_style": "ottoman",
+  "color": "#316524",
+  "radius_km": 55,
+  "villages": [
+    {
+      "name": "Ankara",
+      "lon": 32.85,
+      "lat": 39.93,
+      "size": "town",
+      "buildings": [
+        "market",
+        "works"
+      ]
+    },
+    {
+      "name": "Yozgat",
+      "lon": 34.81,
+      "lat": 39.82
+    },
+    {
+      "name": "Kayseri",
+      "lon": 35.49,
+      "lat": 38.72,
+      "size": "town",
+      "buildings": [
+        "market",
+        "works"
+      ]
+    },
+    {
+      "name": "Sivas",
+      "lon": 37.02,
+      "lat": 39.75,
+      "size": "town",
+      "buildings": [
+        "market",
+        "hamam"
+      ]
+    },
+    {
+      "name": "Tokat",
+      "lon": 36.55,
+      "lat": 40.31,
+      "size": "town",
+      "buildings": [
+        "market"
+      ]
+    },
+    {
+      "name": "Samsun",
+      "lon": 36.3,
+      "lat": 41.25
+    }
+  ]
+}
