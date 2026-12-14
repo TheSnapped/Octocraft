@@ -217,6 +217,16 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         // mode description under the mode bar
         g.drawCenteredString(font, mode.description(), width / 2, PAD + 22, DIM);
 
+        // the date and the season where you are (top right; hover: the climate and the weather there)
+        if (minecraft.player != null) {
+            var p = minecraft.player;
+            String date = SeasonsClient.headline(p.getX(), p.getZ());
+            int dw = font.width(date), dx = width - PAD - dw, dy = PAD + 22;
+            g.drawString(font, date, dx, dy, DIM);
+            if (dev.octocraft.client.ui.Tips.region(mouseX, mouseY, dx - 1, dy - 2, dw + 2, 11, null))
+                dev.octocraft.client.ui.Tips.show(SeasonsClient.tip(p.getX(), p.getBlockY(), p.getZ()));
+        }
+
         // left: my nation
         panel(g, PAD, 34, PANEL_W, mine == null ? 60 : (ClientState.amLeader() ? 224 : 156));
         int x = PAD + 6, y = 40;

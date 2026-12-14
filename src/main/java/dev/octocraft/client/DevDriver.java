@@ -390,6 +390,7 @@ final class DevDriver {
         all.add(new Scenario("uiwidgets", uiWidgetSteps()));
         all.add(new Scenario("generalcommand", generalCommandSteps()));
         all.add(new Scenario("culture", cultureSteps()));
+        all.add(new Scenario("seasons", seasonsSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -1201,6 +1202,168 @@ final class DevDriver {
      * completing one makes it the nation's, is announced and gives its bonus (order cover, law cost, a law modifier);
      * lost with its town and back when retaken; kept by a save (and an old save loads); gone when pulled down
      */
+    /** seasons: the calendar, the climate zones, snow by zone, the monsoon, regional weather, the saved override */
+    private static List<Step> seasonsSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        BiConsumer<Boolean, String> check = (good, what) -> {
+            log("seasons: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            try {
+                seasonsChecks(s, check);
+            } catch (Throwable t) {
+                check.accept(false, "threw " + t);
+                Octocraft.LOGGER.error("DEVTEST seasons", t);
+            }
+            log("seasons: " + (ok[0] ? "PASS" : "FAIL"));
+        })));
+        return st;
+    }
+
+    private static void seasonsChecks(MinecraftServer s, BiConsumer<Boolean, String> check) {
+        // ---- the calendar: 24-day year from 1 March 1836 ----
+        final int Y = 24;
+        final long DAY = 24000;
+        var d0 = dev.octocraft.world.season.Calendar.of(0, Y);
+        check.accept(d0.year() == 1836 && d0.month() == 2 && d0.day() == 1 && d0.season() == dev.octocraft.world.season.Calendar.Season.SPRING,
+                "day 0 is 1 March 1836, spring (" + d0.text() + ")");
+        var d1 = dev.octocraft.world.season.Calendar.of(DAY, Y);
+        check.accept(d1.month() == 2 && d1.day() == 16, "day 1 is 16 March (two days a month): " + d1.text());
+        var d6 = dev.octocraft.world.season.Calendar.of(6 * DAY, Y);
+        check.accept(d6.month() == 5 && d6.day() == 1 && d6.season() == dev.octocraft.world.season.Calendar.Season.SUMMER,
+                "day 6 is 1 June, summer (six days a season): " + d6.text());
+        var d20 = dev.octocraft.world.season.Calendar.of(20 * DAY, Y);
+        check.accept(d20.year() == 1837 && d20.month() == 0 && d20.day() == 1 && d20.season() == dev.octocraft.world.season.Calendar.Season.WINTER,
+                "day 20 is 1 January 1837, winter: " + d20.text());
+        var d24 = dev.octocraft.world.season.Calendar.of(24 * DAY, Y);
+        check.accept(d24.year() == 1837 && d24.month() == 2 && d24.day() == 1, "day 24 is 1 March 1837 (a 24-day year): " + d24.text());
+        var dHalf = dev.octocraft.world.season.Calendar.of(13 * DAY, Y);
+        check.accept(dHalf.month() == 8 && dHalf.day() == 16 && d6.seasonAt(-33.9) == dev.octocraft.world.season.Calendar.Season.WINTER,
+                "day 13 is 16 September; June is winter in Sydney: " + dHalf.text());
+        check.accept(dev.octocraft.world.season.Calendar.of(10 * 24 * DAY, Y).year() == 1846, "ten years on it is 1846");
+
+        // ---- climate zones of known places ----
+        record Place(String name, double lon, double lat, int y, dev.octocraft.world.season.Climate.Zone zone) {}
+        Place london = new Place("London", -0.13, 51.5, 70, dev.octocraft.world.season.Climate.Zone.OCEANIC);
+        Place moscow = new Place("Moscow", 37.6, 55.75, 70, dev.octocraft.world.season.Climate.Zone.CONTINENTAL);
+        Place cairo = new Place("Cairo", 31.24, 30.04, 66, dev.octocraft.world.season.Climate.Zone.ARID);
+        Place lagos = new Place("Lagos", 3.38, 6.45, 64, dev.octocraft.world.season.Climate.Zone.RAINFOREST);
+        Place accra = new Place("Accra", -0.19, 5.6, 64, dev.octocraft.world.season.Climate.Zone.RAINFOREST);
+        Place mumbai = new Place("Mumbai", 72.88, 19.08, 64, dev.octocraft.world.season.Climate.Zone.MONSOON);
+        Place sydney = new Place("Sydney", 151.21, -33.87, 66, dev.octocraft.world.season.Climate.Zone.OCEANIC);
+        Place alps = new Place("Mont Blanc massif", 6.86, 45.83, dev.octocraft.world.season.Climate.SEA_LEVEL + 120,
+                dev.octocraft.world.season.Climate.Zone.HIGHLAND);
+        Place rome = new Place("Rome", 12.5, 41.9, 70, dev.octocraft.world.season.Climate.Zone.MEDITERRANEAN);
+        Place sahel = new Place("Kano", 8.5, 12.0, 70, dev.octocraft.world.season.Climate.Zone.SAVANNA);
+        for (Place p : List.of(london, moscow, cairo, lagos, accra, mumbai, sydney, alps, rome, sahel)) {
+            var z = dev.octocraft.world.season.Climate.zone(p.lon(), p.lat(), p.y());
+            check.accept(z == p.zone(), p.name() + " is " + p.zone().title + " (got " + z.title + ")");
+        }
+        check.accept(dev.octocraft.world.season.Climate.zone(6.86, 45.83, 66) != dev.octocraft.world.season.Climate.Zone.HIGHLAND,
+                "the Alpine valley floor is not highland");
+
+        // ---- snow: London's and Moscow's winters, never Cairo, Lagos or Mumbai ----
+        java.util.function.BiFunction<Place, int[], Boolean> anySnow = (p, months) -> {
+            int x = (int) dev.octocraft.world.MapScale.x(p.lon()), z = (int) dev.octocraft.world.MapScale.z(p.lat());
+            for (int year = 0; year < 10; year++)
+                for (int m : months)
+                    for (int step = 0; step < 16; step++) {
+                        // calendar month m of year 'year': months since March 1836 = year * 12 + (m - 2 mod 12)
+                        double monthsIn = year * 12 + Math.floorMod(m - 2, 12) + step / 16.0;
+                        long t = (long) (monthsIn * dev.octocraft.world.season.Calendar.yearDays() / 12.0 * DAY);
+                        if (dev.octocraft.world.season.Seasons.coldAt(x, p.y(), z, t)) return true;
+                    }
+            return false;
+        };
+        int[] all = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+        int[] northWinter = {11, 0, 1};
+        check.accept(anySnow.apply(london, northWinter), "London can snow in a winter cold spell");
+        check.accept(anySnow.apply(moscow, northWinter), "Moscow snows in winter");
+        check.accept(!anySnow.apply(moscow, new int[] {6, 7}), "Moscow doesn't snow in July and August");
+        check.accept(!anySnow.apply(cairo, all), "Cairo never snows");
+        check.accept(!anySnow.apply(lagos, all), "Lagos never snows");
+        check.accept(!anySnow.apply(mumbai, all), "Mumbai never snows");
+        check.accept(!anySnow.apply(new Place("Delhi", 77.2, 28.6, 70, null), all), "Delhi never snows");
+        check.accept(anySnow.apply(alps, northWinter), "the high Alps snow in winter");
+        check.accept(!anySnow.apply(sydney, northWinter), "Sydney has no snow in the northern winter (its summer)");
+        double sydJan = dev.octocraft.world.season.Climate.seasonalMean(dev.octocraft.world.season.Climate.Zone.OCEANIC, -33.87, 0.05);
+        double sydJul = dev.octocraft.world.season.Climate.seasonalMean(dev.octocraft.world.season.Climate.Zone.OCEANIC, -33.87, 0.55);
+        check.accept(sydJan > sydJul + 8, String.format("Sydney: January (%.1f°C) is summer, July (%.1f°C) winter", sydJan, sydJul));
+
+        // ---- the monsoon: India wet in July, dry in January ----
+        java.util.function.BiFunction<Integer, double[], Double> rainShare = (month, box) -> {
+            int wet = 0, n = 0;
+            for (int i = 0; i < 400; i++) {
+                double lon = box[0] + (box[1] - box[0]) * ((i * 37) % 100) / 100.0, lat = box[2] + (box[3] - box[2]) * ((i * 61) % 100) / 100.0;
+                double monthsIn = Math.floorMod(month - 2, 12) + (i % 20) / 20.0;
+                long t = (long) ((monthsIn + (i / 20) * 12) * dev.octocraft.world.season.Calendar.yearDays() / 12.0 * DAY);      // 20 years
+                var w = dev.octocraft.world.season.Weather.at(dev.octocraft.world.MapScale.x(lon), dev.octocraft.world.MapScale.z(lat), lon, lat, t);
+                if (w.raining()) wet++;
+                n++;
+            }
+            return wet / (double) n;
+        };
+        double[] india = {74, 86, 12, 26};
+        double july = rainShare.apply(6, india), jan = rainShare.apply(0, india);
+        check.accept(july > 0.5, String.format("monsoon: it rains over %.0f%% of India in July", july * 100));
+        check.accept(jan < 0.05, String.format("dry season: it rains over %.0f%% of India in January", jan * 100));
+        double sahara = rainShare.apply(6, new double[] {0, 25, 20, 28});
+        check.accept(sahara < 0.05, String.format("the Sahara: rain over %.0f%% in July", sahara * 100));
+        double englandWinter = rainShare.apply(0, new double[] {-4, 1, 50.5, 54});
+        check.accept(englandWinter > 0.2 && englandWinter < 0.65, String.format("England in January: rain over %.0f%%", englandWinter * 100));
+
+        // ---- regional: two far places differ at the same time ----
+        int differ = 0;
+        for (int i = 0; i < 48; i++) {
+            long t = i * 3000L + 5 * DAY;
+            boolean a = dev.octocraft.world.season.Weather.at(dev.octocraft.world.MapScale.x(london.lon()), dev.octocraft.world.MapScale.z(london.lat()),
+                    london.lon(), london.lat(), t).raining();
+            boolean b = dev.octocraft.world.season.Weather.at(dev.octocraft.world.MapScale.x(moscow.lon()), dev.octocraft.world.MapScale.z(moscow.lat()),
+                    moscow.lon(), moscow.lat(), t).raining();
+            if (a != b) differ++;
+        }
+        check.accept(differ > 0, "London and Moscow have different weather at the same time (" + differ + " of 48 moments)");
+        int changes = 0;
+        boolean last = false;
+        for (int i = 0; i < 96; i++) {
+            boolean r = dev.octocraft.world.season.Weather.at(dev.octocraft.world.MapScale.x(london.lon()), dev.octocraft.world.MapScale.z(london.lat()),
+                    london.lon(), london.lat(), i * 2000L).raining();
+            if (i > 0 && r != last) changes++;
+            last = r;
+        }
+        check.accept(changes >= 2, "London's weather comes and goes (" + changes + " changes in 8 days)");
+
+        // ---- the /weather override: active, runs out, saved and loaded ----
+        long now = s.overworld().getGameTime();
+        var oldMode = dev.octocraft.world.season.Seasons.overrideMode();
+        long oldUntil = dev.octocraft.world.season.Seasons.overrideUntil();
+        dev.octocraft.world.season.Seasons.setOverride(dev.octocraft.world.season.Seasons.Mode.CLEAR, now + 1000);
+        int cx = (int) dev.octocraft.world.MapScale.x(mumbai.lon()), cz = (int) dev.octocraft.world.MapScale.z(mumbai.lat());
+        check.accept(Boolean.FALSE.equals(dev.octocraft.world.season.Seasons.rainingAt(s.overworld(), cx, cz)) || !dev.octocraft.world.season.Seasons.enabled(),
+                "/weather clear: no rain anywhere while it lasts");
+        check.accept(dev.octocraft.world.season.Seasons.activeOverride(now + 1001) == dev.octocraft.world.season.Seasons.Mode.NONE,
+                "the override runs out");
+        dev.octocraft.world.season.Seasons.setOverride(oldMode, oldUntil);
+        var data = new dev.octocraft.world.season.Seasons.Data();
+        data.mode = dev.octocraft.world.season.Seasons.Mode.THUNDER;
+        data.until = 123456789L;
+        var tag = data.save(new net.minecraft.nbt.CompoundTag(), s.registryAccess());
+        var back = dev.octocraft.world.season.Seasons.Data.load(tag, s.registryAccess());
+        check.accept(back.mode == dev.octocraft.world.season.Seasons.Mode.THUNDER && back.until == 123456789L, "the override is saved and loaded");
+        var empty = dev.octocraft.world.season.Seasons.Data.load(new net.minecraft.nbt.CompoundTag(), s.registryAccess());
+        check.accept(empty.mode == dev.octocraft.world.season.Seasons.Mode.NONE, "an old save without seasons data has no override");
+
+        // ---- the tint: autumn gold in England, straw in a Mediterranean summer, none in the desert ----
+        int green = 0x59AE30;
+        check.accept(dev.octocraft.client.SeasonTint.tint(green, -1, 52, 9, true) != green, "English woods turn in October");
+        check.accept(dev.octocraft.client.SeasonTint.tint(green, 12.5, 41.9, 7, false) != green, "Roman grass browns in August");
+        check.accept(dev.octocraft.client.SeasonTint.tint(green, 12.5, 41.9, 7, false)
+                == dev.octocraft.client.SeasonTint.tint(green, 12.5, 41.9, 7, false), "the tint is stable");
+        check.accept(dev.octocraft.client.SeasonTint.tint(green, 20, 24, 3, false) == green, "no tint in the Sahara");
+    }
+
     private static List<Step> cultureSteps() {
         List<Step> st = new ArrayList<>();
         boolean[] ok = {true};

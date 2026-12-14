@@ -1,5 +1,6 @@
 package dev.octocraft.client.town;
 
+import dev.octocraft.client.SeasonsClient;
 import dev.octocraft.client.ui.Tips;
 import dev.octocraft.client.ui.UiOverlay;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -1274,6 +1275,17 @@ public class TownBuildMode implements CameraMode {
                 x = stat(g, f, x, stats[i][labelIdx], stats[i][2], colors[i]);
                 if (i == 2 && mx >= x0 && mx < x && my < TOP) happyTip = true;       // the happiness needs, on hover
                 else if (mx >= x0 && mx < x && my < TOP && !UiOverlay.isOpen()) Tips.show(STAT_TIPS[i]);
+            }
+            // the date and the season, right of the figures when there is room (hover: the climate and the weather here)
+            if (mc.player != null) {
+                var p = mc.player;
+                String date = SeasonsClient.headline(p.getX(), p.getZ());
+                int dw = f.width(date), dx = limit - dw;
+                if (!date.isEmpty() && dx >= x + 8) {
+                    g.drawString(f, date, dx, 6, DIM, false);
+                    if (mx >= dx && mx < dx + dw && my < TOP && !UiOverlay.isOpen())
+                        Tips.show(SeasonsClient.tip(p.getX(), p.getBlockY(), p.getZ()));
+                }
             }
         } else {
             g.drawString(f, "Waiting for town data...", LEFT_W + 6, 6, DIM, false);

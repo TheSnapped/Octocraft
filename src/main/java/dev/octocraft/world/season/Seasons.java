@@ -139,8 +139,28 @@ public final class Seasons {
         return switch (activeOverride(level.getGameTime())) {
             case CLEAR -> false;
             case RAIN, THUNDER -> true;
-            case NONE -> Weather.at(x, z, level.getDayTime()).raining();
+            case NONE -> (weatherBits(x, z, level.getDayTime()) & 1) != 0;
         };
+    }
+
+    /**
+     * the weather field, cached per thread by 16-block cell and second (the field changes over hundreds of blocks and
+     * minutes): isRainingAt is asked for many entities every tick. Bits: 1 raining, 2 thunder.
+     */
+    private static final ThreadLocal<long[]> CACHE = ThreadLocal.withInitial(() -> new long[2048]);
+
+    private static int weatherBits(int x, int z, long dayTime) {
+        int cx = x >> 4, cz = z >> 4;
+        long t = Math.floorDiv(dayTime, 20);
+        long key = (cx & 0x1FFFFFL) | (cz & 0x1FFFFFL) << 21 | (t & 0x1FFFFFL) << 42;
+        long[] c = CACHE.get();
+        int slot = (int) ((key * 0x9E3779B97F4A7C15L) >>> 54) << 1;      // 1024 entries
+        if (c[slot] == key && c[slot + 1] != 0) return (int) c[slot + 1] & 3;
+        Weather.Sample s = Weather.at(x, z, dayTime);
+        int bits = (s.raining() ? 1 : 0) | (s.thunder() ? 2 : 0);
+        c[slot] = key;
+        c[slot + 1] = bits | 4;
+        return bits;
     }
 
     /** is there a thunderstorm over x/z? null where the regional weather doesn't apply */
@@ -150,7 +170,7 @@ public final class Seasons {
         return switch (activeOverride(level.getGameTime())) {
             case CLEAR, RAIN -> false;
             case THUNDER -> true;
-            case NONE -> Weather.at(x, z, level.getDayTime()).thunder();
+            case NONE -> (weatherBits(x, z, level.getDayTime()) & 2) != 0;
         };
     }
 
@@ -166,7 +186,22 @@ public final class Seasons {
         if (t == serverThread) day = serverDay;
         else if (t == clientThread) day = clientDay;
         else return null;
-        return !coldAt(pos.getX(), pos.getY(), pos.getZ(), day);
+        return !coldCached(pos.getX(), pos.getY(), pos.getZ(), day);
+    }
+
+    /** {@link #coldAt}, cached per thread by 16-block column, 4 blocks of height and second */
+    private static final ThreadLocal<long[]> COLD_CACHE = ThreadLocal.withInitial(() -> new long[2048]);
+
+    private static boolean coldCached(int x, int y, int z, long dayTime) {
+        long key = ((x >> 4) & 0x3FFFFL) | ((long) (z >> 4) & 0x3FFFFL) << 18 | ((long) ((y + 64) >> 2) & 0x7FL) << 36
+                | (Math.floorDiv(dayTime, 20) & 0x1FFFFFL) << 43;
+        long[] c = COLD_CACHE.get();
+        int slot = (int) ((key * 0x9E3779B97F4A7C15L) >>> 54) << 1;
+        if (c[slot] == key && c[slot + 1] != 0) return c[slot + 1] == 2;
+        boolean cold = coldAt(x, y, z, dayTime);
+        c[slot] = key;
+        c[slot + 1] = cold ? 2 : 1;
+        return cold;
     }
 
     /** cold enough for snow and ice at x/y/z, day time {@code dayTime}: never where the climate has no winters */
