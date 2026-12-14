@@ -62,7 +62,10 @@ public final class ArmyMapUi {
     private static double boxX = Double.NaN, boxY, boxX1, boxY1, rightX = Double.NaN, rightY;
     private static int fireRounds = 20, fireSpread = 25;
 
-    private record Btn(int x, int y, int w, int h, String label, String tip, Runnable act, boolean on) {}
+    /** a hand-drawn button; {@code menu}: what a right click on it opens (at the mouse), or null */
+    private record Btn(int x, int y, int w, int h, String label, String tip, Runnable act, boolean on, @Nullable Consumer<double[]> menu) {
+        Btn(int x, int y, int w, int h, String label, String tip, Runnable act, boolean on) { this(x, y, w, h, label, tip, act, on, null); }
+    }
 
     private static final List<Btn> BUTTONS = new ArrayList<>();
     private static int panelTop = Integer.MAX_VALUE, panelX0, panelX1;
@@ -165,7 +168,7 @@ public final class ArmyMapUi {
             g.fill(width / 2 - w / 2, 46, width / 2 + w / 2, 60, BG);
             g.drawCenteredString(font, msg, width / 2, 49, GOLD);
         }
-        if (hover != null && panelTop > mouseY) tooltip(g, font, hover, mouseX, mouseY, s, mine);
+        if (hover != null && panelTop > mouseY && !dev.octocraft.client.ui.UiOverlay.isOpen()) tooltip(g, font, hover, mouseX, mouseY, s, mine);
         hits(g, font, mouseX, mouseY);
     }
 
@@ -303,7 +306,21 @@ public final class ArmyMapUi {
         // orders
         int bx = x0 + 6, by = y0 + 28, bw = (pw - 12 - 38) / Order.Type.values().length - 2;
         Order.Type cur = sel.size() == 1 ? Order.fromTag(first.own.getCompound("order")).type : null;
-        for (Order.Type ty : Order.Type.values()) {
+        if (bw < 40) {                                      // a narrow screen: the four common orders and the rest in a list
+            Order.Type[] common = {Order.Type.MOVE, Order.Type.ATTACK, Order.Type.HOLD, Order.Type.FALL_BACK};
+            int cw = (pw - 12 - 38 - 70) / common.length - 2;
+            for (Order.Type ty : common) {
+                BUTTONS.add(new Btn(bx, by, cw, 14, ty == Order.Type.FALL_BACK ? "Back" : ty.title, ty.title + ": " + ty.help,
+                        () -> choose(ty, sel), cur == ty || pending == ty));
+                bx += cw + 2;
+            }
+            List<dev.octocraft.client.ui.Choice<Order.Type>> all = new ArrayList<>();
+            for (Order.Type ty : Order.Type.values()) all.add(new dev.octocraft.client.ui.Choice<>(ty, ty.title, true, ty.help));
+            int mx0 = bx, my0 = by;
+            BUTTONS.add(new Btn(bx, by, 68, 14, "More ▾", "Every order: patrol, defend line, redeploy, screen, reserve, fire mission, support",
+                    () -> dev.octocraft.client.ui.Dropdown.openBelow(mx0, my0, 120, 14, all, pending != null ? pending : cur, t -> choose(t, sel)), false));
+            bx += 70;
+        } else for (Order.Type ty : Order.Type.values()) {
             String label = switch (ty) {
                 case DEFEND_LINE -> "Line"; case FALL_BACK -> "Back"; case FIRE_MISSION -> "Fire"; case SUPPORT -> "Support";
                 case REDEPLOY -> "Redepl."; default -> ty.title;
@@ -334,15 +351,20 @@ public final class ArmyMapUi {
         by += 18;
         bx = x0 + 6;
         int fw = (pw - 12) / 4 - 2;
-        BUTTONS.add(new Btn(bx, by, fw, 14, "Rounds: " + fireRounds, "Rounds each gun fires on a fire mission (click to change)",
-                () -> fireRounds = fireRounds >= 60 ? 5 : fireRounds + 5, false));
+        int rx = bx, sx = bx + fw + 2, gx = bx + 2 * (fw + 2), fy = by;
+        BUTTONS.add(new Btn(bx, by, fw, 14, "Rounds: " + fireRounds + " ▾", "Rounds each gun fires on a fire mission (click to choose)",
+                () -> dev.octocraft.client.ui.Dropdown.openBelow(rx, fy, fw, 14, steps(5, 60, 5, " rounds"), fireRounds, v -> fireRounds = v), false));
         bx += fw + 2;
-        BUTTONS.add(new Btn(bx, by, fw, 14, "Spread: " + fireSpread, "How wide the shells fall around the target, blocks (click to change)",
-                () -> fireSpread = fireSpread >= 60 ? 10 : fireSpread + 10, false));
+        BUTTONS.add(new Btn(bx, by, fw, 14, "Spread: " + fireSpread + " ▾", "How wide the shells fall around the target, blocks (click to choose)",
+                () -> dev.octocraft.client.ui.Dropdown.openBelow(sx, fy, fw, 14, steps(10, 60, 10, " blocks"), fireSpread, v -> fireSpread = v), false));
         bx += fw + 2;
         String group = first.get("group");
-        BUTTONS.add(new Btn(bx, by, fw, 14, "Group: " + (group.isEmpty() ? "none" : group),
-                "Put the selected divisions in an army group (they're listed together on the right)", () -> nameGroup(sel), false));
+        BUTTONS.add(new Btn(bx, by, fw, 14, "Group: " + (group.isEmpty() ? "none" : group) + " ▾",
+                "Put the selected divisions in an army group (they're listed together on the right)",
+                () -> dev.octocraft.client.ui.Dropdown.openBelow(gx, fy, fw, 14, groupChoices(), group, v -> {
+                    if (v.equals(NEW_GROUP)) nameGroup(sel);
+                    else ClientArmy.send(Command.Op.GROUP.ordinal(), sel, List.of(), v, false);
+                }), false));
         bx += fw + 2;
         if (sel.size() == 1)
             BUTTONS.add(new Btn(bx, by, fw, 14, "Rename", "Rename the division", () -> rename(first), false));
@@ -434,14 +456,35 @@ public final class ArmyMapUi {
         return sel.isEmpty() ? 0 : s / sel.size();
     }
 
+    private static List<dev.octocraft.client.ui.Choice<Integer>> steps(int from, int to, int step, String unit) {
+        List<dev.octocraft.client.ui.Choice<Integer>> out = new ArrayList<>();
+        for (int v = from; v <= to; v += step) out.add(new dev.octocraft.client.ui.Choice<>(v, v + unit));
+        return out;
+    }
+
+    private static final String NEW_GROUP = "\u0000new";
+
+    /** the army groups in use, "none" and a new one */
+    private static List<dev.octocraft.client.ui.Choice<String>> groupChoices() {
+        java.util.TreeSet<String> names = new java.util.TreeSet<>();
+        for (Unit u : ClientArmy.UNITS.values()) if (u.own != null && !u.get("group").isEmpty()) names.add(u.get("group"));
+        List<dev.octocraft.client.ui.Choice<String>> out = new ArrayList<>();
+        out.add(new dev.octocraft.client.ui.Choice<>("", "none", true, "Out of any army group"));
+        for (String n : names) out.add(new dev.octocraft.client.ui.Choice<>(n, n));
+        out.add(new dev.octocraft.client.ui.Choice<>(NEW_GROUP, "New group…", true, "Name a new army group for the selected divisions"));
+        return out;
+    }
+
     private static <E extends Enum<E>> int cycle(int x, int y, int w, String name, E[] values, String current, List<Unit> sel, Command.Op op,
                                                  java.util.function.Function<E, String> title, java.util.function.Function<E, String> effect) {
         E cur = values[0];
         for (E e : values) if (e.name().equals(current)) cur = e;
-        E next = values[(java.util.Arrays.asList(values).indexOf(cur) + 1) % values.length];
-        StringBuilder tip = new StringBuilder(name + ": " + title.apply(cur) + " — " + effect.apply(cur) + "\nClick for " + title.apply(next)
-                + " — " + effect.apply(next));
-        BUTTONS.add(new Btn(x, y, w, 14, title.apply(cur), tip.toString(), () -> ClientArmy.send(op.ordinal(), sel, List.of(), next.name(), false), false));
+        String tip = name + ": " + title.apply(cur) + " — " + effect.apply(cur) + "\nClick to choose another";
+        List<dev.octocraft.client.ui.Choice<E>> choices = new ArrayList<>();
+        for (E e : values) choices.add(new dev.octocraft.client.ui.Choice<>(e, title.apply(e), true, title.apply(e) + ": " + effect.apply(e)));
+        E shown = cur;
+        BUTTONS.add(new Btn(x, y, w, 14, title.apply(cur) + " ▾", tip, () -> dev.octocraft.client.ui.Dropdown.openBelow(x, y, w, 14, choices, shown,
+                e -> ClientArmy.send(op.ordinal(), sel, List.of(), e.name(), false)), false));
         return x + w + 2;
     }
 
@@ -461,24 +504,29 @@ public final class ArmyMapUi {
             String gname = u.get("group");
             if (!gname.equals(lastGroup) && !gname.isEmpty()) {
                 final String gg = gname;
-                BUTTONS.add(new Btn(x, y, 142, 11, "§6" + gname, "Select the whole army group", () -> {
+                Runnable pickGroup = () -> {
                     if (!Screen.hasShiftDown()) ClientArmy.SELECTED.clear();
                     for (Unit w : ClientArmy.UNITS.values()) if (w.own != null && gg.equals(w.get("group"))) ClientArmy.SELECTED.add(w.id);
-                }, false));
+                };
+                BUTTONS.add(new Btn(x, y, 142, 11, "§6" + gname, "Select the whole army group (right-click: orders for all of it)", pickGroup, false, p -> {
+                    ClientArmy.SELECTED.clear();
+                    pickGroup.run();
+                    selectionMenu(gg, p[0], p[1]);
+                }));
                 y += 12;
                 shown++;
             }
             lastGroup = gname;
             String label = (ClientArmy.inBattle(u.id) ? "§c" : "") + (u.name.length() > 20 ? u.name.substring(0, 19) + "…" : u.name);
             final Unit uu = u;
-            BUTTONS.add(new Btn(x, y, 142, 11, label, uu.men + " men, " + Math.round(uu.org * 100) + "% organisation. Double-click to find it", () -> {
+            BUTTONS.add(new Btn(x, y, 142, 11, label, uu.men + " men, " + Math.round(uu.org * 100) + "% organisation. Double-click to find it, right-click for orders", () -> {
                 if (!Screen.hasShiftDown()) ClientArmy.SELECTED.clear();
                 ClientArmy.SELECTED.add(uu.id);
                 long now = System.currentTimeMillis();
                 if (uu.id.equals(lastListClick) && now - lastListAt < 400) focus.accept(new double[] {uu.x, uu.z});
                 lastListClick = uu.id;
                 lastListAt = now;
-            }, ClientArmy.SELECTED.contains(u.id)));
+            }, ClientArmy.SELECTED.contains(u.id), p -> unitMenu(uu, p[0], p[1])));
             y += 12;
             shown++;
         }
@@ -500,7 +548,7 @@ public final class ArmyMapUi {
             g.drawCenteredString(font, l, b.x + b.w / 2, b.y + (b.h - 8) / 2, TEXT);
             if (over) tip = b.tip;
         }
-        if (tip != null && !tip.isEmpty()) {
+        if (tip != null && !tip.isEmpty() && !dev.octocraft.client.ui.UiOverlay.covers(mx, my)) {
             List<String> lines = new ArrayList<>();
             for (String part : tip.split("\n")) lines.addAll(wrap(font, part, 260));
             int w = 0;
@@ -534,6 +582,46 @@ public final class ArmyMapUi {
         pendingPts.clear();
     }
 
+    /** the order entries of a menu for {@code units}: the ones that need a place select them and wait for the click */
+    private static void orderEntries(dev.octocraft.client.ui.ContextMenu m, List<Unit> units) {
+        Runnable select = () -> {
+            ClientArmy.SELECTED.clear();
+            for (Unit u : units) ClientArmy.SELECTED.add(u.id);
+        };
+        for (Order.Type t : new Order.Type[] {Order.Type.MOVE, Order.Type.ATTACK, Order.Type.FALL_BACK, Order.Type.DEFEND_LINE, Order.Type.FIRE_MISSION})
+            m.item(t.title + "…", t.title + ": " + t.help + "\nThen click the place on the map", () -> {
+                select.run();
+                choose(t, units);
+            });
+        for (Order.Type t : new Order.Type[] {Order.Type.HOLD, Order.Type.RESERVE})
+            m.item(t.title, t.title + ": " + t.help, () -> ClientArmy.send(Command.Op.ORDER.ordinal(), units, List.of(), t.name(), false));
+        m.item("Stop", "Cancel all orders and hold where they stand", () -> ClientArmy.send(Command.Op.STOP.ordinal(), units, List.of(), "", false));
+    }
+
+    /** an own division's menu (a right click on its counter or its row) */
+    static void unitMenu(Unit u, double mx, double my) {
+        if (u.own == null) return;
+        var m = dev.octocraft.client.ui.ContextMenu.titled(u.name + " · " + u.men + " men")
+                .item("Select", () -> { ClientArmy.SELECTED.clear(); ClientArmy.SELECTED.add(u.id); })
+                .item("Add to the selection", () -> ClientArmy.SELECTED.add(u.id))
+                .item("Centre the map on it", () -> focus.accept(new double[] {u.x, u.z}))
+                .separator();
+        orderEntries(m, List.of(u));
+        m.separator()
+                .item("Army group…", "Put it in an army group (listed together on the right)", () -> nameGroup(List.of(u)))
+                .item("Rename…", () -> rename(u))
+                .openAt(mx, my);
+    }
+
+    /** orders for the whole selection (a right click on an army group's heading) */
+    static void selectionMenu(String title, double mx, double my) {
+        List<Unit> sel = ClientArmy.selectedUnits();
+        if (sel.isEmpty()) return;
+        var m = dev.octocraft.client.ui.ContextMenu.titled(title + " · " + sel.size() + " divisions");
+        orderEntries(m, sel);
+        m.openAt(mx, my);
+    }
+
     private static void nameGroup(List<Unit> sel) {
         Minecraft mc = Minecraft.getInstance();
         Screen back = mc.screen;
@@ -561,6 +649,7 @@ public final class ArmyMapUi {
         for (Btn b : BUTTONS)
             if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) {
                 if (button == 0) b.act.run();
+                else if (button == 1 && b.menu != null) b.menu.accept(new double[] {mx, my});
                 return true;
             }
         if (RegionTools.click(v, mx, my, button)) return true;
@@ -619,11 +708,9 @@ public final class ArmyMapUi {
                 else { pending = null; pendingPts.clear(); }
                 return true;
             }
-            if (!ClientArmy.selectedUnits().isEmpty()) {
-                rightX = mx;
-                rightY = my;
-                return false;                                   // let the screen rotate the camera if this becomes a drag
-            }
+            rightX = mx;                                        // a move order (or, with nothing selected, a menu) on release
+            rightY = my;
+            return false;                                       // let the screen rotate the camera if this becomes a drag
         }
         return false;
     }
@@ -663,7 +750,12 @@ public final class ArmyMapUi {
         if (button == 1 && !Double.isNaN(rightX)) {
             rightX = Double.NaN;
             List<Unit> sel = ClientArmy.selectedUnits();
-            if (sel.isEmpty()) return false;
+            if (sel.isEmpty()) {                                       // nothing selected: an own division's menu
+                Unit u = unitAt(v, mx, my);
+                if (u == null || u.own == null) return false;
+                unitMenu(u, mx, my);
+                return true;
+            }
             if (SquadView.order(v, mx, my)) return true;              // picked squads move on their own
             Unit target = unitAt(v, mx, my);
             double[] w = target != null ? new double[] {target.x, target.z} : v.world(mx, my);
