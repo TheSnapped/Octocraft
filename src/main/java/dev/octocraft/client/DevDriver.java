@@ -387,6 +387,7 @@ final class DevDriver {
         all.add(new Scenario("rations", rationSteps()));
         all.add(new Scenario("cavalry", cavalrySteps()));
         all.add(new Scenario("generals", generalSteps()));
+        all.add(new Scenario("uiwidgets", uiWidgetSteps()));
         all.add(new Scenario("generalcommand", generalCommandSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
@@ -4409,6 +4410,218 @@ final class DevDriver {
             log("slavery: " + (ok[0] ? "PASS" : "FAIL"));
             dev.octocraft.world.OctoWorldData.get(s).setDirty();
         })));
+        return st;
+    }
+
+    /**
+     * The interface widgets: a drop-down list (opens, picks, tells its owner), a filter-and-sort bar (a filter shortens
+     * the list, a sort orders it, a search narrows it), a right-click menu (opens on a right click, an entry runs, a
+     * greyed one doesn't, a click outside or Esc closes it), and the main screens with them, photographed.
+     */
+    private static List<Step> uiWidgetSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("uiwidgets: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        java.util.function.Consumer<Runnable> guard = r -> {
+            try { r.run(); } catch (Exception e) { check.accept(false, "threw " + e); Octocraft.LOGGER.error("DEVTEST uiwidgets", e); }
+        };
+        net.minecraft.client.gui.screens.Screen[] screen = new net.minecraft.client.gui.screens.Screen[1];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            if (w.nationOf(p.getUUID()) == null) {
+                var n = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Widget Test", 0x3377CC, p.getUUID());
+                w.nations.put(n.id, n);
+            }
+            foundTestTown(s, new BlockPos(520000, 0, 0), "french", "Widgetford");
+            foundTestTown(s, new BlockPos(520000, 0, 400), "french", "Abbeville Widget");
+            var n = w.nationOf(p.getUUID());
+            TownRecord t = townNamed(s, "Widgetford");
+            if (n != null && t != null) n.capital = t.id();
+        })));
+        // ---- a drop-down list on its own
+        st.add(step(80, (mc, s) -> guard.accept(() -> {
+            dev.octocraft.client.ui.UiMemory.put("army.tab", 0);
+            mc.setScreen(new LawScreen(null));
+            String[] fired = {null};
+            int[] calls = {0};
+            var dd = new dev.octocraft.client.ui.Dropdown<>(20, 20, 120, 16, "Test",
+                    List.of(new dev.octocraft.client.ui.Choice<>("a", "Alpha"), new dev.octocraft.client.ui.Choice<>("b", "Beta"),
+                            new dev.octocraft.client.ui.Choice<>("c", "Gamma", false)),
+                    "a", v -> { fired[0] = v; calls[0]++; });
+            check.accept(dd.getMessage().getString().contains("Alpha"), "the drop-down shows its value: " + dd.getMessage().getString());
+            dd.onClick(25, 25);
+            check.accept(dev.octocraft.client.ui.UiOverlay.current() instanceof dev.octocraft.client.ui.Menu, "a click opens the list");
+            var m = (dev.octocraft.client.ui.Menu) dev.octocraft.client.ui.UiOverlay.current();
+            if (m == null) return;
+            check.accept(m.labels().size() == 3, "the list has the 3 choices: " + m.labels());
+            int gamma = m.find("Gamma");
+            check.accept(!m.pick(gamma) && fired[0] == null, "a greyed choice can't be picked");
+            int beta = m.find("Beta");
+            int ry = m.rowY(beta);
+            check.accept(ry >= 0, "Beta's row is on screen (y " + ry + ")");
+            dev.octocraft.client.ui.UiOverlay.click(m.x() + 6, ry + 4, 0);
+            check.accept("b".equals(fired[0]) && calls[0] == 1, "clicking Beta picks it and tells the owner (" + fired[0] + ", " + calls[0] + " calls)");
+            check.accept("b".equals(dd.value()), "the drop-down holds the new value");
+            check.accept(!dev.octocraft.client.ui.UiOverlay.isOpen(), "the list closes after a pick");
+            dd.select("b");
+            check.accept(calls[0] == 1, "picking the same value again doesn't fire");
+            dd.open();
+            dev.octocraft.client.ui.UiOverlay.key(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0);
+            check.accept(!dev.octocraft.client.ui.UiOverlay.isOpen(), "Esc closes the list");
+            // a long list gets a search line
+            List<dev.octocraft.client.ui.Choice<Integer>> many = new ArrayList<>();
+            for (int i = 0; i < 30; i++) many.add(new dev.octocraft.client.ui.Choice<>(i, "Item " + i));
+            int[] got = {-1};
+            var big = dev.octocraft.client.ui.Dropdown.openList(20, 20, 100, 20, many, 0, v -> got[0] = v);
+            big.type("27");
+            check.accept(big.labels().size() == 1 && big.labels().get(0).equals("Item 27"), "the search narrows a long list: " + big.labels());
+            dev.octocraft.client.ui.UiOverlay.key(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0);
+            check.accept(got[0] == 27 && !dev.octocraft.client.ui.UiOverlay.isOpen(), "Enter picks the one found (" + got[0] + ")");
+        })));
+        // ---- a filter and sort bar on its own
+        st.add(step(90, (mc, s) -> guard.accept(() -> {
+            int[] changes = {0};
+            var bar = new dev.octocraft.client.ui.FilterSortBar<String>("test.uiwidgets", () -> changes[0]++)
+                    .filter("All", x -> true)
+                    .filter("Long", x -> x.length() > 5)
+                    .sort("A to Z", java.util.Comparator.naturalOrder())
+                    .sort("Z to A", java.util.Comparator.<String>reverseOrder())
+                    .search(x -> x);
+            List<String> items = List.of("pear", "apple", "banana", "cherry", "fig", "elderberry");
+            bar.setFilter(0);
+            bar.setSort(0);
+            bar.setQuery("");
+            changes[0] = 0;
+            check.accept(bar.apply(items).size() == 6, "no filter shows all 6");
+            check.accept(bar.apply(items).equals(List.of("apple", "banana", "cherry", "elderberry", "fig", "pear")), "A to Z sorts: " + bar.apply(items));
+            bar.setFilter(1);
+            check.accept(bar.apply(items).size() == 3 && changes[0] == 1, "the Long filter leaves 3 and tells the screen: " + bar.apply(items));
+            bar.setSort(1);
+            check.accept(bar.apply(items).equals(List.of("elderberry", "cherry", "banana")), "Z to A sorts: " + bar.apply(items));
+            bar.setFilter(0);
+            bar.setQuery("an");
+            check.accept(bar.apply(items).equals(List.of("banana")), "the search narrows: " + bar.apply(items));
+            check.accept(bar.narrowed(), "the bar knows it narrows the list");
+            var widgets = bar.layout(10, 10, 300);
+            check.accept(widgets.size() == 3, "the bar lays out Show, Sort and a search box (" + widgets.size() + ")");
+            bar.setQuery("");
+            bar.setSort(0);
+            bar.setFilter(0);
+        })));
+        // ---- a right-click menu on its own
+        st.add(step(100, (mc, s) -> guard.accept(() -> {
+            int[] ran = {0, 0};
+            var m = dev.octocraft.client.ui.ContextMenu.titled("Test")
+                    .item("Runs", () -> ran[0]++)
+                    .separator()
+                    .item("Greyed", false, "Because it is a test", () -> ran[1]++)
+                    .openAt(40, 40);
+            check.accept(m != null && dev.octocraft.client.ui.UiOverlay.current() == m, "the menu opens");
+            if (m == null) return;
+            int grey = m.find("Greyed");
+            dev.octocraft.client.ui.UiOverlay.click(m.x() + 6, m.rowY(grey) + 4, 0);
+            check.accept(ran[1] == 0, "a click on a greyed entry does nothing");
+            check.accept(dev.octocraft.client.ui.UiOverlay.isOpen(), "and the menu stays open");
+            dev.octocraft.client.ui.UiOverlay.click(m.x() + 6, m.rowY(m.find("Runs")) + 4, 0);
+            check.accept(ran[0] == 1 && !dev.octocraft.client.ui.UiOverlay.isOpen(), "a click on an entry runs it and closes the menu");
+            dev.octocraft.client.ui.ContextMenu.create().item("x", () -> {}).openAt(40, 40);
+            dev.octocraft.client.ui.UiOverlay.click(mc.getWindow().getGuiScaledWidth() - 2, mc.getWindow().getGuiScaledHeight() - 2, 0);
+            check.accept(!dev.octocraft.client.ui.UiOverlay.isOpen(), "a click outside closes the menu");
+            check.accept(dev.octocraft.client.ui.ContextMenu.create().openAt(40, 40) == null && !dev.octocraft.client.ui.UiOverlay.isOpen(),
+                    "an empty menu doesn't open");
+        })));
+        // ---- the towns list: filter, sort, a row's menu on a right click
+        st.add(step(110, (mc, s) -> guard.accept(() -> {
+            TownsScreen t = new TownsScreen(null);
+            screen[0] = t;
+            t.bar.setFilterQuietly(0);
+            mc.setScreen(t);
+            t.bar.setSort(1);                                    // by name (the screen rebuilds)
+        })));
+        st.add(step(130, (mc, s) -> guard.accept(() -> {
+            if (!(screen[0] instanceof TownsScreen t) || mc.screen != t) { check.accept(false, "the towns list is open"); return; }
+            List<TownRecord> mine = t.myTowns(), shown = t.shownTowns();
+            log("uiwidgets: towns " + mine.stream().map(TownRecord::name).toList() + ", shown " + shown.stream().map(TownRecord::name).toList());
+            check.accept(mine.size() >= 2, "the nation has the 2 test towns (" + mine.size() + ")");
+            boolean sorted = true;
+            for (int i = 1; i < shown.size(); i++) sorted &= shown.get(i - 1).name().compareToIgnoreCase(shown.get(i).name()) <= 0;
+            check.accept(sorted, "sorted by name");
+            t.bar.setQuery("Widgetford");
+            check.accept(t.shownTowns().size() == 1 && t.shownTowns().get(0).name().equals("Widgetford"),
+                    "the search finds Widgetford alone (" + t.shownTowns().size() + ")");
+            t.bar.setQuery("no such town at all");
+            check.accept(t.shownTowns().isEmpty(), "a search for nothing shows nothing");
+            t.bar.setQuery("");
+            check.accept(t.shownTowns().size() == mine.size(), "clearing the search shows them all again");
+        })));
+        st.add(step(140, (mc, s) -> shot(mc, "oc_ui_w_towns")));
+        st.add(step(145, (mc, s) -> guard.accept(() -> {
+            if (!(screen[0] instanceof TownsScreen t) || mc.screen != t) return;
+            double[] p = t.rowPoint(0);
+            check.accept(p != null, "the first town's row is on screen");
+            if (p == null) return;
+            t.mouseClicked(p[0], p[1], 1);
+            var cur = dev.octocraft.client.ui.UiOverlay.current();
+            check.accept(cur instanceof dev.octocraft.client.ui.Menu, "a right click on a town opens its menu");
+            if (cur instanceof dev.octocraft.client.ui.Menu m)
+                check.accept(m.find("Open in the town view") >= 0 && m.find("Show on the world map") >= 0,
+                        "the town's menu offers the town view and the map: " + m.labels());
+        })));
+        st.add(step(155, (mc, s) -> shot(mc, "oc_ui_w_towns_menu")));
+        st.add(step(160, (mc, s) -> guard.accept(() -> {
+            dev.octocraft.client.ui.UiOverlay.key(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0);
+            check.accept(!dev.octocraft.client.ui.UiOverlay.isOpen(), "Esc closes the town's menu");
+            check.accept(mc.screen == screen[0], "and leaves the towns list open");
+            // the menu closes with its screen
+            dev.octocraft.client.ui.ContextMenu.create().item("x", () -> {}).openAt(40, 40);
+            ArmyScreen a = new ArmyScreen(null);
+            a.divisionsTab = true;
+            mc.setScreen(a);
+            check.accept(!dev.octocraft.client.ui.UiOverlay.isOpen(), "a new screen closes an open menu");
+        })));
+        st.add(step(180, (mc, s) -> shot(mc, "oc_ui_w_army_divisions")));
+        st.add(step(185, (mc, s) -> mc.setScreen(new DiplomacyScreen(null, null))));
+        st.add(step(200, (mc, s) -> guard.accept(() -> {
+            if (!(mc.screen instanceof DiplomacyScreen d)) { check.accept(false, "the diplomacy screen is open"); return; }
+            check.accept(d.children().stream().anyMatch(w -> w instanceof dev.octocraft.client.ui.Dropdown<?>),
+                    "the diplomacy screen has its filter drop-downs");
+        })));
+        st.add(step(205, (mc, s) -> shot(mc, "oc_ui_w_diplomacy")));
+        st.add(step(210, (mc, s) -> mc.setScreen(new LogisticsScreen(null))));
+        st.add(step(225, (mc, s) -> shot(mc, "oc_ui_w_logistics")));
+        st.add(step(230, (mc, s) -> mc.setScreen(new LawScreen(null))));
+        st.add(step(245, (mc, s) -> shot(mc, "oc_ui_w_laws")));
+        // ---- the world map, and its right-click menu over the test town
+        st.add(step(250, (mc, s) -> guard.accept(() -> {
+            var t = ClientTowns.towns().stream().filter(x -> x.name().equals("Widgetford")).findFirst().orElse(null);
+            check.accept(t != null, "the client knows Widgetford");
+            if (t == null) return;
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(t.centre().getX(), t.centre().getZ(), 6);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        })));
+        st.add(step(270, (mc, s) -> guard.accept(() -> {
+            var t = ClientTowns.towns().stream().filter(x -> x.name().equals("Widgetford")).findFirst().orElse(null);
+            if (t == null || mc.screen == null) return;
+            check.accept(MapMenus.townAt(t.centre().getX() + 3, t.centre().getZ() - 3) == t, "the map finds the town at its centre");
+            int gw = mc.getWindow().getGuiScaledWidth(), gh = mc.getWindow().getGuiScaledHeight();
+            MapMenus.open(mc.screen, t.centre().getX(), t.centre().getZ(), gw / 2.0, gh / 2.0, id -> {}, null);
+            var cur = dev.octocraft.client.ui.UiOverlay.current();
+            check.accept(cur instanceof dev.octocraft.client.ui.Menu, "the map's menu opens over the town");
+            if (cur instanceof dev.octocraft.client.ui.Menu m)
+                check.accept(m.find("Widgetford") >= 0 && m.find("Open in the town view") >= 0, "it names the town and opens it: " + m.labels());
+        })));
+        st.add(step(285, (mc, s) -> shot(mc, "oc_ui_w_worldmap_menu")));
+        st.add(step(290, (mc, s) -> {
+            dev.octocraft.client.ui.UiOverlay.close();
+            mc.setScreen(null);
+            guard.accept(() -> { if (screen[0] instanceof TownsScreen t) t.bar.setSort(0); });   // as a player would find it
+            dev.octocraft.client.ui.UiMemory.put("army.tab", 0);
+            log("uiwidgets: " + (ok[0] ? "PASS" : "FAIL"));
+        }));
         return st;
     }
 

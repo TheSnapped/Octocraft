@@ -220,6 +220,13 @@ public class TownsScreen extends Screen implements StrategicUi {
         if (++ticks % 10 == 0 && (seenVersion != ClientState.version || seenTowns != ClientTowns.towns().hashCode())) rebuildWidgets();
     }
 
+    /** a point on shown row {@code i}, clear of its buttons (tests), or null when it's scrolled out */
+    @Nullable
+    double[] rowPoint(int i) {
+        double y = scroll.y(i * ROW) + ROW / 2.0;
+        return scroll.over(left() + 20, y) ? new double[]{left() + 20, y} : null;
+    }
+
     /** the town in the row under the mouse (left of the row's buttons), or null */
     @Nullable
     private TownRecord rowAt(double mx, double my) {
