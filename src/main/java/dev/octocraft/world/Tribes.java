@@ -64,27 +64,63 @@ import java.util.UUID;
  * Minimal tech: no armies on the march, fleets or research; they don't expand.
  */
 public final class Tribes {
-    public record Village(String name, double lon, double lat) {
+    /**
+     * A village: its real place, its {@code size} ("hamlet", "town" or "city": {@link #homes} dwellings round the council
+     * house, a town's claim for a city) and the town {@code buildings} (ids of data/octocraft/town_building) built round
+     * it with it, a bazaar or the Taj Mahal: real town buildings that pass to whoever takes the village.
+     */
+    public record Village(String name, double lon, double lat, String size, List<String> buildings) {
         public static final Codec<Village> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(Village::name),
                 Codec.DOUBLE.fieldOf("lon").forGetter(Village::lon),
-                Codec.DOUBLE.fieldOf("lat").forGetter(Village::lat)
+                Codec.DOUBLE.fieldOf("lat").forGetter(Village::lat),
+                Codec.STRING.optionalFieldOf("size", "hamlet").forGetter(Village::size),
+                Codec.STRING.listOf().optionalFieldOf("buildings", List.of()).forGetter(Village::buildings)
         ).apply(i, Village::new));
+
+        public Village(String name, double lon, double lat) { this(name, lon, lat, "hamlet", List.of()); }
 
         /** where it stands on the map, blocks */
         public int x() { return (int) Math.floor(MapScale.x(lon)); }
 
         public int z() { return (int) Math.floor(MapScale.z(lat)); }
+
+        /** dwellings round the council house */
+        public int homes() {
+            return switch (size) {
+                case "city" -> 12;
+                case "town" -> 8;
+                default -> 5;
+            };
+        }
+
+        /** its town's level (the claim it holds): a city a town's, room for its ring of buildings */
+        public SettlementTier tier() { return "city".equals(size) ? SettlementTier.TOWN : SettlementTier.SETTLEMENT; }
     }
 
-    public record People(String name, String style, String color, double radiusKm, List<Village> villages) {
+    /**
+     * A native people. {@code style}: its native style (the nation's culture {@code native_<style>}, the warriors' dress);
+     * {@code town_style}: for a native state (2026-12-13), the civilised town style its villages are built in (the Indian
+     * princely states build "indian": its halls, havelis and bazaars), else its own {@code native_<style>} huts.
+     */
+    public record People(String name, String style, String townStyle, String color, double radiusKm, List<Village> villages) {
         public static final Codec<People> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(People::name),
                 Codec.STRING.fieldOf("style").forGetter(People::style),
+                Codec.STRING.optionalFieldOf("town_style", "").forGetter(People::townStyle),
                 Codec.STRING.optionalFieldOf("color", "#8A5A3A").forGetter(People::color),
                 Codec.DOUBLE.optionalFieldOf("radius_km", 100.0).forGetter(People::radiusKm),
                 Village.CODEC.listOf().fieldOf("villages").forGetter(People::villages)
         ).apply(i, People::new));
+
+        /** the nation's culture */
+        public String culture() { return "native_" + style; }
+
+        /** the town style its villages are built in */
+        public String buildStyle() {
+            if (!townStyle.isEmpty() && dev.octocraft.town.Defs.STYLES.server().containsKey(townStyle)) return townStyle;
+            return culture();
+        }
 
         int rgb() {
             try { return Integer.parseInt(color.replace("#", ""), 16); } catch (NumberFormatException e) { return 0x8A5A3A; }
@@ -120,6 +156,13 @@ public final class Tribes {
     public static int UNBUILT_PEOPLE = 20;
     /** a homeland circle is never wider than this, chunks (the synced state stays small) */
     public static int MAX_HOMELAND_CHUNKS = 10;
+    /**
+     * chunks between a native village and the next native village (a city's claim is 4 chunks round it, so two never
+     * overlap); toward the players' towns the usual minChunksBetweenTowns holds both ways. India's cities stand thick.
+     */
+    public static int NATIVE_SPACING = 9;
+    /** villages built in one round of the tick (every 2 s): a city is some twenty buildings put up at once */
+    public static int FOUND_PER_ROUND = 1;
 
     /** warriors out per village (town id): not saved, they're sent home on a restart */
     private static final Map<UUID, List<SoldierEntity>> OUT = new HashMap<>();
@@ -154,11 +197,19 @@ public final class Tribes {
         WorldSnapshot w = OctoWorldData.get(server).state;
         TribesData data = TribesData.get(server);
         boolean changed = false;
-        for (var e : DEFS.server().entrySet()) changed |= people(server, w, data, e.getKey(), e.getValue(), now);
-        changed |= homelands(server, w, data);
+        // lazy: a village is only built when a player comes near (FOUND_RANGE), at most FOUND_PER_ROUND a round; until
+        // then it is a homeland circle and a line of data. The rest of the round walks the villages once.
+        Map<String, TownRecord> built = built(server);
+        List<ServerPlayer> players = new ArrayList<>();
+        for (ServerPlayer pl : server.getPlayerList().getPlayers()) if (pl.level() == server.overworld()) players.add(pl);
+        int[] budget = {FOUND_PER_ROUND};
+        for (var e : DEFS.server().entrySet()) changed |= people(server, w, data, e.getKey(), e.getValue(), now, built, players, budget);
+        if (budget[0] < FOUND_PER_ROUND) built = built(server);
+        List<Site> sites = sites(data, built);
+        changed |= homelands(w, sites);
         if (now % (REVIEW_SECONDS * 20L) < 40) changed |= review(server, w, data, now);
         warriors(server, w, data);
-        changed |= conquest(server, w, data, now);
+        changed |= conquest(server, w, data, now, sites);
         if (changed) {
             OctoWorldData.get(server).setDirty();
             data.setDirty();
@@ -166,13 +217,22 @@ public final class Tribes {
         }
     }
 
-    /** every village of every people still standing, where it is now */
-    private static List<Site> sites(MinecraftServer server, TribesData data) {
+    /** the villages standing as towns, by village key */
+    private static Map<String, TownRecord> built(MinecraftServer server) {
         Map<String, TownRecord> built = new HashMap<>();
         for (TownRecord t : OctoWorld.get(server).towns()) {
             String k = keyOf(t.nation());
             if (k != null) built.put(villageKey(k, t.name()), t);
         }
+        return built;
+    }
+
+    /** every village of every people still standing, where it is now */
+    private static List<Site> sites(MinecraftServer server, TribesData data) {
+        return sites(data, built(server));
+    }
+
+    private static List<Site> sites(TribesData data, Map<String, TownRecord> built) {
         List<Site> out = new ArrayList<>();
         for (var e : DEFS.server().entrySet())
             for (Village v : e.getValue().villages()) {
@@ -190,33 +250,39 @@ public final class Tribes {
         return true;
     }
 
-    /** the people's nation, and any village a player has come near built */
-    private static boolean people(MinecraftServer server, WorldSnapshot w, TribesData data, String key, People p, long now) {
+    /** the people's nation, and any village a player has come near built ({@code budget}: villages still to build this round) */
+    private static boolean people(MinecraftServer server, WorldSnapshot w, TribesData data, String key, People p, long now,
+                                  Map<String, TownRecord> builtNow, List<ServerPlayer> players, int[] budget) {
         UUID id = nationId(key);
         boolean changed = false;
         Nation n = w.nations.get(id);
         if (gone(p, key, data)) return false;
         if (n == null) {
             n = new Nation(id, p.name(), p.rgb(), UUID.nameUUIDFromBytes(("octocraft:chief:" + key).getBytes(StandardCharsets.UTF_8)));
-            n.culture = "native_" + p.style();
+            n.culture = p.culture();
             w.nations.put(id, n);
             changed = true;
+        } else if (!p.culture().equals(n.culture)) {                  // the people's style changed in the data
+            n.culture = p.culture();
+            changed = true;
         }
+        if (players.isEmpty() || budget[0] <= 0) return changed;
         ServerLevel level = server.overworld();
         OctoWorld world = OctoWorld.get(server);
         for (Village v : p.villages()) {
             String vk = villageKey(key, v.name());
-            if (data.taken.containsKey(vk)) continue;
+            if (data.taken.containsKey(vk) || builtNow.containsKey(vk)) continue;
+            int x = v.x(), z = v.z();
+            ServerPlayer near = null;
+            for (ServerPlayer pl : players)
+                if (Math.abs(pl.getX() - x) < FOUND_RANGE && Math.abs(pl.getZ() - z) < FOUND_RANGE
+                        && Math.hypot(pl.getX() - x, pl.getZ() - z) < FOUND_RANGE) { near = pl; break; }
+            if (near == null) continue;
             Long failedAt = data.failed.get(vk);
             if (failedAt != null && now - failedAt < FAIL_RETRY_SECONDS * 20L) continue;
-            int x = v.x(), z = v.z();
-            boolean built = false;
-            for (TownRecord t : world.towns()) if (id.equals(t.nation()) && t.name().equals(v.name())) { built = true; break; }
-            if (built) continue;
-            ServerPlayer near = null;
-            for (ServerPlayer pl : server.getPlayerList().getPlayers())
-                if (pl.level() == level && Math.hypot(pl.getX() - x, pl.getZ() - z) < FOUND_RANGE) { near = pl; break; }
-            if (near == null || !level.isLoaded(new BlockPos(x, 0, z))) continue;
+            if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
+            if (budget[0] <= 0) break;
+            budget[0]--;
             if (found(level, w, n, p, v, x, z)) {
                 changed = true;
                 data.failed.remove(vk);
@@ -233,8 +299,12 @@ public final class Tribes {
 
     /** every people's homeland circles from its villages still standing; true if any changed */
     private static boolean homelands(MinecraftServer server, WorldSnapshot w, TribesData data) {
+        return homelands(w, sites(server, data));
+    }
+
+    private static boolean homelands(WorldSnapshot w, List<Site> sites) {
         Map<String, List<Integer>> circles = new HashMap<>();
-        for (Site s : sites(server, data)) {
+        for (Site s : sites) {
             List<Integer> c = circles.computeIfAbsent(s.people(), k -> new ArrayList<>());
             c.add(Math.floorDiv(s.x(), 16));
             c.add(Math.floorDiv(s.z(), 16));
@@ -255,11 +325,10 @@ public final class Tribes {
         return changed;
     }
 
-    /** the council house at the village's place and its dwellings round it */
+    /** the council house at the village's place, its own buildings and its dwellings round it */
     static boolean found(ServerLevel level, WorldSnapshot w, Nation n, People p, Village v, int x, int z) {
         // the site: the real place if it is dry, gentle and clear of other towns, else the nearest spot that is,
         // searched in rings out to 256 blocks (villages on the Earth map sit on real, often steep ground)
-        int need = dev.octocraft.OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get();
         OctoWorld world = OctoWorld.get(level.getServer());
         int[] best = null;
         int bestSpread = Integer.MAX_VALUE;
@@ -268,7 +337,7 @@ public final class Tribes {
             for (int a = 0, steps = r == 0 ? 1 : 12; a < steps; a++) {
                 int xx = x + (int) Math.round(r * Math.cos(a * Math.PI * 2 / steps)), zz = z + (int) Math.round(r * Math.sin(a * Math.PI * 2 / steps));
                 if (Seas.isOpenSea(level, xx >> 4, zz >> 4)) continue;
-                if (world.chunksToNearestTown(level.dimension(), new BlockPos(xx, 0, zz)) < need) continue;
+                if (!spaced(world, w, xx, zz)) continue;
                 int[] g = ground(level, xx, zz, 9);
                 if (g[2] > 0) continue;                                  // water under the council house
                 if (g[1] < bestSpread) { best = new int[] {xx, zz, g[0]}; bestSpread = g[1]; }
@@ -281,38 +350,115 @@ public final class Tribes {
         x = best[0];
         z = best[1];
         int y = best[2];
-        String style = "native_" + p.style();
-        var placed = TownService.placeTown(level, new BlockPos(x, y, z), Direction.SOUTH, v.name(), style, n.id);
+        String style = p.buildStyle();
+        var placed = TownService.placeTown(level, new BlockPos(x, y, z), Direction.SOUTH, v.name(), style, n.id, Math.min(NATIVE_SPACING,
+                dev.octocraft.OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get()));
         if (placed.town() == null) {
             Octocraft.LOGGER.info("Village {} of the {} not placed: {}", v.name(), p.name(), placed.error() == null ? "" : placed.error().getString());
             return false;
         }
-        // the dwellings in a ring round the council house, facing in, each on the gentlest dry spot near its place
-        var housing = BuildingTypes.get(ResourceLocation.fromNamespaceAndPath(Octocraft.MOD_ID, "workers_housing"));
-        if (housing.isPresent()) {
-            int homes = 5;
-            for (int i = 0; i < homes; i++) {
-                int[] spot = null;
-                int spread = Integer.MAX_VALUE;
-                for (int radius : new int[] {24, 28, 20, 32})
-                    for (double da : new double[] {0, 0.25, -0.25}) {
-                        double a = Math.PI * 2 * i / homes + Math.PI / homes + da;
-                        int hx = x + (int) Math.round(Math.cos(a) * radius), hz = z + (int) Math.round(Math.sin(a) * radius);
-                        int[] g = ground(level, hx, hz, 4);
-                        if (g[2] > 0 || g[1] >= spread) continue;
-                        spot = new int[] {hx, hz, g[0], (int) Math.round(Math.toDegrees(a))};
-                        spread = g[1];
-                    }
-                if (spot == null || spread > 6) continue;                // nothing but water or cliff: one dwelling fewer
-                double a = Math.toRadians(spot[3]);
-                Direction face = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? (Math.cos(a) > 0 ? Direction.WEST : Direction.EAST)
-                        : (Math.sin(a) > 0 ? Direction.NORTH : Direction.SOUTH);
-                TownService.placeComplete(level, placed.town(), housing.get(), new BlockPos(spot[0], spot[2], spot[1]),
-                        TownService.rotationFacing(face), style, i % 3);
-            }
-        }
-        Octocraft.LOGGER.info("Village {} of the {} ({}) built at {}, {} (ground {}, slope {})", v.name(), p.name(), style, x, z, y, bestSpread);
+        TownRecord town = placed.town();
+        if (town.tier() != v.tier()) world.setTier(level.getServer(), town, v.tier());
+        int[] got = buildRound(level, town, p, v, style);
+        Octocraft.LOGGER.info("Village {} of the {} ({}, {}) built at {}, {} (ground {}, slope {}): {} of {} buildings, {} of {} dwellings",
+                v.name(), p.name(), style, v.size(), x, z, y, bestSpread, got[0], v.buildings().size(), got[1], v.homes());
         return true;
+    }
+
+    /**
+     * a native village may stand here: {@link #NATIVE_SPACING} chunks from every other native village, the usual
+     * minChunksBetweenTowns from every other town (the players' and the empty council houses of conquered villages)
+     */
+    static boolean spaced(OctoWorld world, WorldSnapshot w, int x, int z) {
+        int need = dev.octocraft.OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get();
+        int cx = x >> 4, cz = z >> 4;
+        for (TownRecord t : world.towns()) {
+            if (!t.dimension().equals(Level.OVERWORLD)) continue;
+            int d = Math.max(Math.abs((t.centre().getX() >> 4) - cx), Math.abs((t.centre().getZ() >> 4) - cz));
+            boolean nativeTown = t.nation() != null && isTribe(w.nations.get(t.nation()));
+            if (d < (nativeTown ? Math.min(NATIVE_SPACING, need) : need)) return false;
+        }
+        return true;
+    }
+
+    /** one building to put up round the council house: its type, design and the most the ground under it may vary */
+    private record Item(BuildingTypes.Entry entry, int variant, int relief, boolean home) {}
+
+    /**
+     * the village's own buildings (the largest first: a Taj Mahal before a bazaar) and then its dwellings in rings round
+     * the council house, each on the gentlest site near its place that the town's placement rules allow
+     * ({@link dev.octocraft.town.Placement#site}: on the village's land, clear of the other buildings, not over water,
+     * ground not too rough), facing in. A building with no such site is left out and logged. {built, dwellings}.
+     */
+    static int[] buildRound(ServerLevel level, TownRecord town, People p, Village v, String style) {
+        MinecraftServer server = level.getServer();
+        TownState st = TownData.get(server).state(town.id());
+        var types = BuildingTypes.server();
+        var land = dev.octocraft.town.Placement.land(level, c -> false);
+        // the council house's footprint: the rings start outside it
+        var hallEntry = BuildingTypes.get(BuildingTypes.TOWN_HALL).orElseThrow();
+        var hall = st.buildings.getFirst();
+        var hb = hall.template(hallEntry).box(hall.origin, hall.rotation);
+        int cx = (hb.minX() + hb.maxX()) / 2, cz = (hb.minZ() + hb.maxZ()) / 2;
+        int hallR = Math.max(hb.getXSpan(), hb.getZSpan()) / 2;
+        int relief = Math.max(6, dev.octocraft.OctoConfig.BUILDING_MAX_RELIEF.get());
+        List<Item> own = new ArrayList<>();
+        for (String id : v.buildings()) {
+            ResourceLocation rl = id.contains(":") ? ResourceLocation.tryParse(id) : Octocraft.id(id);
+            var e = rl == null ? java.util.Optional.<BuildingTypes.Entry>empty() : BuildingTypes.get(rl);
+            if (e.isEmpty()) {
+                Octocraft.LOGGER.warn("Village {} of the {}: no building {}", v.name(), p.name(), id);
+                continue;
+            }
+            own.add(new Item(e.get(), 0, relief, false));
+        }
+        own.sort((a, b) -> Integer.compare(area(b, style), area(a, style)));
+        List<Item> items = new ArrayList<>(own);
+        var housing = BuildingTypes.get(ResourceLocation.fromNamespaceAndPath(Octocraft.MOD_ID, "workers_housing"));
+        if (housing.isPresent()) for (int i = 0; i < v.homes(); i++) items.add(new Item(housing.get(), i % 3, 6, true));
+        int ownDone = 0, homesDone = 0, homeIndex = 0, ownIndex = 0;
+        for (Item it : items) {
+            // the village's own buildings spread round the front half first, the dwellings evenly all round
+            double angle = it.home()
+                    ? Math.PI * 2 * homeIndex++ / Math.max(1, v.homes()) + Math.PI / Math.max(1, v.homes())
+                    : Math.PI / 2 + Math.PI * 2 * ownIndex++ / Math.max(1, own.size());
+            var tpl = it.entry().template(style, it.variant());
+            int half = Math.max(tpl.sizeX, tpl.sizeZ) / 2;
+            int base = hallR + half + 4;
+            Spot best = null;
+            String why = "no ground";
+            for (int ring = 0; ring < 8 && best == null; ring++) {
+                int radius = base + ring * 6;
+                for (double da : new double[] {0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65}) {
+                    double a = angle + da;
+                    int hx = cx + (int) Math.round(Math.cos(a) * radius), hz = cz + (int) Math.round(Math.sin(a) * radius);
+                    Direction face = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? (Math.cos(a) > 0 ? Direction.WEST : Direction.EAST)
+                            : (Math.sin(a) > 0 ? Direction.NORTH : Direction.SOUTH);
+                    var rot = TownService.rotationFacing(face);
+                    int[] g = ground(level, hx, hz, Math.max(4, half));
+                    if (g[2] > 0) { why = "water"; continue; }
+                    if (g[1] > it.relief()) { why = "ground varies by " + g[1]; continue; }
+                    BlockPos origin = tpl.originCentredOn(new BlockPos(hx, g[0], hz), rot);
+                    String err = dev.octocraft.town.Placement.site(town, st, types, it.entry(), it.variant(), origin, rot, land);
+                    if (err != null) { why = err; continue; }
+                    if (best == null || g[1] < best.spread()) best = new Spot(new BlockPos(hx, g[0], hz), rot, g[1]);
+                }
+            }
+            if (best == null) {
+                if (!it.home()) Octocraft.LOGGER.info("Village {} of the {}: no room for its {} ({})", v.name(), p.name(), it.entry().type().name(), why);
+                continue;
+            }
+            TownService.placeComplete(level, town, it.entry(), best.ground(), best.rot(), style, it.variant());
+            if (it.home()) homesDone++; else ownDone++;
+        }
+        return new int[] {ownDone, homesDone};
+    }
+
+    private record Spot(BlockPos ground, net.minecraft.world.level.block.Rotation rot, int spread) {}
+
+    private static int area(Item it, String style) {
+        var t = it.entry().template(style, it.variant());
+        return t.sizeX * t.sizeZ;
     }
 
     /**
@@ -526,13 +672,21 @@ public final class Tribes {
     }
 
     /** enemies holding villages: the field-maths fight while no player is about, then the village taken */
-    private static boolean conquest(MinecraftServer server, WorldSnapshot w, TribesData data, long now) {
+    private static boolean conquest(MinecraftServer server, WorldSnapshot w, TribesData data, long now, List<Site> sites) {
         ServerLevel level = server.overworld();
         boolean changed = false;
-        for (Site s : sites(server, data)) {
+        // only a people at war can be attacked: the others' villages are passed by without a look at divisions and players
+        java.util.Set<UUID> atWar = new java.util.HashSet<>();
+        for (var e : w.relations.entrySet()) {
+            if (e.getValue() != Relation.WAR) continue;
+            for (String part : e.getKey().split("\\|")) {
+                try { atWar.add(UUID.fromString(part)); } catch (IllegalArgumentException ignored) {}
+            }
+        }
+        for (Site s : sites) {
             UUID tribe = nationId(s.people());
             if (!w.nations.containsKey(tribe)) continue;
-            Occupier o = occupier(server, w, tribe, s);
+            Occupier o = atWar.contains(tribe) ? occupier(server, w, tribe, s) : null;
             if (o == null) {
                 if (data.holding.remove(s.key()) != null) data.setDirty();
                 continue;
@@ -689,7 +843,7 @@ public final class Tribes {
         Nation n = w.nations.get(nationId(key));
         if (n == null) {
             n = new Nation(nationId(key), p.name(), p.rgb(), UUID.nameUUIDFromBytes(("octocraft:chief:" + key).getBytes(StandardCharsets.UTF_8)));
-            n.culture = "native_" + p.style();
+            n.culture = p.culture();
             w.nations.put(n.id, n);
         }
         UUID id = n.id;

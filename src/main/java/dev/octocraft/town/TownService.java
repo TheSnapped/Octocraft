@@ -69,13 +69,18 @@ public final class TownService {
     /** Places a prebuilt town hall in {@code style} centred on {@code ground} and founds a town owned by {@code owner}
      *  (a nation id; a player id for towns without nations). */
     public static Placed placeTown(ServerLevel level, BlockPos ground, Direction front, String name, String style, UUID owner) {
+        return placeTown(level, ground, front, name, style, owner, OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get());
+    }
+
+    /** {@link #placeTown}, at least {@code minChunks} from every other town (a native village checks its own spacing first) */
+    public static Placed placeTown(ServerLevel level, BlockPos ground, Direction front, String name, String style, UUID owner, int minChunks) {
         if (!Defs.STYLES.server().containsKey(style)) style = Defs.DEFAULT_STYLE;
         var hall = BuildingTypes.get(BuildingTypes.TOWN_HALL);
         if (hall.isEmpty()) return new Placed(null, Component.literal("Town hall building is missing (data pack error)."));
         OctoWorld world = OctoWorld.get(level.getServer());
         int dist = world.chunksToNearestTown(level.dimension(), ground);
-        if (dist < OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get())
-            return new Placed(null, Component.literal("Too close to another town (" + dist + " chunks, need " + OctoConfig.MIN_CHUNKS_BETWEEN_TOWNS.get() + ")."));
+        if (dist < minChunks)
+            return new Placed(null, Component.literal("Too close to another town (" + dist + " chunks, need " + minChunks + ")."));
         Rotation rot = rotationFacing(front);
         BuildingTemplate tpl = hall.get().template(style);
         BlockPos origin = tpl.originCentredOn(ground, rot);
@@ -159,7 +164,7 @@ public final class TownService {
     }
 
     /** a finished building of {@code e} put up at once round {@code ground} (native villages: world.Tribes) */
-    public static void placeComplete(ServerLevel level, TownRecord town, BuildingTypes.Entry e, BlockPos ground, Rotation rot, String style, int variant) {
+    public static PlacedBuilding placeComplete(ServerLevel level, TownRecord town, BuildingTypes.Entry e, BlockPos ground, Rotation rot, String style, int variant) {
         TownState st = TownData.get(level.getServer()).state(town.id());
         PlacedBuilding b = new PlacedBuilding(st.nextBuildingId++, e.id(), BlockPos.ZERO, rot, style, variant);
         BuildingTemplate tpl = b.template(e);
@@ -171,10 +176,15 @@ public final class TownService {
         b.pathed = true;                                          // a native village lays no roads
         b.step = tpl.steps();
         b.placed = tpl.solidCount;
+        var bbox = tpl.box(origin, rot);
+        double bx = (bbox.minX() + bbox.maxX()) / 2.0, bz = (bbox.minZ() + bbox.maxZ()) / 2.0;
+        final PlacedBuilding fb = b;
+        e.type().production().ifPresent(p -> Lines.init(fb, p, res -> Deposits.richness(res, bx, bz, false)));
         st.buildings.add(b);
         st.population += (int) e.type().effect(TownStats.HOUSING) / 2;
         recompute(st);
         TownData.get(level.getServer()).setDirty();
+        return b;
     }
 
     /** Places a whole building at once (town centres), filling gaps under the foundation. */

@@ -288,6 +288,7 @@ public final class SettlementService {
         MinecraftServer server = p.server;
         Nation n = OctoWorldData.get(server).state.nationOf(p.getUUID());
         if (n != null) alignCulture(server, n, t);          // the desk's old hall keeps its looks; new building follows the nation
+        if (n != null) Landmarks.acquired(server, n, t);    // a native state's wonder (the Taj Mahal) to its taker
         if (n != null && n.capital == null && townsOfNation(server, n.id).size() == 1) {
             n.capital = t.id();
             changed(server);

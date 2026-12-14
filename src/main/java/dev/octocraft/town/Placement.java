@@ -162,6 +162,17 @@ public final class Placement {
             return "Only one " + type.name() + " per town";
         String rules = nationRules(town, state, types, entry, world);
         if (rules != null) return rules;
+        return site(town, state, types, entry, variant, origin, rot, land);
+    }
+
+    /**
+     * The ground rules alone (null = the site is fine): on the town's land (or the nation's, for national buildings),
+     * on its deposit, the water share, the ground's relief, and clear of the other buildings and roads. The rules of
+     * who may build it ({@link #check}) aside: a native village's own buildings go up by these (world.Tribes).
+     */
+    public static String site(TownRecord town, TownState state, Map<ResourceLocation, BuildingTypes.Entry> types,
+                              BuildingTypes.Entry entry, int variant, BlockPos origin, Rotation rot, Land land) {
+        BuildingType type = entry.type();
         BoundingBox box = entry.template(state.style, variant).box(origin, rot);
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++)
