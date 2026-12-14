@@ -102,6 +102,16 @@ public final class OctocraftClient {
         return true;
     }
 
+    /** Opens the eagle view on one of the player's towns (from a list or a map); leaves the strategic view first. */
+    public static boolean openTownView(Minecraft mc, java.util.UUID townId) {
+        var town = ClientTowns.town(townId);
+        if (town.isEmpty() || mc.player == null) return false;
+        StrategicCamera.deactivate();
+        var c = town.get().centre();
+        TopDownCamera.INSTANCE.enter(new TownBuildMode(townId), c.getX() + 0.5, c.getZ() + 0.5);
+        return true;
+    }
+
     @SubscribeEvent
     static void renderWorld(RenderLevelStageEvent e) {
         TopDownCamera cam = TopDownCamera.INSTANCE;
