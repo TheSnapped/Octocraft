@@ -128,6 +128,7 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - **Peace:** they accept after the war has gone on a while (15 minutes), after losing a village to you, or after gifts. Peace halves their grievance and starts a truce in which they won't go to war over land;
   - **Trade agreements:** they accept if they bear you no ill will and you haven't pressed on their land lately;
   - **Gifts:** send money or goods to raise goodwill and ease their grievance;
+  - **Captives:** some peoples sell captives to nations that keep slaves (see Slavery below);
   - every answer comes with its reason, shown in the Diplomacy screen.
 
 ### Natives: the barbarians
@@ -143,7 +144,14 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - Its land becomes yours and does not count against your claim limit.
   - A people whose last village falls is gone.
 - **India** is no longer a playable culture; its peoples are natives now. Old Indian nations load as British, Gurkha companies load as grenadiers, and old Indian towns keep their buildings.
-- **Slavery:** if your nation holds slaves, villagers from conquered villages become captives and bonded workers. Bonded workers work only on plantations and in mines. People are never traded.
+- **Slavery:** if your nation holds slaves, villagers from conquered villages become captives and bonded workers. Bonded workers work only on plantations and in mines.
+- **The trade in people:** bonded workers can be bought, sold and moved, as they were in the period.
+  - **Between nations:** offer bonded workers from one of your towns for money and/or goods in the Diplomacy screen. Both nations must keep the slavery law, be at peace and have an embassy; a nation that has abolished slavery never trades. At most 200 people an offer.
+  - The price is paid when the buyer accepts: money from treasury to treasury, goods from the buyer's town to the seller's. The people then travel like settlers (overland, or by ship from a port) to the buyer's nearest town and work there as bonded workers.
+  - **Within your nation:** "Move bonded" in the Towns screen takes bonded workers from one of your towns to another.
+  - **From native peoples:** the Asante, Dahomey (Fon), Oyo (Yoruba), the Igbo, Kongo, the Wolof and Bambara states, the Ovimbundu, the Yao and the Sakalava sell captives to nations that keep slaves. 30 money a head, 5 more for every earlier purchase; goods count toward the price. Not at war with them or while they bear you ill will. Each purchase raises their goodwill a little.
+  - **Abolition** frees everyone still on the way: they become free citizens in the abolishing nation's nearest town. Nothing paid is refunded.
+  - A nation that has bought or sold people counts as slaveholding for the war on slavery until it abolishes. The Diplomacy screen shows each nation's trade in people.
 
 ### Resources
 - **The map is redone for 1850–1880:**
