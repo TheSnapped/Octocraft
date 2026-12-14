@@ -199,6 +199,29 @@ public final class NavalOps {
         return best;
     }
 
+    /**
+     * advise only ("on") or in command ("off"): advising, he drops any operation and fights none of his ships in
+     * battle (the player orders them, their captains fight the rest); his bonuses still count
+     */
+    public static String advise(MinecraftServer server, WorldSnapshot w, Nation n, String id, String arg) {
+        Admiral a = admiral(w, n.id, id);
+        if (a == null) return "No such admiral.";
+        boolean on = "on".equals(arg);
+        if (a.adviseOnly == on) return null;
+        long now = server.overworld().getGameTime();
+        a.adviseOnly = on;
+        if (on) {
+            if (a.plan != Admiral.Plan.NONE) for (Fleet f : members(w, a)) order(f, Fleet.Mission.HOLD);
+            a.plan = Admiral.Plan.NONE;
+            a.refitting.clear();
+            a.released.clear();
+            say(server, w, a, "You have the command of the squadron; I will advise.", now);
+        } else say(server, w, a, "I am ready to command the squadron again, in battle and out.", now);
+        NavalBattles.recommand(w);
+        news = true;
+        return null;
+    }
+
     /** a player's own order to these fleets: those under an admiral's operation leave his hands */
     public static void directOrder(MinecraftServer server, WorldSnapshot w, List<Fleet> sel) {
         long now = server.overworld().getGameTime();
@@ -300,6 +323,8 @@ public final class NavalOps {
         Admiral a = admiral(w, n.id, id);
         if (a == null) return "No such admiral.";
         if (a.atSchool()) return away(a);
+        if (a.adviseOnly && !arg.startsWith("HALT") && !arg.startsWith("RETURN"))
+            return a.name + " only advises: switch him to command to give him an operation.";
         tidy(w);
         if (a.fleets().isEmpty()) return a.name + " has no ships: hoist his flag in a fleet or attach fleets first.";
         long now = server.overworld().getGameTime();

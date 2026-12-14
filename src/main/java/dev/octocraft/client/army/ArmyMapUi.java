@@ -867,6 +867,7 @@ public final class ArmyMapUi {
     }
 
     public static boolean mouseDragged(double mx, double my, int button) {
+        if (layer == Layer.NAVY && NavyMapUi.mouseDragged(mx, my, button)) return true;      // a ship's course and heading
         if (button == 0 && !Double.isNaN(boxX)) {
             boxX1 = mx;
             boxY1 = my;
@@ -888,6 +889,7 @@ public final class ArmyMapUi {
     }
 
     public static boolean mouseReleased(View v, double mx, double my, int button) {
+        if (layer == Layer.NAVY) return NavyMapUi.mouseReleased(v, mx, my, button);          // ships in a sea battle
         if (layer != Layer.ARMY) return false;
         if (button == 0 && dragMarker != null) {                   // a waypoint dropped in its new place
             TacticsUi.Marker m = dragMarker;
@@ -995,6 +997,7 @@ public final class ArmyMapUi {
     /** true if the key was the army layer's */
     public static boolean keyPressed(int key, int mods) {
         boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0, shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
+        if (layer == Layer.NAVY && NavyMapUi.keyPressed(key, mods)) return true;             // the sea battle's keys
         if (layer == Layer.ARMY && SquadView.key(key)) return true;
         if (RegionTools.key(key)) return true;
         if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark || pendingOp != null || tool != Tool.NONE)) {

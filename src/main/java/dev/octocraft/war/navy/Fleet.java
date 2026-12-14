@@ -41,6 +41,8 @@ public final class Fleet {
         public String name;
         public double hp;            // hit points left
         public double coal;          // coal in her bunkers
+        /** her crew and her sails and rigging, shares (battle damage: NavalBattle); a prize sails short-handed */
+        public double crew = 1, sails = 1;
 
         public Ship(ShipClass cls, String name) {
             this.cls = cls;
@@ -175,6 +177,8 @@ public final class Fleet {
             st.putUUID("id", s.id);
             st.putDouble("hp", s.hp);
             st.putDouble("coal", s.coal);
+            if (s.crew < 1) st.putDouble("crew", s.crew);              // only when short: older saves have full crews
+            if (s.sails < 1) st.putDouble("sails", s.sails);
             sl.add(st);
         }
         t.put("ships", sl);
@@ -214,6 +218,8 @@ public final class Fleet {
                 s.hp = st.getDouble("hp");
                 if (st.hasUUID("id")) s.id = st.getUUID("id");
                 if (st.contains("coal")) s.coal = st.getDouble("coal");      // from before coal: full bunkers
+                if (st.contains("crew")) s.crew = st.getDouble("crew");
+                if (st.contains("sails")) s.sails = st.getDouble("sails");
                 f.ships.add(s);
             } catch (IllegalArgumentException ignored) {}
         }

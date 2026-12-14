@@ -410,6 +410,9 @@ final class DevDriver {
         all.add(new Scenario("firecontrol", fireControlSteps()));
         all.add(new Scenario("charge", chargeSteps()));
         all.add(new Scenario("orderqueue", orderQueueSteps()));
+        all.add(new Scenario("navalwind", navalWindSteps()));
+        all.add(new Scenario("broadside", broadsideSteps()));
+        all.add(new Scenario("boarding", boardingSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -1392,6 +1395,438 @@ final class DevDriver {
     private static dev.octocraft.war.General gen(MinecraftServer s, java.util.UUID id) {
         for (var g : dev.octocraft.world.OctoWorldData.get(s).state.generals) if (g.id.equals(id)) return g;
         return null;
+    }
+
+    // ---------------------------------------------------------------- tactical sea battles (war.navy.NavalBattle)
+
+    /** a battle with no world: fleets a (side 0) and b (side 1) of the classes given, ships in line, a fixed wind */
+    private static dev.octocraft.war.navy.NavalBattle seaFight(long seed, double windFrom, double[] a, dev.octocraft.war.navy.NavalBattle.Command ca,
+                                                               dev.octocraft.war.navy.ShipClass[] ac, double[] b, dev.octocraft.war.navy.NavalBattle.Command cb,
+                                                               dev.octocraft.war.navy.ShipClass... bc) {
+        var n = new dev.octocraft.war.navy.NavalBattle();
+        n.rnd = new java.util.Random(seed);
+        n.wind = new dev.octocraft.war.navy.NavalWind.Wind(windFrom, 0.55);
+        var fa = new dev.octocraft.war.navy.Fleet(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "Blue");
+        var fb = new dev.octocraft.war.navy.Fleet(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "Red");
+        fa.x = a[0]; fa.z = a[1]; fa.heading = (float) a[2];
+        fb.x = b[0]; fb.z = b[1]; fb.heading = (float) b[2];
+        int k = 1;
+        for (var c : ac) fa.ships.add(new dev.octocraft.war.navy.Fleet.Ship(c, "Blue " + k++));
+        for (var c : bc) fb.ships.add(new dev.octocraft.war.navy.Fleet.Ship(c, "Red " + k++));
+        n.join(fa, 0, ca);
+        n.join(fb, 1, cb);
+        return n;
+    }
+
+    /** keeps the other side's first ship 110 blocks south of w, hove to and silent (a battle with no enemy near ends) */
+    private static void shadow(dev.octocraft.war.navy.NavalBattle n, dev.octocraft.war.navy.NavalBattle.Warship w) {
+        var e = n.side(1 - w.side).getFirst();
+        e.x = w.x;
+        e.z = w.z + 110;
+        e.fireAtWill = false;
+        w.fireAtWill = false;
+        if (e.order.order != dev.octocraft.war.navy.NavalBattle.Order.HOLD) e.order.set(dev.octocraft.war.navy.NavalBattle.Order.HOLD, null);
+    }
+
+    private static dev.octocraft.war.navy.NavalBattle.Command captains() { return new dev.octocraft.war.navy.NavalBattle.Command(); }
+
+    private static dev.octocraft.war.navy.NavalBattle.Command admiralCmd() {
+        var c = new dev.octocraft.war.navy.NavalBattle.Command();
+        c.ai = true;
+        c.morale = dev.octocraft.war.navy.NavalTactics.ADMIRAL_MORALE;
+        return c;
+    }
+
+    /** runs a battle to its end (or the time): the side left with ships fighting (0, 1, or -1 neither) */
+    private static int fightOut(dev.octocraft.war.navy.NavalBattle n, double seconds) {
+        for (double t = 0; t < seconds && !n.over; t += 0.2) n.step(0.2);
+        return n.active(0) > 0 && n.active(1) == 0 ? 0 : n.active(1) > 0 && n.active(0) == 0 ? 1 : -1;
+    }
+
+    /**
+     * navalwind: the points of sail (nothing in irons, slow close-hauled, best on a broad reach), the wind's strength,
+     * an admiral's seamanship pointing higher; steamers ignore the wind but burn coal (more a block at full ahead); a
+     * steam frigate can sail (no way into the wind) or steam; a sailing ship beats to windward by tacking; the wind
+     * field is real (varies, in range) and fixed for tests
+     */
+    private static List<Step> navalWindSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("navalwind: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        var T = dev.octocraft.war.navy.NavalTactics.class;
+        var MW = dev.octocraft.war.navy.ShipClass.MAN_OF_WAR;
+        var IC = dev.octocraft.war.navy.ShipClass.IRONCLAD;
+        var FR = dev.octocraft.war.navy.ShipClass.FRIGATE;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            double irons = dev.octocraft.war.navy.NavalTactics.IRONS;
+            java.util.function.DoubleUnaryOperator pos = a -> dev.octocraft.war.navy.NavalTactics.pointOfSail(a, irons);
+            check.accept(pos.applyAsDouble(0) == 0 && pos.applyAsDouble(30) == 0 && pos.applyAsDouble(irons - 1) == 0,
+                    "in irons (0, 30, " + (irons - 1) + " degrees off the wind): no way at all");
+            check.accept(pos.applyAsDouble(60) < pos.applyAsDouble(90) && pos.applyAsDouble(90) < pos.applyAsDouble(125) && pos.applyAsDouble(180) < pos.applyAsDouble(125),
+                    String.format("close-hauled %.2f < beam reach %.2f < broad reach %.2f > running %.2f", pos.applyAsDouble(60), pos.applyAsDouble(90),
+                            pos.applyAsDouble(125), pos.applyAsDouble(180)));
+            check.accept(dev.octocraft.war.navy.NavalTactics.windSpeed(0.05) < dev.octocraft.war.navy.NavalTactics.windSpeed(0.5)
+                    && dev.octocraft.war.navy.NavalTactics.windSpeed(1.0) < dev.octocraft.war.navy.NavalTactics.windSpeed(0.8),
+                    "calm slows her, a gale makes her reef");
+            // a man-of-war and an ironclad, the wind from the east (0)
+            var n = seaFight(1, 0, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW, IC}, new double[] {0, 5000, 0}, captains(), MW);
+            var mw = n.side(0).get(0);
+            var ic = n.side(0).get(1);
+            double into = n.sailSpeed(mw, 0), close = n.sailSpeed(mw, 60), beam = n.sailSpeed(mw, 90), broad = n.sailSpeed(mw, 125), run = n.sailSpeed(mw, 180);
+            check.accept(into == 0 && close > 0 && close < beam && beam < broad && run < broad,
+                    String.format("man-of-war, blocks a second: into the wind %.2f, close-hauled %.2f, beam %.2f, broad reach %.2f, running %.2f", into, close, beam, broad, run));
+            double i0 = n.maxSpeed(ic, 0), i90 = n.maxSpeed(ic, 90), i180 = n.maxSpeed(ic, 180);
+            check.accept(Math.abs(i0 - i90) < 1e-9 && Math.abs(i0 - i180) < 1e-9 && i0 > 0 && ic.steaming,
+                    String.format("the ironclad steams at %.2f whatever her heading to the wind", i0));
+            // a skilled admiral points higher
+            var skilled = admiralCmd();
+            skilled.irons = dev.octocraft.war.navy.NavalTactics.IRONS - 3 * dev.octocraft.war.navy.NavalTactics.POINTING;
+            n.commands.put(mw.fleet, skilled);
+            double high = n.sailSpeed(mw, irons - 3);
+            n.commands.put(mw.fleet, captains());
+            check.accept(high > 0 && n.sailSpeed(mw, irons - 3) == 0, String.format("%.0f degrees off the wind: %.2f for Seamanship 4, nothing for a plain captain", irons - 3, high));
+            // a steam frigate: sail only, steam only, either
+            var f = seaFight(2, 0, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {FR}, new double[] {0, 5000, 0}, captains(), MW);
+            var fr = f.side(0).getFirst();
+            fr.propulsion = dev.octocraft.war.navy.NavalBattle.Propulsion.SAIL;
+            double sailInto = f.maxSpeed(fr, 0), sailBroad = f.maxSpeed(fr, 125);
+            fr.propulsion = dev.octocraft.war.navy.NavalBattle.Propulsion.STEAM;
+            double steamInto = f.maxSpeed(fr, 0);
+            fr.propulsion = dev.octocraft.war.navy.NavalBattle.Propulsion.AUTO;
+            check.accept(sailInto == 0 && sailBroad > 0 && steamInto > 0 && f.maxSpeed(fr, 0) == steamInto,
+                    String.format("frigate: under sail alone %.2f into the wind, %.2f broad reach; steaming %.2f into it", sailInto, sailBroad, steamInto));
+            fr.ship.coal = 0;
+            check.accept(f.maxSpeed(fr, 0) == 0 && f.maxSpeed(fr, 125) > 0, "out of coal she sails on (but not into the wind)");
+            // coal: an ironclad steaming 30 s at full and at half ahead
+            double[] per = new double[2];
+            for (int i = 0; i < 2; i++) {
+                var c = seaFight(3, 0, new double[] {0, 0, 90}, captains(), new dev.octocraft.war.navy.ShipClass[] {IC}, new double[] {0, 5000, 0}, captains(), MW);
+                var s0 = c.side(0).getFirst();
+                s0.order.set(dev.octocraft.war.navy.NavalBattle.Order.MOVE, null);
+                s0.order.tx = 0;
+                s0.order.tz = 3000;
+                s0.throttle = i == 0 ? 1 : dev.octocraft.war.navy.NavalTactics.HALF_AHEAD;
+                double c0 = s0.ship.coal, z0 = s0.z;
+                for (int k = 0; k < 150; k++) { shadow(c, s0); c.step(0.2); }
+                per[i] = (c0 - s0.ship.coal) / Math.max(1, s0.z - z0);
+            }
+            check.accept(per[0] > 0 && per[0] > per[1] * 1.3, String.format("coal a block: %.4f at full ahead, %.4f at half", per[0], per[1]));
+            // beating to windward: a man-of-war ordered to a point dead upwind makes ground by tacking
+            var bt = seaFight(4, 0, new double[] {0, 0, 90}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 5000, 0}, captains(), MW);
+            var b0 = bt.side(0).getFirst();
+            b0.order.set(dev.octocraft.war.navy.NavalBattle.Order.MOVE, null);
+            b0.order.tx = 400;
+            b0.order.tz = 0;
+            double x0 = b0.x;
+            boolean irons0 = false;
+            for (int k = 0; k < 600; k++) {
+                shadow(bt, b0);
+                bt.step(0.2);
+                if (k > 50 && Math.abs(dev.octocraft.war.navy.NavalBattle.diff(b0.heading, 0)) < irons - 6 && b0.speed > 1) irons0 = true;
+            }
+            check.accept(b0.x - x0 > 20 && !irons0, String.format("beating to windward: %.0f blocks made good in 2 minutes, never sailing in irons", b0.x - x0));
+            // the real wind: in range, varies from place to place
+            long day = s.overworld().getDayTime();
+            var w1 = dev.octocraft.war.navy.NavalWind.at(0, 0, day);
+            var w2 = dev.octocraft.war.navy.NavalWind.at(20000, -30000, day + 50000);
+            check.accept(w1.strength() >= 0 && w1.strength() <= 1 && w2.strength() >= 0 && w2.strength() <= 1
+                    && (Math.abs(dev.octocraft.war.navy.NavalBattle.diff(w1.from(), w2.from())) > 1 || Math.abs(w1.strength() - w2.strength()) > 0.01),
+                    "the wind field: " + w1.force() + " from the " + w1.compass() + " here, " + w2.force() + " from the " + w2.compass() + " there");
+            dev.octocraft.war.navy.NavalWind.FIXED = new dev.octocraft.war.navy.NavalWind.Wind(45, 0.6);
+            check.accept(dev.octocraft.war.navy.NavalWind.at(123, 456, day).from() == 45, "a fixed wind for tests");
+            dev.octocraft.war.navy.NavalWind.FIXED = null;
+            pass("navalwind", ok[0], "points of sail, irons, gale and calm, seamanship, steam ignores the wind and burns coal (more at full), sail or steam, tacking, the wind field");
+        })));
+        st.add(step(10, (mc, s) -> {}));
+        return st;
+    }
+
+    /**
+     * broadside: guns bear only in their arcs (a broadside abeam on its own side, chasers fore and aft, turrets wide)
+     * and range (grape short); a salvo reloads (slower short-handed, faster under a gunnery admiral, a change of shot
+     * reloads); raking from astern does more hull and far more crew harm than the same shot abeam; round shot holes the
+     * hull, chain the sails, grape the crew, shell fires oak; armour turns round shot from a wooden ship and shell from
+     * anyone; ironclads beat wooden ships, an admiral's line beats the same ships fought by their captains, a monitor
+     * holds her own inshore against two frigates; the weather gauge helps the guns
+     */
+    private static List<Step> broadsideSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("broadside: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        var MW = dev.octocraft.war.navy.ShipClass.MAN_OF_WAR;
+        var IC = dev.octocraft.war.navy.ShipClass.IRONCLAD;
+        var FR = dev.octocraft.war.navy.ShipClass.FRIGATE;
+        var MO = dev.octocraft.war.navy.ShipClass.MONITOR;
+        var PORT = dev.octocraft.war.navy.NavalTactics.Slot.PORT;
+        var STBD = dev.octocraft.war.navy.NavalTactics.Slot.STARBOARD;
+        var BOW = dev.octocraft.war.navy.NavalTactics.Slot.BOW;
+        var TUR = dev.octocraft.war.navy.NavalTactics.Slot.TURRET;
+        var A = dev.octocraft.war.navy.NavalTactics.Ammo.class;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            // a man-of-war heading east (0) at the origin; the target placed round her
+            var n = seaFight(1, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW, MO}, new double[] {0, 30, 0}, captains(), MW);
+            var me = n.side(0).get(0);
+            var mon = n.side(0).get(1);
+            var t = n.side(1).getFirst();
+            java.util.function.BiConsumer<Double, Double> put = (x, z) -> { t.x = x; t.z = z; };
+            put.accept(0.0, 30.0);                                   // +z is to starboard of a ship heading east
+            check.accept(n.bears(me, STBD, t) && !n.bears(me, PORT, t) && !n.bears(me, BOW, t), "abeam to starboard: the starboard broadside bears, not the port");
+            put.accept(0.0, -30.0);
+            check.accept(n.bears(me, PORT, t) && !n.bears(me, STBD, t), "abeam to port: the port broadside");
+            put.accept(40.0, 2.0);
+            check.accept(!n.bears(me, PORT, t) && !n.bears(me, STBD, t) && n.bears(me, BOW, t), "dead ahead: only the bow chasers");
+            mon.x = 0; mon.z = 0; mon.heading = 0; me.x = 500;              // the monitor in her place
+            put.accept(30.0, 22.0);                                  // about 36 degrees off the bow
+            check.accept(n.bears(mon, TUR, t) && !dev.octocraft.war.navy.NavalTactics.inArc(MW, STBD, 36), "36 degrees off the bow: a monitor's turret bears, a broadside not");
+            me.x = 0;
+            mon.x = 500;
+            put.accept(0.0, 70.0);
+            me.ammo = dev.octocraft.war.navy.NavalTactics.Ammo.ROUND;
+            boolean roundReach = n.bears(me, STBD, t);
+            me.ammo = dev.octocraft.war.navy.NavalTactics.Ammo.GRAPE;
+            check.accept(roundReach && !n.bears(me, STBD, t), "70 blocks: round shot reaches, grape doesn't (" + Math.round(dev.octocraft.war.navy.NavalTactics.Ammo.GRAPE.reach()) + ")");
+            put.accept(0.0, 200.0);
+            me.ammo = dev.octocraft.war.navy.NavalTactics.Ammo.ROUND;
+            check.accept(!n.bears(me, STBD, t), "200 blocks: out of range");
+            // reload
+            put.accept(0.0, 25.0);
+            n.fire(me, STBD, t);
+            double full = me.reload[STBD.ordinal()];
+            me.ship.crew = 0.4;
+            n.fire(me, STBD, t);
+            double short_ = me.reload[STBD.ordinal()];
+            me.ship.crew = 1;
+            var gunner = admiralCmd();
+            gunner.reloadMul = 0.85;
+            n.commands.put(me.fleet, gunner);
+            n.fire(me, STBD, t);
+            double drilled = me.reload[STBD.ordinal()];
+            n.commands.put(me.fleet, captains());
+            check.accept(Math.abs(full - dev.octocraft.war.navy.NavalTactics.battery(MW).reloadSide()) < 0.5 && short_ > full * 1.3 && drilled < full,
+                    String.format("broadside reload: %.1f s, %.1f s with 40%% of her crew, %.1f s under a gunnery admiral", full, short_, drilled));
+            me.reload[PORT.ordinal()] = 0;
+            dev.octocraft.war.navy.NavalAi.setAmmo(me, dev.octocraft.war.navy.NavalTactics.Ammo.CHAIN);
+            check.accept(me.reload[PORT.ordinal()] > 0, "a change of shot draws the charges: the loaded port battery reloads");
+            // raking: the same weight of round shot from abeam and from astern into fresh targets
+            double[] hull = new double[2], crew = new double[2];
+            for (int i = 0; i < 2; i++) {
+                var r = seaFight(5, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 0, 0}, captains(), MW);
+                var a = r.side(0).getFirst();
+                var b = r.side(1).getFirst();
+                b.x = 0; b.z = 0; b.heading = 0;
+                if (i == 0) { a.x = 0; a.z = 25; } else { a.x = -25; a.z = 0; }   // abeam; astern
+                double h0 = b.ship.hp, c0 = b.ship.crew;
+                r.hit(a, STBD, b, 8, dev.octocraft.war.navy.NavalTactics.Ammo.ROUND);
+                hull[i] = h0 - b.ship.hp;
+                crew[i] = c0 - b.ship.crew;
+            }
+            check.accept(hull[1] > hull[0] * 1.6 && crew[1] > crew[0] * 2.5, String.format("raked from astern: hull %.1f against %.1f abeam, crew %.3f against %.3f",
+                    hull[1], hull[0], crew[1], crew[0]));
+            // the kinds of shot, the same hits on a fresh man-of-war each
+            java.util.Map<String, double[]> eff = new java.util.LinkedHashMap<>();
+            for (var am : dev.octocraft.war.navy.NavalTactics.Ammo.values()) {
+                var r = seaFight(6, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 0, 0}, captains(), MW);
+                var a = r.side(0).getFirst();
+                var b = r.side(1).getFirst();
+                a.x = 0; a.z = 25; b.x = 0; b.z = 0; b.heading = 0;
+                r.hit(a, STBD, b, 8, am);
+                eff.put(am.name(), new double[] {b.cls.hp - b.ship.hp, 1 - b.ship.sails, 1 - b.ship.crew, b.fire});
+            }
+            double[] R = eff.get("ROUND"), C = eff.get("CHAIN"), G = eff.get("GRAPE"), S = eff.get("SHELL");
+            check.accept(R[0] > C[0] * 4 && R[0] > G[0] * 8, String.format("round shot holes the hull: %.1f (chain %.1f, grape %.1f)", R[0], C[0], G[0]));
+            check.accept(C[1] > R[1] * 4, String.format("chain shot cuts the rigging: sails -%.3f (round -%.3f)", C[1], R[1]));
+            check.accept(G[2] > R[2] * 3, String.format("grape cuts down the crew: -%.3f (round -%.3f)", G[2], R[2]));
+            check.accept(S[3] > R[3] * 5 && S[3] > 0.05, String.format("shell sets oak afire: fire %.2f (round %.2f)", S[3], R[3]));
+            // armour
+            double[] dmg = new double[4];
+            Object[][] cases = {{MW, MW, "ROUND"}, {MW, IC, "ROUND"}, {IC, IC, "ROUND"}, {IC, IC, "SHELL"}};
+            for (int i = 0; i < cases.length; i++) {
+                var r = seaFight(7, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {(dev.octocraft.war.navy.ShipClass) cases[i][0]},
+                        new double[] {0, 0, 0}, captains(), (dev.octocraft.war.navy.ShipClass) cases[i][1]);
+                var a = r.side(0).getFirst();
+                var b = r.side(1).getFirst();
+                a.x = 0; a.z = 25; b.x = 0; b.z = 0; b.heading = 0;
+                r.hit(a, STBD, b, 8, dev.octocraft.war.navy.NavalTactics.Ammo.valueOf((String) cases[i][2]));
+                dmg[i] = b.cls.hp - b.ship.hp;
+            }
+            check.accept(dmg[1] < dmg[0] * 0.4 && dmg[2] > dmg[1] * 2 && dmg[3] < dmg[2] * 0.7,
+                    String.format("armour: oak's round shot on oak %.1f, on iron %.1f; an ironclad's rifles on iron %.1f, her shell on iron %.1f", dmg[0], dmg[1], dmg[2], dmg[3]));
+            // the gauge
+            var gz = seaFight(8, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 0, 0}, captains(), MW);
+            var ga = gz.side(0).getFirst();
+            var gb = gz.side(1).getFirst();
+            gb.x = 0; gb.z = 0; ga.x = 0; ga.z = 30;                 // the wind from the south (+z): ga is to windward
+            double up = gz.hitShare(ga, gb), down = gz.hitShare(gb, ga);
+            check.accept(gz.windward(ga, gb) && up > down * 1.1, String.format("the weather gauge: %.2f of the shot hits from windward, %.2f from leeward", up, down));
+            // battles fought out
+            int icWins = 0, lineWins = 0, monHolds = 0;
+            for (long seed = 1; seed <= 4; seed++) {
+                if (fightOut(seaFight(seed, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {IC},
+                        new double[] {0, 60, 180}, captains(), MW, MW), 900) == 0) icWins++;
+            }
+            for (long seed = 1; seed <= 6; seed++) {
+                if (fightOut(seaFight(seed, 90, new double[] {0, 70, 180}, admiralCmd(), new dev.octocraft.war.navy.ShipClass[] {MW, MW, MW},
+                        new double[] {60, 0, 0}, captains(), MW, MW, MW), 900) == 0) lineWins++;
+            }
+            for (long seed = 1; seed <= 3; seed++) {
+                var m = seaFight(seed, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MO}, new double[] {-20, 0, 180}, captains(), FR, FR);
+                for (double tt = 0; tt < 45; tt += 0.2) m.step(0.2);
+                double mos = m.side(0).getFirst().hull(), frs = (m.side(1).get(0).hull() + m.side(1).get(1).hull()) / 2;
+                if (mos > frs && mos > 0.3) monHolds++;
+            }
+            check.accept(icWins >= 3, "an ironclad against two men-of-war: wins " + icWins + " of 4");
+            check.accept(lineWins >= 4, "three men-of-war under an admiral (line, gauge, shot chosen) against three fought by their captains: wins " + lineWins + " of 6");
+            check.accept(monHolds == 3, "a monitor inshore against two frigates: ahead after 45 s in " + monHolds + " of 3");
+            pass("broadside", ok[0], "arcs, range, reload (crew, admiral, change of shot), raking, the four shots, armour, the gauge, ironclads, the admiral's line, the monitor");
+        })));
+        st.add(step(10, (mc, s) -> {}));
+        return st;
+    }
+
+    /**
+     * boarding: a crew whose morale breaks strikes; an enemy lying by a struck ship takes possession (a prize with a
+     * prize crew, on the captor's side); boarders carry a short-handed ship, a battened-down monitor throws them back;
+     * scuttling sinks a prize; on the world: a struck ship left when her side is beaten goes to the victor and joins his
+     * fleet; crew and sails are saved (old saves load full); an admiral advising only keeps his bonuses but doesn't fight
+     * the ships, and is saved so
+     */
+    private static List<Step> boardingSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 920000, Z = 0;
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[4];                 // blue fleet, red fleet, the red ship, blue nation
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("boarding: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        var MW = dev.octocraft.war.navy.ShipClass.MAN_OF_WAR;
+        var FR = dev.octocraft.war.navy.ShipClass.FRIGATE;
+        var MO = dev.octocraft.war.navy.ShipClass.MONITOR;
+        var K = dev.octocraft.war.navy.NavalBattle.Kind.class;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            // morale breaks: she strikes
+            var n = seaFight(1, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 100, 0}, captains(), MW, MW);
+            var blue = n.side(0).getFirst();
+            var red = n.side(1).getFirst();
+            red.morale = dev.octocraft.war.navy.NavalTactics.STRIKE - 0.02;
+            red.lastHit = n.time;
+            n.step(0.2);
+            check.accept(red.struck && n.events.stream().anyMatch(e -> e.kind() == dev.octocraft.war.navy.NavalBattle.Kind.STRUCK),
+                    "morale broken: she strikes her colours");
+            check.accept(!n.bears(blue, dev.octocraft.war.navy.NavalTactics.Slot.STARBOARD, red), "nobody fires on a struck ship");
+            // lying by her: possession
+            blue.x = red.x; blue.z = red.z - 9; blue.heading = red.heading; blue.order.set(dev.octocraft.war.navy.NavalBattle.Order.HOLD, null);
+            var other = n.side(1).get(1);
+            other.x = red.x + 110; other.z = red.z; other.fireAtWill = false; other.order.set(dev.octocraft.war.navy.NavalBattle.Order.HOLD, null);   // her consort off, out of the fight
+            double crewBefore = blue.ship.crew;
+            for (int i = 0; i < 30; i++) { n.step(0.2); blue.x = red.x; blue.z = red.z - 9; }
+            check.accept(red.side == 0 && red.prize && !red.struck && red.ship.crew < 0.5 && blue.ship.crew < crewBefore,
+                    String.format("possession after %.0f s alongside: a prize on our side with a prize crew of %.0f%% (from ours: %.0f%% -> %.0f%%)",
+                            dev.octocraft.war.navy.NavalTactics.TAKE, red.ship.crew * 100, crewBefore * 100, blue.ship.crew * 100));
+            n.scuttle(red);
+            check.accept(red.sunk, "a prize scuttled");
+            // boarders: a man-of-war carries a short-handed frigate
+            var b = seaFight(2, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 5, 0}, captains(), FR);
+            var mw = b.side(0).getFirst();
+            var fr = b.side(1).getFirst();
+            fr.ship.crew = 0.3;
+            mw.x = 0; mw.z = 0; fr.x = 0; fr.z = 5; fr.heading = 0; mw.heading = 0;
+            mw.order.set(dev.octocraft.war.navy.NavalBattle.Order.BOARD, fr.id());
+            fr.order.set(dev.octocraft.war.navy.NavalBattle.Order.HOLD, null);
+            fr.fireAtWill = false;
+            mw.fireAtWill = false;
+            for (int i = 0; i < 300 && fr.side == 1; i++) b.step(0.2);
+            check.accept(fr.side == 0 && fr.prize && fr.nation.equals(mw.nation), String.format("boarded: the frigate (crew 30%%) carried by the man-of-war's boarders (her crew now %.0f%%)", mw.ship.crew * 100));
+            // a monitor battened down throws them back
+            var m = seaFight(3, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 5, 0}, captains(), MO);
+            var mw2 = m.side(0).getFirst();
+            var mo = m.side(1).getFirst();
+            mw2.ship.crew = 0.3;
+            mw2.x = 0; mw2.z = 0; mo.x = 0; mo.z = 5; mo.heading = 0; mw2.heading = 0;
+            mw2.order.set(dev.octocraft.war.navy.NavalBattle.Order.BOARD, mo.id());
+            mo.order.set(dev.octocraft.war.navy.NavalBattle.Order.HOLD, null);
+            mo.fireAtWill = false;
+            mw2.fireAtWill = false;
+            boolean repelled = false;
+            for (int i = 0; i < 300 && mo.side == 1; i++) {
+                m.step(0.2);
+                if (m.events.stream().anyMatch(e -> e.kind() == dev.octocraft.war.navy.NavalBattle.Kind.REPELLED)) repelled = true;
+            }
+            check.accept(mo.side == 1 && repelled, "a monitor battened down under her turret throws back the boarders of a short-handed man-of-war");
+            // saved: crew and sails, old saves full; an admiral advising
+            var f = new dev.octocraft.war.navy.Fleet(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "Probe");
+            f.ships.add(new dev.octocraft.war.navy.Fleet.Ship(MW, "Probe"));
+            f.ships.getFirst().crew = 0.35;
+            f.ships.getFirst().sails = 0.6;
+            var back = dev.octocraft.war.navy.Fleet.fromTag(f.toTag());
+            var old = f.toTag();
+            ((net.minecraft.nbt.CompoundTag) old.getList("ships", 10).get(0)).remove("crew");
+            ((net.minecraft.nbt.CompoundTag) old.getList("ships", 10).get(0)).remove("sails");
+            var oldBack = dev.octocraft.war.navy.Fleet.fromTag(old);
+            check.accept(Math.abs(back.ships.getFirst().crew - 0.35) < 1e-9 && Math.abs(back.ships.getFirst().sails - 0.6) < 1e-9
+                    && oldBack.ships.getFirst().crew == 1 && oldBack.ships.getFirst().sails == 1, "crew and sails saved; an old save's ships come back fully manned");
+            var adm = new dev.octocraft.war.navy.Admiral(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "Probe");
+            adm.adviseOnly = true;
+            var admBack = dev.octocraft.war.navy.Admiral.fromTag(adm.toTag());
+            var oldAdm = adm.toTag();
+            oldAdm.remove("advise");
+            check.accept(admBack.adviseOnly && !dev.octocraft.war.navy.Admiral.fromTag(oldAdm).adviseOnly, "advise only saved; older saves command");
+            // on the world: a fight between two fleets, the red ship struck and her side beaten
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            dev.octocraft.war.navy.Fleets.TEST_COAST = X + 400;
+            dev.octocraft.war.navy.NavalWind.FIXED = new dev.octocraft.war.navy.NavalWind.Wind(90, 0.5);
+            var bn = testNation(s, "Prizeland", "british", 0x3355BB);
+            var rn = testNation(s, "Struckland", "spanish", 0xBB3333);
+            w.setRelation(bn.id, rn.id, dev.octocraft.world.Relation.WAR);
+            var bf = navyFleet(s, bn.id, "Prize Squadron", X - 100, Z, MW, FR);
+            var rf = navyFleet(s, rn.id, "Doomed Squadron", X - 100, Z + 40, FR);
+            bf.mission = dev.octocraft.war.navy.Fleet.Mission.HOLD;
+            rf.mission = dev.octocraft.war.navy.Fleet.Mission.HOLD;
+            ids[0] = bf.id;
+            ids[1] = rf.id;
+            ids[2] = rf.ships.getFirst().id;
+            ids[3] = bn.id;
+            // the advise toggle: bonuses kept, the battle left to the player and captains
+            bn.treasury += dev.octocraft.war.navy.Admiral.COST;
+            check.accept(dev.octocraft.war.navy.NavalOps.raise(s, w, bn, "Probe Advisor") == null, "an admiral raised");
+            var a = w.admirals.getLast();
+            dev.octocraft.war.navy.NavalOps.assign(w, bn, a.id.toString(), bf.id + "|");
+            check.accept(dev.octocraft.war.navy.NavalBattles.command(w, bf).ai, "in command he fights the ships");
+            dev.octocraft.war.navy.NavalOps.advise(s, w, bn, a.id.toString(), "on");
+            var cmd = dev.octocraft.war.navy.NavalBattles.command(w, bf);
+            check.accept(a.adviseOnly && !cmd.ai && Math.abs(cmd.fireMul - a.fireMul()) < 1e-9 && dev.octocraft.war.navy.NavalOps.operation(s, w, bn, a.id.toString(), "HUNT|0|0") != null,
+                    "advising: no operations, the captains fight, his gunnery still counts (x" + String.format("%.2f", cmd.fireMul) + ")");
+            dev.octocraft.war.navy.NavalBattles.engage(s, w, bf, rf);
+            var battle = dev.octocraft.war.navy.NavalBattles.of(bf.id);
+            check.accept(battle != null && battle.ships.size() == 3, "the fleets met: a battle of " + (battle == null ? 0 : battle.ships.size()) + " ships");
+            if (battle != null) {
+                var r = battle.find(ids[2]);
+                r.struck = true;                                    // she has struck: her side has nothing left fighting
+            }
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var bf = fleet(s, ids[0]);
+            var rf = fleet(s, ids[1]);
+            check.accept(dev.octocraft.war.navy.NavalBattles.of(ids[0]) == null, "the battle is over");
+            var prize = bf == null ? null : bf.ship(ids[2]);
+            check.accept(prize != null && (rf == null || rf.ship(ids[2]) == null) && prize.crew < 0.5,
+                    "the struck frigate joined the victor's squadron as a prize" + (prize == null ? "" : String.format(" (prize crew %.0f%%)", prize.crew * 100)));
+            check.accept(bf != null && bf.fighting == null, "the victors are no longer fighting");
+            w.fleets.removeIf(f -> f.id.equals(ids[0]) || f.id.equals(ids[1]));
+            w.admirals.removeIf(x -> x.nation.equals(ids[3]));
+            dev.octocraft.war.navy.Fleets.TEST_COAST = Double.NaN;
+            dev.octocraft.war.navy.NavalWind.FIXED = null;
+            pass("boarding", ok[0], "strike on broken morale, possession, prize crew, boarders carry a ship, a monitor repels them, scuttle, saved, advise only, a prize joins the victor's fleet");
+        })));
+        st.add(step(70, (mc, s) -> {}));
+        return st;
     }
 
     // ---------------------------------------------------------------- the light warships: frigates and monitors
