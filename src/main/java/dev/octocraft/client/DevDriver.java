@@ -390,6 +390,7 @@ final class DevDriver {
         all.add(new Scenario("uiwidgets", uiWidgetSteps()));
         all.add(new Scenario("generalcommand", generalCommandSteps()));
         all.add(new Scenario("culture", cultureSteps()));
+        all.add(new Scenario("generalskills", generalSkillSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -1191,6 +1192,186 @@ final class DevDriver {
         }
         st.add(step(10 + models.length * 40, (mc, s) -> s.execute(() -> command(s, "gamemode creative"))));
         return st;
+    }
+
+    // ---------------------------------------------------------------- generals' skills and officer schools
+
+    /**
+     * generals' skills: new generals start at 1-2 (a trait's skill one higher); a skill level changes its effect by the
+     * per-level step; an old save gets skills from experience and traits; a battle teaches the skill used (Attack, not
+     * Defence) and promotes it when it is over; officer school is refused without an academy and without the money,
+     * takes the general away from his division for its course and brings him back a level better; the school's cap
+     * and the top level hold; skills and a course in progress survive a save round trip
+     */
+    private static List<Step> generalSkillSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 760000;
+        java.util.UUID[] ids = new java.util.UUID[6];                 // nation, general, second general, blue div, red div, academy town
+        boolean[] ok = {true};
+        double[] saved = new double[2];                               // BATTLE_OVER, SCHOOL_SECONDS_PER_LEVEL to restore
+        int[] before = new int[1];
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("generalskills: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        var ATK = dev.octocraft.war.General.Skill.ATTACK;
+        var DEF = dev.octocraft.war.General.Skill.DEFENCE;
+        var LOG = dev.octocraft.war.General.Skill.LOGISTICS;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            saved[0] = dev.octocraft.war.Field.BATTLE_OVER;
+            saved[1] = dev.octocraft.war.General.SCHOOL_SECONDS_PER_LEVEL;
+            var blue = testNation(s, "Skillandia", "british", 0x3355BB);
+            var red = testNation(s, "Skillfoe", "german", 0xBB3333);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            ids[0] = blue.id;
+            blue.treasury = 5000;
+            // skills at the start
+            for (int k = 0; k < 6; k++) {
+                check.accept(dev.octocraft.war.Operations.raise(s, w, blue, "") == null, "raised a general");
+                var g = w.generals.getLast();
+                boolean right = true;
+                for (var sk : dev.octocraft.war.General.Skill.values()) {
+                    int head = g.has(dev.octocraft.war.General.traitFor(sk)) ? 1 : 0, l = g.level(sk);
+                    if (l < 1 + head || l > 2 + head) right = false;
+                }
+                check.accept(right, "starts at 1-2, a trait's skill one up: " + g.name + " " + g.skillLine() + " (" + g.traitList() + ")");
+                if (k == 0) ids[1] = g.id;
+                if (k == 1) ids[2] = g.id;
+            }
+            var g = gen(s, ids[1]);
+            // a skill level changes the effect by the step
+            g.traits.clear();
+            java.util.Arrays.fill(g.level, 1);
+            g.battles = 0;
+            g.xp = 0;
+            double d1 = g.defenceMul(), u1 = g.useMul(), c1 = g.casualtiesMul(false);
+            var any = fieldDiv(s, blue.id, "Skill probe", X, 4000, "light_infantry");
+            double a1 = g.attackMul(any, true), a1f = g.attackMul(any, false), sp1 = g.speedMul();
+            w.divisions.remove(any);
+            g.level[DEF.ordinal()] = 3;
+            g.level[ATK.ordinal()] = 4;
+            g.level[LOG.ordinal()] = 2;
+            g.level[dev.octocraft.war.General.Skill.MANOEUVRE.ordinal()] = 5;
+            double step = dev.octocraft.war.General.PER_LEVEL;
+            check.accept(Math.abs(g.defenceMul() - d1 - 2 * step) < 1e-9, String.format("Defence 3: defence x%.2f (level 1: x%.2f)", g.defenceMul(), d1));
+            check.accept(Math.abs(g.attackMul(any, true) - a1 - 3 * step) < 1e-9 && Math.abs(g.attackMul(any, false) - a1f) < 1e-9,
+                    String.format("Attack 4: attack x%.2f (level 1: x%.2f)", g.attackMul(any, true), a1));
+            check.accept(Math.abs(g.useMul() - u1 * (1 - step)) < 1e-9, String.format("Logistics 2: supplies used x%.2f (level 1: x%.2f)", g.useMul(), u1));
+            check.accept(Math.abs(g.speedMul() - sp1 - 4 * step) < 1e-9, String.format("Manoeuvre 5: march x%.2f", g.speedMul()));
+            check.accept(g.casualtiesMul(false) < c1, String.format("Defence 3: losses holding x%.2f (level 1: x%.2f)", g.casualtiesMul(false), c1));
+            // an old save: skills from experience and traits
+            g.xp = 0.6;
+            g.traits.add(dev.octocraft.war.General.Trait.LOGISTICIAN);
+            var tag = g.toTag();
+            tag.remove("skills");
+            var o = dev.octocraft.war.General.fromTag(tag);
+            check.accept(o.level(LOG) == 3 && o.level(ATK) == 2, "an old save's general: " + o.skillLine() + " from xp 0.6 and Logistician");
+            g.traits.clear();
+            g.xp = 0;
+            java.util.Arrays.fill(g.level, 1);
+            // no academy: refused
+            String err = dev.octocraft.war.Operations.school(s, w, blue, g.id.toString(), "LOGISTICS|");
+            check.accept(err != null && err.contains("Academy"), "no academy: " + err);
+            // a town with a Military Academy, the nation's
+            TownRecord t = testCity(s, new BlockPos(X + 4000, 0, 0), "Sandhurst Vale", false, "military_academy");
+            OctoWorld.get(s).setNation(s, t, blue.id);
+            ids[5] = t.id();
+            int n = dev.octocraft.war.General.academies(OctoWorld.get(s).towns(), id -> TownData.get(s).state(id), blue.id).size();
+            check.accept(n == 1, "the nation has an academy: " + n);
+            // the battle: his division attacks a red one, alone
+            var a = fieldDiv(s, blue.id, "Skill Blue", X, 0, "light_infantry", "light_infantry", "light_infantry", "light_infantry");
+            var r = fieldDiv(s, red.id, "Skill Red", X + 30, 0, "light_infantry", "light_infantry");
+            r.defenceTactic = dev.octocraft.war.Doctrine.Tactic.HOLD;
+            ids[3] = a.id;
+            ids[4] = r.id;
+            check.accept(dev.octocraft.war.Operations.assign(w, blue, g.id.toString(), a.id.toString()) == null, "he leads " + a.name);
+            var ord = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.ATTACK);
+            ord.points.add(new double[] {X + 30, 0});
+            a.order = ord;
+            g.skillXp[ATK.ordinal()] = dev.octocraft.war.General.need(1) - 3;   // the battle will be enough for Attack 2
+            dev.octocraft.war.Field.BATTLE_OVER = 3;
+            player(s).teleportTo(s.overworld(), X - 3000, 100, 0, 0, 0);
+        })));
+        st.add(step(300, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var g = gen(s, ids[1]);
+            check.accept(g.fought >= 0 && g.pending[ATK.ordinal()] > g.pending[DEF.ordinal()],
+                    String.format("in battle at %s: Attack %.1f, Defence %.1f learnt so far, not yet counted (Attack %d)", g.battleAt,
+                            g.pending[ATK.ordinal()], g.pending[DEF.ordinal()], g.level(ATK)));
+            var r = byId(s, ids[4]);
+            if (r != null) w.divisions.remove(r);                     // the enemy is gone: the battle is over
+        })));
+        st.add(step(440, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var g = gen(s, ids[1]);
+            boolean logged = g.log.stream().anyMatch(l -> l.contains("Promoted Attack to 2 after the battle at"));
+            check.accept(g.fought < 0 && g.level(ATK) == 2 && g.level(DEF) == 1,
+                    "the battle taught Attack, not Defence: " + g.skillLine() + String.format(" (xp: Attack %.1f, Defence %.1f)", g.skillXp[ATK.ordinal()], g.skillXp[DEF.ordinal()]));
+            check.accept(logged, "in his log: " + (g.log.isEmpty() ? "-" : g.log.getLast()));
+            // officer school: no money
+            var blue = w.nations.get(ids[0]);
+            blue.treasury = 10;
+            String err = dev.octocraft.war.Operations.school(s, w, blue, g.id.toString(), "LOGISTICS|" + ids[5]);
+            check.accept(err != null && err.contains("costs"), "no money: " + err);
+            blue.treasury = 5000;
+            // sent: away from his division, paid for, for a while
+            dev.octocraft.war.General.SCHOOL_SECONDS_PER_LEVEL = 3;
+            g.level[LOG.ordinal()] = 2;
+            before[0] = 2;
+            err = dev.octocraft.war.Operations.school(s, w, blue, g.id.toString(), "LOGISTICS|" + ids[5]);
+            var a = byId(s, ids[3]);
+            check.accept(err == null && g.atSchool() && g.division == null && g.studying == LOG, "sent to school: " + err);
+            check.accept(Math.abs(blue.treasury - (5000 - dev.octocraft.war.General.schoolCost(3))) < 1e-6, "paid " + Math.round(5000 - blue.treasury));
+            check.accept(a != null && a.order.type == dev.octocraft.war.Order.Type.ATTACK, "his division keeps its orders");
+            check.accept(dev.octocraft.war.Operations.assign(w, blue, g.id.toString(), ids[3].toString()) != null, "he can't take a division while away");
+            check.accept(g.schoolUntil - g.schoolFrom == 20L * 3 * 2, "the course to Logistics 3 takes " + (g.schoolUntil - g.schoolFrom) / 20 + " s here");
+            var g2 = gen(s, ids[2]);
+            String full = dev.octocraft.war.Operations.school(s, w, blue, g2.id.toString(), "DEFENCE|" + ids[5]);
+            check.accept(full != null, "one student an academy: " + full);
+        })));
+        st.add(step(470, (mc, s) -> s.execute(() -> {
+            var g = gen(s, ids[1]);
+            check.accept(g.atSchool() && g.level(LOG) == before[0], "still studying after a second and a half: Logistics " + g.level(LOG));
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var b = back.generals.stream().filter(x -> x.id.equals(ids[1])).findFirst().orElse(null);
+            check.accept(b != null && java.util.Arrays.equals(b.level, g.level) && java.util.Arrays.equals(b.skillXp, g.skillXp)
+                    && ids[5].equals(b.school) && b.studying == LOG && b.schoolUntil == g.schoolUntil,
+                    "saved and loaded at school: " + (b == null ? "-" : b.skillLine() + " studying " + b.studying));
+        })));
+        st.add(step(760, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var g = gen(s, ids[1]);
+            boolean logged = g.log.stream().anyMatch(l -> l.contains("Returned from the academy at Sandhurst Vale: Logistics 3"));
+            check.accept(!g.atSchool() && g.level(LOG) == 3, "back from school: " + g.skillLine());
+            check.accept(logged, "in his log: " + (g.log.isEmpty() ? "-" : g.log.getLast()));
+            var blue = w.nations.get(ids[0]);
+            // the caps: school to 4, battle to 5
+            g.level[LOG.ordinal()] = dev.octocraft.war.General.SCHOOL_CAP;
+            String err = dev.octocraft.war.Operations.school(s, w, blue, g.id.toString(), "LOGISTICS|" + ids[5]);
+            check.accept(err != null && !g.atSchool(), "school stops at " + dev.octocraft.war.General.SCHOOL_CAP + ": " + err);
+            var up = g.learn(LOG, 100000);
+            check.accept(g.level(LOG) == 5 && up.equals(List.of(5)), "battle takes it to 5 and no further: " + g.level(LOG));
+            g.learn(LOG, 100000);
+            check.accept(g.level(LOG) == 5 && g.progress(LOG) == 1, "top level stays 5");
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            var b = back.generals.stream().filter(x -> x.id.equals(ids[1])).findFirst().orElse(null);
+            check.accept(b != null && java.util.Arrays.equals(b.level, g.level) && !b.atSchool(), "saved and loaded: " + (b == null ? "-" : b.skillLine()));
+            dev.octocraft.war.Field.BATTLE_OVER = (int) saved[0];
+            dev.octocraft.war.General.SCHOOL_SECONDS_PER_LEVEL = (int) saved[1];
+            var a = byId(s, ids[3]);
+            if (a != null) w.divisions.remove(a);
+            pass("generalskills", ok[0], "skills start right, battle teaches the skill used, levels change the numbers, officer school"
+                    + " (refusals, time away, +1, caps), saved");
+        })));
+        st.add(step(770, (mc, s) -> {}));
+        return st;
+    }
+
+    private static dev.octocraft.war.General gen(MinecraftServer s, java.util.UUID id) {
+        for (var g : dev.octocraft.world.OctoWorldData.get(s).state.generals) if (g.id.equals(id)) return g;
+        return null;
     }
 
     // ---------------------------------------------------------------- culture buildings and national landmarks
@@ -3796,6 +3977,10 @@ final class DevDriver {
             player(s).teleportTo(s.overworld(), X - 30, -45, Z - 55, -10, 22);
         })));
         st.add(step(40, (mc, s) -> s.execute(() -> {
+            // the chunks first: a forceload only queues them, and a /fill over chunks not yet loaded does nothing (run
+            // first in a fresh world, beachhead once got no sea and no beach at all and its craft "landed" on grass)
+            for (int cx = ((int) X - 220) >> 4; cx <= ((int) X + 120) >> 4; cx++)
+                for (int cz = ((int) Z - 90) >> 4; cz <= ((int) Z + 90) >> 4; cz++) s.overworld().getChunk(cx, cz);
             for (int x = (int) X - 200; x < X; x += 50)                // the sea west of the coast, three blocks deep
                 command(s, "fill " + x + " -63 " + (int) (Z - 70) + " " + Math.min((int) X - 1, x + 49) + " -61 " + (int) (Z + 70) + " water");
             if (variant.equals("cliff")) {                           // a sheer cliff out of the water, 8 high

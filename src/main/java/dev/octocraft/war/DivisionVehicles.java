@@ -176,11 +176,15 @@ public final class DivisionVehicles {
             if (f != null) f.shown = true;
             out.add(new Live(craft, craft.freightId(), boats + c, 0, false));
             double deck = craft.getY() + 1.2;                         // dropped onto her tank deck
+            double room = craft.size().length() / 2 - 1.5;           // the deck ends short of her bow and stern
             for (int k = 0; k < 2 && c * 2 + k < show; k++) {
                 int i = c * 2 + k;
                 String model = Supply.modelFor(Supply.VEHICLE_ITEMS.get(kinds.get(i)), culture);
                 if (model == null || !VehicleSizes.has(model)) continue;
-                double along = k == 0 ? 10 : 1;                       // forward of the wheelhouse, one behind the other
+                // forward of the wheelhouse, one behind the other, each wholly on her deck (a flatboat is 17 m: a gun
+                // set further forward than her bow went into the sea)
+                double half = VehicleSizes.get(model).length() / 2;
+                double along = k == 0 ? Math.min(10, room - half) : Math.max(-(room - half), Math.min(1, room - half - half * 2 - 1.5));
                 Supply.Tank tank = Supply.tank(model);
                 VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, model, cx + ux * along, cz + uz * along, yaw,
                         new LinkedHashMap<>(Gunnery.issue(model)), tank == null ? -1 : tank.cans());
@@ -244,8 +248,9 @@ public final class DivisionVehicles {
             double step = Math.min(dist, HAND_SPEED / 20);
             double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
-            if (y - v.getY() > MAX_STEP) return;                         // a sea wall or a cliff: it stays below
-            v.moveTo(nx, y, nz, v.getYRot(), 0);
+            if (y - standing(level, v) > MAX_STEP) return;               // a sea wall or a cliff: it stays below
+            double ny = ship != null ? Math.max(y, v.getY()) : y;        // along her deck to the ramp, not through it
+            v.moveTo(nx, ny, nz, v.getYRot(), 0);
             return;
         }
         v.ai().goal(v.getX() + fx * up, v.getZ() + fz * up, STATION_SPEED / 20);
@@ -425,6 +430,18 @@ public final class DivisionVehicles {
     public static double MAX_DROP = 3;
 
     /**
+     * the height a vehicle's climb is measured from: where it stands, or the water's surface when it is in the sea or a
+     * river (a gun that went over the side sinks to the bottom, but its crew wades it out at the surface: measured from
+     * the sea bed, a shelving beach would have been a 3-block wall and the gun stayed in the sea for good)
+     */
+    static double standing(ServerLevel level, VehicleEntity v) {
+        net.minecraft.core.BlockPos col = net.minecraft.core.BlockPos.containing(v.getX(), 0, v.getZ());
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
+        if (top > v.getY() && !level.getFluidState(col.atY(top - 1)).isEmpty()) return top;
+        return v.getY();
+    }
+
+    /**
      * where a vehicle that has fallen far behind may reappear near (x, z): dry ground it could have got to over the
      * ground from where it is, a step at a time (never up a cliff, never off a ship's deck); null if there is none
      * (it then comes on the slow way). Looked for at most once a second for each vehicle.
@@ -441,7 +458,7 @@ public final class DivisionVehicles {
                 if (!level.hasChunkAt(col)) continue;
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
                 if (!level.getFluidState(col.atY(y - 1)).isEmpty()) continue;   // not into the water
-                if (walkable(level, v.getX(), v.getY(), v.getZ(), cx, cz)) return new double[] {cx, cz, y};
+                if (walkable(level, v.getX(), standing(level, v), v.getZ(), cx, cz)) return new double[] {cx, cz, y};
             }
         }
         return null;
@@ -632,7 +649,7 @@ public final class DivisionVehicles {
             double step = Math.min(dist, HAND_SPEED / 20);
             double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
-            if (y - v.getY() > MAX_STEP) return;                         // a wall or a cliff: the crew can't haul it up
+            if (y - standing(level, v) > MAX_STEP) return;               // a wall or a cliff: the crew can't haul it up
             v.moveTo(nx, y, nz, v.getYRot(), 0);
             return;
         }
