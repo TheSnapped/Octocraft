@@ -3795,6 +3795,10 @@ final class DevDriver {
             player(s).teleportTo(s.overworld(), X - 30, -45, Z - 55, -10, 22);
         })));
         st.add(step(40, (mc, s) -> s.execute(() -> {
+            // the chunks first: a forceload only queues them, and a /fill over chunks not yet loaded does nothing (run
+            // first in a fresh world, beachhead once got no sea and no beach at all and its craft "landed" on grass)
+            for (int cx = ((int) X - 220) >> 4; cx <= ((int) X + 120) >> 4; cx++)
+                for (int cz = ((int) Z - 90) >> 4; cz <= ((int) Z + 90) >> 4; cz++) s.overworld().getChunk(cx, cz);
             for (int x = (int) X - 200; x < X; x += 50)                // the sea west of the coast, three blocks deep
                 command(s, "fill " + x + " -63 " + (int) (Z - 70) + " " + Math.min((int) X - 1, x + 49) + " -61 " + (int) (Z + 70) + " water");
             if (variant.equals("cliff")) {                           // a sheer cliff out of the water, 8 high
