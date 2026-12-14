@@ -47,6 +47,27 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
 - **Ride along:** right-click a passing convoy wagon, train or ship to board it. Riders are set down safely when the trip ends.
 - **Send settlers:** send any number from a chosen town (at least 4). Supplies scale with the party. Settlers sail from a port when their route crosses the sea.
 
+### Military
+- **Cavalry Brigade:** a fourth formation with hussars, cuirassiers, dragoons (mounted infantry who fight on foot) and horse artillery. It marches at twice the infantry's pace but has no wagon train. Heavy cavalry can be raised at last.
+- **Horses eat fodder:** every horse of the cavalry, gun teams, staff and wagons eats hay, wheat, oats or barley. Without fodder, cavalry fights at half strength and cannot charge, the division crawls at 3 km/h, and ammunition comes up at half the rate.
+- **Food for the troops:** divisions eat any food the towns stock, including all the period dishes, not only bread. Food is kept apart from ammunition, so an empty larder no longer stops cartridges coming up. Hungry troops lose men every few seconds, fight worse and lose heart.
+- **Supply readout:** ammunition, food and fodder are shown in the division panel, its tooltip and the Divisions tab.
+- **Supply wagons:** raising a formation without its wagons says what is missing and that the Armoury makes them.
+- **Generals:**
+  - raise them on the Army screen's new Generals tab, for 150 from the treasury;
+  - name them yourself (a period name for your culture is offered) and rename them at any time;
+  - each has one or two traits: Cavalry Leader, Logistician, Defensive, Aggressive or Inspiring;
+  - they gain rank with battles, from Brigadier General to General;
+  - one general leads a division and makes it fight and keep supplied better;
+  - a general can be killed or captured when his division is destroyed.
+- **Armies and operations:**
+  - attach more divisions to a general's army on the Divisions tab;
+  - give the army an operational order on the army map: Offensive (a town, an area or an enemy force), Defend, Halt or Return;
+  - the general picks the targets, attacks with the whole army at good odds, waits for food, fodder and ammunition, and sends badly hurt divisions home to refit;
+  - he reports each decision ("Attacking X at 3:2 odds", "Holding: food low", "Objective taken") on the map and in his log;
+  - a direct order to one of his divisions takes it out of his hands.
+- Field guns no longer appear on top of cliffs when they catch up with their division, and gun crews can't haul a gun up a cliff.
+
 ### Nations and the map
 - **Claims tripled:** 1,200 chunks plus 6 per resident.
 - **Nation names drawn HOI4-style:**
