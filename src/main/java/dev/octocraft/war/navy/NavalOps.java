@@ -698,7 +698,7 @@ public final class NavalOps {
     }
 
     /** blocks sailed by his own fleet (from Fleets each second): long voyages teach Seamanship and Logistics */
-    static void sailed(MinecraftServer server, WorldSnapshot w, Admiral a, double blocks, long now) {
+    public static void sailed(MinecraftServer server, WorldSnapshot w, Admiral a, double blocks, long now) {
         if (blocks <= 0 || a.atSchool()) return;
         a.voyage += blocks;
         while (a.voyage >= VOYAGE_BLOCKS) {
@@ -712,7 +712,7 @@ public final class NavalOps {
      * ship {@code s} of fleet {@code f} has gone down: an admiral flying his flag in her is killed, taken, or escapes
      * (shifting his flag to the biggest ship left, or coming ashore when none is)
      */
-    static void flagshipLost(MinecraftServer server, WorldSnapshot w, Fleet f, Fleet.Ship s, long now) {
+    public static void flagshipLost(MinecraftServer server, WorldSnapshot w, Fleet f, Fleet.Ship s, long now) {
         for (Admiral a : new ArrayList<>(w.admirals)) {
             if (!s.id.equals(a.flagship)) continue;
             Nation n = w.nations.get(a.nation);
