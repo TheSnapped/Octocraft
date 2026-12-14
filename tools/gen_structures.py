@@ -17,6 +17,7 @@ import bld_eastasian
 import bld_chinese
 import bld_indian
 import bld_native
+import bld_native_states
 import bld_europe
 import bld_food
 import bld_industry
@@ -74,6 +75,8 @@ for st in ["american", "japanese", "chinese", "indian"]:
         BUILDINGS[f"{st}/{n}"] = _civic(n, st)
 for n in INDUSTRY:
     BUILDINGS[f"industry/{n}"] = getattr(bld_industry, n)
+BUILDINGS["indian/bazaar"] = bld_indian.bazaar
+BUILDINGS["indian/taj_mahal"] = bld_indian.taj_mahal
 BUILDINGS["infra/port"] = bld_infra.port
 BUILDINGS["infra/naval_dockyard"] = bld_infra.naval_dockyard
 BUILDINGS["infra/railway_station"] = bld_infra.railway_station
@@ -88,6 +91,7 @@ for n in ("livestock_farm",):                      # the others moved to farm/ a
     BUILDINGS[f"food/{n}"] = getattr(bld_food, n)
 
 BUILDINGS.update(bld_native.buildings())
+BUILDINGS.update(bld_native_states.buildings())
 
 for n, fn in bld_plantation.ALL.items():
     BUILDINGS[f"farm/{n}"] = fn
