@@ -93,7 +93,7 @@ public final class ArmyService {
         if (n == null) return;
         if (!n.isLeader(p.getUUID())) { reply(p, "Only the nation's leader commands the army."); return; }
         String err = switch (op) {
-            case SAVE_TEMPLATE, DELETE_TEMPLATE -> "Formations are fixed: raise a Militia Regiment, a Line Regiment or a Brigade.";
+            case SAVE_TEMPLATE, DELETE_TEMPLATE -> "Formations are fixed: raise a Militia Regiment, a Line Regiment, a Brigade or a Cavalry Brigade.";
             case TRAIN -> { Formations.ensure(w); yield train(p.server, w, n, a, b); }
             case DISBAND -> disband(p.server, w, n, a);
         };
@@ -151,7 +151,12 @@ public final class ArmyService {
             if (have < e.getValue()) missing.append(missing.isEmpty() ? "" : ", ").append(e.getValue() - have).append(' ')
                     .append(TownState.item(e.getKey()).getDescription().getString());
         }
-        if (!missing.isEmpty()) return "Short in " + town.name() + "'s stockpile: " + missing + ".";
+        if (!missing.isEmpty()) {
+            String hint = "";
+            if (st.stockpile.getOrDefault("octocraft:truck", 0) < d.equipment.getOrDefault("octocraft:truck", 0))
+                hint = " The commissariat needs its supply wagons: an Armoury makes them (Supply wagons line: planks, iron and remounts).";
+            return "Short in " + town.name() + "'s stockpile: " + missing + "." + hint;
+        }
         for (var e : d.equipment.entrySet()) st.take(TownState.item(e.getKey()), e.getValue());
         st.population -= d.men;
         TownService.recompute(st);

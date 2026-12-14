@@ -9,13 +9,16 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The three formations a nation raises (no division designer, 2026-12-10), cheapest to dearest:
+ * The four formations a nation raises (no division designer, 2026-12-10; the cavalry brigade added 2026-12-13, playtest
+ * Q9), the first three cheapest to dearest:
  * <ol>
  *   <li><b>Militia Regiment</b>: four militia companies with rifle-muskets and a staff;</li>
  *   <li><b>Line Regiment</b>: three line companies and a rifle company with breech-loaders, a staff and a
  *   commissariat;</li>
  *   <li><b>Brigade</b>: four line companies, a rifle company, the nation's own elite company (Highlanders, Zouaves,
- *   Cossacks ...), a field battery and a cavalry squadron, with staff, commissariat and ambulance.</li>
+ *   Cossacks ...), a field battery and a cavalry squadron, with staff, commissariat and ambulance;</li>
+ *   <li><b>Cavalry Brigade</b>: three hussar squadrons, two cuirassier squadrons and two dragoon squadrons (mounted
+ *   infantry who fight on foot), a horse artillery battery and a staff. No wagon train: fast, but hungry for fodder.</li>
  * </ol>
  * They are kept as each nation's {@link DivisionTemplate}s under fixed ids, so the rest of the army code (training,
  * the field, soldiers) works on them unchanged.
@@ -24,7 +27,8 @@ public final class Formations {
     public enum Tier {
         MILITIA("Militia Regiment", "Cheapest. Four companies of militia with rifle-muskets: holds ground, breaks easily."),
         LINE("Line Regiment", "Four companies of regulars with breech-loaders, a staff and its own supply wagon."),
-        BRIGADE("Brigade", "The best and dearest: six companies including the nation's elite, a field battery and a cavalry squadron.");
+        BRIGADE("Brigade", "The best and dearest: six companies including the nation's elite, a field battery and a cavalry squadron."),
+        CAVALRY("Cavalry Brigade", "Hussars, cuirassiers, dragoons and horse artillery: twice the infantry's pace, but every horse eats fodder.");
 
         public final String title, description;
 
@@ -76,6 +80,13 @@ public final class Formations {
                 sup.add("supply_company");
                 sup.add("field_hospital");
             }
+            case CAVALRY -> {
+                for (int i = 0; i < 3; i++) line.add("cavalry");          // hussars
+                for (int i = 0; i < 2; i++) line.add("heavy_cavalry");    // cuirassiers
+                for (int i = 0; i < 2; i++) line.add("dragoons");
+                sup.add("hq");
+                sup.add("artillery_company");                             // horse artillery: every gunner mounted
+            }
         }
         while (line.size() < DivisionTemplate.LINE) line.add("");
         while (sup.size() < DivisionTemplate.SUPPORT) sup.add("");
@@ -83,7 +94,7 @@ public final class Formations {
         return line;
     }
 
-    /** gives every nation exactly its three formations (and drops any old free-form designs); true if anything changed */
+    /** gives every nation exactly its four formations (and drops any old free-form designs); true if anything changed */
     public static boolean ensure(WorldSnapshot w) {
         boolean changed = w.templates.removeIf(d -> tierOf(d) == null);
         for (Nation n : w.nations.values()) {

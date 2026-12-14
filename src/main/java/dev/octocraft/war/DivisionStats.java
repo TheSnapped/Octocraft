@@ -83,7 +83,7 @@ public final class DivisionStats {
             d.soft *= 1.10; d.breakthrough *= 1.10;
             d.bonuses.add(new Bonus("Three arms", "Infantry, guns and horse together: +10% soft attack, +10% breakthrough", false));
         }
-        if (any(l, "heavy_cavalry") && any(l, "artillery")) {
+        if (any(l, "heavy_cavalry") && (any(l, "artillery") || any(s, "artillery_company"))) {
             d.breakthrough *= 1.15;
             d.bonuses.add(new Bonus("Guns and the charge", "The battery shakes the line, the heavy cavalry breaks it: +15% breakthrough", false));
         }

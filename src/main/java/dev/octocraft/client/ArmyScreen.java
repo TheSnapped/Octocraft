@@ -33,8 +33,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
     private static final Map<String, String> SHORT = Map.ofEntries(
             Map.entry("light_infantry", "Line inf."), Map.entry("rifle_company", "Rifles"), Map.entry("grenadiers", "Grenadiers"),
             Map.entry("militia", "Militia"), Map.entry("artillery", "Field bty"),
-            Map.entry("siege_battery", "Siege bty"), Map.entry("cavalry", "Lt. cav."),
-            Map.entry("heavy_cavalry", "Hvy. cav."), Map.entry("engineers", "Sappers"), Map.entry("marines", "Marines"),
+            Map.entry("siege_battery", "Siege bty"), Map.entry("cavalry", "Hussars"),
+            Map.entry("heavy_cavalry", "Cuirassiers"), Map.entry("dragoons", "Dragoons"), Map.entry("engineers", "Sappers"), Map.entry("marines", "Marines"),
             Map.entry("highlanders", "Highlanders"), Map.entry("sharpshooters", "Sharpshtrs"), Map.entry("zouaves", "Zouaves"),
             Map.entry("guard_infantry", "Guard"), Map.entry("grenzer", "Grenzer"), Map.entry("bersaglieri", "Bersaglieri"),
             Map.entry("cazadores", "Cazadores"), Map.entry("cossacks", "Cossacks"), Map.entry("fieldjagers", "Fältjägare"),
@@ -148,7 +148,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
         return out;
     }
 
-    private int colW() { return (W - 12) / 3; }
+    private int colW() { return (W - 12) / Math.max(3, formations().size()); }
 
     private void initDesigns(int x, int y, boolean leader) {
         TownRecord town = trainTown();
@@ -161,7 +161,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
         for (int i = 0; i < f.size(); i++) {
             DivisionTemplate t = f.get(i);
             int cx = x + 6 + i * colW();
-            Button raise = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Raise " + t.name),
+            String label = font.width("Raise " + t.name) <= colW() - 16 ? "Raise " + t.name : "Raise";
+            Button raise = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(label),
                     b -> send(ArmyService.Op.TRAIN, t.id.toString(), trainTown().id().toString(), List.of()))
                     .bounds(cx + 4, by - 26, colW() - 12, 18).build());
             raise.active = leader && town != null;
@@ -240,7 +241,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
             int cx = x + 6 + i * colW(), cw = colW() - 8, cy = y + 26;
             g.fill(cx, cy - 2, cx + cw + 4, y + H - 54, 0x40000000);
             g.drawString(font, t.name, cx + 4, cy, GOLD);
-            g.drawString(font, "★".repeat(i + 1), cx + cw - font.width("★★★") + 2, cy, GOLD);
+            if (tier != dev.octocraft.war.Formations.Tier.CAVALRY)               // the infantry's three grades; the horse apart
+                g.drawString(font, "★".repeat(i + 1), cx + cw - font.width("★★★") + 2, cy, GOLD);
             cy += 12;
             for (var line : font.split(Component.literal(tier == null ? "" : tier.description), cw)) { g.drawString(font, line, cx + 4, cy, DIM); cy += 9; }
             cy += 3;

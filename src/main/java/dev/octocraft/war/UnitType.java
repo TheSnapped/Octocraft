@@ -104,12 +104,16 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
         add("siege_battery", "Siege battery", false, Set.of(Tag.ARTILLERY), 8,
                 eq("cannon", 2, "cavalry_horse", 6, "rifle", 2, "uniform", 8), 120,
                 Stats.of(26, 8, 3, 1, 0, 60, 5, 35, 3, 0, 0), "Heavy guns on travelling carriages: slow, but they breach walls and silence forts.");
-        add("cavalry", "Light cavalry squadron", false, Set.of(Tag.CAVALRY, Tag.RECON), 8,
+        add("cavalry", "Hussar squadron", false, Set.of(Tag.CAVALRY, Tag.RECON), 8,
                 eq("rifle", 8, "cavalry_horse", 8, "uniform", 8), 60,
-                Stats.of(5, 0.5, 6, 5, 0, 3, 8, 65, 10, 2, 0), "Hussars, chasseurs à cheval, Cossacks: scouting, screening and pursuit, with carbines and sabres.");
-        add("heavy_cavalry", "Heavy cavalry squadron", false, Set.of(Tag.CAVALRY), 8,
+                Stats.of(5, 0.5, 6, 5, 0, 3, 8, 65, 10, 2, 0), "Light cavalry: hussars, chasseurs à cheval and uhlans. Scouting, screening and pursuit, with carbines and sabres.");
+        add("heavy_cavalry", "Cuirassier squadron", false, Set.of(Tag.CAVALRY), 8,
                 eq("rifle", 8, "cavalry_horse", 8, "uniform", 8), 80,
-                Stats.of(7, 1, 6, 12, 0, 4, 9, 70, 8, 0, 0), "Cuirassiers, dragoons and lancers: the charge that breaks shaken infantry.");
+                Stats.of(7, 1, 6, 12, 0, 4, 9, 70, 8, 0, 0), "Heavy cavalry: cuirassiers and lancers in breastplates. Their charge breaks shaken infantry.");
+        // mounted infantry: horses on the march (fodder, speed), foot in the fight (the square, the bayonet; no charge)
+        add("dragoons", "Dragoon squadron", false, Set.of(Tag.INFANTRY, Tag.FOOT), 8,
+                eq("rifle", 8, "cavalry_horse", 8, "uniform", 8), 70,
+                Stats.of(7, 1, 9, 4, 0, 4, 8, 62, 9, 1, 0), "Mounted infantry: they ride to the fight and fight on foot with carbines, holding ground for the cavalry.");
         add("engineers", "Sapper company", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.ENGINEER), 8,
                 eq("rifle", 8, "explosives", 4, "uniform", 8), 80,
                 Stats.of(6, 2, 10, 6, 0, 10, 8, 60, 4, 0, 0), "Sappers and miners: dig saps, blow gates, build and storm works.");
