@@ -1,0 +1,58 @@
+{
+  "name": "Bazaar",
+  "cultures": [
+    "indian"
+  ],
+  "category": "services",
+  "service_as": [
+    "market"
+  ],
+  "structures": {
+    "indian": "octocraft:indian/market"
+  },
+  "description": "Covered lanes of stalls and workshops: faith and leisure for 200 people (a happiness need), and its weavers print calico and silk, luxuries for the town.",
+  "cost": {
+    "wood": 120,
+    "stone": 60,
+    "brick": 40
+  },
+  "effects": {
+    "serves": 200,
+    "jobs": 4,
+    "storage": 2000
+  },
+  "production": {
+    "workers": 4,
+    "lines": [
+      "settlement",
+      "town"
+    ],
+    "recipes": [
+      {
+        "id": "calico",
+        "name": "Printed calico",
+        "family": "weaving",
+        "cycle_seconds": 25,
+        "inputs": {
+          "octocraft:cotton": 3
+        },
+        "outputs": {
+          "octocraft:fine_cloth": 2
+        }
+      },
+      {
+        "id": "silk",
+        "name": "Silk saris",
+        "family": "weaving",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:raw_silk": 1,
+          "octocraft:cloth": 1
+        },
+        "outputs": {
+          "octocraft:fine_cloth": 2
+        }
+      }
+    ]
+  }
+}

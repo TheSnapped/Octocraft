@@ -1,0 +1,67 @@
+{
+  "name": "Krupp Steelworks",
+  "cultures": [
+    "german"
+  ],
+  "national": true,
+  "category": "industry",
+  "structures": {
+    "german": "octocraft:resources/steelworks"
+  },
+  "description": "Crucible steel from the Ruhr: steel on half the coke of a foundry, cast-steel gun barrels and rifled field guns.",
+  "min_tier": "town",
+  "cost": {
+    "stone": 160,
+    "brick": 180,
+    "wood": 60,
+    "metal": 40
+  },
+  "production": {
+    "workers": 8,
+    "lines": [
+      "town",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "steel",
+        "name": "Crucible steel",
+        "family": "foundry",
+        "cycle_seconds": 18,
+        "inputs": {
+          "minecraft:raw_iron": 3,
+          "octocraft:coke": 1
+        },
+        "outputs": {
+          "octocraft:steel_ingot": 3
+        }
+      },
+      {
+        "id": "gun_barrel",
+        "name": "Cast-steel gun barrels",
+        "family": "ordnance",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:steel_ingot": 2
+        },
+        "outputs": {
+          "octocraft:gun_barrel": 1
+        }
+      },
+      {
+        "id": "rifled_gun",
+        "name": "Rifled field guns",
+        "family": "ordnance",
+        "cycle_seconds": 50,
+        "inputs": {
+          "octocraft:steel_ingot": 3,
+          "minecraft:oak_planks": 2
+        },
+        "outputs": {
+          "octocraft:field_gun": 1
+        }
+      }
+    ]
+  }
+}

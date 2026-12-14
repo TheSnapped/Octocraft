@@ -88,11 +88,17 @@ public final class TownStats {
      * effects. Fills the need breakdown and returns the score. Tuning constants are inline on purpose: change them here.
      */
     public int happiness(double[] cover, double flat) {
+        return happiness(cover, flat, 1);
+    }
+
+    /** {@code expectScale}: the services are expected only of a town this many times larger (a landmark: 1.25) */
+    public int happiness(double[] cover, double flat, double expectScale) {
         if (population == 0) return happiness = 60;
         double h = BASE + flat;
+        int expectPop = (int) Math.round(population / Math.max(0.1, expectScale));
         for (int i = 0; i < NEEDS.size(); i++) {
             double c = Math.max(0, Math.min(1, cover[i]));
-            double p = points(NEEDS.get(i), c, population);
+            double p = points(NEEDS.get(i), c, expectPop);
             needCover[i] = (int) Math.round(c * 100);
             needPoints[i] = (int) Math.round(p);
             h += p;

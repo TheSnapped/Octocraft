@@ -172,6 +172,9 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         Faction tf = s.factionOf(t.id);
         ry = wrapped(Component.translatable("ui.octocraft.diplo.info", Culture.byId(t.culture).title(),
                 tf == null ? Component.translatable("ui.octocraft.no_faction") : Component.literal(tf.name)), rx, ry, DIM, 11);
+        if (!t.landmarks.isEmpty())                                     // its national landmark (world/Landmarks)
+            ry = wrapped(Component.literal("Landmark: " + dev.octocraft.world.Landmarks.describe(t, dev.octocraft.town.BuildingTypes.client())),
+                    rx, ry, GOLD, 11);
         // embassy: see their government and political power
         ry = wrapped(embassy
                 ? Component.translatable("ui.octocraft.diplo.embassy_info",

@@ -76,6 +76,43 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
   - smaller labels give way to larger ones.
 - **The Diplomacy screen** can filter between Players, Natives and All, and lists nations alphabetically.
 
+### Culture buildings and landmarks
+- **One building of its own for every culture**, on top of the normal list. Only towns of that culture see it in the build menu, and the server refuses it anywhere else. Each one is a little better than the ordinary building it replaces:
+  - British **Textile Mill**: cotton, wool and flax into cloth, faster and with more cloth than a mill;
+  - French **Ecole Polytechnique**: a school for 300 that also makes the town happier;
+  - German **Krupp Steelworks**: steel on half the coke, gun barrels and rifled field guns;
+  - Dutch **Trading House**: a market for 200 that also stores 20,000 goods;
+  - Italian **Opera House**: leisure for 400 and a happier town;
+  - Japanese **Silk Mill**: raw silk into fine silk cloth, a luxury;
+  - Russian **Cossack Stanitsa**: barracks for 64 that breed cavalry remounts;
+  - Swedish **Bruk Ironworks**: iron and steel smelted with charcoal alone, no coal or coke;
+  - Ottoman **Hamam**: healthcare for 200 and a happier town;
+  - South American **Estancia**: more beef and hides than a farm, charqui and remounts;
+  - Chinese **Jiangnan Arsenal**: more rifles, gun parts, shells and field guns than an armoury;
+  - Indian **Bazaar**: a market for 200 whose weavers make calico and silk luxuries;
+  - American **Grain Elevator**: stores 40,000 goods and mills wheat and maize straight into bread, no firewood needed;
+  - Austrian **Kaffeehaus**: leisure and some education for 120;
+  - Spanish **Tobacco Factory**: more cigars, and faster, than a mill.
+- **National landmarks:** each culture has one great building, from the White House to the Taj Mahal. A nation may raise one, in its capital, once the capital is a city. It is very expensive (brick, stone, glass, metal and luxuries). When it is finished everyone hears of it, and the whole nation gets its bonus while the building stands and its town is the nation's:
+  - **White House** (American): +6 happiness in every town, +15% political power;
+  - **Palace of Westminster** (British): +25% order in every town, laws cost 20% less political power;
+  - **Arc de Triomphe** (French): +15% organisation and +5% drill for every division;
+  - **Brandenburg Gate** (German): divisions train 25% faster;
+  - **Royal Palace of Amsterdam** (Dutch): +15% treasury income, +10% leisure in every town;
+  - **Galleria Vittorio Emanuele II** (Italian): +20% leisure and +20% luxuries in every town;
+  - **Imperial Palace** (Japanese): factory lines retool 25% faster;
+  - **Winter Palace** (Russian): towns grow a quarter larger before they expect services, soldiers' pay 20% lower;
+  - **Stockholm Palace** (Swedish): +20% output from mines and timber camps;
+  - **Dolmabahce Palace** (Ottoman): +30% order in subjects' towns, +10% in the nation's own;
+  - **Casa Rosada** (South American): +20% output from farms and estancias;
+  - **Temple of Heaven** (Chinese): towns grow 25% faster;
+  - **Taj Mahal** (Indian): +4 happiness and +20% faith and leisure in every town;
+  - **Schonbrunn Palace** (Austrian): +10% tribute, subjects' desire for independence rises 25% slower and falls 25% faster;
+  - **Royal Palace of Madrid** (Spanish): settler convoys take 25% fewer supplies and travel 25% faster.
+- If the capital moves, the landmark keeps working where it stands. If its town is lost, the bonus stops until the town is retaken. If it is pulled down, the nation may build another.
+- The Laws screen and the Diplomacy screen show a nation's landmark.
+- The culture buildings and landmarks use stand-in models for now: docs/CULTURE_BUILDINGS.md lists where to save the real ones.
+
 ### Diplomacy
 - **Subjects look like subjects on the map**, not allies:
   - their land is drawn in their overlord's colour, in stripes;

@@ -132,7 +132,7 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
             ly += 12;
             StringBuilder sb = new StringBuilder("Supplies: ");
             boolean okSupplies = true;
-            for (var e : SettlementService.supplies(Math.max(1, n)).entrySet()) {
+            for (var e : SettlementService.supplies(Math.max(1, n), ClientState.myNation()).entrySet()) {
                 Defs.Supply sup = Defs.SUPPLIES.client().get(e.getKey());
                 int have = sup == null ? 0 : st.supply(sup);
                 okSupplies &= have >= e.getValue();

@@ -1,0 +1,25 @@
+{
+  "name": "Kaffeehaus",
+  "cultures": [
+    "austrian"
+  ],
+  "category": "services",
+  "service_as": [
+    "pub",
+    "school"
+  ],
+  "structures": {
+    "austrian": "octocraft:austrian/pub"
+  },
+  "description": "A Viennese coffee house: newspapers on wooden frames, chess and long arguments. Faith and leisure, and some education, for 120 people (happiness needs).",
+  "cost": {
+    "brick": 80,
+    "stone": 40,
+    "wood": 80,
+    "glass": 30
+  },
+  "effects": {
+    "serves": 120,
+    "jobs": 3
+  }
+}

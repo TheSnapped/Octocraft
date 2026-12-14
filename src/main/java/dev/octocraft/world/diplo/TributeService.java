@@ -175,8 +175,10 @@ public final class TributeService {
             y.getValue().forEach((k, v) -> { if (v[0] > 0) made.merge(k, v[0], Integer::sum); });
         }
         t.goods.clear();
+        var w = dev.octocraft.world.OctoWorldData.get(server).state;               // an overlord's landmark asks a little more
+        double more = 1 + dev.octocraft.world.Landmarks.value(w, w.overlordOf(subject), dev.octocraft.world.Landmarks.TRIBUTE);
         made.entrySet().stream()
-                .map(e -> Map.entry(e.getKey(), e.getValue() * t.share / 100))
+                .map(e -> Map.entry(e.getKey(), (int) (e.getValue() * t.share * more / 100)))
                 .filter(e -> e.getValue() > 0)
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
                 .limit(Tribute.MAX_KINDS)
@@ -208,13 +210,15 @@ public final class TributeService {
             if (shortBy > 0) {
                 t.shortDays++;
                 t.shortTotal += shortBy;
-                t.desire = Math.min(Tribute.DESIRE_MAX, t.desire + Math.max(1, Tribute.DESIRE_PER_SHORT_DAY * shortBy / Math.max(1, due)));
+                t.desire = Math.min(Tribute.DESIRE_MAX, t.desire + Math.max(1, (int) Math.round(Tribute.DESIRE_PER_SHORT_DAY * shortBy
+                        / (double) Math.max(1, due) * Math.max(0, 1 - dev.octocraft.world.Landmarks.value(lord, dev.octocraft.world.Landmarks.LOYALTY)))));
                 if (lord != null && sub != null) {
                     Component c = msg("tribute_short", sub.name, sent, due, lord.name, t.desire);
                     tell(server, lord, c);
                     tell(server, sub, c);
                 }
-            } else if (due > 0) t.desire = Math.max(0, t.desire - Tribute.DESIRE_PAID_DAY);
+            } else if (due > 0) t.desire = Math.max(0, t.desire - (int) Math.round(Tribute.DESIRE_PAID_DAY
+                    * (1 + dev.octocraft.world.Landmarks.value(lord, dev.octocraft.world.Landmarks.LOYALTY))));
         }
         l.day = day;
         l.sentToday.clear();

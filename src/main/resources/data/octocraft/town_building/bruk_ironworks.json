@@ -1,0 +1,65 @@
+{
+  "name": "Bruk Ironworks",
+  "cultures": [
+    "swedish"
+  ],
+  "national": true,
+  "category": "industry",
+  "structures": {
+    "swedish": "octocraft:industry/iron_foundry"
+  },
+  "description": "A Swedish bruk: forest, charcoal kilns and a blast furnace in one estate. Fine bar iron and Dannemora steel smelted with charcoal alone, no coal or coke.",
+  "cost": {
+    "wood": 160,
+    "stone": 100,
+    "brick": 60
+  },
+  "production": {
+    "workers": 6,
+    "lines": [
+      "settlement",
+      "town",
+      "city"
+    ],
+    "recipes": [
+      {
+        "id": "bar_iron",
+        "name": "Charcoal bar iron",
+        "family": "foundry",
+        "cycle_seconds": 15,
+        "inputs": {
+          "minecraft:raw_iron": 3,
+          "minecraft:charcoal": 1
+        },
+        "outputs": {
+          "minecraft:iron_ingot": 4
+        }
+      },
+      {
+        "id": "charcoal",
+        "name": "Charcoal",
+        "family": "kiln",
+        "cycle_seconds": 20,
+        "inputs": {
+          "#minecraft:logs_that_burn": 4
+        },
+        "outputs": {
+          "minecraft:charcoal": 5
+        }
+      },
+      {
+        "id": "dannemora_steel",
+        "name": "Dannemora steel",
+        "family": "foundry",
+        "cycle_seconds": 25,
+        "inputs": {
+          "minecraft:raw_iron": 3,
+          "minecraft:charcoal": 3
+        },
+        "outputs": {
+          "octocraft:steel_ingot": 3
+        }
+      }
+    ]
+  }
+}

@@ -91,7 +91,7 @@ public class LawScreen extends Screen implements StrategicUi {
             else if (pen != null && pen.level().equals(l.id)) label.append(Component.literal("⌛ ").withStyle(ChatFormatting.YELLOW));
             label.append(l.title());
             if (l.culture != null || l.government != null) label.append(Component.literal(" ★").withStyle(ChatFormatting.GOLD));
-            if (l != cur) label.append(Component.literal("  " + l.cost + " PP").withStyle(ChatFormatting.GRAY));
+            if (l != cur) label.append(Component.literal("  " + LawService.cost(n, l) + " PP").withStyle(ChatFormatting.GRAY));
             Component why = LawService.blocker(s, n, l);
             Button b = addRenderableWidget(dev.octocraft.client.Theme.button(label,
                             btn -> PacketDistributor.sendToServer(new OctoNetwork.SetLaw(cat.id, l.id)))
@@ -170,6 +170,10 @@ public class LawScreen extends Screen implements StrategicUi {
                 Math.round(LawService.stability(s, n) * 100), Math.round(LawService.warSupport(s, n) * 100)), x + 8, y + 19, TEXT);
         g.drawString(font, Component.translatable("ui.octocraft.laws.summary2", gov, Culture.byId(n.culture).title(),
                 String.format("%.1f", LawService.modifier(s, n, Mod.RECRUITABLE) * 100)), x + 8, y + 29, DIM);
+        if (!n.landmarks.isEmpty()) {                                  // the nation's landmark (world/Landmarks)
+            String lm = font.plainSubstrByWidth("Landmark: " + dev.octocraft.world.Landmarks.describe(n, dev.octocraft.town.BuildingTypes.client()), W / 2);
+            g.drawString(font, lm, x + W - 8 - font.width(lm), y + 29, GOLD);
+        }
 
         // selected category info + pending countdown
         LawCategory cat = Laws.category(selected);

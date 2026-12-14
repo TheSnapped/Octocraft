@@ -1,0 +1,81 @@
+{
+  "name": "Jiangnan Arsenal",
+  "cultures": [
+    "chinese"
+  ],
+  "category": "military",
+  "structures": {
+    "chinese": "octocraft:works/armoury"
+  },
+  "description": "The Self-Strengthening arsenal at Shanghai: breech-loading rifles, gun parts, artillery shells and field guns, made in greater numbers than an armoury's.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 160,
+    "stone": 120,
+    "wood": 100,
+    "metal": 30
+  },
+  "production": {
+    "workers": 6,
+    "lines": [
+      "town",
+      "city",
+      "metropolis"
+    ],
+    "recipes": [
+      {
+        "id": "rifle",
+        "name": "Breech-loading rifles",
+        "family": "small_arms",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:iron_ingot": 2,
+          "octocraft:steel_ingot": 1,
+          "minecraft:oak_planks": 1
+        },
+        "outputs": {
+          "octocraft:rifle": 3
+        }
+      },
+      {
+        "id": "gun_parts",
+        "name": "Gun parts",
+        "family": "parts",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:iron_ingot": 2,
+          "octocraft:steel_ingot": 1
+        },
+        "outputs": {
+          "octocraft:gun_parts": 3
+        }
+      },
+      {
+        "id": "shells",
+        "name": "Artillery shells",
+        "family": "munitions",
+        "cycle_seconds": 30,
+        "inputs": {
+          "minecraft:iron_ingot": 1,
+          "minecraft:gunpowder": 2
+        },
+        "outputs": {
+          "octocraft:artillery_shells": 5
+        }
+      },
+      {
+        "id": "rifled_gun",
+        "name": "Rifled field guns",
+        "family": "ordnance",
+        "cycle_seconds": 50,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "minecraft:oak_planks": 2
+        },
+        "outputs": {
+          "octocraft:field_gun": 1
+        }
+      }
+    ]
+  }
+}

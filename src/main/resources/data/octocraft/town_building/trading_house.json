@@ -1,0 +1,26 @@
+{
+  "name": "Trading House",
+  "cultures": [
+    "dutch"
+  ],
+  "category": "services",
+  "service_as": [
+    "market"
+  ],
+  "structures": {
+    "dutch": "octocraft:dutch/market"
+  },
+  "description": "A merchant house on the canal with a trading floor below and lofts above: faith and leisure for 200 people (a happiness need) and room for 20,000 goods.",
+  "min_tier": "town",
+  "cost": {
+    "wood": 160,
+    "brick": 160,
+    "stone": 80,
+    "glass": 20
+  },
+  "effects": {
+    "serves": 200,
+    "jobs": 6,
+    "storage": 20000
+  }
+}

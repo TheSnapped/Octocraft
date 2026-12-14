@@ -68,6 +68,16 @@ public final class TownState {
 
     public double law(dev.octocraft.world.law.Mod m) { return law[m.ordinal()]; }
 
+    /** cover the nation's landmarks add to each happiness need (TownStats.NEEDS order, 0.25 = a quarter of the town),
+     *  refreshed every second by TownService with the laws (world/Landmarks). Not saved. */
+    public final double[] needBonus = new double[TownStats.NEEDS.size()];
+    /** how much larger the town may grow before its services are expected (world/Landmarks: 1.25 = a quarter larger). Not saved. */
+    public double expectScale = 1;
+    /** the nation's landmark bonuses that aren't law modifiers (world/Landmarks keys: "mine_output"...). Not saved. */
+    public final Map<String, Double> landmark = new java.util.HashMap<>();
+
+    public double landmark(String key) { return landmark.getOrDefault(key, 0.0); }
+
     /** the nation's treasury is empty and its budget laws went unpaid today. Not saved. */
     public boolean unpaid;
     public double growthTimer;

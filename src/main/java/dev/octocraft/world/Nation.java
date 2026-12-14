@@ -42,6 +42,28 @@ public final class Nation {
      * small however many peoples there are ({@link WorldSnapshot#nativeLand} turns them into chunks where needed)
      */
     public int[] homeland = new int[0];
+    /**
+     * the nation's completed landmarks (world/Landmarks), by building id ("octocraft:white_house"). An entry stays while
+     * the building stands; it is {@link Landmark#active} (its bonus counts) while its town is still the nation's.
+     */
+    public final Map<String, Landmark> landmarks = new LinkedHashMap<>();
+
+    /** a completed landmark: the town it stands in, the building's id there, and whether the nation still holds it */
+    public static final class Landmark {
+        public final UUID town;
+        public final int building;
+        public String townName;
+        public boolean active = true;
+        /** game time it was completed */
+        public final long completed;
+
+        public Landmark(UUID town, int building, String townName, long completed) {
+            this.town = town;
+            this.building = building;
+            this.townName = townName;
+            this.completed = completed;
+        }
+    }
 
     /** the capital moves to `town` at game time `readyAt` */
     public record CapitalMove(UUID town, long readyAt) {}
@@ -87,6 +109,19 @@ public final class Nation {
             t.putLong("moveAt", capitalMove.readyAt());
         }
         if (homeland.length > 0) t.putIntArray("homeland", homeland);
+        if (!landmarks.isEmpty()) {
+            CompoundTag lm = new CompoundTag();
+            landmarks.forEach((id, l) -> {
+                CompoundTag x = new CompoundTag();
+                x.putUUID("town", l.town);
+                x.putInt("building", l.building);
+                x.putString("townName", l.townName);
+                x.putBoolean("active", l.active);
+                x.putLong("completed", l.completed);
+                lm.put(id, x);
+            });
+            t.put("landmarks", lm);
+        }
         return t;
     }
 
@@ -109,6 +144,14 @@ public final class Nation {
         if (t.hasUUID("capital")) n.capital = t.getUUID("capital");
         if (t.hasUUID("moveTo")) n.capitalMove = new CapitalMove(t.getUUID("moveTo"), t.getLong("moveAt"));
         n.homeland = t.getIntArray("homeland");
+        CompoundTag lm = t.getCompound("landmarks");                  // culture update: absent in older saves
+        for (String id : lm.getAllKeys()) {
+            CompoundTag x = lm.getCompound(id);
+            if (!x.hasUUID("town")) continue;
+            Landmark l = new Landmark(x.getUUID("town"), x.getInt("building"), x.getString("townName"), x.getLong("completed"));
+            l.active = !x.contains("active") || x.getBoolean("active");
+            n.landmarks.put(id, l);
+        }
         return n;
     }
 

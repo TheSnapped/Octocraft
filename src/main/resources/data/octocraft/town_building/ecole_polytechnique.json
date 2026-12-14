@@ -1,0 +1,26 @@
+{
+  "name": "Ecole Polytechnique",
+  "cultures": [
+    "french"
+  ],
+  "category": "services",
+  "service_as": [
+    "school"
+  ],
+  "structures": {
+    "french": "octocraft:french/school"
+  },
+  "description": "The grande ecole that trains the state's engineers and officers. Education for 300 people (a happiness need), and the town is proud of it.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 220,
+    "stone": 140,
+    "wood": 120,
+    "glass": 60
+  },
+  "effects": {
+    "serves": 300,
+    "jobs": 8,
+    "happiness": 2
+  }
+}

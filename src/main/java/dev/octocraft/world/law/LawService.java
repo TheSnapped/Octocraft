@@ -42,7 +42,13 @@ public final class LawService {
         for (LawCategory c : Laws.NATIONAL) v += current(n.laws, c).mods.getOrDefault(m, 0.0);
         Faction f = s.factionOf(n.id);
         if (f != null) for (LawCategory c : Laws.FACTION) v += current(f.laws, c).mods.getOrDefault(m, 0.0);
+        v += dev.octocraft.world.Landmarks.mod(n, m);                  // the nation's standing landmark
         return v;
+    }
+
+    /** the political power enacting {@code l} costs this nation (a landmark can make laws cheaper) */
+    public static int cost(Nation n, LawLevel l) {
+        return dev.octocraft.world.Landmarks.lawCost(n, l.cost);
     }
 
     /** PLACEHOLDER base until events/war score exist: 25%, +30% while at war, plus law modifiers. */
@@ -99,7 +105,7 @@ public final class LawService {
             return Component.translatable("law.octocraft.req.members", l.minFactionMembers);
         }
         Nation payer = f != null ? s.nations.get(f.leader) : n;
-        if (payer == null || payer.politicalPower + 1e-9 < l.cost) return Component.translatable("law.octocraft.req.pp", l.cost);
+        if (payer == null || payer.politicalPower + 1e-9 < cost(payer, l)) return Component.translatable("law.octocraft.req.pp", cost(payer, l));
         return null;
     }
 
@@ -126,7 +132,7 @@ public final class LawService {
             OctoNetwork.feedback(p, Component.translatable("msg.octocraft.law_blocked", l.title(), why));
             return;
         }
-        n.politicalPower -= l.cost;
+        n.politicalPower -= cost(n, l);
         long ready = p.server.overworld().getGameTime() + c.delayDays * DAY;
         (f != null ? f.pending : n.pending).put(c.id, new Nation.Pending(l.id, ready));
         data.setDirty();
