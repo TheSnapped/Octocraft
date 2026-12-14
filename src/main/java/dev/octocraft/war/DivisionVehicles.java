@@ -249,7 +249,8 @@ public final class DivisionVehicles {
             double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
             if (y - standing(level, v) > MAX_STEP) return;               // a sea wall or a cliff: it stays below
-            v.moveTo(nx, y, nz, v.getYRot(), 0);
+            double ny = ship != null ? Math.max(y, v.getY()) : y;        // along her deck to the ramp, not through it
+            v.moveTo(nx, ny, nz, v.getYRot(), 0);
             return;
         }
         v.ai().goal(v.getX() + fx * up, v.getZ() + fz * up, STATION_SPEED / 20);
