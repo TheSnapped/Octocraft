@@ -93,6 +93,50 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
 - **Naval Academy:** a new military building that trains admirals like the Military Academy trains generals (100 a level, 2 minutes a level, up to level 4, one student at a time). It only teaches in a town with a port.
 - Field guns no longer appear on top of cliffs when they catch up with their division, and gun crews can't haul a gun up a cliff.
 - Field guns come ashore from the flatboats again: they ride on her deck instead of going over the bow into the sea, and a gun in shallow water is waded out up the beach (but still not up a cliff).
+- **Army designer:** the Army screen's Raise tab has a "Design an army…" button. Build an army from up to 16 line units and 4 support companies, picked from unit cards grouped as Infantry, Cavalry, Guns and Support. Each card shows the unit's cost, men, attack, defence, speed, range, reload, special abilities, the kit it needs and whether the chosen barracks town can equip it now (green or red mark). Click a card to add it; click a slot to remove it; right-click a slot to move it or add another. A live summary shows the men, the cost and the cost per man, the daily pay, training time, attack, defence, shock, morale, marching speed (set by the slowest unit), range, reload and aim, the supply a full load takes, the combination bonuses and trade-offs, and the kit needed against what the town holds. See docs/UNITS.md for every unit.
+  Code: client/army/ArmyBuilderScreen.java, client/ArmyScreen.java (the button), war/ArmyBuilder.java.
+- **Saved army designs:** name and save as many designs as you like (24 a nation, the four starter formations included), open, duplicate, rename and delete them. Raise one from its design ("Raise"), or several at once ("Raise ×2" to "×10", which stops at the first that can't be raised and says why). Raising uses the ordinary rules: barracks beds, conscription law, the town's people, its kit and wagons, and training time. Divisions raised from a design keep their units if the design is changed or deleted. Saves from before this update load as they were; designs from very old saves come back as the nation's own designs.
+  Code: war/ArmyBuilder.java, war/ArmyService.java (ops SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, and new DUPLICATE_TEMPLATE, RENAME_TEMPLATE, TRAIN_MANY), war/DivisionTemplate.java.
+- **Starter formations:** the Militia Regiment, Line Regiment, Brigade and Cavalry Brigade stay as each nation's four fixed starter designs (marked ★). They can't be changed, renamed or deleted, but they can be duplicated and the copy changed.
+  Code: war/Formations.java (builtIn, ensure no longer removes the nation's own designs).
+- **Raising costs coins:** every unit has a raising cost taken from the treasury (bounties, advance pay, commissions), from 4 coins for a militia company to 60 for a machine-gun section. The Raise tab and the designer say when the treasury is short.
+  Code: war/UnitProfile.java (cost), war/ArmyService.java (train), war/DivisionStats.java (cost).
+- **Pay depends on the unit:** a soldier's daily pay (0.5) is multiplied by his unit's upkeep: militia x0.6, Cossacks and Gauchos x0.9, Bashi-bazouks x0.8, line infantry x1, grenadiers and marines x1.1, guards x1.2, dragoons and mounted rifles x1.4, field and howitzer batteries x1.4, hussars and lancers x1.5, horse artillery x1.5, siege guns x1.6, cuirassiers x1.7, machine guns x1.8; veterans x1.3 and raw recruits x0.8 on top.
+  Code: war/UnitProfile.java (upkeep), world/law/Treasury.java (spendingPerDay), war/DivisionStats.java (upkeepFactor).
+- **Army quality: training.** Each design has three settings that make the same roster a cheap horde or an expensive elite. Training: *Raw recruits* train in half the time for 60% of the cost and 80% of the pay, but have -30% morale, -15% attack, -10% defence, load 30% slower and aim 20% worse. *Drilled* is the standard. *Veteran cadre* takes twice as long and costs 180% (130% pay), for +25% morale, +15% attack, +10% defence, 15% faster loading, 20% better aim, and starts more experienced.
+  Code: war/ArmyQuality.java (Training), war/DivisionStats.java (quality), war/ArmyService.java (starting experience).
+- **Army quality: arms.** *Old smoothbores* swap the rifles for muskets and use old guns and nags: 60% of the cost and easy to find, but -25% attack, 60% of the range, loading 2.2 times slower and -5% marching speed. *Standard issue* is the norm. *Picked arms* cost 150% and one spare gun parts per 4 rifles, for +15% attack and range, 10% faster loading and +5% speed.
+  Code: war/ArmyQuality.java (Arms), war/DivisionStats.java (kit).
+- **Army quality: strength.** *Understrength* companies have 6 men in 8, *Full strength* 8, *War strength* 10 in 8. Men, rifles, uniforms, horses, cost, firepower, defence and staying power all scale with it; morale doesn't. Guns, wagons and other kit don't. Supply (ammunition, food, fodder) grows with the men, horses and guns, not with the number of units, so large armies cost no more to feed per man than small ones.
+  Code: war/ArmyQuality.java (Strength), war/DivisionStats.java (kit).
+- **Divisions keep their quality:** a division raised from a design keeps its training, arms and strength in the field and in saves.
+  Code: war/Division.java (quality, optional in saves).
+- **New unit: Light infantry company** (8 men, 12 coins): voltigeurs who skirmish in open order and move over broken ground; range 150, scouts. Code: war/UnitType.java (light_company).
+- **New unit: Lancer squadron** (8 men, 20 coins): charge bonus +150% (hussars +80%), deadly to infantry out of square; 9 km/h. Code: war/UnitType.java (lancers).
+- **New unit: Mounted rifles** (8 men, 18 coins): ride at 9 km/h, fight on foot as skirmishers at range 180; scouts. Code: war/UnitType.java (mounted_rifles).
+- **New unit: Howitzer battery** (6 men, 36 coins, 1 heavy gun): shell fired over cover and hills, range 500, x2 against works, shakes morale x1.3; slow at 4 km/h. Code: war/UnitType.java (howitzer_battery).
+- **New unit: Rocket troop** (6 men, 24 coins, explosives and shell casings, no gun): range 700, fires over cover, aim only 15%, but shakes morale twice as hard. Code: war/UnitType.java (rocket_battery).
+- **New unit: Machine-gun section** (6 men, 60 coins, gun parts and barrels): hand-cranked guns of the 1860s, attack 18 with a quarter-second reload, strong in defence, dear to raise and keep (x1.8 pay). No era limit, so its price holds it back. Code: war/UnitType.java (gatling_section).
+- **Existing units given roles:** line infantry (light_infantry), rifles (rifle_company: skirmish, range 200, 15 coins), grenadiers (charge +60%, 16 coins), militia (4 coins, can't form square), dragoons, sappers (dig in twice as fast, x1.8 against works), marines, hussars (cavalry: pursuit, charge +80%), cuirassiers (heavy_cavalry: charge +180%, no pursuit, 26 coins), field battery (artillery, 30 coins), siege battery (range 900, x3 against works, 45 coins), horse artillery (artillery_company), staff (hq), commissariat (supply_company). No ids were renamed; the cuirassier description no longer mentions lancers, who are their own unit now.
+  Code: war/UnitProfile.java (the table), war/UnitType.java.
+- **Every battery shoots:** howitzers, rockets and siege guns now count as guns for the division's bombardment range and the guns' fire missions, like field and horse batteries. Combination bonuses count them too: "Spotted fire" with any battery, light companies and mounted rifles as spotters, and "Guns and the charge" for lancers and for howitzers and rockets.
+  Code: war/Field.java (fireRange), vehicle/Artillery.java (missionSalvo), war/DivisionStats.java (synergies).
+- **Culture units, each only for its own culture** (hidden from other nations in the designer and refused by the server):
+  - British: Highland company: morale 88, charge +50%, the steadiest line. Code: war/UnitType.java (highlanders).
+  - American: Sharpshooter company: range 220, aim 85%, skirmishers. Code: war/UnitType.java (sharpshooters).
+  - French: Zouave company: élan in the assault (charge +90%, morale 80), skirmish. Code: war/UnitType.java (zouaves).
+  - German: Guard company with needle guns: the fastest reload of any infantry (1 s), morale 80. Code: war/UnitType.java (guard_infantry).
+  - Austrian: Grenzer company: cheap (10 coins) border skirmishers, range 170, scouts. Code: war/UnitType.java (grenzer).
+  - Italian: Bersaglieri company: the fastest foot (6 km/h), skirmish, charge +40%. Code: war/UnitType.java (bersaglieri).
+  - Spanish: Cazadores company: light infantry, skirmish, range 170, 5 km/h. Code: war/UnitType.java (cazadores).
+  - Russian: Cossack sotnia: cheap (10 coins, x0.9 pay) raiding cavalry, 11 km/h, pursuit, scouts, no uniforms needed. Code: war/UnitType.java (cossacks).
+  - Swedish: Fältjägare company: forest and winter rangers, skirmish, range 180, dig in x1.3. Code: war/UnitType.java (fieldjagers).
+  - Dutch: KNIL company: colonial veterans who dig in x1.4, charge +30%. Code: war/UnitType.java (colonial_infantry).
+  - Ottoman: Bashi-bazouk horse: very cheap (8 coins) irregulars, charge +140%, but morale 40. Code: war/UnitType.java (bashi_bazouks).
+  - South American: Gaucho lancers: charge +160%, 11 km/h, pursuit, scouts. Code: war/UnitType.java (gauchos).
+  - Japanese: Kiheitai company: cheap (11 coins) mixed samurai and commoner riflemen, quick reload, charge +50%. Code: war/UnitType.java (kiheitai).
+  - Chinese: Ever-Victorious company: Western-drilled, aim 60%, range 160. Code: war/UnitType.java (ever_victorious).
+  The figures are in war/UnitProfile.java (the culture units block).
 
 ### Nations and the map
 - **Claims tripled:** 1,200 chunks plus 6 per resident.
