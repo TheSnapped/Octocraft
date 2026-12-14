@@ -40,6 +40,8 @@ public class SoldierEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DIVISION = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> SLOT = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+    /** his unit's id (war.UnitType) or "officer": the client picks his uniform by it (client.SoldierRenderer) */
+    private static final EntityDataAccessor<String> DRESS = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.STRING);
 
     UUID division, nation;
     int slot;
@@ -80,6 +82,7 @@ public class SoldierEntity extends PathfinderMob {
         b.define(SKIN, 0);
         b.define(DIVISION, "");
         b.define(SLOT, 0);
+        b.define(DRESS, "");
     }
 
     public void setup(UUID division, UUID nation, int slot, String culture, GunItem.Spec weapon, ItemStack gun) {
@@ -182,6 +185,11 @@ public class SoldierEntity extends PathfinderMob {
     }
 
     public String culture() { return entityData.get(CULTURE); }
+
+    /** the uniform he wears: his unit's id, "officer", or "" for his army's line infantry */
+    public String dress() { return entityData.get(DRESS); }
+
+    public void setDress(String dress) { entityData.set(DRESS, dress == null ? "" : dress); }
 
     /** client and server: the division (as text) and the man's number in it (squad = slot / 8) */
     public String divisionTag() { return entityData.get(DIVISION); }

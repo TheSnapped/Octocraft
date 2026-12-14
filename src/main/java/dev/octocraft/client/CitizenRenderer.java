@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 public class CitizenRenderer extends HumanoidMobRenderer<CitizenEntity, PlayerModel<CitizenEntity>> {
     public CitizenRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false), 0.5f);
+        addLayer(new CitizenGearLayer(this));                     // the 3D hats (tools/gen_skins.py)
     }
 
     @Override

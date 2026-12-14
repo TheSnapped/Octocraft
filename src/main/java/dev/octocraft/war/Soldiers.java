@@ -167,6 +167,7 @@ public final class Soldiers {
                 default -> ModItems.RIFLE.get();
             });
             s.setup(d.id, d.nation, i, culture, spec, gun);
+            s.setDress(dress(d, i, n));
             double[] at = place(d, i, n);
             int y = standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
             s.moveTo(at[0], y, at[1], d.facing, 0);
@@ -181,6 +182,22 @@ public final class Soldiers {
     }
 
     /** how many soldiers the division shows */
+    /**
+     * the uniform of a division's man i of n: the first is its officer, the rest wear the dress of their unit (the
+     * line slots shared out in order); the client falls back to the branch and then to the line infantry where a unit
+     * has no art (client.SoldierRenderer, tools/gen_soldier_skins.py)
+     */
+    static String dress(Division d, int i, int n) {
+        if (i == 0 && n > 1) return "officer";
+        List<String> line = new ArrayList<>();
+        for (String slot : d.slots) {
+            UnitType u = UnitType.get(slot);
+            if (u != null && !u.support()) line.add(u.id());
+        }
+        if (line.isEmpty()) return "";
+        return line.get(Math.min(line.size() - 1, (i * line.size()) / Math.max(1, n)));
+    }
+
     static int count(Division d) {
         return Math.max(1, Math.min(MAX_SOLDIERS, (int) Math.round(d.men * Math.max(0.1, d.equipment) / MEN_PER_SOLDIER)));
     }
