@@ -1,4 +1,4 @@
-﻿"""Civic buildings built from a style kit: town hall, canteen, school, clinic, pub, police station, church,
+"""Civic buildings built from a style kit: town hall, canteen, school, clinic, pub, police station, church,
 market, park. Every style gets its own version from the same programme; Japanese and Anglo-American
 override a few (temple, steepled church) in their own modules."""
 from structlib import (B, pane, door, stairs, slab, full, hang_lantern, stand_lantern, ladder, table, chair, bed,

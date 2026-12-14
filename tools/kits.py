@@ -1,4 +1,4 @@
-﻿"""Style kits: one shared townhouse/civic engine, dressed differently per style.
+"""Style kits: one shared townhouse/civic engine, dressed differently per style.
 
 A Kit holds a style's materials and facade habits (window surrounds, shutters, balconies, bands, cornices,
 roof forms). `townhouse` builds one house of a row: walls, storeys, ladder, interior, facade and top.
