@@ -74,6 +74,8 @@ final class DevDriver {
         if (enabled) Octocraft.LOGGER.info("DEVTEST driver enabled: {}", tests);
         if (enabled) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
                 (net.neoforged.neoforge.client.event.sound.PlaySoundEvent e) -> HEARD.merge(e.getName(), 1, Integer::sum));
+        if (enabled) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> beachWatch(e.getServer()));
     }
 
     static void tick(Minecraft mc) {
@@ -4233,6 +4235,24 @@ final class DevDriver {
     private static final java.util.Map<String, int[]> BEACH = new java.util.HashMap<>();
 
     /**
+     * a man of the landing division has been seen aboard a landing craft. Watched on the server's own ticks: the
+     * once-a-second samples run on the client's tick count, and a client that stalls (beachhead run first in a fresh
+     * session: 17 s of real time between its "1 s" and "2 s" samples while the server ran the whole ride) samples
+     * before the craft set off and after they were aground and empty, so a landing that went right read as "never rode"
+     */
+    private static volatile boolean beachRode, beachWatching;
+
+    private static void beachWatch(MinecraftServer s) {
+        if (!beachWatching || beachRode || beachDiv == null || s.overworld().getGameTime() % 5 != 0) return;
+        for (var e : s.overworld().getAllEntities())
+            if (e instanceof dev.octocraft.war.SoldierEntity se && se.isAlive() && beachDiv.equals(se.division())
+                    && se.getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity v && v.beachCraft()) {
+                beachRode = true;
+                return;
+            }
+    }
+
+    /**
      * a division goes ashore at the coast x = X. variant "": an open sand beach; "opposed": a Redland company holds the
      * dunes 40 blocks inland; "cliff": a sheer stone cliff where the craft can't beach (the landing times out)
      */
@@ -4244,6 +4264,8 @@ final class DevDriver {
         st.add(step(0, (mc, s) -> s.execute(() -> {
             beachName = name;
             BEACH.clear();
+            beachWatching = false;
+            beachRode = false;
             command(s, "gamemode creative");
             command(s, "time set noon");
             command(s, "gamerule doDaylightCycle false");
@@ -4277,6 +4299,7 @@ final class DevDriver {
             var d = fieldDiv(s, blue.id, "1st Marines", X - 62, Z, "marines", "marines", "marines", "marines", "light_infantry", "light_infantry",
                     "artillery", "+hq");
             beachDiv = d.id;
+            beachWatching = true;
             if (variant.equals("opposed")) {                        // the defenders: a company dug in on the dunes
                 var red = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Coastland", 0xC03030, java.util.UUID.randomUUID());
                 red.culture = "german";
@@ -4312,7 +4335,9 @@ final class DevDriver {
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
             var d = w.divisions.stream().filter(x -> x.id.equals(beachDiv)).findFirst().orElse(null);
             int[] last = BEACH.getOrDefault((2360 - 80) / 20 + " s", new int[4]);
-            boolean craft = BEACH.entrySet().stream().anyMatch(e -> e.getValue()[1] > 0);   // men rode the craft at some point
+            // men rode the craft at some point: seen in a sample, or by the server-tick watch (see beachRode)
+            boolean craft = beachRode || BEACH.entrySet().stream().anyMatch(e -> e.getValue()[1] > 0);
+            beachWatching = false;
             int tanksAshore = 0;
             for (var e : s.overworld().getAllEntities())
                 if (e instanceof dev.octocraft.vehicle.VehicleEntity v && !v.isRemoved() && v.model().startsWith("fgun") && v.getX() > X + 2) tanksAshore++;
