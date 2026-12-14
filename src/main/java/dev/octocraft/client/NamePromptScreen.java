@@ -46,11 +46,11 @@ public class NamePromptScreen extends Screen implements StrategicUi {
         box.setHint(hint);
         setInitialFocus(box);
         Button ok = addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.done"), b -> confirm())
-                .bounds(x + 10, y + 52, 96, 20).build());
+                .bounds(x + 114, y + 52, 96, 20).build());
         ok.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Enter: done · Esc: back")));
         box.setResponder(v -> ok.active = v.strip().length() >= min);
         ok.active = box.getValue().strip().length() >= min;
-        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + 114, y + 52, 96, 20).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + 10, y + 52, 96, 20).build());
     }
 
     @Override

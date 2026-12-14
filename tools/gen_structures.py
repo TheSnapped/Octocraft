@@ -78,7 +78,6 @@ for st in ["american", "japanese", "chinese", "indian"]:
 for n in INDUSTRY:
     BUILDINGS[f"industry/{n}"] = getattr(bld_industry, n)
 BUILDINGS["indian/bazaar"] = bld_indian.bazaar
-BUILDINGS["indian/taj_mahal"] = bld_indian.taj_mahal
 BUILDINGS["infra/port"] = bld_infra.port
 BUILDINGS["infra/naval_dockyard"] = bld_infra.naval_dockyard
 BUILDINGS["infra/railway_station"] = bld_infra.railway_station

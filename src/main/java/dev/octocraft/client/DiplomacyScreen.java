@@ -32,7 +32,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     private static final int LIST_W = 120;
     private int W = 480;                     // narrower on a small window, see init()
     private int H = 300;                     // grows with the window, see init()
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
+    private static final int GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM;
 
     private final Screen parent;
     @Nullable private static UUID target;
@@ -138,7 +138,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
 
     private void back() {
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
-                .bounds(left() + W - 58, top() + H - 22, 50, 16).build());
+                .bounds(left() + Theme.PAD, top() + H - 22, 50, 16).build());
     }
 
     private void rebuild() {
@@ -363,7 +363,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         ry += 20;
         detailMax = Math.max(0, ry + detailScroll - viewBottom());
         if (detailScroll > detailMax) { detailScroll = detailMax; rebuildLater = true; }
-        lines.add(new Line(Component.translatable("ui.octocraft.diplo.mark_hint"), x + 8, top() + H - 18, DIM, true));
+        lines.add(new Line(Component.translatable("ui.octocraft.diplo.mark_hint"), left() + Theme.PAD + 56, top() + H - 18, DIM, true));   // right of Back
     }
 
     /** tribute (C30): the overlord sets it here (a share of production, or goods per day); the subject sees its term */

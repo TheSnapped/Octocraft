@@ -39,6 +39,7 @@ public final class OctocraftClient {
             e.register(CREW_VIEW);
             e.register(BINOCULARS);
             e.register(dev.octocraft.client.gun.GunClient.RELOAD);
+            dev.octocraft.client.army.MapKeys.register(e);
             DevDriver.init();
             // equipment tooltips: the real model of the player's culture ("Karabiner 98k")
             dev.octocraft.war.EquipmentItem.clientModel = path -> {

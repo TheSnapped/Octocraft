@@ -157,12 +157,15 @@ Zoom in on a battle so that fleets are drawn as ships.
 | F | Fire at will / hold fire |
 | L, K, J | Line ahead, line abreast, screen (the others form on the first selected) |
 | H | Hold (heave to) |
-| C, D, B, T | Close with, keep off, board, follow (each then waits for a click on a ship; right-click or Esc cancels) |
+| C, G, B, T | Close with, keep off, board, follow (each then waits for a click on a ship; right-click or Esc cancels) |
 | R | Run |
 | E | Sail+steam / sail only / steam only |
 | Z | Full / half ahead |
 | X | Back to the admiral or captain |
 | Delete | Scuttle |
+
+The one-key orders can be changed under Options, Controls ("Octocraft: commander's map, navy"); F1 on the map lists
+them as bound. See [SETTINGS_AND_KEYS.md](SETTINGS_AND_KEYS.md).
 
 ## Balance (from the sim harness and the devtests, with seeded runs)
 

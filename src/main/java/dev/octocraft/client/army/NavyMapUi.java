@@ -104,8 +104,7 @@ public final class NavyMapUi {
             if (hover.getInt("capacity") > 0) lines.add("Divisions aboard: " + hover.getInt("embarked") + " / " + hover.getInt("capacity"));
             if (hover.contains("coal")) lines.add(hover.getBoolean("dead") ? "Out of coal: lying stopped"
                     : "Coal: " + Math.round(hover.getFloat("coal") * 100) + " % · range " + hover.getInt("range") + " blocks");
-            int y = my + 12;
-            for (String l : lines) { g.drawString(font, l, mx + 12, y, 0xFFFFFFFF, true); y += 10; }
+            dev.octocraft.client.ui.Tips.show(String.join("\n", lines));   // the shared tooltip box, kept on the screen
         }
         // the panel
         int pw = Math.min(560, width - 12), x0 = (width - pw) / 2, y0 = height - 60;
@@ -123,7 +122,9 @@ public final class NavyMapUi {
             head = NavyBattleUi.SHIPS.size() + " ship" + (NavyBattleUi.SHIPS.size() == 1 ? "" : "s")
                     + " in battle: right-click the sea to sail there (drag for the heading), an enemy to attack; keys on the buttons";
         else if (sel.isEmpty() && NavyBattleUi.anyBattle()) head = "A sea battle is on: click your ships (ctrl adds, ctrl+A all) to command them; the rest fight under their admiral or captains";
-        g.drawString(font, head.length() > 92 ? head.substring(0, 91) + "…" : head, x0 + 6, y0 + 5, 0xFFFFFFFF, false);
+        int headW = pw - 12 - 140;                                     // clear of the Navy… and Draw area buttons
+        g.drawString(font, MapKeys.ellipsis(font, head, headW), x0 + 6, y0 + 5, dev.octocraft.client.Theme.PAPER, false);
+        if (font.width(head) > headW) dev.octocraft.client.ui.Tips.region(mx, my, x0 + 6, y0 + 4, headW, 10, head);
         int bx = x0 + 6, by = y0 + 18;
         if (sel.size() == 1) admiralStrip(g, font, sel.getFirst(), x0, y0, pw, add);
         ArmyMapUi.button(add, x0 + pw - 136, y0 + 3, 62, 12, "Navy…", "Admirals, the Naval Academy and the fleets' ships by name",
@@ -136,8 +137,9 @@ public final class NavyMapUi {
         }
         if (!sel.isEmpty()) {
             int pr = fleets.stream().filter(f -> f.getString("id").equals(sel.getFirst())).mapToInt(f -> f.getInt("priority")).findFirst().orElse(2);
-            int px = x0 + pw - 186, py = y0 + 36;
-            ArmyMapUi.button(add, px, py, 90, 14, "Priority: " + (pr == 1 ? "high" : pr == 3 ? "low" : "normal") + " ▾",
+            // right of Embark, Land, Merge and Lay up (which end at x0 + 262), left of Leave area: narrower on a small screen
+            int px = Math.max(x0 + pw - 186, x0 + 264), py = y0 + 36, pwid = Math.max(30, Math.min(90, x0 + pw - 96 - px));
+            ArmyMapUi.button(add, px, py, pwid, 14, "Priority: " + (pr == 1 ? "high" : pr == 3 ? "low" : "normal") + " ▾",
                     "Who is stored, fuelled and repaired first in port (click to choose)", () -> dev.octocraft.client.ui.Dropdown.openBelow(px, py, 90, 14,
                             List.of(new dev.octocraft.client.ui.Choice<>(1, "high", true, "Served first in port"),
                                     new dev.octocraft.client.ui.Choice<>(2, "normal"),
@@ -315,7 +317,7 @@ public final class NavyMapUi {
         String head = adm.title() + "  ·  " + adm.fleets().size() + " fleet" + (adm.fleets().size() == 1 ? "" : "s") + "  ·  " + plan
                 + (adm.traits.isEmpty() ? "" : "  ·  " + adm.traitList());
         int bw = 50, bx = x0 + pw - 7 * (bw + 2) - 4;
-        g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, 0xFFE0C060);
+        g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, dev.octocraft.client.Theme.BRASS);
         if (ClientState.amLeader() && !adm.atSchool()) {
             String id = adm.id.toString();
             ArmyMapUi.button(add, bx, top + 2, bw, 13, adm.adviseOnly ? "Command" : "Advise",

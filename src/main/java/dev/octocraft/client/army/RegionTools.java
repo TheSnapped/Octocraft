@@ -166,13 +166,17 @@ public final class RegionTools {
         PTS.clear();
     }
 
-    /** true if the key was taken */
-    static boolean key(int key) {
+    /**
+     * true if the key was taken. Enter, Backspace and Esc while drawing; over a drawn area R renames it and Delete
+     * removes it, but only with nothing selected ({@code free}), so they don't take an order key from the selection
+     */
+    static boolean key(int key, boolean free) {
         if (drawing != null) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { drawing = null; PTS.clear(); return true; }
             if (key == GLFW.GLFW_KEY_ENTER) { finish(); return true; }
             if (key == GLFW.GLFW_KEY_BACKSPACE && !PTS.isEmpty()) { PTS.removeLast(); return true; }
         }
+        if (!free) return false;
         if (key == GLFW.GLFW_KEY_R && hover != null && hover.contains("name")) {
             var mc = net.minecraft.client.Minecraft.getInstance();
             mc.setScreen(new RenameRegionScreen(mc.screen, hover.getUUID("id").toString(), hover.getString("name")));

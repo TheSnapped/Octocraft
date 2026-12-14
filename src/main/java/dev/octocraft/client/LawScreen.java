@@ -24,7 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** National and faction laws: pick a category on the left, enact a level on the right. */
 public class LawScreen extends Screen implements StrategicUi {
     private static final int W = 420, H = 250;
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A;
+    private static final int GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM;
 
     private final Screen parent;
     private static boolean factionTab;
@@ -101,7 +101,7 @@ public class LawScreen extends Screen implements StrategicUi {
         }
 
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
-                .bounds(x + W - 68, y + H - 24, 60, 18).build());
+                .bounds(x + Theme.PAD, y + H - 24, 60, 18).build());
     }
 
     private static Component tab(String key, boolean on) {
@@ -200,7 +200,7 @@ public class LawScreen extends Screen implements StrategicUi {
         if (factionTab && f != null) {
             Nation lead = s.nations.get(f.leader);
             g.drawString(font, Component.translatable("ui.octocraft.laws.faction_info", f.name, f.members.size(),
-                    lead == null ? "?" : lead.name), x + 8, y + H - 20, DIM);
+                    lead == null ? "?" : lead.name), x + Theme.PAD + 64, y + H - 20, DIM);      // right of Back
         }
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
     }

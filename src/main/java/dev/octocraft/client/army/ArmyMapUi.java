@@ -107,7 +107,7 @@ public final class ArmyMapUi {
     /** where the division list starts (below the screen's own right-hand panel) */
     public static int listTop = 50;
 
-    private static final int BG = dev.octocraft.client.Theme.PANEL_DEEP, EDGE = dev.octocraft.client.Theme.EDGE, GOLD = 0xFFE0C060,
+    private static final int BG = dev.octocraft.client.Theme.PANEL_DEEP, EDGE = dev.octocraft.client.Theme.EDGE, GOLD = dev.octocraft.client.Theme.BRASS,
             TEXT = dev.octocraft.client.Theme.KHAKI, DIM = dev.octocraft.client.Theme.DIM;
 
     private ArmyMapUi() {}
@@ -133,6 +133,9 @@ public final class ArmyMapUi {
         REGIONS.clear();
         TacticsUi.MARKERS.clear();
         panelTop = Integer.MAX_VALUE;
+        listX0 = Integer.MAX_VALUE;
+        MOUSE[0] = mouseX;
+        MOUSE[1] = mouseY;
         layerTabs(g, font, width);
         switch (layer) {
             case NAVY -> { RegionTools.render(g, font, v, mouseX, mouseY, List.of(dev.octocraft.war.Region.Kind.SEA)); NavyMapUi.render(g, v, mouseX, mouseY, width, height, o -> BUTTONS.add((Btn) o)); hits(g, font, mouseX, mouseY); return; }
@@ -224,19 +227,40 @@ public final class ArmyMapUi {
         hits(g, font, mouseX, mouseY);
     }
 
+    /** the right-hand column's width: the layer tabs, the wind, the division list */
+    public static final int COLUMN_W = 150;
+
+    /**
+     * the layer tabs at the top of the right-hand column ({@link #listTop}, below the screen's own panels there):
+     * Army and Navy, then (set apart: not a layer) the barracks list and the keys help
+     */
     private static void layerTabs(GuiGraphics g, Font font, int width) {
-        int x = width - 3 * 52 - 6, y = 30;
+        int x = width - COLUMN_W - 4, y = listTop;
         for (Layer l : Layer.values()) {
             String label = switch (l) { case ARMY -> "Army"; case NAVY -> "Navy"; };
-            BUTTONS.add(new Btn(x, y, 50, 14, label, "Show and command your " + label.toLowerCase() + " on the map", () -> {
+            BUTTONS.add(new Btn(x, y, 40, 14, label, "Show and command your " + label.toLowerCase() + " on the map", () -> {
                 layer = l;
                 pending = null;
                 pendingPts.clear();
             }, layer == l));
-            x += 52;
+            x += 42;
         }
-        BUTTONS.add(new Btn(x, y, 50, 14, "Barracks", "The barracks list: each barracks, its beds and the divisions stationed in it"
+        x += 4;
+        BUTTONS.add(new Btn(x, y, 48, 14, "Barracks", "The barracks list: each barracks, its beds and the divisions stationed in it"
                 + " (drag a division onto another barracks to move it there)", () -> BarracksUi.listOpen = !BarracksUi.listOpen, BarracksUi.listOpen));
+        x += 50;
+        BUTTONS.add(new Btn(x, y, width - 4 - x, 14, "?", "The keys of this layer (" + MapKeys.name(MapKeys.HELP) + " or ?)",
+                () -> MapKeys.helpOpen = !MapKeys.helpOpen, MapKeys.helpOpen));
+    }
+
+    /** the order's key, for its button's tip ("" for orders without one) */
+    private static String orderKey(Order.Type t) {
+        var k = switch (t) {
+            case HOLD -> MapKeys.HOLD; case MOVE -> MapKeys.MOVE; case ATTACK -> MapKeys.ATTACK; case FALL_BACK -> MapKeys.FALL_BACK;
+            case DEFEND_LINE -> MapKeys.DEFEND_LINE; case PATROL -> MapKeys.PATROL; case REDEPLOY -> MapKeys.REDEPLOY;
+            case FIRE_MISSION -> MapKeys.FIRE_MISSION; default -> null;
+        };
+        return k == null ? "" : " (" + MapKeys.name(k) + ")";
     }
 
     private static void drawOrder(GuiGraphics g, View v, Unit u, float t) {
@@ -296,15 +320,7 @@ public final class ArmyMapUi {
             if (cmd != null && !cmd.id.equals(generalOf(u.id))) lines.add("In the army of " + cmd.title());
         }
         TacticsUi.tooltip(lines, u);
-        List<String> wrapped = new ArrayList<>();
-        for (String l : lines) wrapped.addAll(wrap(font, l, 300));
-        lines = wrapped;
-        int w = 0;
-        for (String l : lines) w = Math.max(w, font.width(l));
-        int x = mx + 12, y = my + 8;
-        g.fill(x - 3, y - 3, x + w + 3, y + lines.size() * 10 + 1, BG);
-        g.renderOutline(x - 3, y - 3, w + 6, lines.size() * 10 + 4, EDGE);
-        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, y + i * 10, i == 0 ? GOLD : TEXT);
+        dev.octocraft.client.ui.Tips.show(String.join("\n", lines));       // the shared tooltip box, kept on the screen
     }
 
     private static String pretty(String status) {
@@ -352,7 +368,9 @@ public final class ArmyMapUi {
         for (Unit u : sel) { men += u.men; org += u.org; eq += u.equipment; }
         String head = sel.size() == 1 ? first.name + " — " + pretty(first.status) + (first.own.contains("grade") ? " — " + first.own.getString("grade") : "")
                 : sel.size() + " divisions, " + men + " men";
-        g.drawString(font, head, x0 + 6, y0 + 5, GOLD);
+        int headW = pw - 12 - (sel.size() == 1 ? 122 : 0);                   // clear of the Details and Rejoin buttons
+        g.drawString(font, MapKeys.ellipsis(font, head, headW), x0 + 6, y0 + 5, GOLD);
+        if (font.width(head) > headW) dev.octocraft.client.ui.Tips.region(MOUSE[0], MOUSE[1], x0 + 6, y0 + 4, headW, 10, head);
         int horses = 0;
         for (Unit u : sel) horses += u.own == null ? 0 : u.own.getInt("horses");
         String sub = String.format("Org %d%%  Equip %d%%  Dug in %d%%  ", Math.round(org / sel.size() * 100),
@@ -363,9 +381,8 @@ public final class ArmyMapUi {
         // the unit cards: the selection's army, above the panel
         {
             int cy = panelTop - TacticsUi.CARD_H - 4;
-            var mc = Minecraft.getInstance();
-            double s = mc.getWindow().getGuiScale();
-            if (TacticsUi.cards(g, font, sel, x0, x0 + pw, cy, (int) (mc.mouseHandler.xpos() / s), (int) (mc.mouseHandler.ypos() / s)) > 0) panelTop = cy;
+            // on a short screen the cards would run into the map's top bar and tabs: left out (the list and the menus remain)
+            if (cy >= 48 && TacticsUi.cards(g, font, sel, x0, x0 + pw, cy, MOUSE[0], MOUSE[1]) > 0) panelTop = cy;
         }
         int buttons = 0;
         for (Order.Type ty : Order.Type.values()) if (ty.button()) buttons++;
@@ -377,7 +394,7 @@ public final class ArmyMapUi {
             Order.Type[] common = {Order.Type.MOVE, Order.Type.ATTACK, Order.Type.HOLD, Order.Type.FALL_BACK};
             int cw = (pw - 12 - 38 - 70) / common.length - 2;
             for (Order.Type ty : common) {
-                BUTTONS.add(new Btn(bx, by, cw, 14, ty == Order.Type.FALL_BACK ? "Back" : ty.title, ty.title + ": " + ty.help,
+                BUTTONS.add(new Btn(bx, by, cw, 14, ty == Order.Type.FALL_BACK ? "Back" : ty.title, ty.title + orderKey(ty) + ": " + ty.help,
                         () -> choose(ty, sel), cur == ty || pending == ty));
                 bx += cw + 2;
             }
@@ -394,10 +411,10 @@ public final class ArmyMapUi {
                 case REDEPLOY -> "Redepl."; default -> ty.title;
             };
             final Order.Type type = ty;
-            BUTTONS.add(new Btn(bx, by, bw, 14, label, ty.title + ": " + ty.help, () -> choose(type, sel), cur == ty || pending == ty));
+            BUTTONS.add(new Btn(bx, by, bw, 14, label, ty.title + orderKey(ty) + ": " + ty.help, () -> choose(type, sel), cur == ty || pending == ty));
             bx += bw + 2;
         }
-        BUTTONS.add(new Btn(bx, by, 36, 14, "Stop", "Cancel all orders and hold where they stand", () -> ClientArmy.send(Command.Op.STOP.ordinal(), sel, List.of(), "", false), false));
+        BUTTONS.add(new Btn(bx, by, 36, 14, "Stop", "Stop (" + MapKeys.name(MapKeys.STOP) + "): cancel all orders and hold where they stand", () -> ClientArmy.send(Command.Op.STOP.ordinal(), sel, List.of(), "", false), false));
         if (sel.size() == 1)
             BUTTONS.add(new Btn(x0 + pw - 118, y0 + 6, 54, 14, "Details", "The unit details panel: its units, strength, supplies, pay, orders;"
                     + " station it in a barracks or move it between them", () -> BarracksUi.detail = first.id, first.id.equals(BarracksUi.detail)));
@@ -441,8 +458,9 @@ public final class ArmyMapUi {
         bx += fw + 2;
         if (sel.size() == 1)
             BUTTONS.add(new Btn(bx, by, fw, 14, "Rename", "Rename the division", () -> rename(first), false));
-        String help = "Right click: move (drag: facing and frontage, double: run)  ctrl: attack  alt: fall back  shift: queue  keys L C Q K U  Y O I N J E Z  V T H F B P R G X";
-        while (font.width(help) > pw - 12) help = help.substring(0, help.lastIndexOf("  "));
+        String help = "Right-click: move (drag: facing and frontage; twice: at the double)  ctrl: attack  alt: fall back  shift: queue  " + MapKeys.name(MapKeys.HELP) + " or ?: the keys";
+        if (font.width(help) > pw - 12) help = "Right-click: move  ctrl: attack  alt: fall back  shift: queue  " + MapKeys.name(MapKeys.HELP) + ": the keys";
+        help = MapKeys.ellipsis(font, help, pw - 12);
         g.drawString(font, help, x0 + 6, height - 30, DIM);
     }
 
@@ -586,71 +604,93 @@ public final class ArmyMapUi {
         for (Unit u : ClientArmy.UNITS.values()) if (u.own != null) own.add(u);
         if (own.isEmpty()) return;
         own.sort((a, b) -> a.get("group").equals(b.get("group")) ? a.name.compareTo(b.name) : a.get("group").compareTo(b.get("group")));
-        int x = width - 150, y = listTop, rows = Math.max(0, Math.min(own.size(), (height - listTop - 150) / 12));
-        g.fill(x - 4, y - 4, width - 4, y + rows * 12 + 14, BG);
-        g.drawString(font, "Divisions (" + own.size() + ")", x, y - 1, GOLD);
-        y += 11;
+        // the rows: an army group's heading before its divisions
+        List<Object> rowsAll = new ArrayList<>();
         String lastGroup = null;
-        int shown = 0;
         for (Unit u : own) {
-            if (shown >= rows) break;
             String gname = u.get("group");
-            if (!gname.equals(lastGroup) && !gname.isEmpty()) {
-                final String gg = gname;
+            if (!gname.equals(lastGroup) && !gname.isEmpty()) rowsAll.add(gname);
+            lastGroup = gname;
+            rowsAll.add(u);
+        }
+        int x = width - COLUMN_W, y = listTop + 22;
+        // room down to the order panel (or its place when nothing is selected)
+        int pw = Math.min(560, width - 12), panelRight = (width + pw) / 2;
+        int bottom = panelRight <= x - 6 ? height - 24                                  // the order panel is clear of the column
+                : ClientArmy.selectedUnits().isEmpty() ? height - 60 : height - 230;     // above the panel, its general and cards
+        int rows = Math.max(0, Math.min(rowsAll.size(), (bottom - y - 14) / 12));
+        if (rows == 0) return;
+        listScroll = Math.max(0, Math.min(listScroll, rowsAll.size() - rows));
+        listX0 = x - 4;
+        listY0 = y - 4;
+        listY1 = y + rows * 12 + 14;
+        g.fill(x - 4, y - 4, width - 4, listY1, BG);
+        g.renderOutline(x - 4, y - 4, width - x, listY1 - y + 4, EDGE);
+        String title = "Divisions (" + own.size() + ")" + (rowsAll.size() > rows ? "  " + (listScroll + 1) + "-" + (listScroll + rows) + " ▴▾" : "");
+        g.drawString(font, title, x, y - 1, GOLD);
+        if (rowsAll.size() > rows) dev.octocraft.client.ui.Tips.region(MOUSE[0], MOUSE[1], x, y - 2, COLUMN_W - 8, 10,
+                "Scroll with the mouse wheel over the list for the rest");
+        y += 11;
+        for (int i = listScroll; i < listScroll + rows; i++) {
+            Object row = rowsAll.get(i);
+            if (row instanceof String gg) {
                 Runnable pickGroup = () -> {
                     if (!Screen.hasShiftDown()) ClientArmy.SELECTED.clear();
                     for (Unit w : ClientArmy.UNITS.values()) if (w.own != null && gg.equals(w.get("group"))) ClientArmy.SELECTED.add(w.id);
                 };
-                BUTTONS.add(new Btn(x, y, 142, 11, "§6" + gname, "Select the whole army group (right-click: orders for all of it)", pickGroup, false, p -> {
+                BUTTONS.add(new Btn(x, y, COLUMN_W - 8, 11, "§6" + gg, "The army group " + gg + ": click to select all of it (right-click: orders for all of it)", pickGroup, false, p -> {
                     ClientArmy.SELECTED.clear();
                     pickGroup.run();
                     selectionMenu(gg, p[0], p[1]);
                 }));
-                y += 12;
-                shown++;
+            } else {
+                final Unit uu = (Unit) row;
+                String label = (ClientArmy.inBattle(uu.id) ? "§c" : "") + uu.name;
+                BUTTONS.add(new Btn(x, y, COLUMN_W - 8, 11, label, uu.name + ": " + uu.men + " men, " + Math.round(uu.org * 100)
+                        + "% organisation" + (ClientArmy.inBattle(uu.id) ? ", in battle" : "") + ". Double-click to find it, right-click for orders", () -> {
+                    if (!Screen.hasShiftDown()) ClientArmy.SELECTED.clear();
+                    ClientArmy.SELECTED.add(uu.id);
+                    if (dev.octocraft.client.ui.DoubleClick.check(uu.id)) focus.accept(new double[] {uu.x, uu.z});
+                }, ClientArmy.SELECTED.contains(uu.id), p -> unitMenu(uu, p[0], p[1])));
             }
-            lastGroup = gname;
-            String label = (ClientArmy.inBattle(u.id) ? "§c" : "") + (u.name.length() > 20 ? u.name.substring(0, 19) + "…" : u.name);
-            final Unit uu = u;
-            BUTTONS.add(new Btn(x, y, 142, 11, label, uu.men + " men, " + Math.round(uu.org * 100) + "% organisation. Double-click to find it, right-click for orders", () -> {
-                if (!Screen.hasShiftDown()) ClientArmy.SELECTED.clear();
-                ClientArmy.SELECTED.add(uu.id);
-                long now = System.currentTimeMillis();
-                if (uu.id.equals(lastListClick) && now - lastListAt < 400) focus.accept(new double[] {uu.x, uu.z});
-                lastListClick = uu.id;
-                lastListAt = now;
-            }, ClientArmy.SELECTED.contains(u.id), p -> unitMenu(uu, p[0], p[1])));
             y += 12;
-            shown++;
         }
     }
 
-    private static UUID lastListClick;
-    private static long lastListAt;
+    /** the division list's scroll (first row shown) and its box (for the wheel) */
+    private static int listScroll, listX0 = Integer.MAX_VALUE, listY0, listY1;
+    /** the mouse this frame (for hover tips drawn outside the buttons) */
+    private static final int[] MOUSE = new int[2];
+
+    /** the mouse wheel: scrolls the division list or the barracks list when over one; true if taken */
+    public static boolean mouseScrolled(double mx, double my, double dy) {
+        if (MapKeys.helpOpen) return true;
+        if (BarracksUi.scrolled(mx, my, dy)) return true;
+        if (layer == Layer.ARMY && mx >= listX0 && my >= listY0 && my < listY1) {
+            listScroll = Math.max(0, listScroll - (int) Math.signum(dy) * 2);
+            return true;
+        }
+        return false;
+    }
     /** set by the screen: centre the view on a point */
     public static Consumer<double[]> focus = p -> {};
 
     private static void hits(GuiGraphics g, Font font, int mx, int my) {
         String tip = null;
+        boolean help = MapKeys.helpOpen;
         for (Btn b : BUTTONS) {
-            boolean over = mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h;
-            g.fill(b.x, b.y, b.x + b.w, b.y + b.h, b.on ? 0xE0806020 : over ? 0xE0404850 : 0xE0283038);
-            g.renderOutline(b.x, b.y, b.w, b.h, 0xFF5A5040);
+            boolean over = !help && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h;
+            // the Theme's plate: olive, brass edge when hovered or on
+            g.fill(b.x, b.y, b.x + b.w, b.y + b.h, b.on || over ? dev.octocraft.client.Theme.BRASS : EDGE);
+            g.fill(b.x + 1, b.y + 1, b.x + b.w - 1, b.y + b.h - 1, b.on ? dev.octocraft.client.Theme.OLIVE_LIGHT : over ? 0xF074502E : 0xF05A3A22);
             String l = b.label;
-            while (font.width(l) > b.w - 4 && l.length() > 2) l = l.substring(0, l.length() - 1);
-            g.drawCenteredString(font, l, b.x + b.w / 2, b.y + (b.h - 8) / 2, TEXT);
-            if (over) tip = b.tip;
+            boolean cut = font.width(l) > b.w - 4;
+            if (cut) l = MapKeys.ellipsis(font, l, b.w - 4);
+            g.drawCenteredString(font, l, b.x + b.w / 2, b.y + (b.h - 8) / 2, b.on || over ? dev.octocraft.client.Theme.PAPER : TEXT);
+            if (over) tip = cut && !b.tip.startsWith(b.label.replace("§6", "").replace("§c", "")) ? b.label.replaceAll("§.", "") + "\n" + b.tip : b.tip;
         }
-        if (tip != null && !tip.isEmpty() && !dev.octocraft.client.ui.UiOverlay.covers(mx, my)) {
-            List<String> lines = new ArrayList<>();
-            for (String part : tip.split("\n")) lines.addAll(wrap(font, part, 260));
-            int w = 0;
-            for (String l : lines) w = Math.max(w, font.width(l));
-            int x = Math.min(mx + 10, Minecraft.getInstance().getWindow().getGuiScaledWidth() - w - 8), y = my - 12 - lines.size() * 10;
-            g.fill(x - 3, y - 3, x + w + 3, y + lines.size() * 10 + 1, BG);
-            g.renderOutline(x - 3, y - 3, w + 6, lines.size() * 10 + 4, EDGE);
-            for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, y + i * 10, TEXT);
-        }
+        if (help) MapKeys.renderHelp(g, font, Minecraft.getInstance().getWindow().getGuiScaledWidth(), Minecraft.getInstance().getWindow().getGuiScaledHeight());
+        else if (tip != null && !tip.isEmpty()) dev.octocraft.client.ui.Tips.show(tip);
     }
 
     static List<String> wrap(Font font, String s, int w) {
@@ -764,6 +804,7 @@ public final class ArmyMapUi {
 
     /** true if the click was the army layer's */
     public static boolean mouseClicked(View v, double mx, double my, int button) {
+        if (MapKeys.helpOpen) { MapKeys.helpOpen = false; return true; }      // a click closes the keys help
         for (Btn b : BUTTONS)
             if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) {
                 if (button == 0) b.act.run();
@@ -784,7 +825,7 @@ public final class ArmyMapUi {
                 double[] w = v.world(mx, my);
                 if (w != null) {
                     dev.octocraft.client.rail.TankControls.gunTarget = w;
-                    ClientState.message(net.minecraft.network.chat.Component.literal(String.format("Gun target marked at %d, %d", Math.round(w[0]), Math.round(w[1]))));
+                    ClientState.message(net.minecraft.network.chat.Component.literal(String.format("Gun target marked at %d, %d.", Math.round(w[0]), Math.round(w[1]))));
                 }
                 pendingGunMark = false;
                 return true;
@@ -1009,10 +1050,28 @@ public final class ArmyMapUi {
 
     /** true if the key was the army layer's */
     public static boolean keyPressed(int key, int mods) {
+        if (handleKey(key, mods)) {
+            MapKeys.held(key);                                      // the map doesn't pan with it while it's held
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean handleKey(int key, int mods) {
         boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0, shift = (mods & GLFW.GLFW_MOD_SHIFT) != 0;
+        // the keys help: F1 (or as rebound) or "?"; while it's open any key closes it
+        if (MapKeys.helpOpen) {
+            MapKeys.helpOpen = false;
+            return true;
+        }
+        if (MapKeys.is(MapKeys.HELP, key) || key == GLFW.GLFW_KEY_SLASH && shift) {
+            MapKeys.helpOpen = true;
+            return true;
+        }
         if (layer == Layer.NAVY && NavyMapUi.keyPressed(key, mods)) return true;             // the sea battle's keys
         if (layer == Layer.ARMY && SquadView.key(key)) return true;
-        if (RegionTools.key(key)) return true;
+        boolean nothingSelected = layer == Layer.ARMY ? ClientArmy.selectedUnits().isEmpty() : NavyBattleUi.SHIPS.isEmpty() && NavyMapUi.SELECTED.isEmpty();
+        if (RegionTools.key(key, nothingSelected)) return true;
         if (key == GLFW.GLFW_KEY_ESCAPE && (pending != null || pendingGunMark || pendingOp != null || tool != Tool.NONE)) {
             tool = Tool.NONE;
             pending = null;
@@ -1030,25 +1089,24 @@ public final class ArmyMapUi {
             return true;
         }
         if (layer != Layer.ARMY) return false;
+        if (key == GLFW.GLFW_KEY_A && ctrl) {                     // all own divisions (with or without a selection)
+            boolean any = false;
+            for (Unit u : ClientArmy.UNITS.values()) if (u.own != null) { ClientArmy.SELECTED.add(u.id); any = true; }
+            return any;
+        }
         List<Unit> sel = ClientArmy.selectedUnits();
         if (sel.isEmpty()) return false;
         if (TacticsUi.key(key, mods, sel)) return true;            // the drill, fire, guard, run, face, charge, queue keys
-        Order.Type t = switch (key) {
-            case GLFW.GLFW_KEY_H -> Order.Type.HOLD;
-            case GLFW.GLFW_KEY_V -> Order.Type.MOVE;
-            case GLFW.GLFW_KEY_T -> Order.Type.ATTACK;
-            case GLFW.GLFW_KEY_F -> Order.Type.FALL_BACK;
-            case GLFW.GLFW_KEY_B -> Order.Type.DEFEND_LINE;       // (L is the line formation since 0.3.0)
-            case GLFW.GLFW_KEY_P -> Order.Type.PATROL;
-            case GLFW.GLFW_KEY_R -> Order.Type.REDEPLOY;
-            case GLFW.GLFW_KEY_G -> Order.Type.FIRE_MISSION;
-            default -> null;
-        };
-        if (key == GLFW.GLFW_KEY_X) { ClientArmy.send(Command.Op.STOP.ordinal(), sel, List.of(), "", false); return true; }
-        if (key == GLFW.GLFW_KEY_A && ctrl) {
-            for (Unit u : ClientArmy.UNITS.values()) if (u.own != null) ClientArmy.SELECTED.add(u.id);
-            return true;
-        }
+        if (ctrl) return false;
+        Order.Type t = MapKeys.is(MapKeys.HOLD, key) ? Order.Type.HOLD
+                : MapKeys.is(MapKeys.MOVE, key) ? Order.Type.MOVE
+                : MapKeys.is(MapKeys.ATTACK, key) ? Order.Type.ATTACK
+                : MapKeys.is(MapKeys.FALL_BACK, key) ? Order.Type.FALL_BACK
+                : MapKeys.is(MapKeys.DEFEND_LINE, key) ? Order.Type.DEFEND_LINE
+                : MapKeys.is(MapKeys.PATROL, key) ? Order.Type.PATROL
+                : MapKeys.is(MapKeys.REDEPLOY, key) ? Order.Type.REDEPLOY
+                : MapKeys.is(MapKeys.FIRE_MISSION, key) ? Order.Type.FIRE_MISSION : null;
+        if (MapKeys.is(MapKeys.STOP, key)) { ClientArmy.send(Command.Op.STOP.ordinal(), sel, List.of(), "", false); return true; }
         if (t == null) return false;
         choose(t, sel);
         return true;
@@ -1056,6 +1114,7 @@ public final class ArmyMapUi {
 
     /** is the mouse over the layer's own panels (so the map shouldn't take the click) */
     public static boolean over(double mx, double my) {
+        if (MapKeys.helpOpen) return true;
         for (Btn b : BUTTONS) if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) return true;
         for (Region r : REGIONS) if (mx >= r.x() && mx < r.x() + r.w() && my >= r.y() && my < r.y() + r.h()) return true;
         if (TacticsUi.markerAt(mx, my) != null) return true;
@@ -1065,10 +1124,6 @@ public final class ArmyMapUi {
     /** a button added by the air and naval layers */
     public static void button(Consumer<Object> add, int x, int y, int w, int h, String label, String tip, Runnable act, boolean on) {
         add.accept(new Btn(x, y, w, h, label, tip, act, on));
-    }
-
-    static void addButton(Consumer<Object> add, int x, int y, int w, String label, String tip, Runnable act, boolean on) {
-        add.accept(new Btn(x, y, w, 14, label, tip, act, on));
     }
 
     public static boolean busy() {

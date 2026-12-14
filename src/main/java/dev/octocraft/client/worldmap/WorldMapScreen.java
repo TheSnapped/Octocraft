@@ -49,7 +49,7 @@ import org.lwjgl.glfw.GLFW;
  * nation territory, names, towns, settler convoys and friendly players on top. Click a nation to select it.
  */
 public class WorldMapScreen extends Screen implements StrategicUi {
-    private static final int GOLD = 0xFFE0C060, TEXT = 0xFFD8D8D8, DIM = 0xFF9A9A9A, OCEAN = 0xFF1C2448;
+    private static final int GOLD = dev.octocraft.client.Theme.BRASS, TEXT = dev.octocraft.client.Theme.KHAKI, DIM = dev.octocraft.client.Theme.DIM, OCEAN = 0xFF1C2448;
     private static final double MIN_BPP = 0.25, MAX_BPP = 96;   // blocks per GUI pixel
 
     // view survives closing and reopening
@@ -486,6 +486,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     // ---- input ---------------------------------------------------------------------------------------
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.mouseScrolled(mx, my, dy)) return true;   // the division or barracks list
         double wx = toX(mx), wz = toZ(my);
         bpp = Mth.clamp(bpp * Math.pow(0.8, dy), MIN_BPP, MAX_BPP);
         centreX = wx - (mx - width / 2.0) * bpp;           // keep the point under the cursor in place
@@ -564,15 +565,20 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         return true;
     }
 
+    private static boolean pan(long win, int key) {
+        return GLFW.glfwGetKey(win, key) == GLFW.GLFW_PRESS && !dev.octocraft.client.army.MapKeys.claimed(key);
+    }
+
     @Override
     public void tick() {
         long win = minecraft.getWindow().getWindow();
         double step = bpp * 12;
-        if (getFocused() == null) {
-            if (GLFW.glfwGetKey(win, GLFW.GLFW_KEY_W) == GLFW.GLFW_PRESS) centreZ -= step;
-            if (GLFW.glfwGetKey(win, GLFW.GLFW_KEY_S) == GLFW.GLFW_PRESS) centreZ += step;
-            if (GLFW.glfwGetKey(win, GLFW.GLFW_KEY_A) == GLFW.GLFW_PRESS) centreX -= step;
-            if (GLFW.glfwGetKey(win, GLFW.GLFW_KEY_D) == GLFW.GLFW_PRESS) centreX += step;
+        // WASD pans, but not with ctrl held (ctrl+A selects all) nor with a key the commander's map took for an order
+        if (getFocused() == null && !hasControlDown() && !dev.octocraft.client.ui.UiOverlay.isOpen()) {
+            if (pan(win, GLFW.GLFW_KEY_W)) centreZ -= step;
+            if (pan(win, GLFW.GLFW_KEY_S)) centreZ += step;
+            if (pan(win, GLFW.GLFW_KEY_A)) centreX -= step;
+            if (pan(win, GLFW.GLFW_KEY_D)) centreX += step;
         }
         if (seenVersion != ClientState.version) {
             seenVersion = ClientState.version;
@@ -582,11 +588,14 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        // a focused text box keeps its keys: no map orders while typing
+        if (getFocused() instanceof net.minecraft.client.gui.components.EditBox) return super.keyPressed(key, scan, mods);
+        // the commander's map first: N is also the army's "loose order" key, so with divisions selected it doesn't close the map
+        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.keyPressed(key, mods)) return true;
         if (dev.octocraft.client.StrategicClient.WORLD_MAP_KEY.matches(key, scan)) {
             onClose();
             return true;
         }
-        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.keyPressed(key, mods)) return true;
         if (roadTool && key == GLFW.GLFW_KEY_ESCAPE && !roadPts.isEmpty()) {
             roadPts.clear();
             return true;
@@ -595,9 +604,13 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             roadPts.remove(roadPts.size() - 1);
             return true;
         }
-        if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_3) {
-            StrategicMapScreen.mode = new MapMode[] {MapMode.POLITICAL, MapMode.DIPLOMACY, MapMode.TERRAIN}[key - GLFW.GLFW_KEY_1];
-            rebuildWidgets();
+        // the same number for a map mode as on the strategic map (1 political, 2 terrain, 5 diplomacy); this map has no 3 or 4
+        if (key >= GLFW.GLFW_KEY_1 && key < GLFW.GLFW_KEY_1 + MapMode.values().length && (mods & GLFW.GLFW_MOD_CONTROL) == 0) {
+            MapMode m = MapMode.values()[key - GLFW.GLFW_KEY_1];
+            if (m == MapMode.POLITICAL || m == MapMode.DIPLOMACY || m == MapMode.TERRAIN) {
+                StrategicMapScreen.mode = m;
+                rebuildWidgets();
+            }
             return true;
         }
         return super.keyPressed(key, scan, mods);
@@ -643,7 +656,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         drawPanel(g, mouseX, mouseY);
         drawNationPanel(g);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
-        dev.octocraft.client.army.ArmyMapUi.listTop = selected != null ? 30 + 68 + 64 : 50;
+        dev.octocraft.client.army.ArmyMapUi.listTop = selected != null ? 30 + 68 + 64 : 30;      // the right-hand column: below the nation panel
         dev.octocraft.client.army.ArmyMapUi.focus = p -> { centreX = p[0]; centreZ = p[1]; };
         dev.octocraft.client.army.ArmyMapUi.render(g, view, mouseX, mouseY, width, height);
         drawTownStock(g, mouseX, mouseY);
