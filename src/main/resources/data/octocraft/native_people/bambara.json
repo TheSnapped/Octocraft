@@ -3,6 +3,7 @@
   "style": "zulu",
   "color": "#7F3E42",
   "radius_km": 90,
+  "sells_captives": true,
   "villages": [
     {
       "name": "Segou",

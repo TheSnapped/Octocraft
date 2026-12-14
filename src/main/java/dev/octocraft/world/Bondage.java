@@ -19,6 +19,8 @@ import net.minecraft.world.level.Level;
  * the town's workforce, eat, but need no housing and are not counted for happiness or growth.
  * Abolition (free labour enacted) frees them: every bonded worker of the nation becomes a citizen of the town they
  * are in, and every captive still marching is let go into the division's home town.
+ * Since 2026-12-14 bonded workers can also be bought, sold and moved (world/BondedTrade); abolition frees those still
+ * on the way too, and a nation that has traded in people counts as slaveholding ({@link #slaveholding}).
  */
 public final class Bondage {
     public static int RAID_SECONDS = 20;
@@ -30,6 +32,16 @@ public final class Bondage {
     /** under the slavery labour law */
     public static boolean holdsSlaves(Nation n) {
         return n != null && "slavery".equals(n.laws.get(Laws.LABOUR.id));
+    }
+
+    /** has bought or sold people (BondedTrade) and not abolished since */
+    public static boolean tradesInPeople(Nation n) {
+        return n != null && n.peopleBought + n.peopleSold > 0 && !abolitionist(n);
+    }
+
+    /** counts as slaveholding for the war on slavery: keeps slaves, or has traded in people and not abolished */
+    public static boolean slaveholding(Nation n) {
+        return holdsSlaves(n) || tradesInPeople(n);
     }
 
     /** has abolished bound labour and keeps free labour: may make war on slavery (DiplomacyService.declareWar) */
@@ -126,6 +138,7 @@ public final class Bondage {
             freed += d.captives;
             d.captives = 0;
         }
+        freed += BondedTrade.freeInTransit(server, data.state, n);     // people bought, sold or moved, still on the way
         towns.setDirty();
         data.setDirty();
         if (freed > 0) broadcast(server, "§a" + n.name + " has abolished slavery: " + freed + " people are free.");

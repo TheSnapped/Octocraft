@@ -44,6 +44,8 @@ public final class TribesData extends SavedData {
     public final Map<String, Long> encroached = new HashMap<>();
     /** the people's last answer to an offer or gift, with its reason */
     public final Map<String, String> replies = new HashMap<>();
+    /** captives bought from the people (BondedTrade): purchases made, which raise their price. Absent in older saves */
+    public final Map<String, Integer> purchases = new HashMap<>();
 
     public static TribesData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "octocraft_tribes");
@@ -87,6 +89,9 @@ public final class TribesData extends SavedData {
         CompoundTag rp = new CompoundTag();
         replies.forEach(rp::putString);
         tag.put("replies", rp);
+        CompoundTag pu = new CompoundTag();
+        purchases.forEach(pu::putInt);
+        tag.put("purchases", pu);
         return tag;
     }
 
@@ -117,6 +122,8 @@ public final class TribesData extends SavedData {
         for (String k : en.getAllKeys()) d.encroached.put(k, en.getLong(k));
         CompoundTag rp = tag.getCompound("replies");
         for (String k : rp.getAllKeys()) d.replies.put(k, rp.getString(k));
+        CompoundTag pu = tag.getCompound("purchases");
+        for (String k : pu.getAllKeys()) d.purchases.put(k, pu.getInt(k));
         return d;
     }
 

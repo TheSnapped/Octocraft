@@ -49,7 +49,8 @@ public final class SettlementService {
     public static final double MOVE_CAPITAL_PP = 50;
     public static final int MOVE_CAPITAL_DAYS = 3;
 
-    public enum Op { MOVE_CAPITAL, CANCEL_MOVE, DISBAND_TOWN, DISBAND_NATION, SEND_SETTLERS }
+    public enum Op { MOVE_CAPITAL, CANCEL_MOVE, DISBAND_TOWN, DISBAND_NATION, SEND_SETTLERS,
+        MOVE_BONDED }                 // town = "from|to|people": bonded workers between two of the nation's towns (BondedTrade)
 
     private SettlementService() {}
 
@@ -323,7 +324,7 @@ public final class SettlementService {
         int dist = OctoWorld.get(server).chunksToNearestTown(level.dimension(), ground);
         if (dist < min) return Component.translatable("msg.octocraft.town.too_close", dist, min);
         for (SettlerConvoy v : s.convoys) {
-            if (v == self) continue;
+            if (v == self || v.bonded()) continue;        // bonded people go to a town, not a new site
             ChunkPos o = new ChunkPos(v.site());
             if (Math.max(Math.abs(o.x - c.x), Math.abs(o.z - c.z)) < min)
                 return Component.translatable("msg.octocraft.town.convoy_site", v.name());
@@ -354,6 +355,17 @@ public final class SettlementService {
             try {
                 msg = a.length < 4 ? Component.literal("Bad request.") : sendSettlers(p, a[0], Integer.parseInt(a[1]),
                         Integer.parseInt(a[2]), Integer.parseInt(a[3]), a.length > 4 ? a[4] : "");
+            } catch (NumberFormatException e) {
+                msg = Component.literal("Bad numbers.");
+            }
+            if (msg != null) OctoNetwork.feedback(p, msg);
+            return;
+        }
+        if (op == Op.MOVE_BONDED) {                                     // "from|to|people"
+            String[] a = townId.split("\\|", 3);
+            Component msg;
+            try {
+                msg = a.length < 3 ? Component.literal("Bad request.") : BondedTrade.move(p, a[0], a[1], Integer.parseInt(a[2]));
             } catch (NumberFormatException e) {
                 msg = Component.literal("Bad numbers.");
             }
@@ -445,7 +457,8 @@ public final class SettlementService {
             if (v.arrives() > now) continue;
             s.convoys.remove(v);
             dirty = true;
-            arrive(server, s, v);
+            if (v.bonded()) BondedTrade.arrive(server, s, v);
+            else arrive(server, s, v);
         }
         for (Nation n : s.nations.values()) {
             OctoWorld world = OctoWorld.get(server);

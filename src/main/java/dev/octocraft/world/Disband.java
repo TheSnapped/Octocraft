@@ -75,7 +75,7 @@ public final class Disband {
         UUID id = t.id();
         UUID nation = t.nation();
         if (nation != null) for (ChunkPos c : t.claims()) s.claims.remove(c.toLong(), nation);
-        s.convoys.removeIf(v -> id.equals(v.sourceTown()));
+        s.convoys.removeIf(v -> id.equals(v.sourceTown()) && !v.bonded());     // bonded people already on the way go on
         s.freight.removeIf(f -> id.equals(f.from) || id.equals(f.to));
         s.supplyLines.removeIf(l -> id.equals(l.from) || id.equals(l.to));
         s.divisions.removeIf(d -> id.equals(d.home));

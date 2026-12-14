@@ -3,6 +3,7 @@
   "style": "zulu",
   "color": "#9E4360",
   "radius_km": 120,
+  "sells_captives": true,
   "villages": [
     {
       "name": "Menabe",

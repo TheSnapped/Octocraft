@@ -77,13 +77,19 @@ public final class Tribes {
         public int z() { return (int) Math.floor(MapScale.z(lat)); }
     }
 
-    public record People(String name, String style, String color, double radiusKm, List<Village> villages) {
+    /**
+     * A people. {@code sells_captives} (optional, default false): the people sell captives to slaveholding nations
+     * (world/BondedTrade, diplo.NativeDiplomacy#buyCaptives), as the period's coastal and inland slave-trading states
+     * did (Asante, Dahomey, Oyo, the Aro, Kongo, the Wolof and Bambara states, the Ovimbundu, the Yao, the Sakalava).
+     */
+    public record People(String name, String style, String color, double radiusKm, List<Village> villages, boolean sellsCaptives) {
         public static final Codec<People> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(People::name),
                 Codec.STRING.fieldOf("style").forGetter(People::style),
                 Codec.STRING.optionalFieldOf("color", "#8A5A3A").forGetter(People::color),
                 Codec.DOUBLE.optionalFieldOf("radius_km", 100.0).forGetter(People::radiusKm),
-                Village.CODEC.listOf().fieldOf("villages").forGetter(People::villages)
+                Village.CODEC.listOf().fieldOf("villages").forGetter(People::villages),
+                Codec.BOOL.optionalFieldOf("sells_captives", false).forGetter(People::sellsCaptives)
         ).apply(i, People::new));
 
         int rgb() {
@@ -677,6 +683,39 @@ public final class Tribes {
     private static void tell(MinecraftServer server, Nation n, String msg) {
         Component c = Component.literal(msg);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (n.members.contains(p.getUUID())) p.sendSystemMessage(c);
+    }
+
+    // ---- the trade in captives (BondedTrade) --------------------------------------------------------------
+
+    /** does this native nation sell captives ({@code sells_captives} in its data)? clientSide: from the synced copy */
+    public static boolean sellsCaptives(UUID nation, boolean clientSide) {
+        if (nation == null) return false;
+        if (!clientSide) {
+            String k = keyOf(nation);
+            People p = k == null ? null : DEFS.server().get(k);
+            return p != null && p.sellsCaptives();
+        }
+        for (var e : DEFS.client().entrySet())
+            if (nationId(e.getKey()).equals(nation)) return e.getValue().sellsCaptives();
+        return false;
+    }
+
+    /** a village still standing: where it is, and its town if built */
+    public record Place(String name, int x, int z, @javax.annotation.Nullable TownRecord town) {}
+
+    /** the people's village still standing nearest (x, z), or null */
+    @javax.annotation.Nullable
+    public static Place villageNear(MinecraftServer server, UUID tribe, int x, int z) {
+        String key = keyOf(tribe);
+        if (key == null) return null;
+        Place best = null;
+        double bd = Double.MAX_VALUE;
+        for (Site s : sites(server, TribesData.get(server))) {
+            if (!s.people().equals(key)) continue;
+            double d = Math.hypot(s.x() - x, s.z() - z);
+            if (d < bd) { bd = d; best = new Place(s.v().name(), s.x(), s.z(), s.town()); }
+        }
+        return best;
     }
 
     // ---- devtests ------------------------------------------------------------------------------------------

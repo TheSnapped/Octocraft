@@ -391,6 +391,7 @@ final class DevDriver {
         all.add(new Scenario("generalcommand", generalCommandSteps()));
         all.add(new Scenario("culture", cultureSteps()));
         all.add(new Scenario("generalskills", generalSkillSteps()));
+        all.add(new Scenario("bondedtrade", bondedTradeSteps()));
         all.add(new Scenario("kit", kitSteps()));        // last: it founds a town of its own when no test town exists
         return all;
     }
@@ -5606,7 +5607,7 @@ final class DevDriver {
                         + " path " + v.path().length);
                 long now = s.overworld().getGameTime();                 // hurry them there
                 w.convoys.set(i, new dev.octocraft.world.SettlerConvoy(v.id(), v.nation(), v.sourceTown(), v.from(), v.site(), v.facing(), v.style(),
-                        v.name(), v.settlers(), v.supplies(), now, now + 60, v.path(), v.seaFrom(), v.seaTo()));
+                        v.name(), v.settlers(), v.supplies(), now, now + 60, v.path(), v.seaFrom(), v.seaTo(), v.transfer()));
             }
         })));
         st.add(step(760, (mc, s) -> s.execute(() -> {
@@ -6497,6 +6498,244 @@ final class DevDriver {
                     "an old save without the new maps loads (grievance kept, the rest empty)");
             log("nativediplo: " + (ok[0] ? "PASS" : "FAIL"));
             dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- the trade in people (world/BondedTrade)
+
+    /** the bonded convoys on the way, of one kind */
+    private static List<dev.octocraft.world.SettlerConvoy> bondedConvoys(MinecraftServer s, dev.octocraft.world.SettlerConvoy.Transfer.Kind kind) {
+        List<dev.octocraft.world.SettlerConvoy> out = new ArrayList<>();
+        for (var v : dev.octocraft.world.OctoWorldData.get(s).state.convoys) if (v.bonded() && v.transfer().kind() == kind) out.add(v);
+        return out;
+    }
+
+    /** every bonded convoy arrives in two seconds (the settler-convoy tick delivers it) */
+    private static void hurryBonded(MinecraftServer s) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        long now = s.overworld().getGameTime();
+        for (int i = 0; i < w.convoys.size(); i++) {
+            var v = w.convoys.get(i);
+            if (!v.bonded()) continue;
+            w.convoys.set(i, new dev.octocraft.world.SettlerConvoy(v.id(), v.nation(), v.sourceTown(), v.from(), v.site(), v.facing(), v.style(),
+                    v.name(), v.settlers(), v.supplies(), now, now + 40, v.path(), v.seaFrom(), v.seaTo(), v.transfer()));
+        }
+    }
+
+    /**
+     * bondedtrade (2026-12-14): a sale refused while either side keeps free labour (and never for an abolitionist);
+     * a sale accepted: paid at once, the people leave the seller's town, travel and arrive bonded in the buyer's
+     * nearest town; a move between the nation's own towns; captives bought from a people that sells them (price rises,
+     * goodwill up), and refused by one that doesn't; the trade survives a save; abolition mid-way frees those on the
+     * way; a nation that has traded counts as slaveholding for the war on slavery.
+     */
+    private static List<Step> bondedTradeSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[4];                // our nation, the buyer, the free nation, the Asante
+        java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
+            log("bondedtrade: " + (good ? "ok " : "WRONG ") + what);
+            if (!good) ok[0] = false;
+        };
+        int X = 470000;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            var n = w.nationOf(p.getUUID());
+            if (n == null) {
+                n = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Bond Traders", 0xAA5533, p.getUUID());
+                w.nations.put(n.id, n);
+            }
+            n.laws.clear();
+            n.pending.clear();
+            n.laws.put("labour", "slavery");
+            n.treasury = 1000;
+            n.peopleBought = 0;
+            n.peopleSold = 0;
+            var buyer = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Cane Planters", 0x998844, java.util.UUID.randomUUID());
+            buyer.laws.put("labour", "slavery");
+            buyer.treasury = 2000;
+            var free = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Free Shires", 0x44AA99, java.util.UUID.randomUUID());
+            free.laws.put("labour", "free_labour");
+            w.nations.put(buyer.id, buyer);
+            w.nations.put(free.id, free);
+            ids[0] = n.id; ids[1] = buyer.id; ids[2] = free.id;
+            w.offers.removeIf(o -> o.from().equals(ids[0]));
+            w.convoys.removeIf(v -> v.bonded());
+            testCity(s, new BlockPos(X, 0, 0), "Soldport", false, "workers_housing", "workers_housing");
+            testCity(s, new BlockPos(X, 0, 600), "Upriver", false, "workers_housing");
+            testCity(s, new BlockPos(X + 600, 0, 0), "Canefield", false, "workers_housing");
+            testCity(s, new BlockPos(X + 600, 0, 600), "Freeholm", false, "workers_housing");
+            giveTown(s, "Soldport", n.id);
+            giveTown(s, "Upriver", n.id);
+            giveTown(s, "Canefield", buyer.id);
+            giveTown(s, "Freeholm", free.id);
+            var sold = TownData.get(s).state(townNamed(s, "Soldport").id());
+            sold.population = 40; sold.enslaved = 40;
+            TownData.get(s).state(townNamed(s, "Upriver").id()).enslaved = 0;
+            var cane = TownData.get(s).state(townNamed(s, "Canefield").id());
+            cane.population = 30; cane.enslaved = 0;
+            cane.stockpile.put("minecraft:bread", 100);
+            long now = s.overworld().getGameTime();
+            for (var other : List.of(buyer.id, free.id))
+                w.agreements.add(new dev.octocraft.world.diplo.Agreement(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.AgreementType.EMBASSY,
+                        n.id, other, now, -1, null));
+            log("bondedtrade: set up Soldport (40 bonded) and Upriver (ours, slavery), Canefield (Cane Planters, slavery), Freeholm (Free Shires, free labour)");
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nations.get(ids[0]);
+            var buyer = w.nations.get(ids[1]);
+            var free = w.nations.get(ids[2]);
+            TownRecord soldport = townNamed(s, "Soldport"), upriver = townNamed(s, "Upriver"), canefield = townNamed(s, "Canefield");
+            var sold = TownData.get(s).state(soldport.id());
+            var cane = TownData.get(s).state(canefield.id());
+            var terms = new dev.octocraft.world.diplo.Offer.Sale(soldport.id(), 12, 300, java.util.Map.of("minecraft:bread", 20));
+            java.util.function.Function<java.util.UUID, Boolean> offered = to -> w.offers.stream()
+                    .anyMatch(o -> o.from().equals(ids[0]) && o.to().equals(to) && o.kind() == dev.octocraft.world.diplo.Offer.Kind.BONDED_SALE);
+            java.util.function.Consumer<java.util.UUID> propose = to -> dev.octocraft.world.diplo.DiplomacyService.handle(player(s),
+                    dev.octocraft.world.diplo.DiplomacyService.Op.PROPOSE, to.toString(), "BONDED_SALE", soldport.id().toString(),
+                    List.of(12L, 300L), List.of(), "minecraft:bread=20", 0, 48);
+            // refused: the buyer keeps free labour
+            String why = dev.octocraft.world.BondedTrade.saleRefusal(s, w, n, free, terms);
+            propose.accept(free.id);
+            check.accept(!offered.apply(free.id) && why != null && why.contains("does not keep slaves"), "sale to a free-labour nation refused: " + why);
+            // refused: the seller keeps free labour
+            n.laws.put("labour", "free_labour");
+            why = dev.octocraft.world.BondedTrade.saleRefusal(s, w, n, buyer, terms);
+            propose.accept(buyer.id);
+            check.accept(!offered.apply(buyer.id) && why != null && why.contains(n.name), "sale by a free-labour nation refused: " + why);
+            n.laws.put("labour", "slavery");
+            // never for a nation that has abolished slavery
+            var abol = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Abolition Test", 0x55AA55, java.util.UUID.randomUUID());
+            abol.laws.put("labour", "free_labour");
+            abol.laws.put("labour_abolished", "yes");
+            String ab = dev.octocraft.world.BondedTrade.cannotTrade(abol);
+            check.accept(ab != null && ab.contains("abolished"), "an abolitionist nation trades in no one: " + ab);
+            // more people than the town holds
+            why = dev.octocraft.world.BondedTrade.saleRefusal(s, w, n, buyer, new dev.octocraft.world.diplo.Offer.Sale(soldport.id(), 60, 300, java.util.Map.of()));
+            check.accept(why != null && why.contains("only 40"), "a sale bigger than the town's bonded refused: " + why);
+            // the sale: offered, accepted
+            propose.accept(buyer.id);
+            var o = w.offers.stream().filter(x -> x.from().equals(ids[0]) && x.to().equals(ids[1]) && x.kind() == dev.octocraft.world.diplo.Offer.Kind.BONDED_SALE)
+                    .findFirst().orElse(null);
+            check.accept(o != null && o.sale() != null && o.sale().people() == 12 && o.sale().money() == 300
+                    && o.sale().goods().getOrDefault("minecraft:bread", 0) == 20, "sale offered: " + (o == null || o.sale() == null ? "none" : o.sale().describe()));
+            if (o == null) return;
+            var err = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, buyer, o);
+            check.accept(err == null, "sale accepted" + (err == null ? "" : ": " + err.getString()));
+            check.accept(sold.enslaved == 28, "12 left Soldport (bonded 40 -> " + sold.enslaved + ")");
+            check.accept(Math.abs(buyer.treasury - 1700) < 1e-6 && Math.abs(n.treasury - 1300) < 1e-6,
+                    "the money changed hands at once: buyer " + buyer.treasury + ", seller " + n.treasury);
+            check.accept(cane.stockpile.getOrDefault("minecraft:bread", 0) == 80 && sold.stockpile.getOrDefault("minecraft:bread", 0) >= 20,
+                    "the goods changed hands at once: Canefield bread " + cane.stockpile.getOrDefault("minecraft:bread", 0)
+                            + ", Soldport " + sold.stockpile.getOrDefault("minecraft:bread", 0));
+            var sale = bondedConvoys(s, dev.octocraft.world.SettlerConvoy.Transfer.Kind.SALE);
+            check.accept(sale.size() == 1 && sale.get(0).settlers() == 12 && sale.get(0).nation().equals(buyer.id)
+                    && sale.get(0).transfer().destTown().equals(canefield.id()) && n.id.equals(sale.get(0).transfer().seller()),
+                    "12 on the way to Canefield (" + sale.size() + " convoys" + (sale.isEmpty() ? "" : ", by sea " + sale.get(0).bySea()) + ")");
+            check.accept(n.peopleSold == 12 && buyer.peopleBought == 12 && dev.octocraft.world.Bondage.tradesInPeople(buyer),
+                    "the trade is recorded: sold " + n.peopleSold + ", bought " + buyer.peopleBought);
+            // a move between our own towns
+            err = dev.octocraft.world.BondedTrade.move(s, w, n, soldport, upriver, 8);
+            check.accept(err == null && sold.enslaved == 20 && bondedConvoys(s, dev.octocraft.world.SettlerConvoy.Transfer.Kind.MOVE).size() == 1,
+                    "8 moved from Soldport toward Upriver" + (err == null ? "" : ": " + err.getString()) + " (Soldport bonded " + sold.enslaved + ")");
+            check.accept(dev.octocraft.world.BondedTrade.move(s, w, n, soldport, canefield, 1) != null, "no move to another nation's town");
+            hurryBonded(s);
+        })));
+        st.add(step(160, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nations.get(ids[0]);
+            var buyer = w.nations.get(ids[1]);
+            TownRecord soldport = townNamed(s, "Soldport"), upriver = townNamed(s, "Upriver"), canefield = townNamed(s, "Canefield");
+            var cane = TownData.get(s).state(canefield.id());
+            var up = TownData.get(s).state(upriver.id());
+            check.accept(cane.enslaved == 12 && cane.population == 30, "arrived bonded in Canefield (bonded " + cane.enslaved + ", free " + cane.population + ")");
+            check.accept(up.enslaved == 8, "arrived bonded in Upriver (" + up.enslaved + ")");
+            check.accept(w.convoys.stream().noneMatch(v -> v.bonded()), "no one left on the way");
+            // captives from native peoples: the Ainu don't sell them, the Asante do
+            var ainu = tribeNation(s, "ainu");
+            var asante = tribeNation(s, "asante");
+            ids[3] = asante.id;
+            var data = dev.octocraft.world.TribesData.get(s);
+            String k = dev.octocraft.world.diplo.NativeDiplomacy.key(asante.id, n.id);
+            for (var m : List.of(data.goodwill, data.purchases, data.grievance)) m.remove(k);
+            w.setRelation(asante.id, n.id, dev.octocraft.world.Relation.NEUTRAL);
+            w.setRelation(ainu.id, n.id, dev.octocraft.world.Relation.NEUTRAL);
+            log("bondedtrade: Asante village near us: " + dev.octocraft.world.Tribes.foundNow(s, "asante", X - 600, 300));
+            var no = dev.octocraft.world.BondedTrade.buyFromNatives(s, w, n, ainu, 5, "");
+            check.accept(no != null && no.getString().contains("do not sell"), "the Ainu sell no captives: " + (no == null ? "sold!" : no.getString()));
+            check.accept(dev.octocraft.world.Tribes.sellsCaptives(asante.id, false) && dev.octocraft.world.BondedTrade.nativePrice(data, asante.id, n.id) == 30,
+                    "the Asante sell captives, 30 a head to start");
+            double before = n.treasury;
+            var err = dev.octocraft.world.BondedTrade.buyFromNatives(s, w, n, asante, 5, "");
+            check.accept(err == null, "5 captives bought from the Asante" + (err == null ? "" : ": " + err.getString()));
+            check.accept(Math.abs(before - n.treasury - 150) < 1e-6, "paid 150 (treasury " + before + " -> " + n.treasury + ")");
+            check.accept(data.purchases.getOrDefault(k, 0) == 1 && dev.octocraft.world.BondedTrade.nativePrice(data, asante.id, n.id) == 35
+                    && data.goodwill.getOrDefault(k, 0) == dev.octocraft.world.BondedTrade.NATIVE_GOODWILL,
+                    "the price rose to " + dev.octocraft.world.BondedTrade.nativePrice(data, asante.id, n.id) + ", goodwill " + data.goodwill.getOrDefault(k, 0));
+            check.accept(bondedConvoys(s, dev.octocraft.world.SettlerConvoy.Transfer.Kind.PURCHASE).size() == 1 && n.peopleBought == 5,
+                    "the captives are on the way (bought " + n.peopleBought + ")");
+            dev.octocraft.world.diplo.NativeDiplomacy.refresh(s, w);
+            String stance = w.nativeStance.getOrDefault(asante.id + ">" + n.id, "");
+            check.accept(stance.contains("Captives: they sell at 35"), "the Diplomacy screen shows their price: " + stance.replace('\n', '|'));
+            // a second sale, left on the way
+            var o = new dev.octocraft.world.diplo.Offer(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.Offer.Kind.BONDED_SALE, n.id, buyer.id,
+                    new long[0], new long[0], null, "", 0, s.overworld().getGameTime() + 24000,
+                    new dev.octocraft.world.diplo.Offer.Sale(soldport.id(), 6, 60, java.util.Map.of()));
+            w.offers.add(o);
+            err = dev.octocraft.world.diplo.DiplomacyService.accept(s, w, buyer, o);
+            check.accept(err == null && bondedConvoys(s, dev.octocraft.world.SettlerConvoy.Transfer.Kind.SALE).size() == 1, "a second sale of 6 on the way"
+                    + (err == null ? "" : ": " + err.getString()));
+            // the trade survives a save: convoys in transit, the record, the native prices; an old save loads
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            long transit = back.convoys.stream().filter(v -> v.bonded()).count();
+            var bn = back.nations.get(n.id);
+            check.accept(transit == 2 && bn.peopleSold == 18 && bn.peopleBought == 5 && back.nations.get(buyer.id).peopleBought == 18
+                    && back.convoys.stream().anyMatch(v -> v.bonded() && v.transfer().kind() == dev.octocraft.world.SettlerConvoy.Transfer.Kind.PURCHASE
+                    && asante.id.equals(v.transfer().seller())), "saved and loaded: " + transit + " bonded convoys, sold " + bn.peopleSold + ", bought " + bn.peopleBought);
+            var bd = dev.octocraft.world.TribesData.roundTrip(data, s.registryAccess());
+            check.accept(bd.purchases.getOrDefault(k, 0) == 1, "the Asante remember the purchase after a save");
+            var oldOffer = new dev.octocraft.world.diplo.Offer(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.Offer.Kind.MESSAGE, n.id, buyer.id,
+                    new long[0], new long[0], null, "hello", 0, 0).toTag();
+            check.accept(dev.octocraft.world.diplo.Offer.fromTag(oldOffer).sale() == null && !oldOffer.contains("sale"), "an offer without sale terms loads as before");
+            var old = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            check.accept(old.convoys.stream().filter(v -> !v.bonded()).allMatch(v -> v.transfer() == null), "settler convoys still load without a transfer");
+            // abolition while they are on the way: the seller abolishes; both convoys are ours (the purchase) or from us (the sale)
+            int people = 0;
+            for (TownRecord t : OctoWorld.get(s).towns()) if (n.id.equals(t.nation())) {
+                var ts = TownData.get(s).state(t.id());
+                people += ts.population + ts.enslaved;
+            }
+            n.pending.clear();
+            n.laws.put("labour", "free_labour");
+            n.laws.put("labour_abolished", "yes");
+            dev.octocraft.world.Bondage.free(s, n);
+            int after = 0, bondedLeft = 0;
+            for (TownRecord t : OctoWorld.get(s).towns()) if (n.id.equals(t.nation())) {
+                var ts = TownData.get(s).state(t.id());
+                after += ts.population + ts.enslaved;
+                bondedLeft += ts.enslaved;
+            }
+            check.accept(w.convoys.stream().noneMatch(v -> v.bonded()), "abolition: no one is taken on (" + w.convoys.stream().filter(v -> v.bonded()).count() + " bonded convoys)");
+            check.accept(after == people + 11 && bondedLeft == 0, "the 6 sold and 5 bought on the way are free in our towns (" + people + " -> " + after + ", bonded " + bondedLeft + ")");
+            check.accept(cane.enslaved == 12, "Canefield's own bonded workers are not ours to free (" + cane.enslaved + ")");
+            check.accept(dev.octocraft.world.BondedTrade.saleRefusal(s, w, n, buyer, new dev.octocraft.world.diplo.Offer.Sale(soldport.id(), 1, 10, java.util.Map.of())) != null,
+                    "after abolition we can't sell");
+            // the buyer leaves slavery for serfdom but has traded in people: it still counts as slaveholding
+            buyer.laws.put("labour", "serfdom");
+            w.agreements.add(new dev.octocraft.world.diplo.Agreement(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.AgreementType.NON_AGGRESSION,
+                    n.id, buyer.id, s.overworld().getGameTime(), -1, null));
+            check.accept(dev.octocraft.world.Bondage.slaveholding(buyer) && !dev.octocraft.world.Bondage.holdsSlaves(buyer), "a nation that bought people counts as slaveholding");
+            var war = dev.octocraft.world.diplo.DiplomacyService.declareWar(s, w, n, buyer, false);
+            check.accept(war == null && w.relation(n.id, buyer.id) == dev.octocraft.world.Relation.WAR,
+                    "war on slavery against the trader despite the pact" + (war == null ? "" : ": " + war.getString()));
+            w.setRelation(n.id, buyer.id, dev.octocraft.world.Relation.NEUTRAL);
+            log("DEVTEST bondedtrade: " + (ok[0] ? "PASS" : "FAIL"));
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            TownData.get(s).setDirty();
             dev.octocraft.network.OctoNetwork.syncAll(s);
         })));
         return st;

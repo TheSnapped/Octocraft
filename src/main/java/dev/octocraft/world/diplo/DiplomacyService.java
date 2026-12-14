@@ -42,7 +42,9 @@ public final class DiplomacyService {
     public enum Op { PROPOSE, ACCEPT, DECLINE, CANCEL_OFFER, END_AGREEMENT, GRANT_ACCESS, GUARANTEE, EMBARGO, DECLARE_INDEPENDENCE,
         SET_TRIBUTE,             // the overlord sets its subject's tribute: duration = share percent (0: fixed goods), message = "item=n,item=n" (both empty: none)
         GIFT,                    // to a native people: duration = money, message = "item=n,..." from the giver's town nearest them
+        BUY_CAPTIVES,            // from a native people that sells them (world/BondedTrade): duration = people, message = "item=n,..." toward the price
     }
+    // a BONDED_SALE proposal (world/BondedTrade): subject = the seller's town, give = [people, money], message = "item=n,..." asked of the buyer
 
     private DiplomacyService() {}
 
@@ -84,6 +86,7 @@ public final class DiplomacyService {
             case DECLARE_INDEPENDENCE -> independence(p.server, s, n);
             case SET_TRIBUTE -> TributeService.set(p.server, s, n, tid, duration, message);
             case GIFT -> NativeDiplomacy.gift(p.server, s, n, s.nations.get(tid), duration, message);
+            case BUY_CAPTIVES -> dev.octocraft.world.BondedTrade.buyFromNatives(p.server, s, n, s.nations.get(tid), duration, message);
         };
         if (err != null) {
             OctoNetwork.feedback(p, err.copy().withStyle(ChatFormatting.RED));
@@ -109,6 +112,8 @@ public final class DiplomacyService {
         if (message.length() > MESSAGE_MAX) message = message.substring(0, MESSAGE_MAX);
         Relation r = s.relation(n.id, t.id);
         long[] giveArr = new long[0], takeArr = new long[0];
+        Offer.Sale[] sale = {null};
+        String goodsSpec = message;
         Component bad = switch (kind) {
             case EMBASSY -> s.hasEmbassy(n.id, t.id) ? msg("already_agreed") : null;
             case ALLIANCE -> r != Relation.NEUTRAL ? msg("not_neutral") : null;
@@ -145,13 +150,22 @@ public final class DiplomacyService {
             }
             case MESSAGE -> message.isEmpty() ? msg("empty_message") : null;
             case EMANCIPATION -> r != Relation.WAR ? msg("not_at_war")
-                    : !dev.octocraft.world.Bondage.abolitionist(n) ? msg("not_abolitionist") : !dev.octocraft.world.Bondage.holdsSlaves(t) ? msg("keeps_no_slaves", t.name) : null;
+                    : !dev.octocraft.world.Bondage.abolitionist(n) ? msg("not_abolitionist") : !dev.octocraft.world.Bondage.slaveholding(t) ? msg("keeps_no_slaves", t.name) : null;
+            case BONDED_SALE -> {                                 // the terms travel in subject/give/message (see Op)
+                Object terms = dev.octocraft.world.BondedTrade.saleTerms(subject, give, goodsSpec);
+                if (terms instanceof String err) yield Component.literal(err + ".");
+                sale[0] = (Offer.Sale) terms;
+                String why = dev.octocraft.world.BondedTrade.saleRefusal(p.server, s, n, t, sale[0]);
+                yield why == null ? null : Component.literal(why + ".");
+            }
         };
         if (bad != null) return bad;
+        if (kind == Kind.BONDED_SALE) message = "";                // it held the goods asked
         if (kind == Kind.CALL_TO_ARMS) giveArr = new long[0];
         long now = p.server.overworld().getGameTime();
         Offer o = new Offer(UUID.randomUUID(), kind, n.id, t.id, giveArr, takeArr,
-                kind == Kind.CALL_TO_ARMS || kind == Kind.PEACE ? subject : null, message, kind.hasDuration() ? duration : 0, now + replyHours * HOUR);
+                kind == Kind.CALL_TO_ARMS || kind == Kind.PEACE ? subject : null, message, kind.hasDuration() ? duration : 0, now + replyHours * HOUR,
+                sale[0]);
         s.offers.add(o);
         OctoNetwork.feedback(p, msg("offer_sent", kind.title(), t.name));
         notifyOffer(p.server, s, o);
@@ -184,6 +198,7 @@ public final class DiplomacyService {
         if (o.kind() == Kind.PEACE && o.subject() != null) {
             line.append(Component.translatable("ui.octocraft.diplo.peace_subject_term").withStyle(ChatFormatting.GRAY));
         }
+        if (o.sale() != null) line.append(Component.literal(": " + o.sale().describe()).withStyle(ChatFormatting.GRAY));
         if (o.kind().hasDuration()) {
             line.append(Component.translatable(o.duration() == 0 ? "ui.octocraft.diplo.term_forever" : "ui.octocraft.diplo.term_days",
                     o.duration()).withStyle(ChatFormatting.GRAY));
@@ -276,6 +291,9 @@ public final class DiplomacyService {
                 if (o.duration() > 0) add(s, AgreementType.NON_AGGRESSION, from.id, n.id, now, until(now, o.duration()));
                 broadcast(server, msg("emancipation_signed", n.name, from.name));
                 return null;
+            }
+            case BONDED_SALE -> {                         // the buyer accepts: paid now, the people leave (world/BondedTrade)
+                return dev.octocraft.world.BondedTrade.acceptSale(server, s, from, n, o.sale());
             }
         }
         broadcast(server, msg("offer_accepted", n.name, o.kind().title(), from.name));
@@ -380,7 +398,8 @@ public final class DiplomacyService {
         if (s.relation(attacker.id, defender.id) == Relation.WAR) return msg("at_war");
         if (!independence && s.overlordOf(attacker.id) != null) return msg("subjects_cant_war");
         // a war on slavery: a nation that has abolished it may strike one that keeps slaves, pact or no pact
-        boolean crusade = !independence && dev.octocraft.world.Bondage.abolitionist(attacker) && dev.octocraft.world.Bondage.holdsSlaves(defender);
+        // (a nation that has bought or sold people counts as slaveholding: Bondage#slaveholding)
+        boolean crusade = !independence && dev.octocraft.world.Bondage.abolitionist(attacker) && dev.octocraft.world.Bondage.slaveholding(defender);
         if (!crusade && s.agreement(AgreementType.NON_AGGRESSION, attacker.id, defender.id) != null) return msg("nap_blocks");
         Faction f = s.factionOf(attacker.id);
         if (f != null && f.members.contains(defender.id)) return Component.translatable("msg.octocraft.faction_mate", f.name);

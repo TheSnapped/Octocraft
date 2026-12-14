@@ -3,6 +3,7 @@ package dev.octocraft.world;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.LongArrayTag;
@@ -16,15 +17,48 @@ import net.minecraft.nbt.LongArrayTag;
  *
  * @param supplies building supplies taken from the source town (supply id -> units), refunded if the convoy fails
  * @param path     packed points (Route.pack) from the source to the site, or empty for the straight line
+ * @param transfer set when the convoy carries bonded people to an existing town rather than settlers to a new site
+ *                 ({@link BondedTrade}): {@link #site} is then the destination town's centre and {@link #nation} the
+ *                 nation they are taken to; null for settlers (and in saves from before it)
  */
 public record SettlerConvoy(UUID id, UUID nation, UUID sourceTown, BlockPos from, BlockPos site, int facing,
                             String style, String name, int settlers, Map<String, Integer> supplies,
-                            long departed, long arrives, long[] path, int seaFrom, int seaTo) {
+                            long departed, long arrives, long[] path, int seaFrom, int seaTo, @Nullable Transfer transfer) {
+
+    /**
+     * Bonded people on their way (BondedTrade): sold by one nation to another (SALE), moved between a nation's own
+     * towns (MOVE) or bought from a native people (PURCHASE). seller: the selling nation or people (null for a move).
+     */
+    public record Transfer(Kind kind, @Nullable UUID seller, UUID destTown) {
+        public enum Kind { SALE, MOVE, PURCHASE }
+
+        CompoundTag toTag() {
+            CompoundTag t = new CompoundTag();
+            t.putString("kind", kind.name());
+            if (seller != null) t.putUUID("seller", seller);
+            t.putUUID("dest", destTown);
+            return t;
+        }
+
+        static Transfer fromTag(CompoundTag t) {
+            Kind k;
+            try { k = Kind.valueOf(t.getString("kind")); } catch (IllegalArgumentException e) { k = Kind.MOVE; }
+            return new Transfer(k, t.hasUUID("seller") ? t.getUUID("seller") : null, t.getUUID("dest"));
+        }
+    }
+
+    public SettlerConvoy(UUID id, UUID nation, UUID sourceTown, BlockPos from, BlockPos site, int facing, String style, String name,
+                         int settlers, Map<String, Integer> supplies, long departed, long arrives, long[] path, int seaFrom, int seaTo) {
+        this(id, nation, sourceTown, from, site, facing, style, name, settlers, supplies, departed, arrives, path, seaFrom, seaTo, null);
+    }
 
     public SettlerConvoy(UUID id, UUID nation, UUID sourceTown, BlockPos from, BlockPos site, int facing, String style, String name,
                          int settlers, Map<String, Integer> supplies, long departed, long arrives) {
-        this(id, nation, sourceTown, from, site, facing, style, name, settlers, supplies, departed, arrives, new long[0], -1, -1);
+        this(id, nation, sourceTown, from, site, facing, style, name, settlers, supplies, departed, arrives, new long[0], -1, -1, null);
     }
+
+    /** carries bonded people to a town (not settlers to a new site) */
+    public boolean bonded() { return transfer != null; }
 
     /** goes part of the way by sea */
     public boolean bySea() { return path.length >= 2 && seaFrom >= 0 && seaTo > seaFrom; }
@@ -97,6 +131,7 @@ public record SettlerConvoy(UUID id, UUID nation, UUID sourceTown, BlockPos from
             t.putInt("seaFrom", seaFrom);
             t.putInt("seaTo", seaTo);
         }
+        if (transfer != null) t.put("transfer", transfer.toTag());
         return t;
     }
 
@@ -108,6 +143,7 @@ public record SettlerConvoy(UUID id, UUID nation, UUID sourceTown, BlockPos from
         return new SettlerConvoy(t.getUUID("id"), t.getUUID("nation"), t.getUUID("source"), BlockPos.of(t.getLong("from")),
                 BlockPos.of(t.getLong("site")), t.getInt("facing"), t.getString("style"), t.getString("name"),
                 t.getInt("settlers"), sp, t.getLong("departed"), t.getLong("arrives"), path,
-                path.length > 0 ? t.getInt("seaFrom") : -1, path.length > 0 ? t.getInt("seaTo") : -1);
+                path.length > 0 ? t.getInt("seaFrom") : -1, path.length > 0 ? t.getInt("seaTo") : -1,
+                t.contains("transfer") ? Transfer.fromTag(t.getCompound("transfer")) : null);
     }
 }
