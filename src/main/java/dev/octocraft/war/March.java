@@ -45,7 +45,7 @@ public final class March {
     /** cells round the start and the goal where walls and cliffs are ignored (a town square, a barracks yard) */
     static final int FREE = 6;
     /** search limits: cells expanded per search, and per second for all divisions together */
-    public static int MAX_NODES = 12000, BUDGET = 40000;
+    public static int MAX_NODES = 12000, BUDGET = 20000;
     /** seconds without progress along the route before it is planned again, and before the division gives up */
     public static int REPLAN_SECONDS = 15, STUCK_SECONDS = 45;
     /** devtest counters: searches run, cells expanded, divisions that gave up stuck, routes refused (no way by land) */
@@ -134,8 +134,8 @@ public final class March {
             }
         byte kind;
         int all = CELL * CELL;
-        if (dry >= all / 4) kind = canopy * 3 >= dry ? FOREST : OPEN;      // dry land (a bridge, a shore, a causeway)
-        else if (dry + ford >= all / 2) kind = FORD;                        // wading depth
+        if (dry >= all / 2) kind = canopy * 3 >= dry ? FOREST : OPEN;      // dry land (a bridge, a causeway)
+        else if (dry >= all / 4 || dry + ford >= all / 2) kind = FORD;      // wading depth, a shore, a narrow plank bridge
         else kind = DEEP;
         int h = 0;
         if (n > 0) {
@@ -227,7 +227,7 @@ public final class March {
      * plans a route from (fx, fz) to (tx, tz). Refused when the goal can't be reached by land at all (an island, the
      * open sea); partial (not reached) when the search ran out before the goal: the route then goes as far as it saw.
      */
-    public static Plan plan(ServerLevel level, double fx, double fz, double tx, double tz, int maxNodes) {
+    public static Plan plan(ServerLevel level, double fx, double fz, double tx, double tz, int maxNodes, int free0) {
         SEARCHES++;
         int sx = cx(fx), sz = cx(fz);
         // standing in deep water (put ashore badly, or the water rose): out by the nearest land
@@ -271,11 +271,11 @@ public final class March {
                     double c = stepCost(vk, vn, diag);
                     // near the start and the goal walls and steps don't count: a division stands "in" a town square
                     // or a barracks yard that its counter shares with the hall, and must be able to march out and in
-                    boolean free = Math.max(Math.abs(nx - sx), Math.abs(nz - sz)) <= FREE || Math.max(Math.abs(nx - gx), Math.abs(nz - gz)) <= FREE;
+                    boolean free = free0 > 0 && (Math.max(Math.abs(nx - sx), Math.abs(nz - sz)) <= free0 || Math.max(Math.abs(nx - gx), Math.abs(nz - gz)) <= free0);
                     if (free && c == Double.POSITIVE_INFINITY && kind(vn) != DEEP) c = COST[ROUGH];
-                    if (diag && c < Double.POSITIVE_INFINITY && !free) {               // no squeezing diagonally between two blocked cells
+                    if (diag && c < Double.POSITIVE_INFINITY && !free) {               // no cutting a corner of water or a wall: both sides open
                         if (stepCost(vk, cell(level, kx + dx, kz), false) == Double.POSITIVE_INFINITY
-                                && stepCost(vk, cell(level, kx, kz + dz), false) == Double.POSITIVE_INFINITY) continue;
+                                || stepCost(vk, cell(level, kx, kz + dz), false) == Double.POSITIVE_INFINITY) continue;
                     }
                     if (c == Double.POSITIVE_INFINITY) continue;
                     double ng = gk + c * (diag ? 1.4142 : 1) * CELL;
@@ -319,28 +319,29 @@ public final class March {
 
     /**
      * is the straight way from a to b walkable over ground no worse than {@code worst} (a cost), without deep water
-     * or a cliff? Sampled every block.
+     * or a cliff? Every cell the line passes through is checked (a grid walk, so no corner is clipped unseen).
      */
     public static boolean clear(ServerLevel level, double ax, double az, double bx, double bz, double worst) {
-        double len = Math.hypot(bx - ax, bz - az);
-        int steps = Math.max(1, (int) Math.ceil(len));
-        int pcx = cx(ax), pcz = cx(az);
-        int prev = cell(level, pcx, pcz);
-        for (int i = 1; i <= steps; i++) {
-            double t = (double) i / steps;
-            int ccx = cx(ax + (bx - ax) * t), ccz = cx(az + (bz - az) * t);
-            if (ccx == pcx && ccz == pcz) continue;
-            int v = cell(level, ccx, ccz);
-            boolean diag = ccx != pcx && ccz != pcz;
-            double c = stepCost(prev, v, diag);
-            if (c == Double.POSITIVE_INFINITY || COST[kind(v)] > worst + 1e-9) return false;
-            if (diag) {                                                       // a corner cut: both sides must be passable
-                int s1 = cell(level, ccx, pcz), s2 = cell(level, pcx, ccz);
+        int x = cx(ax), z = cx(az), ex = cx(bx), ez = cx(bz);
+        double dx = bx - ax, dz = bz - az;
+        int sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+        double tdx = dx == 0 ? Double.POSITIVE_INFINITY : CELL / Math.abs(dx), tdz = dz == 0 ? Double.POSITIVE_INFINITY : CELL / Math.abs(dz);
+        double nextX = dx > 0 ? (x + 1) * CELL : x * CELL, nextZ = dz > 0 ? (z + 1) * CELL : z * CELL;
+        double tmx = dx == 0 ? Double.POSITIVE_INFINITY : (nextX - ax) / dx, tmz = dz == 0 ? Double.POSITIVE_INFINITY : (nextZ - az) / dz;
+        int prev = cell(level, x, z);
+        for (int guard = 0; (x != ex || z != ez) && guard < 100_000; guard++) {
+            if (Math.min(tmx, tmz) > 1) break;
+            boolean corner = Math.abs(tmx - tmz) < 1e-9;
+            if (corner) {                                                     // through a corner exactly: both sides must be open
+                int s1 = cell(level, x + sx, z), s2 = cell(level, x, z + sz);
                 if (stepCost(prev, s1, false) == Double.POSITIVE_INFINITY || stepCost(prev, s2, false) == Double.POSITIVE_INFINITY) return false;
-            }
+                if (COST[kind(s1)] > worst + 1e-9 || COST[kind(s2)] > worst + 1e-9) return false;
+                x += sx; z += sz; tmx += tdx; tmz += tdz;
+            } else if (tmx < tmz) { x += sx; tmx += tdx; }
+            else { z += sz; tmz += tdz; }
+            int v = cell(level, x, z);
+            if (stepCost(prev, v, corner) == Double.POSITIVE_INFINITY || COST[kind(v)] > worst + 1e-9) return false;
             prev = v;
-            pcx = ccx;
-            pcz = ccz;
         }
         return true;
     }
@@ -412,7 +413,12 @@ public final class March {
                 nr.direct = true;
             } else {
                 if (!spend()) return WAIT;                                     // over this second's search budget: next second
-                Plan p = plan(level, d.x, d.z, tx, tz, MAX_NODES);
+                Plan p = plan(level, d.x, d.z, tx, tz, MAX_NODES, 0);
+                if (!p.reached()) {                                            // walled in at either end (a hall, a barracks yard): try again ignoring walls there
+                    budgetLeft -= p.expanded();
+                    Plan q = plan(level, d.x, d.z, tx, tz, MAX_NODES, FREE);
+                    if (q.reached()) p = q;
+                }
                 budgetLeft -= p.expanded();
                 if (p.refused() || !p.reached() && p.pts().isEmpty()) {
                     // the goal is on an island or over the sea (or it already stands at the water's edge nearest to it)

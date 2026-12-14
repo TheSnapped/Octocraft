@@ -8173,7 +8173,12 @@ final class DevDriver {
         for (MilTrack t : MIL.values()) {
             var d = byId(s, t.id);
             if (d == null || !d.placed || d.stationed()) continue;
-            if (!dev.octocraft.war.March.land(level, d.x, d.z)) t.deep++;
+            if (!dev.octocraft.war.March.land(level, d.x, d.z)) {
+                t.deep++;
+                StringBuilder r = new StringBuilder();
+                if (d.route != null) for (double[] q : d.route.points()) r.append(String.format(" %.1f,%.1f", q[0] - 1_300_000, q[1]));
+                log(String.format("milpath: %s in deep water at %.2f,%.2f (%s %s) route%s", t.lane, d.x - 1_300_000, d.z, d.order.type, d.status, r));
+            }
             for (double[] b : t.forbid)
                 if (d.x >= b[0] && d.x <= b[2] && d.z >= b[1] && d.z <= b[3]) { t.inside++; t.insideAt = Math.round(d.x) + "," + Math.round(d.z); }
             if (!Double.isNaN(t.riverLo) && d.x >= t.riverLo && d.x <= t.riverHi) t.crossedZ = d.z;
@@ -8306,7 +8311,7 @@ final class DevDriver {
             milFill(l, X + 80, -61, LZ[7] - 10, X + 100, -61, LZ[7] + 10, GRASS);
             // 8: the order queue's river and bridge
             milRiver(l, X + 60, X + 71, LZ[8] - 90, LZ[8] + 90);
-            milFill(l, X + 60, -61, LZ[8] - 22, X + 71, -61, LZ[8] - 20, PLANKS);
+            milFill(l, X + 60, -61, LZ[8] + 20, X + 71, -61, LZ[8] + 22, PLANKS);
             // 9: the army's lake
             for (int x = -41; x <= 41; x++)
                 for (int z = -41; z <= 41; z++)
@@ -8340,15 +8345,15 @@ final class DevDriver {
             // 6 coast, 7 island
             var b0 = mk.apply("Path Bridge", new double[] {X, LZ[0]});
             milGo(b0, X + 110, LZ[0]);
-            MIL.get(b0.id).riverLo = X + 50; MIL.get(b0.id).riverHi = X + 62;
+            MIL.get(b0.id).riverLo = X + 52; MIL.get(b0.id).riverHi = X + 59;
             var b1 = mk.apply("Path Ford", new double[] {X, LZ[1]});
             milGo(b1, X + 110, LZ[1]);
-            MIL.get(b1.id).riverLo = X + 50; MIL.get(b1.id).riverHi = X + 62;
+            MIL.get(b1.id).riverLo = X + 52; MIL.get(b1.id).riverHi = X + 59;
             var b2 = mk.apply("Path Lake", new double[] {X, LZ[2]});
             milGo(b2, X + 120, LZ[2]);
             var b3 = mk.apply("Path Round Mesa", new double[] {X, LZ[3]});
             milGo(b3, X + 110, LZ[3]);
-            MIL.get(b3.id).forbid.add(new double[] {X + 40.5, LZ[3] - 49.5, X + 70.5, LZ[3] + 50.5});
+            MIL.get(b3.id).forbid.add(new double[] {X + 42.5, LZ[3] - 47.5, X + 68.5, LZ[3] + 48.5});   // (a counter may graze an edge)
             var b3b = mk.apply("Path Up Mesa", new double[] {X, LZ[3] + 10});
             milGo(b3b, X + 55, LZ[3]);
             // it must come up the ramp: never over the mesa's west, north or east edge
@@ -8379,7 +8384,7 @@ final class DevDriver {
             qt.visits.add(new double[] {X + 30, LZ[8] + 40});
             qt.visits.add(new double[] {X + 110, LZ[8] + 40});
             qt.visits.add(new double[] {X + 110, LZ[8] - 60});
-            qt.riverLo = X + 60; qt.riverHi = X + 72;
+            qt.riverLo = X + 62; qt.riverHi = X + 69;
             check.accept(q.order.chain().size() == 3, "three orders queued: " + q.order.chain().size());
             // 9: the army: twenty divisions in a block and four detachments, all sent round the lake together
             army.clear();
@@ -8407,7 +8412,7 @@ final class DevDriver {
             sd.home = town.id();
             String se = dev.octocraft.war.Barracks.station(s, w, sd, town.id().toString());
             check.accept(se == null, "ordered to Pathburg's barracks: " + se);
-            MIL.get(sd.id).riverLo = X + 60; MIL.get(sd.id).riverHi = X + 72;
+            MIL.get(sd.id).riverLo = X + 62; MIL.get(sd.id).riverHi = X + 69;
             // 11: a general's offensive over the bridge against a militia company
             dev.octocraft.war.Operations.raise(s, w, blue, "Path Finder");
             var g = w.generals.getLast();
@@ -8422,7 +8427,7 @@ final class DevDriver {
             check.accept(oe == null, "the offensive given: " + oe);
             for (var gd : List.of(g1, g2)) {
                 MilTrack t = MIL.get(gd.id);
-                t.riverLo = X + 60; t.riverHi = X + 72; t.foe = foe.id;
+                t.riverLo = X + 62; t.riverHi = X + 69; t.foe = foe.id;   // (inside the banks)
             }
             // 12: a shaken line, a lake behind it, a strong enemy attacking from the east: it breaks and runs round the lake
             var rf = mk.apply("Path Rout", new double[] {X, LZ[12]});
@@ -8446,7 +8451,7 @@ final class DevDriver {
             command(s, "tick rate 100");
             log("milpath: " + MIL.size() + " divisions marching");
         })));
-        for (int t = 1060; t <= 16060; t += 1000) {
+        for (int t = 560; t <= 3260; t += 500) {        // (the client keeps 20 ticks a second while the server runs at 100: 500 steps are about 125 s of march)
             final int tt = t;
             st.add(step(t, (mc, s) -> s.execute(() -> {
                 StringBuilder b = new StringBuilder(String.format("milpath: %d s: field second %.2f ms (max %.1f, mean %.2f), %d searches, %d cells, stuck %d, refused %d |",
@@ -8462,7 +8467,7 @@ final class DevDriver {
                 log(b.toString());
             })));
         }
-        st.add(step(16100, (mc, s) -> s.execute(() -> {
+        st.add(step(3300, (mc, s) -> s.execute(() -> {
             command(s, "tick rate 20");
             milOn = false;
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
@@ -8512,7 +8517,7 @@ final class DevDriver {
                     "the island refused (no way by land), halted ashore: " + (isl == null ? "-" : Math.round(isl.x - X) + "," + Math.round(isl.z - LZ[7])));
             MilTrack tq = track.apply("Path Queue");
             check.accept(tq.visited == 3 && at.apply("Path Queue", new double[] {X + 110, LZ[8] - 60}), "the order queue's three waypoints in turn: " + tq.visited);
-            check.accept(Math.abs(tq.crossedZ - (LZ[8] - 21)) <= 3, "the queue crossed by its bridge (z " + Math.round(tq.crossedZ - LZ[8]) + ")");
+            check.accept(Math.abs(tq.crossedZ - (LZ[8] + 21)) <= 3, "the queue crossed by its bridge (z " + Math.round(tq.crossedZ - LZ[8]) + ")");
             int there = 0, stillMax = 0;
             for (var id : army) {
                 var d = byId(s, id);
@@ -8551,7 +8556,7 @@ final class DevDriver {
             pass("milpath", ok[0], "bridge, ford, lake, mesa, wood, town, coast, island, army of 24, queue, barracks, general, rout");
         })));
         // the wood against open ground: when each got there
-        for (int t = 100; t <= 16000; t += 20) {
+        for (int t = 100; t <= 3280; t += 20) {
             st.add(step(t, (mc, s) -> s.execute(() -> {
                 if (!milOn) return;
                 for (MilTrack k : MIL.values()) {

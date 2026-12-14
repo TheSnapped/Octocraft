@@ -945,7 +945,7 @@ public final class Field {
         double[] aim = March.aim(level, d, tgt[0], tgt[1], now, why);
         if (aim == March.WAIT) return;
         if (aim == null) {
-            tell(server, w, d, why[0]);
+            report(server, w, d, why[0]);                                  // (rate-limited: a general may give it again)
             d.order = Order.hold();
             return;
         }
