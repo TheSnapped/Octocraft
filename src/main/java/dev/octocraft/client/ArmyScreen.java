@@ -59,7 +59,9 @@ public class ArmyScreen extends Screen implements StrategicUi {
             Map.entry("kiheitai", "Kiheitai"), Map.entry("ever_victorious", "E.V. Army"),
             Map.entry("hq", "Staff"), Map.entry("supply_company", "Commissariat"), Map.entry("radio_company", "Telegraph"),
             Map.entry("field_hospital", "Ambulance"), Map.entry("engineer_company", "Pontoons"), Map.entry("recon_company", "Scouts"),
-            Map.entry("artillery_company", "Horse arty"), Map.entry("military_police", "Provost"), Map.entry("observers", "Signallers"));
+            Map.entry("artillery_company", "Horse arty"), Map.entry("military_police", "Provost"), Map.entry("observers", "Signallers"),
+            Map.entry("light_company", "Light inf."), Map.entry("lancers", "Lancers"), Map.entry("mounted_rifles", "Mtd rifles"),
+            Map.entry("howitzer_battery", "Howitzers"), Map.entry("rocket_battery", "Rockets"), Map.entry("gatling_section", "MG sect."));
 
     private final Screen parent;
     /** the tab: set from the session memory, or by a test before the screen opens */
@@ -238,6 +240,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
         for (var e : t.stats().equipment.entrySet())
             if (st.stockpile.getOrDefault(e.getKey(), 0) < e.getValue()) missing.add(TownState.item(e.getKey()).getDescription().getString());
         if (!missing.isEmpty()) return town.name() + " is short of " + String.join(", ", missing) + " (the server checks again when you raise).";
+        Nation n = ClientState.myNation();
+        if (n != null && n.treasury < t.stats().cost) return "Raising it costs " + t.stats().cost + " coins; the treasury holds " + (int) n.treasury + ".";
         return null;
     }
 
@@ -256,6 +260,9 @@ public class ArmyScreen extends Screen implements StrategicUi {
         where.setTooltip(Tooltip.create(Component.literal(bt.isEmpty() ? "No town has barracks yet: build one (Military buildings)."
                 : "The town whose barracks house the men and whose stockpile equips them")));
         addRenderableWidget(where);
+        addRenderableWidget(Theme.button(Component.literal("Design an army…"), b -> minecraft.setScreen(new dev.octocraft.client.army.ArmyBuilderScreen(this)))
+                .bounds(x + 72, by, 100, 18).tooltip(Tooltip.create(Component.literal(
+                        "The army designer: build your own armies from every unit type, set their training, arms and strength, save them and raise them again and again"))).build());
         List<DivisionTemplate> f = formations();
         for (int i = 0; i < f.size(); i++) {
             DivisionTemplate t = f.get(i);
@@ -767,8 +774,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
             ArmyService.Manpower mp = manpower();
             int[] here = mp == null ? new int[] {0, 0} : mp.towns().getOrDefault(town.id(), new int[] {0, 0});
             String free = "Free beds " + Math.max(0, here[0] - here[1]) + " · civilians " + st.population;
-            if (x + 76 + font.width(free) < x + W - 176)
-                Tips.shadowed(g, font, free, x + 76, y + H - 19, DIM, mouseX, mouseY, "Barracks beds still free in " + town.name()
+            if (x + 178 + font.width(free) < x + W - 176)
+                Tips.shadowed(g, font, free, x + 178, y + H - 19, DIM, mouseX, mouseY, "Barracks beds still free in " + town.name()
                         + ", and the people living there (a town keeps at least " + ArmyService.MIN_CIVILIANS + " civilians)");
         }
     }
