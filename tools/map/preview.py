@@ -14,7 +14,7 @@ import sites
 
 Image.MAX_IMAGE_PIXELS = None
 MAP_PNG = f'{R.EARTH_DIR}/{R.MAP_NAME}.png'
-OFF_X, OFF_Z = R.per_km(21504), R.per_km(10752)   # png pixel = block + offset (half the map size)
+OFF_X, OFF_Z = R.HALF                             # png pixel = block + offset (half the map size)
 PATH_RGB = [(121, 101, 57), (150, 125, 71), (98, 82, 46)]   # grass-path roads as WorldPainter drew them
 # iron-bar fences = today's national borders (checked 2026-12-06: these greys only occur on borders)
 BORDER_RGB = [(110, 108, 106), (89, 87, 85), (72, 70, 69)]

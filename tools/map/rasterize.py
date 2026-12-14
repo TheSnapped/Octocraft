@@ -17,16 +17,21 @@ from skimage.morphology import skeletonize, remove_small_objects
 # Map scale (metres per block). The Earth map is 43008 blocks round the equator at 1:1000; other scales of the same
 # map are assumed proportional; recalibrate LAT_SCALE and the offsets against coast tips when a new scale arrives.
 SCALE = int(os.environ.get('OCTO_SCALE', '1000'))
-K = 43008 * (1000 / SCALE) / 360.0
-# folder holding the Earth map download (earth_1-<scale>_1-12_mods_with_features.zip/.png); set OCTO_EARTH_DIR
+# blocks round the equator, as world/MapScale.width: the 1:500 map is 73728 (144 regions), measured on island centres
+WIDTH = {1000: 43008, 500: 73728}.get(SCALE, 43008 * 1000 / SCALE)
+K = WIDTH / 360.0
+# the top-down PNG's half size in px (= blocks): png pixel = block + this offset
+HALF = {1000: (21504, 10752), 500: (37376, 18944)}.get(SCALE, (round(WIDTH / 2), round(WIDTH / 4)))
+# folder holding the Earth map download (the .zip/.png below); set OCTO_EARTH_DIR
 EARTH_DIR = os.environ.get('OCTO_EARTH_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'earth'))
-MAP_NAME = f'earth_1-{SCALE}_1-12_mods_with_features'
+MAP_NAME = os.environ.get('OCTO_MAP_NAME', {1000: 'earth_1-1000_1-12_mods_with_features',
+                                            500: 'earth_1-500_mod-compatible_with-features_1-19-4'}.get(SCALE, ''))
 
 
 def per_km(blocks_at_1000):
     """a distance given in blocks at 1:1000, in blocks at the current scale (real-world distances only;
     gameplay sizes like track widths and airfields stay as they are)"""
-    return max(1, round(blocks_at_1000 * 1000 / SCALE))
+    return max(1, round(blocks_at_1000 * WIDTH / 43008))
 
 
 # --- block palette: name -> ((1.12 id, data), preview colour) --------------------------------------
@@ -57,7 +62,7 @@ REMOVE_BLOCKS = {208: 'ground', 101: 'air'}
 
 # The world's north-south scale is 0.5% larger than a pure equirectangular map. Calibrated 2026-12-06 against
 # Gibraltar, Cap Bon, Skagen and North Cape tips (all within ~5 blocks after the correction); longitude needs none.
-LAT_SCALE = 1.005
+LAT_SCALE = {1000: 1.005, 500: 1.000576}.get(SCALE, 1.005)   # 1:500: measured on island centres, 2026-12-13
 
 
 def project(lon, lat):

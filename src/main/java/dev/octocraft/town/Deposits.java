@@ -22,7 +22,7 @@ import java.util.List;
  * }
  * </pre>
  * Placed through world.MapScale (the Earth map projection and scale, one place for all of it): x = lon * K, z = -lat * K * 1.005, with
- * K = 43008 * (1000 / scale) / 360 blocks per degree; distances scale with 1000 / scale blocks per km.
+ * K = MapScale.width / 360 blocks per degree; distances scale with MapScale.blocksPerKm (1 at 1:1000, 1.714 at 1:500).
  */
 public final class Deposits {
     public record Deposit(String name, double lon, double lat, double radiusKm, double richness, int discovered) {

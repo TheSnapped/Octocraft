@@ -4,7 +4,8 @@ Zoom level z: one pixel = 2^z blocks, tiles are 512x512 px, so a level-0 tile is
 file is z0/X_Z.png with X, Z the region coordinates. Higher levels are 2x2 merges of the level below. Today's roads
 (grass path) and national borders (iron bars) are painted out, as in the world itself.
 
-usage: python export_worldmap.py <out dir> [max level, default 6]
+usage: python export_worldmap.py <out dir> [max level, default 6 at 1:1000, 7 at 1:500]
+The PNG is read through pyvips a tile at a time (the 1:500 one is 74752 x 37888 px, 11 GB unpacked).
 writes <out>/z<level>/<x>_<z>.png and <out>/worldmap.json
 """
 import json
@@ -34,22 +35,24 @@ def clean(a):
 
 def main():
     out = sys.argv[1]
-    top = int(sys.argv[2]) if len(sys.argv) > 2 else 6
+    top = int(sys.argv[2]) if len(sys.argv) > 2 else (7 if R.SCALE == 500 else 6)
     print('loading', MAP_PNG, flush=True)
-    im = Image.open(MAP_PNG).convert('RGB')
-    W, H = im.size
+    import pyvips
+    im = pyvips.Image.new_from_file(MAP_PNG, access='random')     # decoded once to a temp file, then cut
+    if im.bands == 4:
+        im = im.flatten(background=[25, 30, 60])
+    W, H = im.width, im.height
     rx0, rz0 = -OFF_X // TILE, -OFF_Z // TILE                 # region of the image's top-left corner
     nx, nz = W // TILE, H // TILE
     os.makedirs(f'{out}/z0', exist_ok=True)
     print(f'{W}x{H} px, {nx}x{nz} level-0 tiles', flush=True)
-    full = np.asarray(im)
-    del im
     for j in range(nz):
         for i in range(nx):
-            a = full[j * TILE:(j + 1) * TILE, i * TILE:(i + 1) * TILE].copy()
+            a = np.ndarray(buffer=im.crop(i * TILE, j * TILE, TILE, TILE).write_to_memory(), dtype=np.uint8,
+                           shape=(TILE, TILE, 3)).copy()
             Image.fromarray(clean(a)).save(f'{out}/z0/{rx0 + i}_{rz0 + j}.png', optimize=False, compress_level=6)
         print(f'  z0 row {j + 1}/{nz}', flush=True)
-    del full
+    del im
     # pyramid: tile (x, z) at level L covers tiles (2x..2x+1, 2z..2z+1) of level L-1
     for L in range(1, top + 1):
         os.makedirs(f'{out}/z{L}', exist_ok=True)

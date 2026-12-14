@@ -17,13 +17,17 @@ MIN_SEA = 1000
 
 def main():
     out = sys.argv[1]
-    im = Image.open(MAP_PNG).convert('RGB')
-    W, H = im.size
+    import pyvips
+    im = pyvips.Image.new_from_file(MAP_PNG, access='random')
+    if im.bands == 4:
+        im = im.flatten(background=[25, 30, 60])
+    W, H = im.width, im.height
     cw, ch = W // 16, H // 16
     water = np.zeros((ch, cw), bool)
     for j in range(0, ch, 64):                       # strips of 64 chunk rows (1024 px) to bound memory
         rows = min(64, ch - j)
-        a = np.asarray(im.crop((0, j * 16, cw * 16, (j + rows) * 16))).astype(np.int16)
+        a = np.ndarray(buffer=im.crop(0, j * 16, cw * 16, rows * 16).write_to_memory(), dtype=np.uint8,
+                       shape=(rows * 16, cw * 16, 3)).astype(np.int16)
         wet = (a[..., 2] > a[..., 0] + 40) & (a[..., 2] > a[..., 1] + 20)
         water[j:j + rows] = wet.reshape(rows, 16, cw, 16).all(axis=(1, 3))
         print(f'  rows {j + rows}/{ch}', flush=True)
