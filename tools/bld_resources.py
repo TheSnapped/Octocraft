@@ -1,8 +1,8 @@
 """Strategic resources and heavy industry: extraction on real deposits (coal, oil, bauxite, rubber), processing
-(coke, steel, refining, alumina, aluminium, rubber, synthetics) and power. Style-neutral 1930s-40s industry.
+(coke, steel, refining, alumina, aluminium, rubber, synthetics) and power. Coke ovens and steelworks are 1860s-70s.
 Front = south (+Z). All are open sites (yards, towers, tanks), so the leak check is skipped; halls inside are
 still built closed."""
-from structlib import B, fence_x, lamp_post, slab, stairs, gable_roof
+from structlib import B, fence_x, lamp_post, slab, stairs, gable_roof, solid_at
 from bld_industry import hall, gate, stack
 
 
@@ -206,19 +206,54 @@ def coke_ovens():
 
 
 def steelworks():
-    """Blast furnace with its hot-blast stoves, a cast house, a Bessemer/open-hearth shop and chimneys."""
-    b = B(25, 22, 17)
+    """Bessemer steelworks of the 1860s-70s (Sheffield, Essen, Pittsburgh): a masonry blast furnace (a square
+    stone base tapering to an iron-banded brick stack) with its charging gallery and a timber charging bridge,
+    round Cowper hot-blast stoves, the Bessemer converter shed of brick under a slate roof with a louvred ridge,
+    a tall chimney stack, ore and coke heaps."""
+    b = B(25, 24, 17)
     yard(b, "gravel")
-    cyl(b, 5, 6, 2, 1, 14, "bricks")                           # blast furnace stack
-    cyl(b, 5, 6, 1, 15, 17, "iron_block")
-    for x in range(4, 7):
-        b.set(x, 18, 6, "iron_bars")
-    for cx in (11, 14, 17):                                    # hot-blast stoves
-        cyl(b, cx, 4, 1, 1, 12, "bricks", cap="stone_brick_slab")
-    pipe_x(b, 7, 17, 9, 6)
-    hall(b, 8, 22, 9, 15, 7, wall="bricks", pier="iron_block", roof="flat", pier_step=7, floor="polished_andesite")
-    gate(b, 13, 17, 15, 5, lintel="iron_block")
-    stack(b, 21, 3, 1, 19)
+    # blast furnace: stone base, brick stack with iron bands, charging gallery with a rail
+    cx, cz = 5, 6
+    b.fill(cx - 2, 1, cz - 2, cx + 2, 6, cz + 2, "stone_bricks")
+    for (x, z) in ((cx - 2, cz - 2), (cx + 2, cz - 2), (cx - 2, cz + 2), (cx + 2, cz + 2)):
+        b.fill(x, 1, z, x, 6, z, "polished_andesite")
+    b.set(cx, 1, cz + 2, "blast_furnace", facing="south", lit=True)            # the tap hole
+    b.set(cx, 2, cz + 2, "iron_bars")
+    cyl(b, cx, cz, 2, 7, 13, "bricks")
+    for y in (9, 12):
+        cyl(b, cx, cz, 2, y, y, "iron_block", hollow=True)
+    cyl(b, cx, cz, 1, 14, 16, "bricks")
+    b.fill(cx - 2, 14, cz - 2, cx + 2, 14, cz + 2, "spruce_planks")              # the charging gallery
+    b.fill(cx - 1, 14, cz - 1, cx + 1, 14, cz + 1, "bricks")
+    for x in range(cx - 2, cx + 3):
+        for z in (cz - 2, cz + 2):
+            b.set(x, 15, z, "iron_bars")
+    for z in range(cz - 1, cz + 2):
+        b.set(cx - 2, 15, z, "iron_bars")
+    b.set(cx, 17, cz, "iron_bars")
+    # timber charging bridge from the stock yard up to the gallery, on trestles
+    for x in range(cx + 3, cx + 9):
+        b.set(x, 14, cz, "spruce_planks")
+        if (x - cx) % 3 == 0:
+            b.fill(x, 1, cz, x, 13, cz, "stripped_spruce_log", axis="y")
+    # Cowper stoves: round brick towers with domed tops, the hot-blast main to the furnace
+    for sx in (11, 14, 17):
+        cyl(b, sx, 3, 1, 1, 11, "bricks")
+        b.set(sx, 12, 3, "brick_slab", type="bottom", waterlogged=False)
+    b.fill(cx + 3, 6, cz - 3, 17, 6, cz - 3, "iron_block")
+    # Bessemer converter shed: brick, round-arched windows, slate roof with a ridge louvre
+    hall(b, 8, 22, 9, 15, 7, wall="bricks", pier="stone_bricks", roof="gable", roof_mat="deepslate_tile",
+         pier_step=3, floor="polished_andesite", window_y=(2, 3, 4, 5))
+    gate(b, 13, 17, 15, 5, lintel="stone_bricks")
+    ry = max(y for y in range(8, 20) if solid_at(b, 15, y, 12))
+    for x in range(10, 21, 2):
+        b.set(x, ry + 1, 12, "iron_bars")
+        slab(b, x, ry + 2, 12, "deepslate_tile")
+    for x in (11, 18):                                         # converters (cauldrons on trunnions), a ladle
+        b.set(x, 1, 11, "stone_bricks"), b.set(x, 2, 11, "cauldron")
+        b.set(x - 1, 2, 11, "iron_bars"), b.set(x + 1, 2, 11, "iron_bars")
+    b.set(15, 1, 11, "blast_furnace", facing="south", lit=True)
+    stack(b, 21, 3, 1, 21)
     b.fill(1, 1, 12, 4, 2, 15, "raw_iron_block")
     b.fill(1, 1, 10, 3, 1, 11, "coal_block")
     return b
