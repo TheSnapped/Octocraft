@@ -45,6 +45,8 @@ public final class WorldSnapshot {
     public final List<dev.octocraft.war.General> generals = new ArrayList<>();
     /** the nations' fleets (war.navy) */
     public final List<dev.octocraft.war.navy.Fleet> fleets = new ArrayList<>();
+    /** the nations' admirals and their fleets' operations (war.navy.Admiral, war.navy.NavalOps) */
+    public final List<dev.octocraft.war.navy.Admiral> admirals = new ArrayList<>();
     /** sea areas the nations' commanders have drawn (war.Region) */
     public final List<dev.octocraft.war.Region> regions = new ArrayList<>();
     /**
@@ -260,6 +262,9 @@ public final class WorldSnapshot {
         ListTag fl = new ListTag();
         fleets.forEach(x -> fl.add(x.toTag()));
         t.put("fleets", fl);
+        ListTag ad = new ListTag();
+        admirals.forEach(x -> ad.add(x.toTag()));
+        t.put("admirals", ad);
         ListTag rl = new ListTag();
         regions.forEach(x -> rl.add(x.toTag()));
         t.put("regions", rl);
@@ -303,6 +308,8 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) s.divisions.add(dev.octocraft.war.Division.fromTag((CompoundTag) x));
         for (Tag x : t.getList("generals", Tag.TAG_COMPOUND)) s.generals.add(dev.octocraft.war.General.fromTag((CompoundTag) x));   // none in older saves
         for (Tag x : t.getList("fleets", Tag.TAG_COMPOUND)) s.fleets.add(dev.octocraft.war.navy.Fleet.fromTag((CompoundTag) x));
+        dev.octocraft.war.navy.ShipNames.nameUnnamed(s);              // ships saved without names get their navy's
+        for (Tag x : t.getList("admirals", Tag.TAG_COMPOUND)) s.admirals.add(dev.octocraft.war.navy.Admiral.fromTag((CompoundTag) x));   // none in older saves
         CompoundTag ns = t.getCompound("nativeStance");               // 0.3: absent in older saves
         for (String k : ns.getAllKeys()) s.nativeStance.put(k, ns.getString(k));
         for (Tag x : t.getList("regions", Tag.TAG_COMPOUND)) {

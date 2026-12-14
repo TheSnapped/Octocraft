@@ -36,6 +36,8 @@ public final class Fleet {
 
     public static final class Ship {
         public final ShipClass cls;
+        /** her own id (an admiral's flagship is one ship); older saves get one on load */
+        public UUID id = UUID.randomUUID();
         public String name;
         public double hp;            // hit points left
         public double coal;          // coal in her bunkers
@@ -81,7 +83,7 @@ public final class Fleet {
 
     public double speed() {
         double s = Double.MAX_VALUE;
-        for (Ship sh : ships) s = Math.min(s, sh.coal <= 0 && !sh.cls.sail() ? 0 : sh.cls.speed * (0.6 + 0.4 * sh.share()));
+        for (Ship sh : ships) s = Math.min(s, (sh.coal <= 0 && !sh.cls.sail() ? sh.cls.sailSpeed() : sh.cls.speed) * (0.6 + 0.4 * sh.share()));
         return ships.isEmpty() ? 0 : s;
     }
 
@@ -101,7 +103,7 @@ public final class Fleet {
     public double range() {
         if (ships.isEmpty()) return 0;
         double r = Double.MAX_VALUE;
-        for (Ship s : ships) if (!s.cls.sail()) r = Math.min(r, s.coal / s.cls.burn());
+        for (Ship s : ships) if (!s.cls.rigged()) r = Math.min(r, s.coal / s.cls.burn());     // a frigate sails on without coal
         if (r == Double.MAX_VALUE || burn() <= 0) return Double.MAX_VALUE;            // all sail: the wind is free
         return (r + spareCoal() / burn()) * 1000;
     }
@@ -114,7 +116,7 @@ public final class Fleet {
     }
 
     public boolean deadInWater() {
-        for (Ship s : ships) if (s.coal <= 0 && !s.cls.sail()) return true;
+        for (Ship s : ships) if (s.coal <= 0 && !s.cls.rigged()) return true;
         return false;
     }
 
@@ -128,6 +130,11 @@ public final class Fleet {
         double s = 0, m = 0;
         for (Ship sh : ships) { s += sh.hp; m += sh.cls.hp; }
         return m <= 0 ? 0 : s / m;
+    }
+
+    public Ship ship(UUID shipId) {
+        for (Ship s : ships) if (s.id.equals(shipId)) return s;
+        return null;
     }
 
     public int count(ShipClass c) {
@@ -165,6 +172,7 @@ public final class Fleet {
             CompoundTag st = new CompoundTag();
             st.putString("c", s.cls.name());
             st.putString("n", s.name);
+            st.putUUID("id", s.id);
             st.putDouble("hp", s.hp);
             st.putDouble("coal", s.coal);
             sl.add(st);
@@ -204,6 +212,7 @@ public final class Fleet {
             try {
                 Ship s = new Ship(ShipClass.legacy(st.getString("c")), st.getString("n"));
                 s.hp = st.getDouble("hp");
+                if (st.hasUUID("id")) s.id = st.getUUID("id");
                 if (st.contains("coal")) s.coal = st.getDouble("coal");      // from before coal: full bunkers
                 f.ships.add(s);
             } catch (IllegalArgumentException ignored) {}

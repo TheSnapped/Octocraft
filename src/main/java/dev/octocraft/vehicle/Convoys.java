@@ -997,7 +997,7 @@ public final class Convoys {
      */
     /** the warship classes drawn in each culture's own design (tools/blender_warships.py CULTURES) */
     private static final java.util.Set<String> NAVY_DESIGNS =
-            java.util.Set.of("ship_clipper", "ship_steam_clipper", "ship_man_of_war", "ship_ironclad");
+            java.util.Set.of("ship_clipper", "ship_steam_clipper", "ship_man_of_war", "ship_ironclad", "ship_frigate", "ship_monitor");
 
     public static VehicleEntity spawnUnit(ServerLevel level, UUID owner, UUID home, String model, double x, double z, float yaw,
                                    Map<String, Integer> cargo, double fuel) {

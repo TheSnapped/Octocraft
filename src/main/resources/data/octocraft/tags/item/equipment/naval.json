@@ -3,6 +3,8 @@
     "octocraft:clipper",
     "octocraft:steam_clipper",
     "octocraft:man_of_war",
-    "octocraft:ironclad"
+    "octocraft:ironclad",
+    "octocraft:frigate",
+    "octocraft:monitor"
   ]
 }

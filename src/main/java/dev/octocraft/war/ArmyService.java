@@ -33,10 +33,14 @@ public final class ArmyService {
      * the army screen's requests (ArmyRequest a, b): the generals' ops are RAISE_GENERAL (a: name, blank: a period
      * name), RENAME_GENERAL (a: general, b: name), DISMISS_GENERAL (a), ASSIGN_GENERAL (a: general, b: division or ""),
      * ATTACH_DIVISION (a: general, b: division; again detaches), OPERATION (a: general, b: see Operations.operation) and
-     * SCHOOL (a: general, b: "SKILL|academy town" or "RECALL", see Operations.school)
+     * SCHOOL (a: general, b: "SKILL|academy town" or "RECALL", see Operations.school). The admirals' are the same on the
+     * navy's side (war.navy.NavalOps): RAISE_ADMIRAL (a: name), RENAME_ADMIRAL (a, b: name), DISMISS_ADMIRAL (a),
+     * ASSIGN_ADMIRAL (a: admiral, b: "fleet|ship" flagship, "" ashore), ATTACH_FLEET (a, b: fleet; again detaches),
+     * NAVAL_OPERATION (a, b: see NavalOps.operation) and NAVAL_SCHOOL (a, b: "SKILL|naval academy town" or "RECALL")
      */
     public enum Op { SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, DISBAND, RAISE_GENERAL, RENAME_GENERAL, DISMISS_GENERAL, ASSIGN_GENERAL,
-        ATTACH_DIVISION, OPERATION, SCHOOL }
+        ATTACH_DIVISION, OPERATION, SCHOOL, RAISE_ADMIRAL, RENAME_ADMIRAL, DISMISS_ADMIRAL, ASSIGN_ADMIRAL, ATTACH_FLEET, NAVAL_OPERATION,
+        NAVAL_SCHOOL }
 
     /** a town keeps at least this many civilians: it can't be stripped bare for the army */
     public static final int MIN_CIVILIANS = 10;
@@ -50,6 +54,7 @@ public final class ArmyService {
             Field.tick(e.getServer());
             Operations.tick(e.getServer());
             dev.octocraft.war.navy.Fleets.tick(e.getServer());
+            dev.octocraft.war.navy.NavalOps.tick(e.getServer());
             Fronts.tick(e.getServer());
             Soldiers.tick(e.getServer());
             DivisionVehicles.tick(e.getServer());
@@ -111,6 +116,13 @@ public final class ArmyService {
             case ATTACH_DIVISION -> Operations.attach(w, n, a, b);
             case OPERATION -> Operations.operation(p.server, w, n, a, b);
             case SCHOOL -> Operations.school(p.server, w, n, a, b);
+            case RAISE_ADMIRAL -> dev.octocraft.war.navy.NavalOps.raise(p.server, w, n, a);
+            case RENAME_ADMIRAL -> dev.octocraft.war.navy.NavalOps.rename(w, n, a, b);
+            case DISMISS_ADMIRAL -> dev.octocraft.war.navy.NavalOps.dismiss(p.server, w, n, a);
+            case ASSIGN_ADMIRAL -> dev.octocraft.war.navy.NavalOps.assign(w, n, a, b);
+            case ATTACH_FLEET -> dev.octocraft.war.navy.NavalOps.attach(w, n, a, b);
+            case NAVAL_OPERATION -> dev.octocraft.war.navy.NavalOps.operation(p.server, w, n, a, b);
+            case NAVAL_SCHOOL -> dev.octocraft.war.navy.NavalOps.school(p.server, w, n, a, b);
         };
         if (err != null) { reply(p, err); return; }
         data.setDirty();

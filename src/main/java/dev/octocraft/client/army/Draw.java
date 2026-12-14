@@ -114,6 +114,16 @@ public final class Draw {
                             rect(g, x + w * 0.65f, hy - h * 0.15f, x + w * 0.75f, hy, ink);
                             rect(g, cx - 0.8f, hy - h * 0.3f, cx + 0.8f, hy, ink);
                         }
+                        case "ship_monitor" -> {                        // one round turret on a flat raft
+                            Draw.disc(g, cx, hy - h * 0.08f, h * 0.12f, ink);
+                        }
+                        case "ship_frigate" -> {                        // three masts, a funnel, one gun deck
+                            for (int i = 0; i < 3; i++) {
+                                float mx = x + w * (0.3f + 0.2f * i);
+                                line(g, mx, hy - h * 0.38f, mx, hy, lw, ink);
+                            }
+                            rect(g, cx + w * 0.08f, hy - h * 0.2f, cx + w * 0.08f + 1.6f, hy, ink);
+                        }
                         default -> {                                    // masts: three on a man-of-war or clipper, two and a funnel on a steamer
                             int masts = s.equals("ship_steam_clipper") ? 2 : 3;
                             for (int i = 0; i < masts; i++) {

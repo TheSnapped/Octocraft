@@ -150,7 +150,7 @@ public final class ModItems {
     /** the ships of 1850-1880 (war.navy.ShipClass): built at a naval dockyard, launched from a port */
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> CLIPPER = equipment("clipper", "naval", 1),
             STEAM_CLIPPER = equipment("steam_clipper", "naval", 1), MAN_OF_WAR = equipment("man_of_war", "naval", 1),
-            IRONCLAD = equipment("ironclad", "naval", 1);
+            IRONCLAD = equipment("ironclad", "naval", 1), FRIGATE = equipment("frigate", "naval", 1), MONITOR = equipment("monitor", "naval", 1);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> RADIO_SET = equipment("radio_set", "infantry", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> MEDICAL_SUPPLIES = equipment("medical_supplies", "infantry", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> CAVALRY_HORSE = equipment("cavalry_horse", "infantry", 16);
@@ -172,7 +172,7 @@ public final class ModItems {
     /** military equipment, by class */
     public static java.util.List<DeferredItem<? extends dev.octocraft.war.EquipmentItem>> equipment() {
         return java.util.List.<DeferredItem<? extends dev.octocraft.war.EquipmentItem>>of(RIFLE, MUSKET, SMALL_ARMS_AMMO, UNIFORM, RADIO_SET, MEDICAL_SUPPLIES,
-                CAVALRY_HORSE, FIELD_GUN, ARTILLERY_SHELLS, AP_SHELLS, TRUCK, CLIPPER, STEAM_CLIPPER, MAN_OF_WAR, IRONCLAD);
+                CAVALRY_HORSE, FIELD_GUN, ARTILLERY_SHELLS, AP_SHELLS, TRUCK, CLIPPER, STEAM_CLIPPER, MAN_OF_WAR, IRONCLAD, FRIGATE, MONITOR);
     }
 
     /** the native warriors' spear (world.Tribes, war.GunItem.Spec.SPEAR); their bows are the vanilla bow */

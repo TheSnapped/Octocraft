@@ -72,7 +72,8 @@ public final class Supply {
     public static Tank tank(String model) {
         return switch (VehicleSizes.type(model)) {
             // steamers burn coal; sailing ships and rowed boats need none
-            case "ship" -> model.startsWith("ship_steam_clipper") || model.startsWith("ship_ironclad") ? new Tank(coal(), 400, 50, 0) : null;
+            case "ship" -> model.startsWith("ship_steam_clipper") || model.startsWith("ship_ironclad")
+                    || model.startsWith("ship_frigate") || model.startsWith("ship_monitor") ? new Tank(coal(), 400, 50, 0) : null;
             default -> null;
         };
     }
@@ -363,7 +364,7 @@ public final class Supply {
         // the supply wagon (item "truck"), field guns on their carriages, warships
         VEHICLE_ITEMS.put("truck", "truck");
         VEHICLE_ITEMS.put("field_gun", "fgun");
-        for (String s : new String[] {"clipper", "steam_clipper", "man_of_war", "ironclad"}) VEHICLE_ITEMS.put(s, "ship_" + s);
+        for (String s : new String[] {"clipper", "steam_clipper", "man_of_war", "ironclad", "frigate", "monitor"}) VEHICLE_ITEMS.put(s, "ship_" + s);
     }
 
     /** where vehicles of this equipment item are kept: a supply depot's park, or a port for warships */
