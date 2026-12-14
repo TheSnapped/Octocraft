@@ -4433,10 +4433,14 @@ final class DevDriver {
 
     private static dev.octocraft.war.Division fieldDiv(MinecraftServer s, java.util.UUID nation, String name, double x, double z, String... line) {
         List<String> slots = new ArrayList<>(java.util.Collections.nCopies(20, ""));
-        int i = 0;
+        // line units in the 16 line slots, support companies (a "+" or a support unit type such as horse artillery)
+        // in the 4 support slots: DivisionStats counts a support unit only in a support slot
+        int i = 0, sup = 0;
         for (String u : line) {
-            if (u.startsWith("+")) { slots.set(16 + (i - 16 < 0 ? 0 : i - 16), u.substring(1)); continue; }
-            slots.set(i++, u);
+            String id = u.startsWith("+") ? u.substring(1) : u;
+            var ut = dev.octocraft.war.UnitType.get(id);
+            if (u.startsWith("+") || ut != null && ut.support()) { if (sup < 4) slots.set(16 + sup++, id); continue; }
+            slots.set(i++, id);
         }
         var stats = dev.octocraft.war.DivisionStats.of(slots.subList(0, 16), slots.subList(16, 20));
         var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), nation, java.util.UUID.randomUUID(), "test", name, slots, stats.men, 0);
@@ -7436,7 +7440,7 @@ final class DevDriver {
             var front = fieldDiv(s, red.id, "Face Front", X, 25, LI, LI, LI, LI);
             var flank = fieldDiv(s, red.id, "Face Flank", X + 25, 0, LI, LI, LI, LI);
             var rear = fieldDiv(s, red.id, "Face Rear", X, -25, LI, LI, LI, LI);
-            for (var a : List.of(front, flank, rear)) faceTo(a, b);
+            for (var a : List.of(front, flank, rear)) { faceTo(a, b); a.fire = Drill.Fire.AT_WILL; }   // no volley rhythm: every second tells
             check.accept(Drill.side(b, front, now) == Drill.Side.FRONT && Drill.side(b, flank, now) == Drill.Side.FLANK
                     && Drill.side(b, rear, now) == Drill.Side.REAR, "front, flank and rear told apart");
             double of = orgOn(front, b, now), ofl = orgOn(flank, b, now), or = orgOn(rear, b, now);
