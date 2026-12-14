@@ -276,7 +276,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         }
 
         super.render(g, mouseX, mouseY, partialTick);   // widgets
-        dev.octocraft.client.army.ArmyMapUi.listTop = sel != null ? 34 + 52 + 21 * 3 + 24 : 50;
+        dev.octocraft.client.army.ArmyMapUi.listTop = sel != null ? 34 + 52 + 21 * 3 + 4 : 40;     // the right-hand column: below the date and the nation panel
         dev.octocraft.client.army.ArmyMapUi.focus = p -> StrategicCamera.lookAt(p[0], p[1]);
         dev.octocraft.client.army.ArmyMapUi.render(g, view, mouseX, mouseY, width, height);
 
@@ -359,6 +359,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (dev.octocraft.client.army.ArmyMapUi.mouseScrolled(mouseX, mouseY, scrollY)) return true;   // the division or barracks list
         StrategicCamera.zoom(scrollY);
         return true;
     }
@@ -380,11 +381,14 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // a focused text box or list keeps its keys: no map orders while typing
+        if (getFocused() instanceof net.minecraft.client.gui.components.EditBox) return super.keyPressed(keyCode, scanCode, modifiers);
+        // the commander's map first (its keys only act with something selected), then M closes the map
+        if (dev.octocraft.client.army.ArmyMapUi.keyPressed(keyCode, modifiers)) return true;
         if (StrategicClient.STRATEGIC_MAP_KEY.matches(keyCode, scanCode)) {
             onClose();
             return true;
         }
-        if (dev.octocraft.client.army.ArmyMapUi.keyPressed(keyCode, modifiers)) return true;
         // number keys switch map modes
         if (keyCode >= GLFW.GLFW_KEY_1 && keyCode < GLFW.GLFW_KEY_1 + MapMode.values().length) {
             mode = MapMode.values()[keyCode - GLFW.GLFW_KEY_1];

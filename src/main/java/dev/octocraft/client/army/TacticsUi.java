@@ -207,7 +207,7 @@ final class TacticsUi {
         boolean foot = any(sel, Drill.Arm.FOOT), horse = any(sel, Drill.Arm.HORSE), guns = any(sel, Drill.Arm.GUNS);
         for (Drill.Form f : new Drill.Form[] {Drill.Form.LINE, Drill.Form.COLUMN, Drill.Form.SQUARE, Drill.Form.SKIRMISH}) {
             if (!foot && !(horse && (f == Drill.Form.LINE || f == Drill.Form.COLUMN))) continue;
-            String key = switch (f) { case LINE -> "L"; case COLUMN -> "C"; case SQUARE -> "Q"; default -> "K"; };
+            String key = MapKeys.name(switch (f) { case LINE -> MapKeys.LINE; case COLUMN -> MapKeys.COLUMN; case SQUARE -> MapKeys.SQUARE; default -> MapKeys.SKIRMISH; });
             String extra = f == Drill.Form.LINE && horse ? "\nHorse: " + Drill.Form.CHARGE.title + " — " + Drill.Form.CHARGE.help
                     : f == Drill.Form.COLUMN && horse ? "\nHorse: " + Drill.Form.HORSE_COLUMN.help : "";
             String no = null;                                   // square and skirmish need the right companies (UnitProfile)
@@ -220,7 +220,7 @@ final class TacticsUi {
         }
         if (guns) {
             boolean lim = all(sel, u -> !u.has(Drill.Arm.GUNS) || u.form(Drill.Arm.GUNS) == Drill.Form.LIMBERED);
-            b.add(new Object[] {lim ? "Unlimber" : "Limber", (lim ? Drill.Form.UNLIMBERED : Drill.Form.LIMBERED).title + " (U, "
+            b.add(new Object[] {lim ? "Unlimber" : "Limber", (lim ? Drill.Form.UNLIMBERED : Drill.Form.LIMBERED).title + " (" + MapKeys.name(MapKeys.LIMBER) + ", "
                     + (lim ? Drill.Form.UNLIMBERED : Drill.Form.LIMBERED).secs + " s): " + (lim ? Drill.Form.UNLIMBERED : Drill.Form.LIMBERED).help,
                     (Runnable) () -> drill(sel, "LIMBER"), false});
             Drill.Ammo cur = dev.octocraft.war.Doctrine.parse(Drill.Ammo.class, sel.getFirst().get("ammo"), Drill.Ammo.AUTO);
@@ -233,23 +233,23 @@ final class TacticsUi {
             }, false});
         }
         Drill.Fire fire = dev.octocraft.war.Doctrine.parse(Drill.Fire.class, sel.getFirst().get("fire"), Drill.Fire.BY_RANK);
-        b.add(new Object[] {fire == Drill.Fire.BY_RANK ? "By rank" : "At will", fire.title + " (Y toggles): " + fire.help,
+        b.add(new Object[] {fire == Drill.Fire.BY_RANK ? "By rank" : "At will", fire.title + " (" + MapKeys.name(MapKeys.FIRE_MODE) + " toggles): " + fire.help,
                 (Runnable) () -> ClientArmy.send(Command.Op.FIRE.ordinal(), sel, List.of(), fire == Drill.Fire.BY_RANK ? "AT_WILL" : "BY_RANK", false), false});
         boolean hold = all(sel, u -> u.get("roe").equals("HOLD_FIRE"));
-        b.add(new Object[] {"Hold fire", "Hold fire (O toggles): silent and hidden until told to fire",
+        b.add(new Object[] {"Hold fire", "Hold fire (" + MapKeys.name(MapKeys.HOLD_FIRE) + " toggles): silent and hidden until told to fire",
                 (Runnable) () -> ClientArmy.send(Command.Op.ROE.ordinal(), sel, List.of(), hold ? "FIRE_AT_WILL" : "HOLD_FIRE", false), hold});
         boolean guard = all(sel, u -> u.own.getBoolean("guard"));
-        b.add(new Object[] {"Guard", "Guard mode (I): holds its ground, never advances or gives chase by itself, stands until it breaks",
+        b.add(new Object[] {"Guard", "Guard mode (" + MapKeys.name(MapKeys.GUARD) + "): holds its ground, never advances or gives chase by itself, stands until it breaks",
                 (Runnable) () -> ClientArmy.send(Command.Op.GUARD.ordinal(), sel, List.of(), guard ? "off" : "on", false), guard});
         boolean loose = all(sel, u -> u.own.getBoolean("loose"));
-        b.add(new Object[] {"Loose", "Loose order (N): -25% casualties from fire and guns, -15% fire, -20% melee, cavalry hits it 25% harder",
+        b.add(new Object[] {"Loose", "Loose order (" + MapKeys.name(MapKeys.LOOSE) + "): -25% casualties from fire and guns, -15% fire, -20% melee, cavalry hits it 25% harder",
                 (Runnable) () -> ClientArmy.send(Command.Op.SPACING.ordinal(), sel, List.of(), loose ? "off" : "on", false), loose});
         boolean run = all(sel, u -> Order.fromTag(u.own.getCompound("order")).run);
-        b.add(new Object[] {"Run", "At the double (J, or double right-click): x" + Drill.RUN_SPEED + " speed, but the men tire fast and tired men fight worse",
+        b.add(new Object[] {"Run", "At the double (" + MapKeys.name(MapKeys.RUN) + ", or double right-click): x" + Drill.RUN_SPEED + " speed, but the men tire fast and tired men fight worse",
                 (Runnable) () -> ClientArmy.send(Command.Op.RUN.ordinal(), sel, List.of(), run ? "off" : "on", false), run});
-        b.add(new Object[] {"Face", "Face (E): click the point to face. Or right-drag to move: the drag sets the facing and frontage at the destination",
+        b.add(new Object[] {"Face", "Face (" + MapKeys.name(MapKeys.FACE) + "): click the point to face. Or right-drag to move: the drag sets the facing and frontage at the destination",
                 (Runnable) ArmyMapUi::pendingFace, ArmyMapUi.facing()});
-        b.add(new Object[] {"Charge", "Charge (Z): click an enemy. The run-up builds momentum (" + Drill.CHARGE_IMPACT_HORSE + "x for horse, "
+        b.add(new Object[] {"Charge", "Charge (" + MapKeys.name(MapKeys.CHARGE) + "): click an enemy. The run-up builds momentum (" + Drill.CHARGE_IMPACT_HORSE + "x for horse, "
                 + Drill.CHARGE_IMPACT_FOOT + "x for foot, fading in " + Math.round(Drill.CHARGE_FADE) + " s). Horse can't break a formed square.",
                 (Runnable) () -> ArmyMapUi.pendingCharge(), ArmyMapUi.charging()});
         if (sel.size() == 1) {
@@ -264,7 +264,21 @@ final class TacticsUi {
             b.add(new Object[] {"Form front", "Form a line on a front: click its two ends; the selected units spread along it side by side, facing outward",
                     (Runnable) ArmyMapUi::pendingFront, ArmyMapUi.fronting()});
         }
-        int bw = Math.max(28, (w - (b.size() - 1) * 2) / Math.max(1, b.size()));
+        // all in one row when each gets 28 px; otherwise the last ones go in a "More" menu so the row stays in the panel
+        int fit = Math.max(2, (w + 2) / 30);
+        List<Object[]> rest = new ArrayList<>();
+        if (b.size() > fit) {
+            rest.addAll(b.subList(fit - 1, b.size()));
+            b = new ArrayList<>(b.subList(0, fit - 1));
+            List<Object[]> more = rest;
+            b.add(new Object[] {"More ▾", "The rest of the drill: " + String.join(", ", more.stream().map(o -> (String) o[0]).toList()), (Runnable) () -> {
+                double[] m = mouse();
+                var menu = dev.octocraft.client.ui.ContextMenu.create();
+                for (Object[] o : more) menu.item((Boolean) o[3] ? "» " + o[0] : (String) o[0], ((String) o[1]).replaceAll("§.", ""), (Runnable) o[2]);
+                menu.openAt(m[0], m[1]);
+            }, false});
+        }
+        int bw = (w - (b.size() - 1) * 2) / Math.max(1, b.size());
         for (Object[] o : b) {
             ArmyMapUi.btn(x, y, bw, 14, (String) o[0], (String) o[1], (Runnable) o[2], (Boolean) o[3]);
             x += bw + 2;
@@ -351,16 +365,17 @@ final class TacticsUi {
     static int cards(GuiGraphics g, Font font, List<Unit> sel, int x0, int x1, int y, int mx, int my) {
         List<Unit> units = cardUnits(sel);
         int fit = Math.max(1, (x1 - x0) / (CARD_W + 2));
-        int n = Math.min(fit, units.size());
-        int x = x0 + ((x1 - x0) - n * (CARD_W + 2)) / 2;
+        // more than fit: the last place shows "+N" (its tip names the rest; the division list has them all)
+        boolean over = units.size() > fit;
+        int n = over ? Math.max(0, fit - 1) : units.size();
+        int all = over ? fit : n;
+        int x = x0 + ((x1 - x0) - all * (CARD_W + 2)) / 2;
         for (int i = 0; i < n; i++) {
             Unit u = units.get(i);
             boolean on = ClientArmy.SELECTED.contains(u.id);
             g.fill(x, y, x + CARD_W, y + CARD_H, on ? 0xF0403018 : 0xE0182028);
             g.renderOutline(x, y, CARD_W, CARD_H, on ? 0xFFFFE060 : 0xFF5A5040);
-            String name = u.name;
-            while (font.width(name) > CARD_W - 4 && name.length() > 3) name = name.substring(0, name.length() - 1);
-            g.drawString(font, name, x + 2, y + 2, on ? GOLD : TEXT, false);
+            g.drawString(font, MapKeys.ellipsis(font, u.name, CARD_W - 4), x + 2, y + 2, on ? GOLD : TEXT, false);
             g.drawString(font, codes(u), x + 2, y + 11, 0xFFE8E4D8, false);
             String men = String.valueOf(u.men);
             g.drawString(font, men, x + CARD_W - 2 - font.width(men), y + 11, DIM, false);
@@ -385,15 +400,29 @@ final class TacticsUi {
             }
             x += CARD_W + 2;
         }
-        return n;
+        if (over) {
+            int left = units.size() - n;
+            g.fill(x, y, x + CARD_W, y + CARD_H, 0xE0182028);
+            g.renderOutline(x, y, CARD_W, CARD_H, 0xFF5A5040);
+            String s = "+" + left + " more";
+            g.drawString(font, s, x + (CARD_W - font.width(s)) / 2, y + 11, DIM, false);
+            if (mx >= x && mx < x + CARD_W && my >= y && my < y + CARD_H) {
+                StringBuilder t = new StringBuilder(left + " more in this army (all in the division list on the right):");
+                for (int i = n; i < units.size() && i < n + 12; i++) t.append("\n").append(units.get(i).name);
+                if (left > 12) t.append("\n…");
+                dev.octocraft.client.ui.Tips.show(t.toString());
+            }
+            ArmyMapUi.region(x, y, CARD_W, CARD_H, () -> {}, null);
+        }
+        return all;
     }
 
     // ------------------------------------------------------------------------------------------------ hotkeys
 
     /**
-     * L line, C column, Q square, K skirmish, U limber/unlimber (shift: queued), Y fire by rank / at will, O hold fire,
-     * I guard, N loose order, J run, E face, Z charge, Backspace drop the last queued order; ctrl+G group the selection,
-     * ctrl+U ungroup it
+     * the drill keys ({@link MapKeys}; by default L line, C column, Q square, K skirmish, U limber/unlimber (shift:
+     * queued), Y fire by rank / at will, O hold fire, I guard, N loose order, J run, E face, Z charge, Backspace drop
+     * the last queued order); ctrl+G group the selection, ctrl+U ungroup it
      */
     static boolean key(int key, int mods, List<Unit> sel) {
         boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0;
@@ -408,28 +437,25 @@ final class TacticsUi {
         }
         if (ctrl && key == GLFW.GLFW_KEY_U) { ClientArmy.send(Command.Op.GROUP.ordinal(), sel, List.of(), "", false); return true; }
         if (ctrl) return false;
-        switch (key) {
-            case GLFW.GLFW_KEY_L -> drill(sel, "LINE");
-            case GLFW.GLFW_KEY_C -> drill(sel, "COLUMN");
-            case GLFW.GLFW_KEY_Q -> drill(sel, "SQUARE");
-            case GLFW.GLFW_KEY_K -> drill(sel, "SKIRMISH");
-            case GLFW.GLFW_KEY_U -> drill(sel, "LIMBER");
-            case GLFW.GLFW_KEY_Y -> ClientArmy.send(Command.Op.FIRE.ordinal(), sel, List.of(), "", false);
-            case GLFW.GLFW_KEY_O -> ClientArmy.send(Command.Op.ROE.ordinal(), sel, List.of(),
-                    all(sel, u -> u.get("roe").equals("HOLD_FIRE")) ? "FIRE_AT_WILL" : "HOLD_FIRE", false);
-            case GLFW.GLFW_KEY_I -> ClientArmy.send(Command.Op.GUARD.ordinal(), sel, List.of(), "toggle", false);
-            case GLFW.GLFW_KEY_N -> ClientArmy.send(Command.Op.SPACING.ordinal(), sel, List.of(), "toggle", false);
-            case GLFW.GLFW_KEY_J -> ClientArmy.send(Command.Op.RUN.ordinal(), sel, List.of(), "toggle", false);
-            case GLFW.GLFW_KEY_E -> ArmyMapUi.pendingFace();
-            case GLFW.GLFW_KEY_Z -> ArmyMapUi.pendingCharge();
-            case GLFW.GLFW_KEY_BACKSPACE -> {
-                for (Unit u : sel) {
-                    Order o = Order.fromTag(u.own.getCompound("order"));
-                    if (!o.then.isEmpty()) ClientArmy.send(Command.Op.UNQUEUE.ordinal(), List.of(u), List.of(), String.valueOf(o.then.size()), false);
-                }
+        if (MapKeys.is(MapKeys.LINE, key)) drill(sel, "LINE");
+        else if (MapKeys.is(MapKeys.COLUMN, key)) drill(sel, "COLUMN");
+        else if (MapKeys.is(MapKeys.SQUARE, key)) drill(sel, "SQUARE");
+        else if (MapKeys.is(MapKeys.SKIRMISH, key)) drill(sel, "SKIRMISH");
+        else if (MapKeys.is(MapKeys.LIMBER, key)) drill(sel, "LIMBER");
+        else if (MapKeys.is(MapKeys.FIRE_MODE, key)) ClientArmy.send(Command.Op.FIRE.ordinal(), sel, List.of(), "", false);
+        else if (MapKeys.is(MapKeys.HOLD_FIRE, key)) ClientArmy.send(Command.Op.ROE.ordinal(), sel, List.of(),
+                all(sel, u -> u.get("roe").equals("HOLD_FIRE")) ? "FIRE_AT_WILL" : "HOLD_FIRE", false);
+        else if (MapKeys.is(MapKeys.GUARD, key)) ClientArmy.send(Command.Op.GUARD.ordinal(), sel, List.of(), "toggle", false);
+        else if (MapKeys.is(MapKeys.LOOSE, key)) ClientArmy.send(Command.Op.SPACING.ordinal(), sel, List.of(), "toggle", false);
+        else if (MapKeys.is(MapKeys.RUN, key)) ClientArmy.send(Command.Op.RUN.ordinal(), sel, List.of(), "toggle", false);
+        else if (MapKeys.is(MapKeys.FACE, key)) ArmyMapUi.pendingFace();
+        else if (MapKeys.is(MapKeys.CHARGE, key)) ArmyMapUi.pendingCharge();
+        else if (MapKeys.is(MapKeys.UNQUEUE, key)) {
+            for (Unit u : sel) {
+                Order o = Order.fromTag(u.own.getCompound("order"));
+                if (!o.then.isEmpty()) ClientArmy.send(Command.Op.UNQUEUE.ordinal(), List.of(u), List.of(), String.valueOf(o.then.size()), false);
             }
-            default -> { return false; }
-        }
+        } else return false;
         return true;
     }
 }

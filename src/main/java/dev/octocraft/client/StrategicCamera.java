@@ -168,6 +168,7 @@ public final class StrategicCamera {
 
     private static boolean down(long win, KeyMapping k) {
         InputConstants.Key key = k.getKey();
-        return key.getType() == InputConstants.Type.KEYSYM && InputConstants.isKeyDown(win, key.getValue());
+        return key.getType() == InputConstants.Type.KEYSYM && InputConstants.isKeyDown(win, key.getValue())
+                && !dev.octocraft.client.army.MapKeys.claimed(key.getValue());   // not a key the commander's map just took (ctrl+A, an order)
     }
 }

@@ -295,8 +295,10 @@ public final class NavyBattleUi {
             if (c == null || Minecraft.getInstance().level == null) return;
             w = NavalWind.at(c[0], c[1], Minecraft.getInstance().level.getDayTime());
         }
-        int cx = width - 3 * 52 - 6 + 16, cy = 66, r = 11;
-        g.fill(cx - 16, cy - 16, width - 8, cy + 16, 0xC0201810);
+        // in the right-hand column, under the layer tabs (which sit below the screen's own panels there)
+        int cx = width - ArmyMapUi.COLUMN_W - 4 + 16, cy = ArmyMapUi.listTop + 18 + 16, r = 11;
+        g.fill(cx - 16, cy - 16, width - 4, cy + 16, 0xC0201810);
+        g.renderOutline(cx - 16, cy - 16, width - 4 - (cx - 16), 32, dev.octocraft.client.Theme.EDGE);
         Draw.ring(g, cx, cy, r, r, 1, 0xFF8A6A3A);
         // the wind blows toward from + 180: the arrow on the map's own projection
         double to = Math.toRadians(w.from() + 180);
@@ -326,8 +328,7 @@ public final class NavyBattleUi {
         }
         if (m.t.getFloat("fire") > 0.05) l.add("On fire!");
         if (m.t.getBoolean("struck")) l.add(m.own ? "Has struck her colours" : "Struck: close with her to take her as a prize");
-        int y = my + 12;
-        for (String s : l) { g.drawString(font, s, mx + 12, y, 0xFFFFFFFF, true); y += 10; }
+        dev.octocraft.client.ui.Tips.show(String.join("\n", l));           // the shared tooltip box, kept on the screen
     }
 
     // ------------------------------------------------------------------------------------------- the cards
@@ -403,39 +404,39 @@ public final class NavyBattleUi {
         List<Mark> sel = selected();
         Mark first = sel.isEmpty() ? null : sel.getFirst();
         String[][] row1 = {
-                {"AMMO|ROUND", "Round", "1: round shot. Smashes hulls; the only shot that pierces armour"},
-                {"AMMO|CHAIN", "Chain", "2: chain shot. Shreds sails and rigging (slows a sailing ship), short range"},
-                {"AMMO|GRAPE", "Grape", "3: grape and canister. Cuts down the crew, close range; ready the boarders"},
-                {"AMMO|SHELL", "Shell", "4: explosive shell. Wrecks and fires wooden ships, bursts on iron"},
-                {"FIRE", first != null && !first.t.getBoolean("faw") ? "Hold fire" : "Fire at will", "F: fire at will, or hold fire until you say"},
-                {"LINE_AHEAD", "Line ahead", "L: the others fall in astern of the first ship selected"},
-                {"LINE_ABREAST", "Abreast", "K: the others form abreast of the first ship selected"},
-                {"SCREEN", "Screen", "J: the others spread ahead of the first ship selected, between her and the enemy"},
+                {"AMMO|ROUND", "Round", "Round shot. Smashes hulls; the only shot that pierces armour"},
+                {"AMMO|CHAIN", "Chain", "Chain shot. Shreds sails and rigging (slows a sailing ship), short range"},
+                {"AMMO|GRAPE", "Grape", "Grape and canister. Cuts down the crew, close range; ready the boarders"},
+                {"AMMO|SHELL", "Shell", "Explosive shell. Wrecks and fires wooden ships, bursts on iron"},
+                {"FIRE", first != null && !first.t.getBoolean("faw") ? "Hold fire" : "Fire at will", "Fire at will, or hold fire until you say"},
+                {"LINE_AHEAD", "Line ahead", "The others fall in astern of the first ship selected"},
+                {"LINE_ABREAST", "Abreast", "The others form abreast of the first ship selected"},
+                {"SCREEN", "Screen", "The others spread ahead of the first ship selected, between her and the enemy"},
         };
         String[][] row2 = {
-                {"HOLD", "Hold", "H: heave to where she is"},
-                {"@CLOSE", "Close", "C: close with an enemy ship (click her) and fight her broadside to broadside"},
-                {"@KEEP", "Keep off", "D: keep a long range from an enemy ship (click her), broadside on"},
-                {"@BOARD", "Board", "B: lay her alongside an enemy ship (click her) and board; struck ships are taken without a fight"},
-                {"@FOLLOW", "Follow", "T: keep station astern of one of your ships (click her)"},
-                {"FLEE", "Run", "R: break off and run from the enemy"},
+                {"HOLD", "Hold", "Heave to where she is"},
+                {"@CLOSE", "Close", "Close with an enemy ship (click her) and fight her broadside to broadside"},
+                {"@KEEP", "Keep off", "Keep a long range from an enemy ship (click her), broadside on"},
+                {"@BOARD", "Board", "Lay her alongside an enemy ship (click her) and board; struck ships are taken without a fight"},
+                {"@FOLLOW", "Follow", "Keep station astern of one of your ships (click her)"},
+                {"FLEE", "Run", "Break off and run from the enemy"},
                 {"PROP", first == null ? "Sail" : first.t.getString("prop").equals("SAIL") ? "Sail only" : first.t.getString("prop").equals("STEAM") ? "Steam only" : "Sail+steam",
-                        "E: sail and steam (the faster), sail only (saves coal; no way into the wind), or steam only (ignores the wind, burns coal)"},
-                {"SPEED", first != null && first.t.getFloat("thr") < 0.99f ? "Half ahead" : "Full ahead", "Z: full ahead burns coal faster; half ahead saves it"},
-                {"AUTO", "Admiral", "X: hand her back to her admiral (or, without one, her captain) to fight"},
-                {"SCUTTLE", "Scuttle", "Delete: scuttle her (burn her rather than let her be taken; a prize you can't keep)"},
+                        "Sail and steam (the faster), sail only (saves coal; no way into the wind), or steam only (ignores the wind, burns coal)"},
+                {"SPEED", first != null && first.t.getFloat("thr") < 0.99f ? "Half ahead" : "Full ahead", "Full ahead burns coal faster; half ahead saves it"},
+                {"AUTO", "Admiral", "Hand her back to her admiral (or, without one, her captain) to fight"},
+                {"SCUTTLE", "Scuttle", "Scuttle her (burn her rather than let her be taken; a prize you can't keep)"},
         };
         int bw = (pw - 12) / row2.length - 2, bx = x0 + 6;
         for (String[] b : row1) {
             boolean on = first != null && b[0].startsWith("AMMO|") && first.t.getString("ammo").equals(b[0].substring(5));
-            ArmyMapUi.button(add, bx, y, bw, 14, b[1], b[2], () -> act(b[0]), on);
+            ArmyMapUi.button(add, bx, y, bw, 14, b[1], keyOf(b[0]) + ": " + b[2], () -> act(b[0]), on);
             bx += bw + 2;
         }
         bx = x0 + 6;
         y += 16;
         for (String[] b : row2) {
             boolean on = b[0].startsWith("@") && b[0].substring(1).equals(pendingTarget);
-            ArmyMapUi.button(add, bx, y, bw, 14, b[1], b[2], () -> act(b[0]), on);
+            ArmyMapUi.button(add, bx, y, bw, 14, b[1], keyOf(b[0]) + ": " + b[2], () -> act(b[0]), on);
             bx += bw + 2;
         }
         return y + 16;
@@ -552,6 +553,20 @@ public final class NavyBattleUi {
         return true;
     }
 
+    /** each battle order's key ({@link MapKeys}, rebindable) */
+    private static final Object[][] KEYS = {
+            {MapKeys.ROUND, "AMMO|ROUND"}, {MapKeys.CHAIN, "AMMO|CHAIN"}, {MapKeys.GRAPE, "AMMO|GRAPE"}, {MapKeys.SHELL, "AMMO|SHELL"},
+            {MapKeys.SHIP_FIRE, "FIRE"}, {MapKeys.LINE_AHEAD, "LINE_AHEAD"}, {MapKeys.LINE_ABREAST, "LINE_ABREAST"}, {MapKeys.SCREEN, "SCREEN"},
+            {MapKeys.HEAVE_TO, "HOLD"}, {MapKeys.CLOSE, "@CLOSE"}, {MapKeys.KEEP_OFF, "@KEEP"}, {MapKeys.BOARD, "@BOARD"},
+            {MapKeys.FOLLOW, "@FOLLOW"}, {MapKeys.FLEE, "FLEE"}, {MapKeys.PROPULSION, "PROP"}, {MapKeys.SPEED, "SPEED"},
+            {MapKeys.ADMIRAL, "AUTO"}, {MapKeys.SCUTTLE, "SCUTTLE"}};
+
+    /** the key bound to a battle order, for its button's tip */
+    static String keyOf(String what) {
+        for (Object[] k : KEYS) if (k[1].equals(what)) return MapKeys.name((net.minecraft.client.KeyMapping) k[0]);
+        return "";
+    }
+
     public static boolean keyPressed(int key, int mods) {
         if (key == GLFW.GLFW_KEY_ESCAPE && pendingTarget != null) { pendingTarget = null; return true; }
         boolean ctrl = (mods & GLFW.GLFW_MOD_CONTROL) != 0;
@@ -560,27 +575,8 @@ public final class NavyBattleUi {
             return !SHIPS.isEmpty();
         }
         if (SHIPS.isEmpty() || ctrl) return false;
-        String what = switch (key) {
-            case GLFW.GLFW_KEY_1 -> "AMMO|ROUND";
-            case GLFW.GLFW_KEY_2 -> "AMMO|CHAIN";
-            case GLFW.GLFW_KEY_3 -> "AMMO|GRAPE";
-            case GLFW.GLFW_KEY_4 -> "AMMO|SHELL";
-            case GLFW.GLFW_KEY_F -> "FIRE";
-            case GLFW.GLFW_KEY_L -> "LINE_AHEAD";
-            case GLFW.GLFW_KEY_K -> "LINE_ABREAST";
-            case GLFW.GLFW_KEY_J -> "SCREEN";
-            case GLFW.GLFW_KEY_H -> "HOLD";
-            case GLFW.GLFW_KEY_C -> "@CLOSE";
-            case GLFW.GLFW_KEY_D -> "@KEEP";
-            case GLFW.GLFW_KEY_B -> "@BOARD";
-            case GLFW.GLFW_KEY_T -> "@FOLLOW";
-            case GLFW.GLFW_KEY_R -> "FLEE";
-            case GLFW.GLFW_KEY_E -> "PROP";
-            case GLFW.GLFW_KEY_Z -> "SPEED";
-            case GLFW.GLFW_KEY_X -> "AUTO";
-            case GLFW.GLFW_KEY_DELETE -> "SCUTTLE";
-            default -> null;
-        };
+        String what = null;
+        for (Object[] k : KEYS) if (MapKeys.is((net.minecraft.client.KeyMapping) k[0], key)) { what = (String) k[1]; break; }
         if (what == null) return false;
         act(what);
         return true;

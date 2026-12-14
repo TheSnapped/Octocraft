@@ -203,14 +203,7 @@ public final class BarracksUi {
         }
         if (detail != null) details(g, font, mx, my, width, height);
         if (listOpen) list(g, font, mx, my, width, height);
-        if (tip != null) {
-            int w = 0;
-            for (String l : tip) w = Math.max(w, font.width(l));
-            int x = Math.min(mx + 12, width - w - 6), y = my + 10;
-            g.fill(x - 3, y - 3, x + w + 3, y + tip.size() * 10 + 1, BG);
-            g.renderOutline(x - 3, y - 3, w + 6, tip.size() * 10 + 4, EDGE);
-            for (int i = 0; i < tip.size(); i++) g.drawString(font, tip.get(i), x, y + i * 10, i == 0 ? GOLD : TEXT);
-        }
+        if (tip != null) dev.octocraft.client.ui.Tips.show(String.join("\n", tip));
         if (dragDiv != null) {
             Division d = division(dragDiv);
             if (d != null) g.drawString(font, "→ " + d.name, mx + 8, my - 4, GOLD);
@@ -269,7 +262,7 @@ public final class BarracksUi {
         lines.add("\tUnits:");
         for (String s : units) for (String w : ArmyMapUi.wrap(font, s, PW - 20)) lines.add("\t  " + w);
         int x0 = 6, y0 = 46, h = 16 + lines.size() * 10 + 40;
-        if (y0 + h > height - 20) h = height - 20 - y0;
+        if (y0 + h > height - 20) h = Math.max(80, height - 20 - y0);         // never so short the buttons run into the name
         g.fill(x0, y0, x0 + PW, y0 + h, BG);
         g.renderOutline(x0, y0, PW, h, EDGE);
         g.drawString(font, font.plainSubstrByWidth(d.name, PW - 24), x0 + 5, y0 + 4, GOLD);
@@ -335,14 +328,18 @@ public final class BarracksUi {
         }
         int maxRows = Math.max(1, (height - y0 - 160) / 11);
         int shown = Math.min(rows.size(), maxRows);
-        int h = 18 + Math.max(1, shown) * 11 + 4;
+        listScroll = Math.max(0, Math.min(listScroll, rows.size() - shown));
+        boolean more = rows.size() > shown;
+        int h = 18 + Math.max(1, shown) * 11 + 4 + (more ? 11 : 0);
+        if (x0 + w > width - 4) x0 = Math.max(4, width - 4 - w);              // kept on the screen beside the details
+        listBox[0] = x0; listBox[1] = y0; listBox[2] = x0 + w; listBox[3] = y0 + h;
         g.fill(x0, y0, x0 + w, y0 + h, BG);
         g.renderOutline(x0, y0, w, h, EDGE);
         g.drawString(font, "Barracks (" + ts.size() + ")", x0 + 5, y0 + 4, GOLD);
         ArmyMapUi.btn(x0 + w - 16, y0 + 2, 13, 12, "×", "Close the barracks list", () -> listOpen = false, false);
         int y = y0 + 17;
-        if (ts.isEmpty()) g.drawString(font, "No barracks yet: build one.", x0 + 5, y, DIM);
-        for (int i = 0; i < shown; i++) {
+        if (ts.isEmpty()) g.drawString(font, "No barracks yet: build one in a town.", x0 + 5, y, DIM);
+        for (int i = listScroll; i < listScroll + shown; i++) {
             Object o = rows.get(i)[0];
             if (o instanceof TownRecord t) {
                 int used = beds(t.id()) - room(t.id(), null);
@@ -362,7 +359,18 @@ public final class BarracksUi {
             } else g.drawString(font, (String) o, x0 + 5, y, DIM);
             y += 11;
         }
-        if (rows.size() > shown) g.drawString(font, "… " + (rows.size() - shown) + " more", x0 + 5, y, DIM);
+        if (more) g.drawString(font, "rows " + (listScroll + 1) + "-" + (listScroll + shown) + " of " + rows.size() + " (scroll for more)", x0 + 5, y, DIM);
+    }
+
+    /** the barracks list's scroll and its box this frame (x0, y0, x1, y1) */
+    private static int listScroll;
+    private static final int[] listBox = new int[4];
+
+    /** the mouse wheel over the barracks list: true if taken */
+    static boolean scrolled(double mx, double my, double dy) {
+        if (!listOpen || mx < listBox[0] || mx >= listBox[2] || my < listBox[1] || my >= listBox[3]) return false;
+        listScroll = Math.max(0, listScroll - (int) Math.signum(dy) * 2);
+        return true;
     }
 
     // ------------------------------------------------------------------------------------------- dragging
