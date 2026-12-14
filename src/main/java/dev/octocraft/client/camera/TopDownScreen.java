@@ -38,7 +38,7 @@ public class TopDownScreen extends Screen {
     @Override
     public void tick() {
         // Edge panning, unless the cursor rests on the mode's UI.
-        if (cam.mode() == null || cam.mode().isOverUi(lastX, lastY)) return;
+        if (cam.mode() == null || cam.mode().isOverUi(lastX, lastY) || dev.octocraft.client.ui.UiOverlay.isOpen()) return;
         double speed = 0.8 + cam.zoom() * 0.03;
         if (lastX <= EDGE) cam.pan(0, -speed);
         if (lastX >= width - 1 - EDGE) cam.pan(0, speed);
