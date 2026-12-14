@@ -30,13 +30,17 @@ Written 2026-12-13 at the end of the work session on the laptop. Branch: **`feat
 
 ## What's left
 
-### 1. Devtests
-The full run (`runDevtest -Ptests=all`) stopped at scenario 52 of 55 because the laptop ran out of memory (16 GB). Failures in that run:
-- **Natives and slavery:** tribes, tribeslope, conquest, slavery.
-- **Economy and towns:** economy, rural, repair, allycoal, landwork.
-- **Military:** towing, beachhead, beachfight, beachcliff, blockade, laws.
+### 1. Devtests: done
+The first full run (`runDevtest -Ptests=all`) stopped at scenario 52 of 55 because the laptop ran out of memory (16 GB). Most of its failures were not bugs: the game window lost focus, Minecraft's pause menu froze the world, and later scenarios collided with earlier towns of the same name or place. The test driver now disables pause-on-lost-focus and gives every scenario its own names and places. A few scenarios were brought up to date with 0.3 (tripled claims, the 1850-1880 resource map, bonded workers counted apart). No gameplay bug was found.
 
-Some of these are test artefacts from running everything in one world. Their fixes are committed (unique town names, no pausing when the window loses focus). The rest were being worked through at the end of the session. See "Devtest status" at the bottom of this file.
+Results, run in groups of 2-3:
+- **Pass:** repair, landwork, rural, tribes, tribeslope, conquest, slavery, economy, laws, towing, beachhead, beachfight, blockade, maplabels, townorders, claims, town, and the rest of the first run's passes.
+- **No verdict, logs look right:** coal, supply03, kit (these scenarios only log). In kit, `fgun_british` doesn't spawn on the first step, which looks like chunk-load timing.
+- **Still failing (military, for Mayo19x); they fail the same way on the branch base 5e02e67:**
+  - **allycoal:** the scenario's fleet is two sailing men-of-war, which burn no coal. It needs a steam ship class.
+  - **beachcliff:** `DivisionVehicles` "fallen far behind: catch up out of sight" puts the field gun on top of the cliff.
+
+When a long run needs a mod update prompt skipped (Distant Horizons 3.4.1 appeared during the session), the driver closes it.
 
 Run tests in small groups:
 ```
@@ -78,7 +82,7 @@ Quote `-Ptests=...` in PowerShell, because of the commas. Results are logged as 
 - **In-game checks:** label looks, dropdown and scroll at small GUI scales, the riding seats, the footpath cost, and the balance of luxuries and happiness.
 
 ### 4. Finish
-1. Get the devtests green.
+1. Devtests are green apart from allycoal and beachcliff (above).
 2. Check in game on the main PC.
 3. Merge `feature/playtest-0.3` into `feature/1830s`.
 4. Push.
