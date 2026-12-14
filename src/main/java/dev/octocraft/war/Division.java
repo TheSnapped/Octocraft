@@ -51,6 +51,44 @@ public final class Division {
     public Doctrine.Tactic attackTactic = Doctrine.Tactic.STANDARD_ATTACK, defenceTactic = Doctrine.Tactic.STANDARD_DEFENCE;
     public Doctrine.Roe roe = Doctrine.Roe.FIRE_AT_WILL;
 
+    // ---- tactical command (war.Drill, docs/TACTICS.md) ------------------------------------------------------
+    /** the drill formation of each arm: foot, horse, guns */
+    public Drill.Form foot = Drill.Form.LINE, horse = Drill.Form.HORSE_COLUMN, guns = Drill.Form.LIMBERED;
+    /** game time each arm's change of formation is done (by Drill.Arm ordinal; 0: formed) */
+    public final long[] forming = new long[3];
+    /** the player set its facing: it keeps it rather than wheeling to face the enemy */
+    public boolean faceHeld;
+    /** the player limbered its guns: they stay limbered in battle until the next order */
+    public boolean gunsHeld;
+    public Drill.Fire fire = Drill.Fire.BY_RANK;
+    public Drill.Ammo ammo = Drill.Ammo.AUTO;
+    /** guard mode (hold position: never advances or pursues by itself, stands longer) and loose order */
+    public boolean guard, loose;
+    /** 0..1: how tired the men are (running, marching, melee) */
+    public double fatigue;
+    /** 0..1: powder smoke over it (not saved) */
+    public double smoke;
+    /** routing (running from the field), how often it has routed, and shattered (leaving the field for home) */
+    public boolean routing, shattered;
+    public int routs;
+    /** detachments: the division this was detached from (null: a division in its own right) */
+    public UUID parent;
+    /** the charge: game time it struck home, blocks run toward the enemy; when its melee began (not saved) */
+    public long chargeAt, meleeSince;
+    public double chargeRun;
+    /** the enemy it faces in the present battle (not saved) */
+    public UUID primary;
+    /** game time a timed hold ends (Order.secs), 0: none (not saved: the order keeps its seconds) */
+    public long holdUntil;
+
+    public boolean detachment() { return parent != null; }
+
+    /** its slots changed (a detachment split off or rejoined): stats worked out again */
+    public void restat() { stats = null; mix = null; }
+
+    /** its arms' shares (Drill.mix, cached like the stats) */
+    Drill.Mix mix;
+
     /**
      * a player's own orders to single squads (squad number -> order), kept across packing and unpacking: a point to
      * go to (NaN: none) as a hold-and-take-cover or an assault, the squad's own rules of engagement (null: the
@@ -192,6 +230,22 @@ public final class Division {
         t.putString("status", status.name());
         t.putBoolean("deployed", deployed);
         t.putInt("menRaised", menRaised);
+        // tactical command (optional: older saves load the defaults)
+        t.putString("foot", foot.name());
+        t.putString("horse", horse.name());
+        t.putString("guns", guns.name());
+        t.putLongArray("forming", forming);
+        t.putBoolean("faceHeld", faceHeld);
+        t.putBoolean("gunsHeld", gunsHeld);
+        t.putString("fire", fire.name());
+        t.putString("ammo", ammo.name());
+        t.putBoolean("guard", guard);
+        t.putBoolean("loose", loose);
+        t.putDouble("fatigue", fatigue);
+        t.putBoolean("routing", routing);
+        t.putBoolean("shattered", shattered);
+        t.putInt("routs", routs);
+        if (parent != null) t.putUUID("parent", parent);
         return t;
     }
 
@@ -230,6 +284,28 @@ public final class Division {
         d.status = Doctrine.parse(Status.class, t.getString("status"), Status.IDLE);
         d.deployed = t.getBoolean("deployed");
         d.menRaised = t.contains("menRaised") ? t.getInt("menRaised") : d.men;
+        if (t.contains("foot")) {
+            d.foot = Drill.Form.parse(t.getString("foot"), Drill.Form.LINE);
+            d.horse = Drill.Form.parse(t.getString("horse"), Drill.Form.HORSE_COLUMN);
+            d.guns = Drill.Form.parse(t.getString("guns"), Drill.Form.LIMBERED);
+            long[] f = t.getLongArray("forming");
+            for (int i = 0; i < Math.min(3, f.length); i++) d.forming[i] = f[i];
+            d.faceHeld = t.getBoolean("faceHeld");
+            d.gunsHeld = t.getBoolean("gunsHeld");
+            d.fire = Doctrine.parse(Drill.Fire.class, t.getString("fire"), Drill.Fire.BY_RANK);
+            d.ammo = Doctrine.parse(Drill.Ammo.class, t.getString("ammo"), Drill.Ammo.AUTO);
+            d.guard = t.getBoolean("guard");
+            d.loose = t.getBoolean("loose");
+            d.fatigue = t.getDouble("fatigue");
+            d.routing = t.getBoolean("routing");
+            d.shattered = t.getBoolean("shattered");
+            d.routs = t.getInt("routs");
+        } else {
+            // an older save: the drill's defaults, facing the way its order goes (or north)
+            double[] to = d.order.next();
+            d.facing = to != null && Math.hypot(to[0] - d.x, to[1] - d.z) > 1 ? Field.yaw(to[0] - d.x, to[1] - d.z) : 180;
+        }
+        if (t.hasUUID("parent")) d.parent = t.getUUID("parent");
         return d;
     }
 }
