@@ -272,7 +272,8 @@ public final class Field {
         // enemy can come at its flank or rear. A unit the player has faced keeps its facing.
         face(field, now);
         // ---- the guns limber to move and unlimber to fight; a general's divisions take up formations themselves
-        for (Division d : field) drill(w, d, attackers.getOrDefault(d, List.of()), fighting.contains(d), now);
+        for (Division d : field) drill(w, d, attackers.getOrDefault(d, List.of()), fighting.contains(d),
+                !enemiesNear(d, field, w, CONTACT * 4).isEmpty(), now);
 
         // ---- combat: everyone fires at once, damage applied after
         Map<Division, double[]> dmg = new HashMap<>();     // org, strength
@@ -638,11 +639,13 @@ public final class Field {
      * a general's divisions (under his operation, not advising) take up formations by themselves: square against
      * charging horse, column for a long march, line to fight; their horse forms line to charge.
      */
-    private static void drill(WorldSnapshot w, Division d, List<Division> attackers, boolean inCombat, long now) {
+    private static void drill(WorldSnapshot w, Division d, List<Division> attackers, boolean inCombat, boolean enemyClose, long now) {
         Drill.Mix m = Drill.mix(d);
         boolean halted = inCombat && (d.order.type == Order.Type.ATTACK || (d.order.type == Order.Type.MOVE || d.order.type == Order.Type.PATROL)
                 && d.stance != Stance.CAUTIOUS);
         boolean wantsMove = d.order.type.moves() && d.order.next() != null && !halted;
+        // a square told to march opens into line first (a square can't move)
+        if (wantsMove && m.has(Drill.Arm.FOOT) && d.foot == Drill.Form.SQUARE && !d.routing) Drill.set(d, Drill.Form.LINE, now);
         if (m.has(Drill.Arm.GUNS)) {
             if (wantsMove && d.guns == Drill.Form.UNLIMBERED) Drill.set(d, Drill.Form.LIMBERED, now);
             else if (!wantsMove && d.guns == Drill.Form.LIMBERED && !d.gunsHeld && !d.routing
@@ -654,7 +657,7 @@ public final class Field {
             boolean horse = false;
             for (Division a : attackers) if (Drill.mix(a).bulk(Drill.Arm.HORSE) >= 0.5) horse = true;
             double[] to = d.order.next();
-            boolean longMarch = wantsMove && !inCombat && to != null && Math.hypot(to[0] - d.x, to[1] - d.z) > 150;
+            boolean longMarch = wantsMove && !inCombat && !enemyClose && to != null && Math.hypot(to[0] - d.x, to[1] - d.z) > 150;
             Drill.Form want = horse && d.orgShare() >= 0.4 ? Drill.Form.SQUARE : longMarch ? Drill.Form.COLUMN : Drill.Form.LINE;
             if (want != d.foot && !Drill.forming(d, Drill.Arm.FOOT, now)) Drill.set(d, want, now);
         }

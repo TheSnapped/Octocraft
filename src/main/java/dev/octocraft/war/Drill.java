@@ -246,10 +246,11 @@ public final class Drill {
     public static double speedMul(Division d, long now) {
         Mix m = mix(d);
         double v = 1;
-        if (m.has(Arm.GUNS) && (d.guns == Form.UNLIMBERED || forming(d, Arm.GUNS, now))) return 0;
+        // (men who run leave the guns behind them and break a square: a rout is never held up by the drill)
+        if (m.has(Arm.GUNS) && (d.guns == Form.UNLIMBERED || forming(d, Arm.GUNS, now)) && !d.routing) return 0;
         if (m.has(Arm.FOOT) && m.bulk(Arm.FOOT) > 0) {
-            if (d.foot.speed <= 0) return 0;
-            v = Math.min(v, d.foot.speed);
+            if (d.foot.speed <= 0 && !d.routing) return 0;
+            v = Math.min(v, d.routing ? 1.0 : d.foot.speed);
             if (forming(d, Arm.FOOT, now)) v *= 0.5;
         }
         if (m.has(Arm.HORSE)) {
