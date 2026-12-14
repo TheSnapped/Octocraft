@@ -69,9 +69,11 @@ public final class NavyMapUi {
             prev = q;
         }
         if (prev != null) Draw.dashed(g, prev[0], prev[1], mx, my, 1.2f, 3, 0x9060C0FF);
-        // counters
+        // counters (fleets in a battle near enough to see are drawn ship by ship instead: NavyBattleUi)
         CompoundTag hover = null;
+        Set<String> asShips = NavyBattleUi.fleetsAsShips(v);
         for (CompoundTag f : fleets) {
+            if (asShips.contains(f.getString("id"))) continue;
             float[] p = v.screen(f.getDouble("x"), f.getDouble("z"));
             if (p == null || p[0] < -40 || p[1] < -40 || p[0] > width + 40 || p[1] > height + 40) continue;
             Nation n = s.nations.get(f.getUUID("nation"));
@@ -107,6 +109,7 @@ public final class NavyMapUi {
         }
         // the panel
         int pw = Math.min(560, width - 12), x0 = (width - pw) / 2, y0 = height - 60;
+        NavyBattleUi.render(g, v, mx, my, width, height, y0, add);
         stripTop = Integer.MAX_VALUE;
         dev.octocraft.client.Theme.panel(g, x0, y0, x0 + pw, height - 4, 0xD82A1F16);
         List<String> sel = new ArrayList<>(SELECTED);
@@ -115,6 +118,11 @@ public final class NavyMapUi {
                 : sel.size() + " fleets selected";
         if (pending != null) head = title(pending.name()) + ": click the map" + (multi(pending) ? " (shift-click adds points, right-click to cancel)" : " (right-click to cancel)");
         if (pendingLand) head = "Land the divisions: click the beach";
+        if (pendingBattle) head = "Give battle: click an enemy fleet near yours (right-click to cancel)";
+        if (!NavyBattleUi.SHIPS.isEmpty())
+            head = NavyBattleUi.SHIPS.size() + " ship" + (NavyBattleUi.SHIPS.size() == 1 ? "" : "s")
+                    + " in battle: right-click the sea to sail there (drag for the heading), an enemy to attack; keys on the buttons";
+        else if (sel.isEmpty() && NavyBattleUi.anyBattle()) head = "A sea battle is on: click your ships (ctrl adds, ctrl+A all) to command them; the rest fight under their admiral or captains";
         g.drawString(font, head.length() > 92 ? head.substring(0, 91) + "…" : head, x0 + 6, y0 + 5, 0xFFFFFFFF, false);
         int bx = x0 + 6, by = y0 + 18;
         if (sel.size() == 1) admiralStrip(g, font, sel.getFirst(), x0, y0, pw, add);
@@ -122,6 +130,10 @@ public final class NavyMapUi {
                 () -> Minecraft.getInstance().setScreen(new dev.octocraft.client.NavyScreen(Minecraft.getInstance().screen)), false);
         ArmyMapUi.button(add, x0 + pw - 70, y0 + 3, 64, 12, "Draw area", "Draw a sea area: fleets you send into it patrol round it, or hunt, raid, escort and bombard inside it",
                 () -> RegionTools.start(dev.octocraft.war.Region.Kind.SEA), RegionTools.drawing == dev.octocraft.war.Region.Kind.SEA);
+        if (!NavyBattleUi.SHIPS.isEmpty()) {                       // ships in battle selected: the battle orders
+            NavyBattleUi.buttons(add, x0, y0 + 18, pw);
+            return;
+        }
         if (!sel.isEmpty()) {
             int pr = fleets.stream().filter(f -> f.getString("id").equals(sel.getFirst())).mapToInt(f -> f.getInt("priority")).findFirst().orElse(2);
             int px = x0 + pw - 186, py = y0 + 36;
@@ -162,14 +174,26 @@ public final class NavyMapUi {
     }
 
     public static boolean mouseClicked(ArmyMapUi.View v, double mx, double my, int button) {
-        if (button == 1 && (pending != null || pendingLand || pendingOp != null)) {
+        if (button == 1 && (pending != null || pendingLand || pendingOp != null || pendingBattle)) {
             pending = null;
             pendingLand = false;
             pendingOp = null;
+            pendingBattle = false;
             PTS.clear();
             return true;
         }
         if (my >= stripTop && my < stripBottom && mx >= stripX0 && mx < stripX1) return true;
+        if (pendingBattle && button == 0) {                            // give battle: the enemy fleet
+            CompoundTag hit = fleetAt(v, mx, my);
+            if (hit != null && !hit.getBoolean("own")) {
+                List<String> ids = new ArrayList<>(SELECTED);
+                ids.add(hit.getString("id"));
+                send(Fleets.Op.ENGAGE, ids, List.of(), "");
+            }
+            pendingBattle = false;
+            return true;
+        }
+        if (pending == null && !pendingLand && pendingOp == null && NavyBattleUi.mouseClicked(v, mx, my, button)) return true;
         if (button == 1) {
             CompoundTag f = fleetAt(v, mx, my);
             if (f != null && f.getBoolean("own")) { fleetMenu(f, mx, my); return true; }
@@ -229,7 +253,19 @@ public final class NavyMapUi {
         return false;
     }
 
-    public static boolean busy() { return pending != null || pendingLand || pendingOp != null; }
+    public static boolean busy() { return pending != null || pendingLand || pendingOp != null || pendingBattle || NavyBattleUi.busy(); }
+
+    /** waiting for the enemy fleet the selected fleets are to give battle to */
+    private static boolean pendingBattle;
+
+    public static boolean mouseDragged(double mx, double my, int button) { return NavyBattleUi.mouseDragged(mx, my, button); }
+
+    public static boolean mouseReleased(ArmyMapUi.View v, double mx, double my, int button) { return NavyBattleUi.mouseReleased(v, mx, my, button); }
+
+    public static boolean keyPressed(int key, int mods) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && pendingBattle) { pendingBattle = false; return true; }
+        return NavyBattleUi.keyPressed(key, mods);
+    }
 
     // ------------------------------------------------------------------------------------------- admirals
 
@@ -275,12 +311,18 @@ public final class NavyMapUi {
             case BOMBARD -> "Bombarding";
             default -> "No operation";
         };
+        if (adm.adviseOnly) plan = "Advising: you command";
         String head = adm.title() + "  ·  " + adm.fleets().size() + " fleet" + (adm.fleets().size() == 1 ? "" : "s") + "  ·  " + plan
                 + (adm.traits.isEmpty() ? "" : "  ·  " + adm.traitList());
-        int bw = 50, bx = x0 + pw - 6 * (bw + 2) - 4;
+        int bw = 50, bx = x0 + pw - 7 * (bw + 2) - 4;
         g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, 0xFFE0C060);
         if (ClientState.amLeader() && !adm.atSchool()) {
             String id = adm.id.toString();
+            ArmyMapUi.button(add, bx, top + 2, bw, 13, adm.adviseOnly ? "Command" : "Advise",
+                    adm.adviseOnly ? adm.name + " only advises (his bonuses still count). Let him command again: operations, and fighting his ships in battle"
+                            : "Advise only: he keeps his bonuses but leaves every order to you, in battle too (ships you don't order are fought by their captains)",
+                    () -> send(Fleets.Op.ADVISE, List.of(), List.of(), id + "|" + (adm.adviseOnly ? "off" : "on")), adm.adviseOnly);
+            bx += bw + 2;
             String[][] ops = {
                     {"HUNT", "Hunt", "Hunt: click an area or an enemy fleet. He seeks out enemy ships there and engages at good odds, else keeps clear"},
                     {"BLOCKADE", "Blockade", "Blockade: click an enemy port. His fleets lie off it, stop its shipping and sink blockade runners"},
@@ -326,7 +368,20 @@ public final class NavyMapUi {
                 .item("Ships, names and admiral…", "The Navy screen's Fleets tab", () -> {
                     var ns = new dev.octocraft.client.NavyScreen(mc.screen);
                     mc.setScreen(ns);
+                })
+                .item("Give battle…", f.contains("tac") ? "Already in battle" : "Click an enemy fleet within " + Math.round(Fleets.GIVE_BATTLE)
+                        + " blocks that this fleet can see: they fight it out ship by ship", () -> {
+                    SELECTED.clear();
+                    SELECTED.add(id);
+                    pendingBattle = true;
+                    pending = null;
+                    pendingLand = false;
+                    pendingOp = null;
                 });
+        if (adm != null && leader && !adm.atSchool())
+            m.item(adm.adviseOnly ? "Let " + adm.name + " command" : "Admiral advises only (you command)",
+                    "Advise only: he keeps his bonuses, gives no operations and fights none of his ships in battle",
+                    () -> send(Fleets.Op.ADVISE, List.of(), List.of(), adm.id + "|" + (adm.adviseOnly ? "off" : "on")));
         if (adm != null && leader && !adm.atSchool()) {
             String aid = adm.id.toString();
             m.separator()
