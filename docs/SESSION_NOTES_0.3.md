@@ -43,6 +43,8 @@ Results, run in groups of 2-3:
     *Fixed (military work): catch-up only onto ground reachable over the ground, and no hauling a gun up a cliff. To be re-run.*
 - **New military scenarios (to run):** fodder, rations, cavalry, generals, generalcommand.
 
+**Run on the main PC, 2026-12-14, all pass:** allycoal, beachcliff, fodder, rations, cavalry, generals, generalcommand, generalskills, bondedtrade, nativestates, nativediplo, subjects, fasttravel, navalwind, broadside, boarding, barracks, blockade, remote, seasons, frigates, shipnames, admirals, armybuilder, detach, formations, facing, morale, firecontrol, charge, orderqueue, milpath, uiwidgets, roadworks, settlership. Two needed a fix first: barracks (idle return after a very short march) and remote (the test built no road for the wagons).
+
 When a long run needs a mod update prompt skipped (Distant Horizons 3.4.1 appeared during the session), the driver closes it.
 
 Run tests in small groups:
@@ -83,7 +85,7 @@ Done since (2026-12-14, see the changelog): road viaducts, cuttings and tunnels 
 - **In-game checks:** label looks, dropdown and scroll at small GUI scales, the riding seats, the footpath cost, and the balance of luxuries and happiness.
 
 ### 4. Finish
-1. Devtests are green apart from allycoal and beachcliff (above).
+1. Devtests are green (above).
 2. Check in game on the main PC.
 3. Merge `feature/playtest-0.3` into `feature/1830s`.
 4. Push.

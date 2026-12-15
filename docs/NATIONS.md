@@ -229,8 +229,8 @@ Towns are TheSnapped's city builder (`docs/TOWN_BUILDING.md`); this is the natio
   least 4 people. The convoy travels to the site (shown on the map and in the *Towns* screen) and the town hall
   goes up when it arrives. Half the load stays in the new town's stockpile. If the site has become foreign land
   or another town is now too close, the settlers turn back and everything is returned.
-  *PLACEHOLDER:* the convoy moves in a straight line at 2 blocks/s. With the logistics system it becomes real
-  vehicles on the roads that can be attacked.
+  *PLACEHOLDER:* overland the convoy moves in a straight line at 2 blocks/s and is only drawn on the maps; at sea it has a
+  real ship (below).
 - **Send settlers from a map.** Right-click a free spot on the world map (or the strategic map): *Send settlers here…*
   opens the form with the site filled in and your nearest town chosen. Or press *Map…* on the form and click the spot;
   a dashed line shows the distance, Esc goes back.
