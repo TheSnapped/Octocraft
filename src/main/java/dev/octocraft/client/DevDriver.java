@@ -83,7 +83,7 @@ final class DevDriver {
     }
 
     static void tick(Minecraft mc) {
-        if (!enabled) return;
+        if (!enabled || handOver) return;
         if (!started) {
             if (mc.screen instanceof AccessibilityOnboardingScreen) {
                 mc.options.onboardAccessibility = false;
@@ -111,7 +111,7 @@ final class DevDriver {
         ticks++;
         if (queue == null) {
             queue = new ArrayList<>();
-            for (Scenario s : all()) if (tests.equals("all") || List.of(tests.split(",")).contains(s.name())) queue.add(s);
+            for (Scenario s : all()) if (tests.equals("all") && !s.name().equals("militarysandbox") || List.of(tests.split(",")).contains(s.name())) queue.add(s);
             start = ticks + 60;
         }
         if (index >= queue.size()) {
@@ -134,6 +134,9 @@ final class DevDriver {
             start = ticks + 1;
         }
     }
+
+    /** the game has been handed to the player (militarysandbox): no more steps, no quitting */
+    private static boolean handOver;
 
     private static Step step(int at, BiConsumer<Minecraft, MinecraftServer> run) { return new Step(at, run); }
 
@@ -382,6 +385,7 @@ final class DevDriver {
                 }))));
         all.add(new Scenario("remote", remoteSteps()));
         all.add(new Scenario("roadbuild", roadBuildSteps()));
+        all.add(new Scenario("militarysandbox", militarySandboxSteps()));   // not a test: two armies to command by hand
         all.add(new Scenario("roadworks", roadWorksSteps()));   // viaducts, cuttings and tunnels (Q12)
         all.add(new Scenario("settlership", settlerShipSteps()));   // settlers from the map, and their ship at sea
         all.add(new Scenario("houses", houseSteps()));
@@ -6937,6 +6941,80 @@ final class DevDriver {
         st.add(step(440, (mc, s) -> shot(mc, "oc_roadbuild_side")));
         st.add(step(700, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), at.getX() + 15, g[0] + 8, at.getZ() - 44, 78f, 15f))));
         st.add(step(760, (mc, s) -> shot(mc, "oc_roadbuild_wagon")));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- a battlefield to play on by hand
+
+    /**
+     * militarysandbox: the player leads a nation at war, with an army outside its town; the enemy holds a line beyond a
+     * river (a bridge and a ford), a wood and a hill. Nothing is checked: the game stays open for the player.
+     * ./gradlew runDevtest -Ptests=militarysandbox
+     */
+    private static List<Step> militarySandboxSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_600_000;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            var blue = w.nationOf(p.getUUID());
+            if (blue == null) {
+                dev.octocraft.world.TerritoryService.createNation(p, "Blue Army", 0x2266CC, "british");
+                blue = w.nationOf(p.getUUID());
+            }
+            var red = testNation(s, "Red Army", "german", 0xCC3322);
+            milLoad(s, X - 120, -220, X + 480, 220, true);
+            var l = s.overworld();
+            milRiver(l, X + 190, X + 201, -220, 220);
+            milFill(l, X + 190, -61, -3, X + 201, -61, 3, net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+            milFill(l, X + 190, -63, 110, X + 201, -62, 124, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());   // the ford
+            var log = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+            var leaves = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+            for (int x = X + 110; x <= X + 160; x += 6)                      // a wood on this side, to the north
+                for (int z = -120; z <= -50; z += 6) {
+                    milFill(l, x - 2, -56, z - 2, x + 2, -55, z + 2, leaves);
+                    milFill(l, x - 1, -54, z - 1, x + 1, -54, z + 1, leaves);
+                    milFill(l, x, -60, z, x, -55, z, log);
+                }
+            var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+            for (int h = 0; h < 8; h++)                                       // a gentle hill behind the enemy's right
+                milFill(l, X + 270 + h * 3, -60 + h, -120 + h * 3, X + 350 - h * 3, -60 + h, -40 - h * 3, grass);
+            TownRecord bt = testCity(s, new BlockPos(X, 0, 0), "Bluefield", false, "supply_depot", "barracks");
+            giveTown(s, "Bluefield", blue.id);
+            TownRecord rt = testCity(s, new BlockPos(X + 420, 0, 0), "Redburg", false, "supply_depot");
+            giveTown(s, "Redburg", red.id);
+            for (TownRecord t : List.of(bt, rt)) {
+                TownState ts = TownData.get(s).state(t.id());
+                ts.population = 2000;
+                for (String i : List.of("minecraft:bread", "octocraft:small_arms_ammo", "octocraft:artillery_shells", "minecraft:hay_block"))
+                    ts.stockpile.put(i, 3000);
+                TownService.recompute(ts);
+            }
+            blue.treasury = 100_000;
+            String[] foot = {LI, LI, LI, LI, "rifle_company"}, horse = {CAV, CAV, CAV}, heavy = {HCAV, HCAV}, guns = {GUN, GUN};
+            for (int i = 0; i < 4; i++) homeDiv(s, blue.id, bt.id(), (i + 1) + ". Blue Foot", X + 80, -45 + i * 30, foot);
+            homeDiv(s, blue.id, bt.id(), "Blue Horse", X + 70, 80, horse);
+            homeDiv(s, blue.id, bt.id(), "Blue Cuirassiers", X + 70, -80, heavy);
+            homeDiv(s, blue.id, bt.id(), "Blue Guns", X + 60, 0, guns);
+            dev.octocraft.war.Operations.raise(s, w, blue, "Arthur Pemberton");
+            for (int i = 0; i < 3; i++) homeDiv(s, red.id, rt.id(), (i + 1) + ". Red Foot", X + 290, -40 + i * 40, foot);
+            homeDiv(s, red.id, rt.id(), "Red Horse", X + 310, 90, horse);
+            homeDiv(s, red.id, rt.id(), "Red Guns", X + 320, 0, guns);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+            p.teleportTo(l, X + 58, -38, 0.5, -90f, 25f);
+        })));
+        st.add(step(60, (mc, s) -> {
+            log("militarysandbox: handed over to the player");
+            shot(mc, "oc_militarysandbox");
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "Military sandbox: press M for the commander's map (F1 there lists the keys). You lead Blue; Red holds beyond the river."), false);
+        }));
+        st.add(step(70, (mc, s) -> handOver = true));
         return st;
     }
 
