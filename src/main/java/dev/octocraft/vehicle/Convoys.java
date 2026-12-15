@@ -258,6 +258,13 @@ public final class Convoys {
     }
 
     /** a ship's waterline: the water's surface, or the sea level where the lane crosses land on the map */
+    static double afloat(ServerLevel level, double[] a, double[] b) {          // bow and stern; one may be over the shore
+        int ya = dev.octocraft.logistics.Harbour.water(level, (int) Math.floor(a[0]), (int) Math.floor(a[1]));
+        int yb = dev.octocraft.logistics.Harbour.water(level, (int) Math.floor(b[0]), (int) Math.floor(b[1]));
+        int y = Math.max(ya, yb);
+        return y != Integer.MIN_VALUE ? y + 0.88 : level.getSeaLevel() - 0.12;
+    }
+
     static double afloat(ServerLevel level, double x, double z) {
         int y = dev.octocraft.logistics.Harbour.water(level, (int) Math.floor(x), (int) Math.floor(z));
         return y != Integer.MIN_VALUE ? y + 0.88 : level.getSeaLevel() - 0.12;
@@ -272,6 +279,8 @@ public final class Convoys {
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
         int from = hint > level.getMinBuildHeight() + 1 && Math.abs(hint - top) < 24 ? (int) Math.floor(hint) + 2 : top;
+        int road = dev.octocraft.town.RoadSurvey.structureY(level, bx, bz);      // on a viaduct or in a tunnel: the hill's top is no guide
+        if (road != dev.octocraft.town.RoadSurvey.NONE) from = road + 2;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = Math.min(from, top); y > from - 8; y--) {
             p.set(bx, y, bz);
@@ -424,7 +433,7 @@ public final class Convoys {
                 }
     }
 
-    private static void remove(VehicleEntity v) {
+    static void remove(VehicleEntity v) {
         v.setDownRiders();                                       // players riding along get off on firm ground
         for (Entity p : new ArrayList<>(v.getPassengers())) {
             if (p instanceof CitizenEntity) p.discard();
@@ -453,6 +462,7 @@ public final class Convoys {
     }
 
     static boolean hurt(ServerLevel level, VehicleEntity v, DamageSource source, float amount) {
+        if (SettlerShips.owns(v.freight)) return SettlerShips.hurt(level, v, source, amount);
         Freight f = freight(level.getServer(), v.freight);
         if (v.wrecked()) return salvage(level, v, f, source, amount);
         if (f == null || f.wrecked.contains(v.unit)) return false;
@@ -541,6 +551,7 @@ public final class Convoys {
 
     /** a crew member killed: the town loses the person, the vehicle (or train, when both are dead) stops */
     public static void crewDied(ServerLevel level, CitizenEntity ce, DamageSource source) {
+        if (SettlerShips.owns(ce.crewOf())) { SettlerShips.settlerDied(level, ce.crewOf(), source); return; }
         Freight f = freight(level.getServer(), ce.crewOf());
         if (f == null) return;
         f.crewLost.add(ce.crewSeat());
@@ -561,6 +572,7 @@ public final class Convoys {
 
     /** a crew member hurt: warn the owner */
     public static void crewHurt(ServerLevel level, CitizenEntity ce, DamageSource source) {
+        if (SettlerShips.owns(ce.crewOf())) { SettlerShips.settlerHurt(level, ce.crewOf(), source); return; }
         Freight f = freight(level.getServer(), ce.crewOf());
         if (f != null) warn(level.getServer(), f, source, ce.getX(), ce.getZ());
     }
@@ -644,6 +656,7 @@ public final class Convoys {
     // ======== looting ========
 
     static InteractionResult interact(ServerLevel level, VehicleEntity v, Player player) {
+        if (SettlerShips.owns(v.freight)) { SettlerShips.describe(level, v.freight, player); return InteractionResult.CONSUME; }
         Freight f = freight(level.getServer(), v.freight);
         if (f == null || !(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
         WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
@@ -764,7 +777,7 @@ public final class Convoys {
 
     public enum Op { TAKE, LOAD, UNLOAD, PARK, CHEST, THROTTLE, FIRE, AIM, SHELL, HUB, STORE, SHIP }
 
-    public static boolean exists(MinecraftServer server, UUID id) { return server != null && freight(server, id) != null; }
+    public static boolean exists(MinecraftServer server, UUID id) { return server != null && (freight(server, id) != null || SettlerShips.owns(id)); }
 
     /** a player's truck or wagon: remember where it is (the map shows it there) */
     static void drivenAt(MinecraftServer server, VehicleEntity v) {

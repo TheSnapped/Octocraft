@@ -140,6 +140,13 @@ public final class MapMenus {
                         });
         }
 
+        if (mine != null && (owner == null || owner.id.equals(mine.id)) && (town == null || !town.claims(new ChunkPos(chunk)))) {
+            boolean haveTown = ClientTowns.towns().stream().anyMatch(t -> mine.id.equals(t.nation()));
+            m.item("Send settlers here…", leader && haveTown, !leader ? notLeader : !haveTown ? "You need a town to send them from"
+                            : "Found a new settlement on this spot with people from one of your towns",
+                    () -> mc.setScreen(new SendSettlersScreen(screen, null, Mth.floor(wx), Mth.floor(wz))));
+        }
+
         m.separator();
         if (centre != null) m.item("Centre the view here", centre);
         if (!(screen instanceof dev.octocraft.client.worldmap.WorldMapScreen))

@@ -10,7 +10,7 @@ Written 2026-12-13 at the end of the work session on the laptop. Branch: **`feat
 - **WW1 tech tree:** dropped.
 - **Natives are the barbarians.** Their weapons are melee and bows only, everywhere. Conquest means taking their land.
 - **India:** no longer a playable culture; its peoples are natives with no firearms.
-- **Slavery:** a plantation economy plus captives taken from natives. People are never traded.
+- **Slavery:** a plantation economy plus captives taken from natives. The trade in people between nations stays (decided 2026-12-14; this replaces "people are never traded").
 - **Haulers:** removed. A building's own workers fetch what they need.
 - **Logistics:** bug fixes only, no revamp.
 - **Happiness and QoL:** merged into one score. There is no fire brigade.
@@ -77,11 +77,9 @@ Quote `-Ptests=...` in PowerShell, because of the commas. Results are logged as 
 
 ### 3. Not done (say if you want them)
 - **C36:** better building and NPC models (art work).
-- **Q12:** automatic bridges, cuttings and tunnels for roads.
-- **Smaller leftovers:**
-  - settlers can't be sent from the world map;
-  - sea settlers have no real ship entity;
-  - merchant ships don't simulate wind.
+- **Merchant ships don't simulate wind:** decided against (2026-12-14).
+
+Done since (2026-12-14, see the changelog): road viaducts, cuttings and tunnels (Q12), sending settlers from the world map, and the settlers' ship. Devtests: `roadworks`, `settlership`.
 - **In-game checks:** label looks, dropdown and scroll at small GUI scales, the riding seats, the footpath cost, and the balance of luxuries and happiness.
 
 ### 4. Finish

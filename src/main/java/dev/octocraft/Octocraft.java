@@ -79,6 +79,7 @@ public class Octocraft {
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.logistics.LogisticsService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.vehicle.Convoys.tick(e.getServer()));
+        dev.octocraft.vehicle.SettlerShips.init();
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Pregen.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, dev.octocraft.world.VeinMiner::onBreak);
         dev.octocraft.world.EagleView.register();   // after protection mods

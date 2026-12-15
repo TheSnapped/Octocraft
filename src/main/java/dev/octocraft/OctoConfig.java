@@ -27,6 +27,7 @@ public final class OctoConfig {
     public static final ModConfigSpec.BooleanValue VEIN_MINER;
     public static final ModConfigSpec.IntValue VEIN_MINER_MAX;
     public static final ModConfigSpec.DoubleValue ROAD_MAX_GRADE;
+    public static final ModConfigSpec.BooleanValue ROAD_STRUCTURES;
     public static final ModConfigSpec.IntValue ROAD_MAX_BUMP, BUILDING_MAX_RELIEF;
     public static final ModConfigSpec.BooleanValue SEASONS_ENABLED;
     public static final ModConfigSpec.IntValue SEASONS_YEAR_DAYS;
@@ -75,6 +76,10 @@ public final class OctoConfig {
                 .defineInRange("roadMaxGrade", 0.3, 0.05, 2.0);
         ROAD_MAX_BUMP = b.comment("Height a road may always rise or fall, however short (a knoll or a dip it levels out).")
                 .defineInRange("roadMaxBump", 3, 0, 32);
+        ROAD_STRUCTURES = b.comment("Where the ground is steeper than roadMaxGrade, roads and railways keep to that grade by themselves:",
+                        "viaducts over valleys, cuttings and tunnels through hills (they cost extra stone and timber). Only a",
+                        "road whose two ends are too far apart in height is refused. Off: steep ground refuses the road.")
+                .define("roadStructures", true);
         BUILDING_MAX_RELIEF = b.comment("A building gets a level pad: foundations down to the ground and terrain cleared above. Sites",
                         "where the ground under the footprint varies by more than this many blocks are refused as too rough.")
                 .defineInRange("buildingMaxRelief", 8, 1, 64);

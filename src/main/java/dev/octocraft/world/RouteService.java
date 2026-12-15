@@ -90,8 +90,14 @@ public final class RouteService {
         TownData towns = TownData.get(server);
         var types = BuildingTypes.server();
         Placement.Land terrain = terrain(server.overworld());
+        boolean works = dev.octocraft.OctoConfig.ROAD_STRUCTURES.get();
+        for (int i = 1; works && i < points.size(); i++) {                // only each leg's ends: hills between are tunnelled
+            long a = points.get(i - 1), b = points.get(i);
+            String steep = Placement.steep(terrain, Route.x(a), Route.z(a), Route.x(b), Route.z(b), 4);
+            if (steep != null) return Component.literal(steep + " (from " + Route.x(a) + ", " + Route.z(a) + " to " + Route.x(b) + ", " + Route.z(b) + ").");
+        }
         for (Piece p : pieces) {
-            String steep = Placement.steep(terrain, p.ax, p.az, p.bx, p.bz, 4);
+            String steep = works ? null : Placement.steep(terrain, p.ax, p.az, p.bx, p.bz, 4);
             if (steep != null) return Component.literal(steep + " near " + (p.ax + p.bx) / 2 + ", " + (p.az + p.bz) / 2 + ".");
             List<PlacedRoad.Column> cols = PlacedRoad.columns(p.ax, p.az, p.bx, p.bz, width);
             Set<Long> chunks = new LinkedHashSet<>();
@@ -173,6 +179,8 @@ public final class RouteService {
                     if (TownService.waterY(level, x, z) != TownService.NO_WATER) return Placement.NO_GROUND;
                     return dev.octocraft.town.Ground.groundY(level, x, z);
                 }
+                // over the Earth map the generator knows nothing of the real ground: the builders survey it when they get there
+                if (dev.octocraft.OctoConfig.ROAD_STRUCTURES.get()) return Placement.NO_GROUND;
                 int floor = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, rs);
                 int surface = gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, rs);
                 return surface > floor ? Placement.NO_GROUND : floor - 1;

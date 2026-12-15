@@ -59,12 +59,23 @@ public final class Placement {
         };
     }
 
+    /** with viaducts, cuttings and tunnels only the ends matter: the line between them must not need a steeper grade */
+    private static String steepEnds(Land land, int ax, int az, int bx, int bz) {
+        int a = land.ground(ax, az), b = land.ground(bx, bz);
+        if (a == NO_GROUND || b == NO_GROUND) return null;
+        double len = Math.hypot(bx - ax, bz - az);
+        int rise = Math.abs(a - b), allowed = (int) (dev.octocraft.OctoConfig.ROAD_MAX_BUMP.get() + dev.octocraft.OctoConfig.ROAD_MAX_GRADE.get() * len);
+        return rise <= allowed ? null : "Too steep: its ends are " + rise + " blocks apart in height over " + Math.round(len)
+                + " (at most " + allowed + "). Make it longer or end it lower; it can tunnel through the hill";
+    }
+
     /**
      * Refuses a road that climbs a mountain: between any two points of the line from a to b (sampled every
      * {@code step} blocks) the ground may rise {@code roadMaxBump} plus {@code roadMaxGrade} per block apart. Gentler
      * ground is levelled by the road's height profile. Null if fine, else "Too steep: ...".
      */
     public static String steep(Land land, int ax, int az, int bx, int bz, int step) {
+        if (dev.octocraft.OctoConfig.ROAD_STRUCTURES.get()) return steepEnds(land, ax, az, bx, bz);
         double len = Math.hypot(bx - ax, bz - az);
         int n = Math.max(1, (int) Math.ceil(len / Math.max(1, step)));
         int[] h = new int[n + 1];

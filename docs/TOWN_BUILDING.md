@@ -25,8 +25,17 @@ data (JSON + structure files), not Java.
    more than a block, straight across water from bank to bank so bridge ends ramp up to the deck). The whole width
    is laid at that height, built up with dirt below and cleared of natural ground, plants and tree trunks above (4
    blocks, further up a trunk or a cutting); anything built (a player's blocks, another road where two cross) is
-   left alone. Roads that climb too steeply are refused ("Too steep: the ground rises N blocks over M"; config
-   `roadMaxGrade` 0.3 per block plus `roadMaxBump` 3, also for world-map lines). Wider roads get a curb/edge
+   left alone. **Steep ground:** where it's steeper than `roadMaxGrade` (0.3 per block, plus `roadMaxBump` 3) the line
+   keeps to that grade by itself. Hills and valleys that stand in the way are taken whole, straight through or over:
+   - a **viaduct** where the line runs more than 5 blocks over the ground: the bridge deck, railings, and piers every 8 blocks;
+   - a **cutting** through a rise, or a **tunnel** where there are 3 or more blocks of rock over the headroom (4 blocks,
+     5 for railways). Tunnels have a brick roof, walls bricked off against water, lava, sand and gravel, and a lantern
+     every 12 blocks. They pass under ponds on the hill. Wagons and trains drive through them.
+   Viaducts cost the same as bridges; each 10 tunnel columns cost 12 stone and 4 wood on top of the road. The road panel
+   shows the lengths before you build. A road is refused only when its two ends are too far apart in height for its
+   length ("Too steep: its ends are N blocks apart in height over M"). World-map lines are surveyed when the builders
+   get to each stretch, and stretches meet at the same height. `roadStructures = false` in the config brings back the
+   old rule (steep ground refuses the road). Wider roads get a curb/edge
    block. Max 64 blocks per segment. The road ghost is a
    flat plate on the ground.
    **Long roads and railways** are drawn on the world map (N): **Roads & Rail** at the bottom left, pick

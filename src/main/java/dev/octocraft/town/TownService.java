@@ -546,6 +546,7 @@ public final class TownService {
             refund(st, r.onSite);
         }
         st.roads.remove(r);   // the road blocks stay: it's just no longer a town road
+        RoadSurvey.changed();
         dev.octocraft.logistics.LogisticsService.invalidate();
         recompute(st);
         sync(server, town, st);
@@ -1093,12 +1094,13 @@ public final class TownService {
         if (road == null) return;
         List<PlacedRoad.Column> cols = r.columns();
         for (PlacedRoad.Column c : cols) level.getChunk(c.x() >> 4, c.z() >> 4);
-        if (r.profile == null) r.profile = roadProfile(level, r);
+        if (r.profile == null) RoadSurvey.survey(level, road, r);
         for (; r.step < cols.size(); r.step++) layRoadColumn(level, road, r, cols.get(r.step));
         roadDone(level, r);
     }
 
     private static void roadDone(ServerLevel level, PlacedRoad r) {
+        RoadSurvey.changed();
         dev.octocraft.logistics.LogisticsService.invalidate();
         r.complete = true;
         r.status = "Complete";
@@ -1123,19 +1125,9 @@ public final class TownService {
             r.status = "Paused (area not loaded)";
             return;
         }
-        if (!r.surveyed) {          // count the water to bridge first, so the builders fetch the bridge supplies with the rest
-            int water = 0;
-            for (PlacedRoad.Column w : cols) {
-                level.getChunk(w.x() >> 4, w.z() >> 4);
-                if (waterY(level, w.x(), w.z()) != NO_WATER) water++;
-            }
-            r.bridgeCols = water;
-            r.surveyed = true;
-        }
-        if (r.profile == null) {    // the height line (roads begun in older versions get theirs when work resumes)
-            for (PlacedRoad.Column w : cols) level.getChunk(w.x() >> 4, w.z() >> 4);
-            r.profile = roadProfile(level, r);
-        }
+        // the height line and the bridges and tunnels on it first, so the builders fetch their supplies with the rest
+        // (roads begun in older versions are surveyed when work resumes)
+        if (!r.surveyed || r.profile == null) RoadSurvey.survey(level, road, r);
         if (OctoConfig.REQUIRE_MATERIALS.get()) {
             String missing = pay(r.onSite, r.paid, road.cost(r), r.step + 1, cols.size());
             if (missing != null) {
@@ -1158,47 +1150,6 @@ public final class TownService {
     }
 
     /**
-     * A road's height line ({@link PlacedRoad#profile}): the ground along the centre line, averaged over 3 blocks
-     * either way so knolls and dips are cut and filled; over water straight from bank to bank but never below a
-     * deck just above the surface; then no step of more than a block between neighbours (the low side is built up,
-     * which also ramps the approaches up to a bridge deck).
-     */
-    static int[] roadProfile(ServerLevel level, PlacedRoad r) {
-        int n = r.samples();
-        int[] ground = new int[n], deck = new int[n];
-        boolean[] wet = new boolean[n];
-        for (int i = 0; i < n; i++) {
-            int[] xz = r.sample(i);
-            int w = waterY(level, xz[0], xz[1]);
-            wet[i] = w != NO_WATER;
-            if (wet[i]) deck[i] = w + 1;
-            else ground[i] = Ground.groundY(level, xz[0], xz[1]);
-        }
-        double[] s = new double[n];
-        for (int i = 0; i < n; i++) {
-            if (wet[i]) continue;
-            double sum = 0;
-            int k = 0;
-            for (int j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++)
-                if (!wet[j]) { sum += ground[j]; k++; }
-            s[i] = sum / k;
-        }
-        for (int i = 0; i < n; i++) {
-            if (!wet[i]) continue;
-            int a = i, b = i;
-            while (a >= 0 && wet[a]) a--;
-            while (b < n && wet[b]) b++;
-            double v = a >= 0 && b < n ? s[a] + (s[b] - s[a]) * (i - a) / (double) (b - a) : a >= 0 ? s[a] : b < n ? s[b] : deck[i];
-            s[i] = Math.max(v, deck[i]);
-        }
-        int[] p = new int[n];
-        for (int i = 0; i < n; i++) p[i] = (int) Math.round(s[i]);
-        for (int i = 1; i < n; i++) p[i] = Math.max(p[i], p[i - 1] - 1);
-        for (int i = n - 2; i >= 0; i--) p[i] = Math.max(p[i], p[i + 1] - 1);
-        return p;
-    }
-
-    /**
      * a block a road may be laid in place of: open air, water, natural ground and plants. Anything built (a
      * player's blocks, a building, a road already there where two cross) stays as it is.
      */
@@ -1208,15 +1159,64 @@ public final class TownService {
         return !s.getFluidState().isEmpty() && s.canBeReplaced() || natural(s);
     }
 
+    /** what a road cuts through underground: natural ground, ore and whatever water or lava is in the way */
+    private static boolean diggable(BlockState s) {
+        if (s.isAir()) return true;
+        if (s.hasBlockEntity()) return false;
+        return natural(s) || !s.getFluidState().isEmpty() && s.canBeReplaced() || s.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)
+                || s.is(Blocks.CALCITE) || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.SMOOTH_BASALT)
+                || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.OBSIDIAN) || s.is(Blocks.AMETHYST_BLOCK);
+    }
+
+    /** would run or fall into a tunnel: lined off */
+    private static boolean loose(BlockState s) {
+        return !s.getFluidState().isEmpty() || s.getBlock() instanceof net.minecraft.world.level.block.FallingBlock;
+    }
+
+    /** a tunnel's slice at a road column: lined roof, walls where the rock is loose, a lantern now and then, then dug out */
+    private static void bore(ServerLevel level, PlacedRoad r, PlacedRoad.Column c, int y, int high) {
+        BlockState brick = Blocks.STONE_BRICKS.defaultBlockState();
+        BlockPos roof = new BlockPos(c.x(), y + high + 1, c.z()), bed = new BlockPos(c.x(), y - 1, c.z());
+        BlockState over = level.getBlockState(roof);
+        boolean roofed = !over.isAir() && diggable(over) && !over.is(BlockTags.LEAVES) && !over.is(BlockTags.LOGS)
+                && (!over.canBeReplaced() || !over.getFluidState().isEmpty());
+        if (roofed) level.setBlock(roof, brick, Block.UPDATE_ALL);
+        BlockState under = level.getBlockState(bed);
+        if (under.isAir() || under.canBeReplaced() || loose(under)) level.setBlock(bed, brick, Block.UPDATE_ALL);
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            int wx = c.x() + d.getStepX(), wz = c.z() + d.getStepZ();
+            if (r.has(wx, wz)) continue;
+            for (int h = 0; h <= high; h++) {
+                BlockPos w = new BlockPos(wx, y + h, wz);
+                BlockState s = level.getBlockState(w);
+                if (loose(s) && diggable(s)) level.setBlock(w, brick, Block.UPDATE_ALL);
+            }
+        }
+        for (int h = high; h >= 1; h--) {
+            BlockPos p = new BlockPos(c.x(), y + h, c.z());
+            BlockState s = level.getBlockState(p);
+            if (!s.isAir() && diggable(s)) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        int i = r.sampleOf(c.x(), c.z());
+        int[] mid = r.sample(i);
+        if (i % 12 == 6 && mid[0] == c.x() && mid[1] == c.z() && level.getBlockState(roof).isSolidRender(level, roof) && level.isEmptyBlock(roof.below()))
+            level.setBlock(roof.below(), Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true), Block.UPDATE_ALL);
+    }
+
     private static void layRoadColumn(ServerLevel level, Defs.Road road, PlacedRoad r, PlacedRoad.Column c) {
-        int water = waterY(level, c.x(), c.z());
-        boolean bridge = water != NO_WATER;
-        int y = r.profile != null ? r.profile[Math.min(r.profile.length - 1, r.sampleOf(c.x(), c.z()))]
-                : bridge ? water + 1 : Ground.groundY(level, c.x(), c.z());
-        if (bridge) y = Math.max(y, water + 1);
-        if (!roadMayReplace(level.getBlockState(new BlockPos(c.x(), y, c.z())))) return;   // something built stands here
+        int water = waterY(level, c.x(), c.z()), kind = r.kindAt(c.x(), c.z());
+        boolean tunnel = kind == RoadSurvey.TUNNEL;
+        boolean wet = water != NO_WATER && !tunnel;                   // a tunnel runs under whatever lies on the hill
+        boolean bridge = wet || kind == RoadSurvey.VIADUCT;
+        int sample = r.sampleOf(c.x(), c.z());
+        int y = r.profile != null ? r.profile[Math.min(r.profile.length - 1, sample)]
+                : wet ? water + 1 : Ground.groundY(level, c.x(), c.z());
+        if (wet) y = Math.max(y, water + 1);
+        BlockState here = level.getBlockState(new BlockPos(c.x(), y, c.z()));
+        if (!roadMayReplace(here) && !diggable(here)) return;         // something built stands here
         boolean rail = road.track().isPresent();
-        if (!bridge) {                                          // an embankment where the line runs above the ground
+        if (tunnel) bore(level, r, c, y, RoadSurvey.clear(rail));
+        else if (!bridge) {                                     // an embankment where the line runs above the ground
             for (int fy = y - 1; fy > Math.max(level.getMinBuildHeight(), y - 12); fy--) {
                 BlockPos p = new BlockPos(c.x(), fy, c.z());
                 BlockState s = level.getBlockState(p);
@@ -1225,30 +1225,32 @@ public final class TownService {
             }
         }
         if (bridge) {
-            // a deck just above the water, piers down to the bed along the centre line every 8 blocks,
+            // a deck above the water or the valley, piers down to the bed along the centre line every 8 blocks,
             // railings on the outer lanes of wide roads and on both sides of the track
             level.setBlock(new BlockPos(c.x(), y, c.z()), road.deck().defaultBlockState(), Block.UPDATE_ALL);
-            if (r.onTrack(c.x(), c.z()) && ((c.x() + c.z()) & 7) == 0) {
-                for (int py = y - 1; py > Math.max(level.getMinBuildHeight(), y - 96); py--) {
+            if (r.onTrack(c.x(), c.z()) && (sample & 7) == 4) {
+                for (int py = y - 1; py > Math.max(level.getMinBuildHeight(), y - 128); py--) {
                     BlockPos p = new BlockPos(c.x(), py, c.z());
                     BlockState s = level.getBlockState(p);
-                    if (!s.isAir() && s.getFluidState().isEmpty() && !s.canBeReplaced()) break;
+                    boolean tree = s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS);
+                    if (!s.isAir() && s.getFluidState().isEmpty() && !s.canBeReplaced() && !tree) break;
                     level.setBlock(p, road.pier().defaultBlockState(), Block.UPDATE_ALL);
                 }
             }
         } else {
             level.setBlock(new BlockPos(c.x(), y, c.z()), road.blockFor(c.edge(), r.width).defaultBlockState(), Block.UPDATE_ALL);
         }
-        // clear the way: natural ground, plants, trunks and leaves for four blocks up (a cutting through a rise), then
-        // on up while it's still solid ground or a trunk; nothing built is touched
-        for (int dy = 1; dy <= 12; dy++) {
+        // clear the way: natural ground, plants, trunks and leaves for four blocks up (five over a railway), then on up
+        // while it's still solid ground or a trunk (a cutting through a rise); nothing built is touched
+        int clear = RoadSurvey.clear(rail);
+        for (int dy = 1; dy <= 24 && !tunnel; dy++) {
             BlockPos above = new BlockPos(c.x(), y + dy, c.z());
             BlockState s = level.getBlockState(above);
-            if (s.isAir() || s.hasBlockEntity() || !natural(s)) {
-                if (dy > 4) break;
+            if (s.isAir() || !diggable(s) || !s.getFluidState().isEmpty()) {
+                if (dy > clear) break;
                 continue;
             }
-            if (dy > 4 && (s.is(BlockTags.LEAVES) || s.canBeReplaced())) break;   // the open air (or a tree's crown) above
+            if (dy > clear && (s.is(BlockTags.LEAVES) || s.canBeReplaced())) break;   // the open air (or a tree's crown) above
             level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
         if (rail && r.onTrack(c.x(), c.z())) {
@@ -1263,7 +1265,7 @@ public final class TownService {
                 level.setBlock(new BlockPos(c.x(), y + 1, c.z()), track.defaultBlockState(), Block.UPDATE_ALL);
             }
         }
-        else if (bridge && c.edge() && r.width >= (rail ? 3 : 4))
+        else if (bridge && c.edge() && sample > 0 && sample < r.samples() - 1 && r.width >= (rail || kind == RoadSurvey.VIADUCT ? 3 : 4))
             level.setBlock(new BlockPos(c.x(), y + 1, c.z()), road.railing().defaultBlockState(), Block.UPDATE_ALL);
     }
 

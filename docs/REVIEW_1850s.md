@@ -87,7 +87,7 @@ Updated 2026-12-13 (decision 20 in `1830S_CONVERSION.md`): the natives are the g
 - [ ] **Conquest:** kill a village's warriors (or march a division in), then hold it 2 minutes. Its land becomes yours,
   the council house stands empty to take over, and a slaving nation gets its people as captives. Take a people's last
   village and the people are gone.
-- Natives are not traded with (decided 2026-12-10), and people are never traded.
+- Natives are not traded with (decided 2026-12-10), and people were never to be traded (changed 2026-12-14: nations may trade bonded people).
 - [ ] The Arctic, Sami and Mongol skins are the roughest; the Indian tribal skins are new.
 - [ ] The Diplomacy screen now lists over 300 peoples.
 

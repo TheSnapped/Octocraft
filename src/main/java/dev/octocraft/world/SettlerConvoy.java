@@ -13,7 +13,7 @@ import net.minecraft.nbt.LongArrayTag;
  * convoy travels in a straight line at {@link SettlementService#CONVOY_BLOCKS_PER_SECOND}; across the sea it goes
  * by ship from the source town's port along a sea lane ({@link #path}: points {@link #seaFrom} to {@link #seaTo} are
  * the voyage, at {@link SettlementService#SHIP_BLOCKS_PER_SECOND}) and lands on the coast nearest the site. It is
- * drawn on the strategic map; when the logistics system exists it becomes real vehicles that can be attacked.
+ * drawn on the maps, and at sea a real ship carries it where a player is near (vehicle/SettlerShips).
  *
  * @param supplies building supplies taken from the source town (supply id -> units), refunded if the convoy fails
  * @param path     packed points (Route.pack) from the source to the site, or empty for the straight line
@@ -96,6 +96,28 @@ public record SettlerConvoy(UUID id, UUID nation, UUID sourceTown, BlockPos from
             done += t;
         }
         return new double[] {site.getX(), site.getZ()};
+    }
+
+    /** the same convoy with another number of people (some were killed on the way) */
+    public SettlerConvoy withSettlers(int n) {
+        return new SettlerConvoy(id, nation, sourceTown, from, site, facing, style, name, n, supplies, departed, arrives, path, seaFrom, seaTo, transfer);
+    }
+
+    /** how long the ship lies at the quay before she sails and off the beach after she lands them, seconds of the convoy's time */
+    private static final double ALONGSIDE = 15;
+
+    /** how far along the voyage the ship is at `now` (blocks; 0 at the quay, its whole length off the beach), or NaN when there is none */
+    public double seaDistance(long now) {
+        if (!bySea()) return Double.NaN;
+        double want = frac(now) * seconds(path, seaFrom, seaTo), before = 0, sea = 0;
+        for (int i = 1; i <= seaTo; i++) {
+            double l = Math.hypot(Route.x(path[i]) - Route.x(path[i - 1]), Route.z(path[i]) - Route.z(path[i - 1]));
+            if (seaLeg(i)) sea += l;
+            else before += l / SettlementService.CONVOY_BLOCKS_PER_SECOND;
+        }
+        double t = want - before, whole = sea / SettlementService.SHIP_BLOCKS_PER_SECOND;
+        if (t < -ALONGSIDE || t > whole + ALONGSIDE) return Double.NaN;
+        return Math.max(0, Math.min(sea, t * SettlementService.SHIP_BLOCKS_PER_SECOND));
     }
 
     /** aboard ship at game time `now` (drawn as a ship) */

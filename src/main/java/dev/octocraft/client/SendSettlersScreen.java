@@ -37,6 +37,25 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
         this.source = source;
     }
 
+    /** with the site already chosen (a spot on a map): from {@code source}, or the nation's town nearest to it */
+    public SendSettlersScreen(Screen parent, UUID source, int x, int z) {
+        this(parent, source);
+        xText = Integer.toString(x);
+        zText = Integer.toString(z);
+        if (source == null) this.source = myTowns().stream().min(Comparator.comparingDouble(t ->
+                Math.pow(t.centre().getX() - x, 2) + Math.pow(t.centre().getZ() - z, 2))).map(TownRecord::id).orElse(null);
+    }
+
+    /** the world map opens to pick the site with a click, then this screen comes back with it filled in */
+    private void pickOnMap() {
+        keep();
+        TownRecord src = source == null ? null : ClientTowns.town(source).orElse(null);
+        dev.octocraft.client.worldmap.WorldMapScreen.pickSite(this, src, (x, z) -> {
+            xText = Integer.toString(x);
+            zText = Integer.toString(z);
+        });
+    }
+
     @Override
     public boolean isPauseScreen() { return false; }
 
@@ -82,7 +101,9 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
         addRenderableWidget(Theme.button(Component.literal("Here"), b -> {
             xBox.setValue(Integer.toString(minecraft.player.getBlockX()));
             zBox.setValue(Integer.toString(minecraft.player.getBlockZ()));
-        }).bounds(x + 220, y + 48, 50, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Where you stand now"))).build());
+        }).bounds(x + 216, y + 48, 40, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Where you stand now"))).build());
+        addRenderableWidget(Theme.button(Component.literal("Map…"), b -> pickOnMap()).bounds(x + 260, y + 48, 52, 18)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Pick the site on the world map"))).build());
         nameBox = new EditBox(font, x + 60, y + 74, 160, 18, Component.literal("name"));
         nameBox.setMaxLength(32);
         nameBox.setValue(name);
@@ -154,7 +175,9 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
         if (src != null) {
             int d = (int) Math.hypot(parse(xBox == null ? xText : xBox.getValue()) - src.centre().getX(),
                     parse(zBox == null ? zText : zBox.getValue()) - src.centre().getZ());
-            g.drawString(font, d + " blocks from " + src.name() + ". Across the sea they sail from its port.", x + 8, ly, Theme.DIM);
+            g.drawString(font, d + " blocks from " + src.name(), x + 8, ly, Theme.DIM);
+            ly += 12;
+            g.drawString(font, "Across the sea they sail from its port.", x + 8, ly, Theme.DIM);
             ly += 12;
         }
         if (!ClientState.amLeader()) g.drawString(font, "Only the nation's leader sends settlers.", x + 8, ly, Theme.RED);

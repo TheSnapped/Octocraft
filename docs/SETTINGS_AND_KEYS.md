@@ -26,7 +26,8 @@ Each option is also explained in the file itself. Every option in the code is li
 | towns | `ruralBuildRange` | 2048 | Farms, mills, works, mines and other worked sites may be built on the nation's land outside the towns; at most this many blocks from the centre of the town that works them (its workers walk there). |
 | construction | `ticksPerBlock` | 4 | Game ticks per block placed at a construction site (20 ticks = 1 second). |
 | construction | `requireMaterials` | true | Construction consumes the building's cost from the town stockpile. |
-| construction | `roadMaxGrade` | 0.3 | Roads and railways are levelled along a smoothed line, but can't climb mountains: between any two points of a road the ground may rise at most roadMaxBump blocks plus this many blocks per block apart (0.3: 9 blocks over 20, 22 over 64). Steeper ground refuses the road. |
+| construction | `roadMaxGrade` | 0.3 | The steepest a road or railway climbs, in blocks per block (0.3: 9 blocks over 20, 22 over 64, counting roadMaxBump). Steeper ground gets viaducts, cuttings and tunnels, or refuses the road with roadStructures off. |
+| construction | `roadStructures` | true | Roads and railways cross steep valleys on viaducts and go through hills in cuttings and tunnels. Off: steep ground refuses the road. |
 | construction | `roadMaxBump` | 3 | Height a road may always rise or fall, however short (a knoll or a dip it levels out). |
 | construction | `buildingMaxRelief` | 8 | A building gets a level pad: foundations down to the ground and terrain cleared above. Sites where the ground under the footprint varies by more than this many blocks are refused as too rough. |
 | production | `retoolMinutes` | 5.0 | Minutes of work a production line needs after switching products to reach full output (it starts at 25 %; a product of the same family keeps 60 % of the old efficiency). 0 = instant. |

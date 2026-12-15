@@ -231,6 +231,13 @@ Towns are TheSnapped's city builder (`docs/TOWN_BUILDING.md`); this is the natio
   or another town is now too close, the settlers turn back and everything is returned.
   *PLACEHOLDER:* the convoy moves in a straight line at 2 blocks/s. With the logistics system it becomes real
   vehicles on the roads that can be attacked.
+- **Send settlers from a map.** Right-click a free spot on the world map (or the strategic map): *Send settlers here…*
+  opens the form with the site filled in and your nearest town chosen. Or press *Map…* on the form and click the spot;
+  a dashed line shows the distance, Esc goes back.
+- **The settlers' ship.** A party crossing the sea is a real clipper wherever a player is near, with settlers on deck.
+  She can be attacked: your nation is warned, anyone killed aboard doesn't arrive, and if she's sunk her supplies and
+  half her people are lost. The rest return to the town they left. People being moved between nations sail the same way
+  (the survivors of a sinking go free).
 - **Send settlers (any number).** *Towns* screen → *Settlers* on a town: choose the source town, how many go
   (at least 4; the town keeps at least 4), the site (X/Z, or *Here*) and a name. The supplies scale with the
   party (40 wood + 30 stone + 40 food per 8). The new town starts with the settlers who came.

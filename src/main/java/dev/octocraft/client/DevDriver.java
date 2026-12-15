@@ -382,6 +382,8 @@ final class DevDriver {
                 }))));
         all.add(new Scenario("remote", remoteSteps()));
         all.add(new Scenario("roadbuild", roadBuildSteps()));
+        all.add(new Scenario("roadworks", roadWorksSteps()));   // viaducts, cuttings and tunnels (Q12)
+        all.add(new Scenario("settlership", settlerShipSteps()));   // settlers from the map, and their ship at sea
         all.add(new Scenario("houses", houseSteps()));
         all.add(new Scenario("pathing", pathingSteps()));
         all.add(new Scenario("coal", coalSteps()));
@@ -6770,6 +6772,11 @@ final class DevDriver {
                 for (int cz = (RZ >> 4) - 8; cz <= (RZ >> 4) + 8; cz++) w.claims.putIfAbsent(net.minecraft.world.level.ChunkPos.asLong(cx, cz), n.id);
             log("remote: depot " + placeAt(s, town, "supply_depot", RX, RZ + 60));
             log("remote: the town's own depot (its wagons drive out) " + placeAt(s, town, "supply_depot", at.getX() - 20, at.getZ() - 22));
+            // wagons keep to roads since 0.3: along from the town's depot, then up to the far one
+            int rz = at.getZ() - 36, rx = RX - 16;
+            testRoad(s, "Fernstadt", "gravel_road", at.getX() - 40, rz, rx, rz, 3);
+            testRoad(s, "Fernstadt", "gravel_road", rx, rz, rx, RZ + 70, 3);
+            dev.octocraft.logistics.LogisticsService.invalidate();
             command(s, "octocraft town finish");
             TownState ts = TownData.get(s).state(town.id());
             for (String[] e : new String[][]{{"small_arms_ammo", "300"}, {"artillery_shells", "200"}, {"ap_shells", "100"}})
@@ -6875,7 +6882,7 @@ final class DevDriver {
             TownRecord t = townNamed(s, "Rampton");
             log("roadbuild: road " + TownService.placeRoad(p, t.id(), "gravel_road", gx - 28, gz + 20, gx + 30, gz + 20, 4));
             log("roadbuild: crossing " + TownService.placeRoad(p, t.id(), "dirt_road", gx - 2, gz + 10, gx - 2, gz + 30, 2));
-            log("roadbuild: cliff road (refused) " + TownService.placeRoad(p, t.id(), "gravel_road", gx - 10, gz - 20, gx + 14, gz - 20, 3));
+            log("roadbuild: cliff road (tunnels through) " + TownService.placeRoad(p, t.id(), "gravel_road", gx - 10, gz - 20, gx + 14, gz - 20, 3));
             var house = BuildingTypes.get(Octocraft.id("workers_housing")).orElseThrow();
             BlockPos ho = house.template(TownData.get(s).state(t.id()).style, 0).originCentredOn(new BlockPos(gx + 22, G + 12, gz - 22), net.minecraft.world.level.block.Rotation.NONE);
             log("roadbuild: house on the pillar (refused) " + TownService.placeBuilding(p, t.id(), house.id(), 0, ho, net.minecraft.world.level.block.Rotation.NONE));
@@ -6930,6 +6937,291 @@ final class DevDriver {
         st.add(step(440, (mc, s) -> shot(mc, "oc_roadbuild_side")));
         st.add(step(700, (mc, s) -> s.execute(() -> player(s).teleportTo(s.overworld(), at.getX() + 15, g[0] + 8, at.getZ() - 44, 78f, 15f))));
         st.add(step(760, (mc, s) -> shot(mc, "oc_roadbuild_wagon")));
+        return st;
+    }
+
+    // ---------------------------------------------------------------- viaducts, cuttings and tunnels (town/RoadSurvey)
+
+    /** a finished road's faults: steps of more than a block, blocked headroom, missing surface; empty when sound */
+    private static String roadFaults(ServerLevel level, dev.octocraft.town.PlacedRoad r, boolean rail) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 1; i < r.profile.length; i++)
+            if (Math.abs(r.profile[i] - r.profile[i - 1]) > 1) b.append(" step at ").append(i);
+        int blocked = 0, holes = 0;
+        for (var c : r.columns()) {
+            int y = r.profile[r.sampleOf(c.x(), c.z())];
+            if (!level.getBlockState(new BlockPos(c.x(), y, c.z())).isSolid() && !level.getBlockState(new BlockPos(c.x(), y, c.z())).is(net.minecraft.world.level.block.Blocks.DIRT_PATH)) holes++;
+            for (int h = 1; h <= dev.octocraft.town.RoadSurvey.clear(rail); h++) {
+                var bs = level.getBlockState(new BlockPos(c.x(), y + h, c.z()));
+                boolean railing = h == 1 && c.edge();
+                if (!bs.isAir() && !railing && !bs.is(net.minecraft.world.level.block.Blocks.LANTERN)) blocked++;
+            }
+        }
+        if (blocked > 0) b.append(" headroom blocked in ").append(blocked);
+        if (holes > 0) b.append(" holes ").append(holes);
+        return b.toString();
+    }
+
+    private static dev.octocraft.town.PlacedRoad testRoad(MinecraftServer s, String town, String type, int ax, int az, int bx, int bz, int width) {
+        TownState st = TownData.get(s).state(townNamed(s, town).id());
+        var r = new dev.octocraft.town.PlacedRoad(st.nextBuildingId++, type, ax, az, bx, bz, width);
+        st.roads.add(r);
+        TownService.finishRoad(s.overworld(), r);
+        return r;
+    }
+
+    /**
+     * roadworks: a hill 25 high with ore, sand and a pool of water and lava in it is tunnelled, a valley 16 deep is
+     * crossed on a viaduct (road and railway), gentle ground stays as it was; a road up a cliff is refused; a world-map
+     * road cut into stretches meets at its joints; wagons drive through the tunnel, not over the hill; the survey
+     * survives a save and the supplies include the works.
+     */
+    private static List<Step> roadWorksSteps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos at = new BlockPos(146000, 0, 0), at2 = new BlockPos(146320, 0, 0);
+        int[] g = new int[1];
+        boolean[] ok = {true}, seen = new boolean[2];
+        var check = checker("roadworks", ok);
+        var B = new Object() { net.minecraft.world.level.block.state.BlockState of(net.minecraft.world.level.block.Block b) { return b.defaultBlockState(); } };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            if (dev.octocraft.world.OctoWorldData.get(s).state.nationOf(p.getUUID()) == null)
+                dev.octocraft.world.TerritoryService.createNation(p, "Tunnel Test", 0x775533, "german");
+            foundTestTown(s, at2, "german", "Jenseits");
+            foundTestTown(s, at, "german", "Diesseits");
+            ServerLevel level = s.overworld();
+            int gx = ground.getX(), gz = ground.getZ(), G = ground.getY();
+            g[0] = G;
+            var stone = B.of(net.minecraft.world.level.block.Blocks.STONE);
+            for (int x = gx + 100; x <= gx + 180; x++)                   // a steep hill across the way, 25 high
+                for (int z = gz - 60; z <= gz - 12; z++) {
+                    int top = Math.min(25, Math.min(x - (gx + 99), gx + 181 - x) * 3);
+                    for (int h = 1; h <= top; h++) level.setBlock(new BlockPos(x, G + h, z), stone, 2);
+                }
+            for (int x = gx + 130; x <= gx + 134; x++) for (int z = gz - 39; z <= gz - 33; z++) for (int h = 1; h <= 8; h++) {
+                var b = x == gx + 130 ? net.minecraft.world.level.block.Blocks.IRON_ORE : x == gx + 131 ? net.minecraft.world.level.block.Blocks.SAND
+                        : x == gx + 132 ? net.minecraft.world.level.block.Blocks.WATER : x == gx + 133 ? net.minecraft.world.level.block.Blocks.STONE
+                        : net.minecraft.world.level.block.Blocks.LAVA;
+                level.setBlock(new BlockPos(x, G + h, z), B.of(b), 2);
+            }
+            for (int x = gx - 60; x <= gx + 60; x++)                     // two banks 16 high with a valley between
+                for (int z = gz + 60; z <= gz + 90; z++)
+                    if (Math.abs(x - gx) > 22) for (int h = 1; h <= 16; h++) level.setBlock(new BlockPos(x, G + h, z), stone, 2);
+            for (int x = gx + 30; x <= gx + 40; x++) for (int z = gz + 14; z <= gz + 22; z++) for (int h = 1; h <= 16; h++) level.setBlock(new BlockPos(x, G + h, z), stone, 2);
+            TownRecord t = townNamed(s, "Diesseits"), t2 = townNamed(s, "Jenseits");
+            var via = testRoad(s, "Diesseits", "cobbled_street", gx - 55, gz + 66, gx + 55, gz + 66, 4);
+            var rail = testRoad(s, "Diesseits", "railway", gx - 55, gz + 80, gx + 55, gz + 80, 5);
+            for (var r : List.of(via, rail)) {
+                boolean isRail = r == rail;
+                var l = new dev.octocraft.town.RoadSurvey.Line(r.profile, r.kinds);
+                String faults = roadFaults(level, r, isRail);
+                check.accept(l.count(dev.octocraft.town.RoadSurvey.VIADUCT) > 30 && l.count(dev.octocraft.town.RoadSurvey.TUNNEL) == 0 && faults.isEmpty(),
+                        r.type + " over the valley: viaduct " + l.count(dev.octocraft.town.RoadSurvey.VIADUCT) + " of " + r.profile.length + " samples, lowest "
+                                + (java.util.Arrays.stream(r.profile).min().getAsInt() - G) + " over its floor" + faults);
+                check.accept(r.profile[0] == G + 16 && r.profile[r.profile.length - 1] == G + 16, "its ends lie on the banks");
+                check.accept(level.getBlockState(new BlockPos(gx, G + 1, r.az + (isRail ? 2 : 1))).isAir(), "the valley stays open under it");
+                int piers = 0;
+                for (int x = gx - 20; x <= gx + 20; x++) for (int z = r.az - 2; z <= r.az + 3; z++) if (!level.getBlockState(new BlockPos(x, G + 3, z)).isAir()) piers++;
+                check.accept(piers >= 3 && piers <= 12, "piers " + piers);
+                var road = dev.octocraft.town.Defs.ROADS.server().get(r.type);
+                check.accept(road.cost(r).getOrDefault("stone", 0) > road.cost(r.columns().size(), 0, 0).getOrDefault("stone", 0), "costs more than plain road: "
+                        + road.cost(r) + " against " + road.cost(r.columns().size(), 0, 0));
+                var back = dev.octocraft.town.PlacedRoad.load(r.save());
+                check.accept(java.util.Arrays.equals(back.profile, r.profile) && java.util.Arrays.equals(back.kinds, r.kinds)
+                        && java.util.Arrays.equals(back.ends, r.ends) && back.tunnelCols == r.tunnelCols, "survives a save");
+            }
+            var flat = testRoad(s, "Diesseits", "gravel_road", gx - 40, gz + 36, gx + 40, gz + 36, 3);
+            check.accept(!flat.structured() && flat.bridgeCols == 0 && flat.tunnelCols == 0, "flat ground: an ordinary road");
+            var refusal = TownService.placeRoad(p, t.id(), "gravel_road", gx + 35, gz + 6, gx + 35, gz + 17, 3);
+            String cliff = refusal == null ? null : refusal.getString();
+            log("roadworks: up the bank: " + cliff);
+            check.accept(cliff != null && cliff.contains("Too steep"), "a road straight up a 16-block bank is refused");
+            log("roadworks: depots " + placeAt(s, t, "supply_depot", gx - 20, gz - 22) + " " + placeAt(s, t2, "supply_depot", at2.getX() - 20, gz - 22));
+            for (TownState ts : TownData.get(s).all())
+                for (PlacedBuilding b : ts.buildings) if (!b.complete) BuildingTypes.get(b.type).ifPresent(e -> TownService.finishSite(level, b, e));
+            List<Long> pts = List.of(dev.octocraft.world.Route.pack(gx - 40, gz - 36), dev.octocraft.world.Route.pack(at2.getX() + 20, gz - 36));
+            log("roadworks: world road " + dev.octocraft.world.RouteService.build(p, "gravel_road", 4, pts).getString());
+            List<dev.octocraft.town.PlacedRoad> line = new ArrayList<>();
+            for (TownState ts : TownData.get(s).all()) for (var r : ts.roads) if (r.route != 0 && !r.complete) line.add(r);
+            java.util.Collections.reverse(line);                         // not in order: later stretches must meet the earlier ones
+            for (var r : line) TownService.finishRoad(level, r);
+            line.sort(java.util.Comparator.comparingInt(r -> r.ax));
+            int tunnel = 0;
+            for (int i = 0; i < line.size(); i++) {
+                var r = line.get(i);
+                tunnel += new dev.octocraft.town.RoadSurvey.Line(r.profile, r.kinds).count(dev.octocraft.town.RoadSurvey.TUNNEL);
+                String faults = roadFaults(level, r, false);
+                check.accept(faults.isEmpty(), "stretch " + i + " " + (r.ax - gx) + ".." + (r.bx - gx) + " heights " + (r.ends[0] - G) + " to " + (r.ends[1] - G) + faults);
+                if (i > 0) check.accept(Math.abs(r.ends[0] - line.get(i - 1).ends[1]) <= 1, "meets the stretch before it");
+            }
+            check.accept(tunnel > 40 && tunnel < 85, "through the hill: " + tunnel + " blocks of tunnel");
+            check.accept(level.getBlockState(new BlockPos(gx + 140, G + 25, gz - 36)).is(net.minecraft.world.level.block.Blocks.STONE), "the hill still stands over it");
+            int lanterns = 0;
+            for (int x = gx + 100; x <= gx + 180; x++) for (int z = gz - 39; z <= gz - 32; z++) for (int h = 0; h <= 10; h++) {
+                var bs = level.getBlockState(new BlockPos(x, G + h, z));
+                if (bs.is(net.minecraft.world.level.block.Blocks.LANTERN)) lanterns++;
+            }
+            check.accept(lanterns >= 3, "lanterns " + lanterns);
+            TownData.get(s).state(t2.id()).stockpile.clear();
+            TownData.get(s).state(t.id()).stockpile.put("minecraft:oak_log", 500);
+            dev.octocraft.logistics.LogisticsService.invalidate();
+            dev.octocraft.logistics.LogisticsService.handle(p, dev.octocraft.logistics.LogisticsService.Op.ADD_LINE,
+                    t.id().toString(), t2.id().toString(), "minecraft:oak_log|wagon", 64, 0);
+            p.teleportTo(level, gx + 92, G + 5, gz - 35.5, -90f, 4f);
+        })));
+        st.add(step(100, (mc, s) -> shot(mc, "oc_roadworks_portal")));
+        st.add(step(110, (mc, s) -> s.execute(() -> {
+            ServerLevel level = s.overworld();
+            int gx = at.getX(), gz = at.getZ(), G = g[0], fluid = 0;       // after a while for the water and lava to run
+            for (int x = gx + 100; x <= gx + 180; x++) for (int z = gz - 37; z <= gz - 34; z++) for (int h = 1; h <= 4; h++)
+                if (!level.getFluidState(new BlockPos(x, G + h, z)).isEmpty()) fluid++;
+            check.accept(fluid == 0, "no water or lava in the tunnel (" + fluid + ")");
+            player(s).teleportTo(level, gx + 112, G + 2, gz - 35, -90f, 2f);
+        })));
+        st.add(step(150, (mc, s) -> shot(mc, "oc_roadworks_tunnel")));
+        for (int k = 0; k < 230; k++)
+            st.add(step(160 + k * 10, (mc, s) -> s.execute(() -> {
+                int gx = at.getX(), G = g[0];
+                var p = player(s);
+                for (var v : s.overworld().getEntitiesOfClass(dev.octocraft.vehicle.VehicleEntity.class, new net.minecraft.world.phys.AABB(gx + 106, G - 10, at.getZ() - 60, gx + 174, G + 60, at.getZ() - 12))) {
+                    if (!seen[0]) log(String.format("roadworks: wagon in the hill at %.0f, %.1f over the ground", v.getX() - gx, v.getY() - G));
+                    seen[0] = true;
+                    if (v.getY() - G > 10) seen[1] = true;
+                }
+            })));
+        st.add(step(2480, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            log("roadworks: line " + w.supplyLines.stream().map(l -> l.status).toList());
+            check.accept(seen[0] && !seen[1], "wagons drive through the tunnel (seen " + seen[0] + ", on top of the hill " + seen[1] + ")");
+            player(s).teleportTo(s.overworld(), at.getX() - 34, g[0] + 26, at.getZ() + 44, -40f, 22f);
+        })));
+        st.add(step(2560, (mc, s) -> {
+            shot(mc, "oc_roadworks_viaduct");
+            pass("roadworks", ok[0], "viaduct, railway viaduct, tunnel, joints, refusal, cost, save, wagons");
+        }));
+        return st;
+    }
+
+    /**
+     * settlership: a spot picked on the world map goes into the settlers' form; settlers are sent to a far, unloaded
+     * spot; a party crossing the sea has a real ship with people on deck that moves along the lane; one killed aboard
+     * is one fewer; sunk, she takes the supplies and half the people, the rest are back home; a landed party founds.
+     */
+    private static List<Step> settlerShipSteps() {
+        List<Step> st = new ArrayList<>();
+        BlockPos at = new BlockPos(152000, 0, 0);
+        boolean[] ok = {true};
+        var check = checker("settlership", ok);
+        java.util.UUID[] id = new java.util.UUID[1];
+        double[] was = new double[2];
+        int[] pop = new int[1];
+        java.util.function.Function<MinecraftServer, dev.octocraft.world.SettlerConvoy> mine = s -> dev.octocraft.world.OctoWorldData.get(s).state.convoys
+                .stream().filter(c -> c.id().equals(id[0])).findFirst().orElse(null);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Ship Test", 0x335577, "british");
+            foundTestTown(s, at, "british", "Auswanderstadt");
+            ServerLevel level = s.overworld();
+            int gx = ground.getX(), gz = ground.getZ(), G = ground.getY();
+            for (int x = gx + 70; x <= gx + 330; x++) for (int z = gz - 25; z <= gz + 25; z++) for (int y = G - 1; y <= G; y++)
+                level.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            TownState sa = TownData.get(s).state(townNamed(s, "Auswanderstadt").id());
+            sa.population = 60;
+            for (String i : List.of("minecraft:oak_log", "minecraft:cobblestone", "minecraft:bread")) sa.stockpile.put(i, 400);
+            TownService.recompute(sa);
+            TownService.sync(s, townNamed(s, "Auswanderstadt"), sa);
+        })));
+        // the map: Map… on the form, a click, and the form is back with the spot
+        st.add(step(40, (mc, s) -> {
+            var form = new SendSettlersScreen(null, ClientTowns.towns().stream().filter(t -> t.name().equals("Auswanderstadt")).findFirst().orElseThrow().id());
+            mc.setScreen(form);
+            for (var c : form.children()) if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().startsWith("Map")) { b.onPress(); break; }
+            check.accept(mc.screen instanceof dev.octocraft.client.worldmap.WorldMapScreen, "the Map button opens the world map");
+        }));
+        st.add(step(60, (mc, s) -> shot(mc, "oc_settlers_pick")));
+        st.add(step(70, (mc, s) -> {
+            if (mc.screen instanceof dev.octocraft.client.worldmap.WorldMapScreen m) m.choose(at.getX() - 900.5, at.getZ() + 1300.5);
+            boolean back = mc.screen instanceof SendSettlersScreen;
+            String boxes = back ? mc.screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.EditBox)
+                    .map(c -> ((net.minecraft.client.gui.components.EditBox) c).getValue()).toList().toString() : "";
+            check.accept(back && boxes.contains("" + (at.getX() - 901)) && boxes.contains("" + (at.getZ() + 1300)), "the spot is in the form " + boxes);
+        }));
+        st.add(step(80, (mc, s) -> shot(mc, "oc_settlers_form")));
+        st.add(step(90, (mc, s) -> {
+            mc.setScreen(null);
+            s.execute(() -> {
+                ServerPlayer p = player(s);
+                ServerLevel level = s.overworld();
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                TownRecord a = townNamed(s, "Auswanderstadt");
+                int x = at.getX() - 901, z = at.getZ() + 1300;
+                check.accept(!level.hasChunk(x >> 4, z >> 4), "the spot isn't loaded");
+                var e = dev.octocraft.world.SettlementService.sendSettlers(p, a.id().toString(), 10, x, z, "Fernweh");
+                var c = w.convoys.stream().filter(v -> v.name().equals("Fernweh")).findFirst().orElse(null);
+                check.accept(e == null && c != null, "sent to it: " + (e == null ? "on their way" : e.getString()));
+                if (c == null) return;
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                check.accept(c.site().getY() == top, "its height is the ground's: " + c.site().getY() + " and " + top);
+                // the same party, by sea
+                long now = level.getGameTime();
+                int gx = at.getX(), gz = at.getZ();
+                long[] path = {dev.octocraft.world.Route.pack(gx, gz), dev.octocraft.world.Route.pack(gx + 75, gz), dev.octocraft.world.Route.pack(gx + 200, gz + 5),
+                        dev.octocraft.world.Route.pack(gx + 325, gz), dev.octocraft.world.Route.pack(gx + 420, gz)};
+                double whole = dev.octocraft.world.SettlerConvoy.seconds(path, 1, 3);
+                long dep = now - Math.round(80 / dev.octocraft.world.SettlementService.CONVOY_BLOCKS_PER_SECOND * 20);
+                var v = new dev.octocraft.world.SettlerConvoy(c.id(), c.nation(), c.sourceTown(), c.from(), new BlockPos(gx + 420, top, gz), c.facing(),
+                        c.style(), "Uebersee", c.settlers(), c.supplies(), dep, dep + Math.round(whole * 20), path, 1, 3);
+                id[0] = v.id();
+                w.convoys.set(w.convoys.indexOf(c), v);
+                p.teleportTo(level, gx + 90, ground.getY() + 14, gz - 42, -25f, 12f);
+            });
+        }));
+        st.add(step(130, (mc, s) -> s.execute(() -> {
+            var v = dev.octocraft.vehicle.SettlerShips.of(id[0]);
+            check.accept(v != null && v.model().equals("ship_clipper") && !v.getPassengers().isEmpty(), "a clipper at sea with people on deck: "
+                    + (v == null ? "no ship" : v.getPassengers().size() + " on deck, design " + v.skin()));
+            if (v != null) { was[0] = v.getX(); was[1] = v.getY(); }
+        })));
+        st.add(step(140, (mc, s) -> shot(mc, "oc_settlers_ship")));
+        st.add(step(230, (mc, s) -> s.execute(() -> {
+            ServerLevel level = s.overworld();
+            var v = dev.octocraft.vehicle.SettlerShips.of(id[0]);
+            if (v == null) { check.accept(false, "the ship is gone"); return; }
+            double gone = v.getX() - was[0];
+            check.accept(gone > 5 && gone < 60 && Math.abs(v.getY() - was[1]) < 0.5, String.format("she sails: %.1f blocks on in 5 s, afloat at %.2f", gone, v.getY()));
+            int before = mine.apply(s).settlers();
+            var one = v.getPassengers().getFirst();
+            one.hurt(level.damageSources().playerAttack(player(s)), 1000);
+            check.accept(mine.apply(s) != null && mine.apply(s).settlers() == before - 1, "one killed aboard: " + before + " to " + mine.apply(s).settlers());
+            TownRecord a = townNamed(s, "Auswanderstadt");
+            pop[0] = TownData.get(s).state(a.id()).population;
+            int aboard = mine.apply(s).settlers();
+            dev.octocraft.vehicle.Convoys.destroy(level, v);
+            check.accept(mine.apply(s) == null && v.wrecked(), "sunk: the party is off the map");
+            int now = TownData.get(s).state(a.id()).population;
+            check.accept(now - pop[0] == aboard / 2, "half are back home: " + (now - pop[0]) + " of " + aboard);
+        })));
+        st.add(step(250, (mc, s) -> shot(mc, "oc_settlers_sunk")));
+        st.add(step(260, (mc, s) -> s.execute(() -> {                    // another crossing, nearly there: lands and founds
+            ServerLevel level = s.overworld();
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            TownRecord a = townNamed(s, "Auswanderstadt");
+            int gx = at.getX(), gz = at.getZ();
+            long now = level.getGameTime();
+            long[] path = {dev.octocraft.world.Route.pack(gx, gz), dev.octocraft.world.Route.pack(gx + 75, gz), dev.octocraft.world.Route.pack(gx + 325, gz), dev.octocraft.world.Route.pack(gx + 420, gz)};
+            level.getChunk((gx + 420) >> 4, gz >> 4);
+            BlockPos site = new BlockPos(gx + 420, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx + 420, gz), gz);
+            w.convoys.add(new dev.octocraft.world.SettlerConvoy(java.util.UUID.randomUUID(), a.nation(), a.id(), a.centre(), site, 0, "british", "Neuland", 9,
+                    java.util.Map.of(), now - 2000, now + 100, path, 1, 2));
+        })));
+        st.add(step(420, (mc, s) -> s.execute(() -> {
+            TownRecord t = townNamed(s, "Neuland");
+            check.accept(t != null && TownData.get(s).state(t.id()).population == 9, "the next party landed and founded Neuland");
+            pass("settlership", ok[0], "picked on the map, sent to unloaded land, a real ship that sails and can be sunk; landing founds");
+        })));
         return st;
     }
 

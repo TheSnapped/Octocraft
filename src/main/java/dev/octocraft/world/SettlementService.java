@@ -259,6 +259,9 @@ public final class SettlementService {
         if (name.isEmpty()) name = source.name() + " Colony";
         if (name.length() > 32) name = name.substring(0, 32);
         ServerLevel level = server.overworld();
+        if (!level.getWorldBorder().isWithinBounds(x, z)) return Component.literal("That is off the map.");
+        if (Seas.isOpenSea(level, x >> 4, z >> 4)) return Component.translatable("msg.octocraft.town.sea");
+        level.getChunk(x >> 4, z >> 4);                                   // picked on the map: not loaded, so its height isn't known
         BlockPos ground = new BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
         Component bad = checkSite(server, level, s, n, ground, SettlementTier.SETTLEMENT, null);
         if (bad != null) return bad;

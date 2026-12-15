@@ -38,6 +38,12 @@ public final class PlacedRoad {
      * when the road is surveyed; null until then (and for roads begun before there were profiles: surveyed again)
      */
     public int[] profile;
+    /** what carries each sample of {@link #profile}: the ground, a viaduct or a tunnel (RoadSurvey); null: the ground */
+    public int[] kinds;
+    /** tunnel columns on the stretch (each adds {@link Defs#TUNNEL_COST}) */
+    public int tunnelCols;
+    /** the surveyed heights of the line's two ends, kept for the stretches that join it */
+    public int[] ends;
     private List<Column> columns;
     private java.util.Set<Long> track;
 
@@ -128,6 +134,26 @@ public final class PlacedRoad {
         return (int) Math.round(t * (samples() - 1));
     }
 
+    /** what carries the road at a column (RoadSurvey.NORMAL, VIADUCT or TUNNEL) */
+    public int kindAt(int x, int z) { return kinds == null ? RoadSurvey.NORMAL : kinds[Math.min(kinds.length - 1, sampleOf(x, z))]; }
+
+    /** runs over a viaduct or through a tunnel somewhere */
+    public boolean structured() {
+        if (kinds != null) for (int k : kinds) if (k != RoadSurvey.NORMAL) return true;
+        return false;
+    }
+
+    private java.util.Set<Long> inside;
+
+    /** a column of this road */
+    public boolean has(int x, int z) {
+        if (inside == null) {
+            inside = new java.util.HashSet<>();
+            for (Column c : columns()) inside.add(((long) c.x() << 32) | (c.z() & 0xFFFFFFFFL));
+        }
+        return inside.contains(((long) x << 32) | (z & 0xFFFFFFFFL));
+    }
+
     /**
      * Every block column within the road: the centre line runs through block centres for odd widths and
      * along block edges for even widths, so a width-w road is exactly w blocks across when straight.
@@ -169,8 +195,10 @@ public final class PlacedRoad {
         if (route != 0) t.putInt("route", route);
         if (priority != 0) t.putInt("prio", priority);
         if (pathway) t.putBoolean("pathway", true);
-        t.putIntArray("bridge", new int[]{bridgeCols, surveyed ? 1 : 0});
-        if (profile != null && !complete) t.putIntArray("profile", profile);
+        t.putIntArray("bridge", new int[]{bridgeCols, surveyed ? 1 : 0, tunnelCols});
+        if (profile != null && (!complete || structured())) t.putIntArray("profile", profile);   // convoys need a tunnel's height
+        if (structured()) t.putIntArray("kinds", kinds);
+        if (ends != null) t.putIntArray("ends", ends);
         return t;
     }
 
@@ -187,12 +215,17 @@ public final class PlacedRoad {
         r.priority = Math.max(-1, Math.min(1, t.getInt("prio")));
         r.pathway = t.getBoolean("pathway");
         int[] br = t.getIntArray("bridge");
-        if (br.length == 2) {
+        if (br.length >= 2) {
             r.bridgeCols = br[0];
             r.surveyed = br[1] != 0;
+            if (br.length >= 3) r.tunnelCols = br[2];
         }
         int[] pr = t.getIntArray("profile");                      // absent in old saves: surveyed again when work resumes
         if (pr.length == r.samples()) r.profile = pr;
+        int[] ks = t.getIntArray("kinds");                        // absent: on the ground all the way (and in old saves)
+        if (r.profile != null && ks.length == pr.length) r.kinds = ks;
+        int[] en = t.getIntArray("ends");
+        if (en.length == 2) r.ends = en;
         return r;
     }
 

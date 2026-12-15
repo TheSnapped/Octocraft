@@ -90,6 +90,53 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         return new WorldMapScreen(parent);
     }
 
+    /** picking a settlement's site: who asked, the town they leave from, and where the answer goes (pickSite) */
+    private record Pick(Screen back, @Nullable TownRecord from, java.util.function.BiConsumer<Integer, Integer> done) {}
+
+    @Nullable private Pick pick;
+
+    /** opens the map to choose a spot with a click ({@code back} comes up again with the answer, or unchanged on Esc) */
+    public static void pickSite(Screen back, @Nullable TownRecord from, java.util.function.BiConsumer<Integer, Integer> done) {
+        WorldMapScreen m = new WorldMapScreen(back);
+        m.pick = new Pick(back, from, done);
+        roadTool = false;
+        roadPts.clear();
+        Lasso.cancel();
+        if (from != null) focus(from.centre().getX(), from.centre().getZ(), Math.max(2, Math.min(bpp, 8)));
+        net.minecraft.client.Minecraft.getInstance().setScreen(m);
+    }
+
+    /** the spot at the mouse is the site (devtest too) */
+    public void choose(double wx, double wz) {
+        Pick p = pick;
+        if (p == null) return;
+        pick = null;
+        p.done.accept(Mth.floor(wx), Mth.floor(wz));
+        minecraft.setScreen(p.back);
+    }
+
+    /** the line from the town to the cursor, and whether a settlement may stand there as far as the map knows */
+    private void drawPick(GuiGraphics g, int mouseX, int mouseY) {
+        if (pick == null) return;
+        String hint = "Click where the settlement should stand · drag to move the map · Esc: back";
+        int w = font.width(hint);
+        g.fill(width / 2 - w / 2 - 5, 30, width / 2 + w / 2 + 5, 44, 0xE0201810);
+        g.drawString(font, hint, width / 2 - w / 2, 33, GOLD);
+        if (overPanels(mouseX, mouseY)) return;
+        double wx = toX(mouseX), wz = toZ(mouseY);
+        Nation mine = ClientState.myNation(), owner = ClientState.snapshot.owner(ChunkPos.asLong(Mth.floor(wx) >> 4, Mth.floor(wz) >> 4));
+        boolean foreign = owner != null && (mine == null || !owner.id.equals(mine.id));
+        int col = foreign ? 0xFFE04030 : 0xFF9FE09F;
+        String label = foreign ? owner.name + "'s land" : "";
+        if (pick.from != null) {
+            double tx = pick.from.centre().getX(), tz = pick.from.centre().getZ();
+            line(g, sx(tx), sy(tz), mouseX, mouseY, 2, col, true);
+            if (!foreign) label = String.format("%,d blocks from %s", Math.round(Math.hypot(wx - tx, wz - tz)), pick.from.name());
+        }
+        g.renderOutline(mouseX - 4, mouseY - 4, 9, 9, col);
+        if (!label.isEmpty()) g.drawString(font, label, mouseX + 8, mouseY + 6, col, true);
+    }
+
     /** centre the map on a point at a scale (blocks a pixel), for tests and jumps */
     public static void focus(double x, double z, double blocksPerPixel) {
         centreX = x;
@@ -444,7 +491,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                 Defs.Supply sup = Defs.SUPPLIES.client().get(k);
                 sb.append(sb.indexOf("·") < 0 ? "  ·  " : ", ").append(sup == null ? k : sup.name().toLowerCase()).append(' ').append(v);
             });
-            sb.append("  (+ bridges over water)");
+            sb.append("  (+ bridges, viaducts and tunnels on the way)");
             g.drawString(font, sb.toString(), 6, y - 12, foreign ? 0xFFE04030 : GOLD, true);
             if (foreign) g.drawString(font, Component.translatable("ui.octocraft.worldmap.roads.foreign"), 6, y - 24, 0xFFE04030, true);
         }
@@ -497,8 +544,9 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         dragged = false;
-        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.over(mx, my) && dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mx, my, button)) { dragged = true; return true; }
+        if (!roadTool && pick == null && dev.octocraft.client.army.ArmyMapUi.over(mx, my) && dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mx, my, button)) { dragged = true; return true; }
         if (super.mouseClicked(mx, my, button)) return true;
+        if (pick != null) return true;                                  // chosen on release, if it wasn't a drag
         if (!roadTool && dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mx, my, button)) { dragged = true; return true; }
         if (button == 0 && lassoTool() && !overPanels(mx, my)) {
             Lasso.begin(toX(mx), toZ(my));
@@ -527,8 +575,12 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             Lasso.finish();
             return true;
         }
-        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.mouseReleased(view, mx, my, button)) return true;
+        if (!roadTool && pick == null && dev.octocraft.client.army.ArmyMapUi.mouseReleased(view, mx, my, button)) return true;
         boolean handled = super.mouseReleased(mx, my, button);
+        if (pick != null) {
+            if (!handled && !dragged && button == 0 && !overPanels(mx, my)) choose(toX(mx), toZ(my));
+            return true;
+        }
         if (!handled && !dragged && roadTool && !overPanels(mx, my)) {
             if (button == 0 && roadPts.size() < RouteService.MAX_POINTS) {
                 long p = snappedPoint(mx, my);
@@ -591,7 +643,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         // a focused text box keeps its keys: no map orders while typing
         if (getFocused() instanceof net.minecraft.client.gui.components.EditBox) return super.keyPressed(key, scan, mods);
         // the commander's map first: N is also the army's "loose order" key, so with divisions selected it doesn't close the map
-        if (!roadTool && dev.octocraft.client.army.ArmyMapUi.keyPressed(key, mods)) return true;
+        if (!roadTool && pick == null && dev.octocraft.client.army.ArmyMapUi.keyPressed(key, mods)) return true;
         if (dev.octocraft.client.StrategicClient.WORLD_MAP_KEY.matches(key, scan)) {
             onClose();
             return true;
@@ -659,7 +711,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         dev.octocraft.client.army.ArmyMapUi.listTop = selected != null ? 30 + 68 + 64 : 30;      // the right-hand column: below the nation panel
         dev.octocraft.client.army.ArmyMapUi.focus = p -> { centreX = p[0]; centreZ = p[1]; };
         dev.octocraft.client.army.ArmyMapUi.render(g, view, mouseX, mouseY, width, height);
-        drawTownStock(g, mouseX, mouseY);
+        if (pick == null) drawTownStock(g, mouseX, mouseY);
+        drawPick(g, mouseX, mouseY);
     }
 
     /** pins a town's stock panel (devtest) */

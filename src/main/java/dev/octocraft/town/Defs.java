@@ -56,6 +56,9 @@ public final class Defs {
         ).apply(i, Level::new));
     }
 
+    /** supplies for 10 columns of road tunnel on top of the road's own: brick lining and timbering */
+    public static final Map<String, Integer> TUNNEL_COST = Map.of("stone", 12, "wood", 4);
+
     /**
      * A road type. {@code edge}: block for the outer lane on roads at least {@code edge_min_width} wide
      * (kerb / pavement). {@code cost_per_10_blocks}: supplies per 10 road columns. {@code national}: may be laid
@@ -92,13 +95,17 @@ public final class Defs {
         public Block pier() { return bridgePier.orElse(net.minecraft.world.level.block.Blocks.SPRUCE_LOG); }
         public Block railing() { return bridgeRailing.orElse(net.minecraft.world.level.block.Blocks.SPRUCE_FENCE); }
 
-        /** total supplies for a stretch: the road's cost for its length plus the bridge cost of the water found so far */
-        public Map<String, Integer> cost(PlacedRoad r) {
+        /** total supplies for a stretch: the road's cost for its length plus its bridges and tunnels as surveyed */
+        public Map<String, Integer> cost(PlacedRoad r) { return cost(r.columns().size(), r.bridgeCols, r.tunnelCols); }
+
+        /** the supplies for {@code n} road columns, so many of them on bridges and viaducts and in tunnels */
+        public Map<String, Integer> cost(int n, int bridge, int tunnel) {
             Map<String, Integer> total = new java.util.HashMap<>();
-            int n = r.columns().size();
             costPer10.forEach((k, v) -> total.put(k, (int) Math.ceil(v * n / 10.0)));
-            if (r.bridgeCols > 0)
-                bridgeCostPer10.forEach((k, v) -> total.merge(k, (int) Math.ceil(v * r.bridgeCols / 10.0), Integer::sum));
+            if (bridge > 0)
+                bridgeCostPer10.forEach((k, v) -> total.merge(k, (int) Math.ceil(v * bridge / 10.0), Integer::sum));
+            if (tunnel > 0)
+                TUNNEL_COST.forEach((k, v) -> total.merge(k, (int) Math.ceil(v * tunnel / 10.0), Integer::sum));
             return total;
         }
 

@@ -1753,13 +1753,16 @@ public class TownBuildMode implements CameraMode {
             double len = Math.sqrt(Math.pow(end[0] - roadStart[0], 2) + Math.pow(end[1] - roadStart[1], 2));
             g.drawString(f, String.format("Length %.0f, %d blocks", len, cols.size()), x, y, KHAKI, false);
             y += 11;
-            for (var c : road.costPer10().entrySet()) {
+            String problem = roadProblem(roadStart, end);
+            int[] works = problem == null ? roadWorks(road, roadStart, end, cols) : new int[2];      // bridge and tunnel columns
+            if (works[0] > 0) y = text(g, f, x, y, "Bridges and viaducts: " + Math.max(1, works[0] / road.widthFor(roadWidth)) + " blocks", AMBER);
+            if (works[1] > 0) y = text(g, f, x, y, "Tunnel: " + Math.max(1, works[1] / road.widthFor(roadWidth)) + " blocks", AMBER);
+            for (var c : new java.util.TreeMap<>(road.cost(cols.size(), works[0], works[1])).entrySet()) {
                 Defs.Supply s = Defs.SUPPLIES.client().get(c.getKey());
-                int need = (int) Math.ceil(c.getValue() * cols.size() / 10.0);
+                int need = c.getValue();
                 int have = s == null ? 0 : st.supply(s);
                 y = supplyLine(g, f, x, y, s, c.getKey(), have + "/" + need, have >= need ? GREEN : AMBER);
             }
-            String problem = roadProblem(roadStart, end);
             if (problem != null) {
                 y += 2;
                 for (var line : f.split(Component.literal(problem), RIGHT_W - 12)) {
@@ -1772,6 +1775,28 @@ public class TownBuildMode implements CameraMode {
             y += 10;
         }
         return y;
+    }
+
+    private String worksKey = "";
+    private int[] worksOf = new int[2];
+
+    /** the bridge and tunnel columns the road being drawn would need, from the ground as it lies (loaded land only) */
+    private int[] roadWorks(Defs.Road road, int[] a, int[] b, List<PlacedRoad.Column> cols) {
+        int wd = road.widthFor(roadWidth);
+        String key = selectedRoad + "|" + a[0] + "|" + a[1] + "|" + b[0] + "|" + b[1] + "|" + wd;
+        if (key.equals(worksKey)) return worksOf;
+        worksKey = key;
+        worksOf = new int[2];
+        var level = level();
+        for (PlacedRoad.Column c : cols) if (!level.hasChunk(c.x() >> 4, c.z() >> 4)) return worksOf;
+        PlacedRoad r = new PlacedRoad(0, selectedRoad, a[0], a[1], b[0], b[1], wd);
+        r.kinds = dev.octocraft.town.RoadSurvey.survey(level, r, road.track().isPresent(), null, null, true, true).kind();
+        for (PlacedRoad.Column c : cols) {
+            int k = r.kindAt(c.x(), c.z());
+            if (k == dev.octocraft.town.RoadSurvey.TUNNEL) worksOf[1]++;
+            else if (k == dev.octocraft.town.RoadSurvey.VIADUCT || TownService.waterY(level, c.x(), c.z()) != TownService.NO_WATER) worksOf[0]++;
+        }
+        return worksOf;
     }
 
     private int text(GuiGraphics g, Font f, int x, int y, String s, int color) {
@@ -1841,6 +1866,8 @@ public class TownBuildMode implements CameraMode {
         y += 12;
         g.drawString(f, r.width + " wide, " + r.columns().size() + " blocks" + (r.pathway ? " (town pathway)" : ""), x, y, KHAKI, false);
         y += 11;
+        if (r.bridgeCols > 0) y = text(g, f, x, y, "Bridges and viaducts: " + Math.max(1, r.bridgeCols / r.width) + " blocks", KHAKI) + 1;
+        if (r.tunnelCols > 0) y = text(g, f, x, y, "Tunnel: " + Math.max(1, r.tunnelCols / r.width) + " blocks", KHAKI) + 1;
         if (!r.complete) y = priorityRow(g, f, x, y, RIGHT_W - 12, r.id, r.priority);
         if (!r.complete) {
             int pct = r.step * 100 / Math.max(1, r.columns().size());

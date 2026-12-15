@@ -49,6 +49,9 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
 - **Bigger town claims:** radius 3/4/6/8 chunks by tier. Existing towns grow into free land when the server starts.
 
 ### Logistics
+- **Viaducts, cuttings and tunnels.** Roads and railways no longer stop at steep ground. They cross valleys on viaducts and go through hills in cuttings and tunnels, in town and on world-map lines. Tunnels are bricked and lit, and keep out water and lava; wagons and trains drive through them. They cost extra stone and timber, shown before you build. Only a road whose ends are too far apart in height is refused. Config `roadStructures` turns it off. Code: `town/RoadSurvey`. Devtest `roadworks`.
+- **Send settlers from the map:** right-click a free spot on either map, or press *Map…* on the settlers' form and click the spot. Sending settlers to land that isn't loaded used to put the site at the bottom of the world; it now uses the ground's real height.
+- **The settlers' ship is real:** settlers crossing the sea sail in a clipper you can see, meet and attack. A sinking loses the supplies and half the people; the rest go home. Code: `vehicle/SettlerShips`. Devtest `settlership`.
 - Steamers burn 15 coal per 1000 blocks. A new coal-free **sailing clipper** is slower.
 - Choose which depot, station or port a supply line leaves from.
 - Auto-supply has three settings: off, domestic, or domestic + allies. Allies share only if they have chosen to share too.
@@ -72,6 +75,7 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
 - **Devtest `fasttravel`:** stations joined by track, an unconnected station, the refusals, the hold and the safe arrival, a logout mid-trip, and a sea voyage. Code: `client/DevDriver.fastTravelSteps`.
 
 ### Military
+- A division set to return to barracks when idle stayed in the field after a very short march (under a second). Fixed.
 - **Cavalry Brigade:** a fourth formation with hussars, cuirassiers, dragoons (mounted infantry who fight on foot) and horse artillery. It marches at twice the infantry's pace but has no wagon train. Heavy cavalry can be raised at last.
 - **Horses eat fodder:** every horse of the cavalry, gun teams, staff and wagons eats hay, wheat, oats or barley. Without fodder, cavalry fights at half strength and cannot charge, the division crawls at 3 km/h, and ammunition comes up at half the rate.
 - **Food for the troops:** divisions eat any food the towns stock, including all the period dishes, not only bread. Food is kept apart from ammunition, so an empty larder no longer stops cartridges coming up. Hungry troops lose men every few seconds, fight worse and lose heart.

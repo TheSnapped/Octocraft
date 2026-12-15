@@ -1001,6 +1001,7 @@ public final class Field {
                 if (!o.then.isEmpty()) { next(d); return; }
                 Order h = new Order(o.type == Order.Type.SCREEN ? Order.Type.SCREEN : Order.Type.HOLD);
                 d.order = h;
+                d.wasBusy = true;
                 if (o.type == Order.Type.FALL_BACK) d.status = Status.IDLE;
             }
             case DEFEND_LINE -> { }                                     // stays on its stretch of the line, digging in
@@ -1014,6 +1015,7 @@ public final class Field {
         d.holdUntil = 0;
         d.chargeAt = 0;
         d.chargeRun = 0;
+        d.wasBusy = true;                                             // even a march of a moment: Barracks looks only once a second
         if (d.order.then.isEmpty()) { d.order = Order.hold(); return; }
         Order n = d.order.then.removeFirst();
         n.then.addAll(d.order.then);
