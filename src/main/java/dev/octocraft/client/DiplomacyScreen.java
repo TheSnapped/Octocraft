@@ -41,7 +41,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     @Nullable private static UUID callAgainst;
     /** the nation list: players (default), native peoples, all, at war, allies, embassies; sorted and searched */
     final dev.octocraft.client.ui.FilterSortBar<Nation> bar = new dev.octocraft.client.ui.FilterSortBar<Nation>("diplo.nations", this::rebuild)
-            .filter("Players", n -> !native_(n), "Nations led by players")
+            .filter("Nations", n -> !native_(n), "Nations led by players, and the states they have set up")
+            .filter("AI-led states", n -> n.charter != null, "States set up by players and run by a governor")
             .filter("Native peoples", DiplomacyScreen::native_, "Peoples the game runs")
             .filter("All nations", n -> true)
             .filter("At war with us", n -> relationTo(n) == Relation.WAR)
@@ -88,8 +89,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             target = focus;
             inbox = false;
             Nation f = ClientState.snapshot.nations.get(focus);
-            if (f != null && !bar.shows(f)) bar.setFilterQuietly(native_(f) ? 1 : 0);
-            if (f != null && !bar.shows(f)) bar.setFilterQuietly(2);
+            if (f != null && !bar.shows(f)) bar.setFilterQuietly(native_(f) ? 2 : 0);
+            if (f != null && !bar.shows(f)) bar.setFilterQuietly(3);
         }
     }
 
@@ -122,6 +123,12 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
                 b -> { inbox = false; rebuild(); }).bounds(x + 8, y + 20, 80, 16).build());
         addRenderableWidget(dev.octocraft.client.Theme.button(tab(Component.translatable("ui.octocraft.diplo.inbox", incoming), inbox),
                 b -> { inbox = true; rebuild(); }).bounds(x + 92, y + 20, 80, 16).build());
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Establish a state…"), b -> minecraft.setScreen(new StateScreen(this, null)))
+                .bounds(x + W - 114 - Theme.PAD, y + H - 22, 114, 16).tooltip(Tooltip.create(Component.literal(
+                        "Set up a state under you that the game leads, such as an East India Company: name it, give it towns and say how it is to be run"))).build()).active = ClientState.may(dev.octocraft.world.Council.Power.DIPLOMACY);
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Occupied towns" + (s.occupations.isEmpty() ? "" : " (" + s.occupations.size() + ")") + "…"), b -> minecraft.setScreen(new OccupationScreen(this)))
+                .bounds(x + W - 232 - Theme.PAD, y + H - 22, 114, 16).tooltip(Tooltip.create(Component.literal(
+                        "Enemy towns your troops hold and how they are treated, your own in enemy hands, and the peace dictated to a beaten nation"))).build());
         nationRows.clear();
         if (!inbox) {
             bar.layout(x + 176, y + 20, W - 184).forEach(this::addRenderableWidget);
@@ -178,7 +185,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         if (t == null) return;
 
         int rx = x + LIST_W + 10, ry = y - detailScroll;
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.DIPLOMACY);
         boolean embassy = s.hasEmbassy(mine.id, t.id);
         Relation rel = s.relation(mine.id, t.id);
         lines.add(new Line(Component.literal(t.name).withStyle(st -> st.withColor(t.colour).withBold(true)), rx, ry, GOLD));
@@ -244,6 +251,13 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             ry += 12;
         }
         ry += 4;
+        if (t.charter != null) {                                       // an AI-led state (world.StateAi): its charter and governor
+            boolean ours = mine.id.equals(s.overlordOf(t.id));
+            ry = wrapped(Component.literal("Led by its governor, " + t.charter.governor + (ours ? ". Loyalty " + (int) t.charter.loyalty + " of 100." : ".")), rx, ry, GOLD, 11);
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Charter and governor…"), b -> minecraft.setScreen(new StateScreen(this, t)))
+                    .bounds(rx, ry, 130, 16).tooltip(Tooltip.create(Component.literal("How it is run, what its governor is doing, its loyalty, gifts"))).build());
+            ry += 20;
+        }
         ry = tributeSection(s, mine, t, rx, ry, leader);
         if (native_(t)) ry = nativeSection(s, mine, t, rx, ry, leader);
         else ry = saleSection(mine, t, rx, ry, leader);
@@ -309,6 +323,16 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         ex.setMessage(Component.translatable("ui.octocraft.diplo.land_exchange", give, take));
         if (give + take == 0) ex.active = false;
         buttons.add(ex);
+        if (mine.id.equals(s.overlordOf(t.id))) {               // my subject: my marked land handed over outright
+            List<Long> mineMarked = StrategicMapScreen.marked.stream().filter(c -> mine.id.equals(s.claims.get(c.longValue()))).toList();
+            Button grant = dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.grant_land", give), btn -> {
+                PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.GRANT_LAND.ordinal(), t.id.toString(), "", "", mineMarked, List.of(), "", 0, replyHours));
+                StrategicMapScreen.marked.clear();
+            }).build();
+            grant.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.grant_land.desc")));
+            if (give == 0) grant.active = false;
+            buttons.add(grant);
+        }
         if (rel == Relation.WAR) {                  // terms: the marked land either way, a truce of the chosen length
             // the "become our subject" term (C31): only where they could be our subject
             boolean canVassal = s.overlordOf(mine.id) == null && s.overlordOf(t.id) == null && !s.hasSubjects(t.id) && !native_(t);
@@ -632,7 +656,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
     // ---- inbox --------------------------------------------------------------------------------------
     private void initInbox(WorldSnapshot s, Nation mine) {
         int x = left() + 10, y = top() + 44 - inboxScroll;
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.DIPLOMACY);
         lines.add(new Line(Component.translatable("ui.octocraft.diplo.incoming"), x, y, GOLD));
         y += 12;
         boolean any = false;
@@ -815,6 +839,8 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         dev.octocraft.client.Theme.panel(g, x, y, x + W, y + H);
         g.renderOutline(x, y, W, H, 0xFF6B5A3A);
         g.drawString(font, title, x + 8, y + 7, GOLD);
+        Nation seen = inbox || target == null ? null : ClientState.snapshot.nations.get(target);
+        if (seen != null && !native_(seen)) FlagArt.draw(g, dev.octocraft.world.Flag.of(seen), x + W - 30, y + 3, 22);
         if (!inbox) g.fill(x + LIST_W + 4, y + 40, x + LIST_W + 5, y + H - 26, 0xFF6B5A3A);
         g.enableScissor(x, viewTop(), x + W, viewBottom());
         for (Line l : lines) if (!l.fixed) g.drawString(font, l.text, l.x, l.y, l.colour);

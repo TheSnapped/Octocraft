@@ -25,7 +25,7 @@ Legend: **REMOVE** goes entirely. **REPLACE** becomes an 1830s counterpart. **AD
   - merchantman / East Indiaman (cargo, troops, colonists).
 - **REMOVE:** carriers, submarines, battleships/cruisers/destroyers, the LCVP/LCT landing craft (replaced by flat-bottomed
   landing boats and a horse/gun flatboat, decision 10), carrier air wings.
-- **Coal:** only steamers burn it; sailing ships need wind instead (? simulate wind direction, or just speed?).
+- **Coal:** only steamers burn it; sailing ships burn none (no wind is simulated).
 
 ## 3. Armies: ADAPT the division designer
 - The designer stays, as regiments and brigades instead of WW2 divisions.

@@ -16,8 +16,8 @@ import java.util.function.BiPredicate;
  * ship of theirs becomes a unit with her own place, heading and way on her, her own orders, guns, crew and morale.
  *
  * <ul>
- *   <li>She sails by the wind ({@link NavalWind}): no sailing ship lies closer than her pointing limit, she is fastest
- *   on a broad reach; a steamer ignores the wind but burns coal, more at full ahead; a ship with both uses either.</li>
+ *   <li>Under sail she makes the same speed on every heading (there is no wind in the mod) for no coal; a steamer burns
+ *   coal, more at full ahead; a ship with both uses whichever is faster, or the one she is told to.</li>
  *   <li>Her guns bear in arcs ({@link NavalTactics#inArc}): the broadsides abeam, a few chasers at bow and stern, an
  *   ironclad's or monitor's turrets nearly all round; each battery reloads on its own. Fire from ahead or astern of
  *   a ship rakes her (crossing her T): more hull, far more crew and guns, and a blow to morale.</li>
@@ -39,7 +39,6 @@ public final class NavalBattle {
     public final Map<UUID, Command> commands = new HashMap<>();
     /** each admiral's line: the ship leading it (his flagship, or the strongest when she is gone), kept between decisions */
     public final Map<Object, UUID> leaders = new HashMap<>();
-    public NavalWind.Wind wind = new NavalWind.Wind(0, 0.5);
     /** is a point open water (the manager uses the sea mask; devtests the test coast) */
     public BiPredicate<Double, Double> water = (x, z) -> true;
     /** fleets out in the open sea (a monitor's poor platform there) */
@@ -72,7 +71,7 @@ public final class NavalBattle {
         public boolean ai;
         public UUID admiral, flagship;
         public String name = "";
-        public double fireMul = 1, takenMul = 1, reloadMul = 1, accuracy = 1, morale = 0, irons = NavalTactics.IRONS, turnMul = 1, speedMul = 1,
+        public double fireMul = 1, takenMul = 1, reloadMul = 1, accuracy = 1, morale = 0, turnMul = 1, speedMul = 1,
                 burnMul = 1, range = NavalTactics.RANGE_NORMAL, flee = 0;
     }
 
@@ -247,12 +246,11 @@ public final class NavalBattle {
     /** her sail speed's base: a sailing ship's own, a steam-and-sail ship's under canvas alone */
     static double sailBase(ShipClass c) { return c.sail() ? c.speed : NavalTactics.sails(c) ? 0.6 : 0; }
 
-    /** blocks a second under sail on her heading now (0 for a ship with no sails) */
-    public double sailSpeed(Warship w, double heading) {
+    /** blocks a second under sail, the same on every heading (0 for a ship with no sails) */
+    public double sailSpeed(Warship w) {
         if (!NavalTactics.sails(w.cls)) return 0;
         Command c = command(w);
-        return sailBase(w.cls) * NavalTactics.PACE * NavalTactics.pointOfSail(wind.offWind(heading), c.irons) * NavalTactics.windSpeed(wind.strength())
-                * (0.15 + 0.85 * w.ship.sails) * condition(w) * c.speedMul;
+        return sailBase(w.cls) * NavalTactics.PACE * (0.15 + 0.85 * w.ship.sails) * condition(w) * c.speedMul;
     }
 
     /** blocks a second under steam (0: no engine or no coal) */
@@ -265,33 +263,18 @@ public final class NavalBattle {
     /** a battered, flooding ship is slower */
     static double condition(Warship w) { return (0.6 + 0.4 * w.hull()) * (1 - 0.3 * Math.min(1, w.leaks)); }
 
-    /** her best speed now on a heading, by the propulsion chosen (and whether she steams for it) */
-    public double maxSpeed(Warship w, double heading) {
-        double sail = w.propulsion == Propulsion.STEAM && w.ship.coal > 0 ? 0 : sailSpeed(w, heading);
+    /** her best speed now, by the propulsion chosen (and whether she steams for it) */
+    public double maxSpeed(Warship w) {
+        double sail = w.propulsion == Propulsion.STEAM && w.ship.coal > 0 ? 0 : sailSpeed(w);
         double steam = w.propulsion == Propulsion.SAIL && NavalTactics.sails(w.cls) ? 0 : steamSpeed(w);
         w.steaming = steam > sail;
         return Math.max(sail, steam);
     }
 
-    public double maxSpeed(Warship w) { return maxSpeed(w, w.heading); }
-
-    /** she would sail on wind alone */
+    /** she goes under canvas, not steam */
     boolean underSail(Warship w) {
         return NavalTactics.sails(w.cls) && (w.propulsion == Propulsion.SAIL || steamSpeed(w) <= 0
-                || w.propulsion == Propulsion.AUTO && sailSpeed(w, w.heading) >= steamSpeed(w));
-    }
-
-    /** the nearest heading to {@code want} she can sail (under sail: not inside her pointing limit; close-hauled instead) */
-    public double sailable(Warship w, double want) {
-        if (!underSail(w) || steamSpeed(w) > 0 && w.propulsion != Propulsion.SAIL) return want;
-        double irons = command(w).irons + 5;
-        double off = diff(want, wind.from());
-        if (Math.abs(off) >= irons) return want;
-        // she keeps the tack she is on unless the course wanted lies well over on the other
-        double now = Math.signum(diff(w.heading, wind.from()));
-        double side = now != 0 && (Math.signum(off) == now || Math.abs(off) < 25) ? now : Math.signum(off);
-        if (side == 0) side = 1;
-        return wind.from() + side * irons;
+                || w.propulsion == Propulsion.AUTO && sailSpeed(w) >= steamSpeed(w));
     }
 
     // ------------------------------------------------------------------------------------------- the step
@@ -343,18 +326,12 @@ public final class NavalBattle {
                 return;
             }
             double[] hv = navigate(w, w.plan(), max);
-            wantH = avoidLand(w, sailable(w, hv[0]));
-            max = maxSpeed(w, w.heading);
+            wantH = avoidLand(w, hv[0]);
             wantV = Math.min(max, hv[1]);
             if (underSail(w)) wantV = Math.max(wantV, max * NavalTactics.HOVE_TO);
             double turn = NavalTactics.turnRate(w.cls) * command(w).turnMul * (0.5 + 0.5 * w.crew())
                     * (underSail(w) ? 0.4 + 0.6 * w.ship.sails : 1) * (0.35 + 0.65 * Math.min(1, w.speed / 1.5)) * dt;
             double d = diff(wantH, w.heading);
-            if (underSail(w)) {
-                // the short way round passes through the wind: wear instead (turn away from it), keeping her way on
-                double toWind = diff(wind.from(), w.heading);
-                if (Math.signum(toWind) == Math.signum(d) && Math.abs(toWind) < Math.abs(d)) d -= 360 * Math.signum(d);
-            }
             w.heading = norm(w.heading + Math.max(-turn, Math.min(turn, d)));
             w.speed += Math.max(-NavalTactics.ACCEL * dt * 2, Math.min(NavalTactics.ACCEL * dt, wantV - w.speed));
             w.speed = Math.max(0, Math.min(w.speed, Math.max(max, 0)));
@@ -522,14 +499,7 @@ public final class NavalBattle {
         double d = dist(w, t), reach = w.ammo.reach();
         double range = 1 - NavalTactics.RANGE_FALLOFF * Math.pow(Math.min(1, d / reach), 1.5);
         double sea = !w.cls.coastal() ? 1 : openSea.contains(w.fleet) ? ShipClass.OPEN_SEA_FIRE : ShipClass.INSHORE_FIRE;
-        double gauge = windward(w, t) ? 1 + NavalTactics.GAUGE * Math.min(1, wind.strength() / 0.5) : 1;
-        return NavalTactics.ACCURACY * range * NavalTactics.size(t.cls) * (0.6 + 0.4 * w.crew()) * command(w).accuracy * sea * gauge;
-    }
-
-    /** w lies to windward of t (the weather gauge: the wind blows from w toward t) */
-    public boolean windward(Warship w, Warship t) {
-        double fr = Math.toRadians(wind.from());
-        return (w.x - t.x) * Math.cos(fr) + (w.z - t.z) * Math.sin(fr) > 0;
+        return NavalTactics.ACCURACY * range * NavalTactics.size(t.cls) * (0.6 + 0.4 * w.crew()) * command(w).accuracy * sea;
     }
 
     /** a salvo from slot s of w at t (the dice: 0.75..1.25 of the expected harm) */

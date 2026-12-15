@@ -73,6 +73,10 @@ public final class TownState {
     public final double[] needBonus = new double[TownStats.NEEDS.size()];
     /** how much larger the town may grow before its services are expected (world/Landmarks: 1.25 = a quarter larger). Not saved. */
     public double expectScale = 1;
+    /** happiness lost to enemy occupation (world.Occupation) */
+    public double gloom;
+    /** until when its builders work overtime and its festival lasts (world.Market); {@code now}: the game time, not saved */
+    public long overtime, festival, now;
     /** the nation's landmark bonuses that aren't law modifiers (world/Landmarks keys: "mine_output"...). Not saved. */
     public final Map<String, Double> landmark = new java.util.HashMap<>();
 
@@ -222,8 +226,14 @@ public final class TownState {
     public int freeSpace() { return Math.max(0, stats.storage - total()); }
 
     /** Adds up to {@code n} items (limited by storage); returns how many were added. */
+    /** food units a store takes in even when it is full */
+    public static final int LARDER = 120;
+
     public int add(Item item, int n) {
-        int added = Math.min(n, freeSpace());
+        int room = freeSpace();
+        // a full store still takes in food for the larder, or a town full of stone would starve
+        if (room < n && stats.food < LARDER && Defs.SUPPLIES.server().get(Food.SUPPLY) instanceof Defs.Supply f && f.value(item) > 0) room = Math.max(room, LARDER);
+        int added = Math.min(n, room);
         if (added > 0) stockpile.merge(key(item), added, Integer::sum);
         return added;
     }
@@ -351,6 +361,8 @@ public final class TownState {
         t.put("works", wl);
         t.putString("style", style);
         t.putInt("population", population);
+        if (overtime > 0) t.putLong("overtime", overtime);
+        if (festival > 0) t.putLong("festival", festival);
         t.putInt("enslaved", enslaved);
         t.putDouble("growth", growthTimer);
         t.putInt("nextId", nextBuildingId);
@@ -391,6 +403,8 @@ public final class TownState {
                 net.minecraft.world.item.ItemStack.parse(registries, k).ifPresent(s.kept::add);
         if (t.contains("style")) s.style = t.getString("style");
         s.population = t.getInt("population");
+        s.overtime = t.getLong("overtime");
+        s.festival = t.getLong("festival");
         s.enslaved = t.getInt("enslaved");
         s.growthTimer = t.getDouble("growth");
         s.nextBuildingId = Math.max(1, t.getInt("nextId"));

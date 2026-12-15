@@ -53,12 +53,54 @@ public final class OctoNetwork {
     }
 
     // ---- client -> server -----------------------------------------------------------------------------
-    public record CreateNation(String name, int colour, String culture) implements CustomPacketPayload {
+    public record CreateNation(String name, int colour, String culture, String flag) implements CustomPacketPayload {
         public static final Type<CreateNation> TYPE = new Type<>(id("create_nation"));
         public static final StreamCodec<RegistryFriendlyByteBuf, CreateNation> CODEC = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(64), CreateNation::name, ByteBufCodecs.INT, CreateNation::colour,
-                ByteBufCodecs.stringUtf8(32), CreateNation::culture, CreateNation::new);
+                ByteBufCodecs.stringUtf8(32), CreateNation::culture,
+                ByteBufCodecs.stringUtf8(dev.octocraft.world.Flag.TEXT_MAX), CreateNation::flag, CreateNation::new);
         @Override public Type<CreateNation> type() { return TYPE; }
+    }
+
+    /** AI-led states (world.StateAi): {@code op} a StateAi.Op, {@code target} the state, {@code data} the designer's terms */
+    public record StateOp(int op, String target, net.minecraft.nbt.CompoundTag data) implements CustomPacketPayload {
+        public static final Type<StateOp> TYPE = new Type<>(id("state_op"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, StateOp> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, StateOp::op, ByteBufCodecs.stringUtf8(64), StateOp::target, ByteBufCodecs.COMPOUND_TAG, StateOp::data, StateOp::new);
+        @Override public Type<StateOp> type() { return TYPE; }
+    }
+
+    /** occupied towns (world.Occupation): {@code op} an Occupation.Op, {@code target} the town or nation */
+    public record OccupationOp(int op, String target, String arg) implements CustomPacketPayload {
+        public static final Type<OccupationOp> TYPE = new Type<>(id("occupation_op"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, OccupationOp> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, OccupationOp::op, ByteBufCodecs.stringUtf8(64), OccupationOp::target, ByteBufCodecs.stringUtf8(32), OccupationOp::arg, OccupationOp::new);
+        @Override public Type<OccupationOp> type() { return TYPE; }
+    }
+
+    /** playing a nation together (world.Council): {@code op} a Council.Op, {@code target} a player or nation */
+    public record CouncilOp(int op, String target, String arg) implements CustomPacketPayload {
+        public static final Type<CouncilOp> TYPE = new Type<>(id("council_op"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CouncilOp> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, CouncilOp::op, ByteBufCodecs.stringUtf8(64), CouncilOp::target, ByteBufCodecs.stringUtf8(64), CouncilOp::arg, CouncilOp::new);
+        @Override public Type<CouncilOp> type() { return TYPE; }
+    }
+
+    /** money and trade (world.Market): {@code op} a Market.Op, {@code target} a town, order or nation */
+    public record MarketOp(int op, String target, String item, int amount, double price) implements CustomPacketPayload {
+        public static final Type<MarketOp> TYPE = new Type<>(id("market_op"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, MarketOp> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, MarketOp::op, ByteBufCodecs.stringUtf8(64), MarketOp::target, ByteBufCodecs.stringUtf8(128), MarketOp::item,
+                ByteBufCodecs.VAR_INT, MarketOp::amount, ByteBufCodecs.DOUBLE, MarketOp::price, MarketOp::new);
+        @Override public Type<MarketOp> type() { return TYPE; }
+    }
+
+    /** the leader changes the nation's flag (world.Flag) */
+    public record SetFlag(String flag) implements CustomPacketPayload {
+        public static final Type<SetFlag> TYPE = new Type<>(id("set_flag"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetFlag> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(dev.octocraft.world.Flag.TEXT_MAX), SetFlag::flag, SetFlag::new);
+        @Override public Type<SetFlag> type() { return TYPE; }
     }
 
     public record Claim(boolean claim, List<Long> chunks) implements CustomPacketPayload {
@@ -283,7 +325,12 @@ public final class OctoNetwork {
                     (ServerPlayer) ctx.player(), ops[p.op()], p.entity(), p.a(), p.b(), p.amount());
         });
         r.playToServer(CreateNation.TYPE, CreateNation.CODEC, (p, ctx) ->
-                TerritoryService.createNation((ServerPlayer) ctx.player(), p.name(), p.colour(), p.culture()));
+                TerritoryService.createNation((ServerPlayer) ctx.player(), p.name(), p.colour(), p.culture(), p.flag()));
+        r.playToServer(StateOp.TYPE, StateOp.CODEC, (p, ctx) -> dev.octocraft.world.StateAi.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.data()));
+        r.playToServer(OccupationOp.TYPE, OccupationOp.CODEC, (p, ctx) -> dev.octocraft.world.Occupation.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.arg()));
+        r.playToServer(MarketOp.TYPE, MarketOp.CODEC, (p, ctx) -> dev.octocraft.world.Market.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.item(), p.amount(), p.price()));
+        r.playToServer(CouncilOp.TYPE, CouncilOp.CODEC, (p, ctx) -> dev.octocraft.world.Council.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.arg()));
+        r.playToServer(SetFlag.TYPE, SetFlag.CODEC, (p, ctx) -> TerritoryService.setFlag((ServerPlayer) ctx.player(), p.flag()));
         r.playToServer(ArmyRequest.TYPE, ArmyRequest.CODEC, (p, ctx) -> {
             var ops = dev.octocraft.war.ArmyService.Op.values();
             if (p.op() >= 0 && p.op() < ops.length)

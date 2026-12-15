@@ -183,6 +183,18 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             rebuildWidgets();
         }).bounds(bx + 12 + bw, 6, bw, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Show where coal, iron and the other resources lie"))).build());
 
+        boolean typing = resourceSearch != null && resourceSearch.isFocused();
+        resourceSearch = null;
+        if (showResources) {
+            int[] b = ResourcePanel.searchBox(LP_X, resourceTop(), LP_W);
+            resourceSearch = new net.minecraft.client.gui.components.EditBox(font, b[0], b[1], b[2], b[3], Component.literal("Search resources"));
+            resourceSearch.setHint(Component.literal("Search…").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            resourceSearch.setValue(ResourcePanel.search);
+            resourceSearch.setResponder(v -> ResourcePanel.search = v);
+            addRenderableWidget(resourceSearch);
+            if (typing) setFocused(resourceSearch);
+        }
+
         Nation mine = ClientState.myNation();
         WorldSnapshot snap = ClientState.snapshot;
         // left: my nation, territory tools (leaders), faction
@@ -190,7 +202,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         if (mine == null) {
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.found_nation"),
                     b -> minecraft.setScreen(new dev.octocraft.client.NationCreateScreen(this))).bounds(lx, LP_Y + 30, lw, 18).build());
-        } else if (ClientState.amLeader()) {
+        } else if (ClientState.may(dev.octocraft.world.Council.Power.TOWNS)) {
             for (StrategicMapScreen.Tool t : StrategicMapScreen.Tool.values()) {
                 Component label = Component.translatable("ui.octocraft.tool." + t.name().toLowerCase());
                 if (t == StrategicMapScreen.tool) label = Component.literal("» ").append(label);
@@ -212,7 +224,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
         // right: quick diplomacy with the selected nation (leaders)
         Nation sel = selected == null ? null : snap.nations.get(selected);
-        if (sel != null && mine != null && ClientState.amLeader() && !sel.id.equals(mine.id)) {
+        if (sel != null && mine != null && ClientState.may(dev.octocraft.world.Council.Power.TOWNS) && !sel.id.equals(mine.id)) {
             int dx = width - 156, dy = 30 + 68;
             Relation r = snap.relation(mine.id, sel.id);
             var myF = snap.factionOf(mine.id);
@@ -274,7 +286,10 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         if (!roadTool) {
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.logistics"),
                     b -> minecraft.setScreen(new dev.octocraft.client.LogisticsScreen(this))).bounds(106, by, 80, 18).build());
-            roadBarEnd = 188;
+            if (dev.octocraft.client.ClientState.myNation() != null) addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Market"),
+                    b -> minecraft.setScreen(new dev.octocraft.client.MarketScreen(this))).bounds(190, by, 54, 18)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Buying and selling goods, the town counter, bonds, overtime and festivals"))).build());
+            roadBarEnd = 246;
             return;
         }
         var types = roadTypes();
@@ -508,7 +523,16 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.FactionAction(a.ordinal(), arg));
     }
 
+    /** the resource list's search box (only while the resources show) */
+    @Nullable private net.minecraft.client.gui.components.EditBox resourceSearch;
+
+    /** the resource list hangs under the nation panel */
+    private static int resourceTop() {
+        return LP_Y + (ClientState.myNation() == null ? 52 : ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? LP_H : 50) + 4;
+    }
+
     private boolean overPanels(double mx, double my) {
+        if (showResources && ResourcePanel.over(mx, my)) return true;
         if (my < 28 || my > height - 14) return true;
         if (ClientState.myNation() != null && my >= barY() - 2 && mx < roadBarEnd) return true;
         if (mx >= LP_X && mx < LP_X + LP_W && my >= LP_Y && my < LP_Y + LP_H) return true;
@@ -516,7 +540,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     }
 
     private static boolean lassoTool() {
-        return !roadTool && ClientState.amLeader() && StrategicMapScreen.tool != StrategicMapScreen.Tool.SELECT;
+        return !roadTool && ClientState.may(dev.octocraft.world.Council.Power.TOWNS) && StrategicMapScreen.tool != StrategicMapScreen.Tool.SELECT;
     }
 
     private static MapMode mode() {
@@ -534,6 +558,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (!roadTool && dev.octocraft.client.army.ArmyMapUi.mouseScrolled(mx, my, dy)) return true;   // the division or barracks list
+        if (showResources && ResourcePanel.scrolled(mx, my, dy)) return true;
         double wx = toX(mx), wz = toZ(my);
         bpp = Mth.clamp(bpp * Math.pow(0.8, dy), MIN_BPP, MAX_BPP);
         centreX = wx - (mx - width / 2.0) * bpp;           // keep the point under the cursor in place
@@ -546,6 +571,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         dragged = false;
         if (!roadTool && pick == null && dev.octocraft.client.army.ArmyMapUi.over(mx, my) && dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mx, my, button)) { dragged = true; return true; }
         if (super.mouseClicked(mx, my, button)) return true;
+        if (getFocused() == resourceSearch) setFocused(null);           // a click elsewhere: the keys are the map's again
+        if (showResources && ResourcePanel.clicked(mx, my, button)) { dragged = true; return true; }
         if (pick != null) return true;                                  // chosen on release, if it wasn't a drag
         if (!roadTool && dev.octocraft.client.army.ArmyMapUi.mouseClicked(view, mx, my, button)) { dragged = true; return true; }
         if (button == 0 && lassoTool() && !overPanels(mx, my)) {
@@ -705,9 +732,16 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         mouseXNow = mouseX;
         mouseYNow = mouseY;
         drawMarkers(g, mode);
+        // the panels and buttons lie over every label of the map
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 60);
         drawPanel(g, mouseX, mouseY);
         drawNationPanel(g);
+        if (resourceSearch != null) ResourcePanel.render(g, font, LP_X, resourceTop(), LP_W, barY() - 4, mouseX, mouseY);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
+        g.flush();
+        g.pose().popPose();
         dev.octocraft.client.army.ArmyMapUi.listTop = selected != null ? 30 + 68 + 64 : 30;      // the right-hand column: below the nation panel
         dev.octocraft.client.army.ArmyMapUi.focus = p -> { centreX = p[0]; centreZ = p[1]; };
         dev.octocraft.client.army.ArmyMapUi.render(g, view, mouseX, mouseY, width, height);
@@ -720,7 +754,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
     /** C18: an own town's stock and today's production, under the cursor or pinned by a click on its dot */
     private void drawTownStock(GuiGraphics g, int mouseX, int mouseY) {
-        TownRecord t = hoverTown;
+        TownRecord t = dev.octocraft.client.army.ArmyMapUi.pointed ? null : hoverTown;
         int px, py;
         if (t != null) {
             int ph = dev.octocraft.client.TownStockPanel.height(ClientTowns.state(t.id()));
@@ -801,46 +835,43 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     /** deposits as translucent discs in their resource's colour, names when big enough, a legend, hover info */
     private void drawResources(GuiGraphics g, int mx, int my) {
         var sets = dev.octocraft.town.Deposits.DEFS.client();
-        String hover = null;
-        for (var set : sets.values()) {
+        List<String> hover = new ArrayList<>();
+        List<int[]> names = new ArrayList<>();
+        String point = ResourcePanel.hovered;                         // pointed at in the list: its fields stand out, shown or not
+        for (var en : sets.entrySet()) {
+            var set = en.getValue();
             int rgb = set.rgb();
+            boolean pointed = en.getKey().equals(point);
+            int fill = pointed ? 0xB0000000 : point != null ? 0x38000000 : 0x70000000;
             for (var d : set.deposits()) {
+                if (!pointed && !ResourcePanel.on(en.getKey(), d)) continue;
                 float cx = sx(d.x()), cy = sy(d.z());
                 double r = d.radius() / bpp;
                 if (cx + r < 0 || cy + r < 0 || cx - r > width || cy - r > height) continue;
                 if (r < 2.5) {
-                    g.fill((int) cx - 2, (int) cy - 2, (int) cx + 3, (int) cy + 3, 0xE0000000 | rgb);
+                    g.fill((int) cx - 2, (int) cy - 2, (int) cx + 3, (int) cy + 3, (point != null && !pointed ? 0x70000000 : 0xE0000000) | rgb);
                 } else {
                     int ri = (int) Math.min(r, 4000);
                     for (int dy = -ri; dy <= ri; dy++) {
                         int y = (int) cy + dy;
                         if (y < 28 || y > height) continue;
                         int half = (int) Math.sqrt((double) ri * ri - (double) dy * dy);
-                        g.fill(Math.max(0, (int) cx - half), y, Math.min(width, (int) cx + half + 1), y + 1, 0x70000000 | rgb);
+                        g.fill(Math.max(0, (int) cx - half), y, Math.min(width, (int) cx + half + 1), y + 1, fill | rgb);
                     }
-                    if (r > 14 && cy > 36 && cy < height - 20) g.drawCenteredString(font, d.name(), (int) cx, (int) cy - 4, 0xFFFFFFFF);   // not over the buttons
+                    int nw = font.width(d.name()) / 2 + 2;
+                    int[] at = {(int) cx - nw, (int) cy - 5, (int) cx + nw, (int) cy + 5};
+                    if (r > 14 && cy > 36 && cy < height - 20                      // not over the buttons, nor over another name
+                            && names.stream().noneMatch(o -> o[0] < at[2] && at[0] < o[2] && o[1] < at[3] && at[1] < o[3])) {
+                        names.add(at);
+                        g.drawCenteredString(font, d.name(), (int) cx, (int) cy - 4, 0xFFFFFFFF);
+                    }
                 }
                 if (Math.hypot(mx - cx, my - cy) <= Math.max(r, 3))
-                    hover = set.name() + ": " + d.name() + String.format(" (richness %.1f", d.richness())
-                            + (d.discovered() > 0 ? ", found " + d.discovered() + ")" : ")");
+                    hover.add(set.name() + ": " + d.name() + String.format(" (richness %.1f", d.richness())
+                            + (d.discovered() > 0 ? ", found " + d.discovered() + ")" : ")"));
             }
         }
-        // the legend: in columns along the bottom-left, under the nation panel, on a dark backing
-        int top = LP_Y + LP_H + 8, bottom = height - 16;
-        int rows = Math.max(1, Math.min(sets.size(), (bottom - top) / 11));
-        int cols = (sets.size() + rows - 1) / rows;
-        int colW = 0;
-        for (var set : sets.values()) colW = Math.max(colW, font.width(set.name()) + 18);
-        int y0 = bottom - Math.min(rows, sets.size()) * 11;
-        g.fill(2, y0 - 3, 6 + cols * colW, bottom + 1, 0xB0000000);
-        int i = 0;
-        for (var set : sets.values()) {
-            int x = 6 + (i / rows) * colW, y = y0 + (i % rows) * 11;
-            g.fill(x, y, x + 8, y + 8, 0xFF000000 | set.rgb());
-            g.drawString(font, set.name(), x + 12, y, TEXT);
-            i++;
-        }
-        if (hover != null) g.renderTooltip(font, Component.literal(hover), mx, my);
+        if (!hover.isEmpty() && !overPanels(mx, my)) dev.octocraft.client.ui.Tips.show(String.join("\n", hover));
     }
 
     private void drawSelection(GuiGraphics g) {
@@ -873,7 +904,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     private void drawNationPanel(GuiGraphics g) {
         Nation mine = ClientState.myNation();
         WorldSnapshot s = ClientState.snapshot;
-        int h = mine == null ? 52 : ClientState.amLeader() ? LP_H : 50;
+        int h = mine == null ? 52 : ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? LP_H : 50;
         dev.octocraft.client.Theme.panel(g, LP_X, LP_Y, LP_X + LP_W, LP_Y + h, 0xD82A1F16);
         g.renderOutline(LP_X, LP_Y, LP_W, h, 0xFF6B5A3A);
         int x = LP_X + 5, y = LP_Y + 5;
@@ -886,7 +917,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         g.drawString(font, Component.translatable("ui.octocraft.territory", s.claimCount(mine.id),
                 dev.octocraft.world.TerritoryService.claimCap(mine)), x, y + 14, TEXT);
         g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 26, GOLD);
-        if (ClientState.amLeader())
+        if (ClientState.may(dev.octocraft.world.Council.Power.TOWNS))
             g.drawString(font, Component.translatable("ui.octocraft.tool_hint." + StrategicMapScreen.tool.name().toLowerCase()),
                     x, LP_Y + 90, DIM);
     }
@@ -1034,7 +1065,15 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             int c = owner == null ? 0xFFBBBBBB : 0xFF000000 | owner.colour;
             g.fill((int) px - r - 1, (int) py - r - 1, (int) px + r + 1, (int) py + r + 1, 0xFF000000);
             g.fill((int) px - r, (int) py - r, (int) px + r, (int) py + r, capital ? GOLD : c);
+            var held = s.occupations.get(t.id());                           // under occupation: ringed in the occupier's colour
+            if (held != null && s.nations.get(held.by) != null) {
+                int oc = 0xFF000000 | s.nations.get(held.by).colour;
+                g.renderOutline((int) px - r - 3, (int) py - r - 3, 2 * r + 6, 2 * r + 6, oc);
+                g.renderOutline((int) px - r - 4, (int) py - r - 4, 2 * r + 8, 2 * r + 8, 0xFF000000);
+            }
             if (capital || bpp < 12) {
+                if (capital && bpp < 24)                                    // the flag flies over the capital
+                    dev.octocraft.client.FlagArt.draw(g, dev.octocraft.world.Flag.of(owner), (int) px - 7, (int) py - r - 13, 15);
                 String name = (capital ? "★ " : "") + t.name();
                 int lx = (int) px + r + 3, ly = (int) py - 4;
                 if (labelFits(townBoxes, lx, ly, lx + font.width(name), ly + 9))
@@ -1072,7 +1111,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                         + dev.octocraft.world.SettlementService.duration(Math.max(0, f.arrives - now)) + ")";
             }
         }
-        if (hover != null) g.renderTooltip(font, Component.literal(hover), mouseXNow, mouseYNow);
+        if (hover != null && hoverTown == null && !dev.octocraft.client.army.ArmyMapUi.pointed) g.renderTooltip(font, Component.literal(hover), mouseXNow, mouseYNow);
         // players I may see: me, my nation, my allies
         for (Player p : minecraft.level.players()) {
             Nation pn = s.nationOf(p.getUUID());
@@ -1116,8 +1155,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         int x = width - 156, y = 30, w = 150;
         dev.octocraft.client.Theme.panel(g, x, y, x + w, y + 64, 0xD82A1F16);
         g.renderOutline(x, y, w, 64, 0xFF6B5A3A);
-        g.fill(x + 6, y + 6, x + 16, y + 16, 0xFF000000 | sel.colour);
-        g.drawString(font, sel.name, x + 20, y + 7, GOLD);
+        dev.octocraft.client.FlagArt.draw(g, dev.octocraft.world.Flag.of(sel), x + 6, y + 6, 15);
+        g.drawString(font, sel.name, x + 26, y + 7, GOLD);
         long towns = ClientTowns.towns().stream().filter(t -> sel.id.equals(t.nation())).count();
         g.drawString(font, Component.translatable("ui.octocraft.worldmap.nation_info", s.claimCount(sel.id), towns), x + 6, y + 21, TEXT);
         TownRecord cap = sel.capital == null ? null : ClientTowns.town(sel.capital).orElse(null);

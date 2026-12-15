@@ -39,6 +39,15 @@ neoForge {
             environment 'OCTOCRAFT_TESTS', (project.findProperty('tests') ?: 'town').toString()
             programArguments.addAll '--width', '1600', '--height', '900'
         }
+        // A playtest by hand on part of the real 1:500 map (client/DevDriver "showcase"): its own world and config
+        showcase {
+            client()
+            gameDirectory = project.file('run-showcase')
+            environment 'OCTOCRAFT_DEV', '1'
+            environment 'OCTOCRAFT_TESTS', (project.findProperty('tests') ?: 'showcase').toString()
+            programArguments.addAll '--width', '1600', '--height', '900'
+            jvmArgument '-Xmx8G'
+        }
         server {
             server()
             gameDirectory = project.file('run-server')         // its own world and config, apart from the client's run/

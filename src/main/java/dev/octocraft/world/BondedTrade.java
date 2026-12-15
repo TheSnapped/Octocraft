@@ -167,7 +167,7 @@ public final class BondedTrade {
         WorldSnapshot s = OctoWorldData.get(server).state;
         Nation n = s.nationOf(p.getUUID());
         if (n == null) return Component.translatable("msg.octocraft.no_nation");
-        if (!n.isLeader(p.getUUID())) return Component.translatable("msg.octocraft.town.leader_only");
+        if (!n.may(p.getUUID(), dev.octocraft.world.Council.Power.TOWNS)) return Component.translatable("msg.octocraft.town.leader_only");
         return move(server, s, n, town(server, fromId), town(server, toId), people);
     }
 
@@ -290,7 +290,7 @@ public final class BondedTrade {
                          SettlerConvoy.Transfer tr, SettlementService.Way way) {
         long now = server.overworld().getGameTime();
         long ticks = Math.max(SettlementService.MIN_TRAVEL_SECONDS, Math.round(SettlerConvoy.seconds(way.path(), way.seaFrom(), way.seaTo()))) * 20L;
-        s.convoys.add(new SettlerConvoy(UUID.randomUUID(), nation, sourceTown, from, dest.centre(), 0, "", "Bonded workers to " + dest.name(),
+        s.convoys.add(new SettlerConvoy(UUID.randomUUID(), nation, sourceTown, from, dest.centre(), 0, "", (tr.kind() == SettlerConvoy.Transfer.Kind.REFUGEES ? "Refugees to " : "Bonded workers to ") + dest.name(),
                 people, Map.of(), now, now + ticks, way.bySea() ? way.path() : new long[0], way.seaFrom(), way.seaTo(), tr));
         changed(server);
         return ticks;
@@ -309,13 +309,15 @@ public final class BondedTrade {
             return;
         }
         TownState st = TownData.get(server).state(dest.id());
-        boolean bound = n != null && n.id.equals(dest.nation()) && Bondage.holdsSlaves(n);
+        boolean refugees = v.transfer().kind() == SettlerConvoy.Transfer.Kind.REFUGEES;
+        boolean bound = !refugees && n != null && n.id.equals(dest.nation()) && Bondage.holdsSlaves(n);
         if (bound) st.enslaved += v.settlers();
         else st.population += v.settlers();
         TownService.recompute(st);
         TownService.sync(server, dest, st);
         TownData.get(server).setDirty();
-        if (n != null) tell(server, n, bound ? "§6" + v.settlers() + " bonded people reached " + dest.name() + ". They work there now, unpaid."
+        if (n != null && refugees) tell(server, n, v.settlers() + " refugees have reached " + dest.name() + ".");
+        else if (n != null) tell(server, n, bound ? "§6" + v.settlers() + " bonded people reached " + dest.name() + ". They work there now, unpaid."
                 : v.settlers() + " people reached " + dest.name() + " and are free there: " + n.name + " keeps no slaves now.");
     }
 
@@ -324,7 +326,7 @@ public final class BondedTrade {
         long now = server.overworld().getGameTime();
         int freed = 0;
         for (SettlerConvoy v : new ArrayList<>(s.convoys)) {
-            if (!v.bonded() || !(n.id.equals(v.nation()) || n.id.equals(v.transfer().seller()))) continue;
+            if (!v.bonded() || v.transfer().kind() == SettlerConvoy.Transfer.Kind.REFUGEES || !(n.id.equals(v.nation()) || n.id.equals(v.transfer().seller()))) continue;
             s.convoys.remove(v);
             freed += v.settlers();
             double[] p = v.position(now);

@@ -189,6 +189,7 @@ public final class Detachments {
         p.menRaised += d.menRaised;
         p.grenades += d.grenades;
         p.captives += d.captives;
+        d.loot.forEach((k, v) -> p.loot.merge(k, v, Integer::sum));
         p.restat();
         p.org = orgShare * p.orgMax();
         // the arm that came back keeps the formation it was in

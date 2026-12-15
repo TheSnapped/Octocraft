@@ -752,9 +752,25 @@ public class VehicleEntity extends Entity {
         carryYaw = getYRot();
     }
 
+    /** server: the landing craft this gun is lashed down in, and how far forward of her middle (war.DivisionVehicles holds it there) */
+    public VehicleEntity lashedTo;
+    public double lashedAt;
+
+    /** the height of this craft's deck, {@code along} blocks forward of her middle */
+    public double deckY(double along) {
+        int i = net.minecraft.util.Mth.clamp((int) Math.floor((along / size().length() + 0.5) * PARTS), 0, PARTS - 1);
+        double y = getY();                                             // the stern and bow rakes stand lower than the deck between
+        for (int k = Math.max(0, i - 2); k <= Math.min(PARTS - 1, i + 2); k++) y = Math.max(y, parts[k].getBoundingBox().maxY);
+        return Math.min(y, getY() + 1.4);
+    }
+
     /** a ground vehicle standing on a ship's deck: that ship, else null */
     public VehicleEntity shipUnder() {
         if (ship()) return null;
+        if (lashedTo != null) {
+            if (!lashedTo.isRemoved()) return lashedTo;
+            lashedTo = null;
+        }
         for (Entity e : level().getEntities(this, getBoundingBox().inflate(0.3, 0.8, 0.3), x -> x instanceof VehiclePart)) {
             VehiclePart p = (VehiclePart) e;
             double top = p.getBoundingBox().maxY;
@@ -904,6 +920,8 @@ public class VehicleEntity extends Entity {
             for (int j = 0; j < i; j++) if ((ps.get(j) instanceof Player) == player) k++;
             i = player ? seats.length - 1 - k : k;
         }
+        // horsemen aboard a flatboat stand on her deck; the first place is the coxswain's
+        if (beachCraft() && passenger instanceof dev.octocraft.war.SoldierEntity s && s.mounted()) i++;
         return Math.max(0, Math.min(i, seats.length - 1));
     }
 
@@ -917,7 +935,8 @@ public class VehicleEntity extends Entity {
         double[] f = forward();
         // model x forward, z right: right of forward (fx, fz) is (-fz, fx)
         double x = getX() + f[0] * s[0] - f[1] * s[2], z = getZ() + f[1] * s[0] + f[0] * s[2];
-        move.accept(passenger, x, getY() + s[1] - passenger.getVehicleAttachmentPoint(this).y, z);
+        boolean horse = beachCraft() && passenger instanceof dev.octocraft.war.SoldierEntity h && h.mounted();   // his horse's feet on the deck
+        move.accept(passenger, x, getY() + s[1] - (horse ? 0 : passenger.getVehicleAttachmentPoint(this).y), z);
         if (passenger instanceof Player) {                     // players look round freely; their body faces the bow
             if (passenger instanceof net.minecraft.world.entity.LivingEntity le) le.setYBodyRot(getYRot());
         } else {

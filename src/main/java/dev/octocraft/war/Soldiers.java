@@ -31,9 +31,79 @@ public final class Soldiers {
     private Soldiers() {}
 
     public static double UNPACK = 160, PACK = 220;
-    public static int MEN_PER_SOLDIER = 4, MAX_SOLDIERS = 32;
+    public static int MEN_PER_SOLDIER = 2, MAX_SOLDIERS = 36;
 
     private static final Map<UUID, List<SoldierEntity>> LIVE = new HashMap<>();
+    /** how many soldiers of each arm (Drill.Arm) an unpacked division shows now */
+    private static final Map<UUID, int[]> ARMS = new HashMap<>();
+
+    /** the division's soldiers of one arm standing now */
+    static int armCount(UUID division, Drill.Arm a) {
+        int[] c = ARMS.get(division);
+        return c == null ? 0 : c[a.ordinal()];
+    }
+
+    /**
+     * the ranks close up: each man keeps his place in his arm's formation while there is one, and the men at the tail
+     * step into the places of those who fell
+     */
+    private static void closeUp(UUID id, List<SoldierEntity> men) {
+        int[] n = new int[3];
+        for (SoldierEntity s : men) if (s.isAlive()) n[s.arm.ordinal()]++;
+        boolean[][] held = new boolean[3][];
+        for (int a = 0; a < 3; a++) held[a] = new boolean[n[a]];
+        List<SoldierEntity> spare = new ArrayList<>();
+        for (SoldierEntity s : men) {
+            if (!s.isAlive()) continue;
+            boolean[] h = held[s.arm.ordinal()];
+            if (s.armIndex >= 0 && s.armIndex < h.length && !h[s.armIndex]) h[s.armIndex] = true; else spare.add(s);
+        }
+        for (SoldierEntity s : spare) {
+            boolean[] h = held[s.arm.ordinal()];
+            for (int i = 0; i < h.length; i++) if (!h[i]) { h[i] = true; s.armIndex = i; break; }
+        }
+        ARMS.put(id, n);
+    }
+
+    /**
+     * which arm each of the n soldiers shown belongs to, and his unit: the fighting units share them out by slots, but
+     * every gun shown gets a crew ({@link DivisionVehicles#CREW} men, as far as half the force goes) and a squadron at
+     * least two horsemen. The first man is the officer and goes with the main arm.
+     */
+    static List<UnitType> roster(Division d, int n) {
+        Map<Drill.Arm, List<UnitType>> units = new java.util.EnumMap<>(Drill.Arm.class);
+        int slots = 0;
+        for (String slot : d.slots) {
+            UnitType u = UnitType.get(slot.startsWith("+") ? slot.substring(1) : slot);
+            if (u == null || !Drill.fighting(u)) continue;
+            units.computeIfAbsent(Drill.arm(u), k -> new ArrayList<>()).add(u);
+            slots++;
+        }
+        List<UnitType> out = new ArrayList<>();
+        if (slots == 0) { for (int i = 0; i < n; i++) out.add(null); return out; }
+        Map<Drill.Arm, Integer> want = new java.util.EnumMap<>(Drill.Arm.class);
+        for (var e : units.entrySet()) want.put(e.getKey(), (int) Math.round(n * e.getValue().size() / (double) slots));
+        if (units.size() > 1) {
+            if (units.containsKey(Drill.Arm.GUNS))
+                want.merge(Drill.Arm.GUNS, Math.min(n * 2 / 3, DivisionVehicles.guns(d) * SHOWN_CREW), Math::max);
+            if (units.containsKey(Drill.Arm.HORSE)) want.merge(Drill.Arm.HORSE, 2, Math::max);
+        }
+        Drill.Arm main = units.containsKey(Drill.Arm.FOOT) ? Drill.Arm.FOOT : units.containsKey(Drill.Arm.HORSE) ? Drill.Arm.HORSE : Drill.Arm.GUNS;
+        int rest = n;
+        for (var e : want.entrySet()) if (e.getKey() != main) { e.setValue(Math.max(0, Math.min(rest - 1, e.getValue()))); rest -= e.getValue(); }
+        want.put(main, Math.max(1, rest));
+        List<Drill.Arm> order = new ArrayList<>(List.of(main));
+        for (Drill.Arm a : Drill.Arm.values()) if (a != main && want.containsKey(a)) order.add(a);
+        for (Drill.Arm a : order) {
+            List<UnitType> us = units.get(a);
+            int k = want.get(a);
+            for (int i = 0; i < k && out.size() < n; i++) out.add(us.get(Math.min(us.size() - 1, i * us.size() / Math.max(1, k))));
+        }
+        while (out.size() < n) out.add(units.get(main).getLast());
+        return out;
+    }
+    /** gunners shown at each gun (of DivisionVehicles.CREW posts) */
+    static final int SHOWN_CREW = 4;
     public static final int SQUAD = 8;
 
     /** blocks: a squad's own position lapses once its division has moved this far from where it was ordered */
@@ -88,6 +158,26 @@ public final class Soldiers {
         return new double[] {at[0] + rx * across - fx * back, at[1] + rz * across - fz * back};
     }
 
+    /** blocks a man looks round his place in the line for dry ground when it lies in water */
+    private static final int DRY_SEARCH = 16;
+
+    private static boolean wet(ServerLevel level, int x, int z) {
+        return !level.getFluidState(new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z)).isEmpty();
+    }
+
+    /** his place, or the nearest dry ground to it while the line stands by the water (a beach, a river bank) */
+    static double[] dry(ServerLevel level, double[] at) {
+        int x = (int) Math.floor(at[0]), z = (int) Math.floor(at[1]);
+        if (!wet(level, x, z)) return at;
+        for (int r = 2; r <= DRY_SEARCH; r += 2)
+            for (int k = 0; k < 12; k++) {
+                double a = Math.PI * 2 * k / 12;
+                int bx = (int) Math.floor(at[0] + Math.cos(a) * r), bz = (int) Math.floor(at[1] + Math.sin(a) * r);
+                if (!wet(level, bx, bz)) return new double[] {bx + 0.5, bz + 0.5};
+            }
+        return at;
+    }
+
     public static void tick(MinecraftServer server) {
         ServerLevel level = server.overworld();
         if (level.getGameTime() % 20 == 15 && !LIVE.isEmpty()) {          // the chain of command plans once a second
@@ -95,13 +185,19 @@ public final class Soldiers {
             for (var e : LIVE.entrySet()) {
                 Division d = null;
                 for (Division x : w.divisions) if (x.id.equals(e.getKey())) { d = x; break; }
+                closeUp(e.getKey(), e.getValue());
                 if (d != null) Tactics.plan(level, d, e.getValue());
             }
         }
         if (level.getGameTime() % 20 != 5) return;
         WorldSnapshot w = OctoWorldData.get(server).state;
-        List<ServerPlayer> players = new ArrayList<>();
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.level() == level && !p.isSpectator()) players.add(p);
+        List<double[]> players = new ArrayList<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p.level() != level) continue;
+            if (!p.isSpectator()) players.add(new double[] {p.getX(), p.getZ()});
+            var eye = dev.octocraft.world.EagleView.centre(p);              // a commander's camera out over the field sees men, not counters
+            if (eye != null) players.add(new double[] {eye.getMiddleBlockX(), eye.getMiddleBlockZ()});
+        }
         Map<UUID, Division> byId = new HashMap<>();
         for (Division d : w.divisions) byId.put(d.id, d);
         // pack the ones no player is near, and those gone, embarked or broken up
@@ -114,6 +210,7 @@ public final class Soldiers {
                 DivisionVehicles.pack(server, e.getKey());
                 if (d != null) d.deployed = false;
                 Tactics.forget(e.getKey());
+                ARMS.remove(e.getKey());
                 it.remove();
             }
         }
@@ -126,9 +223,9 @@ public final class Soldiers {
         }
     }
 
-    private static double nearest(List<ServerPlayer> players, Division d) {
+    private static double nearest(List<double[]> players, Division d) {
         double best = Double.MAX_VALUE;
-        for (ServerPlayer p : players) best = Math.min(best, Math.hypot(p.getX() - d.x, p.getZ() - d.z));
+        for (double[] p : players) best = Math.min(best, Math.hypot(p[0] - d.x, p[1] - d.z));
         return best;
     }
 
@@ -151,6 +248,12 @@ public final class Soldiers {
     }
 
 
+    /** whether any soldier of the division has an enemy in his sights */
+    static boolean sighted(UUID division) {
+        for (SoldierEntity s : LIVE.getOrDefault(division, List.of())) if (s.isAlive() && s.aiming()) return true;
+        return false;
+    }
+
     static void unpack(ServerLevel level, WorldSnapshot w, Division d) {
         int n = count(d);
         Nation nation = w.nations.get(d.nation);
@@ -158,6 +261,11 @@ public final class Soldiers {
         List<GunItem.Spec> arms = arms(d, n);
         List<SoldierEntity> out = new ArrayList<>();
         LIVE.put(d.id, out);
+        List<UnitType> roster = roster(d, n);
+        int[] arm = new int[3];
+        for (UnitType u : roster) arm[(u == null ? Drill.Arm.FOOT : Drill.arm(u)).ordinal()]++;
+        ARMS.put(d.id, arm);
+        int[] next = new int[3];
         for (int i = 0; i < n; i++) {
             SoldierEntity s = ModEntities.SOLDIER.get().create(level);
             if (s == null) continue;
@@ -167,8 +275,12 @@ public final class Soldiers {
                 default -> ModItems.RIFLE.get();
             });
             s.setup(d.id, d.nation, i, culture, spec, gun);
-            s.setDress(dress(d, i, n));
-            double[] at = place(d, i, n);
+            UnitType unit = roster.get(i);
+            s.setDress(i == 0 && n > 1 ? "officer" : unit == null ? "" : unit.id());
+            s.arm = unit == null ? Drill.Arm.FOOT : Drill.arm(unit);
+            s.armIndex = next[s.arm.ordinal()]++;
+            s.setMounted(s.arm == Drill.Arm.HORSE);
+            double[] at = Drill.formed(d) || s.arm != Drill.Arm.FOOT ? Drill.place(d, s.arm, s.armIndex, arm[s.arm.ordinal()], arm[0]) : place(d, i, n);
             int y = standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
             s.moveTo(at[0], y, at[1], d.facing, 0);
             s.setCustomName(null);
@@ -184,6 +296,7 @@ public final class Soldiers {
     /** a division split or rejoined: its soldiers and vehicles are packed away, to be unpacked afresh next second */
     public static void repack(MinecraftServer server, UUID id) {
         List<SoldierEntity> l = LIVE.remove(id);
+        ARMS.remove(id);
         if (l != null) for (SoldierEntity s : l) s.discard();
         DivisionVehicles.pack(server, id);
         Tactics.forget(id);
@@ -192,24 +305,21 @@ public final class Soldiers {
     }
 
     /** how many soldiers the division shows */
-    /**
-     * the uniform of a division's man i of n: the first is its officer, the rest wear the dress of their unit (the
-     * line slots shared out in order); the client falls back to the branch and then to the line infantry where a unit
-     * has no art (client.SoldierRenderer, tools/gen_soldier_skins.py)
-     */
-    static String dress(Division d, int i, int n) {
-        if (i == 0 && n > 1) return "officer";
-        List<String> line = new ArrayList<>();
-        for (String slot : d.slots) {
-            UnitType u = UnitType.get(slot);
-            if (u != null && !u.support()) line.add(u.id());
-        }
-        if (line.isEmpty()) return "";
-        return line.get(Math.min(line.size() - 1, (i * line.size()) / Math.max(1, n)));
-    }
-
     static int count(Division d) {
-        return Math.max(1, Math.min(MAX_SOLDIERS, (int) Math.round(d.men * Math.max(0.1, d.equipment) / MEN_PER_SOLDIER)));
+        int n = Math.max(1, Math.min(MAX_SOLDIERS, (int) Math.round(d.men * Math.max(0.1, d.equipment) / MEN_PER_SOLDIER)));
+        int guns = DivisionVehicles.guns(d);
+        if (guns == 0) return n;
+        // a gun always shows a crew that can serve it, however few men the battery counts (each then stands for fewer)
+        int slots = 0, batteries = 0;
+        for (String slot : d.slots) {
+            UnitType u = UnitType.get(slot.startsWith("+") ? slot.substring(1) : slot);
+            if (u == null || !Drill.fighting(u)) continue;
+            slots++;
+            if (Drill.arm(u) == Drill.Arm.GUNS) batteries++;
+        }
+        int others = slots == 0 ? 0 : n * (slots - batteries) / slots;
+        double left = Math.min(1, d.men / (double) Math.max(1, d.stats().men));      // a battery shot to pieces shows it
+        return Math.max(n, others + (int) Math.ceil(guns * SHOWN_CREW * left));
     }
 
     static int count(UUID division) {
@@ -282,10 +392,14 @@ public final class Soldiers {
     static void casualty(ServerLevel level, SoldierEntity s) {
         Division d = division(level.getServer(), s.division);
         if (d == null) return;
-        int men = Math.min(d.men, MEN_PER_SOLDIER);
+        int shown = 1;
+        for (SoldierEntity o : LIVE.getOrDefault(d.id, List.of())) if (o != s && o.isAlive()) shown++;
+        int men = Math.min(d.men, Math.max(1, (int) Math.round(d.men / (double) shown)));
         if (d.men > 0) d.equipment = Math.max(0.05, d.equipment - d.equipment * men / (double) d.men * 0.5);
         d.men -= men;
-        if (d.org >= 0) d.org = Math.max(0, d.org - d.orgMax() * 0.01);
+        // and the rest see him fall: they break after losing about a third, as a unit does that fights on the map alone
+        if (d.org >= 0) d.org = Math.max(0, d.org - d.orgMax() * Drill.LOSS_MORALE * men / Math.max(1.0, d.menRaised)
+                * Drill.steadiness(d, OctoWorldData.get(level.getServer()).state.divisions, dev.octocraft.war.Field.Terrain.PLAINS));
         OctoWorldData.get(level.getServer()).setDirty();
     }
 
@@ -296,5 +410,5 @@ public final class Soldiers {
     }
 
     /** a server stop or a world change: forget everything (the entities aren't saved) */
-    public static void clear() { LIVE.clear(); Tactics.clear(); dev.octocraft.vehicle.Wrecks.clear(); dev.octocraft.vehicle.Garrisons.clear(); DivisionVehicles.clear(null); }
+    public static void clear() { LIVE.clear(); ARMS.clear(); Tactics.clear(); Brigades.clear(); dev.octocraft.vehicle.Wrecks.clear(); dev.octocraft.vehicle.Garrisons.clear(); DivisionVehicles.clear(null); }
 }

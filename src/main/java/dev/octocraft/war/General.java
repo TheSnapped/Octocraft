@@ -19,7 +19,7 @@ import java.util.UUID;
  * ones he used (war.Field.generalsLearn) and officer school one at a time (war.Operations.school, up to
  * {@link #SCHOOL_CAP}). His rank still comes from battles fought. The skill levels, school, log and naming are shared
  * with the admirals ({@link Officer}).
- * There is no officer to be seen in the world yet: he is a record and a set of modifiers.
+ * In the field he is there himself, on horseback with his army or where he was sent (war.Commanders).
  */
 public final class General extends Officer {
     /** what one costs out of the treasury to raise */
@@ -132,6 +132,8 @@ public final class General extends Officer {
 
     // ---------------------------------------------------------------- his army and its operation (war.Operations)
 
+    /** the name of the brigade he leads (war.Brigades), "" for a plain army */
+    public String brigade = "";
     /** divisions attached to his command besides his own: with it, his army */
     public final List<UUID> attached = new ArrayList<>();
 
@@ -146,6 +148,15 @@ public final class General extends Officer {
     public final List<String> queue = new ArrayList<>();
     /** game time the army was last seen in post and unthreatened on a defence (not saved) */
     public long quietSince;
+    /** since when an offensive has waited for better odds: he wants less the longer he waits ({@link Operations}); not saved */
+    public long waitSince;
+
+    /** where he is in the field (war.Commanders): placed while he is out there; held: told to stand at (hx, hz), not with the army */
+    public boolean placed, held;
+    public double x, z, hx, hz;
+    public float facing;
+    /** carried off wounded until this game time */
+    public long woundedUntil;
 
     public Plan plan = Plan.NONE;
     /** advise only: he keeps his bonuses but never acts on his own; the player gives every order (2026-12-14) */
@@ -240,6 +251,7 @@ public final class General extends Officer {
         t.put("traits", tr);
         if (division != null) t.putUUID("division", division);
         t.put("attached", uuids(attached));
+        if (!brigade.isEmpty()) t.putString("brigade", brigade);
         t.putString("plan", plan.name());
         t.putDouble("tx", tx);
         t.putDouble("tz", tz);
@@ -249,6 +261,12 @@ public final class General extends Officer {
         t.put("refitting", uuids(refitting));
         t.put("released", uuids(released));
         if (adviseOnly) t.putBoolean("advise", true);
+        if (placed) {
+            t.putDouble("px", x);
+            t.putDouble("pz", z);
+            if (held) { t.putDouble("hx", hx); t.putDouble("hz", hz); }
+        }
+        if (woundedUntil > 0) t.putLong("wounded", woundedUntil);
         if (!queue.isEmpty()) {
             ListTag q = new ListTag();
             for (String s : queue) q.add(StringTag.valueOf(s));
@@ -267,6 +285,7 @@ public final class General extends Officer {
         boolean hadSkills = g.readCommon(t);
         if (t.hasUUID("division")) g.division = t.getUUID("division");
         readUuids(t, "attached", g.attached);
+        g.brigade = t.getString("brigade");
         g.plan = Doctrine.parse(Plan.class, t.getString("plan"), Plan.NONE);
         g.tx = t.getDouble("tx");
         g.tz = t.getDouble("tz");
@@ -276,6 +295,15 @@ public final class General extends Officer {
         readUuids(t, "refitting", g.refitting);
         readUuids(t, "released", g.released);
         g.adviseOnly = t.getBoolean("advise");
+        if (t.contains("px")) {
+            g.placed = true;
+            g.x = t.getDouble("px");
+            g.z = t.getDouble("pz");
+            g.held = t.contains("hx");
+            g.hx = t.getDouble("hx");
+            g.hz = t.getDouble("hz");
+        }
+        g.woundedUntil = t.getLong("wounded");
         for (Tag x : t.getList("queue", Tag.TAG_STRING)) g.queue.add(x.getAsString());
         if (!hadSkills) g.deriveSkills();                               // a save from before the skills
         if (g.school != null) g.studying = Doctrine.parse(Skill.class, t.getString("studying"), Skill.ATTACK);

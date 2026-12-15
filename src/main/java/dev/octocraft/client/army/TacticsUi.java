@@ -57,7 +57,7 @@ final class TacticsUi {
     static void decorate(GuiGraphics g, Font font, ArmyMapUi.View v, Unit u, float[] p, float sc, float t) {
         double yaw = Math.toRadians(u.facing);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);
-        float[] q = v.screen(u.x(t) + fx * 30, u.z(t) + fz * 30);
+        float[] q = v.unit(u.x(t) + fx * 30, u.z(t) + fz * 30);
         if (q != null) {
             float dx = q[0] - p[0], dy = q[1] - p[1], l = (float) Math.max(1e-3, Math.hypot(dx, dy));
             dx /= l; dy /= l;

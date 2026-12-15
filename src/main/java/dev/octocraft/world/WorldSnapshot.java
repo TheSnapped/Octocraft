@@ -38,6 +38,12 @@ public final class WorldSnapshot {
     /** goods on the move between towns, and the standing orders that send them */
     public final List<Freight> freight = new ArrayList<>();
     public final List<SupplyLine> supplyLines = new ArrayList<>();
+    /** the exchange ({@link Market}): standing orders, goods sold and on their way, and how trade has moved each price */
+    public final List<Market.Order> orders = new ArrayList<>();
+    public final List<Market.Sale> sales = new ArrayList<>();
+    public final Map<String, Double> prices = new java.util.HashMap<>();
+    /** towns held by an enemy */
+    public final Map<UUID, Occupation> occupations = new LinkedHashMap<>();
     /** the nations' division designs and the divisions raised from them */
     public final List<dev.octocraft.war.DivisionTemplate> templates = new ArrayList<>();
     public final List<dev.octocraft.war.Division> divisions = new ArrayList<>();
@@ -250,6 +256,17 @@ public final class WorldSnapshot {
         ListTag sl = new ListTag();
         supplyLines.forEach(l -> sl.add(l.toTag()));
         t.put("supplyLines", sl);
+        ListTag mo = new ListTag(), ms = new ListTag();
+        orders.forEach(o -> mo.add(o.toTag()));
+        sales.forEach(x -> ms.add(x.toTag()));
+        CompoundTag mp = new CompoundTag();
+        prices.forEach(mp::putDouble);
+        t.put("marketOrders", mo);
+        t.put("marketSales", ms);
+        t.put("marketPrices", mp);
+        ListTag oc = new ListTag();
+        occupations.values().forEach(o -> oc.add(o.toTag()));
+        t.put("occupations", oc);
         ListTag tp = new ListTag();
         templates.forEach(x -> tp.add(x.toTag()));
         t.put("templates", tp);
@@ -304,6 +321,11 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("routes", Tag.TAG_COMPOUND)) s.routes.add(Route.fromTag((CompoundTag) x));
         for (Tag x : t.getList("freight", Tag.TAG_COMPOUND)) s.freight.add(Freight.fromTag((CompoundTag) x));
         for (Tag x : t.getList("supplyLines", Tag.TAG_COMPOUND)) s.supplyLines.add(SupplyLine.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("marketOrders", Tag.TAG_COMPOUND)) s.orders.add(Market.Order.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("marketSales", Tag.TAG_COMPOUND)) s.sales.add(Market.Sale.fromTag((CompoundTag) x));
+        CompoundTag mp = t.getCompound("marketPrices");
+        for (String k : mp.getAllKeys()) s.prices.put(k, mp.getDouble(k));
+        for (Tag x : t.getList("occupations", Tag.TAG_COMPOUND)) { Occupation o = Occupation.fromTag((CompoundTag) x); s.occupations.put(o.town, o); }
         for (Tag x : t.getList("templates", Tag.TAG_COMPOUND)) s.templates.add(dev.octocraft.war.DivisionTemplate.fromTag((CompoundTag) x));
         for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) s.divisions.add(dev.octocraft.war.Division.fromTag((CompoundTag) x));
         for (Tag x : t.getList("generals", Tag.TAG_COMPOUND)) s.generals.add(dev.octocraft.war.General.fromTag((CompoundTag) x));   // none in older saves

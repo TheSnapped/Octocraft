@@ -58,13 +58,14 @@ public final class LawService {
 
     /** PLACEHOLDER base 60% plus law modifiers; towns' happiness will feed in later. */
     public static double stability(WorldSnapshot s, Nation n) {
-        return Mth.clamp(0.60 + modifier(s, n, Mod.STABILITY) - (n.unpaid ? Treasury.UNPAID_STABILITY : 0), 0, 1);
+        return Mth.clamp(0.60 + modifier(s, n, Mod.STABILITY) - (n.unpaid ? Treasury.UNPAID_STABILITY : 0)
+                - dev.octocraft.world.Occupation.unrest(s, n), 0, 1);
     }
 
     /** political power is made in the capital: none without one */
     public static double ppPerDay(WorldSnapshot s, Nation n) {
         if (n.capital == null) return 0;
-        return Math.max(0, BASE_PP_PER_DAY * (1 + modifier(s, n, Mod.PP_GAIN)));
+        return Math.max(0, BASE_PP_PER_DAY * (1 + modifier(s, n, Mod.PP_GAIN))) * dev.octocraft.world.Occupation.power(s, n);
     }
 
     public static String governmentId(Nation n) {
@@ -122,7 +123,7 @@ public final class LawService {
         if (n == null || l == null) return;
         Faction f = c.scope == LawCategory.Scope.FACTION ? s.factionOf(n.id) : null;
         // national laws: the nation's leader; faction laws: the leader of the faction's leading nation
-        boolean allowed = n.isLeader(p.getUUID()) && (c.scope == LawCategory.Scope.NATION || (f != null && f.leader.equals(n.id)));
+        boolean allowed = n.may(p.getUUID(), dev.octocraft.world.Council.Power.LAWS) && (c.scope == LawCategory.Scope.NATION || (f != null && f.leader.equals(n.id)));
         if (!allowed) {
             OctoNetwork.feedback(p, Component.translatable("msg.octocraft.leader_only"));
             return;

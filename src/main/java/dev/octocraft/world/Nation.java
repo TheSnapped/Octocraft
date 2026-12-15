@@ -19,6 +19,18 @@ public final class Nation {
     public final Set<UUID> members = new LinkedHashSet<>();
     public final Set<UUID> allianceOffers = new LinkedHashSet<>();   // nations we have offered an alliance to
     public String culture = Culture.DEFAULT.id();
+    /** its flag ({@link Flag#text}), "" for a plain one in its colour */
+    public String flag = "";
+    /** how its AI governor runs it ({@link StateAi}); null for a nation its players lead (and for native peoples) */
+    public Charter charter;
+    /** how its troops treat the native villages they take (player towns: one by one, {@link Occupation}) */
+    public Occupation.Policy villagePolicy = Occupation.Policy.REQUISITION;
+    /** ticks it stays an outcast for a massacre; since when every town of it is occupied (0: it isn't) */
+    public long outcastLeft, heldWhole;
+    /** owed to the people who bought its bonds, what it pays back a day, and customs duties taken in so far ({@link Market}) */
+    public double debt, repay, duties;
+    /** several players in one nation: offices, elections, civil war; empty for one player alone */
+    public final Council.State council = new Council.State();
     /** law category id -> level id (missing = the category's default) */
     public final Map<String, String> laws = new LinkedHashMap<>();
     /** law changes being enacted */
@@ -84,6 +96,9 @@ public final class Nation {
         members.add(leader);
     }
 
+    /** the leader, or a member whose office carries this power */
+    public boolean may(UUID player, Council.Power p) { return Council.may(this, player, p); }
+
     public boolean isLeader(UUID player) {
         return leader.equals(player);
     }
@@ -101,6 +116,14 @@ public final class Nation {
         allianceOffers.forEach(u -> o.add(NbtUtils.createUUID(u)));
         t.put("allianceOffers", o);
         t.putString("culture", culture);
+        if (!flag.isEmpty()) t.putString("flag", flag);
+        if (charter != null) t.put("charter", charter.toTag());
+        if (villagePolicy != Occupation.Policy.REQUISITION) t.putString("villages", villagePolicy.name());
+        if (charter == null && homeland.length == 0) t.put("council", council.toTag());
+        if (debt > 0) { t.putDouble("debt", debt); t.putDouble("repay", repay); }
+        if (duties > 0) t.putDouble("duties", duties);
+        if (outcastLeft > 0) t.putLong("outcast", outcastLeft);
+        if (heldWhole > 0) t.putLong("heldWhole", heldWhole);
         t.putDouble("pp", politicalPower);
         t.putDouble("treasury", treasury);
         t.putDouble("income", income);
@@ -141,6 +164,15 @@ public final class Nation {
             String c = t.getString("culture");
             n.culture = c.startsWith("native_") ? c : Culture.byId(c).id();             // a native people keeps its own
         }
+        n.flag = t.getString("flag");
+        n.villagePolicy = Occupation.policy(t.getString("villages"), Occupation.Policy.REQUISITION);
+        n.council.read(t.getCompound("council"));
+        n.debt = t.getDouble("debt");
+        n.repay = t.getDouble("repay");
+        n.duties = t.getDouble("duties");
+        n.outcastLeft = t.getLong("outcast");
+        n.heldWhole = t.getLong("heldWhole");
+        if (t.contains("charter")) n.charter = Charter.fromTag(t.getCompound("charter"));
         if (t.contains("pp")) n.politicalPower = t.getDouble("pp");
         if (t.contains("treasury")) n.treasury = t.getDouble("treasury");
         n.income = t.getDouble("income");

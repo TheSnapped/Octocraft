@@ -124,7 +124,7 @@ public class TownsScreen extends Screen implements StrategicUi {
         }
         scroll.place(x + 4, listTop(), x + W - 4, listBottom());
         scroll.content(towns.size() * ROW);
-        boolean leader = n != null && ClientState.amLeader();
+        boolean leader = n != null && ClientState.may(dev.octocraft.world.Council.Power.TOWNS);
         for (int i = 0; i < towns.size() && n != null; i++) {
             TownRecord t = towns.get(i);
             int ry = scroll.y(i * ROW) + 1;
@@ -177,7 +177,7 @@ public class TownsScreen extends Screen implements StrategicUi {
     /** why the capital can't move now, or null */
     @Nullable
     private static String capitalBlocker(Nation n) {
-        if (!ClientState.amLeader()) return "Only the nation's leader can move the capital.";
+        if (!ClientState.may(dev.octocraft.world.Council.Power.TOWNS)) return "Only the nation's leader can move the capital.";
         if (n.capitalMove != null) return "The capital is already moving.";
         if (n.politicalPower < SettlementService.MOVE_CAPITAL_PP)
             return "Needs " + (int) SettlementService.MOVE_CAPITAL_PP + " political power (you have " + (int) n.politicalPower + ").";
@@ -188,7 +188,7 @@ public class TownsScreen extends Screen implements StrategicUi {
     void menu(TownRecord t, double mx, double my) {
         Nation n = ClientState.myNation();
         if (n == null) return;
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.TOWNS);
         String notLeader = "Only the nation's leader can do this.";
         ContextMenu m = ContextMenu.titled(t.name() + " · " + t.tier().displayName())
                 .item("Open in the town view", "Plan its buildings, jobs and stock (double-click the row does the same)",
@@ -283,7 +283,7 @@ public class TownsScreen extends Screen implements StrategicUi {
             second = Component.translatable("ui.octocraft.towns.moving", to, String.format("%.1f", days));
             secondColour = GOLD;
         } else second = Component.translatable(cap == null ? "ui.octocraft.towns.no_capital_hint" : "ui.octocraft.towns.found_hint");
-        int lw = W - 2 * Theme.PAD - (n.capitalMove != null && ClientState.amLeader() ? 110 : 0);
+        int lw = W - 2 * Theme.PAD - (n.capitalMove != null && ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? 110 : 0);
         var lines = font.split(second, lw);
         for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), x + Theme.PAD, y + 31 + i * 9, secondColour, false);
 

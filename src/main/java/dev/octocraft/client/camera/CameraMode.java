@@ -42,6 +42,22 @@ public interface CameraMode {
     /** Return true to consume the key. */
     default boolean keyPressed(int key, int scanCode, int modifiers, TopDownCamera cam) { return false; }
 
+    /** how flat the camera may look, in degrees below the horizon */
+    default float minPitch() { return 25; }
+
+    default double minDistance() { return TopDownCamera.MIN_DIST; }
+
+    default double maxDistance() { return TopDownCamera.MAX_DIST; }
+
+    /** somewhere this mode may look besides near the player and the nation's land (the server has the last word: EagleView) */
+    default boolean mayLook(double x, double z) { return false; }
+
+    /** a right drag the mode doesn't take turns the camera, as a middle drag does */
+    default boolean rightDragTurns() { return false; }
+
+    /** a small screen opened over the view (a name prompt) that goes back to it: don't leave the camera */
+    default boolean keepsUnder(net.minecraft.client.gui.screens.Screen s) { return false; }
+
     /** One-line control help shown at the bottom right. */
     default String help() { return ""; }
 }

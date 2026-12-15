@@ -57,6 +57,28 @@ public final class ClientArmy {
     public static final Map<UUID, Unit> UNITS = new LinkedHashMap<>();
     /** attacker, defender, skirmish */
     public static final List<Object[]> BATTLES = new ArrayList<>();
+    /** a general in the field, on his horse */
+    public static final class Rider {
+        public UUID id, nation;
+        public String name;
+        public double x, z, px, pz;
+        public boolean own, held;
+
+        public double x(float t) { return px + (x - px) * t; }
+
+        public double z(float t) { return pz + (z - pz) * t; }
+    }
+
+    public static final Map<UUID, Rider> GENERALS = new LinkedHashMap<>();
+    /** the own general picked to be moved about (no divisions are selected with him) */
+    @Nullable public static UUID general;
+
+    @Nullable
+    public static Rider selectedGeneral() {
+        Rider r = general == null || !SELECTED.isEmpty() ? null : GENERALS.get(general);
+        return r != null && r.own ? r : null;
+    }
+
     public static ListTag air = new ListTag(), navy = new ListTag(), regions = new ListTag();
     public static final Set<UUID> SELECTED = new LinkedHashSet<>();
     public static final Map<Integer, Set<UUID>> GROUPS = new HashMap<>();
@@ -91,6 +113,25 @@ public final class ClientArmy {
             u.own = d.contains("order") ? d : null;
             u.tag = d;
         }
+        Set<UUID> riders = new java.util.HashSet<>();
+        for (Tag x : t.getList("generals", Tag.TAG_COMPOUND)) {
+            CompoundTag d = (CompoundTag) x;
+            UUID id = d.getUUID("id");
+            riders.add(id);
+            Rider r = GENERALS.get(id);
+            boolean fresh = r == null;
+            if (fresh) { r = new Rider(); r.id = id; GENERALS.put(id, r); }
+            r.nation = d.getUUID("nation");
+            r.name = d.getString("name");
+            double nx = d.getFloat("x"), nz = d.getFloat("z");
+            if (fresh) { r.px = nx; r.pz = nz; } else { r.px = r.x(progress()); r.pz = r.z(progress()); }
+            r.x = nx;
+            r.z = nz;
+            r.own = d.getBoolean("own");
+            r.held = d.getBoolean("held");
+        }
+        GENERALS.keySet().retainAll(riders);
+        if (general != null && !riders.contains(general)) general = null;
         UNITS.keySet().retainAll(seen);
         SELECTED.retainAll(seen);
         BATTLES.clear();

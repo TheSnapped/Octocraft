@@ -38,6 +38,8 @@ public final class Division {
     public int men;
     /** people carried off from enemy towns, marching with the division (world.Bondage) */
     public int captives;
+    /** goods taken from enemy towns, carried by the men until they reach a town of their own (world.Occupation) */
+    public final java.util.Map<String, Integer> loot = new java.util.LinkedHashMap<>();
     /** game time training finishes (0 = ready) */
     public long readyAt;
 
@@ -92,6 +94,9 @@ public final class Division {
     /** the charge: game time it struck home, blocks run toward the enemy; when its melee began (not saved) */
     public long chargeAt, meleeSince;
     public double chargeRun;
+    /** blocks a second it moved in the last second, and when (not saved): its men keep pace with it between the steps */
+    public double vx, vz;
+    public long steppedAt;
     /** the enemy it faces in the present battle (not saved) */
     public UUID primary;
     /** game time a timed hold ends (Order.secs), 0: none (not saved: the order keeps its seconds) */
@@ -211,6 +216,7 @@ public final class Division {
         t.put("slots", s);
         t.putInt("men", men);
         t.putInt("captives", captives);
+        if (!loot.isEmpty()) { CompoundTag l = new CompoundTag(); loot.forEach(l::putInt); t.put("loot", l); }
         t.putLong("readyAt", readyAt);
         t.putDouble("xp", xp);
         t.putBoolean("placed", placed);
@@ -291,6 +297,8 @@ public final class Division {
         d.equipment = t.contains("equipment") ? t.getDouble("equipment") : 1;
         d.entrench = t.getDouble("entrench");
         d.captives = t.getInt("captives");
+        CompoundTag lt = t.getCompound("loot");
+        for (String k : lt.getAllKeys()) d.loot.put(k, lt.getInt(k));
         d.grenades = t.getInt("grenades");
         d.supply = t.contains("supply") ? t.getDouble("supply") : 1;
         d.food = t.contains("food") ? t.getDouble("food") : 1;            // older saves: rations and fodder start full

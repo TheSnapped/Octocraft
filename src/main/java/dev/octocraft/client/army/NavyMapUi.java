@@ -318,7 +318,7 @@ public final class NavyMapUi {
                 + (adm.traits.isEmpty() ? "" : "  ·  " + adm.traitList());
         int bw = 50, bx = x0 + pw - 7 * (bw + 2) - 4;
         g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, dev.octocraft.client.Theme.BRASS);
-        if (ClientState.amLeader() && !adm.atSchool()) {
+        if (ClientState.may(dev.octocraft.world.Council.Power.ARMY) && !adm.atSchool()) {
             String id = adm.id.toString();
             ArmyMapUi.button(add, bx, top + 2, bw, 13, adm.adviseOnly ? "Command" : "Advise",
                     adm.adviseOnly ? adm.name + " only advises (his bonuses still count). Let him command again: operations, and fighting his ships in battle"
@@ -355,7 +355,7 @@ public final class NavyMapUi {
     private static void fleetMenu(CompoundTag f, double mx, double my) {
         String id = f.getString("id");
         var adm = admiralOf(id);
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         Minecraft mc = Minecraft.getInstance();
         var m = dev.octocraft.client.ui.ContextMenu.titled(f.getString("name") + (adm == null ? "" : " · " + adm.title()))
                 .item("Select", () -> { SELECTED.clear(); SELECTED.add(id); })

@@ -61,8 +61,6 @@ public final class NavalBattles {
             // ships whose fleet is gone (laid up, merged, removed) leave the battle
             b.ships.removeIf(s -> { Fleet f = fleets.get(s.fleet); return f == null || !s.sunk && !f.ships.contains(s.ship); });
             if (now % 20 == 0) {
-                double[] c = centre(b);
-                b.wind = NavalWind.at(c[0], c[1], level.getDayTime());
                 b.openSea.clear();
                 b.withdrawing.clear();
                 for (UUID id : fleets.keySet()) {
@@ -129,7 +127,6 @@ public final class NavalBattles {
         c.reloadMul = a.reloadMul();
         c.accuracy = a.accuracyMul();
         c.morale = a.moraleBonus();
-        c.irons = a.irons();
         c.turnMul = a.turnMul();
         c.speedMul = a.speedMul();
         c.burnMul = a.burnMul();
@@ -156,7 +153,6 @@ public final class NavalBattles {
         if (ba == null && bb == null) {
             NavalBattle n = new NavalBattle();
             n.place = dev.octocraft.war.Field.placeName(new ArrayList<>(OctoWorld.get(server).towns()), (a.x + b.x) / 2, (a.z + b.z) / 2);
-            n.wind = NavalWind.at((a.x + b.x) / 2, (a.z + b.z) / 2, server.overworld().getDayTime());
             ServerLevel level = server.overworld();
             n.water = (x, z) -> Fleets.water(level, x, z);
             // each fleet comes on in line ahead heading for the other
@@ -166,10 +162,8 @@ public final class NavalBattles {
             n.join(b, 1, command(w, b));
             ACTIVE.add(n);
             String an = nationName(w, a.nation), bn = nationName(w, b.nation);
-            Fleets.tell(server, w, a.nation, "§6Battle off " + n.place + ":§r " + a.name + " engages " + bn + "'s " + b.name + ". " + windLine(n)
-                    + " Open the navy map to command your ships.");
-            Fleets.tell(server, w, b.nation, "§6Battle off " + n.place + ":§r " + b.name + " is engaged by " + an + "'s " + a.name + ". " + windLine(n)
-                    + " Open the navy map to command your ships.");
+            Fleets.tell(server, w, a.nation, "§6Battle off " + n.place + ":§r " + a.name + " engages " + bn + "'s " + b.name + ". Open the navy map to command your ships.");
+            Fleets.tell(server, w, b.nation, "§6Battle off " + n.place + ":§r " + b.name + " is engaged by " + an + "'s " + a.name + ". Open the navy map to command your ships.");
             return;
         }
         NavalBattle n = ba != null ? ba : bb;
@@ -180,8 +174,6 @@ public final class NavalBattles {
         for (int s = 0; s < 2; s++)
             for (UUID nat : nations(n, s)) Fleets.tell(server, w, nat, joiner.name + " (" + nationName(w, joiner.nation) + ") joins the battle off " + n.place + ".");
     }
-
-    static String windLine(NavalBattle n) { return "Wind: " + n.wind.force() + " from the " + n.wind.compass() + "."; }
 
     static int sideOf(NavalBattle n, UUID fleet) {
         for (Warship s : n.ships) if (s.fleet.equals(fleet)) return s.side;
@@ -467,8 +459,6 @@ public final class NavalBattles {
         NavalBattle b = of(f.id);
         if (b == null) return;
         t.putString("battle", b.id.toString());
-        t.putFloat("windFrom", (float) b.wind.from());
-        t.putFloat("windStr", (float) b.wind.strength());
         t.putInt("side", sideOf(b, f.id));
         NavalBattle.Command c = b.commands.get(f.id);
         if (c != null && c.ai) t.putBoolean("admiralFights", true);

@@ -202,7 +202,7 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
         H = Math.min(MAX_H, height - 8);
         seenVersion = ClientState.version;
         int x = left(), y = top(), by = y + H - 24;
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         // ---- the designs
         int bx = x + 6;
         DivisionTemplate cur = edited();

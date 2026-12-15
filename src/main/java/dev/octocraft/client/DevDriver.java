@@ -111,7 +111,7 @@ final class DevDriver {
         ticks++;
         if (queue == null) {
             queue = new ArrayList<>();
-            for (Scenario s : all()) if (tests.equals("all") && !s.name().equals("militarysandbox") || List.of(tests.split(",")).contains(s.name())) queue.add(s);
+            for (Scenario s : all()) if (tests.equals("all") && !s.name().equals("militarysandbox") && !s.name().startsWith("showcase") || List.of(tests.split(",")).contains(s.name())) queue.add(s);
             start = ticks + 60;
         }
         if (index >= queue.size()) {
@@ -379,12 +379,27 @@ final class DevDriver {
                     mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
                 }),
                 step(200, (mc, s) -> shot(mc, "oc_worldmap_resources")),
-                step(210, (mc, s) -> {
+                step(204, (mc, s) -> dev.octocraft.client.worldmap.ResourcePanel.only("iron")),
+                step(208, (mc, s) -> shot(mc, "oc_worldmap_iron")),
+                step(214, (mc, s) -> {
                     dev.octocraft.client.worldmap.WorldMapScreen.showResources(false);
                     mc.setScreen(null);
                 }))));
         all.add(new Scenario("remote", remoteSteps()));
         all.add(new Scenario("roadbuild", roadBuildSteps()));
+        all.add(new Scenario("fieldarms", fieldArmsSteps()));
+        all.add(new Scenario("chargerun", chargeRunSteps()));
+        all.add(new Scenario("brigade", brigadeSteps()));
+        all.add(new Scenario("flags", flagSteps()));
+        all.add(new Scenario("states", stateSteps()));
+        all.add(new Scenario("occupation", occupationSteps()));
+        all.add(new Scenario("council", councilSteps()));
+        all.add(new Scenario("market", marketSteps()));
+        all.add(new Scenario("longbattle", longBattleSteps()));
+        all.add(new Scenario("battleview", battleViewSteps()));
+        all.add(new Scenario("generalfield", generalFieldSteps()));
+        all.add(new Scenario("showcase", showcaseSteps(false)));          // not a test: everything to play with, on the 1:500 map
+        all.add(new Scenario("showcasecheck", showcaseSteps(true)));
         all.add(new Scenario("militarysandbox", militarySandboxSteps()));   // not a test: two armies to command by hand
         all.add(new Scenario("roadworks", roadWorksSteps()));   // viaducts, cuttings and tunnels (Q12)
         all.add(new Scenario("settlership", settlerShipSteps()));   // settlers from the map, and their ship at sea
@@ -418,7 +433,7 @@ final class DevDriver {
         all.add(new Scenario("firecontrol", fireControlSteps()));
         all.add(new Scenario("charge", chargeSteps()));
         all.add(new Scenario("orderqueue", orderQueueSteps()));
-        all.add(new Scenario("navalwind", navalWindSteps()));
+        all.add(new Scenario("navalsail", navalSailSteps()));
         all.add(new Scenario("broadside", broadsideSteps()));
         all.add(new Scenario("boarding", boardingSteps()));
         all.add(new Scenario("barracks", barracksSteps()));
@@ -842,6 +857,18 @@ final class DevDriver {
         Octocraft.LOGGER.info("DEVTEST {}", msg);
     }
 
+    /** beyond the copied part of the map: open sea at the map's sea level */
+    private static net.minecraft.world.level.levelgen.WorldDimensions seaAround(net.minecraft.core.RegistryAccess ra) {
+        var dims = ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions();
+        var biomes = ra.lookupOrThrow(Registries.BIOME);
+        var flat = net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings.getDefault(biomes,
+                        ra.lookupOrThrow(Registries.STRUCTURE_SET), ra.lookupOrThrow(Registries.PLACED_FEATURE))
+                .withBiomeAndLayers(List.of(new net.minecraft.world.level.levelgen.flat.FlatLayerInfo(110, net.minecraft.world.level.block.Blocks.STONE),
+                                new net.minecraft.world.level.levelgen.flat.FlatLayerInfo(17, net.minecraft.world.level.block.Blocks.WATER)),
+                        java.util.Optional.empty(), biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.OCEAN));
+        return dims.replaceOverworldGenerator(ra, new net.minecraft.world.level.levelgen.FlatLevelSource(flat));
+    }
+
     private static void createWorld(Minecraft mc, ResourceKey<WorldPreset> preset) {
         Path dir = mc.gameDirectory.toPath().resolve("saves").resolve(WORLD);
         if (Files.exists(dir)) {
@@ -851,12 +878,22 @@ final class DevDriver {
                 Octocraft.LOGGER.error("DEVTEST could not delete old world", e);
             }
         }
+        boolean earth = tests.startsWith("showcase");
+        if (earth) {                                                     // the part of the real map it is played on
+            Path from = mc.gameDirectory.toPath().resolve("regions"), to = dir.resolve("region");
+            try (Stream<Path> st = Files.list(from)) {
+                Files.createDirectories(to);
+                for (Path p : st.toList()) Files.copy(p, to.resolve(p.getFileName().toString()));
+            } catch (IOException e) {
+                Octocraft.LOGGER.error("DEVTEST no map regions in {}", from, e);
+            }
+        }
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(20250607L, true, false),
-                ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
+                ra -> earth ? seaAround(ra) : ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
                 new TitleScreen());
     }
 
@@ -1426,13 +1463,12 @@ final class DevDriver {
 
     // ---------------------------------------------------------------- tactical sea battles (war.navy.NavalBattle)
 
-    /** a battle with no world: fleets a (side 0) and b (side 1) of the classes given, ships in line, a fixed wind */
-    private static dev.octocraft.war.navy.NavalBattle seaFight(long seed, double windFrom, double[] a, dev.octocraft.war.navy.NavalBattle.Command ca,
+    /** a battle with no world: fleets a (side 0) and b (side 1) of the classes given, ships in line */
+    private static dev.octocraft.war.navy.NavalBattle seaFight(long seed, double[] a, dev.octocraft.war.navy.NavalBattle.Command ca,
                                                                dev.octocraft.war.navy.ShipClass[] ac, double[] b, dev.octocraft.war.navy.NavalBattle.Command cb,
                                                                dev.octocraft.war.navy.ShipClass... bc) {
         var n = new dev.octocraft.war.navy.NavalBattle();
         n.rnd = new java.util.Random(seed);
-        n.wind = new dev.octocraft.war.navy.NavalWind.Wind(windFrom, 0.55);
         var fa = new dev.octocraft.war.navy.Fleet(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "Blue");
         var fb = new dev.octocraft.war.navy.Fleet(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "Red");
         fa.x = a[0]; fa.z = a[1]; fa.heading = (float) a[2];
@@ -1471,66 +1507,52 @@ final class DevDriver {
     }
 
     /**
-     * navalwind: the points of sail (nothing in irons, slow close-hauled, best on a broad reach), the wind's strength,
-     * an admiral's seamanship pointing higher; steamers ignore the wind but burn coal (more a block at full ahead); a
-     * steam frigate can sail (no way into the wind) or steam; a sailing ship beats to windward by tacking; the wind
-     * field is real (varies, in range) and fixed for tests
+     * navalsail: there is no wind. A ship under sail makes the same speed on every heading and goes straight to where
+     * she is ordered; steam is faster but burns coal (more at full ahead); a steam frigate can do either and sails on
+     * when her coal is gone
      */
-    private static List<Step> navalWindSteps() {
+    private static List<Step> navalSailSteps() {
         List<Step> st = new ArrayList<>();
         boolean[] ok = {true};
         java.util.function.BiConsumer<Boolean, String> check = (good, what) -> {
-            log("navalwind: " + (good ? "ok " : "WRONG ") + what);
+            log("navalsail: " + (good ? "ok " : "WRONG ") + what);
             if (!good) ok[0] = false;
         };
-        var T = dev.octocraft.war.navy.NavalTactics.class;
         var MW = dev.octocraft.war.navy.ShipClass.MAN_OF_WAR;
         var IC = dev.octocraft.war.navy.ShipClass.IRONCLAD;
         var FR = dev.octocraft.war.navy.ShipClass.FRIGATE;
         st.add(step(0, (mc, s) -> s.execute(() -> {
-            double irons = dev.octocraft.war.navy.NavalTactics.IRONS;
-            java.util.function.DoubleUnaryOperator pos = a -> dev.octocraft.war.navy.NavalTactics.pointOfSail(a, irons);
-            check.accept(pos.applyAsDouble(0) == 0 && pos.applyAsDouble(30) == 0 && pos.applyAsDouble(irons - 1) == 0,
-                    "in irons (0, 30, " + (irons - 1) + " degrees off the wind): no way at all");
-            check.accept(pos.applyAsDouble(60) < pos.applyAsDouble(90) && pos.applyAsDouble(90) < pos.applyAsDouble(125) && pos.applyAsDouble(180) < pos.applyAsDouble(125),
-                    String.format("close-hauled %.2f < beam reach %.2f < broad reach %.2f > running %.2f", pos.applyAsDouble(60), pos.applyAsDouble(90),
-                            pos.applyAsDouble(125), pos.applyAsDouble(180)));
-            check.accept(dev.octocraft.war.navy.NavalTactics.windSpeed(0.05) < dev.octocraft.war.navy.NavalTactics.windSpeed(0.5)
-                    && dev.octocraft.war.navy.NavalTactics.windSpeed(1.0) < dev.octocraft.war.navy.NavalTactics.windSpeed(0.8),
-                    "calm slows her, a gale makes her reef");
-            // a man-of-war and an ironclad, the wind from the east (0)
-            var n = seaFight(1, 0, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW, IC}, new double[] {0, 5000, 0}, captains(), MW);
-            var mw = n.side(0).get(0);
-            var ic = n.side(0).get(1);
-            double into = n.sailSpeed(mw, 0), close = n.sailSpeed(mw, 60), beam = n.sailSpeed(mw, 90), broad = n.sailSpeed(mw, 125), run = n.sailSpeed(mw, 180);
-            check.accept(into == 0 && close > 0 && close < beam && beam < broad && run < broad,
-                    String.format("man-of-war, blocks a second: into the wind %.2f, close-hauled %.2f, beam %.2f, broad reach %.2f, running %.2f", into, close, beam, broad, run));
-            double i0 = n.maxSpeed(ic, 0), i90 = n.maxSpeed(ic, 90), i180 = n.maxSpeed(ic, 180);
-            check.accept(Math.abs(i0 - i90) < 1e-9 && Math.abs(i0 - i180) < 1e-9 && i0 > 0 && ic.steaming,
-                    String.format("the ironclad steams at %.2f whatever her heading to the wind", i0));
-            // a skilled admiral points higher
-            var skilled = admiralCmd();
-            skilled.irons = dev.octocraft.war.navy.NavalTactics.IRONS - 3 * dev.octocraft.war.navy.NavalTactics.POINTING;
-            n.commands.put(mw.fleet, skilled);
-            double high = n.sailSpeed(mw, irons - 3);
-            n.commands.put(mw.fleet, captains());
-            check.accept(high > 0 && n.sailSpeed(mw, irons - 3) == 0, String.format("%.0f degrees off the wind: %.2f for Seamanship 4, nothing for a plain captain", irons - 3, high));
-            // a steam frigate: sail only, steam only, either
-            var f = seaFight(2, 0, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {FR}, new double[] {0, 5000, 0}, captains(), MW);
+            // the same order on eight bearings: the same way made good on each
+            double least = 1e9, most = 0;
+            for (int k = 0; k < 8; k++) {
+                double a = Math.toRadians(k * 45);
+                var n = seaFight(4, new double[] {0, 0, k * 45}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 5000, 0}, captains(), MW);
+                var w = n.side(0).getFirst();
+                w.order.set(dev.octocraft.war.navy.NavalBattle.Order.MOVE, null);
+                w.order.tx = Math.cos(a) * 2000;
+                w.order.tz = Math.sin(a) * 2000;
+                double x0 = w.x, z0 = w.z;
+                for (int t = 0; t < 150; t++) { shadow(n, w); n.step(0.2); }
+                double made = Math.hypot(w.x - x0, w.z - z0);
+                least = Math.min(least, made);
+                most = Math.max(most, made);
+            }
+            check.accept(least > 10 && most - least < most * 0.05, String.format("a man-of-war makes %.1f to %.1f blocks in 30 s whatever her heading", least, most));
+            var f = seaFight(2, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {FR}, new double[] {0, 5000, 0}, captains(), MW);
             var fr = f.side(0).getFirst();
             fr.propulsion = dev.octocraft.war.navy.NavalBattle.Propulsion.SAIL;
-            double sailInto = f.maxSpeed(fr, 0), sailBroad = f.maxSpeed(fr, 125);
+            double sail = f.maxSpeed(fr);
             fr.propulsion = dev.octocraft.war.navy.NavalBattle.Propulsion.STEAM;
-            double steamInto = f.maxSpeed(fr, 0);
+            double steam = f.maxSpeed(fr);
             fr.propulsion = dev.octocraft.war.navy.NavalBattle.Propulsion.AUTO;
-            check.accept(sailInto == 0 && sailBroad > 0 && steamInto > 0 && f.maxSpeed(fr, 0) == steamInto,
-                    String.format("frigate: under sail alone %.2f into the wind, %.2f broad reach; steaming %.2f into it", sailInto, sailBroad, steamInto));
+            check.accept(sail > 0 && steam > sail && f.maxSpeed(fr) == steam, String.format("frigate: %.2f under sail, %.2f steaming, the faster by default", sail, steam));
             fr.ship.coal = 0;
-            check.accept(f.maxSpeed(fr, 0) == 0 && f.maxSpeed(fr, 125) > 0, "out of coal she sails on (but not into the wind)");
+            check.accept(f.maxSpeed(fr) == sail, "out of coal she sails on");
+            check.accept(FR.armour == 0 && !FR.armoured() && dev.octocraft.war.navy.ShipClass.MONITOR.armoured(), "the frigate is unarmoured oak, the monitor armoured");
             // coal: an ironclad steaming 30 s at full and at half ahead
             double[] per = new double[2];
             for (int i = 0; i < 2; i++) {
-                var c = seaFight(3, 0, new double[] {0, 0, 90}, captains(), new dev.octocraft.war.navy.ShipClass[] {IC}, new double[] {0, 5000, 0}, captains(), MW);
+                var c = seaFight(3, new double[] {0, 0, 90}, captains(), new dev.octocraft.war.navy.ShipClass[] {IC}, new double[] {0, 5000, 0}, captains(), MW);
                 var s0 = c.side(0).getFirst();
                 s0.order.set(dev.octocraft.war.navy.NavalBattle.Order.MOVE, null);
                 s0.order.tx = 0;
@@ -1541,31 +1563,7 @@ final class DevDriver {
                 per[i] = (c0 - s0.ship.coal) / Math.max(1, s0.z - z0);
             }
             check.accept(per[0] > 0 && per[0] > per[1] * 1.3, String.format("coal a block: %.4f at full ahead, %.4f at half", per[0], per[1]));
-            // beating to windward: a man-of-war ordered to a point dead upwind makes ground by tacking
-            var bt = seaFight(4, 0, new double[] {0, 0, 90}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 5000, 0}, captains(), MW);
-            var b0 = bt.side(0).getFirst();
-            b0.order.set(dev.octocraft.war.navy.NavalBattle.Order.MOVE, null);
-            b0.order.tx = 400;
-            b0.order.tz = 0;
-            double x0 = b0.x;
-            boolean irons0 = false;
-            for (int k = 0; k < 600; k++) {
-                shadow(bt, b0);
-                bt.step(0.2);
-                if (k > 50 && Math.abs(dev.octocraft.war.navy.NavalBattle.diff(b0.heading, 0)) < irons - 6 && b0.speed > 1) irons0 = true;
-            }
-            check.accept(b0.x - x0 > 20 && !irons0, String.format("beating to windward: %.0f blocks made good in 2 minutes, never sailing in irons", b0.x - x0));
-            // the real wind: in range, varies from place to place
-            long day = s.overworld().getDayTime();
-            var w1 = dev.octocraft.war.navy.NavalWind.at(0, 0, day);
-            var w2 = dev.octocraft.war.navy.NavalWind.at(20000, -30000, day + 50000);
-            check.accept(w1.strength() >= 0 && w1.strength() <= 1 && w2.strength() >= 0 && w2.strength() <= 1
-                    && (Math.abs(dev.octocraft.war.navy.NavalBattle.diff(w1.from(), w2.from())) > 1 || Math.abs(w1.strength() - w2.strength()) > 0.01),
-                    "the wind field: " + w1.force() + " from the " + w1.compass() + " here, " + w2.force() + " from the " + w2.compass() + " there");
-            dev.octocraft.war.navy.NavalWind.FIXED = new dev.octocraft.war.navy.NavalWind.Wind(45, 0.6);
-            check.accept(dev.octocraft.war.navy.NavalWind.at(123, 456, day).from() == 45, "a fixed wind for tests");
-            dev.octocraft.war.navy.NavalWind.FIXED = null;
-            pass("navalwind", ok[0], "points of sail, irons, gale and calm, seamanship, steam ignores the wind and burns coal (more at full), sail or steam, tacking, the wind field");
+            pass("navalsail", ok[0], "the same speed under sail on every heading, sail or steam, coal at full and half ahead, the frigate unarmoured");
         })));
         st.add(step(10, (mc, s) -> {}));
         return st;
@@ -1577,7 +1575,7 @@ final class DevDriver {
      * reloads); raking from astern does more hull and far more crew harm than the same shot abeam; round shot holes the
      * hull, chain the sails, grape the crew, shell fires oak; armour turns round shot from a wooden ship and shell from
      * anyone; ironclads beat wooden ships, an admiral's line beats the same ships fought by their captains, a monitor
-     * holds her own inshore against two frigates; the weather gauge helps the guns
+     * holds her own inshore against two frigates
      */
     private static List<Step> broadsideSteps() {
         List<Step> st = new ArrayList<>();
@@ -1597,7 +1595,7 @@ final class DevDriver {
         var A = dev.octocraft.war.navy.NavalTactics.Ammo.class;
         st.add(step(0, (mc, s) -> s.execute(() -> {
             // a man-of-war heading east (0) at the origin; the target placed round her
-            var n = seaFight(1, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW, MO}, new double[] {0, 30, 0}, captains(), MW);
+            var n = seaFight(1, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW, MO}, new double[] {0, 30, 0}, captains(), MW);
             var me = n.side(0).get(0);
             var mon = n.side(0).get(1);
             var t = n.side(1).getFirst();
@@ -1643,7 +1641,7 @@ final class DevDriver {
             // raking: the same weight of round shot from abeam and from astern into fresh targets
             double[] hull = new double[2], crew = new double[2];
             for (int i = 0; i < 2; i++) {
-                var r = seaFight(5, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 0, 0}, captains(), MW);
+                var r = seaFight(5, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 0, 0}, captains(), MW);
                 var a = r.side(0).getFirst();
                 var b = r.side(1).getFirst();
                 b.x = 0; b.z = 0; b.heading = 0;
@@ -1658,7 +1656,7 @@ final class DevDriver {
             // the kinds of shot, the same hits on a fresh man-of-war each
             java.util.Map<String, double[]> eff = new java.util.LinkedHashMap<>();
             for (var am : dev.octocraft.war.navy.NavalTactics.Ammo.values()) {
-                var r = seaFight(6, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 0, 0}, captains(), MW);
+                var r = seaFight(6, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 0, 0}, captains(), MW);
                 var a = r.side(0).getFirst();
                 var b = r.side(1).getFirst();
                 a.x = 0; a.z = 25; b.x = 0; b.z = 0; b.heading = 0;
@@ -1674,7 +1672,7 @@ final class DevDriver {
             double[] dmg = new double[4];
             Object[][] cases = {{MW, MW, "ROUND"}, {MW, IC, "ROUND"}, {IC, IC, "ROUND"}, {IC, IC, "SHELL"}};
             for (int i = 0; i < cases.length; i++) {
-                var r = seaFight(7, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {(dev.octocraft.war.navy.ShipClass) cases[i][0]},
+                var r = seaFight(7, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {(dev.octocraft.war.navy.ShipClass) cases[i][0]},
                         new double[] {0, 0, 0}, captains(), (dev.octocraft.war.navy.ShipClass) cases[i][1]);
                 var a = r.side(0).getFirst();
                 var b = r.side(1).getFirst();
@@ -1684,33 +1682,28 @@ final class DevDriver {
             }
             check.accept(dmg[1] < dmg[0] * 0.4 && dmg[2] > dmg[1] * 2 && dmg[3] < dmg[2] * 0.7,
                     String.format("armour: oak's round shot on oak %.1f, on iron %.1f; an ironclad's rifles on iron %.1f, her shell on iron %.1f", dmg[0], dmg[1], dmg[2], dmg[3]));
-            // the gauge
-            var gz = seaFight(8, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 0, 0}, captains(), MW);
-            var ga = gz.side(0).getFirst();
-            var gb = gz.side(1).getFirst();
-            gb.x = 0; gb.z = 0; ga.x = 0; ga.z = 30;                 // the wind from the south (+z): ga is to windward
-            double up = gz.hitShare(ga, gb), down = gz.hitShare(gb, ga);
-            check.accept(gz.windward(ga, gb) && up > down * 1.1, String.format("the weather gauge: %.2f of the shot hits from windward, %.2f from leeward", up, down));
             // battles fought out
             int icWins = 0, lineWins = 0, monHolds = 0;
             for (long seed = 1; seed <= 4; seed++) {
-                if (fightOut(seaFight(seed, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {IC},
+                if (fightOut(seaFight(seed, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {IC},
                         new double[] {0, 60, 180}, captains(), MW, MW), 900) == 0) icWins++;
             }
-            for (long seed = 1; seed <= 6; seed++) {
-                if (fightOut(seaFight(seed, 90, new double[] {0, 70, 180}, admiralCmd(), new dev.octocraft.war.navy.ShipClass[] {MW, MW, MW},
-                        new double[] {60, 0, 0}, captains(), MW, MW, MW), 900) == 0) lineWins++;
+            java.util.Random pos = new java.util.Random(5);                     // met anyhow, at any range: the admiral's hand, not a lucky start
+            for (long seed = 1; seed <= 60; seed++) {
+                double br = pos.nextDouble() * Math.PI * 2, far = 70 + pos.nextDouble() * 60;
+                if (fightOut(seaFight(seed, new double[] {0, 0, pos.nextDouble() * 360}, admiralCmd(), new dev.octocraft.war.navy.ShipClass[] {MW, MW, MW},
+                        new double[] {Math.cos(br) * far, Math.sin(br) * far, pos.nextDouble() * 360}, captains(), MW, MW, MW), 900) == 0) lineWins++;
             }
             for (long seed = 1; seed <= 3; seed++) {
-                var m = seaFight(seed, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MO}, new double[] {-20, 0, 180}, captains(), FR, FR);
+                var m = seaFight(seed, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MO}, new double[] {-20, 0, 180}, captains(), FR, FR);
                 for (double tt = 0; tt < 45; tt += 0.2) m.step(0.2);
                 double mos = m.side(0).getFirst().hull(), frs = (m.side(1).get(0).hull() + m.side(1).get(1).hull()) / 2;
                 if (mos > frs && mos > 0.3) monHolds++;
             }
             check.accept(icWins >= 3, "an ironclad against two men-of-war: wins " + icWins + " of 4");
-            check.accept(lineWins >= 4, "three men-of-war under an admiral (line, gauge, shot chosen) against three fought by their captains: wins " + lineWins + " of 6");
+            check.accept(lineWins >= 33, "three men-of-war under an admiral (line, shot chosen) against three fought by their captains: wins " + lineWins + " of 60");
             check.accept(monHolds == 3, "a monitor inshore against two frigates: ahead after 45 s in " + monHolds + " of 3");
-            pass("broadside", ok[0], "arcs, range, reload (crew, admiral, change of shot), raking, the four shots, armour, the gauge, ironclads, the admiral's line, the monitor");
+            pass("broadside", ok[0], "arcs, range, reload (crew, admiral, change of shot), raking, the four shots, armour, ironclads, the admiral's line, the monitor");
         })));
         st.add(step(10, (mc, s) -> {}));
         return st;
@@ -1738,7 +1731,7 @@ final class DevDriver {
         var K = dev.octocraft.war.navy.NavalBattle.Kind.class;
         st.add(step(0, (mc, s) -> s.execute(() -> {
             // morale breaks: she strikes
-            var n = seaFight(1, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 100, 0}, captains(), MW, MW);
+            var n = seaFight(1, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 100, 0}, captains(), MW, MW);
             var blue = n.side(0).getFirst();
             var red = n.side(1).getFirst();
             red.morale = dev.octocraft.war.navy.NavalTactics.STRIKE - 0.02;
@@ -1759,7 +1752,7 @@ final class DevDriver {
             n.scuttle(red);
             check.accept(red.sunk, "a prize scuttled");
             // boarders: a man-of-war carries a short-handed frigate
-            var b = seaFight(2, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 5, 0}, captains(), FR);
+            var b = seaFight(2, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 5, 0}, captains(), FR);
             var mw = b.side(0).getFirst();
             var fr = b.side(1).getFirst();
             fr.ship.crew = 0.3;
@@ -1771,7 +1764,7 @@ final class DevDriver {
             for (int i = 0; i < 300 && fr.side == 1; i++) b.step(0.2);
             check.accept(fr.side == 0 && fr.prize && fr.nation.equals(mw.nation), String.format("boarded: the frigate (crew 30%%) carried by the man-of-war's boarders (her crew now %.0f%%)", mw.ship.crew * 100));
             // a monitor battened down throws them back
-            var m = seaFight(3, 90, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 5, 0}, captains(), MO);
+            var m = seaFight(3, new double[] {0, 0, 0}, captains(), new dev.octocraft.war.navy.ShipClass[] {MW}, new double[] {0, 5, 0}, captains(), MO);
             var mw2 = m.side(0).getFirst();
             var mo = m.side(1).getFirst();
             mw2.ship.crew = 0.3;
@@ -1807,7 +1800,6 @@ final class DevDriver {
             // on the world: a fight between two fleets, the red ship struck and her side beaten
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
             dev.octocraft.war.navy.Fleets.TEST_COAST = X + 400;
-            dev.octocraft.war.navy.NavalWind.FIXED = new dev.octocraft.war.navy.NavalWind.Wind(90, 0.5);
             var bn = testNation(s, "Prizeland", "british", 0x3355BB);
             var rn = testNation(s, "Struckland", "spanish", 0xBB3333);
             w.setRelation(bn.id, rn.id, dev.octocraft.world.Relation.WAR);
@@ -1849,7 +1841,6 @@ final class DevDriver {
             w.fleets.removeIf(f -> f.id.equals(ids[0]) || f.id.equals(ids[1]));
             w.admirals.removeIf(x -> x.nation.equals(ids[3]));
             dev.octocraft.war.navy.Fleets.TEST_COAST = Double.NaN;
-            dev.octocraft.war.navy.NavalWind.FIXED = null;
             pass("boarding", ok[0], "strike on broken morale, possession, prize crew, boarders carry a ship, a monitor repels them, scuttle, saved, advise only, a prize joins the victor's fleet");
         })));
         st.add(step(70, (mc, s) -> {}));
@@ -5809,6 +5800,11 @@ final class DevDriver {
             var r1 = byId(s, ids[4]);
             var r2 = byId(s, ids[5]);
             double hurt1 = r1 == null ? 2 : (1 - r1.orgShare()) + (1 - r1.equipment), hurt2 = r2 == null ? 2 : (1 - r2.orgShare()) + (1 - r2.equipment);
+            for (int i = 2; i < 6; i++) {
+                var d = byId(s, ids[i]);
+                if (d != null) log(String.format("generals: %s at %.0f,%.0f org %.3f eq %.4f dug %.2f fatigue %.2f facing %.0f form %s/%s men %d live %s general %s", d.name, d.x - X, d.z, d.orgShare(), d.equipment,
+                        d.entrench, d.fatigue, d.facing, d.formation, d.foot, d.men, d.deployed, d.general != null));
+            }
             check.accept(hurt1 > hurt2, String.format("the general's enemy is hurt more: %.3f against %.3f", hurt1, hurt2));
             check.accept(g != null && g.battles > 15 && g.xp > 0, "battle on his record: " + (g == null ? "-" : g.battles + " battles, xp " + String.format("%.3f", g.xp)));
             // the save round trip
@@ -6947,6 +6943,1284 @@ final class DevDriver {
     // ---------------------------------------------------------------- a battlefield to play on by hand
 
     /**
+     * fieldarms: in the world, a battery comes into action in a straight line, every gun with its crew, and fires
+     * volleys; cavalrymen are mounted, and stay so; a mixed force has its foot in the centre, horse left, guns right
+     */
+    private static List<Step> fieldArmsSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_700_000;
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[4];
+        var check = checker("fieldarms", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            milLoad(s, X - 60, -120, X + 220, 120, true);
+            var blue = testNation(s, "Gunland", "british", 0x2266AA);
+            var red = testNation(s, "Targetland", "french", 0xAA2222);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            var g = fieldDiv(s, blue.id, "Test Battery", X, 0, GUN, GUN);
+            var h = fieldDiv(s, blue.id, "Test Horse", X, 50, CAV, CAV, CAV);
+            var m = fieldDiv(s, blue.id, "Test Mixed", X, -60, LI, LI, CAV, GUN);
+            var r = fieldDiv(s, red.id, "Test Marks", X + 115, 0, LI, LI, LI, LI, LI, LI, LI, LI, LI, LI, LI, LI);
+            for (var d : List.of(g, h, m)) { d.facing = -90; d.faceHeld = true; d.order = dev.octocraft.war.Order.hold(); }
+            for (var d : List.of(g, m)) { d.guns = Drill.Form.UNLIMBERED; d.gunsHeld = true; }
+            h.roe = dev.octocraft.war.Doctrine.Roe.HOLD_FIRE;
+            r.facing = 90; r.order = dev.octocraft.war.Order.hold(); r.roe = dev.octocraft.war.Doctrine.Roe.HOLD_FIRE;
+            ids[0] = g.id; ids[1] = h.id; ids[2] = m.id; ids[3] = r.id;
+            player(s).teleportTo(s.overworld(), X - 14, -52, 10, -70f, 22f);
+        })));
+        st.add(step(120, (mc, s) -> shot(mc, "oc_arms_battery")));
+        for (int k = 140; k < 420; k += 20) st.add(step(k, (mc, s) -> s.execute(() -> {
+            StringBuilder b = new StringBuilder("fieldarms: " + dev.octocraft.war.DivisionVehicles.batteryState(ids[0]));
+            var mk = byId(s, ids[3]);
+            if (mk != null) b.append(" marks ").append(mk.men).append(" men, ").append(dev.octocraft.war.Soldiers.of(mk.id).size()).append(" standing at ").append(Math.round(mk.x - X)).append(", ").append(mk.status);
+            for (Object[] o : dev.octocraft.war.DivisionVehicles.served(ids[0])) b.append(" [").append(dev.octocraft.war.DivisionVehicles.gunState((dev.octocraft.vehicle.VehicleEntity) o[0])).append("]");
+            log(b.toString());
+        })));
+        st.add(step(420, (mc, s) -> s.execute(() -> {
+            var guns = dev.octocraft.war.DivisionVehicles.served(ids[0]);
+            StringBuilder b = new StringBuilder();
+            double lo = 1e9, hi = -1e9;
+            int least = 99;
+            for (Object[] o : guns) {
+                var v = (dev.octocraft.vehicle.VehicleEntity) o[0];
+                lo = Math.min(lo, v.getX()); hi = Math.max(hi, v.getX());
+                least = Math.min(least, (int) o[1]);
+                b.append(String.format(" (%.1f,%.1f yaw %.0f crew %d)", v.getX() - X, v.getZ(), v.getYRot(), (int) o[1]));
+            }
+            int[] f = dev.octocraft.war.DivisionVehicles.fired(ids[0]);
+            for (Object[] o : guns) log("fieldarms: gun " + dev.octocraft.war.DivisionVehicles.gunState((dev.octocraft.vehicle.VehicleEntity) o[0]));
+            check.accept(guns.size() >= 4 && hi - lo < 2.5, guns.size() + " guns in a straight line:" + b);
+            check.accept(least >= 3, "every gun has its crew (least " + least + ")");
+            check.accept(f[2] >= 2, "volleys " + f[0] + ", rounds " + f[1] + ", " + f[2] + " of them by the whole battery");
+            var horse = dev.octocraft.war.Soldiers.of(ids[1]);
+            check.accept(!horse.isEmpty() && horse.stream().allMatch(x -> x.mounted() && x.getBbHeight() > 2.4), horse.size() + " cavalrymen, all mounted");
+            double[] z = new double[3];
+            int[] n = new int[3];
+            for (var x : dev.octocraft.war.Soldiers.of(ids[2])) {
+                int a = x.mounted() ? 1 : x.gunAct() > 0 ? 2 : 0;
+                z[a] += x.getZ(); n[a]++;
+            }
+            for (int a = 0; a < 3; a++) z[a] /= Math.max(1, n[a]);
+            // facing east the right hand is south (+z)
+            check.accept(n[0] > 0 && n[1] > 0 && n[2] > 0 && z[1] < z[0] && z[0] < z[2],
+                    String.format("mixed: %d foot at z %.1f, %d horse at %.1f, %d gunners at %.1f", n[0], z[0], n[1], z[1], n[2], z[2]));
+            player(s).teleportTo(s.overworld(), X - 9, -56, 12, -50f, 18f);
+        })));
+        st.add(step(450, (mc, s) -> { shot(mc, "oc_arms_crew"); s.execute(() -> player(s).teleportTo(s.overworld(), X + 12, -56, 42, 60f, 14f)); }));
+        st.add(step(480, (mc, s) -> { shot(mc, "oc_arms_horse"); s.execute(() -> {
+            var h = byId(s, ids[1]);
+            var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.MOVE);
+            o.points.add(new double[] {X + 60, 50});
+            h.order = o;
+            player(s).teleportTo(s.overworld(), X - 20, -42, -60, -90f, 30f);
+        }); }));
+        st.add(step(520, (mc, s) -> { shot(mc, "oc_arms_mixed"); s.execute(() -> player(s).teleportTo(s.overworld(), X + 34, -55, 36, 10f, 15f)); }));
+        st.add(step(545, (mc, s) -> { shot(mc, "oc_arms_gallop"); pass("fieldarms", ok[0], "guns in line, crewed, in volleys; cavalry mounted; a mixed force's three arms"); }));
+        return st;
+    }
+
+    /**
+     * chargerun: horse and foot charging in the world, measured every tick: how fast the men go, how often one stands
+     * still or lurches on the way, how soon they strike home, and that they come to blows
+     */
+    private static List<Step> chargeRunSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_800_000;
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[4];
+        var check = checker("chargerun", ok);
+        // per charging unit: ticks watched, ticks standing still, sum of speeds, sum of changes of speed, tick it struck home
+        double[][] m = new double[2][5];
+        long[] at = {0};
+        java.util.Map<Integer, double[]> was = new java.util.HashMap<>();
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            milLoad(s, X - 100, -100, X + 160, 100, true);
+            // broken ground to ride over: low banks and a wall across part of the way
+            milFill(s.overworld(), X - 20, -60, -60, X - 12, -60, 60, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState());
+            milFill(s.overworld(), X - 30, -60, 34, X - 30, -59, 40, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState());
+            var blue = testNation(s, "Sabreland", "british", 0x2266AA);
+            var red = testNation(s, "Bayonetland", "french", 0xAA2222);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            var h = fieldDiv(s, blue.id, "Charging Horse", X - 75, -30, CAV, CAV, CAV, CAV);
+            var f = fieldDiv(s, blue.id, "Charging Foot", X - 45, 30, LI, LI, LI, LI);
+            var r1 = fieldDiv(s, red.id, "Standing Foot 1", X + 35, -30, LI, LI);
+            var r2 = fieldDiv(s, red.id, "Standing Foot 2", X + 35, 30, LI, LI);
+            for (var d : List.of(h, f)) { d.facing = -90; d.order = dev.octocraft.war.Order.hold(); }
+            for (var d : List.of(r1, r2)) { d.facing = 90; d.order = dev.octocraft.war.Order.hold(); d.roe = dev.octocraft.war.Doctrine.Roe.HOLD_FIRE; }
+            ids[0] = h.id; ids[1] = f.id; ids[2] = r1.id; ids[3] = r2.id;
+            player(s).teleportTo(s.overworld(), X - 22, -54, 2, 150f, 14f);
+        })));
+        st.add(step(100, (mc, s) -> s.execute(() -> {
+            for (int i = 0; i < 2; i++) {
+                var d = byId(s, ids[i]);
+                var e = byId(s, ids[2 + i]);
+                var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.CHARGE);
+                o.points.add(new double[] {e.x, e.z});
+                o.target = e.id;
+                o.run = true;
+                d.order = o;
+            }
+        })));
+        for (int k = 101; k <= 620; k++) {
+            final int kk = k;
+            st.add(step(k, (mc, s) -> {
+                if (kk == 150) shot(mc, "oc_charge_gallop");
+                if (kk == 215) shot(mc, "oc_charge_home");
+                if (kk == 330) shot(mc, "oc_charge_foot");
+                s.execute(() -> {
+                    long tick = s.overworld().getGameTime();                   // (two steps can fall in one tick of the server, or a tick between two)
+                    double dt = tick - at[0];
+                    at[0] = tick;
+                    if (dt <= 0) return;
+                    for (int i = 0; i < 2; i++) {
+                        var d = byId(s, ids[i]);
+                        if (d == null) continue;
+                        if (m[i][4] == 0 && d.chargeAt > 0) m[i][4] = kk;
+                        for (var e : dev.octocraft.war.Soldiers.of(ids[i])) {
+                            double[] p = was.put(e.getId(), new double[] {e.getX(), e.getZ(), 0});
+                            if (p == null) continue;
+                            double v = Math.hypot(e.getX() - p[0], e.getZ() - p[1]) / dt;
+                            was.get(e.getId())[2] = v;
+                            if (kk < 140 || m[i][4] > 0) continue;              // under way, not yet home
+                            boolean home = false;                                // (a man at blows with the enemy has arrived)
+                            for (var foe : dev.octocraft.war.Soldiers.of(ids[2 + i])) if (foe.distanceTo(e) < 7) home = true;
+                            if (home) continue;
+                            if (v < 0.06 && kk % 5 == 0) log(String.format("chargerun: still at %d: %s div %.1f,%.1f v %.1f", kk, e.debug(), d.x - X, d.z, Math.hypot(d.vx, d.vz)));
+                            m[i][0]++;
+                            if (v < 0.06) m[i][1]++;
+                            m[i][2] += v;
+                            m[i][3] += Math.abs(v - p[2]);
+                        }
+                    }
+                });
+            }));
+        }
+        st.add(step(625, (mc, s) -> s.execute(() -> {
+            for (int i = 0; i < 2; i++) {
+                String who = i == 0 ? "horse" : "foot";
+                double v = m[i][2] / Math.max(1, m[i][0]) * 20, still = m[i][1] / Math.max(1, m[i][0]), jerk = m[i][3] / Math.max(1e-6, m[i][2]);
+                var d = byId(s, ids[i]);
+                var e = byId(s, ids[2 + i]);
+                check.accept(m[i][4] > 0, who + " struck home after " + f2((m[i][4] - 100) / 20) + " s");
+                check.accept(v > (i == 0 ? 7 : 3.8), who + " go at " + f2(v) + " blocks a second");
+                check.accept(still < 0.04, who + " stand still " + f2(still * 100) + "% of the time on the way");
+                check.accept(jerk < 0.2, who + " change speed by " + f2(jerk * 100) + "% a tick");
+                check.accept(e == null || e.men < e.menRaised * 0.9 || e.routing, who + ": the enemy has " + (e == null ? 0 : e.men) + " of " + (e == null ? 0 : e.menRaised)
+                        + " left, the chargers " + (d == null ? 0 : d.men) + " of " + (d == null ? 0 : d.menRaised));
+            }
+            pass("chargerun", ok[0], "charges at the gallop and the double, smoothly, home to the enemy");
+            milLoad(s, X - 100, -100, X + 160, 100, false);
+        })));
+        return st;
+    }
+
+    /**
+     * brigade: six divisions of three arms formed into a brigade and sent against a French position of equal foot and
+     * guns; beside it the same force against the same enemy with everyone simply told to attack. The brigadier must do
+     * better; his guns prepare the attack, his horse charges but never at a formed square, and he fights on the
+     * defensive too. Two brigades also fight each other.
+     */
+    private static List<Step> brigadeSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_850_000, GAP = 3000;
+        boolean[] ok = {true};
+        var check = checker("brigade", ok);
+        // fields: 0 brigade attacks, 1 everyone attacks, 2 brigade against brigade
+        java.util.List<java.util.List<java.util.UUID>> blue = new ArrayList<>(), red = new ArrayList<>();
+        java.util.UUID[] gen = new java.util.UUID[4];
+        java.util.Set<String> seen = new java.util.TreeSet<>();
+        int[] n = new int[4];                                    // charges, charges at a formed square, orders changed, shells fired in the preparation
+        java.util.Map<java.util.UUID, dev.octocraft.war.Order> last = new java.util.HashMap<>();
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            player(s).teleportTo(s.overworld(), X - 9000, 100, 0, 0, 0);
+            var b = testNation(s, "Brigadia", "british", 0x2266AA);
+            var r = testNation(s, "Regimentia", "french", 0xAA2222);
+            b.treasury = r.treasury = 10000;
+            w.setRelation(b.id, r.id, dev.octocraft.world.Relation.WAR);
+            for (int f = 0; f < 3; f++) {
+                int z = f * GAP;
+                java.util.List<java.util.UUID> us = new ArrayList<>(), them = new ArrayList<>();
+                for (int i = 0; i < 4; i++) us.add(fieldDiv(s, b.id, "Foot " + f + i, X - 200, z - 60 + i * 40, LI, LI, LI).id);
+                us.add(fieldDiv(s, b.id, "Horse " + f, X - 230, z + 110, HCAV, HCAV, HCAV).id);
+                us.add(fieldDiv(s, b.id, "Guns " + f, X - 230, z - 110, GUN, GUN).id);
+                for (int i = 0; i < 4; i++) them.add(fieldDiv(s, r.id, "Pied " + f + i, X, z - 60 + i * 40, LI, LI, LI).id);
+                them.add(fieldDiv(s, r.id, "Canons " + f, X + 20, z - 90, GUN, GUN).id);
+                if (f == 2) them.add(fieldDiv(s, r.id, "Cavalerie " + f, X + 40, z + 110, HCAV, HCAV, HCAV).id);
+                for (var id : them) { var d = byId(s, id); d.facing = 90; d.order = dev.octocraft.war.Order.hold(); }
+                for (var id : us) { var d = byId(s, id); d.facing = -90; d.order = dev.octocraft.war.Order.hold(); }
+                blue.add(us); red.add(them);
+                String err = dev.octocraft.war.Brigades.form(s, w, b, String.join(",", us.stream().map(Object::toString).toList()), f == 0 ? "Light Brigade" : "");
+                var g = dev.octocraft.war.Operations.commander(w, us.getFirst());
+                check.accept(err == null && g != null && g.army().size() == 6 && !g.brigade.isEmpty(), "formed: " + (g == null ? err : g.brigade + " under " + g.name));
+                g.traits.clear();
+                g.traits.add(dev.octocraft.war.General.Trait.INSPIRING);
+                gen[f] = g.id;
+                if (f == 1) {                                          // the same force, and general, without his hand on it
+                    dev.octocraft.war.Operations.advise(s, w, b, g.id.toString(), "on");
+                    for (var id : us) {
+                        var d = byId(s, id);
+                        var e = byId(s, them.get(Math.min(them.size() - 1, us.indexOf(id) % 4)));
+                        var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.ATTACK);
+                        o.points.add(new double[] {e.x, e.z});
+                        o.target = e.id;
+                        d.order = o;
+                    }
+                } else dev.octocraft.war.Operations.operation(s, w, b, g.id.toString(), "OFFENSIVE|" + X + "|" + z);
+                if (f == 2) {
+                    err = dev.octocraft.war.Brigades.form(s, w, r, String.join(",", them.stream().map(Object::toString).toList()), "");
+                    var rg = dev.octocraft.war.Operations.commander(w, them.getFirst());
+                    check.accept(err == null && rg != null && rg.plan == dev.octocraft.war.General.Plan.DEFEND, "the enemy's brigade, on the defensive: " + err);
+                    rg.traits.clear();
+                    rg.traits.add(dev.octocraft.war.General.Trait.INSPIRING);
+                    gen[3] = rg.id;
+                }
+            }
+        })));
+        for (int t = 20; t <= 6000; t += 20) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                long now = s.overworld().getGameTime();
+                seen.add(dev.octocraft.war.Brigades.phase(gen[0]));
+                if (gen[3] != null) seen.add("red " + dev.octocraft.war.Brigades.phase(gen[3]));
+                for (int f : new int[] {0, 2}) for (var id : blue.get(f)) {
+                    var d = byId(s, id);
+                    if (d == null) continue;
+                    var o = last.put(id, d.order);
+                    if (o != null && o != d.order) {
+                        n[2]++;
+                        if (d.order.type == dev.octocraft.war.Order.Type.CHARGE && d.name.startsWith("Horse")) {
+                            n[0]++;
+                            var e = byId(s, d.order.target);
+                            if (e != null && Drill.formedSquare(e, now)) n[1]++;
+                        }
+                    }
+                    if (d.order.type == dev.octocraft.war.Order.Type.FIRE_MISSION) n[3]++;
+                }
+                if (tt % 300 == 0) for (int f = 0; f < 3; f++) {
+                    StringBuilder b = new StringBuilder("brigade: " + tt / 20 + " s field " + f + " " + dev.octocraft.war.Brigades.phase(gen[f]) + ":");
+                    for (var l : List.of(blue.get(f), red.get(f))) {
+                        b.append(" |");
+                        for (var id : l) {
+                            var d = byId(s, id);
+                            if (d == null) { b.append(" gone"); continue; }
+                            b.append(String.format(" %s %.0f,%.0f %s%s %d%%/%d", d.name.substring(0, 2) + d.name.charAt(d.name.length() - 1), d.x - X, d.z - f * GAP,
+                                    d.order.type, d.routing ? "!" : "", Math.round(d.orgShare() * 100), d.men));
+                        }
+                    }
+                    log(b.toString());
+                }
+            })));
+        }
+        st.add(step(6010, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            double[] edge = new double[3];
+            for (int f = 0; f < 3; f++) {
+                double[] k = new double[2];
+                for (int side = 0; side < 2; side++) for (var id : (side == 0 ? blue : red).get(f)) {
+                    var d = byId(s, id);
+                    if (d != null && !d.shattered) k[side] += d.men / (double) d.menRaised / (side == 0 ? blue : red).get(f).size();
+                }
+                edge[f] = k[0] - k[1];
+                log(String.format("brigade: field %d: ours left %.2f, theirs %.2f", f, k[0], k[1]));
+            }
+            for (var g : w.generals) if (g.id.equals(gen[0]) || g.id.equals(gen[2]) || g.id.equals(gen[3])) for (String l : g.log) log("brigade: " + g.name + " says " + l);
+            check.accept(edge[0] > edge[1] + 0.05, "the brigadier does better than everyone for himself: " + f2(edge[0]) + " against " + f2(edge[1]));
+            check.accept(edge[0] > 0.1, "and wins his battle");
+            check.accept(seen.contains("BOMBARD") && n[3] > 5, "the guns prepared the attack (" + n[3] + " s of fire); phases " + seen);
+            check.accept(n[0] > 0 && n[1] == 0, "the horse charged " + n[0] + " times, " + n[1] + " at a formed square");
+            check.accept(n[2] < 12 * 40, "orders given to twelve units in five minutes: " + n[2]);
+            check.accept(seen.contains("red HOLD"), "the enemy's brigadier stood on the defensive");
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag()).generals.stream().filter(g -> g.id.equals(gen[0])).findFirst().orElse(null);
+            check.accept(back != null && back.brigade.equals("Light Brigade"), "the brigade is saved");
+            var bn = w.nations.values().stream().filter(x -> x.name.equals("Brigadia")).findFirst().orElseThrow();
+            dev.octocraft.war.Brigades.disband(s, w, bn, gen[0].toString());
+            check.accept(dev.octocraft.war.Operations.commander(w, blue.get(0).getFirst()) == null, "broken up: its divisions are free");
+            pass("brigade", ok[0], "formed, led arm by arm, better than a plain attack, saved, broken up");
+        })));
+        return st;
+    }
+
+    /** flags: every ready flag reads back as itself and is unlike the others; the designer, the founding screen, the maps and the staff over a town */
+    private static List<Step> flagSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("flags", ok);
+        st.add(step(0, (mc, s) -> {
+            var all = dev.octocraft.world.Flag.presets();
+            java.util.Map<Integer, String> looks = new java.util.HashMap<>();
+            int same = 0, bad = 0;
+            for (var p : all) {
+                var f = p.flag();
+                if (!f.equals(dev.octocraft.world.Flag.parse(f.text())) || f.text().length() > dev.octocraft.world.Flag.TEXT_MAX) bad++;
+                int h = 7;
+                for (int x = 0; x < dev.octocraft.world.Flag.W; x++) for (int y = 0; y < dev.octocraft.world.Flag.H; y++) h = h * 31 + f.pixel(x, y);
+                String o = looks.put(h, p.name());
+                if (o != null) { same++; log("flags: " + p.name() + " looks like " + o); }
+            }
+            check.accept(all.size() >= 50 && bad == 0 && same == 0, all.size() + " ready flags, " + bad + " not read back, " + same + " alike");
+            check.accept(dev.octocraft.world.Flag.parse("PLAIN|zz,1,2|NONE|0|MIDDLE|") == null && dev.octocraft.world.Flag.parse("x") == null, "nonsense is no flag");
+            mc.setScreen(new FlagScreen(null, all.getFirst().flag(), f -> {}));
+        }));
+        st.add(step(15, (mc, s) -> shot(mc, "oc_flag_designer")));
+        st.add(step(20, (mc, s) -> {
+            var voc = dev.octocraft.world.Flag.presets().stream().filter(p -> p.name().startsWith("Dutch East")).findFirst().orElseThrow().flag();
+            ((FlagScreen) mc.screen).take(voc);
+        }));
+        st.add(step(30, (mc, s) -> { shot(mc, "oc_flag_letters"); mc.setScreen(new NationCreateScreen(null)); }));
+        st.add(step(40, (mc, s) -> {
+            shot(mc, "oc_flag_found");
+            mc.setScreen(null);
+            s.execute(() -> {
+                ServerPlayer p = player(s);
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Flagland", 0x2266CC, "dutch");
+                dev.octocraft.world.TerritoryService.setFlag(p, dev.octocraft.world.Flag.presets().get(2).flag().text());
+                dev.octocraft.world.TerritoryService.setFlag(p, "rubbish");
+                var n = w.nationOf(p.getUUID());
+                check.accept(n.flag.equals(dev.octocraft.world.Flag.presets().get(2).flag().text()), "the leader changed the flag: " + n.flag);
+                command(s, "gamemode creative");
+                command(s, "time set noon");
+                TownRecord t = testCity(s, new BlockPos(760000, 0, 0), "Flagstaff", false);
+                giveTown(s, "Flagstaff", n.id);
+                n.capital = t.id();
+                dev.octocraft.network.OctoNetwork.syncAll(s);
+                p.teleportTo(s.overworld(), t.centre().getX() - 16, t.centre().getY() + 8, t.centre().getZ() - 16, -45f, 0f);
+            });
+        }));
+        st.add(step(140, (mc, s) -> { shot(mc, "oc_flag_town"); mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null)); }));
+        st.add(step(200, (mc, s) -> { shot(mc, "oc_flag_map"); mc.setScreen(new StrategicMapScreen()); }));
+        st.add(step(260, (mc, s) -> { shot(mc, "oc_flag_strategic"); mc.setScreen(null); pass("flags", ok[0], "ready flags, the designer, a nation's flag kept, shown on the maps and over the town"); }));
+        return st;
+    }
+
+    /**
+     * longbattle: two brigades under AI generals are sent at each other and left alone for a quarter of an hour, over
+     * hard ground: a deep river with two narrow bridges and a ford, a wood, a village, a wall with one gate. With the
+     * soldiers drawn. Nobody may stand in deep water or a house, stall on the way, or stand about with the enemy near;
+     * and the fight must come to something.
+     */
+    private static List<Step> longBattleSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_420_000;
+        boolean[] ok = {true};
+        var check = checker("longbattle", ok);
+        List<java.util.UUID> blue = new ArrayList<>(), red = new ArrayList<>();
+        java.util.UUID[] gen = new java.util.UUID[2];
+        java.util.Map<java.util.UUID, Integer> idle = new java.util.HashMap<>(), worst = new java.util.HashMap<>();
+        java.util.Map<java.util.UUID, dev.octocraft.war.Order> last = new java.util.HashMap<>();
+        int[] n = new int[6];                  // orders changed, soldiers seen, of them in deep water, in a wall, samples, crossings of the river
+        long[] t0 = {0};
+        var PLANKS = net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState();
+        var DIRT = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        var LOG = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+        var BRICK = net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState();
+        var WALL = net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState();
+        var LEAVES = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            MIL.clear();
+            milOn = false;
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            player(s).getAbilities().flying = true;
+            player(s).onUpdateAbilities();
+            player(s).teleportTo(s.overworld(), X - 20, -20, 0, -90, 60);
+            milLoad(s, X - 330, -230, X + 330, 230, true);
+        })));
+        st.add(step(20, (mc, s) -> s.execute(() -> {
+            var l = s.overworld();
+            milRiver(l, X, X + 11, -225, 225);
+            milFill(l, X, -61, -70, X + 11, -61, -66, PLANKS);
+            milFill(l, X, -61, 60, X + 11, -61, 64, PLANKS);
+            milFill(l, X, -63, -8, X + 11, -62, 4, DIRT);
+            milFill(l, X - 120, -57, 20, X - 60, -56, 100, LEAVES);
+            for (int x = X - 118; x <= X - 62; x += 7) for (int z = 22; z <= 98; z += 7) milFill(l, x, -60, z, x, -58, z, LOG);
+            for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) milFill(l, X + 40 + 15 * i, -60, -110 + 15 * j, X + 49 + 15 * i, -55, -101 + 15 * j, BRICK);
+            milFill(l, X + 120, -60, -60, X + 121, -56, 100, WALL);
+            milFill(l, X + 120, -60, 14, X + 121, -56, 22, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            dev.octocraft.war.March.forget();
+        })));
+        st.add(step(50, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var b = testNation(s, "Longland", "british", 0x2266AA);
+            var r = testNation(s, "Langland", "german", 0xAA2222);
+            b.treasury = r.treasury = 10000;
+            w.setRelation(b.id, r.id, dev.octocraft.world.Relation.WAR);
+            for (int side = 0; side < 2; side++) {
+                var l = side == 0 ? blue : red;
+                var q = side == 0 ? b : r;
+                int x = side == 0 ? X - 260 : X + 260, out = side == 0 ? -25 : 25;
+                String k = side == 0 ? "Long " : "Lang ";
+                for (int i = 0; i < 5; i++) l.add(fieldDiv(s, q.id, k + "Foot " + (i + 1), x, -80 + i * 40, LI, LI, LI).id);
+                l.add(fieldDiv(s, q.id, k + "Horse", x + out, 120, HCAV, HCAV, HCAV).id);
+                l.add(fieldDiv(s, q.id, k + "Guns", x + out, -120, GUN, GUN).id);
+                for (var id : l) {
+                    var d = byId(s, id);
+                    d.facing = side == 0 ? -90 : 90;
+                    d.order = dev.octocraft.war.Order.hold();
+                    var t = new MilTrack(id, d.name);
+                    for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) t.forbid.add(new double[] {X + 42.5 + 15 * i, -107.5 + 15 * j, X + 47.5 + 15 * i, -102.5 + 15 * j});
+                    t.riverLo = X + 2; t.riverHi = X + 9;
+                    MIL.put(id, t);
+                }
+                String err = dev.octocraft.war.Brigades.form(s, w, q, String.join(",", l.stream().map(Object::toString).toList()), "");
+                var g = dev.octocraft.war.Operations.commander(w, l.getFirst());
+                check.accept(err == null && g != null && g.army().size() == 7, "a brigade of seven: " + err);
+                g.traits.clear();
+                g.traits.add(dev.octocraft.war.General.Trait.INSPIRING);
+                gen[side] = g.id;
+                err = dev.octocraft.war.Operations.operation(s, w, q, g.id.toString(), "OFFENSIVE|" + (side == 0 ? X + 250 : X - 250) + "|0");
+                check.accept(err == null, "sent forward: " + err);
+            }
+            t0[0] = s.overworld().getGameTime();
+            milOn = true;
+            command(s, "tick rate 100");
+        })));
+        for (int t = 70; t <= 3670; t += 10) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                var l = s.overworld();
+                long now = l.getGameTime();
+                for (int side = 0; side < 2; side++) for (var id : side == 0 ? blue : red) {
+                    var d = byId(s, id);
+                    if (d == null) continue;
+                    if (Double.isNaN(d.x + d.z)) check.accept(false, d.name + " is nowhere");
+                    var o = last.put(id, d.order);
+                    if (o != null && o != d.order) n[0]++;
+                    double near = Double.MAX_VALUE;
+                    for (var e : side == 0 ? red : blue) { var f = byId(s, e); if (f != null && !f.shattered) near = Math.min(near, Math.hypot(f.x - d.x, f.z - d.z)); }
+                    // standing about: no march, no fight, not resting or broken, with an enemy 60 to 300 blocks off
+                    var g = dev.octocraft.war.Operations.commander(w, id);     // (one told to defend, or regrouping, may stand)
+                    boolean stands = (g == null || g.plan != dev.octocraft.war.General.Plan.DEFEND) && d.status != dev.octocraft.war.Division.Status.MOVING && !d.routing && !d.shattered && d.orgShare() > 0.6 && near > 60 && near < 300
+                            && d.order.type == dev.octocraft.war.Order.Type.HOLD;
+                    int k = stands ? idle.merge(id, 1, Integer::sum) : 0;
+                    if (!stands) idle.put(id, 0);
+                    worst.merge(id, k, Math::max);
+                }
+                if (tt % 50 == 0) {
+                    n[4]++;
+                    for (var e : l.getEntitiesOfClass(dev.octocraft.war.SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 330, -64, -230, X + 330, 0, 230))) {
+                        n[1]++;
+                        if (l.getFluidState(e.blockPosition()).isSource() && l.getFluidState(e.blockPosition().below()).isSource()) n[2]++;
+                        if (l.getBlockState(BlockPos.containing(e.getX(), e.getY() + 1.2, e.getZ())).isSuffocating(l, e.blockPosition())) n[3]++;
+                    }
+                }
+                if (tt % 300 == 70) {
+                    StringBuilder b = new StringBuilder("longbattle: " + (now - t0[0]) / 20 + " s " + dev.octocraft.war.Brigades.phase(gen[0]) + "/" + dev.octocraft.war.Brigades.phase(gen[1]) + ":");
+                    for (var side : List.of(blue, red)) {
+                        b.append(" |");
+                        for (var id : side) {
+                            var d = byId(s, id);
+                            if (d == null) { b.append(" gone"); continue; }
+                            b.append(String.format(" %s %.0f,%.0f %s%s %d%%/%d", d.name.substring(5, 6) + d.name.charAt(d.name.length() - 1), d.x - X, d.z, d.order.type, d.routing ? "!" : "", Math.round(d.orgShare() * 100), d.men));
+                        }
+                    }
+                    log(b.toString());
+                }
+                if (tt % 900 == 70) mc.execute(() -> shot(mc, "oc_longbattle_" + tt));
+            })));
+        }
+        st.add(step(3690, (mc, s) -> s.execute(() -> {
+            command(s, "tick rate 20");
+            milOn = false;
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            for (var g : w.generals) if (g.id.equals(gen[0]) || g.id.equals(gen[1])) for (String l : g.log) log("longbattle: " + g.name + " says " + l);
+            int deep = 0, inside = 0, crossed = 0;
+            double[] left = new double[2];
+            for (int side = 0; side < 2; side++) for (var id : side == 0 ? blue : red) {
+                MilTrack t = MIL.get(id);
+                deep += t.deep; inside += t.inside;
+                if (!Double.isNaN(t.crossedZ)) crossed++;
+                var d = byId(s, id);
+                if (d != null && !d.shattered) left[side] += d.men / (double) d.menRaised / 7;
+                log(String.format("longbattle: %s walked %.0f, longest stall %d s, longest idle %d s, deep %d, in a house %d, crossed at %.0f", t.lane, t.walked, t.maxStill, worst.getOrDefault(id, 0) * 5 / 2, t.deep, t.inside, t.crossedZ));
+            }
+            log(String.format("longbattle: %d s; left %.2f and %.2f; %d orders; soldiers seen %d, in deep water %d, in walls %d; field second max %.1f ms", (s.overworld().getGameTime() - t0[0]) / 20,
+                    left[0], left[1], n[0], n[1], n[2], n[3], dev.octocraft.war.Field.MAX_MS));
+            check.accept(deep == 0, "no unit in deep water: " + deep);
+            check.accept(inside == 0, "none in a house: " + inside);
+            check.accept(crossed >= 1, "the river was crossed by " + crossed + " units");
+            check.accept(MIL.values().stream().allMatch(t -> t.maxStill <= 30), "nobody stalled on the march for half a minute");
+            check.accept(worst.values().stream().allMatch(k -> k * 5 / 2 <= 120), "nobody fit stood idle near the enemy for two minutes");
+            check.accept(left[0] + left[1] < 1.8, "the armies fought");
+            check.accept(Math.abs(left[0] - left[1]) > 0.05 || left[0] + left[1] < 1, "and it came to something");
+            check.accept(n[1] > 0 && n[2] * 100 <= n[1], "soldiers keep out of deep water: " + n[2] + " of " + n[1]);
+            check.accept(n[3] * 100 <= n[1], "and out of walls: " + n[3]);
+            milLoad(s, X - 330, -230, X + 330, 230, false);
+            MIL.clear();
+            command(s, "gamemode creative");
+            pass("longbattle", ok[0], "two AI brigades fight it out over a river, a wood, a village and a wall");
+        })));
+        st.add(step(3700, (mc, s) -> {}));
+        return st;
+    }
+
+    /** market: goods sold between two nations and carried over by wagon, duties, the counter, bonds, overtime, festivals */
+    private static List<Step> marketSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_990_000;
+        final String IRON = "minecraft:iron_ingot";
+        boolean[] ok = {true};
+        double[] had = new double[4];
+        var check = checker("market", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Marketland", 0x2266CC, "british");
+            var n = w.nationOf(p.getUUID());
+            var b = testNation(s, "Buyerland", "british", 0xAA7722);
+            TownRecord a = testCity(s, new BlockPos(X, 0, 0), "Sellham", false, "supply_depot"), c = testCity(s, new BlockPos(X + 260, 0, 0), "Buyham", false, "supply_depot");
+            giveTown(s, "Sellham", n.id);
+            giveTown(s, "Buyham", b.id);
+            n.capital = a.id();
+            b.capital = c.id();
+            n.treasury = 1000; b.treasury = 1000; n.debt = 0; n.duties = 0; b.duties = 0;
+            w.orders.clear(); w.sales.clear(); w.prices.clear();
+            TownState sa = TownData.get(s).state(a.id()), sc = TownData.get(s).state(c.id());
+            sa.stockpile.clear(); sc.stockpile.clear();
+            sa.stockpile.put(IRON, 600);
+            sa.autoSupply = sc.autoSupply = TownState.AUTO_OFF;
+            StringBuilder sb = new StringBuilder("market: what things cost to make:");
+            for (String k : List.of("minecraft:oak_log", "minecraft:cobblestone", "minecraft:bread", "minecraft:brick", "minecraft:glass", IRON, "octocraft:steel_ingot", "octocraft:cigars", "octocraft:rifle", "octocraft:frigate"))
+                sb.append(' ').append(k.replaceAll(".*:", "")).append(dev.octocraft.world.Market.traded(k) ? "=" + dev.octocraft.world.Market.money(dev.octocraft.world.Market.cost(k)) : "=?");
+            log(sb + " (" + dev.octocraft.world.Market.goods().size() + " goods)");
+            check.accept(dev.octocraft.world.Market.traded(IRON) && dev.octocraft.world.Market.cost(IRON) > dev.octocraft.world.Market.cost("minecraft:raw_iron"), "iron is worth more than its ore");
+            check.accept(dev.octocraft.world.Market.act(s, w, b, dev.octocraft.world.Market.Op.BUY_ORDER, c.id().toString(), IRON, 2000, 3) != null, "no order beyond the treasury");
+            check.accept(dev.octocraft.world.Market.act(s, w, b, dev.octocraft.world.Market.Op.BUY_ORDER, c.id().toString(), IRON, 200, 3) == null && Math.abs(b.treasury - 400) < 2, "an order sets its money aside");
+            check.accept(dev.octocraft.world.Market.act(s, w, n, dev.octocraft.world.Market.Op.SELL_ORDER, a.id().toString(), IRON, 300, 2) == null, "an offer to sell");
+            BlockPos da = dev.octocraft.logistics.LogisticsService.terminal(sa, Octocraft.id("supply_depot")), dc = dev.octocraft.logistics.LogisticsService.terminal(sc, Octocraft.id("supply_depot"));
+            testRoad(s, "Sellham", "gravel_road", da.getX(), da.getZ() + 14, dc.getX(), dc.getZ() + 14, 3);
+            dev.octocraft.logistics.LogisticsService.invalidate();
+            command(s, "tp @a " + (X + 30) + " -50 0");
+        })));
+        st.add(step(140, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            check.accept(w.sales.isEmpty() && w.orders.stream().anyMatch(o -> o.buy && o.status.contains("trade")), "nothing moves without a trade agreement: " + w.orders.getFirst().status);
+            var b = w.nations.values().stream().filter(q -> q.name.equals("Buyerland")).findFirst().orElseThrow();
+            w.agreements.add(new dev.octocraft.world.diplo.Agreement(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.AgreementType.TRADE_AGREEMENT, n.id, b.id, 0, Long.MAX_VALUE, null));
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(270, (mc, s) -> {
+            mc.setScreen(new MarketScreen(null));
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                var n = w.nationOf(player(s).getUUID());
+                log("market: orders " + w.orders.stream().map(o -> (o.buy ? "buy " : "sell ") + o.left + " " + o.status).toList());
+                check.accept(w.sales.size() == 1 && w.sales.getFirst().amount() == 200 && w.freight.stream().anyMatch(f -> f.id.equals(w.sales.getFirst().freight())), "a convoy of the seller's carries 200 over");
+                for (var f : w.freight) if (!w.sales.isEmpty() && f.id.equals(w.sales.getFirst().freight())) log("market: the convoy arrives in " + (f.arrives - s.overworld().getGameTime()) / 20 + " s, carrier " + f.carrier);
+                check.accept(w.orders.stream().filter(o -> o.nation.equals(n.id)).mapToInt(o -> o.left).sum() == 100 && w.orders.stream().noneMatch(o -> o.buy && o.item.equals(IRON)), "the order is filled, 100 still on offer");
+                check.accept(dev.octocraft.world.Market.price(w, IRON) > dev.octocraft.world.Market.cost(IRON) * 1.25, "and the price has risen");
+                var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+                check.accept(back.sales.size() == w.sales.size() && back.orders.size() == w.orders.size() && !back.prices.isEmpty(), "saved");
+            });
+        }));
+        st.add(step(285, (mc, s) -> { shot(mc, "oc_market"); s.execute(() -> command(s, "tick sprint 16000")); }));
+        st.add(step(2000, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            var n = w.nationOf(p.getUUID());
+            var b = w.nations.values().stream().filter(q -> q.name.equals("Buyerland")).findFirst().orElseThrow();
+            TownRecord a = townNamed(s, "Sellham"), c = townNamed(s, "Buyham");
+            TownState sa = TownData.get(s).state(a.id());
+            check.accept(w.sales.isEmpty() && TownData.get(s).state(c.id()).stockpile.getOrDefault(IRON, 0) == 200, "the iron has arrived: " + TownData.get(s).state(c.id()).stockpile.getOrDefault(IRON, 0));
+            check.accept(n.treasury > 1395 && b.treasury > 590, String.format("and is paid for: seller %.0f, buyer %.0f", n.treasury, b.treasury));
+            check.accept(n.duties > 0 && Math.abs(n.duties - b.duties) < 1e-6, String.format("both took duty: %.1f", n.duties));
+            // the counter, with coins in hand
+            p.getInventory().clearContent();
+            p.getInventory().add(new ItemStack(dev.octocraft.registry.ModItems.COIN.get(), 64));
+            int stock = sa.stockpile.getOrDefault(IRON, 0);
+            dev.octocraft.world.Market.handle(p, dev.octocraft.world.Market.Op.COUNTER_BUY.ordinal(), "", IRON, 20, 0);
+            int coins = p.getInventory().countItem(dev.octocraft.registry.ModItems.COIN.get());
+            check.accept(p.getInventory().countItem(Items.IRON_INGOT) == 20 && coins < 64 && sa.stockpile.getOrDefault(IRON, 0) == stock - 20, "20 iron over the counter for " + (64 - coins) + " coins");
+            dev.octocraft.world.Market.handle(p, dev.octocraft.world.Market.Op.COUNTER_SELL.ordinal(), "", IRON, 20, 0);
+            int after = p.getInventory().countItem(dev.octocraft.registry.ModItems.COIN.get());
+            check.accept(p.getInventory().countItem(Items.IRON_INGOT) == 0 && after > coins && after < 64, "sold back for less: " + (after - coins));
+            // bonds
+            sa.population = 100;
+            sa.stockpile.put("minecraft:bread", 400);
+            sa.hunger = 0;
+            dev.octocraft.world.TerritoryService.refreshPopulation(s, w);
+            n.income = dev.octocraft.world.law.Treasury.incomePerDay(w, n);
+            int can = dev.octocraft.world.Market.credit(n);
+            double t = n.treasury;
+            check.accept(dev.octocraft.world.Market.act(s, w, n, dev.octocraft.world.Market.Op.BOND, "", "", can + 1, 0) != null, "the people lend no more than " + can);
+            check.accept(can >= 10 && dev.octocraft.world.Market.act(s, w, n, dev.octocraft.world.Market.Op.BOND, "", "", can, 0) == null && n.treasury >= t + can - 1 && n.debt > can, "bonds sold: " + can + ", owed " + Math.round(n.debt));
+            for (int i = 0; i < 11; i++) dev.octocraft.world.Market.repay(n, 1);
+            check.accept(n.debt == 0, "and paid off in ten days");
+            // festival and overtime
+            TownState sc = TownData.get(s).state(c.id());
+            sc.stockpile.put("minecraft:bread", 200);
+            sc.hunger = 0;
+            TownService.recompute(sc);
+            int joy = sc.stats.happiness;
+            check.accept(dev.octocraft.world.Market.act(s, w, b, dev.octocraft.world.Market.Op.FESTIVAL, c.id().toString(), "", 0, 0) == null && sc.stats.happiness > joy, "a festival: happiness " + joy + " to " + sc.stats.happiness);
+            check.accept(dev.octocraft.world.Market.act(s, w, b, dev.octocraft.world.Market.Op.FESTIVAL, c.id().toString(), "", 0, 0) != null, "but not two in a row");
+            check.accept(dev.octocraft.world.Market.act(s, w, b, dev.octocraft.world.Market.Op.OVERTIME, c.id().toString(), "", 0, 0) == null && sc.overtime > s.overworld().getGameTime(), "and overtime");
+            p.getInventory().clearContent();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+            mc.execute(() -> mc.setScreen(new MarketScreen(null, MarketScreen.Tab.PURSE)));
+        })));
+        st.add(step(2020, (mc, s) -> { shot(mc, "oc_market_purse"); mc.setScreen(new MarketScreen(null, MarketScreen.Tab.COUNTER)); }));
+        st.add(step(2035, (mc, s) -> { shot(mc, "oc_market_counter"); mc.setScreen(new StrategicMapScreen()); }));
+        st.add(step(2055, (mc, s) -> { shot(mc, "oc_market_map"); mc.setScreen(null); pass("market", ok[0], "the exchange, its convoys and duties, the counter, bonds, festivals and overtime"); }));
+        return st;
+    }
+
+    /** council: several players in one nation (two of them made up): joining, offices, an election, a nation brought in, civil war and reunion */
+    private static List<Step> councilSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_960_000;
+        boolean[] ok = {true};
+        var check = checker("council", ok);
+        java.util.UUID anna = java.util.UUID.nameUUIDFromBytes("Anna".getBytes()), ben = java.util.UUID.nameUUIDFromBytes("Ben".getBytes());
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            var me = p.getUUID();
+            if (w.nationOf(me) == null) dev.octocraft.world.TerritoryService.createNation(p, "Councilland", 0x2266CC, "british");
+            var n = w.nationOf(me);
+            java.util.UUID[] t = new java.util.UUID[3];
+            for (int i = 0; i < 3; i++) {
+                TownRecord c = testCity(s, new BlockPos(X + i * 500, 0, 0), "Council " + (i + 1), false);
+                giveTown(s, "Council " + (i + 1), n.id);
+                t[i] = c.id();
+            }
+            n.capital = t[0];
+            n.treasury = 900;
+            var A = dev.octocraft.world.Council.Op.ASK;
+            java.util.function.Function<Object[], String> act = a -> dev.octocraft.world.Council.act(s, w, (java.util.UUID) a[0], (String) a[1], (dev.octocraft.world.Council.Op) a[2], a[3].toString(), a[4].toString());
+            check.accept(act.apply(new Object[] {anna, "Anna", A, n.id, ""}) == null && n.council.asking.contains(anna), "Anna asks to join");
+            check.accept(act.apply(new Object[] {me, "Leader", dev.octocraft.world.Council.Op.ADMIT, anna, ""}) == null && n.members.contains(anna), "and is admitted");
+            check.accept(act.apply(new Object[] {ben, "Ben", dev.octocraft.world.Council.Op.JOIN, n.id, ""}) != null, "Ben can't join uninvited");
+            check.accept(!n.may(anna, dev.octocraft.world.Council.Power.ARMY), "a citizen doesn't command the army");
+            act.apply(new Object[] {me, "Leader", dev.octocraft.world.Council.Op.OFFICE, anna, "GENERAL"});
+            check.accept(n.may(anna, dev.octocraft.world.Council.Power.ARMY) && !n.may(anna, dev.octocraft.world.Council.Power.DIPLOMACY), "the minister of war does, and makes no treaties");
+            // Ben brings his own nation in
+            var b = testNation(s, "Benland", "german", 0x44AA44);
+            b.members.clear(); b.members.add(ben); b.leader = ben; b.treasury = 100;
+            testCity(s, new BlockPos(X + 1800, 0, 0), "Benburg", false);
+            giveTown(s, "Benburg", b.id);
+            b.capital = townNamed(s, "Benburg").id();
+            var bd = fieldDiv(s, b.id, "Ben's Own", X + 1800, 0, LI);
+            act.apply(new Object[] {me, "Leader", dev.octocraft.world.Council.Op.INVITE, ben, ""});
+            check.accept(act.apply(new Object[] {ben, "Ben", dev.octocraft.world.Council.Op.BRING, n.id, ""}) == null && n.members.contains(ben) && !w.nations.containsKey(b.id)
+                    && n.id.equals(townNamed(s, "Benburg").nation()) && n.id.equals(byId(s, bd.id).nation) && n.treasury >= 1000, "Ben brings his nation in: its town, troops and treasury");
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag()).nations.get(n.id);
+            check.accept(back.members.size() == 3 && back.council.offices.get(anna) == dev.octocraft.world.Council.Office.GENERAL && back.council.name(ben).equals("Ben"), "saved");
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+            mc.execute(() -> mc.setScreen(new CouncilScreen(null)));
+        })));
+        st.add(step(25, (mc, s) -> {
+            shot(mc, "oc_council");
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                var me = player(s).getUUID();
+                var n = w.nationOf(me);
+                java.util.function.Function<Object[], String> act = a -> dev.octocraft.world.Council.act(s, w, (java.util.UUID) a[0], (String) a[1], (dev.octocraft.world.Council.Op) a[2], a[3].toString(), a[4].toString());
+                act.apply(new Object[] {anna, "Anna", dev.octocraft.world.Council.Op.PETITION, "", ""});
+                check.accept(!n.council.voting(), "one signature of three opens no polls");
+                act.apply(new Object[] {ben, "Ben", dev.octocraft.world.Council.Op.PETITION, "", ""});
+                check.accept(n.council.voting() && n.council.candidates.contains(me), "two do, and the leader stands");
+                act.apply(new Object[] {anna, "Anna", dev.octocraft.world.Council.Op.STAND, "", ""});
+                act.apply(new Object[] {anna, "Anna", dev.octocraft.world.Council.Op.VOTE, anna, ""});
+                act.apply(new Object[] {ben, "Ben", dev.octocraft.world.Council.Op.VOTE, anna, ""});
+                dev.octocraft.network.OctoNetwork.syncAll(s);
+            });
+        }));
+        st.add(step(50, (mc, s) -> {
+            shot(mc, "oc_council_vote");
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                var me = player(s).getUUID();
+                var n = w.nationOf(me);
+                java.util.function.Function<Object[], String> act = a -> dev.octocraft.world.Council.act(s, w, (java.util.UUID) a[0], (String) a[1], (dev.octocraft.world.Council.Op) a[2], a[3].toString(), a[4].toString());
+                act.apply(new Object[] {me, "Leader", dev.octocraft.world.Council.Op.VOTE, me, ""});
+                check.accept(n.isLeader(anna) && !n.council.voting() && n.may(me, dev.octocraft.world.Council.Power.LAWS), "Anna is elected, two votes to one; the old leader is her deputy");
+                // civil war
+                check.accept(act.apply(new Object[] {me, "Leader", dev.octocraft.world.Council.Op.REBEL, "", "Free Council"}) != null, "no rising so soon after the vote");
+                n.council.quiet = 0;
+                int towns = dev.octocraft.world.SettlementService.townsOfNation(s, n.id).size();
+                String err = act.apply(new Object[] {me, "Leader", dev.octocraft.world.Council.Op.REBEL, "", "Free Council"});
+                var r = w.nationOf(me);
+                int theirs = r == null ? 0 : dev.octocraft.world.SettlementService.townsOfNation(s, r.id).size();
+                check.accept(err == null && r != null && r != n && w.relation(r.id, n.id) == dev.octocraft.world.Relation.WAR && theirs >= 1 && theirs < towns && !n.capital.equals(r.capital),
+                        "a rising splits the nation: " + theirs + " of " + towns + " towns" + (err == null ? "" : ": " + err));
+                if (r == null || r == n) return;
+                check.accept(act.apply(new Object[] {ben, "Ben", dev.octocraft.world.Council.Op.LEAVE, "", ""}) == null && act.apply(new Object[] {ben, "Ben", dev.octocraft.world.Council.Op.JOIN, r.id, ""}) == null
+                        && r.members.contains(ben), "Ben chooses the rebels' side");
+                check.accept(act.apply(new Object[] {anna, "Anna", dev.octocraft.world.Council.Op.REUNITE, "", ""}) != null, "no reunion while the rebels hold a town");
+                long now = s.overworld().getGameTime();
+                for (TownRecord t : dev.octocraft.world.SettlementService.townsOfNation(s, r.id)) dev.octocraft.world.Occupation.take(s, w, t, r, n, TownData.get(s).state(t.id()), now);
+                err = act.apply(new Object[] {anna, "Anna", dev.octocraft.world.Council.Op.REUNITE, "", ""});
+                check.accept(err == null && !w.nations.containsKey(r.id) && n.members.size() == 3 && dev.octocraft.world.SettlementService.townsOfNation(s, n.id).size() == towns && w.occupations.isEmpty(),
+                        "the war won, one nation again" + (err == null ? "" : ": " + err));
+                // a nation of one player again for the scenarios after this
+                n.members.clear(); n.members.add(me); n.leader = me;
+                n.council.offices.clear(); n.council.quiet = 0;
+                dev.octocraft.network.OctoNetwork.syncAll(s);
+            });
+        }));
+        st.add(step(75, (mc, s) -> { shot(mc, "oc_council_alone"); mc.setScreen(new StrategicMapScreen()); }));
+        st.add(step(110, (mc, s) -> { shot(mc, "oc_council_map"); mc.setScreen(null); pass("council", ok[0], "joining, offices, a nation brought in, an election, civil war and reunion"); }));
+        return st;
+    }
+
+    /** occupation: a town taken by troops, out of its nation's hands; each policy and its cost; plunder marched home, refugees, a rising, liberation, terms dictated */
+    private static List<Step> occupationSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_930_000;
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[6];            // mine, enemy, their town, their capital, division, mine town
+        var check = checker("occupation", ok);
+        final int take = dev.octocraft.world.Occupation.TAKE_SECONDS;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            dev.octocraft.world.Occupation.TAKE_SECONDS = 4;
+            dev.octocraft.world.Occupation.FREE_SECONDS = 4;
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Occupierland", 0x2266CC, "british");
+            var n = w.nationOf(p.getUUID());
+            var e = testNation(s, "Heldland", "german", 0xCC3322);
+            ids[0] = n.id; ids[1] = e.id;
+            TownRecord own = testCity(s, new BlockPos(X, 0, 0), "Homeburg", false);
+            giveTown(s, "Homeburg", n.id);
+            n.capital = own.id();
+            ids[5] = own.id();
+            TownRecord a = testCity(s, new BlockPos(X + 600, 0, 0), "Heldburg", false, "workers_housing", "workers_housing", "timber_cottages");
+            giveTown(s, "Heldburg", e.id);
+            TownRecord b = testCity(s, new BlockPos(X + 1200, 0, 0), "Heldstadt", false);
+            giveTown(s, "Heldstadt", e.id);
+            e.capital = b.id();
+            ids[2] = a.id(); ids[3] = b.id();
+            TownState ts = TownData.get(s).state(a.id());
+            ts.population = 60;
+            ts.stockpile.put("minecraft:oak_log", 400);
+            ts.stockpile.put("minecraft:iron_ingot", 100);
+            e.treasury = 1000;
+            n.politicalPower = 500;
+            dev.octocraft.world.TerritoryService.refreshPopulation(s, w);
+            log("occupation: before: share " + dev.octocraft.world.Occupation.share(w, e) + " income " + dev.octocraft.world.law.Treasury.incomePerDay(w, e));
+            var d = homeDiv(s, n.id, own.id(), "Occupiers", a.centre().getX() + 20, a.centre().getZ(), LI, LI, LI);
+            ids[4] = d.id;
+            player(s).teleportTo(s.overworld(), a.centre().getX() - 30, a.centre().getY() + 18, a.centre().getZ() - 30, -45f, 30f);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(140, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            check.accept(w.occupations.isEmpty(), "no occupation without a war");
+            w.setRelation(ids[0], ids[1], dev.octocraft.world.Relation.WAR);
+        })));
+        st.add(step(300, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nations.get(ids[0]);
+            var e = w.nations.get(ids[1]);
+            var o = w.occupations.get(ids[2]);
+            check.accept(o != null && o.by.equals(n.id) && o.policy == dev.octocraft.world.Occupation.Policy.PEACEFUL, "Heldburg is occupied");
+            if (o == null) return;
+            double share = dev.octocraft.world.Occupation.share(w, e);
+            check.accept(share > 0.3 && dev.octocraft.world.law.LawService.ppPerDay(w, e) < 10 && dev.octocraft.world.law.LawService.stability(w, e) < 0.6,
+                    String.format("its nation loses control: %.0f%% occupied, power %.1f a day, stability %.2f, taxed heads %.0f of %d", share * 100,
+                            dev.octocraft.world.law.LawService.ppPerDay(w, e), dev.octocraft.world.law.LawService.stability(w, e), dev.octocraft.world.Occupation.taxed(w, e), e.population));
+            check.accept("Heldburg is under enemy occupation.".equals(dev.octocraft.war.ArmyService.train(s, w, e,
+                    w.templates.stream().filter(t -> t.nation.equals(e.id)).findFirst().orElseThrow().id.toString(), ids[2].toString())), "no recruits from it");
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
+            check.accept(back.occupations.containsKey(ids[2]) && back.occupations.get(ids[2]).by.equals(n.id), "saved");
+            // requisition: the garrison loads up
+            check.accept(dev.octocraft.world.Occupation.policy(s, w, n, ids[2], dev.octocraft.world.Occupation.Policy.REQUISITION) == null, "requisition ordered");
+            mc.execute(() -> mc.setScreen(new OccupationScreen(null)));
+        })));
+        st.add(step(320, (mc, s) -> shot(mc, "oc_occupation")));
+        st.add(step(330, (mc, s) -> {
+            mc.setScreen(null);
+            s.execute(() -> command(s, "tick rate 100"));
+        }));
+        st.add(step(700, (mc, s) -> s.execute(() -> {
+            command(s, "tick rate 20");
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nations.get(ids[0]);
+            var e = w.nations.get(ids[1]);
+            var o = w.occupations.get(ids[2]);
+            var d = byId(s, ids[4]);
+            TownState ts = TownData.get(s).state(ids[2]);
+            check.accept(o != null && d != null && !d.loot.isEmpty() && o.goods > 0, "goods requisitioned and carried: " + (d == null ? "-" : d.loot));
+            if (o == null || d == null) return;
+            double pp = n.politicalPower, money = n.treasury, org = d.org;
+            int people = ts.population;
+            check.accept(dev.octocraft.world.Occupation.policy(s, w, n, ids[2], dev.octocraft.world.Occupation.Policy.PILLAGE) == null, "pillage ordered");
+            check.accept(n.politicalPower < pp && n.treasury > money && d.org < org && ts.population < people && o.fled > 0 && w.convoys.stream().anyMatch(v -> v.bonded()
+                    && v.transfer().kind() == dev.octocraft.world.SettlerConvoy.Transfer.Kind.REFUGEES && v.nation().equals(e.id)),
+                    "it has its price: power " + (int) pp + " to " + (int) n.politicalPower + ", money +" + (int) (n.treasury - money) + ", order " + (int) org + " to " + (int) d.org + ", " + o.fled + " refugees on their way");
+            check.accept(dev.octocraft.world.Occupation.policy(s, w, n, ids[2], dev.octocraft.world.Occupation.Policy.PILLAGE) != null, "not twice in a day");
+            // the column marches home with the goods
+            int load = dev.octocraft.world.Occupation.loaded(d);
+            TownState home = TownData.get(s).state(ids[5]);
+            home.stockpile.clear();                                   // (the test stores are over full)
+            TownService.recompute(home);
+            int had = home.total();
+            TownRecord own = OctoWorld.get(s).town(ids[5]).orElseThrow();
+            double x = d.x, z = d.z;
+            d.x = own.centre().getX(); d.z = own.centre().getZ();
+            s.execute(() -> log("occupation: carrying " + load + ", stores at home " + had));
+            then(s, 45, () -> {
+                check.accept(d.loot.isEmpty() && home.total() >= had + load * 0.8, "the plunder reaches the stores at home: " + had + " to " + home.total());
+                d.x = x; d.z = z;
+            });
+        })));
+        st.add(step(820, (mc, s) -> s.execute(() -> {
+            shotLater(mc, "oc_occupation_pillaged");
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nations.get(ids[0]);
+            var e = w.nations.get(ids[1]);
+            var o = w.occupations.get(ids[2]);
+            var d = byId(s, ids[4]);
+            check.accept(o != null && d != null, "still held");
+            if (o == null || d == null) return;
+            // a thin garrison is driven out
+            TownState ts = TownData.get(s).state(ids[2]);
+            ts.population = 400;
+            d.men = 20;
+            o.resistance = 80; o.garrison = 20; o.needed = 160;
+            dev.octocraft.world.Occupation.riseNow(s, w, ids[2]);
+            check.accept(!w.occupations.containsKey(ids[2]), "the people rise and drive a thin garrison out");
+            // taken again; massacre: the price
+            d.men = 60;
+            d.order = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.HOLD);
+            ts.population = 60;
+            dev.octocraft.world.TerritoryService.refreshPopulation(s, w);
+            TownRecord a = OctoWorld.get(s).town(ids[2]).orElseThrow();
+            d.x = a.centre().getX(); d.z = a.centre().getZ() + 10;
+            long now = s.overworld().getGameTime();
+            dev.octocraft.world.Occupation.take(s, w, a, e, n, ts, now);
+            n.politicalPower = 100;
+            double calm = dev.octocraft.world.law.LawService.stability(w, n);
+            String err = dev.octocraft.world.Occupation.policy(s, w, n, ids[2], dev.octocraft.world.Occupation.Policy.MASSACRE);
+            check.accept(err == null && dev.octocraft.world.Occupation.outcast(n) && n.politicalPower <= 40 && ts.population < 10, "a massacre leaves " + ts.population + " of 60 and makes an outcast" + (err == null ? "" : ": " + err));
+            check.accept(dev.octocraft.world.law.LawService.stability(w, n) < calm - 0.1, String.format("and shakes the nation that ordered it: stability %.2f to %.2f", calm, dev.octocraft.world.law.LawService.stability(w, n)));
+            // held whole: terms dictated
+            check.accept(dev.octocraft.world.Occupation.dictate(s, w, n, e, "TOWNS") != null, "no terms while a town is free");
+            dev.octocraft.world.Occupation.take(s, w, OctoWorld.get(s).town(ids[3]).orElseThrow(), e, n, TownData.get(s).state(ids[3]), now);
+            check.accept(e.heldWhole > 0 && dev.octocraft.world.Occupation.dictate(s, w, n, e, "TOWNS") != null, "nor in the first day");
+            e.heldWhole = now - dev.octocraft.world.Occupation.DICTATE_AFTER - 1;
+            err = dev.octocraft.world.Occupation.dictate(s, w, n, e, "TOWNS");
+            check.accept(err == null && n.id.equals(OctoWorld.get(s).town(ids[2]).orElseThrow().nation()) && e.id.equals(OctoWorld.get(s).town(ids[3]).orElseThrow().nation())
+                    && w.occupations.isEmpty() && w.relation(n.id, e.id) != dev.octocraft.world.Relation.WAR, "half its towns taken, its capital left to it" + (err == null ? "" : ": " + err));
+            // freed by its own troops
+            giveTown(s, "Heldburg", e.id);
+            w.setRelation(n.id, e.id, dev.octocraft.world.Relation.WAR);
+            dev.octocraft.world.Occupation.take(s, w, OctoWorld.get(s).town(ids[2]).orElseThrow(), e, n, ts, now);
+            d.placed = false;
+            w.divisions.remove(d);
+            fieldDiv(s, e.id, "Liberators", a.centre().getX(), a.centre().getZ() + 10, LI, LI);
+        })));
+        st.add(step(960, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            check.accept(!w.occupations.containsKey(ids[2]), "freed by its own troops");
+            w.setRelation(ids[0], ids[1], dev.octocraft.world.Relation.NEUTRAL);
+            w.nations.get(ids[0]).outcastLeft = 0;
+            dev.octocraft.world.Occupation.TAKE_SECONDS = take;
+            dev.octocraft.world.Occupation.FREE_SECONDS = 45;
+            pass("occupation", ok[0], "a town taken, requisitioned, pillaged, risen, emptied, freed; terms dictated; each with its price");
+        })));
+        st.add(step(970, (mc, s) -> {}));
+        return st;
+    }
+
+    /** runs something a few server ticks from now */
+    private static void then(MinecraftServer s, int ticks, Runnable r) {
+        long at = s.overworld().getGameTime() + ticks;
+        Runnable[] again = new Runnable[1];
+        again[0] = () -> { if (s.overworld().getGameTime() >= at) r.run(); else s.tell(new net.minecraft.server.TickTask(s.getTickCount() + 1, again[0])); };
+        s.tell(new net.minecraft.server.TickTask(s.getTickCount() + 1, again[0]));
+    }
+
+    private static void shotLater(Minecraft mc, String name) { mc.execute(() -> shot(mc, name)); }
+
+    private static String stateLine(MinecraftServer s, java.util.UUID id) {
+        var w = dev.octocraft.world.OctoWorldData.get(s).state;
+        var n = w.nations.get(id);
+        if (n == null) return "gone";
+        StringBuilder b = new StringBuilder(String.format("treasury %.0f, loyalty %.1f, now: %s |", n.treasury, n.charter.loyalty, n.charter.doing));
+        for (TownRecord t : OctoWorld.get(s).towns()) {
+            if (!id.equals(t.nation())) continue;
+            TownState st = TownData.get(s).state(t.id());
+            java.util.Map<String, Integer> made = new java.util.TreeMap<>();
+            int sites = 0;
+            for (PlacedBuilding x : st.buildings) if (x.complete) made.merge(x.type.getPath(), 1, Integer::sum); else sites++;
+            b.append(String.format(" %s %s pop %d/%d food %d (-%d a min) happy %d jobless %d sites %d %s", t.name(), t.tier(), st.population, st.stats.housing, (int) st.stats.food,
+                    st.stats.foodPerMinute, st.stats.happiness, (int) st.stats.jobless, sites, made));
+        }
+        b.append(" | army");
+        for (var d : w.divisions) if (d.nation.equals(id)) b.append(" [").append(d.name).append(' ').append(d.men).append(d.training() ? " training" : "").append(']');
+        return b.toString();
+    }
+
+    /** states: an AI-led state is founded by the designer's own message, then runs unattended for hours of game time: it builds, feeds, grows,
+     *  arms itself, answers offers, defends itself; its charter, loyalty, gifts, independence and return */
+    private static List<Step> stateSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_900_000;
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[4];            // mine, the company, its town, an enemy
+        int[] then = new int[4];
+        var check = checker("states", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Founderland", 0x2266CC, "dutch");
+            var n = w.nationOf(p.getUUID());
+            ids[0] = n.id;
+            TownRecord cap = testCity(s, new BlockPos(X, 0, 0), "Founder City", false);
+            giveTown(s, "Founder City", n.id);
+            n.capital = cap.id();
+            foundTestTown(s, new BlockPos(X + 600, 0, 0), "dutch", "Batavia");
+            giveTown(s, "Batavia", n.id);
+            TownRecord t = townNamed(s, "Batavia");
+            ids[2] = t.id();
+            TownState ts = TownData.get(s).state(t.id());
+            for (PlacedBuilding b : ts.buildings) if (!b.complete) TownService.finishSite(s.overworld(), b, BuildingTypes.get(b.type).get());
+            ts.stockpile.clear();                                 // what a young settlement would have
+            ts.stockpile.put("minecraft:oak_log", 700);
+            ts.stockpile.put("minecraft:cobblestone", 350);
+            ts.stockpile.put("minecraft:bread", 60);
+            TownService.recompute(ts);
+            n.treasury = 2000;
+            n.politicalPower = 200;
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(40, (mc, s) -> mc.setScreen(new StateScreen(null, null))));
+        st.add(step(50, (mc, s) -> {
+            shot(mc, "oc_state_designer");
+            mc.setScreen(null);
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                var n = w.nations.get(ids[0]);
+                var d = new net.minecraft.nbt.CompoundTag();
+                d.putString("name", "Dutch East India Company");
+                d.putInt("colour", 0xD9822B);
+                d.putString("culture", "dutch");
+                d.putString("towns", n.capital.toString());
+                d.putInt("funds", 800);
+                d.put("terms", dev.octocraft.world.Charter.Kind.COMPANY.charter().terms());
+                check.accept(dev.octocraft.world.StateAi.establish(s, w, n, d) != null, "the capital can't be given away");
+                d.putString("towns", ids[2].toString());
+                dev.octocraft.world.StateAi.handle(player(s), dev.octocraft.world.StateAi.Op.ESTABLISH.ordinal(), "", d);
+                var c = w.nations.values().stream().filter(dev.octocraft.world.StateAi::led).findFirst().orElse(null);
+                check.accept(c != null && c.name.equals("Dutch East India Company") && n.id.equals(w.overlordOf(c.id)) && w.trades(n.id, c.id) && c.treasury == 800 && n.treasury == 1200
+                        && c.id.equals(townNamed(s, "Batavia").nation()), "the company is founded as a subject with its town, funds and trade: " + (c == null ? "none" : c.charter.governor));
+                if (c == null) return;
+                ids[1] = c.id;
+                var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag()).nations.get(c.id);
+                check.accept(back != null && back.charter != null && back.charter.terms().equals(c.charter.terms()) && n.id.equals(back.charter.founder), "its charter is saved");
+                TownState ts = TownData.get(s).state(ids[2]);
+                then[0] = ts.buildings.size(); then[1] = ts.population; then[2] = (int) s.overworld().getGameTime();
+                player(s).teleportTo(s.overworld(), X + 600, -20, 60, 180f, 45f);
+                s.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(true, s);
+                log("states: at the start: " + stateLine(s, ids[1]));
+            });
+        }));
+        // hours of game time at the server's full speed
+        for (int i = 0; i < 12; i++) {
+            final int k = i;
+            st.add(step(80 + i * 700, (mc, s) -> s.execute(() -> {
+                if (k % 3 == 0) logTown(s, "states");
+                log("states: after " + (s.overworld().getGameTime() - then[2]) / 1200 + " min: " + stateLine(s, ids[1]));
+                if (k == 8) {                                          // the founder sends arms for a regiment
+                    var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                    var t = w.templates.stream().filter(q -> q.id.equals(dev.octocraft.war.Formations.id(ids[1], dev.octocraft.war.Formations.Tier.MILITIA))).findFirst().orElse(null);
+                    if (t != null) {
+                        log("states: " + t.stats().men + " men need " + t.stats().equipment + " and " + t.stats().cost + " coins");
+                        t.stats().equipment.forEach((item, q) -> TownData.get(s).state(ids[2]).stockpile.merge(item, q, Integer::sum));
+                    }
+                }
+                if (k == 2 || k == 6) s.execute(() -> player(s).teleportTo(s.overworld(), X + 600, -15, 50, 180f, 45f));
+                command(s, "tick sprint 18000");
+            })));
+            if (i == 3 || i == 8) st.add(step(80 + i * 700 + 5, (mc, s) -> shot(mc, "oc_state_town_" + k)));
+        }
+        final int E = 80 + 12 * 700;
+        st.add(step(E, (mc, s) -> s.execute(() -> {
+            command(s, "tick sprint stop");
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var c = w.nations.get(ids[1]);
+            log("states: at the end: " + stateLine(s, ids[1]));
+            for (String l : c.charter.log) log("states: log " + l);
+            TownState ts = TownData.get(s).state(ids[2]);
+            long done = ts.buildings.stream().filter(b -> b.complete).count();
+            check.accept(done >= then[0] + 5, "it built " + (done - then[0]) + " buildings on its own");
+            check.accept(ts.population > then[1] * 1.5, "its people grew from " + then[1] + " to " + ts.population);
+            check.accept(ts.stats.food > 0, "nobody starves: food " + ts.stats.food);
+            boolean troops = w.divisions.stream().anyMatch(d -> d.nation.equals(c.id));
+            check.accept(troops, "it raised troops" + (troops ? "" : ": " + dev.octocraft.war.ArmyService.train(s, w, c, dev.octocraft.war.Formations.id(c.id, dev.octocraft.war.Formations.Tier.MILITIA).toString(), ids[2].toString())));
+            mc.execute(() -> mc.setScreen(new StateScreen(null, ClientState.snapshot.nations.get(ids[1]))));
+        })));
+        st.add(step(E + 20, (mc, s) -> {
+            shot(mc, "oc_state_page");
+            mc.setScreen(null);
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                var n = w.nations.get(ids[0]);
+                var c = w.nations.get(ids[1]);
+                var other = testNation(s, "Stranger", "german", 0x884422);
+                ids[3] = other.id;
+                var kinds = dev.octocraft.world.diplo.Offer.Kind.values();
+                dev.octocraft.world.diplo.DiplomacyService.offer(s, w, other, c, dev.octocraft.world.diplo.Offer.Kind.EMBASSY, 0);
+                check.accept(w.hasEmbassy(other.id, c.id), "a stranger's embassy is received");
+                dev.octocraft.world.diplo.DiplomacyService.offer(s, w, other, c, dev.octocraft.world.diplo.Offer.Kind.ALLIANCE, 0);
+                check.accept(w.relation(other.id, c.id) != dev.octocraft.world.Relation.ALLIANCE && w.offers.stream().noneMatch(o -> o.to().equals(c.id)), "an alliance is the overlord's to give, and no offer is left lying");
+                double was = c.charter.loyalty;
+                var d = new net.minecraft.nbt.CompoundTag();
+                var ch = dev.octocraft.world.Charter.Kind.CONQUERORS.charter();
+                d.put("terms", ch.terms());
+                dev.octocraft.world.StateAi.handle(player(s), dev.octocraft.world.StateAi.Op.SET_TERMS.ordinal(), c.id.toString(), d);
+                check.accept(c.charter.terms().equals(ch.terms()) && c.charter.loyalty < was, String.format("a new charter costs loyalty: %.1f to %.1f", was, c.charter.loyalty));
+                was = c.charter.loyalty;
+                n.treasury = Math.max(n.treasury, 500);
+                d = new net.minecraft.nbt.CompoundTag();
+                d.putInt("money", 100);
+                dev.octocraft.world.StateAi.handle(player(s), dev.octocraft.world.StateAi.Op.GIFT.ordinal(), c.id.toString(), d);
+                check.accept(c.charter.loyalty > was, String.format("a gift mends it: %.1f", c.charter.loyalty));
+                // an enemy by its town: the governor stands to its defence
+                w.setRelation(c.id, other.id, dev.octocraft.world.Relation.WAR);
+                w.setRelation(n.id, other.id, dev.octocraft.world.Relation.WAR);
+                var foe = fieldDiv(s, other.id, "Raiders", X + 1000, 0, LI);
+                for (var v : w.divisions) if (v.nation.equals(c.id)) v.readyAt = 0;
+                c.treasury = Math.max(c.treasury, 400);
+                for (int i = 0; i < 4; i++) dev.octocraft.world.StateAi.roundNow(s, c);
+                var g = w.generals.stream().filter(x -> x.nation.equals(c.id)).findFirst().orElse(null);
+                check.accept(g != null && g.plan == dev.octocraft.war.General.Plan.DEFEND && !g.army().isEmpty(), "its general stands before the town: " + (g == null ? "no general" : g.name + " " + g.plan + ", " + g.army().size() + " units"));
+                foe.men = 0;
+                w.divisions.remove(foe);
+                w.setRelation(n.id, other.id, dev.octocraft.world.Relation.NEUTRAL);
+                dev.octocraft.world.StateAi.roundNow(s, c);
+                check.accept(w.relation(c.id, other.id) != dev.octocraft.world.Relation.WAR, "peace with the overlord is peace with its state");
+                // taken back, and another that breaks away
+                c.charter.loyalty = 80;
+                n.politicalPower = 200;
+                int towns = (int) OctoWorld.get(s).towns().stream().filter(t -> c.id.equals(t.nation())).count();
+                dev.octocraft.world.StateAi.handle(player(s), dev.octocraft.world.StateAi.Op.ANNEX.ordinal(), c.id.toString(), new net.minecraft.nbt.CompoundTag());
+                check.accept(!w.nations.containsKey(c.id) && n.id.equals(townNamed(s, "Batavia").nation()) && w.divisions.stream().noneMatch(v -> v.nation.equals(c.id)), "taken back with its " + towns + " towns");
+                d = new net.minecraft.nbt.CompoundTag();
+                d.putString("name", "Free Colony");
+                d.putString("culture", "dutch");
+                d.putString("towns", ids[2].toString());
+                d.put("terms", dev.octocraft.world.Charter.Kind.COLONY.charter().terms());
+                String err = dev.octocraft.world.StateAi.establish(s, w, n, d);
+                var f = w.nations.values().stream().filter(dev.octocraft.world.StateAi::led).findFirst().orElse(null);
+                if (f != null) { f.charter.loyalty = 1; dev.octocraft.world.StateAi.roundNow(s, f); }
+                check.accept(err == null && f != null && w.overlordOf(f.id) == null, "a state without loyalty breaks away" + (err == null ? "" : ": " + err));
+                pass("states", ok[0], "an AI-led state founded, run unattended, defended, its charter, gifts, answers, return and independence");
+            });
+        }));
+        st.add(step(E + 60, (mc, s) -> {}));
+        return st;
+    }
+
+    /** battleview: the free camera over the player's own troops: pick a division by its soldiers, send it, draw its line; far off too */
+    private static List<Step> battleViewSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_750_000;
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[2];
+        double[][] spot = new double[2][];
+        var check = checker("battleview", ok);
+        var cam = dev.octocraft.client.camera.TopDownCamera.INSTANCE;
+        var view = dev.octocraft.client.army.BattleView.VIEW;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Viewland", 0x2266CC, "british");
+            var mine = w.nationOf(p.getUUID());
+            milLoad(s, X - 60, -100, X + 160, 100, true);
+            milLoad(s, X + 900, -60, X + 1020, 60, true);
+            ids[0] = fieldDiv(s, mine.id, "View Foot", X, 0, LI, LI, LI).id;
+            ids[1] = fieldDiv(s, mine.id, "Far Foot", X + 960, 0, LI, LI, GUN).id;
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+            p.teleportTo(s.overworld(), X - 20, -50, 10, -90f, 25f);
+        })));
+        st.add(step(110, (mc, s) -> {
+            dev.octocraft.client.army.ClientArmy.SELECTED.clear();
+            dev.octocraft.client.army.BattleView.open(X, 0);
+        }));
+        st.add(step(160, (mc, s) -> {
+            check.accept(dev.octocraft.client.army.BattleView.isOpen(), "the battle view is open");
+            shot(mc, "oc_battleview_open");
+            // a click on a soldier picks his division
+            for (var e : mc.level.entitiesForRendering())
+                if (e instanceof dev.octocraft.war.SoldierEntity so && so.divisionTag().equals(ids[0].toString())) {
+                    float[] q = dev.octocraft.client.MapPicker.project(so.getX(), so.getY() + 1.1, so.getZ(), mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+                    if (q == null || q[0] < 30 || q[1] < 60 || cam.mode().isOverUi(q[0], q[1])) continue;
+                    mc.screen.mouseClicked(q[0], q[1], 0);
+                    mc.screen.mouseReleased(q[0], q[1], 0);
+                    break;
+                }
+            check.accept(dev.octocraft.client.army.ClientArmy.SELECTED.equals(java.util.Set.of(ids[0])), "a click on a soldier selects his division");
+            // right-drag on the ground: a move with a facing and a frontage
+            float[] a = view.screen(X + 14, 8), b = view.screen(X + 26, 20);
+            check.accept(a != null && b != null, "the ground ahead is in view");
+            if (a != null && b != null) {
+                double[] back = view.world(a[0], a[1]);
+                check.accept(back != null && Math.hypot(back[0] - X - 14, back[1] - 8) < 1.5, "the cursor finds the ground it points at");
+                spot[0] = new double[] {X + 14, 8};
+                mc.screen.mouseClicked(a[0], a[1], 1);
+                mc.screen.mouseDragged(b[0], b[1], 1, b[0] - a[0], b[1] - a[1]);
+            }
+        }));
+        st.add(step(170, (mc, s) -> {
+            shot(mc, "oc_battleview_drag");
+            float[] b = view.screen(X + 26, 20);
+            if (b != null) mc.screen.mouseReleased(b[0], b[1], 1);
+        }));
+        st.add(step(200, (mc, s) -> {
+            var d = byId(s, ids[0]);
+            double[] to = d.order.last();
+            check.accept(d.order.type == dev.octocraft.war.Order.Type.MOVE && to != null && Math.hypot(to[0] - X - 14, to[1] - 8) < 3,
+                    "the right-drag sent it to the spot: " + d.order.type + " " + java.util.Arrays.toString(to));
+            mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_Q, 0, 0);
+            check.accept(byId(s, ids[0]).foot != Drill.Form.SQUARE, "Q turns the camera, not the men into square");
+            cam.setZoom(9);
+            cam.rotate(40, -40);
+        }));
+        st.add(step(230, (mc, s) -> { shot(mc, "oc_battleview_low"); dev.octocraft.client.army.BattleView.open(X + 960, 0); }));
+        st.add(step(350, (mc, s) -> {
+            shot(mc, "oc_battleview_far");
+            int seen = 0;
+            for (var e : mc.level.entitiesForRendering())
+                if (e instanceof dev.octocraft.war.SoldierEntity so && so.divisionTag().equals(ids[1].toString())) seen++;
+            check.accept(Math.abs(cam.focusX() - X - 960) < 4 && seen > 10, "a division 1 km from the player, seen on the spot: " + seen + " men");
+            cam.setZoom(200);
+        }));
+        st.add(step(390, (mc, s) -> {
+            shot(mc, "oc_battleview_high");
+            mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0);
+            check.accept(mc.screen == null && !cam.active(), "Esc leaves");
+            pass("battleview", ok[0], "a free camera over the troops: pick, send, draw a line, anywhere the army is");
+        }));
+        return st;
+    }
+
+    /**
+     * generalfield: a general is out there on his horse behind his army, follows it when it marches, rides where he is sent
+     * from the battle view and stays, goes after an army that leaves him, steadies the men near him, and falls under fire
+     */
+    private static List<Step> generalFieldSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_800_000;
+        boolean[] ok = {true};
+        java.util.UUID[] ids = new java.util.UUID[3];
+        var check = checker("generalfield", ok);
+        var view = dev.octocraft.client.army.BattleView.VIEW;
+        java.util.function.Function<MinecraftServer, dev.octocraft.war.General> gen = s -> {
+            for (var g : dev.octocraft.world.OctoWorldData.get(s).state.generals) if (g.id.equals(ids[2])) return g;
+            return null;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            command(s, "weather clear");
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Generalland", 0x2266CC, "british");
+            var mine = w.nationOf(p.getUUID());
+            mine.treasury = 10_000;
+            milLoad(s, X - 80, -100, X + 420, 100, true);
+            var a = fieldDiv(s, mine.id, "General Foot", X, -14, LI, LI, LI);
+            var b = fieldDiv(s, mine.id, "Second Foot", X, 14, LI, LI, LI);
+            for (var d : List.of(a, b)) { d.facing = -90; d.faceHeld = true; }
+            ids[0] = a.id;
+            ids[1] = b.id;
+            check.accept(dev.octocraft.war.Operations.raise(s, w, mine, "George Wolseley") == null, "a general raised");
+            var g = w.generals.getLast();
+            ids[2] = g.id;
+            dev.octocraft.war.Operations.assign(w, mine, g.id.toString(), a.id.toString());
+            g.attached.add(b.id);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+            p.teleportTo(s.overworld(), X - 34, -52, 0, -90f, 20f);
+        })));
+        st.add(step(120, (mc, s) -> {
+            shot(mc, "oc_general_army");
+            var g = gen.apply(s);
+            var r = dev.octocraft.war.Commanders.rider(g.id);
+            check.accept(g.placed && Math.abs(g.x - (X - 16)) < 8 && Math.abs(g.z) < 8, "behind the middle of his two divisions: " + (g.x - X) + ", " + g.z);
+            check.accept(r != null && r.mounted() && r.dress().equals("general"), "he is there on his horse");
+            dev.octocraft.client.army.ClientArmy.SELECTED.clear();
+            dev.octocraft.client.army.BattleView.open(X, 0);
+        }));
+        st.add(step(160, (mc, s) -> {
+            // pick the rider, right-click the ground to the right
+            float[] q = null;
+            for (var e : mc.level.entitiesForRendering())
+                if (e instanceof dev.octocraft.war.SoldierEntity so && so.divisionTag().startsWith("general:"))
+                    q = dev.octocraft.client.MapPicker.project(so.getX(), so.getY() + 1.6, so.getZ(), mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+            check.accept(q != null, "his rider is in view");
+            if (q != null) { mc.screen.mouseClicked(q[0], q[1], 0); mc.screen.mouseReleased(q[0], q[1], 0); }
+            check.accept(dev.octocraft.client.army.ClientArmy.selectedGeneral() != null, "a click picks him");
+            float[] a = view.screen(X + 12, 34);
+            if (a != null) { mc.screen.mouseClicked(a[0], a[1], 1); mc.screen.mouseReleased(a[0], a[1], 1); }
+        }));
+        st.add(step(320, (mc, s) -> {
+            shot(mc, "oc_general_sent");
+            var g = gen.apply(s);
+            var r = dev.octocraft.war.Commanders.rider(g.id);
+            check.accept(g.held && Math.hypot(g.x - X - 12, g.z - 34) < 4, "he rode where he was sent and stands there: " + (g.x - X) + ", " + g.z);
+            check.accept(r != null && Math.hypot(r.getX() - g.x, r.getZ() - g.z) < 5, "and his horse is under him");
+            s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                var far = byId(s, ids[0]);
+                double x = g.x, z = g.z, fx = far.x;
+                double near = Drill.steadiness(far, w.divisions, PLAIN);
+                g.x += 5000;
+                double without = Drill.steadiness(far, w.divisions, PLAIN);
+                g.x = x;
+                check.accept(near < without, "the men near him stand firmer, by where he is: " + f2(near) + " against " + f2(without));
+                for (int i = 0; i < 2; i++) {                                   // the army marches off a long way
+                    var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.MOVE);
+                    o.points.add(new double[] {X + 330, i * 30 - 15});
+                    byId(s, ids[i]).order = o;
+                    byId(s, ids[i]).x = X + 240;
+                }
+            });
+        }));
+        st.add(step(760, (mc, s) -> {
+            var g = gen.apply(s);
+            var d = byId(s, ids[0]);
+            check.accept(!g.held && Math.hypot(g.x - d.x, g.z - d.z) < 100, "left behind, he rode after the army: " + Math.round(Math.hypot(g.x - d.x, g.z - d.z)) + " blocks from it");
+            dev.octocraft.client.army.BattleView.open(g.x, g.z);
+        }));
+        st.add(step(860, (mc, s) -> {
+            shot(mc, "oc_general_follow");
+            s.execute(() -> {
+                var g = gen.apply(s);
+                var tag = g.toTag();
+                var back = dev.octocraft.war.General.fromTag(tag);
+                check.accept(back.placed && Math.abs(back.x - g.x) < 0.01, "his place is saved");
+                var old = dev.octocraft.war.General.ROLL;
+                dev.octocraft.war.General.ROLL = () -> 0.9;                     // wounded, not killed
+                var r = dev.octocraft.war.Commanders.rider(g.id);
+                check.accept(r != null, "his rider is there where the army is now");
+                if (r != null) r.hurt(s.overworld().damageSources().generic(), 1000);
+                check.accept(!g.placed && g.woundedUntil > s.overworld().getGameTime() && dev.octocraft.war.Commanders.rider(g.id) == null, "shot down: wounded and carried off");
+                dev.octocraft.war.General.ROLL = old;
+            });
+        }));
+        st.add(step(900, (mc, s) -> {
+            mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0);
+            pass("generalfield", ok[0], "on horseback with his army, sent about the field, follows when it marches, steadies the men, can be shot");
+        }));
+        return st;
+    }
+
+    /**
      * militarysandbox: the player leads a nation at war, with an army outside its town; the enemy holds a line beyond a
      * river (a bridge and a ford), a wood and a hill. Nothing is checked: the game stays open for the player.
      * ./gradlew runDevtest -Ptests=militarysandbox
@@ -7012,9 +8286,174 @@ final class DevDriver {
             log("militarysandbox: handed over to the player");
             shot(mc, "oc_militarysandbox");
             mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                    "Military sandbox: press M for the commander's map (F1 there lists the keys). You lead Blue; Red holds beyond the river."), false);
+                    "Military sandbox: press G to command from the battle view (F1 there lists the keys), or M for the map. You lead Blue; Red holds beyond the river."), false);
         }));
         st.add(step(70, (mc, s) -> handOver = true));
+        return st;
+    }
+
+    /** takes the trees (logs, leaves, plants) off a stretch of the real map */
+    private static void fell(net.minecraft.server.level.ServerLevel l, int x1, int z1, int x2, int z2) {
+        var p = new BlockPos.MutableBlockPos();
+        for (int x = x1; x <= x2; x++)
+            for (int z = z1; z <= z2; z++)
+                for (int y = l.getHeight(Heightmap.Types.WORLD_SURFACE, x, z); y > 40; y--) {
+                    var b = l.getBlockState(p.set(x, y, z));
+                    if (b.isAir()) continue;
+                    boolean plant = b.is(net.minecraft.tags.BlockTags.LOGS) || b.is(net.minecraft.tags.BlockTags.LEAVES)
+                            || b.getFluidState().isEmpty() && b.getCollisionShape(l, p).isEmpty();
+                    if (!plant) break;
+                    l.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+    }
+
+    private static void claimLand(net.minecraft.server.level.ServerLevel l, dev.octocraft.world.WorldSnapshot w, java.util.UUID nation, int x1, int z1, int x2, int z2) {
+        for (int cx = x1 >> 4; cx <= x2 >> 4; cx++)
+            for (int cz = z1 >> 4; cz <= z2 >> 4; cz++)
+                if (!dev.octocraft.world.Seas.isOpenSea(l, cx, cz)) w.claims.putIfAbsent(net.minecraft.world.level.ChunkPos.asLong(cx, cz), nation);
+    }
+
+    /**
+     * showcase: a playtest by hand on the real 1:500 map, the coast of New Jersey and Long Island. The player leads the
+     * Atlantic Union, at war with the Hudson Republic: two towns, two armies with generals, a fleet with a landing force
+     * off Long Island, a subject nation. ./gradlew runShowcase (its regions in run-showcase/regions). showcasecheck runs
+     * the same by itself, sends the landing in, takes pictures and quits.
+     */
+    private static List<Step> showcaseSteps(boolean checkRun) {
+        List<Step> st = new ArrayList<>();
+        final int BX = -15296, BZ = -8106, RX = -15236, RZ = -8470, SX = -14990, SZ = -8225;
+        java.util.UUID[] ids = new java.util.UUID[3];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative");
+            command(s, "time set noon");
+            player(s).getAbilities().flying = true;
+            player(s).onUpdateAbilities();
+            player(s).teleportTo(s.overworld(), BX, 110, BZ + 40, 180, 30);
+            milLoad(s, BX - 110, RZ - 70, BX + 130, BZ + 90, true);
+            milLoad(s, SX - 90, SZ - 160, SX + 90, SZ + 60, true);
+            log("showcase: map loaded");
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var l = s.overworld();
+            ServerPlayer p = player(s);
+            dev.octocraft.world.TerritoryService.createNation(p, "Atlantic Union", 0x2266CC, "american");
+            var blue = w.nationOf(p.getUUID());
+            var red = testNation(s, "Hudson Republic", "british", 0xCC3322);
+            var sub = testNation(s, "Connecticut", "american", 0x3FA060);
+            fell(l, BX - 70, BZ - 70, BX + 70, BZ + 70);
+            fell(l, RX - 70, RZ - 60, RX + 70, RZ + 70);
+            fell(l, -15335, -8385, -15205, BZ - 70);                       // the field between the armies
+            TownRecord bt = testCity(s, new BlockPos(BX, 0, BZ), "Camden", false, "supply_depot", "barracks", "workers_housing", "workers_housing",
+                    "farm", "foundry", "works", "market", "school", "armoury", "church", "railway_station");
+            giveTown(s, "Camden", blue.id);
+            TownRecord rt = testCity(s, new BlockPos(RX, 0, RZ), "Newburgh", false, "supply_depot", "barracks", "workers_housing", "market");
+            giveTown(s, "Newburgh", red.id);
+            blue.capital = bt.id();
+            red.capital = rt.id();
+            for (TownRecord t : List.of(bt, rt)) {
+                TownState ts = TownData.get(s).state(t.id());
+                ts.population = 400;
+                for (String i : List.of("minecraft:bread", "octocraft:small_arms_ammo", "octocraft:artillery_shells", "minecraft:hay_block", "minecraft:coal",
+                        "octocraft:rifle", "octocraft:uniform", "octocraft:field_gun"))
+                    ts.stockpile.put(i, 2000);
+                TownService.recompute(ts);
+            }
+            claimLand(l, w, blue.id, -15440, -8260, -15150, -7960);
+            claimLand(l, w, red.id, -15330, -8640, -15100, -8270);
+            claimLand(l, w, red.id, -15110, -8400, -14700, -8300);
+            claimLand(l, w, sub.id, -15080, -8640, -14720, -8440);
+            w.agreements.add(new dev.octocraft.world.diplo.Agreement(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.AgreementType.SUBJECT,
+                    blue.id, sub.id, l.getGameTime(), -1));
+            w.setRelation(blue.id, sub.id, dev.octocraft.world.Relation.ALLIANCE);
+            blue.treasury = 100_000;
+            red.treasury = 100_000;
+            blue.politicalPower = 500;
+            String[] foot = {LI, LI, LI, LI, "rifle_company"}, horse = {CAV, CAV, CAV}, heavy = {HCAV, HCAV}, guns = {GUN, GUN};
+            int X = -15270, Z = -8190;
+            java.util.List<java.util.UUID> army = new ArrayList<>();
+            for (int i = 0; i < 3; i++) army.add(homeDiv(s, blue.id, bt.id(), (i + 1) + ". Union Foot", X - 35 + i * 35, Z, foot).id);
+            army.add(homeDiv(s, blue.id, bt.id(), "Union Horse", X + 50, Z + 15, horse).id);
+            army.add(homeDiv(s, blue.id, bt.id(), "Union Cuirassiers", X - 50, Z + 20, heavy).id);
+            army.add(homeDiv(s, blue.id, bt.id(), "Union Guns", X, Z + 12, guns).id);
+            for (int i = 0; i < 3; i++) homeDiv(s, red.id, rt.id(), (i + 1) + ". Hudson Foot", X - 30 + i * 35, -8385, foot);
+            homeDiv(s, red.id, rt.id(), "Hudson Horse", X + 55, -8400, horse);
+            homeDiv(s, red.id, rt.id(), "Hudson Guns", X + 10, -8400, guns);
+            for (var d : w.divisions) d.facing = d.nation.equals(blue.id) ? 180 : 0;
+            dev.octocraft.war.Operations.raise(s, w, blue, "Arthur Pemberton");
+            var g = w.generals.getLast();
+            dev.octocraft.war.Operations.assign(w, blue, g.id.toString(), army.getFirst().toString());
+            g.attached.addAll(army.subList(1, army.size()));
+            // the landing force off Long Island, with an escort, and the enemy's squadron further out
+            var lands = navyFleet(s, blue.id, "Landing Fleet", SX, SZ, dev.octocraft.war.navy.ShipClass.CLIPPER, dev.octocraft.war.navy.ShipClass.CLIPPER,
+                    dev.octocraft.war.navy.ShipClass.CLIPPER);
+            var marines = homeDiv(s, blue.id, bt.id(), "1. Marines", SX, SZ, "marines", "marines", "marines", "marines");
+            var mixed = homeDiv(s, blue.id, bt.id(), "Landing Force", SX, SZ, LI, LI, CAV, CAV, GUN);
+            dev.octocraft.war.Operations.raise(s, w, blue, "Josiah Whitlock");
+            dev.octocraft.war.Operations.assign(w, blue, w.generals.getLast().id.toString(), mixed.id.toString());
+            ids[0] = lands.id; ids[1] = mixed.id; ids[2] = marines.id;
+            log("showcase: embark -> " + dev.octocraft.war.navy.Fleets.embark(w, List.of(lands), List.of(marines.id.toString(), mixed.id.toString())));
+            var escort = navyFleet(s, blue.id, "Home Squadron", SX + 40, SZ + 70, dev.octocraft.war.navy.ShipClass.MAN_OF_WAR,
+                    dev.octocraft.war.navy.ShipClass.FRIGATE, dev.octocraft.war.navy.ShipClass.FRIGATE, dev.octocraft.war.navy.ShipClass.MONITOR);
+            dev.octocraft.war.navy.NavalOps.raise(s, w, blue, "David Holloway");
+            dev.octocraft.war.navy.NavalOps.assign(w, blue, w.admirals.getLast().id.toString(), escort.id + "|");
+            navyFleet(s, red.id, "Hudson Squadron", SX + 420, SZ + 90, dev.octocraft.war.navy.ShipClass.IRONCLAD,
+                    dev.octocraft.war.navy.ShipClass.FRIGATE, dev.octocraft.war.navy.ShipClass.FRIGATE);
+            homeDiv(s, red.id, rt.id(), "Island Garrison", SX + 60, -8365, LI, LI);
+            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+            int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, X, Z + 45);
+            p.teleportTo(l, X, y + 22, Z + 45, 180f, 25f);
+            log("showcase: set up");
+        })));
+        st.add(step(220, (mc, s) -> {
+            log("showcase: handed over");
+            shot(mc, "oc_showcase");
+            for (String line : List.of("§6Octocraft showcase§r: you lead the Atlantic Union on the real 1:500 map (New Jersey and Long Island).",
+                    "§eG§r battle view   §eM§r strategic map (F1 lists its keys)   §eN§r world map   §eB§r town view of Camden",
+                    "The Hudson Republic's army is to the north. Your landing fleet lies off Long Island: select it on the map and order an invasion of the shore."))
+                mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(line), false);
+        }));
+        st.add(step(230, (mc, s) -> mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null))));
+        st.add(step(330, (mc, s) -> shot(mc, "oc_showcase_world")));
+        if (!checkRun) { st.add(step(338, (mc, s) -> { mc.setScreen(null); handOver = true; })); return st; }
+        st.add(step(340, (mc, s) -> mc.setScreen(new StrategicMapScreen())));
+        st.add(step(400, (mc, s) -> shot(mc, "oc_showcase_strategic")));
+        st.add(step(410, (mc, s) -> { mc.setScreen(null); s.execute(() -> {
+            player(s).teleportTo(s.overworld(), SX - 45, 84, SZ - 60, -70, 30);
+            dev.octocraft.war.navy.Fleets.command(player(s), dev.octocraft.war.navy.Fleets.Op.MISSION.ordinal(), List.of(ids[0].toString()),
+                    List.of((double) SX, -8350.0), "INVASION", false);
+        }); }));
+        for (int t = 430; t <= 1700; t += 40) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                var w = dev.octocraft.world.OctoWorldData.get(s).state;
+                for (var d : w.divisions) {
+                    if (!d.id.equals(ids[1])) continue;
+                    if (d.afloat() && tt % 200 == 30) {
+                        double yaw = Math.toRadians(d.facing);
+                        player(s).teleportTo(s.overworld(), d.x - Math.cos(yaw) * 22 + Math.sin(yaw) * 18, 76, d.z - Math.sin(yaw) * 22 - Math.cos(yaw) * 18, d.facing + 40, 20);
+                    }
+                    int aboard = 0, men = 0, horse = 0, wet = 0, guns = 0, lashed = 0, gunsWet = 0, limbers = 0, gen = 0;
+                    for (var e : s.overworld().getAllEntities()) {
+                        if (e instanceof dev.octocraft.war.SoldierEntity se && d.id.equals(se.division())) {
+                            men++;
+                            if (se.general() != null && se.isPassenger()) gen++;
+                            if (se.isPassenger()) { aboard++; if (se.mounted()) horse++; }
+                            else if (se.isInWater()) wet++;
+                        } else if (e instanceof dev.octocraft.vehicle.VehicleEntity v && Math.hypot(v.getX() - d.x, v.getZ() - d.z) < 130) {
+                            if (v.model().startsWith("fgun")) { guns++; if (v.lashedTo != null) lashed++; else if (v.isInWater()) gunsWet++; }
+                            if (v.model().equals("horse_wagon_limber")) limbers++;
+                        }
+                    }
+                    log("showcase landing " + tt + ": afloat " + d.afloat() + " at " + (int) d.x + "," + (int) d.z + " embarked " + !d.embarked.isEmpty() + " men " + men
+                            + " aboard " + aboard + " (horsemen " + horse + ", general " + gen + ") in the water " + wet + "; guns " + guns + " lashed " + lashed
+                            + " in the water " + gunsWet + " limbers " + limbers);
+                }
+            })));
+            if (t % 120 == 70 || t % 200 == 70) st.add(step(t + 10, (mc, s) -> shot(mc, "oc_showcase_land_" + tt)));
+        }
         return st;
     }
 
@@ -9045,6 +10484,28 @@ final class DevDriver {
             w.setRelation(enemy.id, lord.id, dev.octocraft.world.Relation.NEUTRAL);
             w.setRelation(enemy.id, vassal.id, dev.octocraft.world.Relation.NEUTRAL);
             w.setRelation(enemy.id, submitter.id, dev.octocraft.world.Relation.NEUTRAL);
+            // land from the overlord to its subject
+            long gc = net.minecraft.world.level.ChunkPos.asLong(90_001, 90_001), other = net.minecraft.world.level.ChunkPos.asLong(90_002, 90_001);
+            w.claims.put(gc, lord.id);
+            w.claims.put(other, enemy.id);
+            var g1 = dev.octocraft.world.diplo.DiplomacyService.grantLand(s, w, lord, vassal, List.of(gc, other));
+            check.accept(g1 == null && vassal.id.equals(w.claims.get(gc)) && enemy.id.equals(w.claims.get(other)), "the overlord's land passed to its subject, nobody else's");
+            check.accept(dev.octocraft.world.diplo.DiplomacyService.grantLand(s, w, lord, enemy, List.of(gc)) != null, "land goes only to one's own subjects");
+            check.accept(dev.octocraft.world.diplo.DiplomacyService.grantLand(s, w, vassal, lord, List.of(gc)) != null, "a subject can't grant land to its overlord this way");
+            testCity(s, new BlockPos(480_000, 0, 0), "Grantham", false);
+            giveTown(s, "Grantham", lord.id);
+            var gt = townNamed(s, "Grantham");
+            var wasCapital = lord.capital;
+            lord.capital = gt.id();
+            var centre = List.of(new net.minecraft.world.level.ChunkPos(gt.centre()).toLong());
+            check.accept(dev.octocraft.world.diplo.DiplomacyService.grantLand(s, w, lord, vassal, centre) != null && lord.id.equals(townNamed(s, "Grantham").nation()), "the capital can't be given");
+            lord.capital = wasCapital != null && !wasCapital.equals(gt.id()) ? wasCapital : java.util.UUID.randomUUID();
+            var edge = gt.claims().stream().map(net.minecraft.world.level.ChunkPos::toLong).filter(c -> !c.equals(centre.getFirst())).findFirst().orElseThrow();
+            check.accept(dev.octocraft.world.diplo.DiplomacyService.grantLand(s, w, lord, vassal, List.of(edge)) != null && lord.id.equals(w.claims.get(edge.longValue())), "a kept town keeps its land");
+            homeDiv(s, lord.id, gt.id(), "Grantham Foot", 480_100, 0, LI);
+            check.accept(dev.octocraft.world.diplo.DiplomacyService.grantLand(s, w, lord, vassal, centre) == null && vassal.id.equals(townNamed(s, "Grantham").nation())
+                    && gt.claims().stream().allMatch(c -> vassal.id.equals(w.claims.get(c.toLong()))), "a town given by its centre goes whole, with its land");
+            lord.capital = wasCapital;
             // the save round trip, and an agreement saved before tribute existed
             var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag());
             check.accept(lord.id.equals(back.overlordOf(vassal.id)) && lord.id.equals(back.overlordOf(submitter.id))
@@ -9624,6 +11085,9 @@ final class DevDriver {
                 var ts = TownData.get(s).state(t.id());
                 people += ts.population + ts.enslaved;
             }
+            int held = 0;                                                        // captives with our divisions go free to their home town
+            for (var d : w.divisions) if (n.id.equals(d.nation) && d.captives > 0 && OctoWorld.get(s).town(d.home).isPresent()) held += d.captives;
+            people += held;
             n.pending.clear();
             n.laws.put("labour", "free_labour");
             n.laws.put("labour_abolished", "yes");

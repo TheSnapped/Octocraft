@@ -25,6 +25,9 @@ public class NationCreateScreen extends Screen implements StrategicUi {
     private EditBox name;
     private int colour = PALETTE[0];
     private Culture culture = Culture.DEFAULT;
+    /** the flag chosen, null for the one its culture suggests */
+    private dev.octocraft.world.Flag flag;
+    private String typed = "";
 
     public NationCreateScreen(Screen parent) {
         super(Component.translatable("ui.octocraft.found_nation"));
@@ -49,7 +52,13 @@ public class NationCreateScreen extends Screen implements StrategicUi {
         name = new EditBox(font, left() + 10, top() + 34, 200, 18, Component.translatable("ui.octocraft.nation_name"));
         name.setMaxLength(TerritoryService.NAME_MAX);
         name.setHint(Component.translatable("ui.octocraft.nation_name_hint"));
+        name.setValue(typed);
+        name.setResponder(v -> typed = v);
         addRenderableWidget(name);
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Flag…"),
+                        b -> minecraft.setScreen(new FlagScreen(this, shownFlag(), f -> flag = f)))
+                .bounds(left() + 146, top() + 130, 64, 16)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Choose from many flags, or make your own"))).build());
         setInitialFocus(name);
         java.util.List<dev.octocraft.client.ui.Choice<Culture>> cultures = new java.util.ArrayList<>();
         for (Culture c : Culture.values()) cultures.add(new dev.octocraft.client.ui.Choice<>(c, c.title().getString()));
@@ -65,13 +74,25 @@ public class NationCreateScreen extends Screen implements StrategicUi {
                 .bounds(left() + 10, top() + 182, 96, 20).build());
     }
 
+    /** the flag it will fly: the one designed, or the one that goes with the culture picked */
+    private dev.octocraft.world.Flag shownFlag() {
+        if (flag != null) return flag;
+        String want = switch (culture) {
+            case BRITISH -> "Great Britain"; case AMERICAN -> "United States"; case FRENCH -> "France"; case GERMAN -> "Prussia"; case AUSTRIAN -> "Habsburg Empire";
+            case ITALIAN -> "Italy"; case SPANISH -> "Spain"; case RUSSIAN -> "Russia"; case SWEDISH -> "Sweden"; case DUTCH -> "Netherlands";
+            case OTTOMAN -> "Ottoman Empire"; case SOUTH_AMERICAN -> "Argentina"; case JAPANESE -> "Japan"; case CHINESE -> "Great Qing";
+        };
+        for (var p : dev.octocraft.world.Flag.presets()) if (p.name().equals(want)) return p.flag();
+        return dev.octocraft.world.Flag.presets().getFirst().flag();
+    }
+
     private void found() {
         String n = name.getValue().strip();
         if (n.length() < TerritoryService.NAME_MIN) {
             ClientState.message(Component.translatable("msg.octocraft.bad_name", TerritoryService.NAME_MIN, TerritoryService.NAME_MAX));
             return;
         }
-        PacketDistributor.sendToServer(new OctoNetwork.CreateNation(n, colour, culture.id()));
+        PacketDistributor.sendToServer(new OctoNetwork.CreateNation(n, colour, culture.id(), shownFlag().text()));
         onClose();
     }
 
@@ -103,10 +124,9 @@ public class NationCreateScreen extends Screen implements StrategicUi {
             g.fill(sx, sy, sx + SW, sy + SW, 0xFF000000 | PALETTE[i]);
             if (PALETTE[i] == colour) g.renderOutline(sx - 2, sy - 2, SW + 4, SW + 4, 0xFFFFFFFF);
         }
-        // preview
-        g.fill(x + 150, y + 72, x + 210, y + 110, 0xFF000000 | colour);
-        String preview = name.getValue().isBlank() ? "?" : name.getValue();
-        g.drawCenteredString(font, font.plainSubstrByWidth(preview, 58), x + 180, y + 87, 0xFFFFFFFF);
+        // the flag, with the map colour under it
+        g.fill(x + 146, y + 70, x + 210, y + 116, 0xFF000000 | colour);
+        FlagArt.draw(g, shownFlag(), x + 149, y + 73, 58);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
     }
 

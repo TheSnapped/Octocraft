@@ -36,6 +36,9 @@ public final class VehicleSizes {
     private static final Map<String, float[][]> PASSENGER_SEATS = Map.of(
             "horse_wagon", new float[][] {{-0.305f, 1.55f, 0.35f}},
             "horse_wagon_loaded", new float[][] {{-0.305f, 1.55f, 0.35f}},
+            // the horse flatboat: ten horsemen in two files, standing on her deck by their mounts
+            "ship_flatboat", new float[][] {{5.5f, 0.44f, -1.3f}, {5.5f, 0.44f, 1.3f}, {3.1f, 0.44f, -1.3f}, {3.1f, 0.44f, 1.3f}, {0.7f, 0.44f, -1.3f},
+                    {0.7f, 0.44f, 1.3f}, {-1.7f, 0.44f, -1.3f}, {-1.7f, 0.44f, 1.3f}, {-4.1f, 0.44f, -1.3f}, {-4.1f, 0.44f, 1.3f}},
             "brake_van", new float[][] {{-3.2f, 1.35f, -0.5f}, {-3.2f, 1.35f, 0.5f}});
     private static final Size DEFAULT =new Size(6, 2.2f, 2.5f, new float[][] {{0, 1.2f, -0.4f}}, null);
 

@@ -6,7 +6,7 @@ Writes to assets/octocraft/train_models/:
     ship_frigate.json, ship_frigate_<culture>.json   aliases of the man-of-war mesh, drawn at scale 0.4
     index.json                                       adds "ship_monitor" (derived like tools/warship_index.py)
                                                      and "ship_frigate" (the man-of-war entry, scale 0.4)
-and the 16x16 item icons textures/item/frigate.png, monitor.png.
+and the 16x16 item icon textures/item/monitor.png.
 
 Same quad format as tools/blender_period_ships.py: metres, origin at the hull centre on the waterline, +x forward,
 y up, +z starboard; uv tiles every 4 m; "g" animated groups: ("t", x, y, 0, 0) the turret traversing about the
@@ -245,16 +245,7 @@ def index_entry(d, c):
 # ---------------------------------------------------------------- the item icons
 def icons():
     from PIL import Image
-    mow = Image.open(os.path.join(ITEMS, "man_of_war.png")).convert("RGBA")
-    fr = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for y in range(9):                                         # the three masts, lowered two rows
-        for x in range(16):
-            fr.putpixel((x, y + 2), mow.getpixel((x, y)))
-    for src, dst in ((9, 11), (10, 12), (11, 13), (14, 14), (15, 15)):   # one gun deck: the hull two rows shallower
-        for x in range(16):
-            fr.putpixel((x, dst), mow.getpixel((x, src)))
-    fr.save(os.path.join(ITEMS, "frigate.png"))
-
+    # (frigate.png is drawn by hand: a wooden ship, lighter than the man-of-war's icon)
     O = (30, 26, 24, 255)                                      # the outline the ship icons share
     K = (40, 38, 38, 255)                                      # gun/funnel dark
     BR = (92, 64, 40, 255)                                     # the staff

@@ -102,7 +102,20 @@ public final class TerritoryService {
         for (Nation n : s.nations.values()) n.population = pop.getOrDefault(n.id, 0);
     }
 
-    public static void createNation(ServerPlayer p, String rawName, int colour, String culture) {
+    /** the leader raises another flag over the nation */
+    public static void setFlag(ServerPlayer p, String flag) {
+        OctoWorldData data = OctoWorldData.get(p.server);
+        Nation n = data.state.nationOf(p.getUUID());
+        Flag f = Flag.parse(flag);
+        if (n == null || f == null) return;
+        if (!n.isLeader(p.getUUID())) { reply(p, Component.translatable("msg.octocraft.leader_only")); return; }
+        n.flag = f.text();
+        changed(data, p);
+    }
+
+    public static void createNation(ServerPlayer p, String rawName, int colour, String culture) { createNation(p, rawName, colour, culture, ""); }
+
+    public static void createNation(ServerPlayer p, String rawName, int colour, String culture, String flag) {
         OctoWorldData data = OctoWorldData.get(p.server);
         WorldSnapshot s = data.state;
         String name = rawName.strip().replaceAll("\\s+", " ");
@@ -122,6 +135,8 @@ public final class TerritoryService {
         }
         Nation n = new Nation(UUID.randomUUID(), name, colour, p.getUUID());
         n.culture = Culture.byId(culture).id();
+        Flag f = Flag.parse(flag);
+        if (f != null) n.flag = f.text();
         s.nations.put(n.id, n);
         changed(data, p);
         reply(p, Component.translatable("msg.octocraft.nation_founded", name));
@@ -135,7 +150,7 @@ public final class TerritoryService {
             reply(p, Component.translatable("msg.octocraft.no_nation"));
             return;
         }
-        if (!n.isLeader(p.getUUID())) {
+        if (!n.may(p.getUUID(), Council.Power.TOWNS)) {
             reply(p, Component.translatable("msg.octocraft.leader_only"));
             return;
         }
@@ -206,7 +221,7 @@ public final class TerritoryService {
         Nation n = s.nationOf(p.getUUID());
         Nation t = s.nations.get(targetId);
         if (n == null || t == null || n == t) return;
-        if (!n.isLeader(p.getUUID())) {
+        if (!n.may(p.getUUID(), Council.Power.DIPLOMACY)) {
             reply(p, Component.translatable("msg.octocraft.leader_only"));
             return;
         }

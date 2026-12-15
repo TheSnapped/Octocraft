@@ -168,6 +168,28 @@ public final class Tribes {
     /** villages built in one round of the tick (every 2 s): a city is some twenty buildings put up at once */
     public static int FOUND_PER_ROUND = 1;
 
+    /**
+     * peoples taken out of the game (2026-12-14: Japan but for the Ainu and Ryukyu, and the Chinese heartland, left open
+     * for players). Worlds that already have them lose their nation, land and homeland; buildings stay as plain blocks.
+     */
+    private static final List<String> RETIRED = List.of("qing_zhili", "qing_shandong", "qing_shanxi", "qing_shaanxi", "qing_gansu",
+            "qing_henan", "qing_jiangsu", "qing_anhui", "qing_zhejiang", "qing_jiangxi", "qing_hubei", "qing_hunan", "qing_sichuan",
+            "tokugawa", "kamigata", "satsuma", "choshu", "tosa", "ouetsu");
+
+    /** a retired people's nation still in this world is dissolved (unless a datapack brings the people back) */
+    private static boolean retire(MinecraftServer server, WorldSnapshot w) {
+        boolean changed = false;
+        for (String key : RETIRED) {
+            Nation n = w.nations.get(nationId(key));
+            if (n == null || DEFS.server().containsKey(key)) continue;
+            Disband.removeNation(server, w, n);
+            Octocraft.LOGGER.info("The {} are no longer a native people: removed from this world", n.name);
+            changed = true;
+        }
+        if (changed) w.homelandChanged();
+        return changed;
+    }
+
     /** warriors out per village (town id): not saved, they're sent home on a restart */
     private static final Map<UUID, List<SoldierEntity>> OUT = new HashMap<>();
     /** nation id -> people key */
@@ -211,7 +233,7 @@ public final class Tribes {
         if (now % 40 != 7 || DEFS.server().isEmpty()) return;
         WorldSnapshot w = OctoWorldData.get(server).state;
         TribesData data = TribesData.get(server);
-        boolean changed = false;
+        boolean changed = retire(server, w);
         // lazy: a village is only built when a player comes near (FOUND_RANGE), at most FOUND_PER_ROUND a round; until
         // then it is a homeland circle and a line of data. The rest of the round walks the villages once.
         Map<String, TownRecord> built = built(server);
@@ -783,7 +805,25 @@ public final class Tribes {
         // the people: captives for a slave-holding conqueror (world.Bondage), else they scatter
         int people = UNBUILT_PEOPLE;
         TownData towns = TownData.get(server);
-        if (s.town() != null) {
+        Occupation.Policy policy = victor == null ? Occupation.Policy.REQUISITION : victor.villagePolicy;
+        boolean stay = policy == Occupation.Policy.PEACEFUL && s.town() != null && victor != null;
+        int plunder = 0;
+        if (s.town() != null && o.division() != null && policy != Occupation.Policy.PEACEFUL) {       // the stores go with the column
+            TownState st = towns.state(s.town().id());
+            for (var e : new ArrayList<>(st.stockpile.entrySet())) {
+                int k = st.take(TownState.item(e.getKey()), Math.min(e.getValue(), Occupation.room(o.division())));
+                if (k > 0) { o.division().loot.merge(e.getKey(), k, Integer::sum); plunder += k; }
+            }
+        }
+        if (stay) {                                                     // they live on under their new rulers
+            people = towns.state(s.town().id()).population;
+            List<SoldierEntity> out = OUT.remove(s.town().id());
+            if (out != null) out.forEach(SoldierEntity::discard);
+            for (ChunkPos c : s.town().claims()) if (tribe.equals(w.claims.get(c.toLong()))) w.claims.put(c.toLong(), o.nation());
+            if (tribeN != null && s.town().id().equals(tribeN.capital)) tribeN.capital = null;
+            OctoWorld.get(server).setNation(server, s.town(), victor.id);
+            SettlementService.alignCulture(server, victor, s.town());
+        } else if (s.town() != null) {
             TownState st = towns.state(s.town().id());
             people = Math.max(0, st.population) + Math.max(0, st.enslaved);
             st.population = 0;
@@ -800,7 +840,14 @@ public final class Tribes {
                 if (e instanceof dev.octocraft.citizen.CitizenEntity c && s.town().id().equals(c.town())) c.discard();
         }
         String fate;
-        if (victor != null && Bondage.holdsSlaves(victor) && people > 0) {
+        if (stay) fate = "its " + people + " people live on there under your rule.";
+        else if (policy == Occupation.Policy.PEACEFUL) fate = "its people stay on their land under your rule.";
+        else if (policy == Occupation.Policy.MASSACRE) {
+            fate = "its " + people + " people are dead.";
+            Occupation.condemned(server, w, victor);
+            victor.politicalPower = Math.max(0, victor.politicalPower - Occupation.MASSACRE_PP);
+            dev.octocraft.world.diplo.DiplomacyService.broadcast(server, Component.literal("\u00a74" + victor.name + " has massacred the people of " + s.v().name() + ". " + victor.name + " is an outcast among nations."));
+        } else if (victor != null && Bondage.holdsSlaves(victor) && people > 0) {
             int carried = people;
             if (o.division() != null) {
                 o.division().captives += carried;                    // they march with the column (Bondage puts them to work)
@@ -823,7 +870,8 @@ public final class Tribes {
         String who = victor == null ? "?" : victor.name;
         dev.octocraft.world.diplo.DiplomacyService.broadcast(server, Component.literal("§6" + who + " took " + s.v().name() + " of the " + s.p().name() + " (" + land + " chunks of land)."));
         if (victor != null) tell(server, victor, "§a" + s.v().name() + " is yours: " + land + " chunks of land, and " + fate
-                + " Its council house stands empty for you to take over.");
+                + (plunder > 0 ? " Your troops carry " + plunder + " goods from its stores." : "")
+                + (stay ? " It is one of your towns now." : " Its council house stands empty for you to take over."));
         Octocraft.LOGGER.info("Village {} of the {} taken by {}: {} chunks, {} people", s.v().name(), s.p().name(), who, land, people);
         if (gone(s.p(), s.people(), data) && tribeN != null) {         // the last village: the people are gone
             Disband.removeNation(server, w, tribeN);

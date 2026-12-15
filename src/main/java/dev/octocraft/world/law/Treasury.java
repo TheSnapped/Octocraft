@@ -36,7 +36,7 @@ public final class Treasury {
     private Treasury() {}
 
     public static double incomePerDay(WorldSnapshot s, Nation n) {
-        return n.population * TAX_PER_HEAD * Math.max(0, 1 + LawService.modifier(s, n, Mod.INCOME));
+        return dev.octocraft.world.Occupation.taxed(s, n) * TAX_PER_HEAD * Math.max(0, 1 + LawService.modifier(s, n, Mod.INCOME));
     }
 
     public static double spendingPerDay(WorldSnapshot s, Nation n) {
@@ -51,6 +51,7 @@ public final class Treasury {
         n.income = incomePerDay(s, n);
         n.spending = spendingPerDay(s, n);
         n.treasury += (n.income - n.spending) * dayShare;
+        dev.octocraft.world.Market.repay(n, dayShare);
         if (n.treasury < 0) {
             n.treasury = 0;
             if (!n.unpaid) tell(server, n, "§cThe treasury is empty: the state's bills go unpaid. Stability and the towns' happiness suffer until it is in credit.");

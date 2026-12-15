@@ -2,7 +2,7 @@
   "name": "Naval Dockyard",
   "category": "military",
   "structure": "octocraft:infra/naval_dockyard",
-  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope and sailcloth, steam clippers and steam frigates (the cheap, fast cruisers) with an engine, monitors (low turret ships for harbours and coasts) of steel, and, at great cost, ironclads. Place it on the shore like a port; ships are launched from a port.",
+  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope and sailcloth, steam clippers and steam frigates (light, fast, unarmoured wooden warships) with an engine, monitors (light armoured turret ships for harbours and coasts) of steel, and, at great cost, ironclads. Place it on the shore like a port; ships are launched from a port.",
   "min_tier": "town",
   "national": true,
   "needs_water": 0.35,

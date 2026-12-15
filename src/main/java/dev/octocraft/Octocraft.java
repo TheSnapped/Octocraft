@@ -72,6 +72,14 @@ public class Octocraft {
         });
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> TownService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Tribes.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.StateAi.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Occupation.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Council.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Market.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {      // nothing of one world into the next
+            dev.octocraft.world.StateAi.clear();
+            dev.octocraft.world.Occupation.clear();
+        });
         // bombs, shells and grenades: the town buildings they went off by are looked over for damage to repair
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) -> {
             if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl && !e.getAffectedBlocks().isEmpty())

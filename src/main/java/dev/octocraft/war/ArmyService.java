@@ -47,7 +47,11 @@ public final class ArmyService {
         DUPLICATE_TEMPLATE, RENAME_TEMPLATE, TRAIN_MANY,
         /** barracks (war.Barracks): STATION (a: division ids, comma-separated; b: the town; also the transfer between
          *  barracks), MUSTER (a: ids), RETURN_IDLE (a: ids; b: "on", "off" or "toggle") */
-        STATION, MUSTER, RETURN_IDLE }
+        STATION, MUSTER, RETURN_IDLE,
+        /** a general in the field (war.Commanders): a: the general, b: "x|z" to ride there, "ARMY" to ride with the army */
+        RIDE,
+        /** war.Brigades: FORM_BRIGADE (a: the general or "", b: its name or "", slots: the divisions), DISBAND_BRIGADE (a: the general) */
+        FORM_BRIGADE, DISBAND_BRIGADE }
 
     /** a town keeps at least this many civilians: it can't be stripped bare for the army */
     public static final int MIN_CIVILIANS = 10;
@@ -71,7 +75,7 @@ public final class ArmyService {
             dev.octocraft.vehicle.Garrisons.tick(e.getServer());
             dev.octocraft.world.Bondage.tick(e.getServer());
         });
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { Soldiers.clear(); Field.reset(); });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { Soldiers.clear(); Commanders.clear(); Field.reset(); });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> DivisionVehicles.clear(e.getServer()));
     }
 
@@ -112,7 +116,7 @@ public final class ArmyService {
         WorldSnapshot w = data.state;
         Nation n = w.nationOf(p.getUUID());
         if (n == null) return;
-        if (!n.isLeader(p.getUUID())) { reply(p, "Only the nation's leader commands the army."); return; }
+        if (!n.may(p.getUUID(), dev.octocraft.world.Council.Power.ARMY)) { reply(p, "Only the nation's leader commands the army."); return; }
         String err = switch (op) {
             case SAVE_TEMPLATE -> ArmyBuilder.save(w, n, a, b, slots);
             case DELETE_TEMPLATE -> ArmyBuilder.delete(w, n, a);
@@ -136,6 +140,9 @@ public final class ArmyService {
             case NAVAL_OPERATION -> dev.octocraft.war.navy.NavalOps.operation(p.server, w, n, a, b);
             case NAVAL_SCHOOL -> dev.octocraft.war.navy.NavalOps.school(p.server, w, n, a, b);
             case ADVISE -> Operations.advise(p.server, w, n, a, b);
+            case FORM_BRIGADE -> Brigades.form(p.server, w, n, String.join(",", slots), b);
+            case DISBAND_BRIGADE -> Brigades.disband(p.server, w, n, a);
+            case RIDE -> Commanders.order(p.server, w, n, a, b);
             case STATION, MUSTER, RETURN_IDLE -> Barracks.request(p.server, w, n, op, a, b);
         };
         if (err != null) { reply(p, err); return; }
@@ -156,6 +163,7 @@ public final class ArmyService {
         }
         TownRecord town = OctoWorld.get(server).towns().stream().filter(x -> x.id().toString().equals(townId)).findFirst().orElse(null);
         if (town == null || !n.id.equals(town.nation())) return "Not one of your towns.";
+        if (w.occupations.containsKey(town.id())) return town.name() + " is under enemy occupation.";
         TownState st = TownData.get(server).state(town.id());
         Manpower mp = manpower(server, n.id);
         int[] here = mp.towns().getOrDefault(town.id(), new int[] {0, 0});

@@ -338,15 +338,15 @@ public final class Fleets {
         return t.isPresent() && Math.hypot(t.get().centre().getX() - f.x, t.get().centre().getZ() - f.z) < r;
     }
 
-    /** in port: each damaged ship mends 5 % every 5 s, paid in steel from the home town */
+    /** in port: each damaged ship mends 5 % every 5 s, paid from the home town: steel for armoured ships, timber for wooden ones */
     private static void repair(MinecraftServer server, WorldSnapshot w, Fleet f) {
         if (server.overworld().getGameTime() % 100 != 0 || f.home == null) return;
         TownState st = TownData.get(server).state(f.home);
-        var steel = dev.octocraft.registry.ModItems.STEEL_INGOT.get();
         boolean any = false;
         for (Fleet.Ship s : f.ships) {
             if (s.hp >= s.cls.hp) continue;
-            if (st.take(steel, s.cls.repairSteel) < s.cls.repairSteel) break;
+            var mat = s.cls.armoured() ? dev.octocraft.registry.ModItems.STEEL_INGOT.get() : dev.octocraft.registry.ModItems.NAVAL_TIMBER.get();
+            if (st.take(mat, s.cls.repairSteel) < s.cls.repairSteel) continue;
             Admiral adm = NavalOps.commander(w, f.id);
             s.hp = Math.min(s.cls.hp, s.hp + s.cls.hp * 0.05 * (adm == null || adm.atSchool() ? 1 : adm.repairMul()));
             any = true;
@@ -666,7 +666,7 @@ public final class Fleets {
             case ADVISE -> {
                 String[] a = (arg == null ? "" : arg).split("\\|");
                 if (a.length < 2) yield "Which admiral?";
-                if (!n.leader.equals(p.getUUID())) yield "Only the nation's leader commands the admirals.";
+                if (!n.may(p.getUUID(), dev.octocraft.world.Council.Power.ARMY)) yield "Only the nation's leader commands the admirals.";
                 yield NavalOps.advise(server, w, n, a[0], a[1]);
             }
             case ENGAGE -> giveBattle(server, w, n, ids);

@@ -107,6 +107,26 @@ public final class GunCrews {
         }
     }
 
+    /**
+     * a crewed gun laid on its bearing already lobs a shell at (x, z), on the smallest charge that reaches (at its
+     * furthest when none does); true if it fired
+     */
+    public static boolean lob(ServerLevel level, VehicleEntity v, double x, double z) {
+        double dx = x - v.getX(), dz = z - v.getZ(), r = Math.max(1, Math.hypot(dx, dz));
+        int px = (int) Math.floor(x), pz = (int) Math.floor(z);
+        double dy = level.hasChunk(px >> 4, pz >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, px, pz) - (v.getY() + 1.2) : 0;
+        int charge = Artillery.CHARGES.length - 1;
+        double elev = 45;
+        for (int c = 0; c < Artillery.CHARGES.length; c++) {
+            double el = Artillery.elevation(v.model(), c, r, dy, false);
+            if (!Double.isNaN(el) && (el >= 6 || c == 0)) { charge = c; elev = Math.max(2, el); break; }
+        }
+        v.charge = charge;
+        double yaw = Math.atan2(dz, dx), pitch = Math.toRadians(elev);
+        Vec3 dir = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
+        return Gunnery.crewFire(level, v, new Vec3(v.getX() + dx / r * 2.2, v.getY() + 1.2, v.getZ() + dz / r * 2.2), dir);
+    }
+
     private static void end(int gun, String why) {
         dev.octocraft.Octocraft.LOGGER.info("Gun crew {}: {} after {} rounds", gun, why, FIRED.getOrDefault(gun, 0));
     }

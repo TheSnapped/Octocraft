@@ -83,13 +83,16 @@ public final class TopDownCamera {
 
     public double focusZ() { return tz; }
 
-    public void setZoom(double d) { tDist = Mth.clamp(d, MIN_DIST, MAX_DIST); }
+    /** the ground the camera is looking at */
+    public double focusY() { return y; }
+
+    public void setZoom(double d) { tDist = Mth.clamp(d, mode == null ? MIN_DIST : mode.minDistance(), mode == null ? MAX_DIST : mode.maxDistance()); }
 
     public double zoom() { return tDist; }
 
     public void rotate(float dYaw, float dPitch) {
         tYaw += dYaw;
-        tPitch = Mth.clamp(tPitch + dPitch, 25f, 89f);
+        tPitch = Mth.clamp(tPitch + dPitch, mode == null ? 25f : mode.minPitch(), 89f);
     }
 
     public void zoomBy(double scroll) {
@@ -113,7 +116,12 @@ public final class TopDownCamera {
             exit();
             return;
         }
+        if (!(mc.screen instanceof TopDownScreen)) {               // a prompt over the view (see CameraMode.keepsUnder)
+            if (mc.screen == null || !mode.keepsUnder(mc.screen)) exit();
+            return;
+        }
         double speed = 0.6 + dist * 0.035;
+        if (down(mc.options.keySprint)) speed *= 2.5;
         if (down(mc.options.keyUp)) pan(speed, 0);
         if (down(mc.options.keyDown)) pan(-speed, 0);
         if (down(mc.options.keyLeft)) pan(0, -speed);
@@ -124,7 +132,7 @@ public final class TopDownCamera {
         double max = Math.max(32, mc.options.getEffectiveRenderDistance() * 16 - 24);
         double dx = tx - mc.player.getX(), dz = tz - mc.player.getZ();
         double len = Math.sqrt(dx * dx + dz * dz);
-        if (len > max && !NationLand.near(mc, Mth.floor(tx) >> 4, Mth.floor(tz) >> 4)) {
+        if (len > max && !mode.mayLook(tx, tz) && !NationLand.near(mc, Mth.floor(tx) >> 4, Mth.floor(tz) >> 4)) {
             if (okSet) {                                   // back to the last place it could look
                 tx = okX;
                 tz = okZ;
@@ -191,6 +199,8 @@ public final class TopDownCamera {
         double p = Math.toRadians(pitch), r = Math.toRadians(yaw);
         double lx = -Math.sin(r) * Math.cos(p), ly = -Math.sin(p), lz = Math.cos(r) * Math.cos(p);
         double cx = x - lx * dist, cy = y - ly * dist, cz = z - lz * dist;
+        int bx = Mth.floor(cx), bz = Mth.floor(cz);                 // looking flat: never under the ground behind
+        if (pitch < 25 && eye.level().hasChunk(bx >> 4, bz >> 4)) cy = Math.max(cy, groundY(eye.level(), bx, bz) + 2.2);
         if (snap) {
             eye.setPos(cx, cy, cz);
             eye.setYRot(yaw);
@@ -207,7 +217,8 @@ public final class TopDownCamera {
     }
 
     private static boolean isKey(int glfwKey) {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), glfwKey);
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), glfwKey)
+                && !dev.octocraft.client.army.MapKeys.claimed(glfwKey);       // not a key an order just used (ctrl+A)
     }
 
     /** Ray from the camera through a point on screen (GUI-scaled coordinates). */

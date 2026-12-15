@@ -110,7 +110,7 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
         nameBox.setHint(Component.literal("empty = a random name"));
         addRenderableWidget(nameBox);
         send = Theme.button(Component.literal("Send settlers"), b -> send()).bounds(x + W / 2 + 2, y + H - 26, 90, 18).build();
-        send.active = source != null && ClientState.amLeader();
+        send.active = source != null && ClientState.may(dev.octocraft.world.Council.Power.TOWNS);
         send.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("" + (send.active ? "Enter: send them · Esc: back" : source == null ? "You have no town to send from" : "Only the nation's leader sends settlers") + "")));
         addRenderableWidget(send);
         addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 - 92, y + H - 26, 90, 18).build());
@@ -180,7 +180,7 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
             g.drawString(font, "Across the sea they sail from its port.", x + 8, ly, Theme.DIM);
             ly += 12;
         }
-        if (!ClientState.amLeader()) g.drawString(font, "Only the nation's leader sends settlers.", x + 8, ly, Theme.RED);
+        if (!ClientState.may(dev.octocraft.world.Council.Power.TOWNS)) g.drawString(font, "Only the nation's leader sends settlers.", x + 8, ly, Theme.RED);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
         Dropdown.renderOpen(g, mouseX, mouseY);
     }

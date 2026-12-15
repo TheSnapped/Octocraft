@@ -172,7 +172,7 @@ public final class Operations {
     }
 
     /** takes a division out of every general's army */
-    private static void free(WorldSnapshot w, UUID div) {
+    static void free(WorldSnapshot w, UUID div) {
         for (General o : w.generals) {
             if (div.equals(o.division)) o.division = null;
             o.attached.remove(div);
@@ -316,6 +316,7 @@ public final class Operations {
                 try { x = Double.parseDouble(p[1]); z = Double.parseDouble(p[2]); } catch (NumberFormatException e) { return "Bad objective."; }
                 if (!arg.equals(nextStep)) g.queue.clear();                  // a fresh operation replaces his plan
                 g.quietSince = 0;
+                g.waitSince = 0;
                 g.plan = p[0].equals("OFFENSIVE") ? General.Plan.OFFENSIVE : p[0].equals("MARCH") ? General.Plan.MARCH : General.Plan.DEFEND;
                 g.tx = x;
                 g.tz = z;
@@ -417,8 +418,15 @@ public final class Operations {
                 if (surrendered || roll < 0.25) fate = "captured";
                 else if (roll < 0.75) fate = "killed";
                 else fate = "escaped";
+                List<Division> left = members(w, g);
+                left.removeIf(o -> o.id.equals(d.id) || o.men <= 0 || !o.placed);
+                Division next = null;                                  // the steadiest foot left to him, or whoever there is
+                for (Division o : left)
+                    if (next == null || (Brigades.role(o) == Brigades.Role.FOOT ? 1 : 0) + o.orgShare()
+                            > (Brigades.role(next) == Brigades.Role.FOOT ? 1 : 0) + next.orgShare()) next = o;
                 if (fate.equals("escaped")) {
-                    g.division = null;
+                    g.division = next == null ? null : next.id;
+                    if (next != null) g.attached.remove(next.id);
                     g.note("Escaped when " + d.name + " was destroyed.", now);
                     if (n != null) tell(server, n, "§e" + g.title() + " escaped the destruction of " + d.name + ".");
                 } else {
@@ -426,11 +434,42 @@ public final class Operations {
                     if (n != null) tell(server, n, "§4" + g.title() + " was " + fate + " when " + d.name
                             + (surrendered ? " surrendered." : " was destroyed."));
                     LAST_FATE = fate;
+                    if (n != null && next != null && left.size() > 1) succeed(server, w, n, g, d, next, now);
                 }
             }
             if (g.attached.remove(d.id) || g.refitting.remove(d.id)) g.note(d.name + " is lost.", now);
             g.released.remove(d.id);
         }
+    }
+
+    /**
+     * the senior colonel takes over the army of a general who fell: a new man, without his record, but the orders stand
+     * (the army would otherwise stop where it is in the middle of its battle)
+     */
+    private static void succeed(MinecraftServer server, WorldSnapshot w, Nation n, General g, Division lost, Division next, long now) {
+        Random r = new Random();
+        General s = new General(UUID.randomUUID(), n.id, General.randomName(n.culture, r));
+        s.traits.addAll(General.randomTraits(r));
+        s.rollSkills(r);
+        s.division = next.id;
+        for (UUID id : g.attached) if (!id.equals(next.id) && !id.equals(lost.id)) s.attached.add(id);
+        s.brigade = g.brigade;
+        s.adviseOnly = g.adviseOnly;
+        s.plan = g.plan;
+        s.tx = g.tx;
+        s.tz = g.tz;
+        s.radius = g.radius;
+        s.target = g.target;
+        s.startPower = g.startPower;
+        s.queue.addAll(g.queue);
+        s.refitting.addAll(g.refitting);
+        s.released.addAll(g.released);
+        s.refitting.remove(lost.id);
+        s.released.remove(lost.id);
+        w.generals.add(s);
+        Brigades.succeed(g, s);
+        s.note("Took over the army when " + g.name + " fell.", now);
+        tell(server, n, "§e" + s.title() + " takes over " + (g.brigade.isEmpty() ? "the army" : "the " + g.brigade) + " of " + g.title() + ".");
     }
 
     /** what happened to the last general killed or captured (for the devtests) */
@@ -459,10 +498,18 @@ public final class Operations {
 
     public static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
-        if (now % INTERVAL != 50) return;
+        if (now % 20 != 10) return;
         OctoWorldData data = OctoWorldData.get(server);
         WorldSnapshot w = data.state;
         boolean changed = false;
+        // battles in hand are fought every second, not at the pace of the campaign
+        if (now % INTERVAL != 50) {
+            for (General g : new ArrayList<>(w.generals))
+                if (Brigades.fighting(g) && g.plan != General.Plan.NONE && !g.adviseOnly) { think(server, w, g, now); changed = true; }
+            if (changed) data.setDirty();
+            if (news) { news = false; OctoNetwork.syncAll(server); }
+            return;
+        }
         // tidy: divisions gone (disbanded, lost elsewhere) leave their generals
         for (General g : w.generals) {
             if (g.division != null && division(w, g.division) == null) { g.division = null; changed = true; }
@@ -516,7 +563,7 @@ public final class Operations {
                 }
                 continue;
             }
-            if (d.orgShare() < REFIT_ORG || d.equipment < REFIT_EQUIPMENT) {
+            if (!Brigades.fighting(g) && d.orgShare() < REFIT_ORG || d.equipment < REFIT_EQUIPMENT) {   // (in battle the brigadier rallies it)
                 g.refitting.add(d.id);
                 String home = sendHome(server, d);
                 say(server, w, g, "Pulling " + d.name + " back to refit" + (home == null ? "" : " at " + home)
@@ -541,21 +588,39 @@ public final class Operations {
             Division t = division(w, g.target);
             if (t != null && w.relation(g.nation, t.nation) == Relation.WAR) { g.tx = t.x; g.tz = t.z; }
         }
-        List<Division> enemies = new ArrayList<>();
-        for (Division e : w.divisions)
-            if (!e.training() && e.embarked.isEmpty() && e.placed && w.relation(g.nation, e.nation) == Relation.WAR) enemies.add(e);
+        List<Division> enemies = Brigades.enemies(w, g);
+        // a battle: begun by the offensive at odds he likes, or wherever the enemy comes upon a defence or a march
+        if ((Brigades.fighting(g) || g.plan != General.Plan.OFFENSIVE) && Brigades.step(server, w, g, active, enemies, needOdds(g), now)) return;
         if (g.plan == General.Plan.OFFENSIVE) offensive(server, w, g, active, enemies, power, cx, cz, now);
         else if (g.plan == General.Plan.MARCH) march(server, w, g, active, cx, cz, now);
         else defend(server, w, g, active, enemies, power, now);
     }
 
+    /** an offensive that waits for better odds settles for {@code WAIT_ODDS} after {@code PATIENCE} seconds */
+    static final double WAIT_ODDS = 0.8;
+    static final int PATIENCE = 90;
+
     private static void offensive(MinecraftServer server, WorldSnapshot w, General g, List<Division> active, List<Division> enemies,
                                   double power, double cx, double cz, long now) {
         if (g.startPower <= 0) g.startPower = power;
         if (power < g.startPower * SPENT) {
-            say(server, w, g, "The army is spent (" + Math.round(power / g.startPower * 100) + "% of its strength): ending the offensive and returning.", now);
-            for (Division d : active) sendHome(server, d);
+            say(server, w, g, "The army is spent (" + Math.round(power / g.startPower * 100) + "% of its strength): ending the offensive and falling back.", now);
+            String home = null;
+            for (Division d : active) { String h = sendHome(server, d); if (h != null) home = h; }
             g.plan = General.Plan.NONE;
+            if (home == null) {                                        // no town to go to: he gathers what is left, well back, and holds
+                double ex = 0, ez = 0;
+                int k = 0;
+                for (Division e : enemies) if (Math.hypot(e.x - cx, e.z - cz) < 400) { ex += e.x; ez += e.z; k++; }
+                double ux = k == 0 ? 0 : cx - ex / k, uz = k == 0 ? 0 : cz - ez / k, l = Math.max(1, Math.hypot(ux, uz));
+                double[] at = March.landNear(server.overworld(), cx + ux / l * 150, cz + uz / l * 150, 60);
+                g.plan = General.Plan.DEFEND;
+                g.target = null;
+                g.tx = at == null ? cx : at[0];
+                g.tz = at == null ? cz : at[1];
+                g.startPower = 0;
+                g.quietSince = 0;
+            }
             if (!g.queue.isEmpty()) say(server, w, g, "The rest of the plan (" + g.queue.size() + " steps) is given up.", now);
             g.queue.clear();
             return;
@@ -610,12 +675,17 @@ public final class Operations {
         boolean cavalryLeader = g.has(General.Trait.CAVALRY_LEADER);
         boolean engaged = false;                                        // already at grips: latecomers march straight in
         for (Division d : active) if (Math.hypot(d.x - target.x, d.z - target.z) <= Field.CONTACT * 1.5) engaged = true;
-        if (odds >= needOdds(g)) {
+        double need = needOdds(g);
+        if (g.waitSince > 0 && !g.has(General.Trait.DEFENSIVE) && need > WAIT_ODDS)       // he was told to attack: patience runs out
+            need = Math.max(WAIT_ODDS, need - (need - WAIT_ODDS) * (now - g.waitSince) / (PATIENCE * 20.0));
+        if (odds >= need) {
             if (!engaged && spread(active, cx, cz) > COHESION && Math.hypot(cx - target.x, cz - target.z) > Field.CONTACT * 2) {
                 for (Division d : active) go(d, Order.Type.MOVE, cx, cz);
                 say(server, w, g, "Closing up before attacking " + target.name + ".", now);
                 return;
             }
+            if (active.size() > 1 && Math.hypot(cx - target.x, cz - target.z) < Brigades.NEAR
+                    && Brigades.step(server, w, g, active, enemies, need, now)) return;   // the brigadier fights it arm by arm
             attack(active, target, cavalryLeader, cx, cz);
             say(server, w, g, "Attacking " + target.name + " at " + odds(odds) + " odds"
                     + (cavalryLeader && anyCavalry(active) ? ", the cavalry round the flank." : "."), now);
@@ -626,6 +696,7 @@ public final class Operations {
             say(server, w, g, "Pursuing the beaten " + target.name + " with the cavalry.", now);
             return;
         }
+        if (g.waitSince <= 0) g.waitSince = now;
         for (Division d : active) hold(d);
         if (g.has(General.Trait.DEFENSIVE)) {
             for (Division d : active) d.stance = Doctrine.Stance.CAUTIOUS;
@@ -804,7 +875,7 @@ public final class Operations {
         if (n != null) tell(server, n, "§6" + g.name + ":§r " + msg);
     }
 
-    private static void tell(MinecraftServer server, Nation n, String msg) {
+    static void tell(MinecraftServer server, Nation n, String msg) {
         Component c = Component.literal(msg);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (n.members.contains(p.getUUID())) p.sendSystemMessage(c);
     }

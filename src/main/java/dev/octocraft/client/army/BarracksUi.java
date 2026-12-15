@@ -132,7 +132,7 @@ public final class BarracksUi {
 
     /** a division's barracks menu */
     public static void divisionMenu(Division d, double mx, double my) {
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         String no = leader ? null : "Only the nation's leader commands the army.";
         ContextMenu m = ContextMenu.titled(d.name + " · " + d.men + " men")
                 .item("Details", "The unit details panel", () -> detail = d.id)
@@ -159,7 +159,7 @@ public final class BarracksUi {
         if (!sel.isEmpty()) {
             String ids = String.join(",", sel.stream().map(d -> d.id.toString()).toList());
             int men = sel.stream().mapToInt(d -> d.men).sum();
-            m.separator().item("Station the selection here (" + sel.size() + ")", ClientState.amLeader() && room(t.id(), null) >= men,
+            m.separator().item("Station the selection here (" + sel.size() + ")", ClientState.may(dev.octocraft.world.Council.Power.ARMY) && room(t.id(), null) >= men,
                     room(t.id(), null) >= men ? "March there and go into garrison" : "Not enough beds for " + men + " men",
                     () -> send(ArmyService.Op.STATION, ids, t.id().toString()));
         }
@@ -276,7 +276,7 @@ public final class BarracksUi {
             y += 10;
         }
         // actions
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         String no = leader ? null : "Only the nation's leader commands the army.";
         int by = y0 + h - 34, bw = (PW - 14) / 3;
         final Division dd = d;
@@ -389,7 +389,7 @@ public final class BarracksUi {
             if (mx < x || mx >= x + w || my < y || my >= y + h) continue;
             TownRecord t = (TownRecord) r[0];
             if (t.id().equals(d.station)) return true;
-            if (ClientState.amLeader()) send(ArmyService.Op.STATION, d.id.toString(), t.id().toString());
+            if (ClientState.may(dev.octocraft.world.Council.Power.ARMY)) send(ArmyService.Op.STATION, d.id.toString(), t.id().toString());
             return true;
         }
         return false;

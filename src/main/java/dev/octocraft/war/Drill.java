@@ -140,6 +140,8 @@ public final class Drill {
     /** fatigue at its worst: fire and melee lost, organisation damage added, speed lost */
     public static double FATIGUE_FIGHT = 0.35, FATIGUE_MORALE = 0.4, FATIGUE_SPEED = 0.3;
 
+    /** soldiers in the world: share of its morale a unit loses as its men fall (2.5: gone when 40% are down) */
+    public static double LOSS_MORALE = 2.5;
     /** morale (organisation): below ROUT_AT in battle a unit routs; routed, it rallies at RALLY_AT with no enemy within RALLY_CLEAR */
     public static double ROUT_AT = 0.12, RALLY_AT = 0.35, RALLY_CLEAR = 120;
     /** shattered: after SHATTER_ROUTS routs, or routing with fewer than SHATTER_MEN of its men, it leaves the field for home */
@@ -605,7 +607,7 @@ public final class Drill {
         for (Division f : field) {
             if (!f.nation.equals(d.nation)) continue;
             double r = Field.dist(f, d);
-            if (f.general != null && r <= GENERAL_AURA) general = true;
+            if (f.general != null && (f.general.placed ? Math.hypot(f.general.x - d.x, f.general.z - d.z) : r) <= GENERAL_AURA) general = true;
             if (f != d && r <= FRIEND_NEAR && !f.routing) friend = true;
         }
         double s = (general ? GENERAL_STEADY : 1) * (friend ? FRIEND_STEADY : 1) * (slope(ground) ? HIGH_STEADY : 1) * traits(d).nerve();
@@ -654,8 +656,39 @@ public final class Drill {
      * is two or three ranks across its frontage ({@code Order.width} when it was given one), a column narrow and deep,
      * a square hollow with every face outward, skirmishers scattered loose; horse in line two ranks knee to knee.
      */
-    public static double[] place(Division d, int i, int n) {
-        Form f = shown(d);
+    public static double[] place(Division d, int i, int n) { return place(d, shown(d), i, n, 0); }
+
+    /**
+     * the same for one arm of a mixed force, its formation {@code off} blocks right of the division's position: the
+     * foot in the centre, the horse on the left wing, the guns on the right (DivisionVehicles)
+     */
+    static double[] place(Division d, Arm arm, int i, int n, int foot) {
+        Form f = arm == Arm.GUNS ? Form.LINE : form(d, arm);
+        double off = foot <= 0 || arm == Arm.FOOT ? 0 : (halfWidth(d, Arm.FOOT, foot) + WING + halfWidth(d, arm, n)) * (arm == Arm.HORSE ? -1 : 1);
+        return place(d, f, i, n, off);
+    }
+
+    /** blocks between the foot and the horse or the guns beside them */
+    public static double WING = 7;
+
+    /** half the frontage n soldiers of an arm take up in its formation, blocks */
+    static double halfWidth(Division d, Arm arm, int n) {
+        if (n <= 0) return 0;
+        double gap = d.loose ? 1.6 : 1, width = d.order.width;
+        return switch (form(d, arm)) {
+            case COLUMN -> 2.8 * gap;
+            case HORSE_COLUMN -> 1.8 * gap;
+            case SQUARE -> Math.max(2.5, Math.ceil(n / 4.0) * 0.7);
+            case SKIRMISH -> width > 0 ? width / 2 : Math.ceil(n / 2.0) * 2.5 * gap;
+            case CHARGE -> Math.ceil(n / 2.0) * (width > 0 ? Math.max(1.5, width / Math.ceil(n / 2.0)) : 2.5 * gap) / 2;
+            default -> {
+                double per = Math.max(1, Math.ceil(n / (n >= 12 ? 3.0 : 2.0)));
+                yield per * (width > 0 ? Math.max(1.0, width / per) : 1.6 * gap) / 2;
+            }
+        };
+    }
+
+    private static double[] place(Division d, Form f, int i, int n, double off) {
         double yaw = Math.toRadians(d.facing);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
         double across, back;
@@ -665,8 +698,9 @@ public final class Drill {
         switch (f) {
             case COLUMN, HORSE_COLUMN -> {
                 int files = f == Form.COLUMN ? 4 : 2;
-                across = (i % files - (files - 1) / 2.0) * 1.4 * gap;
-                back = (i / files) * 1.7 * gap - (n / (double) files) * 0.85 * gap;
+                double file = f == Form.COLUMN ? 1.4 : 1.8, deep = f == Form.COLUMN ? 1.7 : 3.2;     // a horse is long
+                across = (i % files - (files - 1) / 2.0) * file * gap;
+                back = (i / files) * deep * gap - (n / (double) files) * deep / 2 * gap;
             }
             case SQUARE -> {
                 int side = Math.max(1, (int) Math.ceil(n / 4.0));
@@ -689,7 +723,7 @@ public final class Drill {
                 int per = Math.max(1, (int) Math.ceil(n / 2.0));
                 double sp = width > 0 ? Math.max(1.5, width / per) : 2.5 * gap;
                 across = (i % per - (per - 1) / 2.0) * sp;
-                back = (i / per) * 3.0;
+                back = (i / per) * 3.4;
             }
             default -> {                                               // the line: two or three ranks
                 int ranks = n >= 12 ? 3 : 2;
@@ -699,6 +733,7 @@ public final class Drill {
                 back = (i / per) * 1.5 * gap;
             }
         }
+        across += off;
         return new double[] {d.x + rx * across - fx * back, d.z + rz * across - fz * back, face};
     }
 }

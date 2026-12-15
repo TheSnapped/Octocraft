@@ -3,17 +3,18 @@ package dev.octocraft.war.navy;
 /**
  * The ship classes of 1850-1880 and their numbers in the fleet model: speed (blocks a tick), surface attack (the
  * broadside or the turret guns), hit points, armour and piercing, visibility (how easily it is seen and hit),
- * detection (how far it sees), divisions it carries, and the iron a 5 % repair costs. One table to balance.
+ * detection (how far it sees), divisions it carries, and what a 5 % repair costs (steel for
+ * armoured ships, timber for wooden ones). One table to balance.
  *
  * <ul>
  *   <li>clipper: the sailing transport for cargo, troops, colonists and supply; needs no coal</li>
  *   <li>steam clipper: the same with an auxiliary screw engine: faster, burns coal</li>
  *   <li>man-of-war: the wooden sailing warship (a ship of the line or frigate), a broadside of smoothbores</li>
  *   <li>ironclad: the armoured steam warship with heavy rifled guns in turrets; very expensive</li>
- *   <li>frigate: the light cruiser of the age, a steam frigate with full sail and one covered gun deck (30-50 guns): fast,
+ *   <li>frigate: the light wooden warship, no armour at all: a steam frigate with full sail and one covered gun deck (30-50 guns): fast,
  *   long-legged (she sails when her coal is gone), lightly built of wood; cheap and quick to build. For raiding
  *   commerce, scouting, blockade and escort</li>
- *   <li>monitor: the low-freeboard turret ship of 1862 (USS Monitor): one revolving turret with two heavy smoothbores
+ *   <li>monitor: the light armoured warship, the low-freeboard turret ship of 1862 (USS Monitor): one revolving turret with two heavy smoothbores
  *   behind thick iron, barely a foot of hull above the water. Hard to hit and hard to hurt, but slow and coastal: far
  *   from land she makes half speed, burns twice the coal and shoots badly in the swell. A fraction of an ironclad's
  *   cost; strong in harbours, rivers and shore bombardment</li>
@@ -24,7 +25,7 @@ public enum ShipClass {
     STEAM_CLIPPER("steam_clipper", "ship_steam_clipper", 0.8, 1, 110, 0, 2, 9, 6, 2, 3),
     MAN_OF_WAR("man_of_war", "ship_man_of_war", 0.55, 16, 260, 4, 10, 12, 7, 0, 6),
     IRONCLAD("ironclad", "ship_ironclad", 0.7, 30, 420, 28, 40, 10, 5, 0, 14),
-    FRIGATE("frigate", "ship_frigate", 0.8, 9, 150, 3, 9, 9, 10, 0, 3),
+    FRIGATE("frigate", "ship_frigate", 0.8, 9, 150, 0, 9, 9, 10, 0, 3),
     MONITOR("monitor", "ship_monitor", 0.4, 20, 210, 26, 36, 4, 4, 0, 8);
 
     public final String item, model;
@@ -61,7 +62,7 @@ public enum ShipClass {
         return null;
     }
 
-    /** coal its bunkers hold (sailing ships: none, they need only wind) */
+    /** coal its bunkers hold (sailing ships: none) */
     public int bunker() {
         return switch (this) {
             case CLIPPER, MAN_OF_WAR -> 0;
@@ -88,6 +89,20 @@ public enum ShipClass {
 
     /** coal it carries in its holds for the rest of the fleet (coaling at sea): the transports' */
     public int spareCoal() { return this == CLIPPER || this == STEAM_CLIPPER ? 800 : 0; }
+
+    /** built of iron or plated with it; the rest are timber */
+    public boolean armoured() { return armour >= 10; }
+
+    /** one line for the item's tooltip and the navy screens: what kind of ship she is */
+    public String kind() {
+        return switch (this) {
+            case CLIPPER, STEAM_CLIPPER -> "Wooden transport, no armour";
+            case FRIGATE -> "Light wooden warship, no armour";
+            case MAN_OF_WAR -> "Heavy wooden warship";
+            case MONITOR -> "Light armoured warship, coastal";
+            case IRONCLAD -> "Heavy armoured warship";
+        };
+    }
 
     public boolean capital() { return this == IRONCLAD || this == MAN_OF_WAR; }
 

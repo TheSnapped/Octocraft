@@ -344,7 +344,8 @@ public final class Field {
                     if (!g.faceHeld) lay(g, yaw(enemy.x - g.x, enemy.z - g.z));
                     break;
                 }
-                bombard(g, enemy, 0.5, ground.getOrDefault(g, Terrain.PLAINS), now, dmg);
+                DivisionVehicles.aim(g, enemy.x, enemy.z, 14, now);
+                if (!(enemy.deployed && DivisionVehicles.serving(g.id))) bombard(g, enemy, 0.5, ground.getOrDefault(g, Terrain.PLAINS), now, dmg);
                 g.status = Status.FIRING;
                 g.supply = Math.max(0, g.supply - 0.002);
                 break;
@@ -364,9 +365,12 @@ public final class Field {
             g.facing = yaw(tgt[0] - g.x, tgt[1] - g.z);
             if (!gunsReady(g, now)) continue;                                  // unlimbering first
             g.supply = Math.max(0, g.supply - 0.004);
-            Artillery.missionSalvo(level, g, tgt, g.order.spread);
+            DivisionVehicles.aim(g, tgt[0], tgt[1], g.order.spread, now);
+            boolean real = DivisionVehicles.serving(g.id);                     // its guns stand in the world: their own shells fly
+            if (!real) Artillery.missionSalvo(level, g, tgt, g.order.spread);
             for (Division e : field)
-                if (w.relation(g.nation, e.nation) == Relation.WAR && Math.hypot(e.x - tgt[0], e.z - tgt[1]) < g.order.spread + 30)
+                if (w.relation(g.nation, e.nation) == Relation.WAR && Math.hypot(e.x - tgt[0], e.z - tgt[1]) < g.order.spread + 30
+                        && !(real && e.deployed))
                     bombard(g, e, 1, ground.getOrDefault(g, Terrain.PLAINS), now, dmg);
             if (--g.order.rounds <= 0) { tell(server, w, g, g.name + ": fire mission complete."); next(g); }
         }
@@ -461,6 +465,9 @@ public final class Field {
             double bx = d.x, bz = d.z;
             move(d, level, towns, inCombat, server, w, now);
             boolean moved = Math.hypot(d.x - bx, d.z - bz) > 0.05;
+            d.vx = d.x - bx;
+            d.vz = d.z - bz;
+            d.steppedAt = now;
             if (d.order.type == Order.Type.CHARGE) d.chargeRun += Math.hypot(d.x - bx, d.z - bz);
             Drill.tire(d, moved, inCombat, melee.containsKey(d));
             Drill.smoke(d, inCombat && !melee.containsKey(d));
@@ -470,7 +477,7 @@ public final class Field {
             if (d.order.type == Order.Type.FALL_BACK && d.org <= 0.001) { d.status = Status.ROUTED; d.routing = true; }
             // dig in standing still
             boolean still = !d.order.type.moves() || d.order.next() == null;
-            if (still) d.entrench = Math.min(1, d.entrench + (has(d, "engineers") || has(d, "engineer_company") ? 0.006 : 0.004)
+            if (still && Brigades.role(d) != Brigades.Role.HORSE) d.entrench = Math.min(1, d.entrench + (has(d, "engineers") || has(d, "engineer_company") ? 0.006 : 0.004)
                     * (gen == null ? 1 : gen.entrenchMul()));
             else d.entrench = 0;
             // organisation (hungry men rally slowly)
@@ -530,6 +537,7 @@ public final class Field {
             Operations.lost(server, w, d, surrendered.contains(d));   // its general's fate; out of any army
         }
         data.setDirty();
+        Commanders.second(server, w, now);
         Live.send(server, w, field);
     }
 
@@ -595,7 +603,7 @@ public final class Field {
                 Division t = Detachments.byId(w, o.target);
                 boolean over = t == null || t.men <= 0 || !t.embarked.isEmpty()
                         || (o.type != Order.Type.MOVE && (t.routing || t.order.type == Order.Type.FALL_BACK || t.status == Status.ROUTED)
-                        && !(Drill.mix(d).bulk(Drill.Arm.HORSE) >= 0.5 && o.type == Order.Type.CHARGE && t.routing && dist(d, t) < CONTACT));
+                        && !(Drill.mix(d).bulk(Drill.Arm.HORSE) >= 0.5 && o.type == Order.Type.CHARGE && dist(d, t) < PURSUIT));
                 if (over) {
                     report(server, w, d, d.name + ": " + (t == null || t.men <= 0 ? "the enemy is destroyed." : t.name + " has broken."));
                     next(d);
@@ -674,7 +682,7 @@ public final class Field {
      */
     private static void drill(WorldSnapshot w, Division d, List<Division> attackers, boolean inCombat, boolean enemyClose, long now) {
         Drill.Mix m = Drill.mix(d);
-        boolean halted = inCombat && (d.order.type == Order.Type.ATTACK || (d.order.type == Order.Type.MOVE || d.order.type == Order.Type.PATROL)
+        boolean halted = inCombat && engaged(d) && (d.order.type == Order.Type.ATTACK || (d.order.type == Order.Type.MOVE && !d.order.run || d.order.type == Order.Type.PATROL)
                 && d.stance != Stance.CAUTIOUS);
         boolean wantsMove = d.order.type.moves() && d.order.next() != null && !halted;
         // a square told to march opens into line first (a square can't move)
@@ -689,6 +697,9 @@ public final class Field {
         if (m.has(Drill.Arm.FOOT)) {
             boolean horse = false;
             for (Division a : attackers) if (Drill.mix(a).bulk(Drill.Arm.HORSE) >= 0.5) horse = true;
+            for (Division a : w.divisions)                                // horse coming on at the gallop: the square is formed before it is there
+                if (a.placed && a.order.type == Order.Type.CHARGE && d.id.equals(a.order.target) && dist(a, d) < 130
+                        && Drill.mix(a).bulk(Drill.Arm.HORSE) >= 0.5) horse = true;
             double[] to = d.order.next();
             boolean longMarch = wantsMove && !inCombat && !enemyClose && to != null && Math.hypot(to[0] - d.x, to[1] - d.z) > 150;
             Drill.Form want = horse && d.orgShare() >= 0.4 && Drill.allowed(d, Drill.Form.SQUARE) ? Drill.Form.SQUARE
@@ -935,12 +946,66 @@ public final class Field {
         return v * (0.6 + 0.4 * d.orgShare());
     }
 
+    /** blocks a second of a charge: horse at the canter, and at the gallop for the last {@link #GALLOP_FROM}; foot at the double, then the rush */
+    public static double HORSE_CANTER = 7, HORSE_GALLOP = 10.5, GALLOP_FROM = 90, FOOT_DOUBLE = 4.3, FOOT_RUSH = 5.8, RUSH_FROM = 35;
+
+    /** blocks: charging horse rides down an enemy that breaks while he is this near */
+    public static double PURSUIT = 160;
+    /** blocks a second of manoeuvre in the enemy's presence (within {@link #PRESENCE}): foot, guns, horse at the trot */
+    public static double FOOT_PACE = 2.2, GUN_PACE = 2.4, HORSE_PACE = 5, PRESENCE = 320;
+
+    /** what d makes across the field of battle: quicker than the marching speed of the map, which is drawn small */
+    static double battlePace(Division d, Terrain t) {
+        Drill.Mix m = Drill.mix(d);
+        double v = m.has(Drill.Arm.FOOT) ? FOOT_PACE : m.has(Drill.Arm.GUNS) ? GUN_PACE : d.fodder > 0 ? HORSE_PACE : FOOT_PACE;
+        if (d.order.type == Order.Type.FALL_BACK) v *= 1.15;
+        if (d.general != null) v *= d.general.speedMul();
+        return v * t.speed * (0.7 + 0.3 * d.orgShare());
+    }
+
+    /** an enemy within musket range of d (a battle of its own, not shells from far off) */
+    /** whether d's soldiers stand in the world against others' and none of them has an enemy in sight */
+    private static boolean blind(Division d) {
+        if (!d.deployed || Soldiers.sighted(d.id)) return false;
+        boolean met = false;
+        for (Contact c : CONTACTS) {
+            Division e = c.attacker() == d ? c.defender() : c.defender() == d ? c.attacker() : null;
+            if (e == null) continue;
+            if (!e.deployed || dist(d, e) < 10) return false;
+            met = true;
+        }
+        return met;
+    }
+
+    private static boolean engaged(Division d) {
+        for (Contact c : CONTACTS) if (c.attacker() == d || c.defender() == d) return true;
+        return false;
+    }
+
+    private static boolean nearEnemy(WorldSnapshot w, Division d) {
+        for (Division e : w.divisions)
+            if (e.placed && !e.nation.equals(d.nation) && !e.stationed() && e.embarked.isEmpty() && dist(d, e) < PRESENCE
+                    && w.relation(d.nation, e.nation) == Relation.WAR) return true;
+        return false;
+    }
+
+    /** the pace of d's charge with {@code left} blocks to go: the drill book's, not the marching pace of the map */
+    public static double chargeSpeed(Division d, Terrain t, double left) {
+        Drill.Mix m = Drill.mix(d);
+        boolean horse = m.has(Drill.Arm.HORSE) && !m.has(Drill.Arm.FOOT) && !m.has(Drill.Arm.GUNS) && d.fodder > 0;
+        double v = horse ? left <= GALLOP_FROM ? HORSE_GALLOP : HORSE_CANTER : left <= RUSH_FROM ? FOOT_RUSH : FOOT_DOUBLE;
+        v *= Math.min(1, horse && (t == Terrain.FOREST || t == Terrain.MOUNTAINS) ? 0.5 : Math.max(0.5, t.speed));
+        return v * (1 - 0.25 * d.fatigue) * (0.8 + 0.2 * d.orgShare());
+    }
+
     private static void move(Division d, ServerLevel level, List<TownRecord> towns, boolean inCombat, MinecraftServer server, WorldSnapshot w, long now) {
         double[] tgt = d.order.next();
         if (tgt == null || !d.order.type.moves()) { d.route = null; return; }
         // attackers stop to fight what they've met; everyone else keeps going (and is shot at on the way)
-        if (inCombat && d.order.type == Order.Type.ATTACK) { March.excuse(d, now); return; }
-        if (inCombat && (d.order.type == Order.Type.MOVE || d.order.type == Order.Type.PATROL) && d.stance != Stance.CAUTIOUS) { March.excuse(d, now); return; }
+        // (soldiers on the ground who see nobody to shoot at, for trees or houses between, close in until they do)
+        if (inCombat && d.order.type == Order.Type.ATTACK && engaged(d) && !blind(d)) { March.excuse(d, now); return; }
+        // (one ordered to go at the double, or only being shelled from afar, keeps moving)
+        if (inCombat && (d.order.type == Order.Type.MOVE && !d.order.run || d.order.type == Order.Type.PATROL) && d.stance != Stance.CAUTIOUS && engaged(d)) { March.excuse(d, now); return; }
         if (d.order.type == Order.Type.CHARGE && d.order.target != null) {
             // the charge goes home: it halts at sword's length, or (horse) where the square's bayonets turn it
             Division t = Detachments.byId(w, d.order.target);
@@ -950,7 +1015,14 @@ public final class Field {
                 if (Drill.formedSquare(t, now) && Drill.mix(d).bulk(Drill.Arm.HORSE) >= 0.5 && r <= Drill.SQUARE_BALK) { March.excuse(d, now); return; }
             }
         }
+        boolean charge = d.order.type == Order.Type.CHARGE && !d.routing;
+        if (charge && !inCombat) d.chargeAt = 0;                            // a fresh run-up
         double mul = Drill.speedMul(d, now);                               // squares and deployed guns can't move; forming slows
+        double stop = -1;                                                  // a charge on a division stops among its front rank
+        if (charge && d.order.target != null) {
+            Division t = Detachments.byId(w, d.order.target);
+            if (t != null) stop = Drill.formedSquare(t, now) && Drill.mix(d).bulk(Drill.Arm.HORSE) >= 0.5 ? Drill.SQUARE_BALK * 0.95 : Drill.MELEE_RANGE * 0.6;
+        }
         if (mul <= 0) { March.excuse(d, now); return; }
         // the way there (war.March): round lakes and cliffs, over bridges and fords, along the streets
         String[] why = {null};
@@ -968,8 +1040,14 @@ public final class Field {
                 double look = Math.min(dist, 4);
                 Terrain t = dist < 1e-6 ? terrain(level, d.x, d.z, towns) : terrain(level, d.x + dx / dist * look, d.z + dz / dist * look, towns);
                 if (t == Terrain.WATER) t = Terrain.PLAINS;
-                left = speed(d, t) * mul * (d.routing ? 1.2 : 1);          // men running for their lives
-                if (Drill.mix(d).has(Drill.Arm.HORSE) && !Drill.mix(d).has(Drill.Arm.FOOT) && (t == Terrain.FOREST || t == Terrain.MOUNTAINS)) left *= 0.7;   // horse in woods and on steep ground
+                left = speed(d, t);
+                if (nearEnemy(w, d)) left = Math.max(left, battlePace(d, t));   // on the battlefield: the drill book's pace, not the map's
+                left *= mul * (d.routing ? 1.2 : 1);                       // men running for their lives
+                if (charge) {
+                    double togo = Math.hypot(tgt[0] - d.x, tgt[1] - d.z);
+                    left = chargeSpeed(d, t, togo);
+                    if (stop > 0) left = Math.min(left, Math.max(0.1, togo - stop));
+                } else if (Drill.mix(d).has(Drill.Arm.HORSE) && !Drill.mix(d).has(Drill.Arm.FOOT) && (t == Terrain.FOREST || t == Terrain.MOUNTAINS)) left *= 0.7;   // horse in woods and on steep ground
             }
             boolean last = March.finalLeg(d);
             if (dist <= left || last && dist <= 2) {

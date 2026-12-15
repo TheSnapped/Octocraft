@@ -20,7 +20,7 @@ public final class Armour {
             Map.entry("ship_man_of_war", new float[] {40, 60, 30, 40, 40, 40, 15}),
             Map.entry("ship_clipper", new float[] {15, 20, 15, 10, 10, 10, 8}),
             Map.entry("ship_steam_clipper", new float[] {15, 20, 15, 10, 10, 10, 8}),
-            Map.entry("ship_frigate", new float[] {30, 45, 25, 30, 30, 30, 12}),
+            Map.entry("ship_frigate", new float[] {15, 20, 15, 10, 10, 10, 8}),
             // the monitor: 5-inch side armour on a low raft, the turret 8 inches of laminated plate
             Map.entry("ship_monitor", new float[] {130, 130, 100, 280, 280, 280, 25}));
 

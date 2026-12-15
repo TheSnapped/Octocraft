@@ -205,7 +205,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
         H = Math.min(MAX_H, height - 8);
         seenVersion = ClientState.version;
         int x = left(), y = top();
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         int tw = 64, tx = x + W - 3 * (tw + 3) - 5;
         addRenderableWidget(Theme.button(Component.literal("Raise"), b -> tab(0)).bounds(tx, y + 4, tw, 16)
                 .tooltip(Tooltip.create(Component.literal("The nation's formations: what each needs, and raising one"))).build()).active = divisionsTab || generalsTab;
@@ -236,7 +236,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
     /** why the formation can't be raised now, or null */
     @Nullable
     private String raiseBlocker(DivisionTemplate t, @Nullable TownRecord town) {
-        if (!ClientState.amLeader()) return "Only the nation's leader raises troops.";
+        if (!ClientState.may(dev.octocraft.world.Council.Power.ARMY)) return "Only the nation's leader raises troops.";
         if (town == null) return "No town has barracks: build one (Military buildings).";
         TownState st = ClientTowns.state(town.id());
         if (st == null) return null;
@@ -399,7 +399,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
 
     /** a division's menu: find it, orders, its general, rename, disband */
     void divisionMenu(Division d, double mx, double my) {
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         boolean ready = !d.training();
         String notReady = "Still training: it takes orders once it's raised.";
         ContextMenu m = ContextMenu.titled(d.name + " · " + d.men + " men")
@@ -568,7 +568,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
     }
 
     void generalMenu(General g, double mx, double my) {
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         String notLeader = "Only the nation's leader commands generals.";
         boolean op = g.plan != General.Plan.NONE;
         ContextMenu.titled(g.title())

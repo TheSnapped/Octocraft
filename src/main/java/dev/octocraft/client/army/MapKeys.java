@@ -101,7 +101,7 @@ public final class MapKeys {
             @Override
             public boolean isActive() {
                 var s = Minecraft.getInstance().screen;
-                return (s instanceof dev.octocraft.client.StrategicMapScreen || s instanceof dev.octocraft.client.worldmap.WorldMapScreen)
+                return (s instanceof dev.octocraft.client.StrategicMapScreen || s instanceof dev.octocraft.client.worldmap.WorldMapScreen || BattleView.isOpen())
                         && (layer == null || ArmyMapUi.layer == layer);
             }
 
@@ -173,7 +173,10 @@ public final class MapKeys {
         }
         r.add(new String[] {"", "On the map"});
         r.add(new String[] {"W A S D", "Pan (a key just used for an order doesn't pan)"});
-        r.add(new String[] {"Q / E", "Turn the view (strategic map; not while used for an order)"});
+        if (BattleView.isOpen()) {
+            r.add(new String[] {"Q / E", "Turn the view (square and face: Alt+" + name(SQUARE) + ", Alt+" + name(FACE) + ")"});
+            r.add(new String[] {"Space", "Go to the selected divisions"});
+        } else r.add(new String[] {"Q / E", "Turn the view (strategic map; not while used for an order)"});
         r.add(new String[] {"Esc", "Cancel the order waiting for its place"});
         r.add(new String[] {"Enter", "Finish a line, a patrol or an area being drawn"});
         r.add(new String[] {"R / Delete", "Over a drawn area: rename it / remove it (nothing selected)"});

@@ -15,15 +15,14 @@ import java.util.UUID;
  * Who fights the ships the player gives no orders to (every {@link NavalTactics#THINK} seconds).
  *
  * <p><b>An admiral</b> (in command, not only advising) fights his ships as a squadron: in line ahead behind his
- * flagship; a sailing line out of the weather gauge first beats up to windward of the enemy (so it chooses when and
- * how close to fight); then it makes for a point ahead of the enemy's van to cross his T, and once near fights
+ * flagship; it makes for a point ahead of the enemy's van to cross his T, and once near fights
  * broadside to broadside at the range he likes (an Aggressive admiral closes, a Cautious one keeps off, ironclads
  * against wooden ships close in). Each ship picks her shot for her target: round shot at iron, shell at oak, chain at
  * a sailing ship running away, grape when close; she takes possession of struck enemies near her, boards a
  * crippled one she outnumbers, and a ship too badly hurt or shaken breaks off.
  *
  * <p><b>Captains on their own</b> (no admiral, or one who only advises) each make for the nearest enemy and fight
- * her broadside on with round shot (grape when close), and run when badly hurt: brave, but no line, no wind, no plan.
+ * her broadside on with round shot (grape when close), and run when badly hurt: brave, but no line, no plan.
  * Transports run from the start.
  */
 public final class NavalAi {
@@ -129,20 +128,8 @@ public final class NavalAi {
         for (Warship e : enemies)
             if (focus == null || Math.hypot(e.x - lx, e.z - lz) - 15 * (1 - e.hull()) < Math.hypot(focus.x - lx, focus.z - lz) - 15 * (1 - focus.hull())) focus = e;
         double d = Math.hypot(ex - lead.x, ez - lead.z);
-        double from = b.wind.from(), fr = Math.toRadians(from);
-        // to windward of them: we lie in the direction the wind blows from
-        boolean gauge = (lead.x - ex) * Math.cos(fr) + (lead.z - ez) * Math.sin(fr) > 0;
-        boolean sailLine = true;
-        for (Warship w : line) if (!b.underSail(w)) sailLine = false;
         double heading;
-        if (sailLine && !gauge && d > want + 40 && b.time < 150) {
-            // beat to windward: the close-hauled tack that closes on them (kept unless the other is much better)
-            double irons = c.irons + 5, brg = NavalBattle.bearing(lead.x, lead.z, ex, ez);
-            double h1 = from + irons, h2 = from - irons;
-            double g1 = Math.cos(Math.toRadians(NavalBattle.diff(h1, brg))), g2 = Math.cos(Math.toRadians(NavalBattle.diff(h2, brg)));
-            boolean onFirst = NavalBattle.diff(lead.heading, from) > 0;
-            heading = onFirst ? (g2 > g1 + 0.4 ? h2 : h1) : (g1 > g2 + 0.4 ? h1 : h2);
-        } else if (near != null && NavalBattle.dist(lead, near) > want * 2.2 && Math.abs(NavalBattle.offBow(near, lead)) > 60) {
+        if (near != null && NavalBattle.dist(lead, near) > want * 2.2 && Math.abs(NavalBattle.offBow(near, lead)) > 60) {
             // far off and not across her bows yet: make for a point ahead of their van, to cross their T
             double eh = Math.toDegrees(Math.atan2(ehz, ehx)), er = Math.toRadians(eh);
             Warship van = enemies.getFirst();

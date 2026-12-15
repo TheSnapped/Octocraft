@@ -23,6 +23,8 @@ import org.lwjgl.glfw.GLFW;
 /** Client setup: the eagle view key and the events that drive the top-down camera. */
 @EventBusSubscriber(modid = Octocraft.MOD_ID, value = Dist.CLIENT)
 public final class OctocraftClient {
+    public static final KeyMapping BATTLE_VIEW = new KeyMapping("key.octocraft.battle_view", InputConstants.Type.KEYSYM,
+            org.lwjgl.glfw.GLFW.GLFW_KEY_G, "key.categories.octocraft");
     public static final KeyMapping EAGLE_VIEW = new KeyMapping("key.octocraft.eagle_view", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_B, "key.categories.octocraft");
     /** in a fighting vehicle: the next view (tanks: orbit / driver; aircraft: pilot / gunner / bomb aimer) and the binoculars */
@@ -36,6 +38,7 @@ public final class OctocraftClient {
         @SubscribeEvent
         static void keys(RegisterKeyMappingsEvent e) {
             e.register(EAGLE_VIEW);
+            e.register(BATTLE_VIEW);
             e.register(CREW_VIEW);
             e.register(BINOCULARS);
             e.register(dev.octocraft.client.gun.GunClient.RELOAD);
@@ -86,6 +89,9 @@ public final class OctocraftClient {
         dev.octocraft.client.rail.VehicleSounds.tick(mc);
         TopDownCamera cam = TopDownCamera.INSTANCE;
         cam.tick();
+        while (BATTLE_VIEW.consumeClick()) {
+            if (mc.player != null && mc.screen == null) dev.octocraft.client.army.BattleView.open();
+        }
         while (EAGLE_VIEW.consumeClick()) {
             if (mc.player == null || mc.screen != null) continue;
             openTownView(mc);
@@ -118,6 +124,7 @@ public final class OctocraftClient {
     static void renderWorld(RenderLevelStageEvent e) {
         TopDownCamera cam = TopDownCamera.INSTANCE;
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && cam.active()) cam.mode().renderWorld(e, cam);
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) FlagArt.world(e);
     }
 
     @SubscribeEvent

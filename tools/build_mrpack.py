@@ -4,7 +4,10 @@ EXTRAS (Distant Horizons, JEI, Ritchie's Betsy Ross and its dependencies), each 
 with its hash.
 
     ./gradlew build
-    python tools/build_mrpack.py [out_dir]
+    python tools/build_mrpack.py [out_dir] [--map500 <folder with worldmap/, seamask.png and seamask.json>]
+
+--map500 makes a pack for the 1:500 Earth: its map tiles (clients only, reduced to 256 colours), its sea mask and a
+config that sets map.scale to 500.
 
 The pack installs in the Modrinth App (and on Modrinth's server hosting, which installs the server side of a pack:
 Octocraft and Distant Horizons). It also ships a small Distant Horizons
@@ -74,10 +77,39 @@ def modrinth_file(slug, number):
     raise SystemExit(f"{slug} {number} not found on Modrinth for {LOADER} {MC}")
 
 
+def map500(z, src):
+    """the 1:500 Earth's tiles, sea mask and scale, as pack overrides"""
+    from PIL import Image
+    n = 0
+    tiles = os.path.join(src, "worldmap")
+    for folder, _, names in os.walk(tiles):
+        for name in sorted(names):
+            path = os.path.join(folder, name)
+            data = open(path, "rb").read()
+            if name.endswith(".png"):
+                b = io.BytesIO()
+                Image.open(path).convert("RGB").quantize(256, dither=0).save(b, "PNG", compress_level=9)
+                data = min(data, b.getvalue(), key=len)
+                n += 1
+            rel = os.path.relpath(path, tiles).replace(os.sep, "/")
+            z.writestr(zipfile.ZipInfo("client-overrides/config/octocraft/worldmap/" + rel), data, zipfile.ZIP_STORED
+                       if name.endswith(".png") else zipfile.ZIP_DEFLATED)
+    for name in ("seamask.png", "seamask.json"):
+        z.write(os.path.join(src, name), "overrides/config/octocraft/" + name)
+    z.writestr("overrides/config/octocraft-common.toml", "[map]\n\tscale = 500\n")
+    print(f"1:500 map: {n} tiles, sea mask, map.scale = 500")
+
+
 def main():
+    argv = sys.argv[1:]
+    big = None
+    if "--map500" in argv:
+        i = argv.index("--map500")
+        big = argv[i + 1]
+        del argv[i:i + 2]
     p = props()
     version = p["mod_version"]
-    out_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build", "mrpack")
+    out_dir = argv[0] if argv else os.path.join(ROOT, "build", "mrpack")
     os.makedirs(out_dir, exist_ok=True)
     jar = os.path.join(ROOT, "build", "libs", f"octocraft-{version}.jar")
     if not os.path.exists(jar):
@@ -113,6 +145,8 @@ def main():
         z.writestr("modrinth.index.json", json.dumps(index, indent=1))
         z.write(jar, f"overrides/mods/octocraft-{version}.jar")
         z.writestr("overrides/config/DistantHorizons.toml", DH_CONFIG)
+        if big:
+            map500(z, big)
     print(f"wrote {out} ({os.path.getsize(out) // (1024 * 1024)} MB)")
 
 

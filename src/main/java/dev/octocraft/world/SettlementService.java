@@ -98,7 +98,7 @@ public final class SettlementService {
             p.displayClientMessage(Component.translatable("msg.octocraft.town.founded", name), false);
             return null;
         }
-        if (!n.isLeader(p.getUUID())) return Component.translatable("msg.octocraft.town.leader_only");
+        if (!n.may(p.getUUID(), dev.octocraft.world.Council.Power.TOWNS)) return Component.translatable("msg.octocraft.town.leader_only");
         if (level.dimension() != Level.OVERWORLD) return Component.translatable("msg.octocraft.overworld_only");
         String st = styleFor(n, style);
         boolean capital = townsOfNation(server, n.id).isEmpty();
@@ -244,7 +244,7 @@ public final class SettlementService {
         WorldSnapshot s = OctoWorldData.get(server).state;
         Nation n = s.nationOf(p.getUUID());
         if (n == null) return Component.translatable("msg.octocraft.no_nation");
-        if (!n.isLeader(p.getUUID())) return Component.translatable("msg.octocraft.town.leader_only");
+        if (!n.may(p.getUUID(), dev.octocraft.world.Council.Power.TOWNS)) return Component.translatable("msg.octocraft.town.leader_only");
         TownRecord source;
         try {
             source = OctoWorld.get(server).town(UUID.fromString(sourceId)).orElse(null);
@@ -252,6 +252,12 @@ public final class SettlementService {
             source = null;
         }
         if (source == null || !n.id.equals(source.nation())) return Component.translatable("msg.octocraft.town.not_yours");
+        return sendSettlers(server, s, n, source, settlers, x, z, name);
+    }
+
+    /** the same for a nation whoever leads it (the AI governors: world.StateAi) */
+    static Component sendSettlers(MinecraftServer server, WorldSnapshot s, Nation n, TownRecord source, int settlers, int x, int z, String name) {
+        if (s.occupations.containsKey(source.id())) return Component.literal(source.name() + " is under enemy occupation.");
         if (settlers < MIN_SETTLERS) return Component.translatable("msg.octocraft.town.min_settlers", MIN_SETTLERS);
         String why = cannotSend(server, source, settlers);
         if (why != null) return Component.literal(source.name() + ": " + why);
@@ -278,7 +284,7 @@ public final class SettlementService {
         WorldSnapshot s = OctoWorldData.get(p.server).state;
         Nation n = s.nationOf(p.getUUID());
         if (n == null) return OctoConfig.TOWNS_NEED_NATION.get() ? Component.translatable("msg.octocraft.town.need_nation") : null;
-        if (!n.isLeader(p.getUUID())) return Component.translatable("msg.octocraft.town.leader_only");
+        if (!n.may(p.getUUID(), dev.octocraft.world.Council.Power.TOWNS)) return Component.translatable("msg.octocraft.town.leader_only");
         UUID owner = s.claims.get(new ChunkPos(pos).toLong());
         if (owner != null && !owner.equals(n.id)) {
             Nation o = s.nations.get(owner);
@@ -384,7 +390,7 @@ public final class SettlementService {
         WorldSnapshot s = OctoWorldData.get(server).state;
         Nation n = s.nationOf(p.getUUID());
         if (n == null) { OctoNetwork.feedback(p, Component.translatable("msg.octocraft.no_nation")); return; }
-        if (!n.isLeader(p.getUUID())) { OctoNetwork.feedback(p, Component.translatable("msg.octocraft.leader_only")); return; }
+        if (!n.may(p.getUUID(), dev.octocraft.world.Council.Power.TOWNS)) { OctoNetwork.feedback(p, Component.translatable("msg.octocraft.leader_only")); return; }
         switch (op) {
             case MOVE_CAPITAL -> {
                 TownRecord t;
@@ -438,7 +444,7 @@ public final class SettlementService {
     }
 
     /** a nation's towns are built, dressed and garrisoned in its culture: taken over, ceded or founded alike */
-    private static void alignCulture(MinecraftServer server, Nation n, TownRecord t) {
+    static void alignCulture(MinecraftServer server, Nation n, TownRecord t) {
         TownState st = TownData.get(server).state(t.id());
         String want = styleFor(n, st.style);
         if (want.equals(st.style)) return;

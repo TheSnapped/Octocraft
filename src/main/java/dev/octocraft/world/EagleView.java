@@ -26,9 +26,11 @@ import java.util.UUID;
  */
 public final class EagleView {
     /** chunks around the camera loaded and sent (capped by the player's view distance) */
-    public static final int RADIUS = 8;
+    public static final int RADIUS = 10;
     /** chunks past the nation's land the camera may still look */
     public static final int MARGIN = 3;
+    /** blocks from its own nation's and allied divisions a player may look in the battle view */
+    public static final double BATTLE_RANGE = 220;
     private static final TicketType<Integer> TICKET = TicketType.create("octocraft_eagle_view", Integer::compare);
 
     private record View(ServerLevel level, ChunkPos centre, int ticket) {}
@@ -102,6 +104,14 @@ public final class EagleView {
         ChunkPos at = p.chunkPosition();
         if (Math.max(Math.abs(at.x - cx), Math.abs(at.z - cz)) <= p.server.getPlayerList().getViewDistance()) return true;
         if (p.hasPermissions(2)) return true;
+        if (p.level().dimension().equals(net.minecraft.world.level.Level.OVERWORLD)) {     // the battle view: over the troops
+            var w = OctoWorldData.get(p.server).state;
+            Nation n = w.nationOf(p.getUUID());
+            if (n != null)
+                for (var d : w.divisions)
+                    if (d.placed && (d.nation.equals(n.id) || w.relation(n.id, d.nation) == Relation.ALLIANCE)
+                            && Math.hypot(d.x - (cx * 16 + 8), d.z - (cz * 16 + 8)) <= BATTLE_RANGE + 16) return true;
+        }
         Set<UUID> mine = new HashSet<>();
         for (TownRecord t : OctoWorld.get(p.server).towns())
             if (t.nation() != null && t.dimension().equals(p.level().dimension()) && SettlementService.manages(p.server, p.getUUID(), t)) {

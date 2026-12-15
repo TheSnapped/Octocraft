@@ -81,7 +81,7 @@ public class MoveBondedScreen extends Screen implements StrategicUi {
                     source + "|" + dest + "|" + parse(count)));
             onClose();
         }).bounds(x + W / 2 + 2, y + H - 26, 90, 18).build();
-        send.active = source != null && dest != null && ClientState.amLeader() && why == null;
+        send.active = source != null && dest != null && ClientState.may(dev.octocraft.world.Council.Power.TOWNS) && why == null;
         if (why != null) send.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(why + ".")));
         addRenderableWidget(send);
         addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x + W / 2 - 92, y + H - 26, 90, 18).build());
@@ -105,7 +105,7 @@ public class MoveBondedScreen extends Screen implements StrategicUi {
         int n = parse(countBox == null ? count : countBox.getValue()), have = bonded(source);
         g.drawString(font, have + " bonded in the town; " + n + " to move", x + 8, y + 70, n >= 1 && n <= have ? Theme.GREEN : Theme.AMBER);
         g.drawString(font, "They go overland, or by ship from a port, and work where they arrive.", x + 8, y + 82, Theme.DIM);
-        if (!ClientState.amLeader()) g.drawString(font, "Only the nation's leader moves them.", x + 8, y + 94, Theme.RED);
+        if (!ClientState.may(dev.octocraft.world.Council.Power.TOWNS)) g.drawString(font, "Only the nation's leader moves them.", x + 8, y + 94, Theme.RED);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
         Dropdown.renderOpen(g, mouseX, mouseY);
     }

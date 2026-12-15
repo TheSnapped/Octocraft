@@ -10,11 +10,10 @@ without touching the logic.
 | File | What it does |
 |---|---|
 | `war/navy/NavalBattle.java` | The battle itself, in pure Java with no world access (the devtests run it directly). It holds the ships (`Warship`), orders (`Plan`/`Order`), sailing, gunnery, damage, morale, boarding and capture. |
-| `war/navy/NavalAi.java` | Admirals (squadron: line, gauge, crossing the T, focus fire, shot, boarding) and lone captains. |
-| `war/navy/NavalBattles.java` | Server side. Starts and joins battles from `Fleets.battles()`, steps them every 4 ticks, refreshes the wind, land and commands once a second, turns events into messages, moves sunk and captured ships between fleets, ends battles, draws smoke, splashes and sound, syncs the ships to the client (`live`), and takes player orders (`order`). |
+| `war/navy/NavalAi.java` | Admirals (squadron: line, crossing the T, focus fire, shot, boarding) and lone captains. |
+| `war/navy/NavalBattles.java` | Server side. Starts and joins battles from `Fleets.battles()`, steps them every 4 ticks, refreshes the land and commands once a second, turns events into messages, moves sunk and captured ships between fleets, ends battles, draws smoke, splashes and sound, syncs the ships to the client (`live`), and takes player orders (`order`). |
 | `war/navy/NavalTactics.java` | Every tuning number. |
-| `war/navy/NavalWind.java` | The wind field (`at(x, z, dayTime)`) and the `FIXED` override for tests. |
-| `client/army/NavyBattleUi.java` | Ships on the map, arcs, shots, wind compass, ship cards, battle buttons and hotkeys. |
+| `client/army/NavyBattleUi.java` | Ships on the map, arcs, shots, ship cards, battle buttons and hotkeys. |
 | `client/army/NavyMapUi.java` | Hooks NavyBattleUi into the navy layer; "Give battle…"; the admiral's Advise/Command toggle. |
 | `war/navy/Fleet.java` | `Ship.crew` and `Ship.sails` (saved only when below 1, so old saves load fully manned). |
 | `war/navy/Admiral.java` | `adviseOnly` and the battle modifiers derived from skills and traits. |
@@ -33,23 +32,8 @@ without touching the logic.
 
 ## Sailing
 
-- The wind is from a direction (0 = from the east, 90 = from the south, the map's angles) with a strength 0..1. The prevailing direction depends on latitude: trades near the equator, westerlies in the middle latitudes, easterlies near the poles. It swings up to ±60° from that with a slow noise field, and it is stronger in rain and storms.
-- Points of sail, as a share of top speed by angle off the wind:
-
-  | Angle off the wind | Share of top speed |
-  |---|---|
-  | Under 50° (`IRONS`, in irons) | 0 |
-  | 55° | 0.45 |
-  | 70° | 0.72 |
-  | 90° | 0.92 |
-  | 125° | 1.0 |
-  | 150° | 0.9 |
-  | 180° | 0.78 |
-
-  Once a ship is out of irons she makes at least 0.3. Strength scales speed (`windSpeed`): calm is slow, and a gale reefs.
-- Each Seamanship level above 1 lowers the in-irons angle by `POINTING` (3°).
-- A sailing ship ordered upwind tacks (with hysteresis so she doesn't dither) and wears when she can't come about.
-- Steamers (ironclads, monitors) ignore the wind. Full ahead burns `FULL_BURN` (1.6×) the coal; half ahead is `HALF_AHEAD` (0.6) speed. Ships with both use whichever is faster unless told "sail only" or "steam only".
+- There is no wind. A ship under sail makes the same speed on every heading and burns no coal.
+- Steamers (ironclads, monitors) burn coal. Full ahead burns `FULL_BURN` (1.6×) the coal; half ahead is `HALF_AHEAD` (0.6) speed. Ships with both use whichever is faster unless told "sail only" or "steam only".
 - Turn rates in degrees a second: clipper 10, frigate 12, man-of-war 8, ironclad 7, monitor 6. They are faster with Seamanship.
 
 ## Gunnery
@@ -70,8 +54,7 @@ without touching the logic.
   - the target's size;
   - the firing ship's crew;
   - the admiral's accuracy;
-  - inshore and open-sea factors for monitors;
-  - the weather gauge (+`GAUGE` 0.2 at a moderate wind, scaled by strength).
+  - inshore and open-sea factors for monitors.
 - Reloads are slower short-handed (down to 35% speed at no crew) and faster under Gunnery. A change of shot reloads.
 - Raking: a shot within `RAKE_CONE` (25°) of the target's fore-and-aft line does ×1.5 hull, ×2.5 crew and ×2 guns, ×1.25 more from astern, and costs 5% morale.
 
@@ -122,7 +105,6 @@ ships always take full damage.
 - Admirals:
   - keep a stable leader (the flagship first), with the rest in line astern in order of position;
   - choose a focus target: the enemy nearest the middle of their line, weighted toward damaged ships;
-  - under sail without the gauge and far off, beat to windward first;
   - cross the enemy's T while far and not yet across his bows, otherwise engage the focus at their range (30 normal, 45 Cautious, 20 Aggressive, 25 for ironclads);
   - let the followers keep the wake, or close on the focus in the melee;
   - pick the shot by range and target (round on iron, grape close, chain on a fleeing sailing ship, shell within reach);
@@ -174,7 +156,6 @@ them as bound. See [SETTINGS_AND_KEYS.md](SETTINGS_AND_KEYS.md).
 | Ironclad vs two men-of-war | Ironclad wins about 8 in 8, with ~75% hull left |
 | Monitor vs two frigates, inshore | Monitor ahead after 45 s every time; wins a long fight |
 | Three men-of-war under an admiral vs three under captains | Admiral wins about 6–7 in 8 |
-| Even fight, captains on both sides | The side with the weather gauge wins nearly always |
 | Three under an admiral vs four under captains | Admiral usually loses; even a skilled admiral wins only about 1 in 8 |
 
 So handling beats equal numbers, but it does not yet make up for a 4:3 disadvantage.
@@ -183,6 +164,6 @@ So handling beats equal numbers, but it does not yet make up for a 4:3 disadvant
 
 These are registered before "kit" in `client/DevDriver.java`. Each check prints ok/WRONG, then `DEVTEST <name>: PASS/FAIL`.
 
-- `navalwind`: points of sail, irons, gale and calm, Seamanship pointing, steam ignoring the wind, coal at full and half ahead, sail-or-steam frigates, tacking upwind, the wind field.
-- `broadside`: arcs, range, reload (crew, admiral, change of shot), raking, the four shots, armour, the gauge, ironclad vs two men-of-war, admiral vs captains, monitor vs frigates.
+- `navalsail`: the same speed under sail on every heading, sail-or-steam frigates, coal at full and half ahead, the frigate unarmoured.
+- `broadside`: arcs, range, reload (crew, admiral, change of shot), raking, the four shots, armour, ironclad vs two men-of-war, admiral vs captains, monitor vs frigates.
 - `boarding`: striking, possession and the prize crew, boarders carrying a ship, a monitor repelling them, scuttling, crew and sails saved (and old saves), advise only, and a struck ship joining the victor's fleet in a world battle.

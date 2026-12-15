@@ -63,9 +63,13 @@ public final class Disband {
         s.routes.removeIf(r -> id.equals(r.nation()));
         s.freight.removeIf(f -> id.equals(f.nation));
         s.supplyLines.removeIf(l -> id.equals(l.nation));
+        Market.leave(s, id, null);
         s.templates.removeIf(t -> id.equals(t.nation));
         s.divisions.removeIf(d -> id.equals(d.nation));      // their soldiers leave the field when their division is gone
         s.fleets.removeIf(f -> id.equals(f.nation));
+        s.generals.removeIf(g -> id.equals(g.nation));
+        s.admirals.removeIf(a -> id.equals(a.nation));
+        s.occupations.values().removeIf(o -> id.equals(o.by) || id.equals(o.owner));
         s.regions.removeIf(r -> id.equals(r.nation));
         for (Nation o : s.nations.values()) o.allianceOffers.remove(id);
         s.nations.remove(id);
@@ -88,6 +92,7 @@ public final class Disband {
         for (ServerLevel level : server.getAllLevels())
             for (var e : level.getAllEntities())
                 if (e instanceof CitizenEntity c && id.equals(c.town())) c.discard();
+        s.occupations.remove(id);
         TownData.get(server).remove(id);
         OctoWorld.get(server).removeTown(server, id);
     }

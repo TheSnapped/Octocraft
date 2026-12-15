@@ -4,7 +4,7 @@ under the village (the world map tiles), and villages crowded closer than the na
     python tools/map/check_villages.py [maps dir] [--only <people id prefix>]...
 
 [maps dir] holds seamask.png/.json and worldmap/ (export_seamask.py, export_worldmap.py; default
-C:/Users/scorp/OctocraftMaps/1-500). Both map scales project the same longitude and latitude to the same real place
+G:/OctocraftMaps/1-500). Both map scales project the same longitude and latitude to the same real place
 (world/MapScale), so one check on the finer 1:500 map covers 1:1000 too; a village must stand on land with land round
 it (MARGIN_KM), so the coarser 1:1000 coast doesn't put it in the sea.
 """
@@ -91,7 +91,7 @@ def main():
         i = args.index('--only')
         only.append(args[i + 1])
         del args[i:i + 2]
-    d = args[0] if args else 'C:/Users/scorp/OctocraftMaps/1-500'
+    d = args[0] if args else 'G:/OctocraftMaps/1-500'
     m = Map(d)
     peoples = natives.all_peoples()
     allv = [(k, v[0], v[1], v[2]) for k, p in peoples.items() for v in p[3]]

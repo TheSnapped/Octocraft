@@ -2,9 +2,13 @@
 
 Natives are the game's AI "barbarian" nations (`world/Tribes.java`): spears and bows, homelands round their villages,
 conquered by holding a village. This page lists who lives where after the native-states update of 0.3.0 (2026-12-13).
-There are none in Europe.
+There are none in Europe, in Japan (but for the Ainu in the north and the Ryukyu Kingdom on Okinawa) or in the Chinese
+heartland: that land is left open for players (2026-12-14). China keeps its southern provinces (Fujian and Taiwan,
+Guangdong, Guangxi, Yunnan, Guizhou), the Panthays and the Miao, and the far regions (Manchuria, Dzungaria, Kashgaria,
+Tibet, Kham, the Mongol banners). Worlds that already had the retired peoples lose their nations and land when they load
+(`Tribes.RETIRED`); buildings already standing stay as plain blocks.
 
-**723 peoples, 1,750 villages** (1,211 hamlets, 404 towns, 135 cities). None stand on open sea at 1:500
+**704 peoples, 1,646 villages** (1,182 hamlets, 353 towns, 111 cities). None stand on open sea at 1:500
 (`tools/map/check_villages.py`, and `placement_check.txt` from `tools/map/render_overlays.py`).
 
 ## Where the data lives
@@ -47,9 +51,9 @@ the nation holds the town, and comes back if the town is retaken).
 |---|---|---|---|---|
 | princely | Indian | 49 | 217 | the Indian princely states, the Company's presidency towns, Nepal, Ceylon |
 | islamic | Ottoman | 43 | 191 | the Maghreb, Egypt, the Sudan, the Levant, Mesopotamia, Arabia, the Swahili coast, the Afghan emirates |
-| sinic | Chinese | 25 | 172 | the Qing provinces, Korea (Joseon), Vietnam's court towns |
+| sinic | Chinese | 12 | 93 | the southern and frontier Qing provinces, Korea (Joseon), Vietnam's court towns |
 | latin | South American | 21 | 43 | indigenous pueblos and towns of Mexico, Central America and the Andes |
-| daimyo | Japanese | 6 | 25 | the Japanese domains |
+| daimyo | Japanese | 0 | 0 | none since 2026-12-14 (the style stays for datapacks) |
 | seasian | own (new) | 43 | 130 | Siam, Burma, Laos, Cambodia, the Malay sultanates, Java, the Philippines, Madagascar (Merina) |
 | persian | own (new) | 14 | 85 | Qajar Persia, Kurdistan, Bukhara, Khiva, Kokand, Herat, Xinjiang |
 | sahel | own (new) | 20 | 60 | Sokoto, Bornu, Masina, the Mossi, the Bambara, Timbuktu, Darfur, Wadai |
@@ -101,10 +105,10 @@ From `tools/natives.py` (the regions of the original data, then the modules'):
 | Persia | 8 | 39 |
 | Afghanistan | 5 | 18 |
 | Central Asian khanates | 4 | 19 |
-| **East and South-East Asia (`natives_data/east_asia.py`)** | 72 | 349, plus 7 added to 3 older peoples |
-| Qing China | 20 | 129 |
+| **East and South-East Asia (`natives_data/east_asia.py`)** | 53 | 245, plus 7 added to 3 older peoples |
+| Qing China | 7 | 50 |
 | Mongolia, Tibet and Xinjiang | 5 | 42 |
-| Korea and Japan | 8 | 42 |
+| Korea and Japan | 2 | 17 |
 | South-East Asia: mainland kingdoms | 10 | 72 |
 | South-East Asia: the Malay world and the islands | 29 | 64 |
 | **Americas and Oceania (`natives_data/americas_oceania.py`)** | 140 | 181, plus 64 added to 31 older peoples |
@@ -120,8 +124,8 @@ From `tools/natives.py` (the regions of the original data, then the modules'):
 Notable places: the Taj Mahal and a bazaar at Agra; bazaars at Delhi, Lahore, Amritsar, Multan, Peshawar, Lucknow,
 Benares, Calcutta, Dacca, Jaipur, Ahmedabad, Bombay and Hyderabad; weavers' works at Dacca, Lucknow, Jaipur,
 Ahmedabad, Surat, Bombay, Hyderabad, Srinagar, Cawnpore, Maheshwar and Masulipatam; silk at Benares, Murshidabad,
-Conjeeveram and Mysore; the Temple of Heaven at Peking, the Imperial Palace at Kyoto, the Jiangnan Arsenal at
-Shanghai.
+Conjeeveram and Mysore; the porcelain, silk and arsenals of the Chinese
+heartland and Japan went with their native states.
 
 ## Performance
 

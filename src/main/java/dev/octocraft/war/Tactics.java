@@ -326,7 +326,8 @@ public final class Tactics {
     // ---------------------------------------------------------------------------------------------- one man
 
     /** where man {@code slot} of the division should be now, from his squad's orders; null if no plan yet */
-    static Post post(Division d, int slot) {
+    static Post post(Division d, SoldierEntity man) {
+        int slot = man.slot;
         Battalion b = BN.get(d.id);
         int si = slot / Soldiers.SQUAD;
         if (b == null || si >= b.squads.size()) return null;
@@ -334,8 +335,9 @@ public final class Tactics {
         if (Double.isNaN(s.ax)) return null;
         // formed troops (line, column, square, horse) stand in their drill formation, shoulder to shoulder, no cover:
         // the squads' fire and movement is the skirmishers' way (war.Drill)
-        if (Drill.formed(d) && Soldiers.squadOrder(d, si) == null && b.mode != Mode.WITHDRAW) {
-            double[] p = Drill.place(d, slot, Math.max(1, Soldiers.count(d.id)));
+        // (the horse and the guns of a force whose foot skirmishes keep their own formation)
+        if ((Drill.formed(d) || man.arm != Drill.Arm.FOOT) && Soldiers.squadOrder(d, si) == null && b.mode != Mode.WITHDRAW) {
+            double[] p = Drill.place(d, man.arm, man.armIndex, Math.max(1, Soldiers.armCount(d.id, man.arm)), Soldiers.armCount(d.id, Drill.Arm.FOOT));
             boolean fight = b.contact && (b.mode == Mode.DEFEND || b.mode == Mode.ATTACK);
             boolean charge = d.order.type == Order.Type.CHARGE;
             Act act = charge ? Act.ASSAULT : fight ? Act.FIRE : Act.MOVE;

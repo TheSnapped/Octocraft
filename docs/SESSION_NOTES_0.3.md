@@ -43,7 +43,7 @@ Results, run in groups of 2-3:
     *Fixed (military work): catch-up only onto ground reachable over the ground, and no hauling a gun up a cliff. To be re-run.*
 - **New military scenarios (to run):** fodder, rations, cavalry, generals, generalcommand.
 
-**Run on the main PC, 2026-12-14, all pass:** allycoal, beachcliff, fodder, rations, cavalry, generals, generalcommand, generalskills, bondedtrade, nativestates, nativediplo, subjects, fasttravel, navalwind, broadside, boarding, barracks, blockade, remote, seasons, frigates, shipnames, admirals, armybuilder, detach, formations, facing, morale, firecontrol, charge, orderqueue, milpath, uiwidgets, roadworks, settlership. Two needed a fix first: barracks (idle return after a very short march) and remote (the test built no road for the wagons).
+**Run on the main PC, 2026-12-14, all pass:** allycoal, beachcliff, fodder, rations, cavalry, generals, generalcommand, generalskills, bondedtrade, nativestates, nativediplo, subjects, fasttravel, navalsail, broadside, boarding, barracks, blockade, remote, seasons, frigates, shipnames, admirals, armybuilder, detach, formations, facing, morale, firecontrol, charge, orderqueue, milpath, uiwidgets, roadworks, settlership. Two needed a fix first: barracks (idle return after a very short march) and remote (the test built no road for the wagons).
 
 When a long run needs a mod update prompt skipped (Distant Horizons 3.4.1 appeared during the session), the driver closes it.
 
@@ -79,7 +79,7 @@ Quote `-Ptests=...` in PowerShell, because of the commas. Results are logged as 
 
 ### 3. Not done (say if you want them)
 - **C36:** better building and NPC models (art work).
-- **Merchant ships don't simulate wind:** decided against (2026-12-14).
+- **No wind anywhere in the mod** (2026-12-14): removed from sea battles too; merchant ships never had it.
 
 Done since (2026-12-14, see the changelog): road viaducts, cuttings and tunnels (Q12), sending settlers from the world map, and the settlers' ship. Devtests: `roadworks`, `settlership`.
 - **In-game checks:** label looks, dropdown and scroll at small GUI scales, the riding seats, the footpath cost, and the balance of luxuries and happiness.

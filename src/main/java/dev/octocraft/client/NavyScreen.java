@@ -122,7 +122,7 @@ public class NavyScreen extends Screen implements StrategicUi {
         H = Math.min(MAX_H, height - 8);
         seenVersion = ClientState.version;
         int x = left(), y = top();
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         int tw = 64, tx = x + W - 2 * (tw + 3) - 5;
         addRenderableWidget(Theme.button(Component.literal("Admirals"), b -> tab(false)).bounds(tx, y + 4, tw, 16)
                 .tooltip(Tooltip.create(Component.literal("Raise admirals, their skills, Naval Academy and reports"))).build()).active = fleetsTab;
@@ -280,7 +280,7 @@ public class NavyScreen extends Screen implements StrategicUi {
 
     /** a fleet's menu: rename it, rename or flag one of its ships */
     void fleetMenu(Fleet f, double mx, double my) {
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         String notLeader = "Only the nation's leader names ships.";
         ContextMenu m = ContextMenu.titled(f.name)
                 .item("Rename the fleet…", leader, leader ? null : notLeader, () -> minecraft.setScreen(new NamePromptScreen(this,
@@ -293,7 +293,7 @@ public class NavyScreen extends Screen implements StrategicUi {
 
     /** a ship's menu: rename her (with a fresh name of her navy's style offered), or hoist an admiral's flag in her */
     void shipMenu(Fleet f, Fleet.Ship s, double mx, double my) {
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         ContextMenu m = ContextMenu.titled(s.name + " · " + s.cls.title())
                 .item("Rename…", leader, leader ? null : "Only the nation's leader names ships.", () -> renameShip(f, s))
                 .separator();
@@ -314,7 +314,7 @@ public class NavyScreen extends Screen implements StrategicUi {
     private static void operation(Admiral a, String arg) { send(ArmyService.Op.NAVAL_OPERATION, a.id.toString(), arg); }
 
     void admiralMenu(Admiral a, double mx, double my) {
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         String notLeader = "Only the nation's leader commands admirals.";
         boolean op = a.plan != Admiral.Plan.NONE;
         ContextMenu.titled(a.title())

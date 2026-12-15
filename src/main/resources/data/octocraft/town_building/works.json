@@ -15,9 +15,8 @@
   },
   "description": "Kilns, furnaces and saws: planks, charcoal, bricks, glass, glassware, porcelain and coke.",
   "cost": {
-    "wood": 80,
-    "stone": 60,
-    "brick": 20
+    "wood": 100,
+    "stone": 80
   },
   "production": {
     "workers": 5,

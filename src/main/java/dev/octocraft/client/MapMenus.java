@@ -51,7 +51,7 @@ public final class MapMenus {
         WorldSnapshot s = ClientState.snapshot;
         Nation mine = ClientState.myNation();
         if (mine == null || mine.id.equals(other.id)) return;
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.DIPLOMACY);
         String notLeader = "Only the nation's leader can do this.";
         Relation r = s.relation(mine.id, other.id);
         Faction myF = s.factionOf(mine.id), theirF = s.factionOf(other.id);
@@ -66,6 +66,28 @@ public final class MapMenus {
         else if (r == Relation.NEUTRAL && !mine.allianceOffers.contains(other.id)) {
             String key = other.allianceOffers.contains(mine.id) ? "accept_alliance" : "offer_alliance";
             m.item(tr("ui.octocraft.diplo." + key), leader, leader ? null : notLeader, () -> diplo(other.id, DiploAction.OFFER_ALLIANCE));
+        }
+    }
+
+    /** "Give ... to <subject>": an overlord's town, marked land or the chunk under the cursor, to each of its subjects */
+    private static void grantEntries(ContextMenu m, Nation mine, @Nullable TownRecord town, long chunk, boolean leader, String notLeader) {
+        WorldSnapshot s = ClientState.snapshot;
+        boolean ours = town != null && mine.id.equals(town.nation());
+        if (ours && town.id().equals(mine.capital)) return;                   // the capital is never given away
+        java.util.List<Long> land = ours ? town.claims().stream().map(ChunkPos::toLong).toList()
+                : StrategicMapScreen.marked.stream().filter(c -> mine.id.equals(s.claims.get(c.longValue()))).toList();
+        if (land.isEmpty()) land = java.util.List.of(chunk);
+        java.util.List<Long> give = land;
+        for (Nation sub : s.nations.values()) {
+            if (!mine.id.equals(s.overlordOf(sub.id))) continue;
+            String what = ours ? "Give " + town.name() : give.size() == 1 ? "Give this land" : "Give the marked land (" + give.size() + ")";
+            m.item(what + " to " + sub.name, leader, !leader ? notLeader : ours ? "The whole town with its land, people and stores, at once"
+                            : "Yours to your subject, at once and for nothing. Mark more land first to give it together",
+                    () -> {
+                        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.DiploRequest(
+                                dev.octocraft.world.diplo.DiplomacyService.Op.GRANT_LAND.ordinal(), sub.id.toString(), "", "", give, java.util.List.of(), "", 0, 24));
+                        if (!ours) StrategicMapScreen.marked.clear();
+                    });
         }
     }
 
@@ -90,7 +112,7 @@ public final class MapMenus {
         Minecraft mc = Minecraft.getInstance();
         WorldSnapshot s = ClientState.snapshot;
         Nation mine = ClientState.myNation();
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.DIPLOMACY);
         String notLeader = "Only the nation's leader can do this.";
         long chunk = ChunkPos.asLong(Mth.floor(wx) >> 4, Mth.floor(wz) >> 4);
         Nation owner = s.owner(chunk);
@@ -129,6 +151,7 @@ public final class MapMenus {
                         () -> { if (!StrategicMapScreen.marked.remove(chunk)) StrategicMapScreen.marked.add(chunk); });
                 if (!StrategicMapScreen.marked.isEmpty())
                     m.item("Clear the marked land (" + StrategicMapScreen.marked.size() + ")", () -> StrategicMapScreen.marked.clear());
+                if (mineLand) grantEntries(m, mine, town, chunk, leader, notLeader);
             }
         } else if (owner == null) {
             m.header("Unclaimed land");

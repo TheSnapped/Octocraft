@@ -48,6 +48,18 @@ public final class ArmyMapUi {
 
         /** box-select on a plain left drag (the world map pans with that, so it needs ctrl) */
         boolean plainDragSelects();
+
+        /** where the counter of a division at (x, z) is drawn (the battle view floats it over the men) */
+        @Nullable default float[] unit(double x, double z) { return screen(x, z); }
+
+        /** the battle view: looking across the field, not down on a map */
+        default boolean inTheField() { return false; }
+
+        /** the general whose rider is under the cursor (battle view) */
+        @Nullable default UUID generalAt(double mx, double my) { return null; }
+
+        /** the division whose soldier is under the cursor (battle view) */
+        @Nullable default UUID soldierAt(double mx, double my) { return null; }
     }
 
     public enum Layer { ARMY, NAVY }
@@ -159,7 +171,7 @@ public final class ArmyMapUi {
         for (Unit u : ClientArmy.selectedUnits()) drawOrder(g, v, u, t);
         for (Unit u : ClientArmy.selectedUnits()) TacticsUi.queue(g, font, v, u, t);
         // a right-drag: the destination, the facing there and the frontage
-        if (rightDrag && !Double.isNaN(rightX)) {
+        if (rightDrag && !Double.isNaN(rightX) && !v.inTheField()) {
             float dx = (float) (rightX1 - rightX), dy = (float) (rightY1 - rightY), l = (float) Math.max(1, Math.hypot(dx, dy));
             float px = -dy / l * l / 2, py = dx / l * l / 2;
             Draw.line(g, (float) rightX - px, (float) rightY - py, (float) rightX + px, (float) rightY + py, 2.5f, 0xC060E060);
@@ -181,7 +193,7 @@ public final class ArmyMapUi {
         // counters
         Unit hover = null;
         for (Unit u : ClientArmy.UNITS.values()) {
-            float[] p = v.screen(u.x(t), u.z(t));
+            float[] p = v.unit(u.x(t), u.z(t));
             if (p == null || p[0] < -40 || p[1] < -40 || p[0] > width + 40 || p[1] > height + 40) continue;
             Nation n = s.nations.get(u.nation);
             int frame = n == null ? 0xFFD23B2E : 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, n);
@@ -194,6 +206,7 @@ public final class ArmyMapUi {
             }
             if (Math.abs(mouseX - p[0]) < 14 * sc && Math.abs(mouseY - p[1]) < 10 * sc) hover = u;
         }
+        for (ClientArmy.Rider r : ClientArmy.GENERALS.values()) generalMark(g, font, v, r, t, mouseX, mouseY, s, mine);
         SquadView.render(g, font, v);
         BarracksUi.render(g, font, v, mouseX, mouseY, width, height);     // barracks badges, unit details, barracks list
         // box
@@ -223,11 +236,63 @@ public final class ArmyMapUi {
             g.fill(width / 2 - w / 2, 46, width / 2 + w / 2, 60, BG);
             g.drawCenteredString(font, msg, width / 2, 49, GOLD);
         }
+        pointed = hover != null;
         if (hover != null && panelTop > mouseY && !dev.octocraft.client.ui.UiOverlay.isOpen()) tooltip(g, font, hover, mouseX, mouseY, s, mine);
         hits(g, font, mouseX, mouseY);
     }
 
-    /** the right-hand column's width: the layer tabs, the wind, the division list */
+    /** a general in the field: a gold star on his nation's colour, his name when picked or under the mouse */
+    private static void generalMark(GuiGraphics g, Font font, View v, ClientArmy.Rider r, float t, int mx, int my, WorldSnapshot s, @Nullable Nation mine) {
+        float[] p = v.unit(r.x(t), r.z(t));
+        if (p == null) return;
+        Nation n = s.nations.get(r.nation);
+        boolean on = r == ClientArmy.selectedGeneral(), over = Math.abs(mx - p[0]) < 8 && Math.abs(my - p[1]) < 8;
+        if (on && r.held) {
+            float[] f = v.screen(r.x(t), r.z(t));
+            if (f != null) Draw.ring(g, f[0], f[1], 10, v.inTheField() ? 5 : 10, 1, 0xA0FFE060);
+        }
+        Draw.disc(g, p[0], p[1], on ? 8 : 7, on ? 0xFFFFE060 : 0xFF000000 | (n == null ? 0x808080 : MapOverlayRenderer.relationColour(s, mine, n)));
+        Draw.disc(g, p[0], p[1], 5.6f, 0xFF000000 | (n == null ? 0x505050 : n.colour));
+        g.drawString(font, "★", (int) (p[0] - font.width("★") / 2f), (int) (p[1] - 4), 0xFFFFD75E, true);
+        if (on || over) g.drawString(font, r.name, (int) (p[0] - font.width(r.name) / 2f), (int) p[1] + 10, 0xFFFFE9B0, true);
+        if (over && panelTop > my && !dev.octocraft.client.ui.UiOverlay.isOpen())
+            dev.octocraft.client.ui.Tips.show(r.name + "\n" + (r.own ? (r.held ? "Standing where you sent him" : "Riding with his army")
+                    + ". Men within " + Math.round(dev.octocraft.war.Drill.GENERAL_AURA) + " blocks of him stand firmer.\nClick: pick him, then right-click where he should ride. Right-click him: his menu"
+                    : "Men near him stand firmer"));
+    }
+
+    @Nullable
+    private static ClientArmy.Rider riderAt(View v, double mx, double my) {
+        float t = ClientArmy.progress();
+        for (ClientArmy.Rider r : ClientArmy.GENERALS.values()) {
+            float[] p = v.unit(r.x(t), r.z(t));
+            if (p != null && Math.hypot(mx - p[0], my - p[1]) < 8) return r;
+        }
+        UUID id = v.generalAt(mx, my);
+        return id == null ? null : ClientArmy.GENERALS.get(id);
+    }
+
+    /** picks a general of yours: the divisions are let go, and the next right click sends him */
+    static void pickGeneral(UUID id) {
+        ClientArmy.SELECTED.clear();
+        ClientArmy.general = id;
+    }
+
+    private static void riderMenu(ClientArmy.Rider r, double mx, double my) {
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
+        dev.octocraft.client.ui.ContextMenu.titled(r.name)
+                .item("Ride to…", "Pick him, then right-click the place", () -> pickGeneral(r.id))
+                .item("Ride with the army", r.held && leader, r.held ? "Back behind the middle of his army, and follow it" : "He is with it already",
+                        () -> sendGeneral(dev.octocraft.war.ArmyService.Op.RIDE, r.id.toString(), "ARMY"))
+                .item("Select his army", "Every division under him", () -> {
+                    ClientArmy.SELECTED.clear();
+                    for (dev.octocraft.war.General o : ClientState.snapshot.generals) if (o.id.equals(r.id)) ClientArmy.SELECTED.addAll(o.army());
+                })
+                .item("Go to him", () -> focus.accept(new double[] {r.x, r.z}))
+                .openAt(mx, my);
+    }
+
+    /** the right-hand column's width: the layer tabs, the division list */
     public static final int COLUMN_W = 150;
 
     /**
@@ -298,11 +363,14 @@ public final class ArmyMapUi {
         }
         // its fire range
         float range = u.own.getFloat("range");
-        if (range > 0) {
+        if (range > 0 && !v.inTheField()) {
             float[] e = v.screen(u.x(t) + range, u.z(t)), n = v.screen(u.x(t), u.z(t) + range);
             if (e != null && n != null) Draw.ring(g, from[0], from[1], Math.abs(e[0] - from[0]), Math.abs(n[1] - from[1]), 1, 0x50FF8000);
         }
     }
+
+    /** a division is under the cursor: its tip is shown, so the town and freight under it keep theirs back */
+    public static boolean pointed;
 
     private static void tooltip(GuiGraphics g, Font font, Unit u, int mx, int my, WorldSnapshot s, Nation mine) {
         Nation n = s.nations.get(u.nation);
@@ -458,6 +526,15 @@ public final class ArmyMapUi {
         bx += fw + 2;
         if (sel.size() == 1)
             BUTTONS.add(new Btn(bx, by, fw, 14, "Rename", "Rename the division", () -> rename(first), false));
+        else if (ClientState.may(dev.octocraft.world.Council.Power.ARMY)) {
+            dev.octocraft.war.General lead = commander(first.id);
+            boolean whole = lead != null && !lead.brigade.isEmpty() && lead.army().size() == sel.size() && sel.stream().allMatch(u -> lead.commands(u.id));
+            BUTTONS.add(whole ? new Btn(bx, by, fw, 14, "Break up", "Break up the " + lead.brigade + ": its divisions take your orders again",
+                    () -> sendGeneral(dev.octocraft.war.ArmyService.Op.DISBAND_BRIGADE, lead.id.toString(), ""), false)
+                    : new Btn(bx, by, fw, 14, "Form brigade", "Combine the selected divisions (any mix of foot, horse and guns) into a brigade. Its general fights the battle for you:"
+                    + " guns first, foot in line, cavalry on the flank, a reserve behind. Takes a general without a command, or raises one ("
+                    + Math.round(dev.octocraft.war.General.COST) + " from the treasury)", () -> formBrigade(sel), false));
+        }
         String help = "Right-click: move (drag: facing and frontage; twice: at the double)  ctrl: attack  alt: fall back  shift: queue  " + MapKeys.name(MapKeys.HELP) + " or ?: the keys";
         if (font.width(help) > pw - 12) help = "Right-click: move  ctrl: attack  alt: fall back  shift: queue  " + MapKeys.name(MapKeys.HELP) + ": the keys";
         help = MapKeys.ellipsis(font, help, pw - 12);
@@ -516,11 +593,11 @@ public final class ArmyMapUi {
             default -> gen.adviseOnly ? "Advising: you command" : "No operation";
         };
         if (!gen.queue.isEmpty()) plan += " (+" + gen.queue.size() + " planned)";
-        String head = gen.title() + "  ·  " + gen.army().size() + " division" + (gen.army().size() == 1 ? "" : "s") + "  ·  " + plan
+        String head = (gen.brigade.isEmpty() ? "" : gen.brigade + "  ·  ") + gen.title() + "  ·  " + gen.army().size() + " division" + (gen.army().size() == 1 ? "" : "s") + "  ·  " + plan
                 + (gen.traits.isEmpty() ? "" : "  ·  " + gen.traitList());
         int bw = 46, bx = x0 + pw - 5 * (bw + 2) - 4;
         g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, GOLD);
-        boolean leader = ClientState.amLeader();
+        boolean leader = ClientState.may(dev.octocraft.world.Council.Power.ARMY);
         String gid = gen.id.toString();
         if (leader && gen.adviseOnly) {
             BUTTONS.add(new Btn(bx + 3 * (bw + 2), top + 2, bw, 13, "Command", gen.name + " only advises (his bonuses still count). Let him command:"
@@ -738,10 +815,12 @@ public final class ArmyMapUi {
                 .item("Select", () -> { ClientArmy.SELECTED.clear(); ClientArmy.SELECTED.add(u.id); })
                 .item("Add to the selection", () -> ClientArmy.SELECTED.add(u.id))
                 .item("Centre the map on it", () -> focus.accept(new double[] {u.x, u.z}))
+                .item("Battle view here", "Command it on the spot, with a free camera over the field (" + dev.octocraft.client.OctocraftClient.BATTLE_VIEW.getTranslatedKeyMessage().getString() + ")",
+                        () -> BattleView.open(u.x, u.z))
                 .item("Details", "The unit details panel", () -> BarracksUi.detail = u.id);
         dev.octocraft.war.Division div = BarracksUi.division(u.id);
         if (div != null)
-            m.item("Station at a barracks…", ClientState.amLeader() && div.parent == null, div.parent != null ? "A detachment: rejoin it first."
+            m.item("Station at a barracks…", ClientState.may(dev.octocraft.world.Council.Power.ARMY) && div.parent == null, div.parent != null ? "A detachment: rejoin it first."
                     : "March it to a barracks and put it in garrison", () -> BarracksUi.stationMenu(List.of(div), mx, my));
         m.separator();
         orderEntries(m, List.of(u));
@@ -777,7 +856,17 @@ public final class ArmyMapUi {
         if (sel.isEmpty()) return;
         var m = dev.octocraft.client.ui.ContextMenu.titled(title + " · " + sel.size() + " divisions");
         orderEntries(m, sel);
+        if (sel.size() > 1 && ClientState.may(dev.octocraft.world.Council.Power.ARMY))
+            m.item("Form brigade…", "Combine them under one general who fights the battle himself, each arm at its own work", () -> formBrigade(sel));
         m.openAt(mx, my);
+    }
+
+    private static void formBrigade(List<Unit> sel) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new dev.octocraft.client.NamePromptScreen(mc.screen, net.minecraft.network.chat.Component.literal("Form a brigade"),
+                net.minecraft.network.chat.Component.literal("Its name (empty: numbered)"), "", 0, dev.octocraft.war.General.NAME_MAX,
+                name -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.ArmyRequest(
+                        dev.octocraft.war.ArmyService.Op.FORM_BRIGADE.ordinal(), "", name, sel.stream().map(u -> u.id.toString()).toList()))));
     }
 
     private static void nameGroup(List<Unit> sel) {
@@ -881,6 +970,8 @@ public final class ArmyMapUi {
                 markerY = my;
                 return true;
             }
+            ClientArmy.Rider gen = riderAt(v, mx, my);
+            if (gen != null && gen.own) { pickGeneral(gen.id); return true; }
             Unit hit = unitAt(v, mx, my);
             if (hit != null) {
                 if (hit.own == null) return true;
@@ -911,6 +1002,14 @@ public final class ArmyMapUi {
             return false;                                       // let the screen rotate the camera if this becomes a drag (nothing selected)
         }
         return false;
+    }
+
+    /** a right-drag in hand: {where the line's middle stands, where it faces}, on the ground; null when there is none */
+    @Nullable
+    static double[][] formationDrag(View v) {
+        if (!rightDrag || Double.isNaN(rightX)) return null;
+        double[] a = v.world(rightX, rightY), b = v.world(rightX1, rightY1);
+        return a == null || b == null ? null : new double[][] {a, b};
     }
 
     private static boolean hasOwn() {
@@ -975,10 +1074,10 @@ public final class ArmyMapUi {
                 float t = ClientArmy.progress();
                 for (Unit u : ClientArmy.UNITS.values()) {
                     if (u.own == null) continue;
-                    float[] p = v.screen(u.x(t), u.z(t));
+                    float[] p = v.unit(u.x(t), u.z(t));
                     if (p != null && p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) ClientArmy.SELECTED.add(u.id);
                 }
-            } else if (!Screen.hasShiftDown() && unitAt(v, mx, my) == null && pending == null) ClientArmy.SELECTED.clear();
+            } else if (!Screen.hasShiftDown() && unitAt(v, mx, my) == null && pending == null) { ClientArmy.SELECTED.clear(); ClientArmy.general = null; }
             boxX = Double.NaN;
             return box;
         }
@@ -986,6 +1085,13 @@ public final class ArmyMapUi {
             rightX = Double.NaN;
             List<Unit> sel = ClientArmy.selectedUnits();
             if (sel.isEmpty()) {                                       // nothing selected: an own division's menu
+                ClientArmy.Rider at = riderAt(v, mx, my), gen = ClientArmy.selectedGeneral();
+                if (at != null && at.own) { riderMenu(at, mx, my); return true; }
+                if (gen != null) {                                     // the general picked: he rides there
+                    double[] w = v.world(mx, my);
+                    if (w != null) sendGeneral(dev.octocraft.war.ArmyService.Op.RIDE, gen.id.toString(), w[0] + "|" + w[1]);
+                    return true;
+                }
                 Unit u = unitAt(v, mx, my);
                 if (u == null || u.own == null) return false;
                 unitMenu(u, mx, my);
@@ -1040,10 +1146,14 @@ public final class ArmyMapUi {
         Unit best = null;
         double bd = Double.MAX_VALUE;
         for (Unit u : ClientArmy.UNITS.values()) {
-            float[] p = v.screen(u.x(t), u.z(t));
+            float[] p = v.unit(u.x(t), u.z(t));
             if (p == null) continue;
             double dx = Math.abs(mx - p[0]), dy = Math.abs(my - p[1]);
             if (dx < 14 * sc && dy < 12 * sc && dx + dy < bd) { bd = dx + dy; best = u; }
+        }
+        if (best == null) {
+            UUID id = v.soldierAt(mx, my);
+            if (id != null) best = ClientArmy.UNITS.get(id);
         }
         return best;
     }

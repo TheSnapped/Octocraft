@@ -54,7 +54,7 @@ public class TopDownScreen extends Screen {
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         if (cam.mode() != null && cam.mode().mouseDragged(mouseX, mouseY, button, cam)) return true;
-        if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && cam.mode() != null && cam.mode().rightDragTurns()) {
             cam.rotate((float) dx * 0.6f, (float) dy * 0.4f);
             return true;
         }
@@ -77,7 +77,7 @@ public class TopDownScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         if (key == GLFW.GLFW_KEY_ESCAPE || OctocraftClient.EAGLE_VIEW.matches(key, scanCode)) {
-            if (cam.mode() != null && key == GLFW.GLFW_KEY_ESCAPE && cam.mode().keyPressed(key, scanCode, modifiers, cam)) return true;
+            if (cam.mode() != null && (key == GLFW.GLFW_KEY_ESCAPE || !(cam.mode() instanceof dev.octocraft.client.town.TownBuildMode)) && cam.mode().keyPressed(key, scanCode, modifiers, cam)) return true;
             cam.exit();
             return true;
         }
@@ -93,7 +93,7 @@ public class TopDownScreen extends Screen {
         // Closed by something else (death screen, disconnect): leave the camera too.
         if (cam.active() && minecraft != null && !(minecraft.screen instanceof TopDownScreen)) {
             minecraft.execute(() -> {
-                if (!(minecraft.screen instanceof TopDownScreen)) cam.exit();
+                if (!(minecraft.screen instanceof TopDownScreen) && !(cam.mode() != null && minecraft.screen != null && cam.mode().keepsUnder(minecraft.screen))) cam.exit();
             });
         }
     }

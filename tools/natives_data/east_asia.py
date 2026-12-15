@@ -1,17 +1,16 @@
-"""The native states of East and South-East Asia, 1850-1880: the provinces of Qing China (one people a province or two),
-Tibet, Xinjiang (Yaqub Beg's Yettishar and Qing Dzungaria), the Inner Mongol banners, Joseon Korea, the Japanese
-domains of the bakumatsu, Ryukyu, Dai Nam (Vietnam), Cambodia, the Lao kingdoms, Siam and Lanna, Konbaung Burma and the
+"""The native states of East and South-East Asia, 1850-1880: the southern and frontier provinces of Qing
+China, Tibet, Xinjiang (Yaqub Beg's Yettishar and Qing Dzungaria), the Inner Mongol banners, Joseon Korea, Ryukyu, Dai Nam (Vietnam), Cambodia, the Lao kingdoms, Siam and Lanna, Konbaung Burma and the
 Shan states, the Malay sultanates, Aceh and the Sumatran sultanates, Java, Bali and Lombok, Sulawesi, the Moluccas,
 Brunei, Sulu and Mindanao.
 
-Chinese, Korean and Vietnamese cities build in the Chinese town style ("sinic"), the domains of Japan in the Japanese
-("daimyo"); the Buddhist and Muslim kingdoms of South-East Asia in teak on stilts ("seasian"); Tibetan towns, terraced
-and flat-roofed, as "pueblo"; the oases of the Tarim as "persian"; the banners of the steppe as "mongol". The national
-works stand where they stood: the Temple of Heaven at Peking, the Imperial Palace at Kyoto, the Jiangnan Arsenal at
-Shanghai; silk at Suzhou, Hangzhou, Huzhou, Kyoto and Tomioka; porcelain at Jingdezhen; trading houses in the treaty
-ports and entrepots.
+The Chinese heartland and Japan (but for the Ainu, natives.py, and Ryukyu) have no natives since 2026-12-14: that land is
+left open for players (Tribes.RETIRED clears the old ones from saves).
 
-Where the cities stand thick (the Yangzi delta, Kyoto and Osaka, the Javanese courts) a few pairs are closer than the
+Chinese, Korean and Vietnamese cities build in the Chinese town style ("sinic"); the Buddhist and Muslim kingdoms of South-East Asia in teak on stilts ("seasian"); Tibetan towns, terraced
+and flat-roofed, as "pueblo"; the oases of the Tarim as "persian"; the banners of the steppe as "mongol". The national
+works stand where they stood; trading houses in the treaty ports and entrepots.
+
+Where the cities stand thick (the Javanese courts) a few pairs are closer than the
 native spacing on purpose.
 """
 from collections import OrderedDict
@@ -21,88 +20,6 @@ TH = "trading_house"
 
 REGIONS = OrderedDict([
     ("East Asia: Qing China", {
-        "qing_zhili": ("Qing Zhili", "sinic", [
-            ("Peking", 116.39, 39.91, C, ["temple_of_heaven", "school"]),       # the Guozijian
-            ("Tianjin", 117.19, 39.13, C, [TH]),                                  # treaty port 1860
-            ("Baoding", 115.47, 38.87, T),                                        # the viceroy's seat
-            ("Chengde", 117.94, 40.97, T),                                        # the summer palace of Rehe
-            ("Kalgan", 114.88, 40.82, T),                                         # the tea road to Kyakhta
-            ("Shanhaiguan", 119.72, 40.02)], 50),
-        "qing_shandong": ("Qing Shandong", "sinic", [
-            ("Jinan", 117.0, 36.67, C),
-            ("Qufu", 116.99, 35.6, T, ["school"]),                                # the seat of the Kong family
-            ("Weixian", 119.1, 36.71, T),
-            ("Chefoo", 121.35, 37.47, T, [TH]),                                   # treaty port 1861
-            ("Yizhou", 118.35, 35.07),
-            ("Caozhou", 115.48, 35.24)], 50),
-        "qing_shanxi": ("Qing Shanxi", "sinic", [
-            ("Taiyuan", 112.55, 37.87, C),
-            ("Pingyao", 112.17, 37.2, T),                                         # the Shanxi banks
-            ("Datong", 113.3, 40.09, T),
-            ("Pingyang", 111.52, 36.08, T),
-            ("Xiezhou", 110.85, 34.92)], 50),                                     # the salt lake
-        "qing_shaanxi": ("Qing Shaanxi", "sinic", [
-            ("Xi'an", 108.94, 34.26, C),
-            ("Hanzhong", 107.03, 33.07, T),
-            ("Xing'an", 109.02, 32.68),
-            ("Yan'an", 109.49, 36.6),
-            ("Yulin", 109.73, 38.28)], 50),
-        "qing_gansu": ("Qing Gansu", "sinic", [
-            ("Lanzhou", 103.83, 36.06, C),
-            ("Hezhou", 103.21, 35.6),                                             # the Hui of the Muslim revolt
-            ("Qinzhou", 105.72, 34.58, T),
-            ("Ningxia", 106.27, 38.47, T),
-            ("Liangzhou", 102.64, 37.93, T),
-            ("Ganzhou", 100.45, 38.93),
-            ("Suzhou (Gansu)", 98.5, 39.74, T),
-            ("Dunhuang", 94.66, 40.14),
-            ("Xining", 101.78, 36.62, T)], 60),
-        "qing_henan": ("Qing Henan", "sinic", [
-            ("Kaifeng", 114.31, 34.8, C),
-            ("Luoyang", 112.45, 34.62, T),
-            ("Zhangde", 114.35, 36.1),
-            ("Guide", 115.65, 34.45),
-            ("Nanyang", 112.53, 33.0, T),
-            ("Xinyang", 114.07, 32.13)], 50),
-        "qing_jiangsu": ("Qing Jiangsu", "sinic", [
-            ("Nanjing", 118.78, 32.06, C, ["works"]),                             # the Jinling Arsenal, 1865
-            ("Suzhou", 120.62, 31.3, C, ["silk_mill", "park"]),                   # the gardens; silk weaving
-            ("Shanghai", 121.44, 31.22, C, ["jiangnan_arsenal", TH]),
-            ("Yangzhou", 119.42, 32.39, T),                                       # the salt merchants
-            ("Huai'an", 119.02, 33.6, T),
-            ("Xuzhou", 117.18, 34.26, T)], 45),
-        "qing_anhui": ("Qing Anhui", "sinic", [
-            ("Anqing", 117.05, 30.53, T),
-            ("Luzhou", 117.27, 31.86, T),
-            ("Huizhou", 118.43, 29.87, T),                                        # the Huizhou merchants
-            ("Fengyang", 117.56, 32.87)], 50),
-        "qing_zhejiang": ("Qing Zhejiang", "sinic", [
-            ("Hangzhou", 120.16, 30.27, C, ["silk_mill"]),
-            ("Huzhou", 120.09, 30.87, T, ["silk_mill"]),
-            ("Ningbo", 121.55, 29.87, T, [TH]),                                   # treaty port 1842
-            ("Jinhua", 119.65, 29.08),
-            ("Taizhou", 121.13, 28.85),
-            ("Wenzhou", 120.62, 28.0, T)], 45),
-        "qing_jiangxi": ("Qing Jiangxi", "sinic", [
-            ("Nanchang", 115.89, 28.68, C),
-            ("Jingdezhen", 117.21, 29.29, T, ["works"]),                          # the imperial kilns
-            ("Jiujiang", 116.0, 29.71, T, [TH]),                                  # treaty port 1861
-            ("Guangxin", 117.97, 28.45),
-            ("Ji'an", 114.99, 27.11),
-            ("Ganzhou", 114.93, 25.85, T)], 50),
-        "qing_hubei": ("Qing Hubei", "sinic", [
-            ("Hankou", 114.3, 30.58, C, [TH]),                                    # Wuchang and Hanyang; treaty port 1861
-            ("Xiangyang", 112.14, 32.04, T),
-            ("Yunyang", 110.8, 32.82),
-            ("Jingzhou", 112.24, 30.33, T),
-            ("Yichang", 111.29, 30.7)], 50),
-        "qing_hunan": ("Qing Hunan", "sinic", [
-            ("Changsha", 112.94, 28.23, C),
-            ("Changde", 111.69, 29.03, T),
-            ("Baoqing", 111.47, 27.24),
-            ("Hengzhou", 112.57, 26.89, T),
-            ("Chenzhou", 113.03, 25.79),
-            ("Yuanling", 110.4, 28.45)], 50),
         "qing_fujian": ("Qing Fujian and Taiwan", "sinic", [
             ("Fuzhou", 119.3, 26.08, C, [TH]),                                    # Foochow, treaty port 1842; the tea trade
             ("Amoy", 118.09, 24.49, T, [TH]),
@@ -149,16 +66,6 @@ REGIONS = OrderedDict([
             ("Xingyi", 104.9, 25.09),
             ("Tongren", 109.19, 27.72),
             ("Liping", 109.13, 26.23)], 55),
-        "qing_sichuan": ("Qing Sichuan", "sinic", [
-            ("Chengdu", 104.07, 30.67, C),
-            ("Chongqing", 106.55, 29.56, C),
-            ("Zigong", 104.77, 29.35, T, ["works"]),                              # the brine wells
-            ("Ya'an", 103.0, 29.98),
-            ("Songpan", 103.6, 32.64),
-            ("Guangyuan", 105.84, 32.43),
-            ("Langzhong", 105.97, 31.58),
-            ("Wanxian", 108.38, 30.81, T),
-            ("Kuizhou", 109.46, 31.02)], 55),
         "qing_manchuria": ("Qing Manchuria", "sinic", [
             ("Mukden", 123.43, 41.8, C),
             ("Newchwang", 122.3, 40.68, T, [TH]),                                 # treaty port 1861 (Yingkou)
@@ -238,37 +145,6 @@ REGIONS = OrderedDict([
             ("Jinju", 128.08, 35.18),
             ("Dongnae", 129.08, 35.21, T, [TH]),                                  # the Japan house at Busan
             ("Jeju", 126.53, 33.48)], 50),
-        "tokugawa": ("Tokugawa Shogunate", "daimyo", [
-            ("Edo", 139.75, 35.69, C, [TH]),                                      # Yokohama, treaty port 1859
-            ("Tomioka", 138.89, 36.26, T, ["silk_mill"]),                         # the silk mill, 1872
-            ("Mito", 140.47, 36.37, T),
-            ("Sunpu", 138.38, 34.98, T),
-            ("Niigata", 139.03, 37.9, T, [TH]),                                   # treaty port 1869
-            ("Hakodate", 140.74, 41.8, T, [TH]),                                  # treaty port 1859
-            ("Nagasaki", 129.87, 32.76, T, [TH])], 40),                           # Dejima
-        "kamigata": ("Kamigata Domains", "daimyo", [
-            ("Kyoto", 135.76, 35.02, C, ["imperial_palace", "silk_mill"]),        # the Emperor's city; Nishijin weaving
-            ("Osaka", 135.5, 34.69, C, [TH]),
-            ("Himeji", 134.69, 34.83, T),
-            ("Nagoya", 136.9, 35.18, C),                                          # Owari
-            ("Kanazawa", 136.65, 36.56, C)], 40),                                 # Kaga
-        "satsuma": ("Satsuma and Hizen", "daimyo", [
-            ("Kagoshima", 130.54, 31.6, C),
-            ("Kumamoto", 130.71, 32.8, T),                                        # Higo
-            ("Saga", 130.3, 33.25, T)], 45),                                      # Hizen
-        "choshu": ("Choshu and Chugoku", "daimyo", [
-            ("Hagi", 131.4, 34.41, T),
-            ("Hiroshima", 132.46, 34.39, C),                                      # Aki
-            ("Okayama", 133.92, 34.66, T),                                        # Bizen
-            ("Matsue", 133.05, 35.47, T)], 45),                                   # Izumo
-        "tosa": ("Tosa and Shikoku", "daimyo", [
-            ("Kochi", 133.53, 33.56, T),
-            ("Tokushima", 134.55, 34.07, T)], 45),
-        "ouetsu": ("Ou Domains", "daimyo", [
-            ("Sendai", 140.87, 38.27, C),
-            ("Aizu-Wakamatsu", 139.93, 37.49, T),
-            ("Morioka", 141.15, 39.7, T),
-            ("Kubota", 140.1, 39.72)], 45),                                       # Akita
         "ryukyu": ("Ryukyu Kingdom", "sinic", [
             ("Shuri", 127.72, 26.22, T)], 30),
     }),

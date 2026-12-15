@@ -203,9 +203,6 @@ public final class Admiral extends Officer {
         return NavalTactics.ADMIRAL_MORALE + (has(Trait.INSPIRING) ? NavalTactics.INSPIRING_MORALE : 0) + (has(Trait.AGGRESSIVE) ? 0.03 : 0);
     }
 
-    /** degrees off the wind his ships can lie: Seamanship points them higher */
-    public double irons() { return NavalTactics.IRONS - NavalTactics.POINTING * (level(Skill.SEAMANSHIP) - 1); }
-
     /** his ships' turning: Seamanship */
     public double turnMul() { return 1 + 2 * bonus(Skill.SEAMANSHIP); }
 

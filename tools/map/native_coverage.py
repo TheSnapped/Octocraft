@@ -32,7 +32,7 @@ def europe(lon, lat):
 
 
 def main():
-    d = sys.argv[1] if len(sys.argv) > 1 else 'C:/Users/scorp/OctocraftMaps/1-500'
+    d = sys.argv[1] if len(sys.argv) > 1 else 'G:/OctocraftMaps/1-500'
     mask = np.array(Image.open(os.path.join(d, 'seamask.png'))) > 127
     meta = json.load(open(os.path.join(d, 'seamask.json')))
     peoples = natives.all_peoples()

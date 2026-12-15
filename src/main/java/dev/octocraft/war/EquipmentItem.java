@@ -30,6 +30,8 @@ public class EquipmentItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
         String model = clientModel.apply(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(this).getPath());
         if (model != null) tooltip.add(Component.literal(model).withStyle(ChatFormatting.GOLD));
+        var ship = dev.octocraft.war.navy.ShipClass.byItem(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(this).getPath());
+        if (ship != null) tooltip.add(Component.literal(ship.kind()).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("equipment.octocraft.class." + equipmentClass).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

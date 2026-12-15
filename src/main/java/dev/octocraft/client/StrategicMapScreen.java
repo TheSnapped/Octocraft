@@ -58,7 +58,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
 
         @Override public float scale() { return 1f; }
 
-        @Override public boolean plainDragSelects() { return tool == Tool.SELECT || !ClientState.amLeader(); }
+        @Override public boolean plainDragSelects() { return tool == Tool.SELECT || !ClientState.may(dev.octocraft.world.Council.Power.TOWNS); }
     };
 
     /** select a nation (shared with the world map) */
@@ -89,7 +89,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
     @Override
     protected void init() {
         seenVersion = ClientState.version;
-        int gap = 3, dw = 150, total = dw + gap + 90;
+        int gap = 3, dw = 150, total = dw + gap + 90 + gap + 80;
         int x = (width - total) / 2;
         // the map mode: a list (the number keys 1-5 still switch it)
         java.util.List<dev.octocraft.client.ui.Choice<MapMode>> modes = new java.util.ArrayList<>();
@@ -105,11 +105,19 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
                 .bounds(x, PAD, 90, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                         "The whole world as a flat map: nations, towns, roads and railways"))).build());
 
+        x += 90 + gap;
+        addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Battle view"), b -> dev.octocraft.client.army.BattleView.open())
+                .bounds(x, PAD, 80, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "Command your divisions on the spot, with a free camera over the field (" + OctocraftClient.BATTLE_VIEW.getTranslatedKeyMessage().getString()
+                                + "). Opens on the selected division, else the nearest"))).build());
+
         Nation mine = ClientState.myNation();
         int px = PAD + 6, y = 104;
         if (mine == null) {
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.found_nation"),
-                    b -> minecraft.setScreen(new NationCreateScreen(this))).bounds(px, 70, PANEL_W - 12, 18).build());
+                    b -> minecraft.setScreen(new NationCreateScreen(this))).bounds(px, 62, PANEL_W - 12, 15).build());
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Join a nation…"), b -> minecraft.setScreen(new CouncilScreen(this))).bounds(px, 78, PANEL_W - 12, 15)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Run a nation together with other players"))).build());
         } else if (ClientState.amLeader()) {
             int tw = (PANEL_W - 12 - gap) / 2;
             for (Tool t : Tool.values()) {
@@ -120,8 +128,15 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
                         .tooltip(net.minecraft.client.gui.components.Tooltip.create(toolTip(t))).build());
             }
         }
+        if (mine != null && ClientState.amLeader())
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Flag"), b -> minecraft.setScreen(new FlagScreen(this, dev.octocraft.world.Flag.of(mine),
+                            f -> PacketDistributor.sendToServer(new OctoNetwork.SetFlag(f.text()))))).bounds(PAD + PANEL_W - 38, 63, 32, 12)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Design another flag for your nation"))).build());
+        if (mine != null)                                              // (co-op: only there for those who look for it)
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Council"), b -> minecraft.setScreen(new CouncilScreen(this))).bounds(PAD + PANEL_W - 52, 77, 46, 12)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Run the nation together with other players: members, offices, elections"))).build());
         if (mine != null) {
-            int row = ClientState.amLeader() ? 156 : 104, half = (PANEL_W - 12 - gap) / 2;
+            int row = ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? 156 : 104, half = (PANEL_W - 12 - gap) / 2;
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.laws"), b -> minecraft.setScreen(new LawScreen(this)))
                     .bounds(px, row, half, 18).build());
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplomacy"),
@@ -130,7 +145,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.towns"), b -> minecraft.setScreen(new TownsScreen(this)))
                     .bounds(px, row, half, 18).build());
             Faction myF = ClientState.snapshot.factionOf(mine.id);
-            if (ClientState.amLeader() && myF == null) {
+            if (ClientState.may(dev.octocraft.world.Council.Power.TOWNS) && myF == null) {
                 addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.found_faction"), b -> minecraft.setScreen(
                         new NamePromptScreen(this, Component.translatable("ui.octocraft.found_faction"),
                                 Component.translatable("ui.octocraft.faction_name_hint"),
@@ -146,16 +161,19 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
                     b -> minecraft.setScreen(new LogisticsScreen(this))).bounds(px + half + gap, row, half, 18).build());
             row += 20;
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Army"), b -> minecraft.setScreen(new ArmyScreen(this)))
-                    .bounds(px, row, half, 18).build());
+                    .bounds(px, row, (PANEL_W - 12 - 2 * gap) / 3, 18).build());
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Market"), b -> minecraft.setScreen(new MarketScreen(this)))
+                    .bounds(px + 2 * ((PANEL_W - 12 - 2 * gap) / 3 + gap), row, (PANEL_W - 12 - 2 * gap) / 3, 18)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Buying and selling goods, the town counter, bonds, overtime and festivals"))).build());
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Navy"), b -> minecraft.setScreen(new NavyScreen(this)))
-                    .bounds(px + half + gap, row, half, 18)
+                    .bounds(px + (PANEL_W - 12 - 2 * gap) / 3 + gap, row, (PANEL_W - 12 - 2 * gap) / 3, 18)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Admirals, the Naval Academy, and the fleets' ships by name"))).build());
         }
 
         // selected foreign nation: diplomacy buttons (leaders only)
         WorldSnapshot s = ClientState.snapshot;
         Nation sel = selected == null ? null : s.nations.get(selected);
-        if (sel != null && mine != null && !sel.id.equals(mine.id) && ClientState.amLeader()) {
+        if (sel != null && mine != null && !sel.id.equals(mine.id) && ClientState.may(dev.octocraft.world.Council.Power.DIPLOMACY)) {
             int rx = width - PANEL_W - PAD + 6, ry = 34 + 52;
             Relation r = s.relation(mine.id, sel.id);
             if (r == Relation.WAR) {
@@ -231,14 +249,14 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         }
 
         // left: my nation
-        panel(g, PAD, 34, PANEL_W, mine == null ? 60 : (ClientState.amLeader() ? 224 : 156));
+        panel(g, PAD, 34, PANEL_W, mine == null ? 60 : (ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? 224 : 156));
         int x = PAD + 6, y = 40;
         if (mine == null) {
             g.drawString(font, Component.translatable("ui.octocraft.no_nation"), x, y, TEXT);
             g.drawString(font, Component.translatable("ui.octocraft.no_nation_hint"), x, y + 12, DIM);
         } else {
-            g.fill(x, y, x + 10, y + 10, 0xFF000000 | mine.colour);
-            g.drawString(font, mine.name, x + 14, y + 1, GOLD);
+            FlagArt.draw(g, dev.octocraft.world.Flag.of(mine), x, y, 15);
+            g.drawString(font, mine.name, x + 20, y + 1, GOLD);
             y += 14;
             int count = s.claimCount(mine.id);
             g.drawString(font, Component.translatable("ui.octocraft.territory", count, TerritoryService.claimCap(mine)), x, y, TEXT);
@@ -248,14 +266,14 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             g.drawString(font, Component.translatable("ui.octocraft.members", mine.members.size()), x, y, TEXT);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y - 1, PANEL_W - 12, 10, "Players in your nation");
             y += 11;
-            g.drawString(font, Component.translatable(ClientState.amLeader() ? "ui.octocraft.role_leader" : "ui.octocraft.role_member"), x, y, DIM);
+            g.drawString(font, Component.translatable(ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? "ui.octocraft.role_leader" : "ui.octocraft.role_member"), x, y, DIM);
             g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 11, GOLD);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y + 10, PANEL_W - 12, 10, "Political power: earned each day by the capital,"
                     + " spent on laws, moving the capital and diplomacy. See Laws for the daily gain");
             Faction myF = s.factionOf(mine.id);
             g.drawString(font, myF == null ? Component.translatable("ui.octocraft.no_faction")
-                    : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.amLeader() ? 246 : 166, DIM);
-            if (ClientState.amLeader()) g.drawString(font, Component.translatable("ui.octocraft.tool_hint." + tool.name().toLowerCase()), x, 145, DIM);
+                    : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? 246 : 166, DIM);
+            if (ClientState.may(dev.octocraft.world.Council.Power.TOWNS)) g.drawString(font, Component.translatable("ui.octocraft.tool_hint." + tool.name().toLowerCase()), x, 145, DIM);
         }
 
         // right: selected nation
@@ -264,8 +282,8 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             int rx = width - PANEL_W - PAD;
             panel(g, rx, 34, PANEL_W, 52 + 21 * 3);
             int tx = rx + 6;
-            g.fill(tx, 40, tx + 10, 50, 0xFF000000 | sel.colour);
-            g.drawString(font, sel.name, tx + 14, 41, GOLD);
+            FlagArt.draw(g, dev.octocraft.world.Flag.of(sel), tx, 40, 15);
+            g.drawString(font, sel.name, tx + 20, 41, GOLD);
             g.drawString(font, Component.translatable("ui.octocraft.territory_short", s.claimCount(sel.id)), tx, 54, TEXT);
             Component rel = SubjectLook.relationText(s, mine, sel);
             g.drawString(font, rel, tx, 66, 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, sel));
@@ -322,7 +340,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             rightPressY = mouseY;
         }
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT || !MapPicker.hasHover) return false;
-        if (tool == Tool.SELECT || !ClientState.amLeader()) {
+        if (tool == Tool.SELECT || !ClientState.may(dev.octocraft.world.Council.Power.TOWNS)) {
             Nation owner = ClientState.snapshot.owner(MapPicker.hoveredChunk);
             UUID next = owner == null ? null : owner.id;
             if (next == null ? selected != null : !next.equals(selected)) {
@@ -365,7 +383,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
     }
 
     /** nothing selected on the commander's map (a right click then is a menu, not a move order) */
-    private static boolean nothingSelected() { return dev.octocraft.client.army.ClientArmy.SELECTED.isEmpty(); }
+    private static boolean nothingSelected() { return dev.octocraft.client.army.ClientArmy.SELECTED.isEmpty() && dev.octocraft.client.army.ClientArmy.selectedGeneral() == null; }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {

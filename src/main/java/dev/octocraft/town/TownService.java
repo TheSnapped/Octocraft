@@ -287,7 +287,17 @@ public final class TownService {
     // ======== player actions ========
 
     public static boolean canManage(ServerPlayer player, TownRecord town) {
-        return dev.octocraft.world.SettlementService.manages(player.server, player.getUUID(), town) || player.hasPermissions(2);
+        if (player.hasPermissions(2)) return true;
+        return dev.octocraft.world.SettlementService.manages(player.server, player.getUUID(), town) && !occupied(player.server, town.id());
+    }
+
+    /** held by an enemy: out of its own nation's hands (world.Occupation) */
+    public static boolean occupied(MinecraftServer server, UUID town) {
+        return dev.octocraft.world.OctoWorldData.get(server).state.occupations.containsKey(town);
+    }
+
+    private static Component refused(ServerPlayer player, UUID town) {
+        return Component.literal(occupied(player.server, town) ? "The town is under enemy occupation." : "That isn't your town.");
     }
 
     private record Managed(TownRecord town, TownState state, ServerLevel level) {}
@@ -327,14 +337,27 @@ public final class TownService {
 
     public static Component placeBuilding(ServerPlayer player, UUID townId, ResourceLocation typeId, int variant, BlockPos origin, Rotation rot) {
         Managed m = managed(player, townId);
-        if (m == null || m.level == null) return Component.literal("That isn't your town.");
+        if (m == null || m.level == null) return refused(player, townId);
+        return place(player.server, m, typeId, variant, origin, rot);
+    }
+
+    /** orders a building for a town the same way, by its AI governor (world.StateAi) */
+    public static Component placeBuilding(MinecraftServer server, TownRecord town, ResourceLocation typeId, int variant, BlockPos origin, Rotation rot) {
+        return place(server, ruled(server, town), typeId, variant, origin, rot);
+    }
+
+    private static Managed ruled(MinecraftServer server, TownRecord town) {
+        return new Managed(town, TownData.get(server).state(town.id()), server.getLevel(town.dimension()));
+    }
+
+    private static Component place(MinecraftServer server, Managed m, ResourceLocation typeId, int variant, BlockPos origin, Rotation rot) {
         var entry = BuildingTypes.get(typeId);
         if (entry.isEmpty()) return Component.literal("Unknown building " + typeId);
         variant = Math.floorMod(variant, entry.get().variantCount(m.state.style));
-        String err = buildRules(player.server, m.town, m.state, entry.get());
+        String err = buildRules(server, m.town, m.state, entry.get());
         if (err != null) return Component.literal(err);
-        err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), variant, origin, rot, land(m, player.server),
-                dev.octocraft.world.OctoWorldData.get(player.server).state);
+        err = Placement.check(m.town, m.state, BuildingTypes.server(), entry.get(), variant, origin, rot, land(m, server),
+                dev.octocraft.world.OctoWorldData.get(server).state);
         if (err != null) return Component.literal(err);
         err = ruralRange(m.town, entry.get(), origin);
         if (err != null) return Component.literal(err);
@@ -346,7 +369,7 @@ public final class TownService {
         entry.get().type().production().ifPresent(p -> Lines.init(b, p, res -> Deposits.richness(res, bx, bz, false)));
         m.state.buildings.add(b);
         recompute(m.state);
-        sync(player.server, m.town, m.state);
+        sync(server, m.town, m.state);
         return null;
     }
 
@@ -368,7 +391,7 @@ public final class TownService {
     /** Sets the standing level of one item at a remote supply depot (0 - the site's capacity). */
     public static Component setSiteLevel(ServerPlayer player, UUID townId, int buildingId, String item, int level) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         PlacedBuilding b = m.state.building(buildingId).orElse(null);
         if (b == null || !dev.octocraft.logistics.Sites.kind(b)) return Component.literal("Only supply depots keep stock levels.");
         Integer def = dev.octocraft.logistics.Sites.defaults(b).get(item);
@@ -393,7 +416,7 @@ public final class TownService {
     /** Sets what production line {@code line} of a factory makes ({@code recipe} "" = idle). */
     public static Component setLine(ServerPlayer player, UUID townId, int buildingId, int line, String recipe) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         m.state.tier = m.town.tier();
         PlacedBuilding b = m.state.building(buildingId).orElse(null);
         if (b == null) return Component.literal("No such building.");
@@ -417,7 +440,7 @@ public final class TownService {
     /** Fixes the number of villagers on a job ({@code count} &lt; 0: back to automatic). */
     public static Component setJob(ServerPlayer player, UUID townId, String job, int count) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         if (m.state.jobs.stream().noneMatch(j -> j.key().equals(job))) return Component.literal("No such job.");
         if (count < 0) m.state.assigned.remove(job);
         else m.state.assigned.put(job, Math.min(count, 999));
@@ -428,23 +451,32 @@ public final class TownService {
 
     public static Component placeRoad(ServerPlayer player, UUID townId, String roadType, int ax, int az, int bx, int bz, int width) {
         Managed m = managed(player, townId);
-        if (m == null || m.level == null) return Component.literal("That isn't your town.");
+        if (m == null || m.level == null) return refused(player, townId);
+        return road(player.server, m, roadType, ax, az, bx, bz, width);
+    }
+
+    /** the same, by the town's AI governor */
+    public static Component placeRoad(MinecraftServer server, TownRecord town, String roadType, int ax, int az, int bx, int bz, int width) {
+        return road(server, ruled(server, town), roadType, ax, az, bx, bz, width);
+    }
+
+    private static Component road(MinecraftServer server, Managed m, String roadType, int ax, int az, int bx, int bz, int width) {
         Defs.Road road = Defs.ROADS.server().get(roadType);
         if (road == null) return Component.literal("Unknown road type " + roadType);
-        String err = Placement.checkRoad(m.town, m.state, BuildingTypes.server(), road, ax, az, bx, bz, width, land(m, player.server));
+        String err = Placement.checkRoad(m.town, m.state, BuildingTypes.server(), road, ax, az, bx, bz, width, land(m, server));
         if (err != null) return Component.literal(err);
         PlacedRoad r = new PlacedRoad(m.state.nextBuildingId++, roadType, ax, az, bx, bz, road.widthFor(width));
         r.status = "Queued";
         m.state.roads.add(r);
         recompute(m.state);
-        sync(player.server, m.town, m.state);
+        sync(server, m.town, m.state);
         return null;
     }
 
     /** Orders work on the land over a rectangle (see {@link Earthwork}); {@code target}: the level or trench depth. */
     public static Component placeEarthwork(ServerPlayer player, UUID townId, int kind, int ax, int az, int bx, int bz, int target) {
         Managed m = managed(player, townId);
-        if (m == null || m.level == null) return Component.literal("That isn't your town.");
+        if (m == null || m.level == null) return refused(player, townId);
         if (kind < 0 || kind >= Earthwork.Kind.values().length) return Component.literal("Unknown kind of work.");
         Earthwork.Kind k = Earthwork.Kind.values()[kind];
         if (Math.abs(bx - ax) >= Earthwork.MAX_SIDE || Math.abs(bz - az) >= Earthwork.MAX_SIDE)
@@ -499,7 +531,7 @@ public final class TownService {
     /** Cancels a construction site (refunds what was delivered) or demolishes a finished building/road. */
     public static Component removeBuilding(ServerPlayer player, UUID townId, int id) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         TownState st = m.state;
         if (st.work(id).isPresent()) {                     // stop a land work (what's done stays done)
             st.works.remove(st.work(id).get());
@@ -563,7 +595,16 @@ public final class TownService {
     /** Raises the town one level if the requirements are met, paying the level's supplies. */
     public static Component develop(ServerPlayer player, UUID townId) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
+        Component err = develop(player.server, m);
+        if (err == null) notice(player, Component.literal(m.town.name() + " is now a " + m.town.tier().displayName().toLowerCase() + "!"));
+        return err;
+    }
+
+    /** the same, by the town's AI governor */
+    public static Component develop(MinecraftServer server, TownRecord town) { return develop(server, ruled(server, town)); }
+
+    private static Component develop(MinecraftServer server, Managed m) {
         SettlementTier next = m.town.tier().next();
         if (next == null) return Component.literal(m.town.name() + " is already a metropolis.");
         Defs.Level req = Defs.LEVELS.server().get(next.getSerializedName());
@@ -574,10 +615,9 @@ public final class TownService {
             Defs.Supply s = Defs.SUPPLIES.server().get(c.getKey());
             if (s != null) m.state.takeSupply(s, c.getValue());
         }
-        OctoWorld.get(player.server).setTier(player.server, m.town, next);
+        OctoWorld.get(server).setTier(server, m.town, next);
         recompute(m.state);
-        sync(player.server, m.town, m.state);
-        notice(player, Component.literal(m.town.name() + " is now a " + next.displayName().toLowerCase() + "!"));
+        sync(server, m.town, m.state);
         return null;
     }
 
@@ -602,7 +642,7 @@ public final class TownService {
     /** Moves items from the stockpile to the player's inventory. */
     public static Component withdraw(ServerPlayer player, UUID townId, Item item, int count) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         if (count < 0) {                                       // -1 - i: the i-th kept stack, whole as it came in
             int i = -1 - count;
             if (i >= m.state.kept.size() || m.state.kept.get(i).getItem() != item) return Component.literal("It's gone already.");
@@ -628,7 +668,7 @@ public final class TownService {
     /** Throws {@code count} of an item out of the stockpile (C9: rubbish and goods nothing uses). */
     public static Component discard(ServerPlayer player, UUID townId, String key, int count) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         int have = m.state.stockpile.getOrDefault(key, 0);
         if (have <= 0) return Component.literal("None in the stockpile.");
         int n = count <= 0 ? have : Math.min(have, count);
@@ -642,7 +682,7 @@ public final class TownService {
     /** Stops or restarts a building's production: paused, its workers go to other jobs (C17). */
     public static Component setPaused(ServerPlayer player, UUID townId, int buildingId, boolean paused) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         PlacedBuilding b = m.state.building(buildingId).orElse(null);
         if (b == null) return Component.literal("No such building.");
         if (BuildingTypes.get(b.type).flatMap(e -> e.type().production()).isEmpty())
@@ -656,7 +696,7 @@ public final class TownService {
     /** Sets a production line's "stop at N in stock" (0 = no cap) (C15). */
     public static Component setCap(ServerPlayer player, UUID townId, int buildingId, int line, int cap) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         PlacedBuilding b = m.state.building(buildingId).orElse(null);
         var p = b == null ? null : BuildingTypes.get(b.type).flatMap(e -> e.type().production()).orElse(null);
         if (p == null) return Component.literal("That building has no production lines.");
@@ -672,7 +712,7 @@ public final class TownService {
     /** Gives a building its own name, shown instead of its type (C8); a blank name clears it. */
     public static Component renameBuilding(ServerPlayer player, UUID townId, int buildingId, String raw) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         PlacedBuilding b = m.state.building(buildingId).orElse(null);
         if (b == null) return Component.literal("No such building.");
         String name = raw == null ? "" : raw.strip().replaceAll("\\s+", " ");
@@ -687,7 +727,7 @@ public final class TownService {
     /** Sets the construction priority of a site, road or earthwork (C19): 1 high, 0 normal, -1 low. */
     public static Component setPriority(ServerPlayer player, UUID townId, int id, int priority) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         int p = Math.max(Labour.LOW, Math.min(Labour.HIGH, priority));
         boolean found = false;
         for (PlacedBuilding b : m.state.buildings) if (b.id == id) { b.priority = p; found = true; }
@@ -702,7 +742,7 @@ public final class TownService {
     /** Puts an item on (or takes it off) the town's never-spend list for generic supplies (C21). */
     public static Component setNeverSpend(ServerPlayer player, UUID townId, String key, boolean never) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         ResourceLocation id = ResourceLocation.tryParse(key == null ? "" : key);
         if (id == null || !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) return Component.literal("Unknown item.");
         if (never) {
@@ -717,7 +757,7 @@ public final class TownService {
     /** Turns the town's automatic pathways on or off (C35). */
     public static Component setAutoPaths(ServerPlayer player, UUID townId, boolean on) {
         Managed m = managed(player, townId);
-        if (m == null) return Component.literal("That isn't your town.");
+        if (m == null) return refused(player, townId);
         m.state.autoPaths = on;
         sync(player.server, m.town, m.state);
         return null;
@@ -813,6 +853,8 @@ public final class TownService {
         java.util.Arrays.fill(st.law, 0);
         java.util.Arrays.fill(st.needBonus, 0);
         st.expectScale = 1;
+        st.gloom = 0;
+        st.now = server.overworld().getGameTime();
         st.landmark.clear();
         if (town.nation() == null) return;
         var w = dev.octocraft.world.OctoWorldData.get(server).state;
@@ -820,6 +862,7 @@ public final class TownService {
         if (n == null) return;
         for (var m : dev.octocraft.world.law.Mod.values()) st.law[m.ordinal()] = dev.octocraft.world.law.LawService.modifier(w, n, m);
         st.unpaid = n.unpaid;
+        st.gloom = dev.octocraft.world.Occupation.gloom(w, town.id());
         dev.octocraft.world.Landmarks.townBonus(w, n, st);              // order, leisure, luxuries... from the landmarks
     }
 
@@ -832,6 +875,7 @@ public final class TownService {
         if (n <= 0) return -1;
         double acc = st.buildAcc.getOrDefault(siteId, 0.0) + n / (double) fullCrew * Food.workFactor(st)
                 * Math.max(0.2, 1 + st.law(dev.octocraft.world.law.Mod.CONSTRUCTION))
+                * (st.overtime > st.now ? 1 + dev.octocraft.world.Market.OVERTIME_SPEED : 1)
                 * (Hauling.fetching(st, siteId) ? 0.5 : 1);           // half the crew is out fetching supplies
         int steps = (int) acc;
         st.buildAcc.put(siteId, acc - steps);
@@ -1352,6 +1396,8 @@ public final class TownService {
         s.stored = st.total();
         // happiness: the named needs (TownStats.NEEDS), then work, room, laws and the buildings' own effects
         double laws = 100 * st.law(dev.octocraft.world.law.Mod.HAPPINESS);           // laws: services, taxes, government
+        if (st.festival > st.now) laws += dev.octocraft.world.Market.FESTIVAL_JOY;
+        laws -= st.gloom;                                                            // under enemy occupation
         if (st.unpaid) laws -= 10;                                                   // the state can't pay its bills
         s.laws = (int) Math.round(laws);
         s.buildings = (int) Math.round(bonus);

@@ -82,7 +82,7 @@ public class LawScreen extends Screen implements StrategicUi {
         Map<String, Nation.Pending> pending = factionTab && f != null ? f.pending : n.pending;
         LawLevel cur = LawService.current(laws, cat);
         Nation.Pending pen = pending.get(cat.id);
-        boolean canAct = ClientState.amLeader() && (!factionTab || (f != null && f.leader.equals(n.id)));
+        boolean canAct = ClientState.may(dev.octocraft.world.Council.Power.LAWS) && (!factionTab || (f != null && f.leader.equals(n.id)));
         int ly = y + 62;
         for (LawLevel l : cat.levels) {
             if (!LawService.visibleTo(n, l)) continue;

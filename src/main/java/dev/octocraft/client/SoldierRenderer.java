@@ -18,7 +18,9 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
         super(ctx, new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false) {
             @Override
             public void setupAnim(SoldierEntity e, float limb, float limbAmount, float age, float headYaw, float headPitch) {
+                if (onHorse(e)) { riding = true; limbAmount = 0; }             // in the saddle: his legs don't walk
                 super.setupAnim(e, limb, limbAmount, age, headYaw, headPitch);
+                serve(this, e.gunAct(), age);
                 if (e.getPose() == net.minecraft.world.entity.Pose.SWIMMING) {     // lying prone: the head raised to look ahead
                     head.xRot = -1.25f;
                     hat.copyFrom(head);
@@ -26,6 +28,106 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
             }
         }, 0.5f);
         addLayer(new GearLayer(this));
+        addLayer(new StaffLayer(this));
+        horse = new net.minecraft.client.model.HorseModel<>(ctx.bakeLayer(ModelLayers.HORSE));
+    }
+
+    // ---------------------------------------------------------------- the gunners at their work
+
+    /** the arms of a man serving a gun: ramming home, hands on the elevating screw, the lanyard taut */
+    private static void serve(PlayerModel<SoldierEntity> m, int act, float age) {
+        switch (act) {
+            case dev.octocraft.war.DivisionVehicles.ACT_RAM -> {
+                float push = (float) Math.sin(age * 0.35f) * 0.35f;
+                m.rightArm.xRot = -1.35f + push;
+                m.leftArm.xRot = -1.15f + push;
+                m.rightArm.yRot = -0.25f;
+                m.leftArm.yRot = 0.45f;
+            }
+            case dev.octocraft.war.DivisionVehicles.ACT_LAY -> {
+                m.rightArm.xRot = m.leftArm.xRot = -1.1f;
+                m.rightArm.yRot = -0.2f;
+                m.leftArm.yRot = 0.2f;
+            }
+            case dev.octocraft.war.DivisionVehicles.ACT_LANYARD -> {
+                m.rightArm.xRot = -0.9f;
+                m.rightArm.zRot = 0.5f;
+                m.leftArm.xRot = -0.2f;
+            }
+            default -> { return; }
+        }
+        m.rightSleeve.copyFrom(m.rightArm);
+        m.leftSleeve.copyFrom(m.leftArm);
+    }
+
+    /** the rammer's staff in his right hand: a long ash pole with a block head */
+    static final class StaffLayer extends net.minecraft.client.renderer.entity.layers.RenderLayer<SoldierEntity, PlayerModel<SoldierEntity>> {
+        private static final ResourceLocation WOOD = ResourceLocation.withDefaultNamespace("textures/block/stripped_oak_log.png");
+        private final net.minecraft.client.model.geom.ModelPart staff = new net.minecraft.client.model.geom.ModelPart(java.util.List.of(
+                cube(-1.5f, 9.5f, -22, 1, 1, 34), cube(-2, 9, -25, 2, 2, 3)), java.util.Map.of());
+
+        private static net.minecraft.client.model.geom.ModelPart.Cube cube(float x, float y, float z, float w, float h, float d) {
+            return new net.minecraft.client.model.geom.ModelPart.Cube(0, 0, x, y, z, w, h, d, 0, 0, 0, false, 128, 128,
+                    java.util.EnumSet.allOf(net.minecraft.core.Direction.class));
+        }
+
+        StaffLayer(net.minecraft.client.renderer.entity.RenderLayerParent<SoldierEntity, PlayerModel<SoldierEntity>> parent) { super(parent); }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buf, int light, SoldierEntity e, float limb, float limbAmount, float pt,
+                           float age, float headYaw, float headPitch) {
+            if (e.gunAct() != dev.octocraft.war.DivisionVehicles.ACT_RAM || e.isInvisible()) return;
+            pose.pushPose();
+            getParentModel().rightArm.translateAndRotate(pose);
+            pose.translate(0, 9.5f / 16, 0);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(77));         // level with the ground while the arm reaches out
+            pose.translate(0, -9.5f / 16, 0);
+            staff.render(pose, buf.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(WOOD)), light,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+    }
+
+    // ---------------------------------------------------------------- the cavalryman's horse
+
+    private final net.minecraft.client.model.HorseModel<net.minecraft.world.entity.animal.horse.Horse> horse;
+    /** a horse for the model to look at (saddled, ridden); never in the world */
+    private static net.minecraft.world.entity.animal.horse.Horse mount;
+    private static final String[] COATS = {"brown", "chestnut", "darkbrown", "black", "brown", "chestnut", "gray"};
+    /** blocks his seat is above the ground a man stands on */
+    static final float SADDLE = 0.92f;
+
+    static boolean onHorse(SoldierEntity e) { return e.mounted() && (!e.isPassenger()
+            || e.getVehicle() instanceof dev.octocraft.vehicle.VehicleEntity v && v.beachCraft()); }
+
+    private static net.minecraft.world.entity.animal.horse.Horse mount(SoldierEntity e) {
+        if (mount == null || mount.level() != e.level())
+            mount = new net.minecraft.world.entity.animal.horse.Horse(net.minecraft.world.entity.EntityType.HORSE, e.level()) {
+                @Override public boolean isSaddled() { return true; }
+                @Override public boolean isVehicle() { return true; }
+            };
+        return mount;
+    }
+
+    private void drawHorse(SoldierEntity e, float pt, PoseStack pose, MultiBufferSource buf, int light) {
+        var h = mount(e);
+        float limb = e.walkAnimation.position(pt) * 0.8f, amount = Math.min(1, e.walkAnimation.speed(pt));
+        pose.pushPose();
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - net.minecraft.util.Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot)));
+        if (e.deathTime > 0) pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(Math.min(1, (e.deathTime + pt - 1) / 12f) * 90));
+        pose.scale(-1.1f, -1.1f, 1.1f);
+        pose.translate(0, -1.501f, 0);
+        h.tickCount = e.tickCount;
+        horse.attackTime = 0;
+        horse.riding = false;
+        horse.young = false;
+        horse.prepareMobModel(h, limb, amount, pt);
+        horse.setupAnim(h, limb, amount, e.tickCount + pt, 0, 0);
+        String coat = e.dress().equals("officer") || e.dress().equals("general") ? "white"
+                : COATS[Math.floorMod(e.slotTag() * 31 + e.divisionTag().hashCode(), COATS.length)];
+        horse.renderToBuffer(pose, buf.getBuffer(horse.renderType(ResourceLocation.withDefaultNamespace("textures/entity/horse/horse_" + coat + ".png"))),
+                light, net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(e, 0));
+        pose.popPose();
     }
 
 
@@ -181,6 +283,11 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
                 : held instanceof net.minecraft.world.item.SwordItem ? HumanoidModel.ArmPose.ITEM : HumanoidModel.ArmPose.EMPTY;
         getModel().rightArmPose = arms;
         getModel().leftArmPose = gun || arms == HumanoidModel.ArmPose.BOW_AND_ARROW ? arms : HumanoidModel.ArmPose.EMPTY;
+        if (!onHorse(e)) { super.render(e, yaw, pt, pose, buf, light); return; }
+        drawHorse(e, pt, pose, buf, light);
+        pose.pushPose();
+        pose.translate(0, SADDLE, 0);
         super.render(e, yaw, pt, pose, buf, light);
+        pose.popPose();
     }
 }

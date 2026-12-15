@@ -3,7 +3,6 @@ package dev.octocraft.client.army;
 import dev.octocraft.client.ClientState;
 import dev.octocraft.war.navy.Fleets;
 import dev.octocraft.war.navy.NavalTactics;
-import dev.octocraft.war.navy.NavalWind;
 import dev.octocraft.war.navy.ShipClass;
 import dev.octocraft.world.Nation;
 import net.minecraft.client.Minecraft;
@@ -26,7 +25,7 @@ import java.util.function.Consumer;
 /**
  * Sea battles on the navy layer of the commander's map (war.navy.NavalBattle): every ship in a battle drawn to scale
  * with her heading, colours, fire and struck flag; your selected ships' broadside arcs (bright when loaded), their
- * orders and the shots flying; the wind; a strip of ship cards (hull, sails, crew, morale, shot, the batteries'
+ * orders and the shots flying; a strip of ship cards (hull, sails, crew, morale, shot, the batteries'
  * reloads) and the battle orders.
  *
  * <p>Controls: click one of your ships to select her (ctrl- or shift-click adds or removes; ctrl+A all your ships in
@@ -124,7 +123,6 @@ public final class NavyBattleUi {
     public static void render(GuiGraphics g, ArmyMapUi.View v, int mx, int my, int width, int height, int panelTop, Consumer<Object> add) {
         Font font = Minecraft.getInstance().font;
         gather();
-        wind(g, font, v, width);
         CARDS.clear();
         cardTop = Integer.MAX_VALUE;
         if (MARKS.isEmpty()) return;
@@ -283,38 +281,6 @@ public final class NavyBattleUi {
         try { return NavalTactics.Ammo.valueOf(t.getString("ammo")); } catch (IllegalArgumentException e) { return NavalTactics.Ammo.ROUND; }
     }
 
-    /** the wind, top right under the layer tabs: an arrow blowing the way it blows, its force and quarter */
-    private static void wind(GuiGraphics g, Font font, ArmyMapUi.View v, int width) {
-        NavalWind.Wind w = null;
-        for (Tag x : ClientArmy.navy) {
-            CompoundTag f = (CompoundTag) x;
-            if (f.contains("windFrom") && (f.getBoolean("own") || w == null)) w = new NavalWind.Wind(f.getFloat("windFrom"), f.getFloat("windStr"));
-        }
-        if (w == null) {
-            double[] c = v.world(width / 2.0, Minecraft.getInstance().getWindow().getGuiScaledHeight() / 2.0);
-            if (c == null || Minecraft.getInstance().level == null) return;
-            w = NavalWind.at(c[0], c[1], Minecraft.getInstance().level.getDayTime());
-        }
-        // in the right-hand column, under the layer tabs (which sit below the screen's own panels there)
-        int cx = width - ArmyMapUi.COLUMN_W - 4 + 16, cy = ArmyMapUi.listTop + 18 + 16, r = 11;
-        g.fill(cx - 16, cy - 16, width - 4, cy + 16, 0xC0201810);
-        g.renderOutline(cx - 16, cy - 16, width - 4 - (cx - 16), 32, dev.octocraft.client.Theme.EDGE);
-        Draw.ring(g, cx, cy, r, r, 1, 0xFF8A6A3A);
-        // the wind blows toward from + 180: the arrow on the map's own projection
-        double to = Math.toRadians(w.from() + 180);
-        float[] a = v.screen(0, 0), b = v.screen(Math.cos(to) * 100, Math.sin(to) * 100);
-        float dx = 0, dy = 1;
-        if (a != null && b != null) {
-            float l = (float) Math.hypot(b[0] - a[0], b[1] - a[1]);
-            if (l > 1e-3) { dx = (b[0] - a[0]) / l; dy = (b[1] - a[1]) / l; }
-        }
-        Draw.arrow(g, cx - dx * r, cy - dy * r, cx + dx * r, cy + dy * r, 1.5f + 2 * (float) w.strength(), 0xFFB0D8FF);
-        g.drawString(font, "Wind", cx + 16, cy - 12, dev.octocraft.client.Theme.BRASS, false);
-        g.drawString(font, "from " + w.compass(), cx + 16, cy - 2, dev.octocraft.client.Theme.KHAKI, false);
-        String f = w.force();
-        g.drawString(font, font.plainSubstrByWidth(f, width - 10 - (cx + 16)), cx + 16, cy + 8, 0xFF9A9080, false);
-    }
-
     private static void tip(GuiGraphics g, Font font, Mark m, int mx, int my) {
         List<String> l = new ArrayList<>();
         ShipClass c = cls(m.t);
@@ -421,7 +387,7 @@ public final class NavyBattleUi {
                 {"@FOLLOW", "Follow", "Keep station astern of one of your ships (click her)"},
                 {"FLEE", "Run", "Break off and run from the enemy"},
                 {"PROP", first == null ? "Sail" : first.t.getString("prop").equals("SAIL") ? "Sail only" : first.t.getString("prop").equals("STEAM") ? "Steam only" : "Sail+steam",
-                        "Sail and steam (the faster), sail only (saves coal; no way into the wind), or steam only (ignores the wind, burns coal)"},
+                        "Sail and steam (the faster), sail only (saves coal), or steam only (burns coal)"},
                 {"SPEED", first != null && first.t.getFloat("thr") < 0.99f ? "Half ahead" : "Full ahead", "Full ahead burns coal faster; half ahead saves it"},
                 {"AUTO", "Admiral", "Hand her back to her admiral (or, without one, her captain) to fight"},
                 {"SCUTTLE", "Scuttle", "Scuttle her (burn her rather than let her be taken; a prize you can't keep)"},

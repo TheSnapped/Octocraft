@@ -42,6 +42,7 @@ public final class DiplomacyService {
     public enum Op { PROPOSE, ACCEPT, DECLINE, CANCEL_OFFER, END_AGREEMENT, GRANT_ACCESS, GUARANTEE, EMBARGO, DECLARE_INDEPENDENCE,
         SET_TRIBUTE,             // the overlord sets its subject's tribute: duration = share percent (0: fixed goods), message = "item=n,item=n" (both empty: none)
         GIFT,                    // to a native people: duration = money, message = "item=n,..." from the giver's town nearest them
+        GRANT_LAND,              // an overlord hands land to its subject, nothing asked: give = chunks (a town's centre among them: the whole town)
         BUY_CAPTIVES,            // from a native people that sells them (world/BondedTrade): duration = people, message = "item=n,..." toward the price
     }
     // a BONDED_SALE proposal (world/BondedTrade): subject = the seller's town, give = [people, money], message = "item=n,..." asked of the buyer
@@ -71,7 +72,7 @@ public final class DiplomacyService {
         WorldSnapshot s = data.state;
         Nation n = s.nationOf(p.getUUID());
         if (n == null) { reply(p, "no_nation"); return; }
-        if (!n.isLeader(p.getUUID())) { reply(p, "leader_only"); return; }
+        if (!n.may(p.getUUID(), dev.octocraft.world.Council.Power.DIPLOMACY)) { reply(p, "leader_only"); return; }
         UUID tid = uuid(target);
         if (tid == null) return;
         Component err = switch (op) {
@@ -86,6 +87,7 @@ public final class DiplomacyService {
             case DECLARE_INDEPENDENCE -> independence(p.server, s, n);
             case SET_TRIBUTE -> TributeService.set(p.server, s, n, tid, duration, message);
             case GIFT -> NativeDiplomacy.gift(p.server, s, n, s.nations.get(tid), duration, message);
+            case GRANT_LAND -> grantLand(p.server, s, n, s.nations.get(tid), give);
             case BUY_CAPTIVES -> dev.octocraft.world.BondedTrade.buyFromNatives(p.server, s, n, s.nations.get(tid), duration, message);
         };
         if (err != null) {
@@ -94,6 +96,40 @@ public final class DiplomacyService {
         }
         data.setDirty();
         OctoNetwork.syncAll(p.server);
+    }
+
+    // ---- land to a subject --------------------------------------------------------------------------
+    /**
+     * the overlord gives its own land to its subject: no embassy, no acceptance, no claim limit. Where the centre of a
+     * town is among the chunks the whole town goes with its people and stores (never the capital); the rest of the
+     * land of a town that stays is left with it. Null if done, else why not (public for the devtests).
+     */
+    @Nullable
+    public static Component grantLand(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Nation subject, List<Long> give) {
+        if (subject == null || !n.id.equals(s.overlordOf(subject.id))) return msg("not_your_subject");
+        long[] land = owned(s, n.id, give);
+        if (land.length == 0) return msg("no_land_marked");
+        Set<Long> marked = new LinkedHashSet<>();
+        for (long c : land) marked.add(c);
+        List<String> names = new ArrayList<>();
+        List<dev.octocraft.world.TownRecord> towns = new ArrayList<>();
+        for (var t : dev.octocraft.world.OctoWorld.get(server).towns()) {
+            if (!n.id.equals(t.nation()) || !t.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)) continue;
+            if (marked.contains(new net.minecraft.world.level.ChunkPos(t.centre()).toLong())) {
+                if (t.id().equals(n.capital)) return msg("grant_capital", t.name());
+                towns.add(t);
+                names.add(t.name());
+            }
+        }
+        var stays = dev.octocraft.world.SettlementService.townChunks(server, n.id);
+        for (var t : towns) for (var c : t.claims()) stays.remove(c.toLong());
+        int chunks = 0;
+        for (long c : marked) if (!stays.contains(c)) { s.claims.put(c, subject.id); chunks++; }
+        for (var t : towns) dev.octocraft.world.Handover.town(server, s, t, subject);
+        if (chunks == 0) return msg("grant_town_land");
+        broadcast(server, names.isEmpty() ? msg("granted", n.name, subject.name, chunks)
+                : msg("granted_towns", n.name, subject.name, chunks, String.join(", ", names)));
+        return null;
     }
 
     // ---- offers -------------------------------------------------------------------------------------
@@ -169,7 +205,7 @@ public final class DiplomacyService {
         s.offers.add(o);
         OctoNetwork.feedback(p, msg("offer_sent", kind.title(), t.name));
         notifyOffer(p.server, s, o);
-        if (dev.octocraft.world.Tribes.isTribe(t)) NativeDiplomacy.answer(p.server, s, o);   // native peoples answer at once (Q2)
+        answer(p.server, s, o, t);
         return null;
     }
 
@@ -269,6 +305,8 @@ public final class DiplomacyService {
                 for (long c : o.take()) if (!n.id.equals(s.claims.get(c))) return msg("land_changed");
                 for (long c : o.give()) s.claims.put(c, n.id);
                 for (long c : o.take()) s.claims.put(c, from.id);
+                dev.octocraft.world.Occupation.ceded(server, s, from, n, o.give());
+                dev.octocraft.world.Occupation.ceded(server, s, n, from, o.take());
                 s.setRelation(from.id, n.id, Relation.NEUTRAL);
                 if (vassal) {                                     // allied as overlord and subject; no truce needed
                     add(s, AgreementType.SUBJECT, from.id, n.id, now, -1);
@@ -301,7 +339,7 @@ public final class DiplomacyService {
     }
 
     @Nullable
-    static Component decline(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Offer o) {
+    public static Component decline(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Offer o) {
         if (o == null || !o.to().equals(n.id)) return o == null ? msg("offer_gone") : null;
         s.offers.remove(o);
         Nation from = s.nations.get(o.from());
@@ -326,6 +364,24 @@ public final class DiplomacyService {
     // ---- agreements ---------------------------------------------------------------------------------
     private static long until(long now, int days) {
         return days <= 0 ? -1 : now + days * LawService.DAY;
+    }
+
+    /** an agreement made outside an offer (a state established by its founder: world.StateAi) */
+    public static void bind(WorldSnapshot s, AgreementType type, UUID a, UUID b, long now) { add(s, type, a, b, now, -1); }
+
+    /** an AI-led state's own offer, answered at once where the other side is the game's (native peoples) */
+    public static void offer(MinecraftServer server, WorldSnapshot s, Nation from, Nation to, Kind kind, int days) {
+        for (Offer o : s.offers) if (o.kind() == kind && o.from().equals(from.id) && o.to().equals(to.id)) return;
+        Offer o = new Offer(UUID.randomUUID(), kind, from.id, to.id, new long[0], new long[0], null, "", days,
+                server.overworld().getGameTime() + 48 * HOUR);
+        s.offers.add(o);
+        notifyOffer(server, s, o);
+        answer(server, s, o, to);
+    }
+
+    private static void answer(MinecraftServer server, WorldSnapshot s, Offer o, Nation to) {
+        if (dev.octocraft.world.Tribes.isTribe(to)) NativeDiplomacy.answer(server, s, o);             // native peoples answer at once (Q2)
+        else if (to.charter != null) dev.octocraft.world.StateAi.answer(server, s, o);                // so does an AI-led state's governor
     }
 
     private static void add(WorldSnapshot s, AgreementType type, UUID a, UUID b, long now, long expires) {
@@ -396,11 +452,14 @@ public final class DiplomacyService {
     public static Component declareWar(MinecraftServer server, WorldSnapshot s, Nation attacker, Nation defender, boolean independence) {
         if (attacker.id.equals(defender.id)) return null;
         if (s.relation(attacker.id, defender.id) == Relation.WAR) return msg("at_war");
-        if (!independence && s.overlordOf(attacker.id) != null) return msg("subjects_cant_war");
+        // (an AI-led state chartered for conquest fights its own wars with native peoples)
+        boolean frontier = attacker.charter != null && attacker.charter.natives == dev.octocraft.world.Charter.Natives.CONQUEST && dev.octocraft.world.Tribes.isTribe(defender);
+        if (!independence && !frontier && s.overlordOf(attacker.id) != null) return msg("subjects_cant_war");
         // a war on slavery: a nation that has abolished it may strike one that keeps slaves, pact or no pact
         // (a nation that has bought or sold people counts as slaveholding: Bondage#slaveholding)
         boolean crusade = !independence && dev.octocraft.world.Bondage.abolitionist(attacker) && dev.octocraft.world.Bondage.slaveholding(defender);
-        if (!crusade && s.agreement(AgreementType.NON_AGGRESSION, attacker.id, defender.id) != null) return msg("nap_blocks");
+        // and a nation that has ordered a massacre is an outcast: no pact protects it (world.Occupation)
+        if (!crusade && !dev.octocraft.world.Occupation.outcast(defender) && s.agreement(AgreementType.NON_AGGRESSION, attacker.id, defender.id) != null) return msg("nap_blocks");
         Faction f = s.factionOf(attacker.id);
         if (f != null && f.members.contains(defender.id)) return Component.translatable("msg.octocraft.faction_mate", f.name);
         startWar(s, attacker, defender);

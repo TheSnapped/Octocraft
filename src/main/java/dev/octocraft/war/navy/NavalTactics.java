@@ -5,7 +5,7 @@ package dev.octocraft.war.navy;
  * which points of sail, where their guns bear and how quickly they reload, what each kind of shot does, how fire,
  * leaks, morale and boarding run. Distances are blocks, times seconds, shares 0..1.
  *
- * <p>The balance it aims at: a well-handled smaller squadron (to windward, in line, raking) beats a bigger one fought
+ * <p>The balance it aims at: a well-handled smaller squadron (in line, raking) beats a bigger one fought
  * ship by ship; iron beats oak (round shot and shell mostly glance off armour, and armour shelters the crew); a monitor
  * is a hard nut in calm inshore water, a poor gun platform at sea.
  */
@@ -38,37 +38,6 @@ public final class NavalTactics {
             case IRONCLAD -> 7;
             case MONITOR -> 6;
         };
-    }
-
-    // ------------------------------------------------------------------------------------------- the wind
-
-    /** degrees off the wind no square-rigger can lie closer than (an admiral's Seamanship: POINTING less a level above 1) */
-    public static double IRONS = 50, POINTING = 3;
-    /**
-     * points of sail: the share of her best speed at each angle off the wind (degrees from where it blows from):
-     * nothing in irons, slow close-hauled, best on a broad reach, a little less running dead before it
-     */
-    public static final double[][] POINTS_OF_SAIL = {{0, 0}, {45, 0}, {55, 0.45}, {70, 0.72}, {90, 0.92}, {125, 1.0}, {150, 0.9}, {180, 0.78}};
-    /** the wind's strength (0 calm .. 1 a gale) to a sail ship's speed: calm stops her, a gale makes her reef */
-    public static double windSpeed(double strength) {
-        if (strength > 0.85) return 1.0 - (strength - 0.85) * 1.2;      // reefed down in a gale
-        return 0.3 + 0.7 * Math.min(1, strength / 0.7);
-    }
-
-    /** the share of her speed under sail at {@code offWind} degrees off the wind (0 = head to wind), given her pointing limit */
-    public static double pointOfSail(double offWind, double irons) {
-        double a = Math.abs(offWind) % 360;
-        if (a > 180) a = 360 - a;
-        if (a < irons) return 0;
-        // shift the table so a ship that points higher sails that much better close-hauled
-        double shift = IRONS - irons, x = Math.min(180, a + shift * (1 - a / 180));
-        double[][] t = POINTS_OF_SAIL;
-        for (int i = 1; i < t.length; i++)
-            if (x <= t[i][0]) {
-                double f = (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]);
-                return Math.max(0.3, t[i - 1][1] + f * (t[i][1] - t[i - 1][1]));   // once out of irons she always gathers some way
-            }
-        return t[t.length - 1][1];
     }
 
     /** a steamer's speed at half ahead, and the coal she burns at full ahead (per block, against cruising) */
@@ -133,11 +102,6 @@ public final class NavalTactics {
         };
     }
 
-    /**
-     * the weather gauge: a ship firing from windward of her target hits this much more often (she heels away from the
-     * enemy, her guns bear on his hull, her smoke drifts down on him), scaled by the wind's strength
-     */
-    public static double GAUGE = 0.2;
     /** blocks: a friendly ship this near the line of fire masks it (the guns hold fire rather than hit her) */
     public static double MASK = 4;
     /** blocks: the guns' long range with round shot (other shot: {@link Ammo#range} of it) */
@@ -193,7 +157,7 @@ public final class NavalTactics {
     }
 
     /** armoured: an iron hull (wooden ships burn, iron ones hardly) */
-    public static boolean armoured(ShipClass c) { return c.armour >= 10; }
+    public static boolean armoured(ShipClass c) { return c.armoured(); }
 
     /** a target's size to the gunners: bigger ships are easier to hit */
     public static double size(ShipClass c) { return 0.55 + 0.05 * c.visibility; }

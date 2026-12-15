@@ -106,7 +106,7 @@ public final class Fleet {
         if (ships.isEmpty()) return 0;
         double r = Double.MAX_VALUE;
         for (Ship s : ships) if (!s.cls.rigged()) r = Math.min(r, s.coal / s.cls.burn());     // a frigate sails on without coal
-        if (r == Double.MAX_VALUE || burn() <= 0) return Double.MAX_VALUE;            // all sail: the wind is free
+        if (r == Double.MAX_VALUE || burn() <= 0) return Double.MAX_VALUE;            // all sail: no coal needed
         return (r + spareCoal() / burn()) * 1000;
     }
 

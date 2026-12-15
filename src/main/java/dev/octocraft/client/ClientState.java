@@ -54,6 +54,13 @@ public final class ClientState {
         return p == null ? null : snapshot.nationOf(p.getUUID());
     }
 
+    /** does the player hold this power in their nation (the leader all, others by their office: world.Council)? */
+    public static boolean may(dev.octocraft.world.Council.Power p) {
+        var me = Minecraft.getInstance().player;
+        Nation n = myNation();
+        return n != null && me != null && n.may(me.getUUID(), p);
+    }
+
     public static boolean amLeader() {
         var p = Minecraft.getInstance().player;
         Nation n = myNation();

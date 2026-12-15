@@ -257,6 +257,7 @@ public final class LogisticsService {
     private static Object plan(MinecraftServer server, WorldSnapshot w, UUID nation, TownRecord a, TownState sa,
                                TownRecord b, TownState sb, String pref, int terminal) {
         String reason = "No carrier available";
+        boolean bare = true;
         Plan best = null;
         PlacedBuilding chosen = null;
         if (terminal != SupplyLine.ANY) {
@@ -274,9 +275,10 @@ public final class LogisticsService {
                 continue;
             }
             List<PlacedBuilding> mine = chosen != null ? List.of(chosen) : terminals(a, sa, c.terminal());
-            if (mine.isEmpty()) { reason = "No " + typeName(c.terminal()) + " in " + a.name(); continue; }
+            if (mine.isEmpty()) { if (bare) reason = "No " + typeName(c.terminal()) + " in " + a.name(); continue; }
             BlockPos tb = terminal(sb, c.terminal());
-            if (tb == null) { reason = "No " + typeName(c.terminal()) + " in " + b.name(); continue; }
+            if (tb == null) { if (bare) reason = "No " + typeName(c.terminal()) + " in " + b.name(); continue; }
+            bare = false;                                         // both ends have one: from here on the reason says what is really wrong
             // the terminal with the most vehicles in (the chosen one, if any)
             List<PlacedBuilding> all = terminals(a, sa, c.terminal());
             int first = all.isEmpty() ? -1 : all.get(0).id;
@@ -376,6 +378,14 @@ public final class LogisticsService {
         return new LinkedHashMap<>(cargo);
     }
 
+    /** goods sold on the exchange (world.Market): sent by the seller's own vehicles; the convoy, or why none can go */
+    public static Object ship(MinecraftServer server, WorldSnapshot w, UUID nation, TownRecord a, TownState sa, TownRecord b, TownState sb, Item item, int amount) {
+        Object pr = plan(server, w, nation, a, sa, b, sb, "auto", SupplyLine.ANY);
+        if (!(pr instanceof Plan p)) return pr;
+        int had = w.freight.size();
+        return send(server, w, p, nation, a, sa, b, item, amount, 0) > 0 && w.freight.size() > had ? w.freight.getLast() : "Couldn't load in " + a.name();
+    }
+
     // ======== moving ========
 
     private static void move(MinecraftServer server) {
@@ -428,6 +438,7 @@ public final class LogisticsService {
                     for (var e = f.cargo.entrySet().iterator(); e.hasNext(); ) {
                         var c = e.next();
                         int added = sb.add(TownState.item(c.getKey()), c.getValue());
+                        dev.octocraft.world.Market.duty(w, f.nation, b.get().nation(), c.getKey(), added);
                         if (added >= c.getValue()) e.remove();
                         else c.setValue(c.getValue() - added);
                     }
@@ -572,6 +583,10 @@ public final class LogisticsService {
         if (oa.isEmpty() || ob.isEmpty()) { l.status = "A town on this line no longer exists"; return; }
         TownRecord a = oa.get(), b = ob.get();
         if (!l.nation.equals(a.nation())) { l.status = "A town on this line is no longer yours"; return; }
+        if (w.occupations.containsKey(a.id()) || w.occupations.containsKey(b.id())) {
+            l.status = (w.occupations.containsKey(a.id()) ? a : b).name() + " is under enemy occupation";
+            return;
+        }
         if (!l.nation.equals(b.nation())) {                               // a trade line: still allowed?
             String why = w.tradeBlock(l.nation, b.nation());
             if (why != null) { l.status = why; return; }
@@ -653,6 +668,7 @@ public final class LogisticsService {
      */
     public static boolean autoSource(WorldSnapshot w, TownRecord t, TownState st, TownRecord o, TownState so) {
         if (o.id().equals(t.id()) || o.nation() == null || t.nation() == null) return false;
+        if (w.occupations.containsKey(o.id()) || w.occupations.containsKey(t.id())) return false;
         if (t.nation().equals(o.nation())) return true;
         return st.autoSupply == TownState.AUTO_ALLIES && so.autoSupply == TownState.AUTO_ALLIES && w.trades(o.nation(), t.nation());
     }
