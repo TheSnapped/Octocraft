@@ -38,3 +38,4 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "for stockpiling let the player access a ledger of all producable materials and adjust stockpile sizes": the Stock ledger (Towns screen, build mode): keep an amount, stop at an amount, people and builders use or keep.
 - **16 Dec**: "apply all of the recent edits and the tech tree update": 0.3.5 and the tech tree go to the server together as 0.4.0.
 - **16 Dec**: "test absolutely everything", "ensure the UI is proper and doesnt clip": test run of 0.4.0; fixes listed in CHANGELOG.md.
+- **16 Dec**: "octocraft tech off button should only be accessible to me as the server owner and turn it off for everybody": owner-only command and button (`server.owners`).

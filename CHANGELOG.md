@@ -50,6 +50,9 @@ The world moves from 1836 to 1918 in about a month of real time. You begin with 
 
 The full design is in docs/TECH_TREE.md.
 
+### The switch is the owner's
+- `/octocraft tech` (on, off, age, status) belongs to the server console and the players named in `server.owners` of `config/octocraft-common.toml` (names or UUIDs). Other operators, command blocks and data packs can't use it. The owner has an on/off button on the Technology screen. It counts for everybody at once, everyone is told, and while the tree is off the others don't see the Technology buttons.
+
 ### Fixes from the test run of 16 December
 - **Far-off work no longer stalls the server.** Building sites, roads and railways out in the country, and the explorers' surveys, loaded the land while the whole server waited. Now it is loaded in the background and the crew is "on its way" for a moment.
 - The check of every nation's standard formations looked through all 2,854 templates for each of 712 nations every second; it now looks each up once.

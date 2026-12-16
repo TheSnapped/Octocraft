@@ -258,7 +258,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
         int rx = width - 156;
         if (mine != null) {
-            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Technology"), b -> minecraft.setScreen(new dev.octocraft.client.TechScreen(this)))
+            if (dev.octocraft.client.TechScreen.offered()) addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Technology"), b -> minecraft.setScreen(new dev.octocraft.client.TechScreen(this)))
                     .bounds(rx - 120, 6, 68, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("What your nation knows, and what its schools work on"))).build());
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Army"), b -> minecraft.setScreen(new dev.octocraft.client.ArmyScreen(this)))
                     .bounds(rx - 50, 6, 48, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Army: divisions, generals, raising troops"))).build());

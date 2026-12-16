@@ -36,6 +36,8 @@ public final class OctoConfig {
     public static final ModConfigSpec.BooleanValue TRAVEL_ENABLED;
     public static final ModConfigSpec.DoubleValue TRAVEL_TIME_SCALE;
 
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> OWNERS;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.push("towns");
@@ -142,6 +144,11 @@ public final class OctoConfig {
         TRAVEL_TIME_SCALE = b.comment("Journey times, times this. 1 = trains at 40 blocks a second, ships at 24 (plus 4 s at each boarding);",
                         "0.5 halves every journey, 2 doubles it.")
                 .defineInRange("timeScale", 1.0, 0.01, 20.0);
+        b.pop();
+        b.push("server");
+        OWNERS = b.comment("Who owns the server: player names or UUIDs. Only they and the server console may use /octocraft tech",
+                        "(the tech tree on, off or held at an age, for everybody). Other operators may not. Empty = only the console.")
+                .defineListAllowEmpty("owners", java.util.List.of(), () -> "", o -> o instanceof String);
         b.pop();
         SPEC = b.build();
     }

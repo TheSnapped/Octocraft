@@ -574,6 +574,7 @@ final class DevDriver {
         all.add(new Scenario("fuzz", fuzzSteps()));                   // nonsense through every request a client can send
         all.add(new Scenario("crowd", crowdSteps()));                 // far more of everything than a server will see
         if (tests.contains("livesweep")) all.add(new Scenario("livesweep", liveSweepSteps()));
+        all.add(new Scenario("techowner", techOwnerSteps()));
         all.add(new Scenario("uisweep", uiSweepSteps()));             // every screen, every button, at several GUI scales
         all.add(new Scenario("stockledger", stockLedgerSteps()));   // keep, stop at, and the page itself
         all.add(new Scenario("autodepot", autoDepotSteps()));   // auto-supply from the depot picked
@@ -7259,6 +7260,52 @@ final class DevDriver {
             for (String x : DevLimits.nonsense(s)) log("livesweep: WRONG " + x);
             pass("livesweep", ui[0].done && ui[0].found.isEmpty(), "every screen on the live world's copy");
         })));
+        return st;
+    }
+
+    /** /octocraft tech and its button: the server's owner and the console, nobody else */
+    private static List<Step> techOwnerSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] fine = {true};
+        BiConsumer<Boolean, String> check = (ok, what) -> { fine[0] &= ok; log("techowner: " + (ok ? "ok " : "WRONG ") + what); };
+        st.add(step(20, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            dev.octocraft.world.OctoWorldData.get(s).state.techOn = true;
+            dev.octocraft.world.TerritoryService.createNation(p, "Owner Test", 0x3060A0, "german");
+            var other = net.neoforged.neoforge.common.util.FakePlayerFactory.get(s.overworld(), new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-4000-8000-0000000000aa"), "OtherOp"));
+            var op = other.createCommandSourceStack().withPermission(4);
+            var tech = s.getCommands().getDispatcher().getRoot().getChild("octocraft").getChild("tech");
+            check.accept(tech.canUse(p.createCommandSourceStack().withPermission(4)), "whoever opened a single-player world may");
+            check.accept(tech.canUse(s.createCommandSourceStack()), "the console may");
+            check.accept(!tech.canUse(op), "another operator may not");
+            check.accept(!tech.canUse(op.withEntity(p)), "nor by 'execute as' the owner");
+            check.accept(!tech.canUse(s.createCommandSourceStack().withPermission(2)), "nor a data pack's function");
+            check.accept(!tech.canUse(new net.minecraft.commands.CommandSourceStack(net.minecraft.commands.CommandSource.NULL, p.position(), net.minecraft.world.phys.Vec2.ZERO, s.overworld(), 2, "@", net.minecraft.network.chat.Component.literal("@"), s, null)), "nor a command block");
+            s.getCommands().performPrefixedCommand(op, "octocraft tech off");
+            s.getCommands().performPrefixedCommand(op, "execute as Dev run octocraft tech off");
+            check.accept(dev.octocraft.world.OctoWorldData.get(s).state.techOn, "an operator's commands changed nothing");
+            var was = dev.octocraft.OctoConfig.OWNERS.get();
+            dev.octocraft.OctoConfig.OWNERS.set(List.of("otherop"));
+            check.accept(tech.canUse(op), "named in the config by name: may");
+            dev.octocraft.OctoConfig.OWNERS.set(List.of("00000000-0000-4000-8000-0000000000aa"));
+            check.accept(tech.canUse(op), "named by UUID: may");
+            dev.octocraft.OctoConfig.OWNERS.set(was);
+        })));
+        BiConsumer<Minecraft, String> press = (mc, label) -> {
+            for (var c : List.copyOf(mc.screen.children()))
+                if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(label)) { b.onPress(); return; }
+            check.accept(false, "a button \"" + label + "\"");
+        };
+        st.add(step(60, (mc, s) -> mc.setScreen(new TechScreen(null))));
+        st.add(step(70, (mc, s) -> { shot(mc, "oc_owner_on"); press.accept(mc, "Turn off for everybody"); }));
+        st.add(step(80, (mc, s) -> { check.accept(dev.octocraft.world.OctoWorldData.get(s).state.techOn, "one click asks first"); shot(mc, "oc_owner_sure"); press.accept(mc, "Click again: off for all"); }));
+        st.add(step(110, (mc, s) -> {
+            check.accept(!dev.octocraft.world.OctoWorldData.get(s).state.techOn && !ClientState.snapshot.techOn, "off, on the server and for the players");
+            shot(mc, "oc_owner_off");
+            press.accept(mc, "Turn on for everybody");
+        }));
+        st.add(step(140, (mc, s) -> { check.accept(dev.octocraft.world.OctoWorldData.get(s).state.techOn && ClientState.snapshot.techOn, "and on again"); mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null)); }));
+        st.add(step(160, (mc, s) -> { shot(mc, "oc_owner_map"); pass("techowner", fine[0], "only the owner and the console switch the tree"); }));
         return st;
     }
 

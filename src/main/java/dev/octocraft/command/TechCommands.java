@@ -3,6 +3,7 @@ package dev.octocraft.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import dev.octocraft.OctoConfig;
 import dev.octocraft.network.OctoNetwork;
 import dev.octocraft.world.Nation;
 import dev.octocraft.world.OctoWorldData;
@@ -16,13 +17,29 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
-/** /octocraft tech on | off | age &lt;sail|iron|steel|war|all&gt; | status: operators only; nothing is ever deleted by it */
+/** /octocraft tech on | off | age &lt;sail|iron|steel|war|all&gt; | status: for the server's owner only; nothing is ever deleted by it */
 public final class TechCommands {
     private TechCommands() {}
 
+    /**
+     * The server console, or a player named as owner in the config (in a single-player world, whoever opened it). Asks who
+     * typed the command: another operator's "execute as" the owner, a command block or a data pack doesn't count.
+     */
+    public static boolean owner(CommandSourceStack s) {
+        if (s.source instanceof ServerPlayer p) {
+            if (p.server.isSingleplayerOwner(p.getGameProfile())) return true;
+            for (String o : OctoConfig.OWNERS.get())
+                if (!o.isBlank() && (o.trim().equalsIgnoreCase(p.getGameProfile().getName()) || o.trim().equalsIgnoreCase(p.getStringUUID()))) return true;
+            return false;
+        }
+        return s.source instanceof MinecraftServer && s.hasPermission(4);
+    }
+
     public static void register(CommandDispatcher<CommandSourceStack> d) {
-        d.register(Commands.literal("octocraft").requires(s -> s.hasPermission(2)).then(Commands.literal("tech")
+        d.register(Commands.literal("octocraft").requires(s -> s.hasPermission(2)).then(Commands.literal("tech").requires(TechCommands::owner)
                 .then(Commands.literal("on").executes(c -> set(c, true, null)))
                 .then(Commands.literal("off").executes(c -> set(c, false, null)))
                 .then(Commands.literal("age").then(Commands.argument("age", StringArgumentType.word())
@@ -34,6 +51,7 @@ public final class TechCommands {
 
     private static int set(CommandContext<CommandSourceStack> c, Boolean on, String age) {
         OctoWorldData data = OctoWorldData.get(c.getSource().getServer());
+        boolean was = data.state.techOn;
         if (on != null) data.state.techOn = on;
         if (age != null) {
             String a = age.equalsIgnoreCase("all") ? "" : age.toUpperCase(Locale.ROOT);
@@ -45,6 +63,9 @@ public final class TechCommands {
         }
         data.setDirty();
         OctoNetwork.syncAll(c.getSource().getServer());
+        if (was != data.state.techOn)
+            c.getSource().getServer().getPlayerList().broadcastSystemMessage(Component.literal(data.state.techOn
+                    ? "The tech tree is on: research goes on where it stopped." : "The tech tree is off for everybody. Nothing learned is lost."), false);
         return status(c);
     }
 

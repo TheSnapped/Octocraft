@@ -132,7 +132,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Flag"), b -> minecraft.setScreen(new FlagScreen(this, dev.octocraft.world.Flag.of(mine),
                             f -> PacketDistributor.sendToServer(new OctoNetwork.SetFlag(f.text()))))).bounds(PAD + PANEL_W - 38, 63, 32, 12)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Design another flag for your nation"))).build());
-        if (mine != null)
+        if (mine != null && TechScreen.offered())
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Tech"), b -> minecraft.setScreen(new TechScreen(this))).bounds(PAD + PANEL_W - 72, 63, 32, 12)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("What your nation knows, and what its schools work on"))).build());
         if (mine != null)                                              // (co-op: only there for those who look for it)

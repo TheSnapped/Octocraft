@@ -67,6 +67,18 @@ public class TechScreen extends Screen implements StrategicUi {
         return l == null ? Calendar.START_YEAR : Calendar.of(l.getDayTime()).year();
     }
 
+    /** does this player own the server? It only tells its owner of the command */
+    private static boolean owner() {
+        var c = net.minecraft.client.Minecraft.getInstance().getConnection();
+        var o = c == null ? null : c.getCommands().getRoot().getChild("octocraft");
+        return o != null && o.getChild("tech") != null;
+    }
+
+    /** nobody but the owner needs the Technology buttons while the tree is off */
+    public static boolean offered() { return ClientState.snapshot.techOn || owner(); }
+
+    private boolean sure;
+
     @Override
     protected void init() {
         seen = ClientState.version;
@@ -78,6 +90,15 @@ public class TechScreen extends Screen implements StrategicUi {
         }
         addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(x0() + 8, y0() + h() - 24, 60, 18).build());
         research = addRenderableWidget(Theme.button(Component.literal("Research"), b -> choose(picked)).bounds(gx1() - 96, gy1() + INFO - 18, 90, 16).build());
+        if (owner()) {
+            boolean on = ClientState.snapshot.techOn;
+            addRenderableWidget(Theme.button(Component.literal(sure ? "Click again: off for all" : on ? "Turn off for everybody" : "Turn on for everybody"), b -> {
+                if (on && !sure) { sure = true; rebuildWidgets(); return; }
+                sure = false;
+                minecraft.getConnection().sendCommand("octocraft tech " + (on ? "off" : "on"));
+            }).bounds(gx1() - 130, y0() + 17, 130, 14).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                    "Only you, the server's owner, see this. Off: no one researches, and everything from the tree rests. Nothing learned is lost"))).build());
+        }
         layout();
         if (!placed) {                                                  // open on the present day
             placed = true;
@@ -212,7 +233,7 @@ public class TechScreen extends Screen implements StrategicUi {
         g.drawString(font, state, gx0(), y + 22, Theme.KHAKI, false);
         StringBuilder q = new StringBuilder();
         for (String id : n.researching) if (TechTree.get(id) != null) q.append(q.isEmpty() ? "Researching: " : ", then ").append(TechTree.get(id).title);
-        Theme.line(g, font, q.isEmpty() ? "Nothing is being researched: click a technology" : q.toString(), gx1() - gx0(), gx0(), y + 34, q.isEmpty() && s.techOn ? Theme.AMBER : Theme.PAPER, false);
+        Theme.line(g, font, q.isEmpty() ? s.techOn ? "Nothing is being researched: click a technology" : "Everything learned is kept for when it comes back on" : q.toString(), gx1() - gx0(), gx0(), y + 34, q.isEmpty() && s.techOn ? Theme.AMBER : Theme.PAPER, false);
 
         Tech over = pointed(mx, my);
         g.enableScissor(gx0(), gy0(), gx1(), gy1());
