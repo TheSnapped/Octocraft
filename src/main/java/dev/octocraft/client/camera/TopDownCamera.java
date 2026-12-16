@@ -79,6 +79,13 @@ public final class TopDownCamera {
         tz = fz;
     }
 
+    /** looks at a place at once, however far: a flight half round the world would take in nothing but sea */
+    public void jumpTo(double fx, double fz) {
+        if (Math.hypot(fx - x, fz - z) > 200) { x = fx; z = fz; }
+        tx = fx;
+        tz = fz;
+    }
+
     public double focusX() { return tx; }
 
     public double focusZ() { return tz; }

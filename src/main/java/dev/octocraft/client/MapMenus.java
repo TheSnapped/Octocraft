@@ -170,6 +170,7 @@ public final class MapMenus {
                         () -> { if (!StrategicMapScreen.marked.remove(chunk)) StrategicMapScreen.marked.add(chunk); });
                 if (!StrategicMapScreen.marked.isEmpty())
                     m.item("Clear the marked land (" + StrategicMapScreen.marked.size() + ")", () -> StrategicMapScreen.marked.clear());
+                if (mineLand && ClientState.amLeader()) m.item("Rename your nation…", "Everybody is told the new name", () -> StrategicMapScreen.rename(screen, mine));
                 if (mineLand) grantEntries(m, mine, town, chunk, leader, notLeader);
             }
         } else if (owner == null) {

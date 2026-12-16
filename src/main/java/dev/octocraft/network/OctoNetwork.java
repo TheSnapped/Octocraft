@@ -129,6 +129,12 @@ public final class OctoNetwork {
         @Override public Type<SetFlag> type() { return TYPE; }
     }
 
+    public record RenameNation(String name) implements CustomPacketPayload {
+        public static final Type<RenameNation> TYPE = new Type<>(id("rename_nation"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RenameNation> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(64), RenameNation::name, RenameNation::new);
+        @Override public Type<RenameNation> type() { return TYPE; }
+    }
+
     public record Claim(boolean claim, List<Long> chunks) implements CustomPacketPayload {
         public static final Type<Claim> TYPE = new Type<>(id("claim"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Claim> CODEC = StreamCodec.composite(
@@ -358,6 +364,7 @@ public final class OctoNetwork {
         r.playToServer(MarketOp.TYPE, MarketOp.CODEC, (p, ctx) -> dev.octocraft.world.Market.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.item(), p.amount(), p.price()));
         r.playToServer(CouncilOp.TYPE, CouncilOp.CODEC, (p, ctx) -> dev.octocraft.world.Council.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.arg()));
         if (dev.octocraft.world.tech.TechService.TREE) r.playToServer(ChooseTech.TYPE, ChooseTech.CODEC, (p, ctx) -> dev.octocraft.world.tech.TechService.choose((ServerPlayer) ctx.player(), p.tech()));
+        r.playToServer(RenameNation.TYPE, RenameNation.CODEC, (p, ctx) -> TerritoryService.renameNation((ServerPlayer) ctx.player(), p.name()));
         r.playToServer(SetFlag.TYPE, SetFlag.CODEC, (p, ctx) -> TerritoryService.setFlag((ServerPlayer) ctx.player(), p.flag()));
         r.playToServer(ArmyRequest.TYPE, ArmyRequest.CODEC, (p, ctx) -> {
             var ops = dev.octocraft.war.ArmyService.Op.values();

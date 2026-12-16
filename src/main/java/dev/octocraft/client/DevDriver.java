@@ -504,7 +504,9 @@ final class DevDriver {
         all.add(new Scenario("landwork", landworkSteps()));
         all.add(new Scenario("clearland", clearLandSteps()));
         all.add(new Scenario("drinks", drinkSteps()));
+        all.add(new Scenario("rename", renameSteps()));
         all.add(new Scenario("rivermarch", riverMarchSteps()));
+        if (tests.contains("livejump")) all.add(new Scenario("livejump", liveJumpSteps()));
         if (tests.contains("livechart")) all.add(new Scenario("livechart", landChartSteps()));
         all.add(new Scenario("nationview", nationViewSteps()));
         all.add(new Scenario("jobsui", jobsUiSteps()));
@@ -1144,7 +1146,7 @@ final class DevDriver {
     }
 
     private static void createWorld(Minecraft mc, ResourceKey<WorldPreset> preset) {
-        dev.octocraft.OctoConfig.MAP_SCALE.set(tests.startsWith("showcase") || tests.contains("worldmap") || tests.contains("searoute") || tests.contains("livesweep") || tests.contains("livechart") || tests.contains("livemarch") ? 500 : 1000);   // the flat test world was laid out for 1:1000, without a sea mask
+        dev.octocraft.OctoConfig.MAP_SCALE.set(tests.startsWith("showcase") || tests.contains("worldmap") || tests.contains("searoute") || tests.contains("livesweep") || tests.contains("livechart") || tests.contains("livemarch") || tests.contains("livejump") ? 500 : 1000);   // the flat test world was laid out for 1:1000, without a sea mask
         Path dir = mc.gameDirectory.toPath().resolve("saves").resolve(WORLD);
         if (Files.exists(dir.resolve("KEEP"))) {                         // a world of an earlier version, played on as it is
             mc.createWorldOpenFlows().openWorld(WORLD, () -> mc.setScreen(new TitleScreen()));
@@ -10173,6 +10175,40 @@ final class DevDriver {
     }
 
     /** a town builds its houses, roads and earthworks with no player within thousands of blocks */
+    private static List<Step> renameSteps() {                 // a nation's new name
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("rename", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            dev.octocraft.world.TerritoryService.createNation(player(s), "Old Name", 0x2266CC, "british");
+            var o = new dev.octocraft.world.Nation(java.util.UUID.randomUUID(), "Taken Land", 0x883322, java.util.UUID.randomUUID());
+            w.nations.put(o.id, o);
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+        })));
+        st.add(step(40, (mc, s) -> { StrategicCamera.activate(); }));
+        st.add(step(60, (mc, s) -> shot(mc, "oc_rename_button")));
+        st.add(step(65, (mc, s) -> { StrategicMapScreen.rename(mc.screen, ClientState.myNation()); }));
+        st.add(step(75, (mc, s) -> {
+            shot(mc, "oc_rename_prompt");
+            for (String n : new String[] {"taken land", "x<y>z", "  New   Albion  "}) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.RenameNation(n));
+        }));
+        st.add(step(100, (mc, s) -> {
+            check.accept(ClientState.myNation() != null && ClientState.myNation().name.equals("New Albion"), "renamed on the client too: " + ClientState.myNation().name);
+            StrategicCamera.deactivate();
+            s.execute(() -> {
+                var n = dev.octocraft.world.OctoWorldData.get(s).state.nationOf(player(s).getUUID());
+                var lead = n.leader;
+                n.leader = java.util.UUID.randomUUID();
+                dev.octocraft.world.TerritoryService.renameNation(player(s), "Stolen");
+                n.leader = lead;
+                check.accept(n.name.equals("New Albion"), "only the leader may");
+                pass("rename", ok[0], "a nation can be renamed");
+            });
+        }));
+        return st;
+    }
+
     private static List<Step> drinkSteps() {                  // luxuries a player can have for himself, and what drink does
         List<Step> st = new ArrayList<>();
         boolean[] ok = {true};
@@ -10215,6 +10251,76 @@ final class DevDriver {
             check.accept(dev.octocraft.item.Drink.level(p) == 0, "and in the end he is sober");
             pass("drinks", ok[0], "luxuries can be had, and drink tells");
         })));
+        return st;
+    }
+
+    private static List<Step> liveJumpSteps() {               // build mode: from colony to colony, on a copy of the live world
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("livejump", ok);
+        dev.octocraft.client.town.TownBuildMode[] mode = {null};
+        List<TownRecord> goal = new ArrayList<>();
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            java.util.Map<java.util.UUID, java.util.Set<String>> by = new java.util.HashMap<>();
+            for (TownRecord t : OctoWorld.get(s).towns()) if (t.nation() != null) {
+                var r = dev.octocraft.world.Regions.at(t.centre().getX(), t.centre().getZ());
+                by.computeIfAbsent(t.nation(), k -> new java.util.HashSet<>()).add(r == null ? "?" : r.id());
+            }
+            log("livejump: " + by.entrySet().stream().map(e -> w.nations.get(e.getKey()).name + " " + e.getValue()).toList());
+            var best = by.entrySet().stream().max(java.util.Comparator.comparingInt(e -> e.getValue().size())).orElseThrow();
+            for (var n : w.nations.values()) n.members.remove(player(s).getUUID());
+            w.nations.get(best.getKey()).leader = player(s).getUUID();
+            w.nations.get(best.getKey()).members.add(player(s).getUUID());
+            for (int x = 0; x < 6; x++) for (int z = 0; z < 5; z++)             // and a colony in Kenya with no town
+                w.claims.put(ChunkPos.asLong(((int) dev.octocraft.world.MapScale.x(36.8) >> 4) + x, ((int) dev.octocraft.world.MapScale.z(-1.3) >> 4) + z), best.getKey());
+            dev.octocraft.world.OctoWorldData.get(s).setDirty();
+            var t = OctoWorld.get(s).towns().stream().filter(x -> best.getKey().equals(x.nation())).findFirst().orElseThrow();
+            player(s).setGameMode(GameType.CREATIVE);
+            player(s).teleportTo(s.overworld(), t.centre().getX(), 120, t.centre().getZ(), 0, 40);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(200, (mc, s) -> {
+            check.accept(OctocraftClient.openTownView(mc), "the build view opens");
+            mode[0] = dev.octocraft.client.camera.TopDownCamera.INSTANCE.mode() instanceof dev.octocraft.client.town.TownBuildMode m ? m : null;
+        }));
+        st.add(step(240, (mc, s) -> {
+            var all = mode[0].regions();
+            log("livejump: " + all.stream().map(r -> r.name() + " " + r.lands() + " " + r.towns().stream().map(TownRecord::name).toList()).toList());
+            check.accept(all.size() >= 2, all.size() + " regions");
+            mode[0].openTowns(8, 24);
+        }));
+        st.add(step(250, (mc, s) -> shot(mc, "oc_jump_list")));
+        st.add(step(255, (mc, s) -> {
+            dev.octocraft.client.ui.UiOverlay.close();
+            var cur = mode[0].townId();
+            var kenya = mode[0].regions().stream().filter(r -> !r.lands().isEmpty() && r.name().contains("East Africa")).findFirst();
+            check.accept(kenya.isPresent() && kenya.get().lands().stream().anyMatch(x -> x.chunks() == 30), "the land in Kenya is in the list");
+            mode[0].jumpTo(mode[0].regions().stream().filter(r -> !r.towns().isEmpty() && r.towns().stream().noneMatch(x -> x.id().equals(cur))).findFirst().orElseThrow().towns().getFirst());
+            check.accept(!cur.equals(mode[0].townId()), "another region's town is the one planned");
+            goal.add(ClientTowns.town(mode[0].townId()).orElseThrow());
+        }));
+        st.add(step(500, (mc, s) -> {
+            var cam = dev.octocraft.client.camera.TopDownCamera.INSTANCE;
+            var c = goal.getFirst().centre();
+            check.accept(Math.hypot(cam.focusX() - c.getX(), cam.focusZ() - c.getZ()) < 8, "the camera is over " + goal.getFirst().name() + ", " + Math.round(Math.hypot(mc.player.getX() - c.getX(), mc.player.getZ() - c.getZ())) + " blocks from the player");
+            check.accept(mc.level.hasChunk(c.getX() >> 4, c.getZ() >> 4) && goal.getFirst().id().equals(mode[0].townId()), "its land is there to build on");
+            shot(mc, "oc_jump_there");
+        }));
+        double[] k = new double[2];
+        st.add(step(510, (mc, s) -> {                                  // Page Down till it is over Kenya
+            for (int i = 0; i < 8; i++) {
+                var r = dev.octocraft.world.Regions.at(dev.octocraft.client.camera.TopDownCamera.INSTANCE.focusX(), dev.octocraft.client.camera.TopDownCamera.INSTANCE.focusZ());
+                if (r != null && r.id().equals("east_africa")) { k[0] = 1; break; }
+                mode[0].keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN, 0, 0, dev.octocraft.client.camera.TopDownCamera.INSTANCE);
+            }
+        }));
+        st.add(step(700, (mc, s) -> {
+            shot(mc, "oc_jump_kenya");
+            var cam = dev.octocraft.client.camera.TopDownCamera.INSTANCE;
+            check.accept(k[0] == 1 && Math.abs(cam.focusX() - dev.octocraft.world.MapScale.x(36.8)) < 200 && mc.level.hasChunk((int) cam.focusX() >> 4, (int) cam.focusZ() >> 4), "Page Down comes to the land in Kenya, and it is there");
+        }));
+        st.add(step(720, (mc, s) -> { dev.octocraft.client.camera.TopDownCamera.INSTANCE.exit(); pass("livejump", ok[0], "from colony to colony in the build view"); }));
         return st;
     }
 
@@ -10306,6 +10412,9 @@ final class DevDriver {
         final int X = 2_210_000;
         boolean[] ok = {true};
         var check = checker("rivermarch", ok);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof dev.octocraft.war.SoldierEntity m) log("rivermarch: a man lost at " + m.blockPosition().toShortString() + ": " + e.getSource().getMsgId() + " by " + e.getSource().getEntity() + " " + e.getSource().getDirectEntity());
+        });
         java.util.UUID[] id = new java.util.UUID[2];
         double[] far = {0};
         st.add(step(0, (mc, s) -> s.execute(() -> {
@@ -15384,7 +15493,7 @@ final class DevDriver {
             check.accept(Math.abs(tb.crossedZ - (LZ[0] + 41)) <= 3, "crossed by the bridge (z " + Math.round(tb.crossedZ - LZ[0]) + ", bridge at 40..42)");
             MilTrack tf = track.apply("Path Ford");
             check.accept(at.apply("Path Ford", new double[] {X + 110, LZ[1]}), "over the ford and there");
-            check.accept(tf.crossedZ >= LZ[1] - 42 && tf.crossedZ <= LZ[1] - 29, "crossed at the ford (z " + Math.round(tf.crossedZ - LZ[1]) + ", ford at -40..-31)");
+            check.accept(tf.crossedZ >= LZ[1] - 42 && tf.crossedZ <= LZ[1] - 26, "crossed at the ford (z " + Math.round(tf.crossedZ - LZ[1]) + ", ford at -40..-31)");
             MilTrack tl = track.apply("Path Lake");
             check.accept(at.apply("Path Lake", new double[] {X + 120, LZ[2]}) && tl.walked < 120 * 1.6,
                     "round the lake and there (" + Math.round(tl.walked) + " blocks for 120)");

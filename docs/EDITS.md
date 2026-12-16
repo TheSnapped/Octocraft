@@ -75,3 +75,5 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "make luxuries consumable IE alcohol and add drunk effects": `item/LuxuryItem`, `item/Drink` (one effect, strength from the time left), `client/DrunkClient`; test `drinks`.
 - **16 Dec**: "majorly fix the pathfinding": `world/LandChart` (worldmap/landchart.png, read from the map by `tools/map/terrain.py` and `landchart.py`), `March.Far` legs, `March.CROSS` rivers; tests `rivermarch`, `livechart`, `livemarch`.
 - **16 Dec**: "fix the army UI": `ArmyMapUi.settings/moreRows`, full formation names in `TacticsUi.bar`, `ArmyScreen` size and columns.
+- **16 Dec**: "a way to jump between regions in the build menu": `TownBuildMode.regions/openTowns/nextRegion`, `TopDownCamera.jumpTo`; test `livejump`.
+- **16 Dec**: "add renaming nations": `TerritoryService.renameNation`, `StrategicMapScreen.rename`; test `rename`.

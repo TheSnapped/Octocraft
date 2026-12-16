@@ -167,6 +167,133 @@ public class TownBuildMode implements CameraMode {
         TopDownCamera.INSTANCE.focusOn(site.x(), site.z());
     }
 
+    // ------------------------------------------------------------------------ the nation's towns by region
+
+    /** the nation's towns in one part of the world, the biggest first, and its pieces of land there away from them */
+    public record Reach(String name, List<TownRecord> towns, List<Tract> lands) {}
+
+    /** a piece of the nation's land: a chunk in the middle of it, how many chunks it has */
+    public record Tract(ChunkPos at, int chunks) {
+        String label() {
+            double lat = dev.octocraft.world.MapScale.lat(at.getMiddleBlockZ(), dev.octocraft.world.MapScale.scale()), lon = dev.octocraft.world.MapScale.lon(at.getMiddleBlockX(), dev.octocraft.world.MapScale.scale());
+            return String.format(java.util.Locale.ROOT, "Your land, %d chunk%s · %.0f°%s %.0f°%s", chunks, chunks == 1 ? "" : "s", Math.abs(lat), lat < 0 ? "S" : "N", Math.abs(lon), lon < 0 ? "W" : "E");
+        }
+    }
+
+    /** every region the nation has towns in, continent by continent (world.Regions) */
+    public List<Reach> regions() {
+        Minecraft mc = Minecraft.getInstance();
+        Map<String, List<TownRecord>> by = new LinkedHashMap<>();
+        for (String g : dev.octocraft.world.Regions.GROUPS) for (var r : dev.octocraft.world.Regions.of(g)) if (r.outline() != null) by.put(regionName(r), new ArrayList<>());
+        by.put("Islands and elsewhere", new ArrayList<>());
+        if (mc.player == null || mc.level == null) return List.of();
+        for (TownRecord t : ClientTowns.towns())
+            if (ClientTowns.ownsTown(mc.player.getUUID(), t) && t.dimension().equals(mc.level.dimension())) by.get(regionOf(t)).add(t);
+        Map<String, List<ChunkPos>> lands = new LinkedHashMap<>();
+        var nation = dev.octocraft.client.ClientState.myNation();
+        if (nation != null && mc.level.dimension() == Level.OVERWORLD)
+            for (var e : dev.octocraft.client.ClientState.snapshot.claims.long2ObjectEntrySet()) {
+                if (!nation.id.equals(e.getValue())) continue;
+                ChunkPos c = new ChunkPos(e.getLongKey());
+                String n = regionOf(c.getMiddleBlockX(), c.getMiddleBlockZ());
+                if (by.get(n).stream().allMatch(t -> Math.hypot(t.centre().getX() - c.getMiddleBlockX(), t.centre().getZ() - c.getMiddleBlockZ()) > 480)) lands.computeIfAbsent(n, k -> new ArrayList<>()).add(c);
+            }
+        List<Reach> out = new ArrayList<>();
+        by.forEach((n, l) -> {
+            List<Tract> away = tracts(lands.getOrDefault(n, List.of()));
+            if (l.isEmpty() && away.isEmpty()) return;
+            l.sort(java.util.Comparator.comparingInt((TownRecord t) -> -t.tier().ordinal()).thenComparingInt(t -> -people(t)).thenComparing(TownRecord::name));
+            out.add(new Reach(n, l, away));
+        });
+        return out;
+    }
+
+    /** the pieces a region's land is in (within 16 chunks is together), the five biggest */
+    private static List<Tract> tracts(List<ChunkPos> own) {
+        Map<Long, List<ChunkPos>> cells = new LinkedHashMap<>();
+        for (ChunkPos c : own) cells.computeIfAbsent(ChunkPos.asLong(c.x >> 4, c.z >> 4), k -> new ArrayList<>()).add(c);
+        List<Tract> out = new ArrayList<>();
+        while (!cells.isEmpty()) {
+            List<ChunkPos> piece = new ArrayList<>();
+            java.util.ArrayDeque<Long> todo = new java.util.ArrayDeque<>(List.of(cells.keySet().iterator().next()));
+            while (!todo.isEmpty()) {
+                long k = todo.poll();
+                List<ChunkPos> in = cells.remove(k);
+                if (in == null) continue;
+                piece.addAll(in);
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) todo.add(ChunkPos.asLong(ChunkPos.getX(k) + dx, ChunkPos.getZ(k) + dz));
+            }
+            double ax = piece.stream().mapToInt(c -> c.x).average().orElse(0), az = piece.stream().mapToInt(c -> c.z).average().orElse(0);
+            out.add(new Tract(piece.stream().min(java.util.Comparator.comparingDouble(c -> Math.hypot(c.x - ax, c.z - az))).orElseThrow(), piece.size()));
+        }
+        out.sort(java.util.Comparator.comparingInt(t -> -t.chunks()));
+        return out.size() > 5 ? out.subList(0, 5) : out;
+    }
+
+    private static String regionName(dev.octocraft.world.Regions.Region r) {
+        String n = r.name().startsWith("the ") ? r.name().substring(4) : r.name();
+        return n.contains(r.group()) ? n : r.group() + " · " + n;
+    }
+
+    private static String regionOf(TownRecord t) { return regionOf(t.centre().getX(), t.centre().getZ()); }
+
+    private static String regionOf(double x, double z) {
+        var r = dev.octocraft.world.Regions.at(x, z);
+        return r == null ? "Islands and elsewhere" : regionName(r);
+    }
+
+    private static int people(TownRecord t) {
+        TownState st = ClientTowns.state(t.id());
+        return st == null ? 0 : st.stats.population;
+    }
+
+    /** the camera goes to a town of the nation, wherever it lies, and that town is the one planned */
+    public void jumpTo(TownRecord t) {
+        inspected = -1;
+        switchTown(t.id());
+        TopDownCamera.INSTANCE.jumpTo(t.centre().getX() + 0.5, t.centre().getZ() + 0.5);
+    }
+
+    /** the next (or the last) region the nation has towns in: its biggest town */
+    public void nextRegion(int dir) {
+        List<Reach> all = regions();
+        if (all.size() < 2) { notice(all.isEmpty() ? "No land" : "All your land is in " + all.getFirst().name()); return; }
+        int at = 0;
+        String here = regionOf(TopDownCamera.INSTANCE.focusX(), TopDownCamera.INSTANCE.focusZ());
+        for (int i = 0; i < all.size(); i++) if (all.get(i).name().equals(here)) at = i;
+        Reach to = all.get(Math.floorMod(at + dir, all.size()));
+        boolean bare = to.towns().isEmpty();
+        if (bare) jumpTo(to.lands().getFirst().at());
+        else jumpTo(to.towns().getFirst());
+        notice(to.name() + ": " + (bare ? "your land, no town yet" : to.towns().getFirst().name()));
+    }
+
+    /** the camera goes to the nation's land somewhere; the nearest town is the one planned */
+    public void jumpTo(ChunkPos c) {
+        inspected = -1;
+        TopDownCamera.INSTANCE.jumpTo(c.getMiddleBlockX() + 0.5, c.getMiddleBlockZ() + 0.5);
+    }
+
+    /** the list under the town's name: every town by region; a long one is searched by typing */
+    public void openTowns(double guiX, double guiY) {
+        var m = dev.octocraft.client.ui.ContextMenu.create();
+        for (Reach r : regions()) {
+            m.header(r.name() + (r.towns().isEmpty() ? "" : " (" + r.towns().size() + ")"));
+            for (TownRecord t : r.towns())
+                m.item((t.id().equals(townId) ? "» " : "") + t.name(), t.tier().displayName() + ", " + people(t) + " people. Go there to build", () -> jumpTo(t));
+            for (Tract l : r.lands())
+                m.item(l.label(), "No town there yet. Go there to build: the nearest town does the work", () -> jumpTo(l.at()));
+        }
+        m.openAt(guiX, guiY);
+    }
+
+    private int[] nameButton() {
+        TownRecord t = town();
+        return new int[] {3, 2, Minecraft.getInstance().font.width(townLabel(t)) + 8, TOP - 5};
+    }
+
+    private static String townLabel(TownRecord t) { return (t == null ? "No town" : t.name().toUpperCase() + "  " + t.tier().displayName()) + " ▾"; }
+
     private int followTick;
 
     /**
@@ -649,6 +776,10 @@ public class TownBuildMode implements CameraMode {
 
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers, TopDownCamera cam) {
+        if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {     // from colony to colony
+            nextRegion(key == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1);
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_J) {
             showSites();
             return true;
@@ -878,6 +1009,10 @@ public class TownBuildMode implements CameraMode {
         double mx = guiX / ui(), my = guiY / ui();
         int w = vw(), h = vh();
         Font f = Minecraft.getInstance().font;
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && inside(nameButton(), mx, my)) {
+            openTowns(3 * ui(), TOP * ui());
+            return true;
+        }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && inside(findButton(), mx, my)) {
             int[] fb = findButton();
             openFind(fb[0] * ui(), (fb[1] + fb[3]) * ui());
@@ -1295,8 +1430,13 @@ public class TownBuildMode implements CameraMode {
         // ---- top bar ----
         g.fill(0, 0, w, TOP, PANEL);
         g.fill(0, TOP - 1, w, TOP, EDGE);
-        String name = t == null ? "No town" : t.name().toUpperCase() + "  " + t.tier().displayName();
+        String name = townLabel(t);
+        int[] nb = nameButton();
+        boolean nameHover = inside(nb, mx, my) && !UiOverlay.isOpen();
+        g.fill(nb[0], nb[1], nb[0] + nb[2], nb[1] + nb[3], nameHover ? 0x60FFE0A0 : 0x30FFE0A0);
         g.drawString(f, name, 6, 6, PAPER, false);
+        if (nameHover)
+            dev.octocraft.client.ui.Tips.show("Your towns and colonies, by region: click one to go there and build.\n" + (t == null ? "" : "Now in " + regionOf(t) + ". ") + "Page Up and Page Down go from region to region.");
         int[] dev = developButton(f, w);
         if (st != null) {
             TownStats s = st.stats;

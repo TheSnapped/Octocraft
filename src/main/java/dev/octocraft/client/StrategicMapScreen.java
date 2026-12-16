@@ -61,6 +61,12 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
         @Override public boolean plainDragSelects() { return tool == Tool.SELECT || !ClientState.may(dev.octocraft.world.Council.Power.TOWNS); }
     };
 
+    /** asks for the nation's new name (also from the world map's menu) */
+    public static void rename(net.minecraft.client.gui.screens.Screen from, Nation mine) {
+        net.minecraft.client.Minecraft.getInstance().setScreen(new NamePromptScreen(from, Component.literal("Rename your nation"), Component.literal(mine.name), mine.name,
+                dev.octocraft.world.TerritoryService.NAME_MIN, dev.octocraft.world.TerritoryService.NAME_MAX, name -> PacketDistributor.sendToServer(new OctoNetwork.RenameNation(name))));
+    }
+
     /** select a nation (shared with the world map) */
     public static void select(@Nullable UUID nation) {
         selected = nation;
@@ -132,8 +138,11 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Flag"), b -> minecraft.setScreen(new FlagScreen(this, dev.octocraft.world.Flag.of(mine),
                             f -> PacketDistributor.sendToServer(new OctoNetwork.SetFlag(f.text()))))).bounds(PAD + PANEL_W - 38, 63, 32, 12)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Design another flag for your nation"))).build());
+        if (mine != null && ClientState.amLeader())
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Rename"), b -> rename(this, mine)).bounds(PAD + PANEL_W - 86, 63, 46, 12)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Give your nation another name"))).build());
         if (mine != null && TechScreen.offered())
-            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Tech"), b -> minecraft.setScreen(new TechScreen(this))).bounds(PAD + PANEL_W - 72, 63, 32, 12)
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Tech"), b -> minecraft.setScreen(new TechScreen(this))).bounds(PAD + PANEL_W - 120, 63, 32, 12)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("What your nation knows, and what its schools work on"))).build());
         if (mine != null)                                              // (co-op: only there for those who look for it)
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Council"), b -> minecraft.setScreen(new CouncilScreen(this))).bounds(PAD + PANEL_W - 52, 77, 46, 12)
@@ -266,7 +275,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y - 1, PANEL_W - 12, 10, "Chunks your nation claims / the most it may claim."
                     + " The cap grows with your towns and their people");
             y += 11;
-            Theme.line(g, font, Component.translatable("ui.octocraft.members", mine.members.size()), PAD + PANEL_W - 74 - x, x, y, TEXT, true);
+            Theme.line(g, font, Component.translatable("ui.octocraft.members", mine.members.size()), PAD + PANEL_W - 90 - x, x, y, TEXT, true);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y - 1, PANEL_W - 12, 10, "Players in your nation");
             y += 11;
             Theme.line(g, font, Component.translatable(ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? "ui.octocraft.role_leader" : "ui.octocraft.role_member"), PAD + PANEL_W - 54 - x, x, y, DIM, true);

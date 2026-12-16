@@ -142,6 +142,26 @@ public final class TerritoryService {
         changed(data, p);
     }
 
+    /** the leader gives the nation another name; everybody is told */
+    public static void renameNation(ServerPlayer p, String rawName) {
+        OctoWorldData data = OctoWorldData.get(p.server);
+        Nation n = data.state.nationOf(p.getUUID());
+        if (n == null) { reply(p, Component.translatable("msg.octocraft.no_nation")); return; }
+        if (!n.isLeader(p.getUUID())) { reply(p, Component.translatable("msg.octocraft.leader_only")); return; }
+        String name = rawName.strip().replaceAll("\\s+", " ");
+        if (name.equals(n.name)) return;
+        if (name.length() < NAME_MIN || name.length() > NAME_MAX || !name.matches("[\\p{L}\\p{N} '\\-.]+")) {
+            reply(p, Component.translatable("msg.octocraft.bad_name", NAME_MIN, NAME_MAX));
+            return;
+        }
+        for (Nation o : data.state.nations.values())
+            if (o != n && o.name.equalsIgnoreCase(name)) { reply(p, Component.translatable("msg.octocraft.name_taken", name)); return; }
+        String was = n.name;
+        n.name = name;
+        changed(data, p);
+        p.server.getPlayerList().broadcastSystemMessage(Component.literal("\u00a76" + was + " is now called " + name + "."), false);
+    }
+
     public static void createNation(ServerPlayer p, String rawName, int colour, String culture) { createNation(p, rawName, colour, culture, ""); }
 
     public static void createNation(ServerPlayer p, String rawName, int colour, String culture, String flag) {

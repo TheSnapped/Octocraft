@@ -41,7 +41,7 @@ final class DevLimits {
             PlaceEarthworkPayload.class, SetJobPayload.class, SetLinePayload.class, TownOpPayload.class, SetSiteLevelPayload.class, DevelopPayload.class,
             PlaceBuildingPayload.class, RemoveBuildingPayload.class, WithdrawPayload.class, ExplorePayload.class,
             OctoNetwork.GunAction.class, OctoNetwork.ArmyCommand.class, OctoNetwork.VehicleAction.class, OctoNetwork.CreateNation.class, OctoNetwork.StateOp.class,
-            OctoNetwork.OccupationOp.class, OctoNetwork.MarketOp.class, OctoNetwork.CouncilOp.class, OctoNetwork.ChooseTech.class, OctoNetwork.SetFlag.class,
+            OctoNetwork.OccupationOp.class, OctoNetwork.MarketOp.class, OctoNetwork.CouncilOp.class, OctoNetwork.ChooseTech.class, OctoNetwork.SetFlag.class, OctoNetwork.RenameNation.class,
             OctoNetwork.ArmyRequest.class, OctoNetwork.DiploRequest.class, OctoNetwork.TownOp.class, OctoNetwork.RouteRequest.class, OctoNetwork.LogisticsRequest.class,
             OctoNetwork.SetLaw.class, OctoNetwork.FactionAction.class, OctoNetwork.Claim.class, OctoNetwork.Diplomacy.class);
 
