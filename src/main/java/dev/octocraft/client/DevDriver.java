@@ -577,6 +577,7 @@ final class DevDriver {
         all.add(new Scenario("remote", remoteSteps()));
         all.add(new Scenario("fuzz", fuzzSteps()));                   // nonsense through every request a client can send
         all.add(new Scenario("crowd", crowdSteps()));                 // far more of everything than a server will see
+        if (tests.contains("liveraise")) all.add(new Scenario("liveraise", liveRaiseSteps()));
         if (tests.contains("livesweep")) all.add(new Scenario("livesweep", liveSweepSteps()));
         all.add(new Scenario("ledgerbutton", ledgerButtonSteps()));
         all.add(new Scenario("fillload", fillLoadSteps()));
@@ -4935,7 +4936,7 @@ final class DevDriver {
             boolean[] ok = {true};
             var check = checker("field", ok);
             var inf1 = div(s, "Blue Inf"); var target = div(s, "Red Target"); var pocket = div(s, "Red Pocket"); var red1 = div(s, "Red Inf 1");
-            check.accept(inf1 != null && (inf1.x > X - 200 + 150 || red1 == null || red1.orgShare() < 1 || red1.equipment < 1),
+            check.accept(inf1 != null && (inf1.routs > 0 || inf1.x > X - 200 + 150 || red1 == null || red1.orgShare() < 1 || red1.equipment < 1),      // it got there, or broke trying; never walks on to the last man
                     "the attack went in: Blue Inf at " + (inf1 == null ? "-" : Math.round(inf1.x - X)) + " (from -200)");
             check.accept(target == null || target.equipment < 1 || target.orgShare() < 1, "the fire mission hit Red Target");
             check.accept(pocket == null || pocket.equipment < 1 || pocket.orgShare() < 1, "the pocket was fought");
@@ -7232,6 +7233,40 @@ final class DevDriver {
                 }
             }));
             return pages;
+    }
+
+    /** a copy of the live world: what the server says to raising each nation's designs at each of its barracks, as it stands and with all the kit in store */
+    private static List<Step> liveRaiseSteps() {
+        List<Step> st = new ArrayList<>();
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            for (TownRecord t : OctoWorld.get(s).towns()) {
+                var n = t.nation() == null ? null : w.nations.get(t.nation());
+                if (n == null || dev.octocraft.world.Tribes.isTribe(n)) continue;
+                TownState ts = TownData.get(s).state(t.id());
+                TownService.recompute(ts);
+                if (ts.stats.barracks == 0) continue;
+                var mp = dev.octocraft.war.ArmyService.manpower(s, n.id);
+                log("liveraise: " + n.name + " / " + t.name() + ": people " + ts.population + ", beds " + ts.stats.barracks + " taken " + mp.towns().get(t.id())[1] + ", soldiers " + mp.soldiers() + ", coins " + (int) n.treasury);
+                for (var d : List.copyOf(w.templates)) {
+                    if (!d.nation.equals(n.id)) continue;
+                    var kit = new java.util.LinkedHashMap<>(ts.stockpile);
+                    int pop = ts.population, divs = w.divisions.size();
+                    double money = n.treasury;
+                    String now = dev.octocraft.war.ArmyService.train(s, w, n, d.id.toString(), t.id().toString()), full = null;
+                    if (now != null) {
+                        d.stats(w, n).equipment.forEach((k, v) -> ts.stockpile.merge(k, v, Integer::sum));
+                        full = dev.octocraft.war.ArmyService.train(s, w, n, d.id.toString(), t.id().toString());
+                    }
+                    while (w.divisions.size() > divs) w.divisions.removeLast();
+                    ts.stockpile.clear(); ts.stockpile.putAll(kit); ts.population = pop; n.treasury = money;
+                    log("liveraise:    " + d.name + " (" + d.stats(w, n).men + " men, " + d.stats(w, n).cost + "c): " + (now == null ? "RAISED" : now) + (now == null ? "" : "  || with kit: " + (full == null ? "RAISED" : full)));
+                }
+            }
+            pass("liveraise", true, "done");
+        })));
+        st.add(step(200, (mc, s) -> {}));
+        return st;
     }
 
     /** a copy of the live world, played by the leader of its greatest nation: saves/oc_devtest with a file KEEP in it */
@@ -10352,7 +10387,56 @@ final class DevDriver {
             mc.setScreen(new dev.octocraft.client.army.FleetDesignerScreen(null));
         }));
         st.add(step(500, (mc, s) -> shot(mc, "oc_fleetdesign_full")));
-        st.add(step(510, (mc, s) -> {
+        // the army designer says why a mixed design can't be raised, and a refusal is seen
+        st.add(step(505, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            TownRecord t = townNamed(s, "Spithead");
+            TownState ts = TownData.get(s).state(t.id());
+            List<String> slots = new ArrayList<>(java.util.Collections.nCopies(20, ""));
+            List<String> mix = List.of("light_infantry", "light_infantry", "grenadiers", "light_company", "cavalry", "artillery");
+            for (int i = 0; i < mix.size(); i++) slots.set(i, mix.get(i));
+            check.accept(dev.octocraft.war.ArmyBuilder.save(w, n, "", "Mixed Brigade", slots) == null, "a mixed design saved");
+            var d = dev.octocraft.war.ArmyBuilder.byName(w, n.id, "Mixed Brigade");
+            PlacedBuilding b = new PlacedBuilding(9998, Octocraft.id("barracks"), t.centre(), net.minecraft.world.level.block.Rotation.NONE, ts.style, 0);
+            b.complete = true;
+            ts.buildings.add(b);
+            ts.population = 2000;
+            n.treasury = 9000;
+            TownService.recompute(ts);
+            int beds = ts.stats.barracks;
+            d.stats(w, n).equipment.forEach((k, v) -> ts.stockpile.put(k, v * 3));
+            String err = dev.octocraft.war.ArmyService.train(s, w, n, d.id.toString(), t.id().toString());
+            log("fleetdesign: beds " + beds + ", the mixed brigade needs " + d.stats(w, n).men + ": " + err);
+            check.accept(beds > 0 && (err == null) == (beds >= d.stats(w, n).men), "a mixed design is raised when there are beds for it, else says so");
+            // the starters hold nothing the nation can't raise
+            boolean had = w.techOn, given = n.techGiven;
+            w.techOn = true; n.techGiven = true;
+            var known = new java.util.HashSet<>(n.techs);
+            n.techs.remove("sharpshooters");
+            dev.octocraft.war.Formations.ensure(w);
+            boolean bad = false;
+            for (var x : dev.octocraft.war.ArmyBuilder.designs(w, n.id)) if (dev.octocraft.war.Formations.builtIn(x)) bad |= x.slots().contains("rifle_company");
+            n.techs.add("sharpshooters");
+            dev.octocraft.war.Formations.ensure(w);
+            boolean back = false;
+            for (var x : dev.octocraft.war.ArmyBuilder.designs(w, n.id)) back |= dev.octocraft.war.Formations.builtIn(x) && x.slots().contains("rifle_company");
+            check.accept(!bad && back, "the starter formations take line infantry until the nation knows sharpshooters");
+            n.techs.clear(); n.techs.addAll(known); w.techOn = had; n.techGiven = given;
+            ts.population = 60;
+            TownService.sync(s, t, ts);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(600, (mc, s) -> {
+            dev.octocraft.client.army.ArmyBuilderScreen.load(dev.octocraft.war.ArmyBuilder.byName(ClientState.snapshot, ClientState.myNation().id, "Mixed Brigade"));
+            mc.setScreen(new dev.octocraft.client.army.ArmyBuilderScreen(null));
+        }));
+        st.add(step(620, (mc, s) -> check.accept(press(mc, "Raise"), "Raise can be pressed")));
+        st.add(step(660, (mc, s) -> {
+            check.accept(!ClientState.messages.isEmpty(), "and the answer comes: " + (ClientState.messages.isEmpty() ? "" : ClientState.messages.getFirst().text().getString()));
+            shot(mc, "oc_fleetdesign_raise");
+        }));
+        st.add(step(680, (mc, s) -> {
             mc.setScreen(null);
             pass("fleetdesign", ok[0], "fleet designs saved, copied, renamed, deleted and formed at the old cost");
         }));

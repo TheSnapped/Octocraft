@@ -91,6 +91,24 @@ public final class UiOverlay {
         Tips.clear();
     }
 
+    /** what the server answered (a refusal, mostly), at the top of whichever of our screens is open; the two map views write it themselves */
+    private static void messages(GuiGraphics g, int width) {
+        var font = net.minecraft.client.Minecraft.getInstance().font;
+        long now = System.currentTimeMillis();
+        int y = 4, shown = 0;
+        for (var m : dev.octocraft.client.ClientState.messages) {
+            if (m.until() < now || ++shown > 3) continue;
+            var lines = font.split(m.text(), Math.min(360, width - 24));
+            int w = 0;
+            for (var l : lines) w = Math.max(w, font.width(l));
+            int x = (width - w) / 2, h = lines.size() * 10 + 4;
+            g.fill(x - 6, y, x + w + 6, y + h, 0xF02A1F16);
+            g.renderOutline(x - 6, y, w + 12, h, 0xFFC8A45A);
+            for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, y + 3 + i * 10, dev.octocraft.client.Theme.PAPER);
+            y += h + 2;
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void renderPost(ScreenEvent.Render.Post e) {
         if (open != null && owner != e.getScreen()) close();
@@ -104,6 +122,8 @@ public final class UiOverlay {
                 if (open.contains(mx, my)) Tips.clear();             // what's under the list doesn't explain itself
                 open.render(g, mx, my);
             }
+            if (e.getScreen().getClass().getName().startsWith("dev.octocraft.") && !(e.getScreen() instanceof dev.octocraft.client.StrategicMapScreen)
+                    && !e.getScreen().getClass().getName().contains("BattleView")) messages(g, e.getScreen().width);
             Tips.flush(g, mx, my);
         } finally {
             g.flush();

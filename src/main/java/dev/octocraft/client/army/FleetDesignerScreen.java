@@ -56,6 +56,7 @@ public class FleetDesignerScreen extends Screen implements StrategicUi {
     private static String editId = "", editName = NEW;
     private static final List<ShipClass> ships = new ArrayList<>();
     private int designScroll, cardScroll, seenVersion, ticks;
+    private String formNote;
 
     public FleetDesignerScreen(Screen parent) {
         super(Component.literal("Fleet designer"));
@@ -238,7 +239,7 @@ public class FleetDesignerScreen extends Screen implements StrategicUi {
                 town == null ? null : town.id().toString(), id -> { UiMemory.put("navy.port", id); rebuildWidgets(); });
         where.active = !pt.isEmpty();
         addRenderableWidget(where);
-        String formWhy = formWhy(leader, town);
+        String formWhy = formNote = formWhy(leader, town);
         Button form = addRenderableWidget(Theme.button(Component.literal("Form fleet"), b -> {
             if (!dirty()) send(ArmyService.Op.FORM_FLEET, editId, town().id().toString(), List.of());     // (renamed since the button was drawn: save first)
         }).bounds(x + 400, by, 80, 18).build());
@@ -261,7 +262,8 @@ public class FleetDesignerScreen extends Screen implements StrategicUi {
 
     @Override
     public void tick() {
-        if (++ticks % 10 == 0 && seenVersion != ClientState.version) {
+        if (++ticks % 10 == 0 && (seenVersion != ClientState.version || ClientState.myNation() != null
+                && !java.util.Objects.equals(formNote, formWhy(ClientState.may(dev.octocraft.world.Council.Power.ARMY), town())))) {
             if (editId.isEmpty())                       // a design just saved shows up with its id: keep editing it
                 for (FleetTemplate t : designs()) if (t.name.equals(editName.strip()) && t.ships.equals(ships)) editId = t.id.toString();
             if (!editId.isEmpty() && edited() == null) editId = "";

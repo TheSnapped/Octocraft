@@ -64,6 +64,8 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
     static { Arrays.fill(slots, ""); }
     private int designScroll, cardScroll, seenVersion, ticks;
     private EditBox nameBox;
+    /** why it can't be raised now, written above the buttons (null: it can) */
+    private String raiseNote;
 
     public ArmyBuilderScreen(Screen parent) {
         super(Component.literal("Army designer"));
@@ -279,6 +281,7 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
         addRenderableWidget(where);
         String raiseWhy = !leader ? "Only the nation's leader raises troops." : town == null ? "No town has barracks: build one (Military buildings)."
                 : dirty() ? "Save the design first: what is raised is the saved design." : null;
+        raiseNote = d.lineUnits == 0 ? null : raiseWhy != null ? raiseWhy : shortOf(cur, d, town);       // (the button stays live: the server has the last word)
         Button raise = addRenderableWidget(Theme.button(Component.literal("Raise"), b -> send(ArmyService.Op.TRAIN, editId, town().id().toString(), List.of()))
                 .bounds(x + 380, by, 52, 18).build());
         raise.active = raiseWhy == null;
@@ -296,6 +299,7 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
 
     @Override
     public void tick() {
+        if (ticks % 20 == 19 && town() != null && !dirty() && ClientState.may(dev.octocraft.world.Council.Power.ARMY)) raiseNote = shortOf(edited(), stats(), town());
         if (++ticks % 10 == 0 && seenVersion != ClientState.version) {
             if (editId.isEmpty())                       // a design just saved shows up with its id: keep editing it
                 for (DivisionTemplate t : designs())
@@ -395,6 +399,11 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
         renderSummary(g, d, hover, mouseX, mouseY);
         renderKit(g, x, y, d, town, st, hover, mouseX, mouseY);
         renderCards(g, town, st, hover, mouseX, mouseY);
+        if (raiseNote != null) {
+            var lines = font.split(Component.literal(raiseNote), 4 * (CELL_W + 2) - 2);
+            int k = Math.min(4, lines.size()), ny = y + H - 29 - k * 9;
+            if (ny > summaryY() + 70) for (int i = 0; i < k; i++) g.drawString(font, lines.get(i), midX(), ny + i * 9, RED);
+        }
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
     }
 
@@ -509,6 +518,20 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
                     + (town == null ? "no barracks town" : town.name() + " has " + have));
             ky += 10;
         }
+    }
+
+    /** why the saved design can't be raised at the town, as the server will judge it, or null */
+    @Nullable
+    private static String shortOf(@Nullable DivisionTemplate t, DivisionStats d, TownRecord town) {
+        Nation n = ClientState.myNation();
+        TownState st = ClientTowns.state(town.id());
+        if (t == null || n == null || st == null) return null;
+        String no = ArmyService.blocked(ClientState.snapshot, n, t, town, ClientTowns.towns(), ClientTowns::state);
+        if (no != null) return no;
+        List<String> miss = new ArrayList<>();
+        d.equipment.forEach((k, v) -> { int have = st.stockpile.getOrDefault(k, 0); if (have < v) miss.add(v - have + " " + TownState.item(k).getDescription().getString()); });
+        if (!miss.isEmpty()) return town.name() + " is short of " + String.join(", ", miss) + ".";
+        return n.treasury < d.cost ? "Raising it costs " + d.cost + " coins; the treasury holds " + (int) n.treasury + "." : null;
     }
 
     /** why the nation can't raise one of these now at the town, or null */

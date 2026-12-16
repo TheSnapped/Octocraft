@@ -166,31 +166,34 @@ public final class ArmyService {
         OctoNetwork.syncAll(p.server);
     }
 
-    /** raises a division of design {@code templateId} at town {@code townId} */
-    public static String train(MinecraftServer server, WorldSnapshot w, Nation n, String templateId, String townId) {
-        DivisionTemplate t = null;
-        for (DivisionTemplate x : w.templates) if (x.nation.equals(n.id) && x.id.toString().equals(templateId)) t = x;
-        if (t == null) return "No such design.";
+    /**
+     * why a division of this design can't be raised at the town, its kit and coins aside (null: it can): the units, the
+     * barracks' beds, the conscription law and the people left at home. The designer's screens ask the same question.
+     */
+    public static String blocked(WorldSnapshot w, Nation n, DivisionTemplate t, TownRecord town, java.util.Collection<TownRecord> towns,
+                                 java.util.function.Function<UUID, TownState> state) {
         DivisionStats d = t.stats(w, n);
         if (d.lineUnits == 0) return "The design has no line units.";
         for (String sid : t.slots()) {                                     // another culture's own units: never
             UnitType u = UnitType.get(sid);
             if (u != null && !u.availableTo(n.culture)) return ArmyBuilder.cultureRefusal(u);
             String tech = u == null ? null : dev.octocraft.world.tech.TechService.refusal(w, n, "unit:" + sid, u.name());
-            if (tech != null) return tech;
+            if (tech != null) return tech + ".";
         }
-        TownRecord town = OctoWorld.get(server).towns().stream().filter(x -> x.id().toString().equals(townId)).findFirst().orElse(null);
-        if (town == null || !n.id.equals(town.nation())) return "Not one of your towns.";
         if (w.occupations.containsKey(town.id())) return town.name() + " is under enemy occupation.";
-        TownState st = TownData.get(server).state(town.id());
-        Manpower mp = manpower(server, n.id);
+        TownState st = state.apply(town.id());
+        if (st == null) return null;
+        Manpower mp = manpower(w, towns, state, n.id);
         int[] here = mp.towns().getOrDefault(town.id(), new int[] {0, 0});
         if (here[0] == 0) return town.name() + " has no barracks.";
         if (here[0] - here[1] < d.men)
             return town.name() + "'s barracks have " + Math.max(0, here[0] - here[1]) + " free beds; the division needs " + d.men + ". Build more barracks.";
         // conscription law: the share of all the nation's people (at home and under arms) that may be in uniform
         int civilians = 0;
-        for (TownRecord x : OctoWorld.get(server).towns()) if (n.id.equals(x.nation())) civilians += TownData.get(server).state(x.id()).population;
+        for (TownRecord x : towns) {
+            TownState xs = n.id.equals(x.nation()) ? state.apply(x.id()) : null;
+            if (xs != null) civilians += xs.population;
+        }
         double share = dev.octocraft.world.law.LawService.modifier(w, n, dev.octocraft.world.law.Mod.RECRUITABLE);
         int cap = (int) Math.floor(share * (civilians + mp.soldiers()));
         if (mp.soldiers() + d.men > cap)
@@ -198,6 +201,20 @@ public final class ArmyService {
                     + " people); you have " + mp.soldiers() + " and the division needs " + d.men + ". Change the conscription law or grow the towns.";
         if (st.population - d.men < MIN_CIVILIANS)
             return town.name() + " has " + st.population + " people; raising " + d.men + " men would leave fewer than " + MIN_CIVILIANS + " civilians.";
+        return null;
+    }
+
+    /** raises a division of design {@code templateId} at town {@code townId} */
+    public static String train(MinecraftServer server, WorldSnapshot w, Nation n, String templateId, String townId) {
+        DivisionTemplate t = null;
+        for (DivisionTemplate x : w.templates) if (x.nation.equals(n.id) && x.id.toString().equals(templateId)) t = x;
+        if (t == null) return "No such design.";
+        TownRecord town = OctoWorld.get(server).towns().stream().filter(x -> x.id().toString().equals(townId)).findFirst().orElse(null);
+        if (town == null || !n.id.equals(town.nation())) return "Not one of your towns.";
+        String no = blocked(w, n, t, town, OctoWorld.get(server).towns(), id -> TownData.get(server).state(id));
+        if (no != null) return no;
+        DivisionStats d = t.stats(w, n);
+        TownState st = TownData.get(server).state(town.id());
         // the best rifle in store: magazine rifles for the whole regiment, if the town has them
         ArmyQuality issued = dev.octocraft.world.tech.TechService.issue(w, n, t.quality);
         int rifles = d.equipment.getOrDefault("octocraft:rifle", 0);

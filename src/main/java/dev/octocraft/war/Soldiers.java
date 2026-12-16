@@ -410,6 +410,7 @@ public final class Soldiers {
         int men = Math.min(d.men, Math.max(1, (int) Math.round(d.men / (double) shown)));
         if (d.men > 0) d.equipment = Math.max(0.05, d.equipment - d.equipment * men / (double) d.men * 0.5);
         d.men -= men;
+        d.shotAt = level.getGameTime();
         // and the rest see him fall: they break after losing about a third, as a unit does that fights on the map alone
         if (d.org >= 0) d.org = Math.max(0, d.org - d.orgMax() * Drill.LOSS_MORALE * men / Math.max(1.0, d.menRaised)
                 * Drill.steadiness(d, OctoWorldData.get(level.getServer()).state.divisions, dev.octocraft.war.Field.Terrain.PLAINS));

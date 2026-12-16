@@ -413,20 +413,21 @@ public final class Field {
         Set<Division> surrendered = new HashSet<>();
         for (Division d : field) {
             boolean inCombat = fighting.contains(d) || dmg.containsKey(d);
+            boolean shaken = inCombat || now - d.shotAt < 100;      // losing men to distant fire: it can break before the battle is joined
             General gen = d.general;
             if (d.men <= 0 || d.equipment <= 0.02) { destroyed.add(d); continue; }
             List<Division> foes = attackers.getOrDefault(d, List.of());
             // ---- morale: a friend running nearby shakes it; broken in battle it routs; away from the enemy it rallies
-            if (inCombat && !d.routing) {
+            if (shaken && !d.routing) {
                 int running = 0;
                 for (Division f : field)
                     if (f != d && f.routing && f.nation.equals(d.nation) && dist(f, d) <= Drill.ROUT_SPREAD) running++;
                 d.org = Math.max(0, d.org - d.orgMax() * Drill.ROUT_SHOCK * Math.min(2, running));
             }
-            if (inCombat && !d.routing && d.orgShare() <= Drill.ROUT_AT * (d.guard ? 0.5 : 1) && !encircled(d, field, w)) {
+            if (shaken && !d.routing && d.orgShare() <= Drill.ROUT_AT * (d.guard ? 0.5 : 1) && !encircled(d, field, w)) {
                 d.routing = true;
                 d.routs++;
-                retreat(d, foes.isEmpty() ? enemiesNear(d, field, w) : foes, level, towns);
+                retreat(d, foes.isEmpty() ? enemiesNear(d, field, w, inCombat ? CONTACT * 1.5 : 250) : foes, level, towns);
                 d.order.run = true;
                 report(server, w, d, "§c" + d.name + " is routing!");
                 if (d.routs >= Drill.SHATTER_ROUTS || d.men < d.menRaised * Drill.SHATTER_MEN) {
@@ -481,7 +482,7 @@ public final class Field {
                     * (gen == null ? 1 : gen.entrenchMul()));
             else d.entrench = 0;
             // organisation (hungry men rally slowly)
-            if (!inCombat) {
+            if (!shaken) {
                 double rec = d.orgMax() * 0.008 * (d.supply > 0.1 ? 1 : 0.2) * (has(d, "radio_company") ? 1.25 : 1)
                         * (d.order.type == Order.Type.RESERVE ? 2 : 1) * (d.order.type.moves() && d.order.next() != null ? 0.5 : 1)
                         * (d.food > 0 ? 1 : 0.3) * (gen == null ? 1 : gen.orgRecoveryMul());

@@ -137,6 +137,8 @@ public final class Formations {
                 UUID id = id(n.id, t);
                 DivisionTemplate d = have.get(id);
                 List<String> want = slots(t, n.culture);
+                if (!dev.octocraft.world.tech.TechService.allowed(w, n, "unit:rifle_company"))      // regulars in their place until it learns of sharpshooters
+                    want.replaceAll(x -> x.equals("rifle_company") ? "light_infantry" : x);
                 if (d == null) {
                     d = new DivisionTemplate(id, n.id, t.title);
                     w.templates.add(d);

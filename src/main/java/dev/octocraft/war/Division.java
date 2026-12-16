@@ -51,6 +51,8 @@ public final class Division {
     public float facing;
     /** organisation left (0..stats().org) and the share of its equipment still in service (0..1) */
     public double org = -1, equipment = 1;
+    /** when one of its men or guns standing in the world was last lost (game time): under fire, though no battle is joined. Not saved. */
+    public long shotAt = -1000;
     /** dug-in (0..1), ammunition and shells carried (0..1) */
     public double entrench, supply = 1;
     /**

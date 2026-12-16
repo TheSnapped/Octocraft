@@ -1206,6 +1206,7 @@ public final class DivisionVehicles {
                 if (v.isRemoved() || v.wrecked()) {                    // knocked out: the division loses what it stood for
                     d.equipment = Math.max(0, d.equipment - x.share);
                     d.org = Math.max(0, d.org - 2);
+                    d.shotAt = now;
                     settle(server, d, x, true);                        // its load is lost with it (looters may have it)
                     TARGET.remove(v.getId());
                     it.remove();

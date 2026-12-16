@@ -243,6 +243,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
         if (town == null) return "No town has barracks: build one (Military buildings).";
         TownState st = ClientTowns.state(town.id());
         if (st == null) return null;
+        String no = ArmyService.blocked(ClientState.snapshot, ClientState.myNation(), t, town, ClientTowns.towns(), ClientTowns::state);
+        if (no != null) return no;
         List<String> missing = new ArrayList<>();
         for (var e : t.stats(ClientState.snapshot, ClientState.myNation()).equipment.entrySet())
             if (st.stockpile.getOrDefault(e.getKey(), 0) < e.getValue()) missing.add(TownState.item(e.getKey()).getDescription().getString());
