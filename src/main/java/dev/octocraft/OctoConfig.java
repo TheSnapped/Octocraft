@@ -24,6 +24,8 @@ public final class OctoConfig {
     public static final ModConfigSpec.DoubleValue RETOOL_MINUTES;
     public static final ModConfigSpec.DoubleValue PRODUCTION_RATE;
     public static final ModConfigSpec.BooleanValue SHELL_DAMAGE, VEHICLE_CRUSH;
+    public static final ModConfigSpec.BooleanValue OFFLINE_TRUCE;
+    public static final ModConfigSpec.IntValue OFFLINE_GRACE, RETURN_TRUCE;
     public static final ModConfigSpec.BooleanValue VEIN_MINER;
     public static final ModConfigSpec.IntValue VEIN_MINER_MAX;
     public static final ModConfigSpec.DoubleValue ROAD_MAX_GRADE;
@@ -93,9 +95,9 @@ public final class OctoConfig {
                 .defineInRange("productionRate", 0.8, 0.05, 10.0);
         b.pop();
         b.push("map");
-        MAP_SCALE = b.comment("Scale of the Earth map the world was made from (1:N; 1000 = earth_1-1000). Places the real",
+        MAP_SCALE = b.comment("Scale of the Earth map the world was made from (1:N; 500 = earth_1-500, 1000 = earth_1-1000). Places the real",
                         "resource deposits (data/*/resource_deposit) on the map. Server and clients must agree.")
-                .defineInRange("scale", 1000, 100, 100000);
+                .defineInRange("earth_scale", 500, 100, 100000);
         b.pop();
         b.push("resources");
         DEPOSIT_OUTPUT = b.comment("Multiplies the output of every mine, well and plantation on a deposit. Deposits never run",
@@ -110,6 +112,13 @@ public final class OctoConfig {
                 .define("shellBlockDamage", true);
         VEHICLE_CRUSH = b.comment("Driven vehicles flatten what's soft in their way: plants and crops.")
                 .define("vehicleCrush", true);
+        OFFLINE_TRUCE = b.comment("A nation with none of its players online is under truce: it can't be attacked, occupied or plundered, can't attack,",
+                        "and nobody else can break, build, open or use anything on its land or harm its people. Its AI-led states share it.")
+                .define("offlineTruce", true);
+        OFFLINE_GRACE = b.comment("Minutes after the last player of a nation leaves before its truce begins (so nobody escapes a battle by logging off).")
+                .defineInRange("offlineGraceMinutes", 10, 0, 1440);
+        RETURN_TRUCE = b.comment("Minutes the truce still lasts after a player of the nation is back.")
+                .defineInRange("returnTruceMinutes", 5, 0, 1440);
         b.pop();
         b.push("tools");
         VEIN_MINER = b.comment("Vein mining: break an ore or a log while sneaking and the touching blocks of the same kind",
@@ -124,7 +133,7 @@ public final class OctoConfig {
                         "Looks only: farming, food, armies and towns are not affected. False = vanilla's one weather for the whole world.")
                 .define("enabled", true);
         SEASONS_YEAR_DAYS = b.comment("Minecraft days in a year (two months a day at 24: six days a season). Server and clients must agree.")
-                .defineInRange("year_days", 24, 4, 1200);
+                .defineInRange("days_in_year", 26, 4, 1200);
         b.pop();
         b.push("travel");
         TRAVEL_ENABLED = b.comment("Fast travel: players take the train between their (and allies' / trade partners') railway stations",

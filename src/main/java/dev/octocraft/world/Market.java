@@ -232,8 +232,8 @@ public final class Market {
                 if (from == null || to == null) continue;
                 if (why == null && (s.occupations.containsKey(v.town) || s.occupations.containsKey(b.town))) why = "A town is under enemy occupation";
                 TownState sa = td.state(v.town), sb = td.state(b.town);
-                int n = Math.min(Math.min(b.left, v.left), Math.min(sa.stockpile.getOrDefault(b.item, 0), sb.freeSpace()));
-                if (why == null && n <= 0) why = sb.freeSpace() <= 0 ? to.name() + "'s storage is full" : "None in stock in " + from.name();
+                int n = Math.min(Math.min(b.left, v.left), Math.min(sa.spare(b.item), sb.freeSpace()));
+                if (why == null && n <= 0) why = sb.freeSpace() <= 0 ? to.name() + "'s storage is full" : (sa.stockpile.getOrDefault(b.item, 0) > 0 ? "Kept back by the stock ledger of " : "None in stock in ") + from.name();
                 if (why == null) {
                     Object r = LogisticsService.ship(server, s, v.nation, from, sa, to, sb, TownState.item(b.item), n);
                     if (r instanceof Freight f) {
@@ -291,8 +291,10 @@ public final class Market {
         for (UUID u : new UUID[] {from, to}) {
             Nation n = s.nations.get(u);
             if (n == null) continue;
-            n.treasury += d;
-            n.duties += d;
+            double take = Math.min(d, n.dutyRoom);                  // merchants pay only so much a day: shipping the same goods to and fro is no mint
+            n.dutyRoom -= take;
+            n.treasury += take;
+            n.duties += take;
         }
     }
 
@@ -301,6 +303,8 @@ public final class Market {
     /** what the nation owes its people, paid back a little each tick; called with the day's taxes. Paid before anything
      *  else: a treasury it empties leaves the state's other bills unpaid ({@link dev.octocraft.world.law.Treasury}) */
     public static void repay(Nation n, double dayShare) {
+        double most = Math.max(30, n.income);
+        n.dutyRoom = Math.min(most, n.dutyRoom + most * dayShare);
         if (n.debt <= 0) return;
         double pay = Math.min(n.debt, n.repay * dayShare);
         n.debt -= pay;
@@ -375,6 +379,7 @@ public final class Market {
                 Nation to = id == null ? null : s.nations.get(id);
                 if (to == null || to.id.equals(n.id)) return "Send it to whom?";
                 if (s.relation(n.id, to.id) == Relation.WAR) return "Not while there is war between you.";
+                if (n.debt > 0) return "Not while the state owes its people money: pay off the bonds first.";   // (or a borrowed treasury could be sent off and the nation disbanded)
                 if (amount <= 0 || amount > n.treasury) return "The treasury holds " + money(n.treasury) + ".";
                 n.treasury -= amount;
                 to.treasury += amount;

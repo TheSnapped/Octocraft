@@ -1,0 +1,14 @@
+{
+  "name": "Ring Fort",
+  "category": "defence",
+  "structure": "octocraft:defence/ring_fort",
+  "description": "A block of concrete behind an earthen glacis, with two steel gun cupolas that turn. Built on the town's land or out in your territory. Sixteen men; while six are at their posts and the town has artillery shells it fires on every enemy within 800 blocks. Field guns can't hurt it: it takes heavy howitzers or siege howitzers.",
+  "national": true,
+  "min_tier": "town",
+  "cost": {
+    "stone": 600,
+    "metal": 260,
+    "wood": 80
+  },
+  "effects": {}
+}

@@ -9,10 +9,11 @@
       "octocraft:works/copper_smelter",
       "octocraft:works/smelter",
       "octocraft:works/mint",
-      "octocraft:works/engine_works"
+      "octocraft:works/engine_works",
+      "octocraft:motor/aluminium_smelter"
     ]
   },
-  "description": "Furnaces, forges and rolling mills: iron, steel, copper, tin, lead, silver, gold, bronze and brass; coins, rails and steam engines once the town is large enough.",
+  "description": "Furnaces, forges and rolling mills: iron, steel, copper, tin, lead, silver, gold, bronze and brass; coins, rails and steam engines once the town is large enough. With the technology, aeroplanes. With the technology, aeroplanes and tanks.",
   "cost": {
     "stone": 120,
     "brick": 100
@@ -203,6 +204,198 @@
         },
         "outputs": {
           "octocraft:rails": 4
+        },
+        "design": 5
+      },
+      {
+        "id": "nickel_steel",
+        "name": "Nickel steel",
+        "family": "foundry",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "octocraft:raw_nickel": 1,
+          "octocraft:coke": 1
+        },
+        "outputs": {
+          "octocraft:nickel_steel": 4
+        },
+        "design": 1
+      },
+      {
+        "id": "tool_steel",
+        "name": "Tool steel",
+        "family": "foundry",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "octocraft:chromium": 1,
+          "octocraft:tungsten": 1
+        },
+        "outputs": {
+          "octocraft:tool_steel": 4
+        },
+        "design": 1,
+        "power": 2
+      },
+      {
+        "id": "aluminium",
+        "name": "Aluminium",
+        "family": "smelting",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:bauxite": 4,
+          "octocraft:coke": 1
+        },
+        "outputs": {
+          "octocraft:aluminium_ingot": 2
+        },
+        "design": 6,
+        "power": 6
+      },
+      {
+        "id": "petrol_engine",
+        "name": "Petrol engines",
+        "family": "engineering",
+        "cycle_seconds": 60,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "octocraft:brass_ingot": 1,
+          "minecraft:iron_ingot": 2
+        },
+        "outputs": {
+          "octocraft:petrol_engine": 1
+        },
+        "design": 5
+      },
+      {
+        "id": "lorry",
+        "name": "Lorries",
+        "family": "engineering",
+        "cycle_seconds": 120,
+        "inputs": {
+          "octocraft:petrol_engine": 1,
+          "octocraft:steel_ingot": 6,
+          "minecraft:oak_planks": 10,
+          "octocraft:latex": 2
+        },
+        "outputs": {
+          "octocraft:lorry": 1
+        },
+        "design": 5
+      },
+      {
+        "id": "heavy_lorry",
+        "name": "Heavy lorries",
+        "family": "engineering",
+        "cycle_seconds": 150,
+        "inputs": {
+          "octocraft:petrol_engine": 1,
+          "octocraft:steel_ingot": 12,
+          "minecraft:oak_planks": 8,
+          "octocraft:latex": 4
+        },
+        "outputs": {
+          "octocraft:heavy_lorry": 1
+        },
+        "design": 5
+      },
+      {
+        "id": "aeroplane",
+        "name": "Scout aeroplanes",
+        "family": "engineering",
+        "cycle_seconds": 150,
+        "inputs": {
+          "octocraft:petrol_engine": 1,
+          "octocraft:steel_ingot": 2,
+          "minecraft:oak_planks": 16,
+          "#octocraft:cloth": 8
+        },
+        "outputs": {
+          "octocraft:aeroplane": 1
+        },
+        "design": 5
+      },
+      {
+        "id": "fighter_plane",
+        "name": "Fighters",
+        "family": "engineering",
+        "cycle_seconds": 180,
+        "inputs": {
+          "octocraft:petrol_engine": 1,
+          "octocraft:steel_ingot": 4,
+          "octocraft:machine_gun": 1,
+          "minecraft:oak_planks": 16,
+          "#octocraft:cloth": 8
+        },
+        "outputs": {
+          "octocraft:fighter_plane": 1
+        },
+        "design": 5
+      },
+      {
+        "id": "bomber_plane",
+        "name": "Bombers",
+        "family": "engineering",
+        "cycle_seconds": 360,
+        "inputs": {
+          "octocraft:petrol_engine": 2,
+          "octocraft:aluminium_ingot": 6,
+          "octocraft:machine_gun": 2,
+          "minecraft:oak_planks": 40,
+          "#octocraft:cloth": 20
+        },
+        "outputs": {
+          "octocraft:bomber_plane": 1
+        },
+        "design": 5
+      },
+      {
+        "id": "armoured_car",
+        "name": "Armoured cars",
+        "family": "engineering",
+        "cycle_seconds": 180,
+        "inputs": {
+          "octocraft:petrol_engine": 1,
+          "octocraft:steel_ingot": 14,
+          "octocraft:latex": 2,
+          "octocraft:machine_gun": 1
+        },
+        "outputs": {
+          "octocraft:armoured_car": 1
+        },
+        "design": 5
+      },
+      {
+        "id": "tank",
+        "name": "Tanks",
+        "family": "engineering",
+        "cycle_seconds": 420,
+        "inputs": {
+          "octocraft:petrol_engine": 2,
+          "octocraft:nickel_steel": 16,
+          "octocraft:steel_ingot": 30,
+          "octocraft:machine_gun": 3,
+          "octocraft:gun_barrel": 1
+        },
+        "outputs": {
+          "octocraft:tank": 1
+        },
+        "design": 5
+      },
+      {
+        "id": "light_tank",
+        "name": "Light tanks",
+        "family": "engineering",
+        "cycle_seconds": 240,
+        "inputs": {
+          "octocraft:petrol_engine": 1,
+          "octocraft:nickel_steel": 8,
+          "octocraft:steel_ingot": 12,
+          "octocraft:machine_gun": 1
+        },
+        "outputs": {
+          "octocraft:light_tank": 1
         },
         "design": 5
       }

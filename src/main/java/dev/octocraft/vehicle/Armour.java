@@ -14,6 +14,15 @@ import java.util.Map;
 public final class Armour {
     /** hull front, side, rear, turret front, side, rear, roof (mm) */
     private static final Map<String, float[]> PLATES = Map.ofEntries(
+            // 1914-1918: boiler plate that stops rifle bullets and shell splinters, not a field gun
+            Map.entry("armcar_british", new float[] {9, 8, 8, 9, 8, 8, 5}),
+            Map.entry("armcar_german", new float[] {9, 7, 7, 9, 7, 7, 5}),
+            Map.entry("armcar_french", new float[] {7, 6, 6, 7, 6, 6, 1}),
+            Map.entry("tank_british", new float[] {14, 12, 10, 14, 12, 12, 8}),
+            Map.entry("tank_german", new float[] {30, 18, 20, 18, 18, 18, 8}),
+            Map.entry("tank_french", new float[] {17, 17, 12, 17, 17, 17, 6}),
+            Map.entry("ltank_british", new float[] {14, 13, 10, 14, 13, 13, 7}),
+            Map.entry("ltank_french", new float[] {18, 16, 16, 18, 18, 18, 8}),
             // warships: belt (the "hull side"), bow and stern ends, turret faces, deck
             // 1850-1880: oak sides (as plate, roughly), the ironclad's wrought-iron belt on teak backing
             Map.entry("ship_ironclad", new float[] {200, 300, 150, 300, 250, 250, 50}),
@@ -21,6 +30,14 @@ public final class Armour {
             Map.entry("ship_clipper", new float[] {15, 20, 15, 10, 10, 10, 8}),
             Map.entry("ship_steam_clipper", new float[] {15, 20, 15, 10, 10, 10, 8}),
             Map.entry("ship_frigate", new float[] {15, 20, 15, 10, 10, 10, 8}),
+            Map.entry("ship_steam_corvette", new float[] {15, 20, 15, 10, 10, 10, 8}),
+            Map.entry("ship_steel_steamer", new float[] {12, 12, 12, 8, 8, 8, 6}),
+            Map.entry("ship_troopship", new float[] {14, 14, 14, 8, 8, 8, 6}),
+            Map.entry("ship_torpedo_cruiser", new float[] {20, 15, 15, 12, 10, 10, 25}),
+            Map.entry("ship_destroyer", new float[] {10, 10, 10, 8, 8, 8, 6}),
+            Map.entry("ship_submarine", new float[] {12, 12, 12, 8, 8, 8, 8}),
+            Map.entry("ship_battleship", new float[] {230, 230, 200, 250, 200, 200, 70}),
+            Map.entry("ship_dreadnought", new float[] {280, 280, 200, 280, 240, 240, 80}),
             // the monitor: 5-inch side armour on a low raft, the turret 8 inches of laminated plate
             Map.entry("ship_monitor", new float[] {130, 130, 100, 280, 280, 280, 25}));
 
@@ -47,12 +64,36 @@ public final class Armour {
             Map.entry("fgun_japanese", new Gun("4-pdr mountain gun", 30, 130, 5, 55, 3.5f, 300)),
             Map.entry("fgun_chinese", new Gun("Bronze field gun", 35, 170, 5, 60, 4f, 400)),
             Map.entry("fgun_indian", new Gun("Armstrong RBL 9-pdr", 40, 150, 6, 65, 4f, 370)),
+            // 1897-1916 (tools/ww1_land.py)
+            Map.entry("qfgun_british", new Gun("QF 18-pounder", 70, 220, 10, 100, 5.5f, 500)),
+            Map.entry("qfgun_french", new Gun("Canon de 75 mle 1897", 75, 210, 10, 95, 5.5f, 530)),
+            Map.entry("qfgun_german", new Gun("7.7 cm FK 16", 72, 215, 10, 95, 5.5f, 540)),
+            Map.entry("hhow_german", new Gun("15 cm sFH 13", 90, 380, 24, 190, 8.5f, 380)),
+            Map.entry("siege_german", new Gun("42 cm M-Gerät", 160, 900, 70, 420, 13f, 330)),
+            Map.entry("siege_british", new Gun("BL 9.2-inch howitzer", 130, 640, 45, 300, 11f, 360)),
+            Map.entry("lrgun_german", new Gun("15 cm Schnelladekanone", 120, 420, 26, 210, 9f, 620)),
+            Map.entry("lrgun_french", new Gun("155 mm GPF", 120, 430, 26, 215, 9f, 610)),
+            Map.entry("fturret_british", new Gun("15 cm cupola gun", 90, 380, 20, 160, 7.5f, 420)),
+            Map.entry("aagun_british", new Gun("QF 13-pounder", 60, 180, 8, 80, 5f, 520)),
+            Map.entry("aagun_german", new Gun("7.7 cm L/35 Flak", 60, 180, 8, 80, 5f, 520)),
+            Map.entry("tank_british", new Gun("6-pounder Hotchkiss", 45, 150, 6, 55, 4f, 410)),
+            Map.entry("tank_german", new Gun("5.7 cm Maxim-Nordenfelt", 45, 150, 6, 55, 4f, 400)),
+            Map.entry("tank_french", new Gun("75 mm Blockhaus Schneider", 35, 190, 9, 80, 4.5f, 220)),
+            Map.entry("ltank_french", new Gun("37 mm Puteaux", 25, 80, 4, 30, 2.5f, 365)),
             // warships' main batteries (one design per class, war.navy)
             Map.entry("ship_clipper", new Gun("6-pounder signal guns", 30, 60, 4, 20, 2, 420)),
             Map.entry("ship_steam_clipper", new Gun("6-pounder signal guns", 30, 60, 4, 20, 2, 420)),
             Map.entry("ship_man_of_war", new Gun("32-pounder broadside", 90, 400, 14, 60, 6, 480)),
             Map.entry("ship_ironclad", new Gun("12-inch rifled muzzle-loaders", 300, 1400, 50, 400, 14, 450)),
             Map.entry("ship_frigate", new Gun("8-inch shell guns and 32-pounders", 80, 330, 14, 70, 6, 480)),
+            Map.entry("ship_steam_corvette", new Gun("7-inch Armstrong pivot gun", 110, 420, 16, 90, 7, 400)),
+            Map.entry("ship_steel_steamer", new Gun("6-pounder", 40, 80, 5, 30, 3, 500)),
+            Map.entry("ship_troopship", new Gun("4.7-inch gun", 90, 260, 12, 90, 6, 650)),
+            Map.entry("ship_torpedo_cruiser", new Gun("4.7-inch quick-firer", 90, 260, 12, 90, 6, 650)),
+            Map.entry("ship_destroyer", new Gun("4-inch quick-firer", 80, 230, 11, 80, 6, 700)),
+            Map.entry("ship_submarine", new Gun("8.8 cm deck gun", 75, 210, 10, 75, 5, 650)),
+            Map.entry("ship_battleship", new Gun("12-inch breech-loaders", 420, 2200, 70, 560, 16, 730)),
+            Map.entry("ship_dreadnought", new Gun("12-inch Mark X", 480, 2600, 80, 640, 17, 830)),
             Map.entry("ship_monitor", new Gun("11-inch Dahlgren smoothbores", 220, 1100, 40, 330, 12, 400)));
 
 

@@ -46,6 +46,9 @@ public final class Live {
             t.put("battles", battles);
             t.put("generals", Commanders.live(w, n == null ? null : n.id, field, p.isCreative() && n == null));
             t.put("navy", dev.octocraft.war.navy.Fleets.live(server, w, n == null ? null : n.id));
+            t.put("forts", Forts.live(server, w, n == null ? null : n.id));
+            t.put("mines", dev.octocraft.war.navy.Mines.live(w, n == null ? null : n.id));
+            t.put("air", dev.octocraft.war.air.AirWar.live(server, w, n == null ? null : n.id));
             t.put("regions", Fronts.live(w, n == null ? null : n.id));
             PacketDistributor.sendToPlayer(p, new OctoNetwork.ArmyLive(t));
         }
@@ -60,7 +63,7 @@ public final class Live {
             double r = 160 + f.stats().recon * 24;
             if (Field.dist(f, d) < r) return true;
         }
-        return false;
+        return dev.octocraft.war.air.AirWar.spotted(nation, d);             // seen from the air
     }
 
     /** a town's own reach of sight is its claims, covered above */

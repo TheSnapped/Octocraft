@@ -221,9 +221,9 @@ public class MarketScreen extends Screen implements StrategicUi {
                     boolean ours = o.nation.equals(n.id);
                     g.renderItem(new ItemStack(TownState.item(o.item)), x, ry - 1);
                     Nation who = s().nations.get(o.nation);
-                    g.drawString(font, font.plainSubstrByWidth((ours ? "We" : who == null ? "?" : who.name) + (ours ? o.buy ? " buy " : " sell " : o.buy ? " buys " : " sells ") + o.left + " " + Market.name(o.item)
-                            + " at " + Market.money(o.price), 190), x + 20, ry + 4, ours ? Theme.BRASS : Theme.PAPER, false);
-                    g.drawString(font, font.plainSubstrByWidth(ours ? o.status : townName(o.town), 140), x + 214, ry + 4, Theme.DIM, false);
+                    Theme.line(g, font, (ours ? "We" : who == null ? "?" : who.name) + (ours ? o.buy ? " buy " : " sell " : o.buy ? " buys " : " sells ") + o.left + " " + Market.name(o.item)
+                            + " at " + Market.money(o.price), 190, x + 20, ry + 4, ours ? Theme.BRASS : Theme.PAPER, false);
+                    Theme.line(g, font, ours ? o.status : townName(o.town), 140, x + 214, ry + 4, Theme.DIM, false);
                 }
                 if (n.duties >= 1) g.drawString(font, "Customs duties so far: " + (int) n.duties, x + 60, bottom + 4, Theme.KHAKI, false);
             }
@@ -247,7 +247,7 @@ public class MarketScreen extends Screen implements StrategicUi {
                 for (int i = scroll; i < Math.min(l.size(), scroll + rows); i++) {
                     TownRecord t = l.get(i);
                     TownState st = ClientTowns.state(t.id());
-                    g.drawString(font, font.plainSubstrByWidth(t.name() + (st == null ? "" : ": " + st.population + " people, happiness " + st.stats.happiness), 186), x, ry + 4, Theme.PAPER, false);
+                    Theme.line(g, font, t.name() + (st == null ? "" : ": " + st.population + " people, happiness " + st.stats.happiness), 186, x, ry + 4, Theme.PAPER, false);
                     ry += 17;
                 }
             }

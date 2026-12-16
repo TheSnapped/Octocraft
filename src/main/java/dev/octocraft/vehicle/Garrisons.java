@@ -64,7 +64,12 @@ public final class Garrisons {
 
     public record GunSpot(String model, double x, int y, double z, float face, int min) {}
 
-    public record Def(int crew, String kind, List<Post> posts, GunSpot gun) {}
+    public record Def(int crew, String kind, List<Post> posts, GunSpot gun, List<GunSpot> guns) {}
+
+    private static GunSpot spot(JsonObject j) {
+        return new GunSpot(j.get("model").getAsString(), j.get("x").getAsDouble(), j.get("y").getAsInt(), j.get("z").getAsDouble(),
+                j.get("face").getAsFloat(), j.get("min").getAsInt());
+    }
 
     /** a player within this many blocks: the garrison stands to in person */
     public static double NEAR = 160;
@@ -85,13 +90,11 @@ public final class Garrisons {
                     JsonArray a = p.getAsJsonArray();
                     posts.add(new Post(a.get(0).getAsDouble(), a.get(1).getAsInt(), a.get(2).getAsDouble(), a.get(3).getAsFloat(), a.get(4).getAsString()));
                 }
-                GunSpot g = null;
-                if (d.has("gun") && d.get("gun").isJsonObject()) {
-                    JsonObject j = d.getAsJsonObject("gun");
-                    g = new GunSpot(j.get("model").getAsString(), j.get("x").getAsDouble(), j.get("y").getAsInt(), j.get("z").getAsDouble(),
-                            j.get("face").getAsFloat(), j.get("min").getAsInt());
-                }
-                m.put(e.getKey(), new Def(d.get("crew").getAsInt(), d.get("kind").getAsString(), posts, g));
+                List<GunSpot> gs = new ArrayList<>();                      // most works have one gun, a ring fort two cupolas
+                if (d.has("gun") && d.get("gun").isJsonObject()) gs.add(spot(d.getAsJsonObject("gun")));
+                if (d.has("guns")) for (JsonElement q : d.getAsJsonArray("guns")) gs.add(spot(q.getAsJsonObject()));
+                GunSpot g = gs.isEmpty() ? null : gs.getFirst();
+                m.put(e.getKey(), new Def(d.get("crew").getAsInt(), d.get("kind").getAsString(), posts, g, gs));
             }
         } catch (Exception ex) {
             Octocraft.LOGGER.error("Could not read garrison.json", ex);
@@ -159,6 +162,7 @@ public final class Garrisons {
             if (c.v.isRemoved() || c.v.wrecked()) { it.remove(); continue; }
             if (c.v.getControllingPassenger() instanceof ServerPlayer) continue;    // a player has taken the gun over
             if (c.def.kind().equals("at")) antiTank(level, c, now);
+            else if (c.def.kind().equals("cupola")) cupola(level, c, now);
         }
     }
 
@@ -179,7 +183,7 @@ public final class Garrisons {
                 if (e == null) continue;
                 BuildingTemplate tp = b.template(e);
                 boolean near = level.getNearestPlayer(b.origin.getX(), b.origin.getY(), b.origin.getZ(), NEAR, false) != null;
-                int men = Math.min(b.staffed, d.posts().size());
+                int men = b.ruin >= 1 ? 0 : Math.min(b.staffed, d.posts().size());
                 for (int i = 0; i < d.posts().size(); i++) {
                     String key = t.id() + ":" + b.id + ":" + i;
                     seen.add(key);
@@ -195,9 +199,9 @@ public final class Garrisons {
                         MEN.remove(key);
                     }
                 }
-                if (d.gun() != null) {
-                    VehicleEntity g = gun(level, w, t, st, b, tp, d.gun(), culture, now);
-                    if (g != null && !g.wrecked() && b.staffed >= d.gun().min())
+                for (int i = 0; i < d.guns().size(); i++) {
+                    VehicleEntity g = gun(level, w, t, st, b, tp, d.guns().get(i), i, culture, now);
+                    if (g != null && !g.wrecked() && b.ruin < 1 && b.staffed >= d.guns().get(i).min())
                         CREWS.put(g.getId(), new Crew(g, d, t.nation(), Math.min(1, b.staffed / (double) d.crew())));
                 }
             }
@@ -255,6 +259,7 @@ public final class Garrisons {
 
     /** the piece a work mounts: the nation's own field gun */
     static String model(String kind, String culture) {
+        if (kind.equals("cupola")) return "fturret_british";
         String m = "fgun_" + culture;
         return VehicleSizes.has(m) ? m : "fgun_british";
     }
@@ -262,11 +267,24 @@ public final class Garrisons {
     /** the stock item a work's piece is: a field gun */
     static String stockItem(String kind) { return "octocraft:field_gun"; }
 
+    /** puts the piece a work mounts in its place out of the town's stock: a cupola comes with the fort, another is cast from its steel */
+    private static boolean issued(TownState st, GunSpot g, boolean first) {
+        if (!g.model().equals("cupola")) return st.take(TownState.item(stockItem(g.model())), 1) > 0;
+        if (first) return true;
+        if (st.stockpile.getOrDefault("octocraft:steel_ingot", 0) < 60) return false;
+        st.take(TownState.item("octocraft:steel_ingot"), 60);
+        return true;
+    }
+
     /** a work pulled down: its gun goes back into the town's stock (a wreck is just cleared away) */
     public static void demolished(ServerLevel level, TownRecord t, TownState st, PlacedBuilding b) {
         Def d = def(b.type);
         if (d == null || d.gun() == null) return;
-        UUID home = gunHome(t, b);
+        for (int i = 0; i < d.guns().size(); i++) remove(level, st, b, d.guns().get(i), gunHome(t, b, i));
+        dev.octocraft.logistics.LogisticsService.changed();
+    }
+
+    private static void remove(ServerLevel level, TownState st, PlacedBuilding b, GunSpot g, UUID home) {
         var w = dev.octocraft.world.OctoWorldData.get(level.getServer()).state;
         for (Freight f : new java.util.ArrayList<>(w.freight)) {
             if (!home.equals(f.from)) continue;
@@ -276,19 +294,18 @@ public final class Garrisons {
                 v.discard();
             }
             w.freight.remove(f);
-            if (whole) st.stockpile.merge(stockItem(d.gun().model()), 1, Integer::sum);
+            if (whole && !g.model().equals("cupola")) st.stockpile.merge(stockItem(g.model()), 1, Integer::sum);
         }
-        dev.octocraft.logistics.LogisticsService.changed();
     }
 
-    private static UUID gunHome(TownRecord t, PlacedBuilding b) {
-        return UUID.nameUUIDFromBytes(("garrison:" + t.id() + ":" + b.id).getBytes(StandardCharsets.UTF_8));
+    private static UUID gunHome(TownRecord t, PlacedBuilding b, int gun) {
+        return UUID.nameUUIDFromBytes(("garrison:" + t.id() + ":" + b.id + (gun == 0 ? "" : ":" + gun)).getBytes(StandardCharsets.UTF_8));
     }
 
     /** the work's gun: put in place the first time, found again after, kept supplied from the town */
     private static VehicleEntity gun(ServerLevel level, WorldSnapshot w, TownRecord t, TownState st, PlacedBuilding b,
-                                     BuildingTemplate tp, GunSpot g, String culture, long now) {
-        UUID home = gunHome(t, b);
+                                     BuildingTemplate tp, GunSpot g, int index, String culture, long now) {
+        UUID home = gunHome(t, b, index);
         boolean fresh = false;
         Freight f = null;
         for (Freight x : w.freight) if (home.equals(x.from)) { f = x; break; }
@@ -297,7 +314,7 @@ public final class Garrisons {
         if (f != null) {                                   // a destroyed gun is cleared away and replaced from stock
             Freight ff0 = f;
             List<VehicleEntity> old = level.getEntitiesOfClass(VehicleEntity.class, new AABB(at, at).inflate(16), x -> ff0.id.equals(x.freight));
-            if (!old.isEmpty() && old.get(0).wrecked() && now % 200 == 11 && st.take(TownState.item(stockItem(g.model())), 1) > 0) {
+            if (!old.isEmpty() && old.get(0).wrecked() && now % 200 == 7 && issued(st, g, false)) {
                 old.get(0).discard();
                 w.freight.remove(f);
                 f = null;
@@ -306,7 +323,7 @@ public final class Garrisons {
         }
         if (f == null) {
             // the piece comes out of the town's stock (no gun in stock: the work stands empty until one is made)
-            if (!fresh && st.take(TownState.item(stockItem(g.model())), 1) <= 0) return null;
+            if (!fresh && !issued(st, g, true)) return null;
             String model = model(g.model(), culture);
             VehicleEntity v = Convoys.spawnUnit(level, t.nation(), home, model, at.x, at.z, yaw, new LinkedHashMap<>(Gunnery.issue(model)), -1);
             if (v != null) v.moveTo(at.x, at.y, at.z, yaw, 0);
@@ -354,7 +371,7 @@ public final class Garrisons {
 
     private static boolean enemy(MinecraftServer server, UUID mine, Entity e) {
         UUID other = nationOf(server, e);
-        return other != null && OctoWorldData.get(server).state.relation(mine, other) == Relation.WAR;
+        return other != null && OctoWorldData.get(server).state.fights(mine, other);
     }
 
     /** the work's gun: solid shot at the nearest enemy vehicle in its arc that it can see */
@@ -382,6 +399,24 @@ public final class Garrisons {
         Vec3 aim = tg.position().add(0, Math.min(1.4, tg.getBbHeight() * 0.45), 0)
                 .add(new Vec3(tg.getX() - tg.xo, 0, tg.getZ() - tg.zo).scale(tof));
         if (Gunnery.fire(level, v, null, aim)) v.readyAt = now + Math.round((v.readyAt - now) / Math.max(0.4, c.manning));
+    }
+
+    /** a fort's cupola turns on any enemy it can see: vehicles with solid shot, men with shell */
+    private static void cupola(ServerLevel level, Crew c, long now) {
+        VehicleEntity v = c.v;
+        if ((now + v.getId()) % 20 == 0) {
+            Entity best = null;
+            double bd = Double.MAX_VALUE;
+            Vec3 eye = v.position().add(0, 1.6, 0);
+            for (Entity a : level.getEntities(v, v.getBoundingBox().inflate(320), x -> x.isAlive() && (x instanceof SoldierEntity || x instanceof ServerPlayer || x instanceof VehicleEntity o && !o.wrecked() && !VehicleSizes.plane(o.model())))) {
+                double d = a.distanceToSqr(v);
+                if (d >= bd || d < 12 * 12 || !enemy(level.getServer(), c.nation, a) || !clear(level, eye, a.getBoundingBox().getCenter())) continue;
+                bd = d;
+                best = a;
+            }
+            c.target = best;
+        }
+        if (c.target != null && c.target.isAlive() && !(c.target instanceof VehicleEntity o && o.wrecked())) dev.octocraft.war.DivisionVehicles.engage(level, v, c.target);
     }
 
     private static boolean clear(ServerLevel level, Vec3 a, Vec3 b) {

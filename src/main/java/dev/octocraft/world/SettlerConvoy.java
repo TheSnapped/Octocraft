@@ -30,7 +30,7 @@ public record SettlerConvoy(UUID id, UUID nation, UUID sourceTown, BlockPos from
      * towns (MOVE) or bought from a native people (PURCHASE). seller: the selling nation or people (null for a move).
      */
     public record Transfer(Kind kind, @Nullable UUID seller, UUID destTown) {
-        public enum Kind { SALE, MOVE, PURCHASE, /** people driven from an occupied town (world.Occupation) */ REFUGEES }
+        public enum Kind { SALE, MOVE, PURCHASE, /** people driven from an occupied town (world.Occupation) */ REFUGEES, /** settlers and goods for an AI-led state (world.StateAi) */ AID }
 
         CompoundTag toTag() {
             CompoundTag t = new CompoundTag();

@@ -228,6 +228,8 @@ public final class BarracksUi {
         double org = u != null ? u.org : d.orgShare(), eq = u != null ? u.equipment : d.equipment;
         rows.add(new String[] {"Men", men + " of " + d.menRaised + " raised"});
         rows.add(new String[] {"Strength", Math.round(eq * 100) + "% equipped (" + Math.round(men * eq) + " effective)"});
+        String arming = u != null && u.own != null ? u.own.getString("arming") : dev.octocraft.war.Rearm.readout(d);
+        if (!arming.isEmpty()) rows.add(new String[] {"Arms", arming});
         rows.add(new String[] {"Organisation", Math.round(org * 100) + "% · morale " + Drill.morale(d)});
         rows.add(new String[] {"Formation", formation(d)});
         rows.add(new String[] {"Experience", d.grade() + " (" + Math.round(d.xp * 100) + "%)"});
@@ -265,7 +267,7 @@ public final class BarracksUi {
         if (y0 + h > height - 20) h = Math.max(80, height - 20 - y0);         // never so short the buttons run into the name
         g.fill(x0, y0, x0 + PW, y0 + h, BG);
         g.renderOutline(x0, y0, PW, h, EDGE);
-        g.drawString(font, font.plainSubstrByWidth(d.name, PW - 24), x0 + 5, y0 + 4, GOLD);
+        dev.octocraft.client.Theme.line(g, font, d.name, PW - 24, x0 + 5, y0 + 4, GOLD, true);
         ArmyMapUi.btn(x0 + PW - 16, y0 + 2, 13, 12, "×", "Close the details", () -> detail = null, false);
         int y = y0 + 16;
         for (String l : lines) {
@@ -346,7 +348,7 @@ public final class BarracksUi {
                 String s = t.name() + "  " + used + "/" + beds(t.id());
                 boolean over = mx >= x0 && mx < x0 + w && my >= y && my < y + 11;
                 if (over && dragDiv != null) g.fill(x0 + 2, y - 1, x0 + w - 2, y + 10, 0x60806020);
-                g.drawString(font, font.plainSubstrByWidth(s, w - 10), x0 + 5, y, used >= beds(t.id()) ? RED : GOLD);
+                dev.octocraft.client.Theme.line(g, font, s, w - 10, x0 + 5, y, used >= beds(t.id()) ? RED : GOLD, true);
                 DROPS.add(new Object[] {t, x0, y - 1, w, 11});
                 ArmyMapUi.region(x0, y - 1, w, 11, () -> ArmyMapUi.focus.accept(new double[] {t.centre().getX(), t.centre().getZ()}),
                         q -> townMenu(t, q[0], q[1]));
@@ -354,7 +356,7 @@ public final class BarracksUi {
                 boolean sel = d.id.equals(detail);
                 if (sel) g.fill(x0 + 2, y - 1, x0 + w - 2, y + 10, 0x40FFFFFF);
                 String s = "  " + d.name + " · " + d.men + (d.training() ? " (training)" : d.railTo != null ? " (train)" : "");
-                g.drawString(font, font.plainSubstrByWidth(s, w - 10), x0 + 5, y, TEXT);
+                dev.octocraft.client.Theme.line(g, font, s, w - 10, x0 + 5, y, TEXT, true);
                 ArmyMapUi.region(x0, y - 1, w, 11, () -> { detail = d.id; dragDiv = d.id; }, q -> divisionMenu(d, q[0], q[1]));
             } else g.drawString(font, (String) o, x0 + 5, y, DIM);
             y += 11;

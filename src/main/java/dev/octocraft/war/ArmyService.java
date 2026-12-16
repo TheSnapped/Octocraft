@@ -41,6 +41,8 @@ public final class ArmyService {
     public enum Op { SAVE_TEMPLATE, DELETE_TEMPLATE, TRAIN, DISBAND, RAISE_GENERAL, RENAME_GENERAL, DISMISS_GENERAL, ASSIGN_GENERAL,
         ATTACH_DIVISION, OPERATION, SCHOOL, RAISE_ADMIRAL, RENAME_ADMIRAL, DISMISS_ADMIRAL, ASSIGN_ADMIRAL, ATTACH_FLEET, NAVAL_OPERATION,
         NAVAL_SCHOOL, ADVISE,
+        /** the risk a general may take (a: the general, b: General.Risk) */
+        RISK,
         /** the army designer (war.ArmyBuilder): DUPLICATE_TEMPLATE (a: design, b: new name), RENAME_TEMPLATE (a, b: name),
          *  TRAIN_MANY (a: design, b: town, slots[0]: how many). SAVE_TEMPLATE is a: design ("" new), b: name, slots: 20 unit
          *  ids then optionally the quality (ArmyQuality.encode); DELETE_TEMPLATE a: design. */
@@ -65,17 +67,22 @@ public final class ArmyService {
             Field.tick(e.getServer());
             Barracks.tick(e.getServer());
             Operations.tick(e.getServer());
+            dev.octocraft.war.air.AirWar.tick(e.getServer());
             dev.octocraft.war.navy.Fleets.tick(e.getServer());
             dev.octocraft.war.navy.NavalOps.tick(e.getServer());
             Fronts.tick(e.getServer());
+            Trenches.tick(e.getServer());
+            Forts.tick(e.getServer());
             Soldiers.tick(e.getServer());
+            Parade.tick(e.getServer());
             DivisionVehicles.tick(e.getServer());
+            dev.octocraft.war.air.WingVisuals.tick(e.getServer());
             dev.octocraft.vehicle.GunCrews.tick(e.getServer());
             dev.octocraft.vehicle.Wrecks.tick(e.getServer());
             dev.octocraft.vehicle.Garrisons.tick(e.getServer());
             dev.octocraft.world.Bondage.tick(e.getServer());
         });
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { Soldiers.clear(); Commanders.clear(); Field.reset(); });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> { Soldiers.clear(); Parade.clear(); TrenchGround.reset(); Commanders.clear(); Field.reset(); });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class, e -> DivisionVehicles.clear(e.getServer()));
     }
 
@@ -140,6 +147,7 @@ public final class ArmyService {
             case NAVAL_OPERATION -> dev.octocraft.war.navy.NavalOps.operation(p.server, w, n, a, b);
             case NAVAL_SCHOOL -> dev.octocraft.war.navy.NavalOps.school(p.server, w, n, a, b);
             case ADVISE -> Operations.advise(p.server, w, n, a, b);
+            case RISK -> Operations.risk(p.server, w, n, a, b);
             case FORM_BRIGADE -> Brigades.form(p.server, w, n, String.join(",", slots), b);
             case DISBAND_BRIGADE -> Brigades.disband(p.server, w, n, a);
             case RIDE -> Commanders.order(p.server, w, n, a, b);
@@ -155,11 +163,13 @@ public final class ArmyService {
         DivisionTemplate t = null;
         for (DivisionTemplate x : w.templates) if (x.nation.equals(n.id) && x.id.toString().equals(templateId)) t = x;
         if (t == null) return "No such design.";
-        DivisionStats d = t.stats();
+        DivisionStats d = t.stats(w, n);
         if (d.lineUnits == 0) return "The design has no line units.";
         for (String sid : t.slots()) {                                     // another culture's own units: never
             UnitType u = UnitType.get(sid);
             if (u != null && !u.availableTo(n.culture)) return ArmyBuilder.cultureRefusal(u);
+            String tech = u == null ? null : dev.octocraft.world.tech.TechService.refusal(w, n, "unit:" + sid, u.name());
+            if (tech != null) return tech;
         }
         TownRecord town = OctoWorld.get(server).towns().stream().filter(x -> x.id().toString().equals(townId)).findFirst().orElse(null);
         if (town == null || !n.id.equals(town.nation())) return "Not one of your towns.";
@@ -180,6 +190,12 @@ public final class ArmyService {
                     + " people); you have " + mp.soldiers() + " and the division needs " + d.men + ". Change the conscription law or grow the towns.";
         if (st.population - d.men < MIN_CIVILIANS)
             return town.name() + " has " + st.population + " people; raising " + d.men + " men would leave fewer than " + MIN_CIVILIANS + " civilians.";
+        // the best rifle in store: magazine rifles for the whole regiment, if the town has them
+        ArmyQuality issued = dev.octocraft.world.tech.TechService.issue(w, n, t.quality);
+        int rifles = d.equipment.getOrDefault("octocraft:rifle", 0);
+        boolean magazine = rifles > 0 && dev.octocraft.world.tech.TechService.allowed(w, n, "recipe:magazine_rifle")
+                && st.stockpile.getOrDefault("octocraft:magazine_rifle", 0) >= rifles;
+        if (magazine) d = DivisionStats.of(t.lineList(), t.supportList(), issued, 1);
         StringBuilder missing = new StringBuilder();
         for (var e : d.equipment.entrySet()) {
             int have = st.stockpile.getOrDefault(e.getKey(), 0);
@@ -205,7 +221,9 @@ public final class ArmyService {
         double speed = Math.max(0.3, 1 + dev.octocraft.world.law.LawService.modifier(w, n, dev.octocraft.world.law.Mod.TRAINING_SPEED));
         Division div = new Division(UUID.randomUUID(), n.id, town.id(), t.id.toString(), ordinal(number) + " " + t.name,
                 t.slots(), d.men, now + Math.round(d.trainSeconds * 20L / speed));
-        div.quality = t.quality.encode();                                 // the designer's dials go with it into the field
+        div.quality = issued.encode();
+        if (!issued.equals(t.quality)) div.meant = t.quality.encode();     // (re-armed when its nation has the rifles: Rearm)
+        if (magazine) div.magazine = 1;                                 // the designer's dials go with it into the field
         if (t.quality.training().xp > 0) div.xp = Division.TRAINED_XP + t.quality.training().xp;
         Barracks.enter(div, town);                                        // it starts in the barracks that raised it
         w.divisions.add(div);

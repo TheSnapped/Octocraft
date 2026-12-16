@@ -33,8 +33,8 @@ public final class ResourcePanel {
 
     private static final Map<String, List<String>> GROUPS = new LinkedHashMap<>();
     static {
-        GROUPS.put("Metals", List.of("iron", "copper", "lead", "tin", "zinc", "silver", "gold"));
-        GROUPS.put("Fuel and chemicals", List.of("coal", "sulphur", "saltpetre", "salt", "guano", "kaolin"));
+        GROUPS.put("Metals", List.of("iron", "copper", "lead", "tin", "zinc", "silver", "gold", "nickel", "bauxite", "chromium", "tungsten"));
+        GROUPS.put("Fuel and chemicals", List.of("coal", "oil", "sulphur", "saltpetre", "salt", "guano", "kaolin"));
         GROUPS.put("Forest and wild", List.of("naval_timber", "tar", "rubber", "quinine", "camphor", "gum_arabic", "furs", "ivory", "whaling"));
         GROUPS.put("Food and farm", List.of("rice", "cattle", "sugar", "tea", "coffee", "cocoa", "spices", "tobacco", "wine", "olives", "palm_oil", "opium"));
         GROUPS.put("Fibres and dyes", List.of("cotton", "silk", "jute", "indigo", "madder", "cochineal", "logwood"));
@@ -91,11 +91,20 @@ public final class ResourcePanel {
         }
     }
 
+    /** the resources this nation knows the worth of: the others are nowhere on its map (docs/TECH_TREE.md) */
+    static Map<String, Deposits.Set> known() {
+        var s = dev.octocraft.client.ClientState.snapshot;
+        var n = dev.octocraft.client.ClientState.myNation();
+        Map<String, Deposits.Set> out = new LinkedHashMap<>(Deposits.DEFS.client());
+        out.keySet().removeIf(r -> !dev.octocraft.world.tech.TechService.sees(s, n, r));
+        return out;
+    }
+
     /** is this resource on the map */
     public static boolean on(String resource) { return shown().contains(resource); }
 
     /** is this field on the map (the resource shown, and rich enough when low-grade fields are hidden) */
-    public static boolean on(String resource, Deposits.Deposit d) { return on(resource) && (lowGrade || d.richness() >= LOW_GRADE); }
+    public static boolean on(String resource, Deposits.Deposit d) { return on(resource) && Deposits.found(resource, d) && (lowGrade || d.richness() >= LOW_GRADE); }
 
     /** devtest: show just these (not saved) */
     public static void only(String... resources) { shown(); shown = new HashSet<>(List.of(resources)); before = null; }
@@ -125,7 +134,7 @@ public final class ResourcePanel {
 
     /** the groups with the resources this game has; anything a datapack adds goes under "Other" */
     private static Map<String, List<String>> groups() {
-        Set<String> have = Deposits.DEFS.client().keySet(), left = new java.util.TreeSet<>(have);
+        Set<String> have = known().keySet(), left = new java.util.TreeSet<>(have);
         Map<String, List<String>> out = new LinkedHashMap<>();
         for (var e : GROUPS.entrySet()) {
             List<String> l = new ArrayList<>();
@@ -145,7 +154,7 @@ public final class ResourcePanel {
         HITS.clear();
         hovered = null;
         x0 = x; y0 = y; x1 = x + w;
-        var defs = Deposits.DEFS.client();
+        var defs = known();
         String find = search.trim().toLowerCase(java.util.Locale.ROOT);
         // what to list: rows of {group} or {resource, resource}
         List<Object> rows = new ArrayList<>();
@@ -202,7 +211,7 @@ public final class ResourcePanel {
                     box(g, cx, ry + 1, 0xFF000000 | set.rgb(), on(r) ? 2 : 0);
                     g.drawString(font, MapKeys.ellipsis(font, set.name(), cw - 12), cx + 10, ry + 1, on(r) ? Theme.PAPER : Theme.DIM, false);
                     HITS.add(new Hit(cx, ry, cw, rowH, () -> toggle(r), () -> solo(r)));
-                    if (in) Tips.show(set.name() + ": " + set.deposits().size() + " fields\nClick: show or hide. Right-click: this one alone");
+                    if (in) Tips.show(set.name() + ": " + set.deposits().stream().filter(d -> Deposits.found(r, d)).count() + " fields\nClick: show or hide. Right-click: this one alone");
                 }
             }
         }

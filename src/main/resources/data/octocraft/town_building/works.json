@@ -10,10 +10,11 @@
       "octocraft:industry/glassworks",
       "octocraft:works/glasshouse",
       "octocraft:works/pottery_works",
-      "octocraft:resources/coke_ovens"
+      "octocraft:resources/coke_ovens",
+      "octocraft:motor/oil_refinery"
     ]
   },
-  "description": "Kilns, furnaces and saws: planks, charcoal, bricks, glass, glassware, porcelain and coke.",
+  "description": "Kilns, furnaces and saws: planks, charcoal, bricks, glass, glassware, porcelain and coke. With the technology, kerosene and petrol from crude oil.",
   "cost": {
     "wood": 100,
     "stone": 80
@@ -120,6 +121,65 @@
           "octocraft:coke": 3
         },
         "design": 6
+      },
+      {
+        "id": "kerosene",
+        "name": "Kerosene",
+        "family": "oil",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:crude_oil": 4,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "octocraft:kerosene": 3
+        },
+        "design": 7
+      },
+      {
+        "id": "petrol",
+        "name": "Petrol",
+        "family": "oil",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:crude_oil": 4,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "octocraft:petrol": 2,
+          "octocraft:kerosene": 1
+        },
+        "design": 7
+      },
+      {
+        "id": "petrol_cracking",
+        "name": "Petrol by cracking",
+        "family": "oil",
+        "cycle_seconds": 20,
+        "inputs": {
+          "octocraft:crude_oil": 5,
+          "minecraft:coal": 1
+        },
+        "outputs": {
+          "octocraft:petrol": 4,
+          "octocraft:kerosene": 1
+        },
+        "design": 7,
+        "power": 2
+      },
+      {
+        "id": "synthetic_fertiliser",
+        "name": "Synthetic fertiliser",
+        "family": "oil",
+        "cycle_seconds": 30,
+        "inputs": {
+          "octocraft:coke": 2
+        },
+        "outputs": {
+          "octocraft:fertiliser": 4
+        },
+        "design": 7,
+        "power": 6
       }
     ]
   }

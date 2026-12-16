@@ -1,0 +1,14 @@
+{
+  "name": "Heavy Lorry",
+  "mode": "road",
+  "speed": 5.5,
+  "offroad_speed": 2.4,
+  "capacity": 1280,
+  "fuel": "octocraft:petrol",
+  "terminal": "octocraft:supply_depot",
+  "fuel_per_1000_blocks": 6,
+  "fleet": 8,
+  "order": 6,
+  "colour": 9206858,
+  "vehicle": "octocraft:heavy_lorry"
+}

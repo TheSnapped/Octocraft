@@ -83,10 +83,177 @@ def F(fn, skin=None, hair=None):
     return ("f", fn, skin, hair)
 
 
-def make(style, i, entry, kit):
+class Folk1836(Folk):
+    """the same people a generation earlier (docs/TECH_TREE.md, "Homespun"): tailcoats, cravats and silk hats for frock coats,
+    lounge suits and bowlers; gigot sleeves, a white pelerine collar, an ankle-length bell skirt and a poke bonnet for the
+    crinoline, the bustle and the little hats. Folk dress, robes and work clothes that didn't change stay as they are"""
+    PALE = ["#c8bca0", "#b8b4a8", "#d8ccb0", "#a8a498"]
+    WAISTCOATS = ["#c8a868", "#a8443a", "#d8d0b8", "#5a7a6a", "#8a6a9a"]
+    SOFT = ["#a85a5a", "#5a7aa0", "#b08a4a", "#6a8a6a", "#9a6a8a"]
+
+    sex = "m"
+
+    def coat(self, kind, c, *a, **kw):
+        if kind in ("sack", "shooting", "frock", "frock_db", "overcoat"):
+            kind = "tail"
+            if sum(rgb(c)[:3]) < 130:                          # black is for later: blue, bottle green, brown
+                c = self.pick(["#23305a", "#24402e", "#4a3222", "#2a2a30"])
+        return super().coat(kind, c, *a, **kw)
+
+    def vest(self, c, button="#a08850", back=None, kind="v", trim=None):
+        if kind == "v":
+            c = self.pick(self.WAISTCOATS)
+        return super().vest(c, button, back, kind, trim)
+
+    def neck(self, kind, c="#1e1e1e", c2=None):
+        return super().neck("cravat", "#f0ece0" if sum(rgb(c)[:3]) < 110 else c) if kind in ("tie", "bow") else super().neck(kind, c, c2)
+
+    def legs(self, kind, c, c2=None, feet="shoes", fc=None, c3=None):
+        if kind in ("striped", "checked") and feet == "shoes":
+            kind, c, c2 = "trousers", self.pick(self.PALE), None
+        return super().legs(kind, c, c2, feet, fc, c3)
+
+    def bodice(self, c, c2=None, kind="high", sleeves="long", chemise=LINEN, cuff=None, waist=8):
+        if kind not in ("high", "pagoda", "jacket"):
+            return super().bodice(c, c2, kind, sleeves, chemise, cuff, waist)
+        lady = kind != "high"
+        if lady:
+            c = self.gown = self.pick(self.SOFT)
+        super().bodice(c, None, "high", sleeves, chemise, cuff, waist)
+        a = rgb(c)
+        for p in ("rarm", "larm"):                             # the gigot sleeve: full to the elbow, tight below
+            self.s.paint(p, lambda f, x, y, w, h: None if f == "bottom" else (a if f == "top" else
+                         (shade(a, 0.86) if (x + y) % 3 == 0 else shade(a, 1.06)) if y <= (5 if lady else 3) else None), overlay=True)
+        if lady:                                               # the pelerine, and a ribbon at the waist
+            w1 = rgb("#f4f0e6")
+            self.s.paint("body", lambda f, x, y, w, h: w1 if f == "top" or y == 0 or (y == 1 and x not in (3, 4)) or (y == 2 and x in (0, 1, 6, 7)) else None,
+                         overlay=True, only=("top",) + ("front", "back", "left", "right"))
+            self.s.paint("body", lambda f, x, y, w, h: shade(a, 0.6) if y == waist - 1 else None, only=("front", "back", "left", "right"))
+        return self
+
+    def skirt(self, c, c2=None, kind="plain", feet="shoes", fc=None, hem=None, length=11, flare=True, waist=8, belt=None):
+        if kind in ("crinoline", "bustle"):
+            g = getattr(self, "gown", c)
+            return super().skirt(g, None, "flounced" if kind == "crinoline" else "plain", "shoes", "#2a2220", None, 10, flare, waist, belt)
+        return super().skirt(c, c2, kind, feet, fc, hem, length, flare, waist, belt)
+
+    def hat(self, kind, c1="#1e1e1e", c2=None, c3=None):
+        if kind in ("boater", "bonnet") and self.sex == "f":    # the poke bonnet in silk, its ribbon and the white frill inside
+            g = getattr(self, "gown", "#7a4a5a")
+            return super().hat("bonnet", "#%02x%02x%02x" % shade(g, 0.62)[:3], "#e8d8a8", "#f0ece0")
+        if kind == "bowler":
+            kind, c1, c2, c3 = "tophat", self.pick(["#1a1a1a", "#5a5048", "#8a8478"]), None, None
+        if kind == "stetson":
+            kind = "slouch"
+        return super().hat(kind, c1, c2, c3)
+
+
+class Folk1890(Folk):
+    """the same people a generation later (docs/TECH_TREE.md, "Department stores"): ready-made lounge suits, stiff collars and
+    bowlers for frock coats and silk hats; a blouse with sleeves full at the shoulder, a plain gored skirt and a straw boater for
+    the crinoline, the bustle and the bonnet. Folk dress, robes and work clothes stay"""
+    SUITS = ["#3a3a42", "#4a4238", "#2c3038", "#54504a", "#3c342c"]
+    SKIRTS = ["#2a2a34", "#4a3a30", "#33403a", "#4a2a34", "#3a3a3a"]
+    BLOUSES = ["#f2eee2", "#e8dcc0", "#d8c8d8", "#c8d4dc", "#f2eee2"]
+    LADIES_HAT = "boater"
+    sex = "m"
+
+    def coat(self, kind, c, *a, **kw):
+        if kind in ("frock", "frock_db") and self.hatless_():
+            kind, c = "sack", self.pick(self.SUITS)
+            self.suit = c
+        return super().coat(kind, c, *a, **kw)
+
+    def hatless_(self):
+        """the silk hat and frock coat are left to the best-dressed: one gentleman in three"""
+        if not hasattr(self, "modern_"): self.modern_ = self.pick((True, True, False))
+        return self.modern_
+
+    def neck(self, kind, c="#1e1e1e", c2=None):
+        return super().neck("tie" if kind in ("cravat", "stock", "bow") and self.hatless_() else kind, c if sum(rgb(c)[:3]) > 110 else self.pick(["#2a2a4a", "#6a2a2a", "#2a4a3a", "#1e1e22"]), c2)
+
+    def legs(self, kind, c, c2=None, feet="shoes", fc=None, c3=None):
+        if kind in ("striped", "checked") and feet == "shoes":
+            kind, c2 = "trousers", None
+        return super().legs(kind, c, c2, feet, fc, c3)
+
+    def bodice(self, c, c2=None, kind="high", sleeves="long", chemise=LINEN, cuff=None, waist=8):
+        if kind not in ("pagoda", "jacket"):
+            return super().bodice(c, c2, kind, sleeves, chemise, cuff, waist)
+        self.lady = True
+        b = self.blouse = self.pick(self.BLOUSES)
+        super().bodice(b, "#8a8478", "high", sleeves, chemise, None, waist)
+        a = rgb(b)
+        for p in ("rarm", "larm"):                             # full at the shoulder, close from the elbow
+            self.s.paint(p, lambda f, x, y, w, h: None if f == "bottom" else a if f == "top" else
+                         (shade(a, 0.9) if (x + y) % 3 == 0 else a) if y <= 3 else None, overlay=True)
+        return self
+
+    def skirt(self, c, c2=None, kind="plain", feet="shoes", fc=None, hem=None, length=11, flare=True, waist=8, belt=None):
+        if kind in ("crinoline", "bustle"):
+            c = self.gown = self.pick(self.SKIRTS) if getattr(self, "lady", False) else c
+            return super().skirt(c, None, "plain", "shoes", "#1e1a18", None, length, True, waist, "#1e1a18")
+        return super().skirt(c, c2, kind, feet, fc, hem, length, flare, waist, belt)
+
+    def shawl(self, c, c2=None, kind="crossed"):
+        return self if getattr(self, "lady", False) else super().shawl(c, c2, kind)
+
+    def hat(self, kind, c1="#1e1e1e", c2=None, c3=None):
+        if self.sex == "f" and getattr(self, "lady", False) and kind in ("bonnet", "boater"):
+            return super().hat(self.LADIES_HAT, "#d8c890", getattr(self, "gown", "#2a2a34"))
+        if kind == "tophat" and self.hatless_():
+            return super().hat("bowler", self.pick(["#1a1a1a", "#1e1e22", "#3a2e24"]))
+        return super().hat(kind, c1, c2, c3)
+
+
+class Folk1912(Folk1890):
+    """just before the Great War ("Modern dress"): plain suits, soft caps and straw hats, no frock coats at all; narrow skirts above
+    the ankle, a tailored jacket over the blouse and a wide hat"""
+    SUITS = ["#4a4e58", "#5a5042", "#3a3e46", "#6a6254", "#2e3a4a"]
+    SKIRTS = ["#3a4252", "#5a4a3e", "#4a5244", "#5a3a44", "#2e2e36"]
+
+    def hatless_(self): return True
+
+    def coat(self, kind, c, *a, **kw):
+        if kind in ("sack", "overcoat", "shooting") and sum(rgb(c)[:3]) < 190:
+            c = self.pick(self.SUITS)
+        return super().coat(kind, c, *a, **kw)
+
+    def bodice(self, c, c2=None, kind="high", sleeves="long", chemise=LINEN, cuff=None, waist=8):
+        if kind in ("pagoda", "jacket"):
+            self.lady = True
+            self.gown = self.pick(self.SKIRTS)
+            Folk.bodice(self, self.BLOUSES[0], None, "high", sleeves, chemise, None, waist)
+            g = rgb(self.gown)                                 # the tailored jacket, open on the blouse
+            self.s.tpl("body", "front", ["CL....LC", "CCL..LCC", "CCL..LCC", "CCCLLCCC", "CCCBBCCC", "CCCCCCCC", "CCCBBCCC", "CCCCCCCC", "CCCCCCCC", "CCCCCCCC"],
+                       {"C": g, "L": shade(g, 1.25), "B": shade(g, 0.6)})
+            self.s.paint("body", lambda f, x, y, w, h: g if y <= 9 else None, only=("back", "left", "right", "top"))
+            self.sleeves(self.gown, "long", cuff="#f2eee2")
+            return self
+        return super().bodice(c, c2, kind, sleeves, chemise, cuff, waist)
+
+    def skirt(self, c, c2=None, kind="plain", feet="shoes", fc=None, hem=None, length=11, flare=True, waist=8, belt=None):
+        if kind in ("crinoline", "bustle"):
+            return Folk.skirt(self, getattr(self, "gown", c), None, "plain", "shoes", "#2a2220", None, 10, False, 10, None)
+        if kind in ("plain", "checked") and length == 11:          # working women's skirts clear the ground too
+            length = 10
+        return super().skirt(c, c2, kind, feet, fc, hem, length, flare, waist, belt)
+
+    def hat(self, kind, c1="#1e1e1e", c2=None, c3=None):
+        if self.sex == "f" and getattr(self, "lady", False) and kind in ("bonnet", "boater"):
+            return Folk.hat(self, "slouch", "#%02x%02x%02x" % shade(self.gown, 0.7)[:3], "#e8dcc0")
+        if kind in ("tophat", "bowler"):
+            k = self.pick(("flatcap", "boater", "bowler"))
+            return Folk.hat(self, k, {"flatcap": self.pick(["#5a5248", "#4a4e50", "#6a5a44"]), "boater": "#dccb92", "bowler": "#2a2a2c"}[k], "#1e2a4a" if k == "boater" else None)
+        return super().hat(kind, c1, c2, c3)
+
+
+def make(style, i, entry, kit, folk=None):
     sex, fn, skins, hairs = entry
     r = random.Random(seed_of(style, i, "face"))
-    p = Folk(seed_of(style, i), r.choice(skins or kit["skin"]))
+    folk = folk or Folk
+    folk.sex = sex
+    p = folk(seed_of(style, i), r.choice(skins or kit["skin"]))
     p.H = r.choice(hairs or kit["hair"])
     p.B = r.choice(kit.get("beards", [None])) if sex == "m" else None
     p.EAST = kit.get("east", False)
@@ -691,6 +858,24 @@ STYLES["indian"] = [
 # ================================================================ the native peoples: tools/skins_native.py (NATIVE, NATIVE_KIT)
 
 
+# people of 1836 who need more than Folk1836 does by itself: the trades and fashions that were not there yet
+P1836 = {
+    "japanese": {5: M(lambda p: p.face("topknot", None).kimono("#5a4632", collar="#ece6d6", obi="#2a2a3a", men=True, haori="#3a4a3a"))},   # a merchant
+    "italian": {4: M(lambda p: p.face("short", "full").shirt("#e0d6bc").vest("#4a5a3a", kind="high").legs("breeches", "#5a4a3a", "#d8d0bc", feet="shoes")
+                     .belt("#8a2a24", y=8, kind="sash").hat("slouch", "#3a2e24"))},                      # a muleteer
+    "american": {
+        # for the cowboy: a backwoodsman in a hunting shirt and fur cap; for the railroad man: a riverboat hand; for the Chinese
+        # labourer (who came after 1848): a Yankee pedlar
+        2: M(lambda p: p.face("long", "full").shirt("#b8a888").legs("leggings", "#7a5a3a", "#5a4028", feet="moccasins")
+             .coat("buckskin", "#8a6a44", "#6a4c2e").belt("#2a1e14", y=8).hat("papakha", "#5a4632")),
+        6: M(lambda p: p.face("short", "chops").shirt("#a83a30", sleeves="rolled").braces("#2a2420")
+             .legs("trousers", "#d8ccb0", feet="boots").waist_down("#d8ccb0").hat("straw", "#d8c48a", "#1e1e1e")),
+        7: M(lambda p: p.face("parted", "chops").shirt(LINEN).vest("#c8a868").neck("cravat", "#f0ece0")
+             .legs("trousers", "#a8987a", feet="shoes").coat("tail", "#4a3a2a").hat("tophat", "#8a8478"), skin=NW_EU, hair=BROWN),
+    },
+}
+
+
 def set_count(style, n):
     """write citizen_skins = n into the town style's JSON, keeping the file's own layout"""
     path = os.path.join(STYLE_DIR, style + ".json")
@@ -710,6 +895,33 @@ def all_styles():
     for k, v in NATIVE.items():
         out["native_" + k] = v
     return out
+
+
+def main_era(era, folk, entries, before):
+    """the cultures' people of an era into citizen/<era>: only those who look different from the ones {@code before} them"""
+    n = 0
+    for style, people in STYLES.items():
+        if style == "indian":                                    # native peoples, not a playable culture
+            continue
+        for i, entry in enumerate(people):
+            e = entries.get(style, {}).get(i, entry)
+            p, q = make(style, i, e, KIT[style], folk), make(style, i, entry, KIT[style], before)
+            out = os.path.join(OUT, era, f"{style}_{i}.png")
+            if p.s.px == q.s.px and p.hats == q.hats:
+                if os.path.exists(out):
+                    os.remove(out)
+                continue
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            p.save(out)
+            hat = p.hats[-1] if p.hats else (None, None, None, None)
+            for d in (skingear.GEAR_DIR, skingear.TEX_DIR):
+                os.makedirs(os.path.join(d, era), exist_ok=True)
+            skingear.write(f"{style}_{i}", *hat, gear_dir=os.path.join(skingear.GEAR_DIR, era), tex_dir=os.path.join(skingear.TEX_DIR, era))
+            n += 1
+    print("people of", era, "written:", n)
+
+
+ERAS = {"1836": (Folk1836, P1836, Folk), "1890": (Folk1890, {}, Folk), "1912": (Folk1912, {}, Folk1890)}
 
 
 def main(only=None):
@@ -736,4 +948,8 @@ def main(only=None):
 
 if __name__ == "__main__":
     import sys
-    main(sys.argv[1:] or None)
+    args = sys.argv[1:]
+    if not args or not set(args) <= set(ERAS):
+        main(args or None)
+    for era in (e for e in ERAS if not args or e in args):
+        main_era(era, *ERAS[era])

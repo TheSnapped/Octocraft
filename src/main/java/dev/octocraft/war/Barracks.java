@@ -258,7 +258,7 @@ public final class Barracks {
         // the enemy at the gates: the garrison turns out to defend the town
         if (d.railTo == null)
             for (Division e : field)
-                if (w.relation(d.nation, e.nation) == Relation.WAR && Math.hypot(e.x - d.x, e.z - d.z) <= TURN_OUT) {
+                if (w.fights(d.nation, e.nation) && Math.hypot(e.x - d.x, e.z - d.z) <= TURN_OUT) {
                     muster(server, w, d, now);
                     d.wasBusy = true;                                     // back in once the danger is past
                     Field.report(server, w, d, "§c" + d.name + " turns out to defend " + t.name() + " against " + e.name + ".");
@@ -277,6 +277,7 @@ public final class Barracks {
 
     /** a division in the field: back to barracks once it has stood idle a while after its orders and battles */
     private static boolean idle(MinecraftServer server, WorldSnapshot w, Division d, List<Division> field, long now) {
+        if (d.digging != 0 || d.trench != 0) return false;                  // it digs a trench, or holds one
         if (!d.placed || !d.embarked.isEmpty() || d.afloat()) return false;
         boolean holding = d.order.type == Order.Type.HOLD && d.order.secs <= 0 && d.order.then.isEmpty();
         boolean fighting = d.status == Division.Status.ATTACKING || d.status == Division.Status.DEFENDING || d.status == Division.Status.FIRING
@@ -284,7 +285,7 @@ public final class Barracks {
         if (!holding || fighting || Field.auto(w, d)) { d.wasBusy = true; d.idleSince = 0; return false; }
         if (!d.wasBusy || !d.returnIdle || d.guard || d.parent != null) { d.idleSince = 0; return false; }
         for (Division e : field)
-            if (w.relation(d.nation, e.nation) == Relation.WAR && Field.dist(d, e) <= Field.CONTACT * 4) { d.idleSince = 0; return false; }
+            if (w.fights(d.nation, e.nation) && Field.dist(d, e) <= Field.CONTACT * 4) { d.idleSince = 0; return false; }
         if (d.idleSince <= 0) { d.idleSince = now; return false; }
         if (now - d.idleSince < IDLE_RETURN * 20L) return false;
         d.wasBusy = false;

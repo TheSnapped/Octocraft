@@ -171,9 +171,25 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
         /** the gear of a man: his unit's own (gear/{culture}_{dress}.json), his branch's, his skin's (the native
          *  warriors: gear/{culture}_{n}.json), else his army's (gear/{culture}.json) */
         static String key(SoldierEntity e) {
+            String era = era(e);
+            if (!era.isEmpty())
+                for (String k : new String[]{dressKey(e), branchKey(e)}) {
+                    if (k == null) continue;
+                    if (has("gear/" + era + k + ".json")) return era + k;
+                    if (has("gear/" + k + ".json")) return k;                 // a dress that looked the same then
+                }
             for (String k : new String[]{dressKey(e), branchKey(e), e.culture() + "_" + e.skin()})
                 if (k != null && has("gear/" + k + ".json")) return k;
-            return e.culture();
+            return !era.isEmpty() && has("gear/" + era + e.culture() + ".json") ? era + e.culture() : e.culture();
+        }
+
+        /** the folder of the uniforms his nation wears ("1836/": before the field tunic; "": the 1850s on; "1914/": khaki and field grey; "1916/": helmets and trench dress) */
+        static String era(SoldierEntity e) {
+            var s = ClientState.snapshot;
+            if (s == null || !s.techOn || e.culture().startsWith("native")) return "";
+            var n = e.nationId() == null ? null : s.nations.get(e.nationId());
+            for (String y : new String[]{"1916", "1914"}) if (dev.octocraft.world.tech.TechService.allowed(s, n, "look:soldier_" + y)) return y + "/";
+            return dev.octocraft.world.tech.TechService.allowed(s, n, "look:soldier_1854") ? "" : "1836/";
         }
 
         @Override
@@ -255,12 +271,17 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, PlayerMo
      */
     @Override
     public ResourceLocation getTextureLocation(SoldierEntity e) {
+        String era = GearLayer.era(e);
         for (String k : new String[]{GearLayer.dressKey(e), GearLayer.branchKey(e)}) {
             if (k == null) continue;
+            if (!era.isEmpty() && GearLayer.has("textures/entity/soldier/" + era + k + "_" + e.skin() + ".png"))
+                return Octocraft.id("textures/entity/soldier/" + era + k + "_" + e.skin() + ".png");
             String path = "textures/entity/soldier/" + k + "_" + e.skin() + ".png";
             if (GearLayer.has(path)) return Octocraft.id(path);
         }
-        return Octocraft.id("textures/entity/soldier/" + e.culture() + "_" + e.skin() + ".png");
+        String line = e.culture() + "_" + e.skin() + ".png";
+        if (!era.isEmpty() && GearLayer.has("textures/entity/soldier/" + era + line)) return Octocraft.id("textures/entity/soldier/" + era + line);
+        return Octocraft.id("textures/entity/soldier/" + line);
     }
 
     /** a man lying prone (pinned in the open) is drawn flat on the ground, head toward the enemy */

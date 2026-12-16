@@ -1,0 +1,24 @@
+{
+  "name": "Power Station",
+  "category": "industry",
+  "structure": "octocraft:motor/power_station",
+  "description": "Dynamos behind tall windows. Burns coal and gives the town power for electric workshops (building level III) and for aluminium.",
+  "min_tier": "town",
+  "cost": {
+    "brick": 260,
+    "stone": 140,
+    "metal": 120,
+    "glass": 40
+  },
+  "effects": {
+    "power": 24
+  },
+  "production": {
+    "workers": 5,
+    "cycle_seconds": 20,
+    "inputs": {
+      "minecraft:coal": 3
+    },
+    "outputs": {}
+  }
+}

@@ -153,10 +153,16 @@ def tinted(img, name):
     return img
 
 
+MISSING = set()
+
+
 def tex(name):
     img = T.get(name)
     if img is None:
-        img = Image.new("RGBA", (16, 16), (200, 0, 200, 255))
+        if name not in MISSING:
+            MISSING.add(name)
+            print("no texture:", name)
+        img = Image.new("RGBA", (16, 16), (120, 110, 95, 255))
     return tinted(img, name)
 
 
@@ -170,6 +176,11 @@ def paste_face(canvas, img, o, u, v, shade):
     if bw <= 0 or bh <= 0:
         return
     w, h = img.size
+    pad = Image.new("RGBA", (w + 2, h + 2))                # a border of the edge pixels: no seams between faces
+    for q, at in ((img.crop((0, 0, w, 1)), (1, 0)), (img.crop((0, h - 1, w, h)), (1, h + 1)), (img.crop((0, 0, 1, h)), (0, 1)), (img.crop((w - 1, 0, w, h)), (w + 1, 1))):
+        pad.paste(q, at)
+    pad.paste(img, (1, 1))
+    img = pad
     det = u[0] * v[1] - u[1] * v[0]
     if abs(det) < 1e-6:
         return
@@ -177,7 +188,7 @@ def paste_face(canvas, img, o, u, v, shade):
     ia, ib = v[1] / det, -v[0] / det
     ic, id_ = -u[1] / det, u[0] / det
     ox, oy = o[0] - bx0, o[1] - by0
-    data = (ia * w, ib * w, -(ia * ox + ib * oy) * w, ic * h, id_ * h, -(ic * ox + id_ * oy) * h)
+    data = (ia * w, ib * w, -(ia * ox + ib * oy) * w + 1, ic * h, id_ * h, -(ic * ox + id_ * oy) * h + 1)
     face = img.transform((bw, bh), Image.AFFINE, data, resample=Image.NEAREST)
     # mask to the parallelogram
     mask = Image.new("L", (bw, bh), 0)
@@ -201,7 +212,7 @@ def render(b):
     def P(x, y, z):
         return (ox + (x - z) * S, oy + (x + z) * S / 2 - y * S)
 
-    full = {k for k, (n, p) in b.blocks.items() if shape(n.split(":")[-1], p) == (0, 0, 0, 1, 1, 1)}
+    full = {k for k, (n, p) in b.blocks.items() if not n.endswith("air") and shape(n.split(":")[-1], p) == (0, 0, 0, 1, 1, 1)}
     for (x, y, z) in sorted(b.blocks, key=lambda k: (k[0] + k[2] + k[1], k[1])):
         name, props = b.blocks[(x, y, z)]
         n = name.split(":")[-1]

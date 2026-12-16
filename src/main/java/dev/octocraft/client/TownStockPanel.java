@@ -54,7 +54,7 @@ public final class TownStockPanel {
         Theme.panel(g, x, y, x + W, y + h);
         g.renderOutline(x, y, W, h, 0xFF6B5A3A);
         int cx = x + 6, cy = y + 5;
-        g.drawString(f, f.plainSubstrByWidth(t.name(), W - 12), cx, cy, GOLD, false);
+        Theme.line(g, f, t.name(), W - 12, cx, cy, GOLD, false);
         cy += 11;
         if (st == null) {
             g.drawString(f, "No report from this town yet.", cx, cy, DIM, false);
@@ -70,11 +70,15 @@ public final class TownStockPanel {
         for (var e : supplies()) {
             int px = cx + (i % perRow()) * CELL, py = cy + (i / perRow()) * 20;
             g.renderItem(e.getValue().iconStack(), px, py);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);
             g.drawString(f, shortCount(st.supply(e.getValue())), px + 17 - Math.min(14, f.width(shortCount(st.supply(e.getValue()))) / 2), py + 10, AMBER, true);
+            g.pose().popPose();
             i++;
         }
         cy += (supplies().size() + perRow() - 1) / perRow() * 20 + 2;
         g.drawString(f, "STOCK", cx, cy, TEXT, false);
+        int stockY = cy;
         cy += 11;
         List<Map.Entry<String, Integer>> items = new ArrayList<>(st.stockpile.entrySet());
         items.sort((a, b) -> b.getValue() - a.getValue());
@@ -85,11 +89,14 @@ public final class TownStockPanel {
             int px = cx + (i % perRow()) * CELL, py = cy + (i / perRow()) * 20;
             g.renderItem(new ItemStack(TownState.item(e.getKey())), px, py);
             String n = shortCount(e.getValue());
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);
             g.drawString(f, n, px + 17 - Math.min(14, f.width(n) / 2), py + 10, st.neverSpend.contains(e.getKey()) ? RED : TEXT, true);
+            g.pose().popPose();
         }
         int stockRows = Math.max(1, Math.min(STOCK_ROWS, (items.size() + perRow() - 1) / perRow()));
         cy += stockRows * 20 + 1;
-        if (items.size() > max) g.drawString(f, "+" + (items.size() - max) + " more", x + W - 6 - f.width("+" + (items.size() - max) + " more"), cy - 9, DIM, false);
+        if (items.size() > max) g.drawString(f, "+" + (items.size() - max) + " more", x + W - 6 - f.width("+" + (items.size() - max) + " more"), stockY, DIM, false);
         g.drawString(f, "TODAY  made / used", cx, cy, TEXT, false);
         cy += 11;
         var rows = today(st);
@@ -102,7 +109,7 @@ public final class TownStockPanel {
             g.pose().scale(0.6f, 0.6f, 1f);
             g.renderItem(icon, 0, 0);
             g.pose().popPose();
-            g.drawString(f, f.plainSubstrByWidth(icon.getHoverName().getString(), W - 90), cx + 12, cy, DIM, false);
+            Theme.line(g, f, icon.getHoverName().getString(), W - 90, cx + 12, cy, DIM, false);
             String made = e.getValue()[0] > 0 ? "+" + shortCount(e.getValue()[0]) : "", used = e.getValue()[1] > 0 ? "-" + shortCount(e.getValue()[1]) : "";
             g.drawString(f, made, x + W - 44 - f.width(made), cy, GREEN, false);
             g.drawString(f, used, x + W - 6 - f.width(used), cy, RED, false);

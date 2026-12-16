@@ -42,6 +42,8 @@ public final class Brigades {
     /** strength against the enemy's at which he breaks off */
     public static double HOPELESS = 0.4;
     public static int MAX = 12;
+    /** and with permanent divisions */
+    public static int MAX_DIVISION = 20;
 
     enum Phase { FORM, BOMBARD, ASSAULT, HOLD, BREAK_OFF }
 
@@ -82,7 +84,9 @@ public final class Brigades {
         for (Division d : w.divisions)
             if (d.nation.equals(n.id) && want.contains(d.id.toString()) && !d.training() && d.parent == null) sel.add(d);
         if (sel.size() < 2) return "Select two or more divisions to form a brigade (detachments and ones in training don't count).";
-        if (sel.size() > MAX) return "A brigade has at most " + MAX + " divisions.";
+        boolean big = dev.octocraft.world.tech.TechService.allowed(w, n, "order:divisions");
+        int max = big ? MAX_DIVISION : MAX;
+        if (sel.size() > max) return big ? "One general commands at most " + max + " formations." : "A brigade has at most " + max + " divisions.";
         // the general who already leads the most of them, else one without a command, else a new one
         General g = null;
         int most = 0;
@@ -233,7 +237,7 @@ public final class Brigades {
 
         // hopeless: away while there is something to save (later from a place he was told to hold)
         double ratio = theirs <= 0 ? 99 : ours / theirs;
-        if (contact && ratio < HOPELESS * (g.has(General.Trait.AGGRESSIVE) ? 0.7 : 1) * (defensive ? 0.6 : 1)) {
+        if (contact && ratio < HOPELESS * (g.has(General.Trait.AGGRESSIVE) ? 0.7 : 1) * g.risk.breakOff * (defensive ? 0.6 : 1)) {
             next(b, Phase.BREAK_OFF, now);
             for (Division d : army) order(d, Order.Type.FALL_BACK, d.x - ux * 220, d.z - uz * 220, null, true);
             Operations.say(server, w, g, "Breaking off: they are too strong for us (" + Operations.odds(ratio) + ").", now);
@@ -497,7 +501,7 @@ public final class Brigades {
     static List<Division> enemies(WorldSnapshot w, General g) {
         List<Division> out = new ArrayList<>();
         for (Division e : w.divisions)
-            if (!e.training() && e.embarked.isEmpty() && e.placed && w.relation(g.nation, e.nation) == Relation.WAR) out.add(e);
+            if (!e.training() && e.embarked.isEmpty() && e.placed && w.fights(g.nation, e.nation)) out.add(e);
         return out;
     }
 }

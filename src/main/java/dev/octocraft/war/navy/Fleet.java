@@ -29,7 +29,9 @@ public final class Fleet {
         /** carry the embarked divisions to the point and land them */
         INVASION,
         /** back to the home port */
-        RETURN
+        RETURN,
+        /** lay the mines aboard at the point, then home ({@link Mines}) */
+        LAY_MINES
     }
 
     public enum Status { IN_PORT, SAILING, ON_STATION, IN_BATTLE, RETREATING, LANDING }
@@ -74,6 +76,7 @@ public final class Fleet {
     /** the sea area it works in (null: its own points) and its call on coal and stores (1 high - 3 low) */
     public UUID region;
     public int priority = 2;
+    public Formation formation = Formation.WEDGE;
     /** the mission it left to coal in port, taken up again once its bunkers are full (null: none) */
     public Mission resume;
 
@@ -205,6 +208,7 @@ public final class Fleet {
         t.put("stores", sc);
         if (region != null) t.putUUID("region", region);
         t.putInt("priority", priority);
+        t.putString("formation", formation.name());
         if (resume != null) t.putString("resume", resume.name());
         return t;
     }
@@ -230,6 +234,7 @@ public final class Fleet {
         try { f.mission = Mission.valueOf(t.getString("mission")); } catch (IllegalArgumentException ignored) {}
         for (Tag x : t.getList("points", Tag.TAG_COMPOUND)) f.points.add(new double[] {((CompoundTag) x).getDouble("x"), ((CompoundTag) x).getDouble("z")});
         f.leg = t.getInt("leg");
+        f.formation = Formation.of(t.getString("formation"));
         try { f.status = Status.valueOf(t.getString("status")); } catch (IllegalArgumentException ignored) {}
         for (Tag x : t.getList("embarked", Tag.TAG_STRING)) f.embarked.add(UUID.fromString(x.getAsString()));
         CompoundTag sc = t.getCompound("stores");

@@ -86,7 +86,7 @@ public final class ShipNames {
      * "HMS Warrior", "Gloire", "Ariel" (a clipper)
      */
     public static String pick(String culture, ShipClass c, Collection<String> taken, Random r) {
-        boolean transport = c == ShipClass.CLIPPER || c == ShipClass.STEAM_CLIPPER;
+        boolean transport = c.transport();
         String pre = transport ? "" : prefix(culture);
         String[] list = transport ? CLIPPER_NAMES : NAVIES.getOrDefault(culture == null ? "" : culture, NAVIES.get("british")).names;
         int start = r.nextInt(list.length);

@@ -1,11 +1,14 @@
 {
   "values": [
     "octocraft:rifle",
+    "octocraft:magazine_rifle",
     "octocraft:musket",
     "octocraft:small_arms_ammo",
     "octocraft:uniform",
     "octocraft:radio_set",
     "octocraft:medical_supplies",
-    "octocraft:cavalry_horse"
+    "octocraft:cavalry_horse",
+    "octocraft:machine_gun",
+    "octocraft:hand_grenade"
   ]
 }

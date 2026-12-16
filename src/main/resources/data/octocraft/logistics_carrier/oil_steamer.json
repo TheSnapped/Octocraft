@@ -1,0 +1,12 @@
+{
+  "name": "Oil-fired Steamer",
+  "mode": "sea",
+  "speed": 9.6,
+  "capacity": 14000,
+  "fuel": "octocraft:crude_oil",
+  "fuel_per_1000_blocks": 8,
+  "terminal": "octocraft:port",
+  "fleet": 1,
+  "order": 7,
+  "colour": 5271676
+}

@@ -27,6 +27,7 @@ import bld_defence
 import bld_resources
 import bld_plantation
 import bld_works
+import bld_motor
 import bld_landmarks
 import bld_culture
 import civic
@@ -100,6 +101,8 @@ for n, fn in bld_plantation.ALL.items():
     BUILDINGS[f"farm/{n}"] = fn
 for n, fn in bld_works.ALL.items():
     BUILDINGS[f"works/{n}"] = fn
+for n, fn in bld_motor.ALL.items():                  # 1870 to 1913, with the tech tree
+    BUILDINGS[f"motor/{n}"] = fn
 
 if __name__ == "__main__":
     only = sys.argv[1:]

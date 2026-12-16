@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "tag": "minecraft:sand"
+    }
+  },
+  "result": {
+    "id": "octocraft:sandbags",
+    "count": 2
+  }
+}

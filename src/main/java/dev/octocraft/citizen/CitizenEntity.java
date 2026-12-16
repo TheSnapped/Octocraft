@@ -41,6 +41,8 @@ import java.util.UUID;
 public class CitizenEntity extends PathfinderMob {
     private static final EntityDataAccessor<String> STYLE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    /** the town's id for the client, which dresses them by what its nation knows (world.tech) */
+    private static final EntityDataAccessor<String> TOWN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.STRING);
     private UUID town;
     /** crew of a shipment's vehicle (vehicle.Convoys): can be killed; the seat key is the vehicle or engine seat */
     private UUID crewOf;
@@ -68,11 +70,15 @@ public class CitizenEntity extends PathfinderMob {
 
     public void setup(UUID town, String style, int skin) {
         this.town = town;
+        entityData.set(TOWN, town == null ? "" : town.toString());
         entityData.set(STYLE, style);
         entityData.set(SKIN, skin);
     }
 
     public UUID town() { return town; }
+
+    /** the same, on the client ("": none) */
+    public String townText() { return entityData.get(TOWN); }
 
     public void setCrew(UUID freight, int seat) {
         crewOf = freight;
@@ -82,6 +88,13 @@ public class CitizenEntity extends PathfinderMob {
     public UUID crewOf() { return crewOf; }
 
     public int crewSeat() { return crewSeat; }
+
+    /** an explorer out in the country (world.Explorers), or null */
+    private UUID explorer;
+
+    public void setExplorer(UUID id) { explorer = id; }
+
+    public UUID explorer() { return explorer; }
 
     public boolean isCrew() { return crewOf != null; }
 
@@ -226,6 +239,7 @@ public class CitizenEntity extends PathfinderMob {
         super.defineSynchedData(b);
         b.define(STYLE, Defs.DEFAULT_STYLE);
         b.define(SKIN, 0);
+        b.define(TOWN, "");
     }
 
     @Override
@@ -275,7 +289,8 @@ public class CitizenEntity extends PathfinderMob {
         super.die(source);
         if (!(level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
         if (crewOf != null) dev.octocraft.vehicle.Convoys.crewDied(sl, this, source);
-        else if (town != null) dev.octocraft.town.TownService.citizenKilled(sl.getServer(), town);   // one fewer in the town
+        else if (explorer != null) dev.octocraft.world.Explorers.killed(sl, explorer);
+        if (crewOf == null && town != null) dev.octocraft.town.TownService.citizenKilled(sl.getServer(), town);   // one fewer in the town
     }
 
     @Override
@@ -318,7 +333,7 @@ public class CitizenEntity extends PathfinderMob {
             double d2 = mob.distanceToSqr(p.getX() + 0.5, mob.getY(), p.getZ() + 0.5);
             if (d2 > 36) {                                           // on the way to work
                 if (mob.getNavigation().isDone() || mob.tickCount % 40 == 0)
-                    mob.getNavigation().moveTo(p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, 0.6);
+                    mob.getNavigation().moveTo(p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, mob.explorer != null ? 0.85 : 0.6);
                 return;
             }
             if (--pause > 0) return;                                 // at work: short moves and swings

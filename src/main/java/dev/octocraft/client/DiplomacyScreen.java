@@ -190,7 +190,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         Relation rel = s.relation(mine.id, t.id);
         lines.add(new Line(Component.literal(t.name).withStyle(st -> st.withColor(t.colour).withBold(true)), rx, ry, GOLD));
         lines.add(new Line(Component.translatable("ui.octocraft.rel." + rel.name().toLowerCase())
-                .append(subjectNote(s, mine, t)), rx + 150, ry, 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, t)));
+                .append(subjectNote(s, mine, t)), rx + Math.max(150, font.width(Component.literal(t.name).withStyle(ChatFormatting.BOLD)) + 10), ry, 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, t)));
         ry += 12;
         if (dev.octocraft.world.Bondage.holdsSlaves(t) || dev.octocraft.world.Bondage.abolitionist(t)) {
             boolean slaver = dev.octocraft.world.Bondage.holdsSlaves(t);
@@ -237,7 +237,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
                         String.format("%.1f", Math.max(0, (g.expires() - s.gameTime) / (double) LawService.DAY))));
             }
             Component endLabel = endLabel(g, mine);
-            int textEnd = wrapped(txt, rx, ry + 4, TEXT, 11);
+            int textEnd = wrappedTo(txt, rx, ry + 4, TEXT, left() + W - (endLabel != null && leader ? 92 : 12)) + 1;
             if (endLabel != null && leader) {
                 Button end = addRenderableWidget(dev.octocraft.client.Theme.button(endLabel, btn -> PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(
                                 Op.END_AGREEMENT.ordinal(), g.id().toString(), "", "", List.of(), List.of(), "", noticeDays, 0)))
@@ -251,6 +251,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             ry += 12;
         }
         ry += 4;
+        if (s.safe.contains(t.id)) ry = wrapped(Component.literal("Under truce: nobody who leads it is online. It can't attack or be attacked."), rx, ry, GOLD, 11);
         if (t.charter != null) {                                       // an AI-led state (world.StateAi): its charter and governor
             boolean ours = mine.id.equals(s.overlordOf(t.id));
             ry = wrapped(Component.literal("Led by its governor, " + t.charter.governor + (ours ? ". Loyalty " + (int) t.charter.loyalty + " of 100." : ".")), rx, ry, GOLD, 11);
@@ -324,13 +325,13 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         if (give + take == 0) ex.active = false;
         buttons.add(ex);
         if (mine.id.equals(s.overlordOf(t.id))) {               // my subject: my marked land handed over outright
-            List<Long> mineMarked = StrategicMapScreen.marked.stream().filter(c -> mine.id.equals(s.claims.get(c.longValue()))).toList();
-            Button grant = dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.grant_land", give), btn -> {
+            List<Long> mineMarked = StrategicMapScreen.marked.stream().filter(c -> !s.claims.containsKey(c.longValue()) || mine.id.equals(s.claims.get(c.longValue()))).toList();
+            Button grant = dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.grant_land", mineMarked.size()), btn -> {
                 PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.GRANT_LAND.ordinal(), t.id.toString(), "", "", mineMarked, List.of(), "", 0, replyHours));
                 StrategicMapScreen.marked.clear();
             }).build();
             grant.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.grant_land.desc")));
-            if (give == 0) grant.active = false;
+            if (mineMarked.isEmpty()) grant.active = false;
             buttons.add(grant);
         }
         if (rel == Relation.WAR) {                  // terms: the marked land either way, a truce of the chosen length
@@ -675,7 +676,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             d.active = leader;
             y = Math.max(y + 16, textEnd + 3);
             if (!o.message().isEmpty()) {
-                lines.add(new Line(Component.literal("\"" + font.plainSubstrByWidth(o.message(), W - 160) + "\"").withStyle(ChatFormatting.ITALIC), x + 8, y, DIM));
+                lines.add(new Line(Component.literal("\"" + dev.octocraft.client.army.MapKeys.ellipsis(font, o.message(), W - 160) + "\"").withStyle(ChatFormatting.ITALIC), x + 8, y, DIM));
                 y += 11;
             }
         }
@@ -845,7 +846,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         g.enableScissor(x, viewTop(), x + W, viewBottom());
         for (Line l : lines) if (!l.fixed) g.drawString(font, l.text, l.x, l.y, l.colour);
         g.disableScissor();
-        for (Line l : lines) if (l.fixed) g.drawString(font, l.text, l.x, l.y, l.colour);
+        for (Line l : lines) if (l.fixed) Theme.line(g, font, l.text, left() + W - 236 - Theme.PAD - l.x, l.x, l.y, l.colour, true);      // up to the buttons of the bottom row
         for (int which : inbox ? new int[]{3} : new int[]{1, 2}) {
             if (max(which) <= 0) continue;
             int bx = barX(which);

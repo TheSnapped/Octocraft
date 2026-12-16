@@ -58,6 +58,19 @@
         "outputs": {
           "octocraft:cloth": 4
         }
+      },
+      {
+        "id": "observation_balloon",
+        "name": "Observation balloons",
+        "family": "balloon",
+        "cycle_seconds": 180,
+        "inputs": {
+          "#octocraft:cloth": 80,
+          "octocraft:rope": 20
+        },
+        "outputs": {
+          "octocraft:observation_balloon": 1
+        }
       }
     ]
   }

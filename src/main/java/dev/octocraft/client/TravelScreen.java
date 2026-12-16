@@ -154,7 +154,7 @@ public class TravelScreen extends Screen {
             if (i % 2 == 1) g.fill(x + 4, ry, x + W - 10, ry + ROW, 0x14FFFFFF);
             boolean blocked = !o.getString("blocked").isEmpty();
             String name = o.getString("townName") + (o.getBoolean("own") ? "" : " (" + o.getString("nation") + ")");
-            Tips.shadowed(g, font, font.plainSubstrByWidth(name, 154), x + 12, ry + 6, blocked ? Theme.DIM : Theme.PAPER, mouseX, mouseY,
+            Tips.shadowed(g, font, dev.octocraft.client.army.MapKeys.ellipsis(font, name, 154), x + 12, ry + 6, blocked ? Theme.DIM : Theme.PAPER, mouseX, mouseY,
                     route(o) + "\nIn the period: " + o.getString("era"));
             g.drawString(font, ClientTravel.modeName(o.getString("mode")), x + 170, ry + 6, Theme.KHAKI);
             g.drawString(font, String.format("%.0f km", o.getDouble("km")), x + 236, ry + 6, Theme.KHAKI);

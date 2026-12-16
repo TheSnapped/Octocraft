@@ -99,7 +99,8 @@ public final class Lasso {
         brush.removeIf((long k) -> {
             UUID owner = s.claims.get(k);
             if (tool == StrategicMapScreen.Tool.UNCLAIM) return mine == null || !mine.id.equals(owner);
-            if (tool == StrategicMapScreen.Tool.MARK) return owner == null;     // any claimed land
+            if (tool == StrategicMapScreen.Tool.MARK)                 return owner == null && (mine == null || !s.hasSubjects(mine.id) || mc.level == null      // claimed land, and free land for a subject
+                        || Seas.isOpenSea(mc.level, ChunkPos.getX(k), ChunkPos.getZ(k)));
             ChunkPos c = new ChunkPos(k);
             if (owner != null || mc.level == null) return true;
             if (!seaCache.computeIfAbsent(k, kk -> Seas.isOpenSea(mc.level, c.x, c.z))) return false;

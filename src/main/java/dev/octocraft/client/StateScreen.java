@@ -143,6 +143,8 @@ public class StateScreen extends Screen implements StrategicUi {
                 t.putString("flag", f.text());
                 send(StateAi.Op.SET_FLAG, t);
             }))).bounds(x + 66, y + 2, 50, 14).build()).active = may;
+            addRenderableWidget(Theme.button(Component.literal("Send aid…"), b -> minecraft.setScreen(new AidScreen(this, state))).bounds(x + 120, y + 2, 64, 14)
+                    .tooltip(Tooltip.create(Component.literal("Settlers and goods from one of your towns to one of theirs, by road or sea. A state under harsh laws needs them to grow"))).build()).active = may;
             Nation m = ClientState.myNation();
             int most = m == null ? 0 : (int) Math.min(2000, m.treasury);
             gift = Math.min(gift, most);
@@ -187,8 +189,7 @@ public class StateScreen extends Screen implements StrategicUi {
             go.active = may && edited;
             addRenderableWidget(Theme.button(Component.literal("Take back"), b -> minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes -> {
                 if (yes) { send(StateAi.Op.ANNEX, new CompoundTag()); minecraft.setScreen(parent); } else minecraft.setScreen(this);
-            }, Component.literal("Take " + title.getString() + " back into your nation?"), Component.literal("Its towns, regiments and treasury become yours and the state is no more. Costs "
-                    + StateAi.ANNEX_PP + " political power; its loyalty must be at least " + StateAi.ANNEX_LOYALTY + ".")))).bounds(right, by, 70, 16).build()).active = may;
+            }, Component.literal("Take " + title.getString() + " back into your nation?"), Component.literal("Its towns, regiments and treasury become yours and the state is no more.")))).bounds(right, by, 70, 16).build()).active = may;
         }
     }
 
@@ -276,7 +277,7 @@ public class StateScreen extends Screen implements StrategicUi {
         if (n == null || n.charter == null) return;
         Charter c = n.charter;
         FlagArt.draw(g, shown(), x, y + 2, 60);
-        g.drawString(font, font.plainSubstrByWidth(c.governor, 118), x + 66, y + 20, Theme.PAPER, false);
+        Theme.line(g, font, c.governor, 118, x + 66, y + 20, Theme.PAPER, false);
         long towns = ClientTowns.towns().stream().filter(t -> n.id.equals(t.nation())).count();
         g.drawString(font, towns + (towns == 1 ? " town, " : " towns, ") + n.population + " people", x + 66, y + 31, Theme.KHAKI, false);
         long men = ClientState.snapshot.divisions.stream().filter(d -> n.id.equals(d.nation)).mapToInt(d -> d.men).sum();

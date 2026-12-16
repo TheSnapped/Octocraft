@@ -183,7 +183,7 @@ public final class Menu implements Popup {
         if (searchable) {
             String q = query.isEmpty() ? "Type to search…" : query + ((System.currentTimeMillis() / 400) % 2 == 0 ? "_" : "");
             g.fill(x + 2, ry, x + w - 2, ry + ROW, 0xFF120C08);
-            g.drawString(font, font.plainSubstrByWidth(q, w - 10), x + 5, ry + 2, query.isEmpty() ? Theme.DIM : Theme.PAPER, false);
+            dev.octocraft.client.Theme.line(g, font, q, w - 10, x + 5, ry + 2, query.isEmpty() ? Theme.DIM : Theme.PAPER, false);
             ry += ROW + 2;
         }
         if (shown.isEmpty()) g.drawString(font, query.isEmpty() ? "(nothing to choose)" : "(no match)", x + 5, ry + 2, Theme.DIM, false);
@@ -197,7 +197,7 @@ public final class Menu implements Popup {
                 case SEPARATOR -> g.fill(x + 4, ry + 2, x + w - 4, ry + 3, Theme.EDGE);
                 case HEADER -> {
                     g.fill(x + 1, ry, x + w - 1, ry + rh, Theme.OLIVE);
-                    g.drawString(font, font.plainSubstrByWidth(r.label, w - 10), x + 5, ry + 2, Theme.BRASS, false);
+                    dev.octocraft.client.Theme.line(g, font, r.label, w - 10, x + 5, ry + 2, Theme.BRASS, false);
                 }
                 default -> {
                     boolean lit = k == over || (over < 0 && k == hot);
@@ -205,7 +205,7 @@ public final class Menu implements Popup {
                     else if (lit) g.fill(x + 1, ry, x + w - 1, ry + rh, 0xFF3A2E22);
                     else if (r.marked) g.fill(x + 1, ry, x + w - 1, ry + rh, Theme.OLIVE);
                     int colour = !r.enabled ? Theme.DIM : lit ? Theme.PAPER : r.marked ? Theme.BRASS : Theme.KHAKI;
-                    g.drawString(font, font.plainSubstrByWidth(r.label, w - 12), x + 6, ry + 2, colour, false);
+                    dev.octocraft.client.Theme.line(g, font, r.label, w - 12, x + 6, ry + 2, colour, false);
                     if (k == over && r.tip != null && !r.tip.isEmpty()) tipRow = r;
                 }
             }

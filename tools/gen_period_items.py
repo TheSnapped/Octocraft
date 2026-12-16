@@ -853,6 +853,44 @@ ICONS.update({
     'mortar': coehorn,
 })
 
+def maxim():
+    px = blank()                                            # the fat water jacket on three legs
+    for x in range(1, 11):
+        for y in range(4, 8): put(px, x, y, lit((96, 102, 78), x, y, 0.35))
+    for x in range(10, 15):
+        for y in range(4, 9): put(px, x, y, lit((70, 72, 78), x, y, 0.3))
+    put(px, 0, 5, (50, 52, 58)); put(px, 0, 6, (50, 52, 58))
+    for k in range(6):
+        put(px, 8 - k, 8 + k, (84, 88, 66)); put(px, 9 + k, 8 + k, (84, 88, 66)); put(px, 8, 8 + k, (72, 76, 58))
+    for y in (9, 10, 11): put(px, 12, y, (196, 160, 80))
+    return outline(px)
+
+
+def shielded(heavy):
+    px = blank()                                            # a steel gun behind its shield
+    n, w = (10, 4) if heavy else (11, 2)
+    for i in range(n):
+        for y in range(w): put(px, 13 - i, (2 + i * 2 // 3 if heavy else 5) + y, lit((92, 98, 78), 13 - i, y, 0.35))
+    for y in range(3, 12): put(px, 8, y, lit((118, 124, 98), 8, y, 0.3)); put(px, 7, y, lit((104, 110, 86), 7, y, 0.3))
+    for i in range(6): put(px, 5 - i, 10 + i // 2, (84, 88, 66)); put(px, 5 - i, 11 + i // 2, (70, 74, 56))
+    for y in range(16):
+        for x in range(16):
+            r = ((x - 8) ** 2 + (y - 11) ** 2) ** 0.5
+            if 2.4 < r < 4 or r < 0.9: put(px, x, y, lit((120, 80, 44), x, y, 0.3))
+    return outline(px)
+
+
+def stokes():
+    px = blank()                                            # a pipe, a plate and two legs
+    for i in range(11):
+        for d in range(3): put(px, 4 + i // 2 + d, 13 - i, lit((92, 98, 78), 4 + i // 2 + d, 13 - i, 0.4))
+    for x in range(2, 9): put(px, x, 14, (70, 74, 56))
+    for k in range(7): put(px, 9 + k // 2, 7 + k, (84, 88, 66))
+    return outline(px)
+
+
+ICONS.update({'machine_gun': maxim, 'trench_mortar': stokes, 'qf_gun': lambda: shielded(False), 'heavy_howitzer': lambda: shielded(True)})
+
 if __name__ == '__main__':
     for k, f in ICONS.items():
         png(os.path.join(OUT, k + '.png'), f())

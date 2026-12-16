@@ -30,13 +30,14 @@ import net.minecraft.world.level.storage.LevelResource;
  * redrawn every so often, so new buildings, rail lines and craters appear.
  */
 public final class LiveTiles {
-    private static final int SIZE = 512, CHUNKS_PER_TICK = 24, RESCAN_TICKS = 200, SAVE_TICKS = 1200, RADIUS = 10;
+    private static final int SIZE = 512, CHUNKS_PER_TICK = 24, RESCAN_TICKS = 200, SAVE_TICKS = 1200, RADIUS = 10, MOST = 160;
 
     private static final class Tile {
         NativeImage img;
         DynamicTexture tex;
         ResourceLocation loc;
         boolean dirty, unsaved;
+        int used;                                                // the tick it was last drawn on or shown
     }
 
     private static final Map<Long, Tile> tiles = new HashMap<>();
@@ -50,7 +51,7 @@ public final class LiveTiles {
 
     // ---- lifecycle ----------------------------------------------------------------------------------
     /** the folder for this world: per single-player save, or per server address */
-    private static Path folder() {
+    static Path folder() {
         if (dir != null) return dir;
         Minecraft mc = Minecraft.getInstance();
         String id;
@@ -58,7 +59,7 @@ public final class LiveTiles {
             id = "sp_" + mc.getSingleplayerServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName();
         } else {
             ServerData sd = mc.getCurrentServer();
-            id = "mp_" + (sd == null ? "unknown" : sd.ip);
+            id = "mp_" + (sd == null ? "unknown" : sd.ip) + "_" + dev.octocraft.world.MapScale.scale();   // another scale is another world
         }
         dir = mc.gameDirectory.toPath().resolve("octocraft").resolve("livemap").resolve(id.replaceAll("[^A-Za-z0-9._-]", "_"));
         return dir;
@@ -66,6 +67,7 @@ public final class LiveTiles {
 
     public static void clear() {
         saveAll();
+        ExploredMap.clear();
         for (Tile t : tiles.values()) if (t.loc != null) Minecraft.getInstance().getTextureManager().release(t.loc);
         tiles.clear();
         absent.clear();
@@ -102,6 +104,34 @@ public final class LiveTiles {
         }
         if (ticks % 20 == 0) for (Tile t : tiles.values()) if (t.dirty && t.tex != null) { t.tex.upload(); t.dirty = false; }
         if (ticks % SAVE_TICKS == 0) saveAll();
+        if (ticks % 100 == 0 && tiles.size() > MOST) letGo();
+        ExploredMap.tick();
+    }
+
+    /** explorers chart far more land than one player sees: tiles not looked at for a while go back to the disk */
+    private static void letGo() {
+        saveAll();
+        for (var it = tiles.values().iterator(); it.hasNext(); ) {
+            Tile t = it.next();
+            if (t.unsaved || ticks - t.used < 200) continue;
+            Minecraft.getInstance().getTextureManager().release(t.loc);
+            it.remove();
+        }
+    }
+
+    /** land an explorer surveyed (world.Explorers): drawn where the player hasn't been */
+    static void surveyed(long cell, byte[] colours) {
+        int n = dev.octocraft.world.Explorers.BLOCKS;
+        int x0 = ChunkPos.getX(cell) * n, z0 = ChunkPos.getZ(cell) * n;
+        Tile t = tile(x0 >> 9, z0 >> 9, true);
+        int ox = x0 & 511, oz = z0 & 511;
+        for (int z = 0; z < n; z++)
+            for (int x = 0; x < n; x++) {
+                byte c = colours[z * n + x];
+                if (c != 0 && t.img.getPixelRGBA(ox + x, oz + z) == 0) t.img.setPixelRGBA(ox + x, oz + z, MapColor.getColorFromPackedId(c));
+            }
+        t.dirty = true;
+        t.unsaved = true;
     }
 
     // ---- drawing ------------------------------------------------------------------------------------
@@ -139,7 +169,10 @@ public final class LiveTiles {
     private static Tile tile(int rx, int rz, boolean create) {
         long k = ChunkPos.asLong(rx, rz);
         Tile t = tiles.get(k);
-        if (t != null) return t;
+        if (t != null) {
+            t.used = ticks;
+            return t;
+        }
         if (!create && absent.contains(k)) return null;
         Path p = folder().resolve(rx + "_" + rz + ".png");
         NativeImage img = null;
@@ -160,6 +193,7 @@ public final class LiveTiles {
         absent.remove(k);
         t = new Tile();
         t.img = img;
+        t.used = ticks;
         t.tex = new DynamicTexture(img);
         t.loc = Octocraft.id("livemap/" + (rx < 0 ? "m" + -rx : rx) + "_" + (rz < 0 ? "m" + -rz : rz));
         Minecraft.getInstance().getTextureManager().register(t.loc, t.tex);
@@ -184,6 +218,7 @@ public final class LiveTiles {
                 t.img.writeToFile(folder().resolve(r.x + "_" + r.z + ".png"));
                 t.unsaved = false;
             }
+            ExploredMap.save();
         } catch (Exception ex) {
             Octocraft.LOGGER.warn("live map: saving failed: {}", ex.toString());
         }

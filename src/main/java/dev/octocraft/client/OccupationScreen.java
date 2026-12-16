@@ -85,7 +85,7 @@ public class OccupationScreen extends Screen implements StrategicUi {
         for (int i = scroll; i < Math.min(all.size(), scroll + rows); i++) {
             Occupation o = all.get(i);
             boolean ours = m != null && o.by.equals(m.id);
-            Button b = addRenderableWidget(Theme.button(Component.literal(font.plainSubstrByWidth((ours ? "" : "! ") + town(o.town), 120)), q -> { pick = o.town; rebuildWidgets(); })
+            Button b = addRenderableWidget(Theme.button(Component.literal(dev.octocraft.client.army.MapKeys.ellipsis(font, (ours ? "" : "! ") + town(o.town), 120)), q -> { pick = o.town; rebuildWidgets(); })
                     .bounds(x, y + 12 + (i - scroll) * 17, 130, 15).tooltip(Tooltip.create(Component.literal(ours ? "Held by our troops; belongs to " + nation(o.owner) : "Ours, held by " + nation(o.by)))).build());
             b.active = !o.town.equals(pick);
         }
@@ -109,14 +109,20 @@ public class OccupationScreen extends Screen implements StrategicUi {
         int by = y0() + h() - 46;
         for (Nation n : beaten()) {                                            // one at a time: the next when this one is settled
             long left = Occupation.DICTATE_AFTER - (minecraft.level == null ? 0 : minecraft.level.getGameTime() - n.heldWhole);
-            String[][] terms = {{"SUBJECT", "Make it a subject"}, {"TOWNS", "Take half its towns"}, {"LEAVE", "Leave it its land"}};
+            String[][] terms = {{"SUBJECT", "Subject", "It becomes your subject and keeps its land"}, {"TOWNS", "Half", "You take half its towns; it keeps its capital"},
+                    {"CAPITAL", "Capital", "You take half its towns, its capital first. Its capital moves to the largest town it has left"},
+                    {"ANNEX", "Annex", "You take everything: towns, land and treasury. Its forces are disbanded and the nation is no more"}, {"LEAVE", "Leave", "It keeps all its land"}};
             int bx = right;
             for (String[] t : terms) {
-                Button b = addRenderableWidget(Theme.button(Component.literal(t[1]), q -> send(Occupation.Op.DICTATE, n.id, t[0])).bounds(bx, by, 79, 15)
+                Button b = addRenderableWidget(Theme.button(Component.literal(t[1]), q -> {
+                    if (!t[0].equals("ANNEX")) send(Occupation.Op.DICTATE, n.id, t[0]);
+                    else minecraft.setScreen(new ConfirmScreen(yes -> { if (yes) send(Occupation.Op.DICTATE, n.id, t[0]); minecraft.setScreen(this); },
+                            Component.literal("Annex " + n.name + "?"), Component.literal(t[2] + ".")));
+                }).bounds(bx, by, 47, 15)
                         .tooltip(Tooltip.create(Component.literal(left > 0 ? "It must be held whole for a day: " + Math.max(1, left / 1200) + " more minutes"
-                                : "Peace at once on these terms. A beaten nation always keeps its capital"))).build());
+                                : t[2] + ". Peace at once"))).build());
                 b.active = leader && left <= 0;
-                bx += 81;
+                bx += 49;
             }
             break;
         }
@@ -181,7 +187,7 @@ public class OccupationScreen extends Screen implements StrategicUi {
         }
         if (m != null) {
             double lost = Occupation.share(s(), m);
-            if (lost > 0) g.drawString(font, font.plainSubstrByWidth(Math.round(lost * 100) + "% of our people are occupied", 136), x + 8, y + h() - 57, 0xFFC8553D, false);
+            if (lost > 0) Theme.line(g, font, Math.round(lost * 100) + "% of our people are occupied", 136, x + 8, y + h() - 57, 0xFFC8553D, false);
             if (Occupation.outcast(m)) g.drawString(font, "Outcast for " + Math.max(1, m.outcastLeft / 24000) + " more days", x + 8, y + h() - 45, 0xFFC8553D, false);
         }
         for (var w : renderables) w.render(g, mx, my, pt);

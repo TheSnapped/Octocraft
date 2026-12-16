@@ -123,7 +123,10 @@ public final class Detachments {
         d.parent = root;
         d.placed = true;
         d.xp = p.xp; d.equipment = p.equipment; d.supply = p.supply; d.food = p.food; d.fodder = p.fodder; d.entrench = p.entrench;
+        d.quality = p.quality; d.magazine = p.magazine; d.meant = p.meant; d.rifled = p.rifled;
+        d.restat();
         d.fatigue = p.fatigue;
+        d.manual = p.manual; d.manualDrill = p.manualDrill;
         d.grenades = (int) Math.round(p.grenades * share);
         p.grenades -= d.grenades;
         d.facing = p.facing; d.faceHeld = p.faceHeld;
@@ -179,6 +182,9 @@ public final class Detachments {
         int raisedP = Math.max(1, p.menRaised), raisedD = Math.max(1, d.menRaised);
         double rp = raisedP / (double) (raisedP + raisedD), rd = 1 - rp;
         p.equipment = p.equipment * rp + d.equipment * rd;
+        p.magazine = p.magazine * rp + d.magazine * rd;
+        if (p.meant != null && d.meant == null) { d.rifled = 1; }
+        p.rifled = p.meant == null ? 0 : p.rifled * rp + d.rifled * rd;
         p.supply = p.supply * wp + d.supply * wd;
         p.food = p.food * wp + d.food * wd;
         p.fodder = p.fodder * wp + d.fodder * wd;

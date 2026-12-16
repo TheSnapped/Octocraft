@@ -132,6 +132,9 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Flag"), b -> minecraft.setScreen(new FlagScreen(this, dev.octocraft.world.Flag.of(mine),
                             f -> PacketDistributor.sendToServer(new OctoNetwork.SetFlag(f.text()))))).bounds(PAD + PANEL_W - 38, 63, 32, 12)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Design another flag for your nation"))).build());
+        if (mine != null)
+            addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Tech"), b -> minecraft.setScreen(new TechScreen(this))).bounds(PAD + PANEL_W - 72, 63, 32, 12)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("What your nation knows, and what its schools work on"))).build());
         if (mine != null)                                              // (co-op: only there for those who look for it)
             addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal("Council"), b -> minecraft.setScreen(new CouncilScreen(this))).bounds(PAD + PANEL_W - 52, 77, 46, 12)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Run the nation together with other players: members, offices, elections"))).build());
@@ -259,14 +262,14 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             g.drawString(font, mine.name, x + 20, y + 1, GOLD);
             y += 14;
             int count = s.claimCount(mine.id);
-            g.drawString(font, Component.translatable("ui.octocraft.territory", count, TerritoryService.claimCap(mine)), x, y, TEXT);
+            Theme.line(g, font, Component.translatable("ui.octocraft.territory", count, TerritoryService.claimCap(mine)), 140, x, y, TEXT, true);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y - 1, PANEL_W - 12, 10, "Chunks your nation claims / the most it may claim."
                     + " The cap grows with your towns and their people");
             y += 11;
-            g.drawString(font, Component.translatable("ui.octocraft.members", mine.members.size()), x, y, TEXT);
+            Theme.line(g, font, Component.translatable("ui.octocraft.members", mine.members.size()), PAD + PANEL_W - 74 - x, x, y, TEXT, true);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y - 1, PANEL_W - 12, 10, "Players in your nation");
             y += 11;
-            g.drawString(font, Component.translatable(ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? "ui.octocraft.role_leader" : "ui.octocraft.role_member"), x, y, DIM);
+            Theme.line(g, font, Component.translatable(ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? "ui.octocraft.role_leader" : "ui.octocraft.role_member"), PAD + PANEL_W - 54 - x, x, y, DIM, true);
             g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 11, GOLD);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y + 10, PANEL_W - 12, 10, "Political power: earned each day by the capital,"
                     + " spent on laws, moving the capital and diplomacy. See Laws for the daily gain");
@@ -306,10 +309,11 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
                     owner == null ? Component.translatable("ui.octocraft.unclaimed") : Component.literal(owner.name),
                     ResourceKind.at(minecraft.level, c.x * 16 + 8, c.z * 16 + 8).title(),
                     mine == null ? Component.literal("-") : Component.literal(MapOverlayRenderer.supply(s, mine.id, c.x, c.z) + "%"));
-            panel(g, width / 2 - 170, height - 40, 340, 16);
-            g.drawCenteredString(font, info, width / 2, height - 36, TEXT);
+            int cx = Math.max(150 + 170, Math.min(width / 2, width - 166 - 170));      // clear of the buttons in the corner
+            panel(g, cx - 170, height - 40, 340, 16);
+            g.drawCenteredString(font, info, cx, height - 36, TEXT);
         }
-        g.drawCenteredString(font, Component.translatable("hud.octocraft.strategic_help"), width / 2, height - 14, DIM);
+        Theme.centred(g, font, Component.translatable("hud.octocraft.strategic_help").getString(), 6, width - 6, height - 14, DIM, true);
 
         // feedback messages (bottom right)
         long now = System.currentTimeMillis();

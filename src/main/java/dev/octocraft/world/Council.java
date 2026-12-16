@@ -154,7 +154,7 @@ public final class Council {
                 to.council.names.put(me, myName);
                 if (op == Op.ASK) {
                     if (to.council.invited.contains(me)) return join(server, to, me);
-                    to.council.asking.add(me);
+                    if (!to.council.asking.add(me)) return "You have asked already: the leader has yet to answer.";
                     tell(server, to, myName + " asks to join " + to.name + " (Nation, Council).");
                     return null;
                 }

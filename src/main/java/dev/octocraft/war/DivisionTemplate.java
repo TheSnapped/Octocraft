@@ -34,6 +34,11 @@ public final class DivisionTemplate {
 
     public DivisionStats stats() { return DivisionStats.of(lineList(), supportList(), quality); }
 
+    /** as its nation can really arm it (muskets until it knows the rifle: world.tech) */
+    public DivisionStats stats(dev.octocraft.world.WorldSnapshot w, dev.octocraft.world.Nation n) {
+        return DivisionStats.of(lineList(), supportList(), dev.octocraft.world.tech.TechService.issue(w, n, quality));
+    }
+
     /** all 20 slots, line first */
     public List<String> slots() {
         List<String> out = new ArrayList<>(Arrays.asList(line));

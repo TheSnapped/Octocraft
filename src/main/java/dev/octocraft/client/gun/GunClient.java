@@ -35,8 +35,11 @@ public final class GunClient {
     public static final KeyMapping RELOAD = new KeyMapping("key.octocraft.reload", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_R, "key.categories.octocraft");
 
+    public static final KeyMapping BAYONET = new KeyMapping("key.octocraft.bayonet", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_X, "key.categories.octocraft");
+
     private static float aim, prevAim, kick, prevKick;
-    private static int tick, nextFire, boltAt = -100, reloadAt = -1000, reloadLen = 1;
+    private static int tick, nextFire, boltAt = -100, reloadAt = -1000, reloadLen = 1, thrustAt = -100, fixAt = -100;
     private static int lastSynced = -1, firedSince;
     private static boolean wasDown, magInPlayed = true;
     private static GunItem.Spec boltSpec = GunItem.Spec.RIFLE;
@@ -56,12 +59,31 @@ public final class GunClient {
     /** how far back the bolt is, 0-1: a bolt-action is worked by hand after the shot, the others blow back */
     public static float bolt(float pt) {
         float t = tick - boltAt + pt;
-        if (boltSpec == GunItem.Spec.RIFLE || boltSpec == GunItem.Spec.MARKSMAN) {
+        if (boltSpec == GunItem.Spec.RIFLE || boltSpec == GunItem.Spec.MAGAZINE || boltSpec == GunItem.Spec.MARKSMAN) {
             if (t < 5 || t > 19) return 0;
             float u = (t - 5) / 14f;
             return (float) Math.sin(u * Math.PI);
         }
         return t < 0 || t > 2 ? 0 : 1 - Math.abs(t - 1);
+    }
+
+    /** the gun driven forward in a thrust, 0-1 */
+    public static float thrust(float pt) {
+        float t = (tick - thrustAt + pt) / 10f;
+        return t < 0 || t > 1 ? 0 : t < 0.3f ? t / 0.3f : 1 - (t - 0.3f) / 0.7f;
+    }
+
+    /** the gun tipped while the bayonet goes on or off, 0-1 */
+    public static float fixing(float pt) {
+        float t = (tick - fixAt + pt) / 16f;
+        return t < 0 || t > 1 ? 0 : (float) Math.sin(t * Math.PI);
+    }
+
+    /** is the trigger finger's click a thrust: the bayonet is on and someone is in reach, or he runs, or the gun is empty; with no bayonet only a blow at someone close */
+    private static boolean handToHand(Minecraft mc, ItemStack stack) {
+        boolean near = mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult h && h.getEntity() instanceof net.minecraft.world.entity.LivingEntity;
+        boolean empty = predictedRounds(stack) <= 0;
+        return GunItem.bayonet(stack) ? near || empty || mc.player.isSprinting() : near && empty;
     }
 
     /** the reload so far, 0-1 (1 or more: none under way) */
@@ -109,7 +131,7 @@ public final class GunClient {
         if (aim > 0.5f) mc.player.setSprinting(false);
         if (!magInPlayed && reload(0) > 0.7f) {
             magInPlayed = true;
-            mc.player.level().playLocalSound(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), (mc.player.getMainHandItem().getItem() instanceof dev.octocraft.war.GunItem g && g.spec == dev.octocraft.war.GunItem.Spec.MUSKET
+            mc.player.level().playLocalSound(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), (mc.player.getMainHandItem().getItem() instanceof dev.octocraft.war.GunItem g && g.spec.muzzle()
                     ? ModSounds.RAMROD.get() : ModSounds.MAG_IN.get()), SoundSource.PLAYERS, 0.8f, 1f, false);
         }
         if (devReload) {
@@ -119,10 +141,21 @@ public final class GunClient {
         while (RELOAD.consumeClick()) {
             if (!reloading && free) startReload(mc, gun, stack);
         }
+        while (BAYONET.consumeClick()) {
+            if (!reloading && free && tick >= nextFire && gun.bayonetKind(stack) != null) {
+                PacketDistributor.sendToServer(new OctoNetwork.GunAction(GunFire.BAYONET, 0));
+                fixAt = tick;
+                nextFire = tick + 16;
+            }
+        }
         boolean down = free && (mc.options.keyAttack.isDown() || devTrigger);
-        GunItem.Spec s = gun.spec;
+        GunItem.Spec s = gun.spec(stack);
         if (down && !reloading && tick >= nextFire && (s.auto || !wasDown)) {
-            if (predictedRounds(stack) > 0) {
+            if (aim < 0.5f && handToHand(mc, stack)) {
+                PacketDistributor.sendToServer(new OctoNetwork.GunAction(GunFire.THRUST, 0));
+                thrustAt = tick;
+                nextFire = tick + 14;
+            } else if (predictedRounds(stack) > 0) {
                 PacketDistributor.sendToServer(new OctoNetwork.GunAction(GunFire.FIRE, aim > 0.5f ? 1 : 0));
                 firedSince++;
                 nextFire = tick + s.interval;
@@ -149,8 +182,8 @@ public final class GunClient {
         }
         PacketDistributor.sendToServer(new OctoNetwork.GunAction(GunFire.RELOAD, 0));
         reloadAt = tick;
-        reloadLen = gun.spec.reload;
-        nextFire = tick + gun.spec.reload;
+        reloadLen = gun.spec(stack).reload;
+        nextFire = tick + gun.spec(stack).reload;
         magInPlayed = false;
     }
 
@@ -170,7 +203,7 @@ public final class GunClient {
         if (g == null || !e.usedConfiguredFov()) return;
         float a = aim((float) e.getPartialTick());
         float zoom = g.spec == GunItem.Spec.MARKSMAN ? (scoped((float) e.getPartialTick()) ? 0.75f : 0.3f)
-                : g.spec == GunItem.Spec.RIFLE ? 0.3f : 0.15f;
+                : g.spec == GunItem.Spec.RIFLE || g.spec == GunItem.Spec.MAGAZINE ? 0.3f : 0.15f;
         e.setFOV(e.getFOV() * (1 - a * zoom));
     }
 

@@ -38,7 +38,9 @@ public final class GunFire {
     private static final Map<UUID, Long> NEXT = new HashMap<>();
     private static final Armour.Gun RIFLE_ROUND = new Armour.Gun("rifle", 8, 6, 0, 0, 0, 760);
 
-    public static final int FIRE = 0, RELOAD = 1;
+    public static final int FIRE = 0, RELOAD = 1, BAYONET = 2, THRUST = 3;
+    /** how far the point reaches from the eye (blocks), and without a bayonet the butt */
+    public static final double THRUST_REACH = 3.6, BUTT_REACH = 2.6;
 
     public static void handle(ServerPlayer p, int op, int arg) {
         ItemStack stack = p.getMainHandItem();
@@ -46,7 +48,20 @@ public final class GunFire {
         ServerLevel level = p.serverLevel();
         long now = level.getGameTime();
         if (now < NEXT.getOrDefault(p.getUUID(), 0L)) return;
-        GunItem.Spec s = gun.spec;
+        GunItem.Spec s = gun.spec(stack);
+        if (op == BAYONET) {
+            if (gun.bayonetKind(stack) == null) return;
+            boolean on = !GunItem.bayonet(stack);
+            GunItem.setBayonet(stack, on);
+            NEXT.put(p.getUUID(), now + 16);
+            sound(level, p, ModSounds.BOLT.get(), 0.8f, on ? 1.35f : 1.1f);
+            return;
+        }
+        if (op == THRUST) {
+            thrust(level, p, GunItem.bayonet(stack));
+            NEXT.put(p.getUUID(), now + 14);
+            return;
+        }
         if (op == RELOAD) {
             int have = GunItem.rounds(stack);
             if (have >= s.magazine) return;
@@ -86,9 +101,30 @@ public final class GunFire {
         shot(level, p, eye, spread(look, spread), s.damage, s.range, rounds);
         Vec3 muzzle = eye.add(look.scale(1.0)).add(0, -0.15, 0);
         level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
-        SoundEvent snd = s == GunItem.Spec.MUSKET ? ModSounds.MUSKET.get() : ModSounds.RIFLE.get();
+        SoundEvent snd = s.muzzle() ? ModSounds.MUSKET.get() : ModSounds.RIFLE.get();
         sound(level, p, snd, 4f, 0.95f + RND.nextFloat() * 0.1f);
-        if ((s == GunItem.Spec.RIFLE || s == GunItem.Spec.MARKSMAN) && rounds > 1) sound(level, p, ModSounds.BOLT.get(), 0.7f, 1f);
+        if ((s == GunItem.Spec.RIFLE || s == GunItem.Spec.MAGAZINE || s == GunItem.Spec.MARKSMAN) && rounds > 1) sound(level, p, ModSounds.BOLT.get(), 0.7f, 1f);
+    }
+
+    /** hand to hand: a thrust with the bayonet, harder at a run, or a blow with the butt */
+    private static void thrust(ServerLevel level, ServerPlayer p, boolean point) {
+        p.swing(InteractionHand.MAIN_HAND, true);
+        Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+        double reach = point ? THRUST_REACH : BUTT_REACH;
+        BlockHitResult wall = level.clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        Vec3 end = wall.getType() == HitResult.Type.MISS ? eye.add(look.scale(reach)) : wall.getLocation();
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, p, eye, end, new AABB(eye, end).inflate(1),
+                e -> e != p && e != p.getVehicle() && e.isAlive() && e.isPickable() && !e.isSpectator() && !(e instanceof net.minecraft.world.entity.Display), 0.3f);
+        sound(level, p, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, point ? 1.5f : 0.9f);
+        if (hit == null || hit.getEntity() instanceof VehicleEntity || hit.getEntity() instanceof VehiclePart) return;
+        Entity e = hit.getEntity();
+        float dmg = (point ? 10 : 4) * (p.isSprinting() ? 1.5f : 1);
+        if (point && e instanceof SoldierEntity so && so.mounted()) dmg *= 1.25f;       // it reaches the rider
+        e.invulnerableTime = 0;
+        e.hurt(level.damageSources().playerAttack(p), dmg);
+        if (e instanceof LivingEntity le) le.knockback(point ? 0.25 : 0.6, p.getX() - e.getX(), p.getZ() - e.getZ());
+        Impacts.flesh(level, hit.getLocation(), e, Impacts.Size.BULLET);
+        sound(level, p, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.9f);
     }
 
     private static int find(ServerPlayer p, net.minecraft.world.item.Item item) {
@@ -146,6 +182,7 @@ public final class GunFire {
         } else if (bh.getType() != HitResult.Type.MISS) {
             var bs = level.getBlockState(bh.getBlockPos());
             if (bs.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS) || bs.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_PANES)) {
+                if (dev.octocraft.world.Truce.barred(level, bh.getBlockPos(), p)) return;
                 level.destroyBlock(bh.getBlockPos(), false, p);          // a round through a window pane shatters it
                 return;
             }
@@ -170,7 +207,7 @@ public final class GunFire {
         }
         if (bh.getType() != HitResult.Type.MISS && RND.nextInt(4) == 0) {
             var at = bh.getBlockPos().relative(bh.getDirection());
-            if (level.getBlockState(at).isAir() && net.minecraft.world.level.block.BaseFireBlock.canBePlacedAt(level, at, bh.getDirection()))
+            if (level.getBlockState(at).isAir() && !dev.octocraft.world.Truce.guarded(level, at) && net.minecraft.world.level.block.BaseFireBlock.canBePlacedAt(level, at, bh.getDirection()))
                 level.setBlockAndUpdate(at, net.minecraft.world.level.block.BaseFireBlock.getState(level, at));
         }
         var src = level.damageSources().inFire();

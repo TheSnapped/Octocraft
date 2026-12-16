@@ -9,6 +9,7 @@ import dev.octocraft.town.PlacedRoad;
 import dev.octocraft.town.TownData;
 import dev.octocraft.town.TownService;
 import dev.octocraft.town.TownState;
+import dev.octocraft.world.tech.TechService;
 import dev.octocraft.world.Freight;
 import dev.octocraft.world.Nation;
 import dev.octocraft.world.OctoWorld;
@@ -139,12 +140,33 @@ public final class LogisticsService {
     public static int fleet(TownState st, Defs.Carrier c) {
         int n = 0;
         for (PlacedBuilding b : st.buildings) if (b.complete && b.type.equals(c.terminal())) n++;
-        return n * c.fleet();
+        return c.owned(st, n);
+    }
+
+    /** may this nation use the carrier yet ("carrier:lorry")? */
+    public static boolean known(WorldSnapshot w, UUID nation, String id, Defs.Carrier c) {
+        return TechService.allowed(w, nation == null ? null : w.nations.get(nation), "carrier:" + id);
+    }
+
+    /** a vehicle of the town's own was destroyed: off its books */
+    public static void lost(MinecraftServer server, Freight f) {
+        Defs.Carrier c = Defs.CARRIERS.server().get(f.carrier);
+        if (c == null || c.vehicle().isEmpty() || f.line == Freight.TEST) return;
+        Optional<TownRecord> t = OctoWorld.get(server).town(f.from);
+        if (t.isEmpty()) return;
+        TownState st = TownData.get(server).state(f.from);
+        st.take(TownState.item(c.vehicle()), 1);
+        TownService.sync(server, t.get(), st);
     }
 
     public static int busy(WorldSnapshot w, UUID town, String carrier) {
         int n = 0;
-        for (Freight f : w.freight) if (f.from.equals(town) && f.carrier.equals(carrier)) n += f.running();
+        Defs.Carrier c = Defs.CARRIERS.server().get(carrier);
+        boolean own = c != null && !c.vehicle().isEmpty();        // a wrecked lorry is off the books already (lost)
+        for (Freight f : w.freight) if (f.from.equals(town) && f.carrier.equals(carrier)) {
+            n += f.running();
+            if (own) for (int u : f.wrecked) if (!f.gone.contains(u)) n--;
+        }
         return n;
     }
 
@@ -270,6 +292,7 @@ public final class LogisticsService {
             String id = e.getKey();
             Defs.Carrier c = e.getValue();
             if (!pref.equals("auto") && !pref.equals(id)) continue;
+            if (!known(w, nation, id, c)) { if (!pref.equals("auto")) reason = TechService.refusal(w, w.nations.get(nation), "carrier:" + id, c.name()); continue; }
             if (chosen != null && !chosen.type.equals(c.terminal())) {
                 if (!pref.equals("auto")) reason = c.name() + "s don't leave from a " + typeName(chosen.type);
                 continue;
@@ -287,6 +310,11 @@ public final class LogisticsService {
             for (PlacedBuilding t : mine) {
                 int fr = c.fleet() - busyAt(w, a.id(), id, t.id, first);
                 if (from == null || fr > free) { from = t; free = fr; }
+            }
+            if (!c.vehicle().isEmpty()) {                         // its own lorries, not the yard's carts
+                int own = fleet(sa, c);
+                if (own == 0) { if (!pref.equals("auto")) reason = a.name() + " has no " + c.name().toLowerCase() + "s: the foundry builds them"; continue; }
+                free = Math.min(free, own - busy(w, a.id(), id));
             }
             if (free <= 0) {
                 reason = "All of " + a.name() + "'s " + c.name().toLowerCase() + "s" + (chosen != null ? " at that " + typeName(chosen.type).toLowerCase() : "") + " are out";
@@ -501,7 +529,7 @@ public final class LogisticsService {
         for (var e : Sites.targets(r).entrySet()) {
             int coming = 0;
             for (Freight f : w.freight) if (!f.returning && f.site == r.b().id && f.to.equals(a.id())) coming += f.cargo.getOrDefault(e.getKey(), 0);
-            int want = Math.min(e.getValue() - r.b().store.getOrDefault(e.getKey(), 0) - coming, sa.count(TownState.item(e.getKey())));
+            int want = Math.min(e.getValue() - r.b().store.getOrDefault(e.getKey(), 0) - coming, sa.spare(e.getKey()));
             if (want > 0) short_.put(e.getKey(), want);
         }
         int total = short_.values().stream().mapToInt(Integer::intValue).sum();
@@ -512,6 +540,7 @@ public final class LogisticsService {
         for (var e : carriers) {
             Defs.Carrier c = e.getValue();
             if (c.mode().equals("rail") || c.mode().equals("sea")) continue;        // out to a field site: by road
+            if (!known(w, a.nation(), e.getKey(), c) || !c.vehicle().isEmpty() && fleet(sa, c) == 0) continue;
             BlockPos ta = terminal(sa, c.terminal());
             if (ta == null) {                                    // no yard of its own in the town to send them from
                 if (reason.startsWith(" (nothing")) reason = " (" + a.name() + " has no " + dev.octocraft.town.BuildingTypes.get(c.terminal()).map(x -> x.type().name().toLowerCase()).orElse("depot") + " of its own to send " + c.name().toLowerCase() + "s from)";
@@ -611,7 +640,8 @@ public final class LogisticsService {
         int wanted = 0, have = 0;
         String missing = null;
         for (var e : want.entrySet()) {
-            int n = Math.min(Math.min(e.getValue(), room - have), sa.count(TownState.item(e.getKey())));
+            // what the town's ledger keeps back stays (but a tribute is owed whatever the ledger says)
+            int n = Math.min(Math.min(e.getValue(), room - have), l.locked() ? sa.count(TownState.item(e.getKey())) : sa.spare(e.getKey()));
             wanted += e.getValue();
             if (n > 0) { can.put(e.getKey(), n); have += n; }
             else if (missing == null) missing = TownState.item(e.getKey()).getDescription().getString();
@@ -633,12 +663,17 @@ public final class LogisticsService {
     public static Map<String, Integer> remainingNeeds(TownState st) {
         Map<String, Integer> need = new HashMap<>();
         for (PlacedBuilding b : st.buildings) {
-            if (b.complete && !b.damaged()) continue;
+            if (b.complete && !b.damaged() && !b.raising()) continue;
             var e = BuildingTypes.get(b.type);
             if (e.isEmpty()) continue;
             if (b.damaged()) {
                 b.repairCost(e.get().type().cost(), b.template(e.get()).solidCount).forEach((k, v) -> need.merge(k,
                         Math.max(0, v - b.repairPaid.getOrDefault(k, 0) - b.onSite.getOrDefault(k, 0)), Integer::sum));
+                continue;
+            }
+            if (b.raising()) {
+                dev.octocraft.town.Levels.cost(e.get().type(), b.levelTo).forEach((k, v) -> need.merge(k,
+                        Math.max(0, v - b.levelPaid.getOrDefault(k, 0) - b.onSite.getOrDefault(k, 0)), Integer::sum));
                 continue;
             }
             e.get().type().cost().forEach((k, v) -> need.merge(k,
@@ -675,6 +710,19 @@ public final class LogisticsService {
 
     /** asks the nation's other towns (and, if set to, its allies' and trade partners' open towns) for building supplies this town's sites are short of */
     private static void autoRequest(MinecraftServer server, WorldSnapshot w, TownData towns, OctoWorld world, TownRecord t, TownState st) {
+        if (st.autoFrom != null) {                                        // a chosen depot: still there, still ours?
+            TownRecord from = world.town(st.autoFrom).orElse(null);
+            if (from == null || !t.nation().equals(from.nation())) {
+                st.autoFrom = null;
+                st.autoTerminal = SupplyLine.ANY;
+                st.autoNote = "";
+                TownService.sync(server, t, st);
+            } else if (st.autoTerminal != SupplyLine.ANY && terminalBuilding(towns.state(from.id()), st.autoTerminal) == null) {
+                st.autoTerminal = SupplyLine.ANY;
+                TownService.sync(server, t, st);
+            }
+        }
+        String note = "";
         Map<String, Integer> need = remainingNeeds(st);
         for (var n : need.entrySet()) {
             Defs.Supply s = Defs.SUPPLIES.server().get(n.getKey());
@@ -682,18 +730,23 @@ public final class LogisticsService {
             int shortage = n.getValue() - st.supply(s) - inTransitSupply(w, t.id(), s);
             if (shortage < MIN_AUTO) continue;
             List<TownRecord> sources = new ArrayList<>();
-            for (TownRecord o : world.towns()) if (autoSource(w, t, st, o, towns.state(o.id()))) sources.add(o);
+            for (TownRecord o : world.towns()) if ((st.autoFrom == null || o.id().equals(st.autoFrom)) && autoSource(w, t, st, o, towns.state(o.id()))) sources.add(o);
+            if (sources.isEmpty() && st.autoFrom != null) note = "One of the two towns is under enemy occupation";
             // the nation's own towns first, then the nearest
             sources.sort(Comparator.comparing((TownRecord o) -> !t.nation().equals(o.nation()))
                     .thenComparingDouble(o -> o.centre().distSqr(t.centre())));
             for (TownRecord o : sources) {
                 TownState so = towns.state(o.id());
                 int surplus = so.supply(s) - remainingNeeds(so).getOrDefault(n.getKey(), 0);
-                if (surplus < MIN_AUTO) continue;
+                if (surplus < MIN_AUTO) {
+                    if (st.autoFrom != null && note.isEmpty()) note = o.name() + " has no " + s.name().toLowerCase() + " to spare";
+                    continue;
+                }
                 String bestKey = null;
                 int bestUnits = 0;
                 for (var e : so.stockpile.entrySet()) {
-                    int u = s.value(TownState.item(e.getKey())) * e.getValue();
+                    if (so.neverSpend.contains(e.getKey())) continue;
+                    int u = s.value(TownState.item(e.getKey())) * so.spare(e.getKey());
                     if (u > bestUnits) {
                         bestUnits = u;
                         bestKey = e.getKey();
@@ -702,13 +755,20 @@ public final class LogisticsService {
                 if (bestKey == null) continue;
                 Item item = TownState.item(bestKey);
                 int v = Math.max(1, s.value(item));
-                int items = Math.min((Math.min(shortage, surplus) + v - 1) / v, so.stockpile.getOrDefault(bestKey, 0));
+                int items = Math.min((Math.min(shortage, surplus) + v - 1) / v, so.spare(bestKey));
                 if (items <= 0) continue;
                 // the sender's own vehicles, over its roads (a foreign town's convoy is that nation's)
-                Object pr = plan(server, w, o.nation(), o, so, t, st, "auto", SupplyLine.ANY);
-                if (!(pr instanceof Plan p)) continue;
+                Object pr = plan(server, w, o.nation(), o, so, t, st, "auto", st.autoFrom == null ? SupplyLine.ANY : st.autoTerminal);
+                if (!(pr instanceof Plan p)) {
+                    if (st.autoFrom != null && note.isEmpty()) note = String.valueOf(pr);
+                    continue;
+                }
                 if (send(server, w, p, o.nation(), o, so, t, item, items, 0) > 0) break;
             }
+        }
+        if (!note.equals(st.autoNote)) {
+            st.autoNote = note;
+            TownService.sync(server, t, st);
         }
     }
 
@@ -718,7 +778,7 @@ public final class LogisticsService {
         Component msg = switch (op) {
             case ADD_LINE -> addLine(player, a, b, c, amount, flag != 0);
             case REMOVE_LINE -> removeLine(player, amount);
-            case SET_AUTO -> setAuto(player, a, flag);
+            case SET_AUTO -> setAuto(player, a, flag, b, amount);
         };
         if (msg != null) OctoNetwork.feedback(player, msg);
     }
@@ -789,14 +849,22 @@ public final class LogisticsService {
         return null;
     }
 
-    /** mode: {@link TownState#AUTO_OFF}, {@link TownState#AUTO_DOMESTIC} or {@link TownState#AUTO_ALLIES} */
-    private static Component setAuto(ServerPlayer player, String town, int mode) {
+    /** mode: {@link TownState#AUTO_OFF}, {@link TownState#AUTO_DOMESTIC} or {@link TownState#AUTO_ALLIES}; {@code from}: the one town to
+     * be supplied from ("" any) and {@code terminal} its depot, station or port */
+    private static Component setAuto(ServerPlayer player, String town, int mode, String from, int terminal) {
         WorldSnapshot w = OctoWorldData.get(player.server).state;
         Nation n = w.nationOf(player.getUUID());
         if (n == null) return null;
         Optional<TownRecord> t = myTown(player, n, town);
         if (t.isEmpty()) return null;
         TownState st = TownData.get(player.server).state(t.get().id());
+        TownRecord src = from.isEmpty() ? null : myTown(player, n, from).orElse(null);
+        if (!from.isEmpty() && (src == null || src.id().equals(t.get().id()))) return Component.literal("Pick a depot in another of your towns.");
+        if (src != null && terminal != SupplyLine.ANY && terminalBuilding(TownData.get(player.server).state(src.id()), terminal) == null)
+            return Component.literal("Pick a finished depot, station or port in " + src.name() + ".");
+        st.autoFrom = src == null ? null : src.id();
+        st.autoTerminal = src == null ? SupplyLine.ANY : terminal;
+        st.autoNote = "";
         st.autoSupply = Math.max(TownState.AUTO_OFF, Math.min(TownState.AUTO_ALLIES, mode));
         TownService.sync(player.server, t.get(), st);
         return null;

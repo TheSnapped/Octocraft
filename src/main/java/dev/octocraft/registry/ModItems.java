@@ -16,6 +16,8 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> TOWN_REGISTRY = ITEMS.registerSimpleBlockItem(ModBlocks.TOWN_REGISTRY);
     public static final DeferredItem<BlockItem> SUPPLY_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.SUPPLY_CRATE);
+    /** sandbags, barbed wire and the rest (ModBlocks.trench) */
+    public static final java.util.List<DeferredItem<BlockItem>> TRENCH = ModBlocks.trench().stream().map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
 
     // strategic materials (see docs/RESOURCES.md): made from deposits and processed by heavy industry
     public static final DeferredItem<Item> COKE = ITEMS.registerSimpleItem("coke", new Item.Properties());
@@ -23,6 +25,22 @@ public final class ModItems {
     /** money: what a nation's treasury pays out as and takes back (see world/law/Treasury) */
     public static final DeferredItem<Item> COIN = ITEMS.registerSimpleItem("coin", new Item.Properties().stacksTo(64));
     public static final DeferredItem<Item> LATEX = ITEMS.registerSimpleItem("latex", new Item.Properties());
+
+    // ---- goods of 1870 to 1918 (tools/tech_industry.py) ----
+    public static final DeferredItem<Item> CRUDE_OIL = ITEMS.registerSimpleItem("crude_oil", new Item.Properties());
+    public static final DeferredItem<Item> KEROSENE = ITEMS.registerSimpleItem("kerosene", new Item.Properties());
+    public static final DeferredItem<Item> PETROL = ITEMS.registerSimpleItem("petrol", new Item.Properties());
+    public static final DeferredItem<Item> RAW_NICKEL = ITEMS.registerSimpleItem("raw_nickel", new Item.Properties());
+    public static final DeferredItem<Item> NICKEL_STEEL = ITEMS.registerSimpleItem("nickel_steel", new Item.Properties());
+    public static final DeferredItem<Item> BAUXITE = ITEMS.registerSimpleItem("bauxite", new Item.Properties());
+    public static final DeferredItem<Item> ALUMINIUM_INGOT = ITEMS.registerSimpleItem("aluminium_ingot", new Item.Properties());
+    public static final DeferredItem<Item> CHROMIUM = ITEMS.registerSimpleItem("chromium", new Item.Properties());
+    public static final DeferredItem<Item> TUNGSTEN = ITEMS.registerSimpleItem("tungsten", new Item.Properties());
+    public static final DeferredItem<Item> TOOL_STEEL = ITEMS.registerSimpleItem("tool_steel", new Item.Properties());
+    public static final DeferredItem<Item> LORRY = ITEMS.registerSimpleItem("lorry", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> HEAVY_LORRY = ITEMS.registerSimpleItem("heavy_lorry", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> FERTILISER = ITEMS.registerSimpleItem("fertiliser", new Item.Properties());
+    public static final DeferredItem<Item> PETROL_ENGINE = ITEMS.registerSimpleItem("petrol_engine", new Item.Properties());
 
     // ---- 1830s agriculture and colonial goods (tools/period_economy.py) ----
     public static final DeferredItem<Item> COTTON = ITEMS.registerSimpleItem("cotton", new Item.Properties());
@@ -141,16 +159,35 @@ public final class ModItems {
     public static final DeferredItem<Item> ARMOUR_PLATE = ITEMS.registerSimpleItem("armour_plate", new Item.Properties().stacksTo(16));
 
     public static final DeferredItem<dev.octocraft.war.GunItem> RIFLE = gun("rifle", dev.octocraft.war.GunItem.Spec.RIFLE);
+    /** the magazine rifle (world.tech "magazine_rifle", 1886) */
+    public static final DeferredItem<dev.octocraft.war.GunItem> MAGAZINE_RIFLE = gun("magazine_rifle", dev.octocraft.war.GunItem.Spec.MAGAZINE);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> SMALL_ARMS_AMMO = equipment("small_arms_ammo", "infantry", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> UNIFORM = equipment("uniform", "infantry", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> FIELD_GUN = equipment("field_gun", "artillery", 16);
+    public static final DeferredItem<dev.octocraft.war.GrenadeItem> HAND_GRENADE = ITEMS.registerItem("hand_grenade", dev.octocraft.war.GrenadeItem::new, new Item.Properties().stacksTo(16));
+    /** 1889 to 1915 (world.tech) */
+    public static final DeferredItem<dev.octocraft.war.EquipmentItem> MACHINE_GUN = equipment("machine_gun", "infantry", 16),
+            TRENCH_MORTAR = equipment("trench_mortar", "artillery", 16), QF_GUN = equipment("qf_gun", "artillery", 16), HEAVY_HOWITZER = equipment("heavy_howitzer", "artillery", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> ARTILLERY_SHELLS = equipment("artillery_shells", "artillery", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> AP_SHELLS = equipment("ap_shells", "artillery", 64);
+    /** armour and the heavy guns, 1914 to 1917 */
+    public static final DeferredItem<dev.octocraft.war.EquipmentItem> ARMOURED_CAR = equipment("armoured_car", "vehicle", 16), TANK = equipment("tank", "vehicle", 16),
+            OBSERVATION_BALLOON = equipment("observation_balloon", "vehicle", 16),
+            LIGHT_TANK = equipment("light_tank", "vehicle", 16), ANTI_AIRCRAFT_GUN = equipment("anti_aircraft_gun", "artillery", 16),
+            SIEGE_HOWITZER = equipment("siege_howitzer", "artillery", 16), LONG_RANGE_GUN = equipment("long_range_gun", "artillery", 16);
+    /** the air service, 1909 to 1917 (war.air) */
+    public static final DeferredItem<dev.octocraft.war.EquipmentItem> AEROPLANE = equipment("aeroplane", "vehicle", 16), FIGHTER_PLANE = equipment("fighter_plane", "vehicle", 16),
+            BOMBER_PLANE = equipment("bomber_plane", "vehicle", 16), AERIAL_BOMBS = equipment("aerial_bombs", "vehicle", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> TRUCK = equipment("truck", "vehicle", 16);
     /** the ships of 1850-1880 (war.navy.ShipClass): built at a naval dockyard, launched from a port */
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> CLIPPER = equipment("clipper", "naval", 1),
             STEAM_CLIPPER = equipment("steam_clipper", "naval", 1), MAN_OF_WAR = equipment("man_of_war", "naval", 1),
-            IRONCLAD = equipment("ironclad", "naval", 1), FRIGATE = equipment("frigate", "naval", 1), MONITOR = equipment("monitor", "naval", 1);
+            IRONCLAD = equipment("ironclad", "naval", 1), FRIGATE = equipment("frigate", "naval", 1), MONITOR = equipment("monitor", "naval", 1),
+            STEAM_CORVETTE = equipment("steam_corvette", "naval", 1), STEEL_STEAMER = equipment("steel_steamer", "naval", 1),
+            TORPEDO_CRUISER = equipment("torpedo_cruiser", "naval", 1), BATTLESHIP = equipment("battleship", "naval", 1),
+            SUBMARINE = equipment("submarine", "naval", 1), DREADNOUGHT = equipment("dreadnought", "naval", 1),
+            DESTROYER = equipment("destroyer", "naval", 1), TROOPSHIP = equipment("troopship", "naval", 1),
+            SEA_MINES = equipment("sea_mines", "naval", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> RADIO_SET = equipment("radio_set", "infantry", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> MEDICAL_SUPPLIES = equipment("medical_supplies", "infantry", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> CAVALRY_HORSE = equipment("cavalry_horse", "infantry", 16);
@@ -171,8 +208,9 @@ public final class ModItems {
 
     /** military equipment, by class */
     public static java.util.List<DeferredItem<? extends dev.octocraft.war.EquipmentItem>> equipment() {
-        return java.util.List.<DeferredItem<? extends dev.octocraft.war.EquipmentItem>>of(RIFLE, MUSKET, SMALL_ARMS_AMMO, UNIFORM, RADIO_SET, MEDICAL_SUPPLIES,
-                CAVALRY_HORSE, FIELD_GUN, ARTILLERY_SHELLS, AP_SHELLS, TRUCK, CLIPPER, STEAM_CLIPPER, MAN_OF_WAR, IRONCLAD, FRIGATE, MONITOR);
+        return java.util.List.<DeferredItem<? extends dev.octocraft.war.EquipmentItem>>of(RIFLE, MAGAZINE_RIFLE, MUSKET, SMALL_ARMS_AMMO, UNIFORM, RADIO_SET, MEDICAL_SUPPLIES,
+                CAVALRY_HORSE, FIELD_GUN, MACHINE_GUN, TRENCH_MORTAR, QF_GUN, HEAVY_HOWITZER, ANTI_AIRCRAFT_GUN, OBSERVATION_BALLOON, SIEGE_HOWITZER, LONG_RANGE_GUN, ARTILLERY_SHELLS, AP_SHELLS, ARMOURED_CAR, TANK, LIGHT_TANK, AEROPLANE, FIGHTER_PLANE, BOMBER_PLANE, AERIAL_BOMBS, TRUCK, CLIPPER, STEAM_CLIPPER, MAN_OF_WAR, IRONCLAD, FRIGATE, MONITOR,
+                STEAM_CORVETTE, STEEL_STEAMER, TORPEDO_CRUISER, BATTLESHIP, SUBMARINE, DREADNOUGHT, DESTROYER, TROOPSHIP, SEA_MINES);
     }
 
     /** the native warriors' spear (world.Tribes, war.GunItem.Spec.SPEAR); their bows are the vanilla bow */
@@ -183,7 +221,8 @@ public final class ModItems {
 
     /** the strategic materials, in chain order (creative tab, docs) */
     public static java.util.List<DeferredItem<Item>> materials() {
-        return java.util.List.of(COKE, STEEL_INGOT, LATEX, COIN);
+        return java.util.List.of(COKE, STEEL_INGOT, LATEX, COIN, CRUDE_OIL, KEROSENE, PETROL, RAW_NICKEL, NICKEL_STEEL, BAUXITE,
+                ALUMINIUM_INGOT, CHROMIUM, TUNGSTEN, TOOL_STEEL, PETROL_ENGINE, LORRY, HEAVY_LORRY, FERTILISER);
     }
 
     private ModItems() {}

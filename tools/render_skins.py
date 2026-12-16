@@ -43,6 +43,16 @@ def gear_for(path):
         j = os.path.join(ASSETS, "gear", "citizen", key + ".json")
         tx = os.path.join(ASSETS, "textures", "entity", "citizen_gear", key + ".png")
         return (j, tx) if os.path.exists(j) else None
+    if os.path.basename(os.path.dirname(d)) == "citizen":
+        j = os.path.join(ASSETS, "gear", "citizen", kind, key + ".json")
+        return (j, os.path.join(ASSETS, "textures", "entity", "citizen_gear", kind, key + ".png")) if os.path.exists(j) else None
+    if os.path.basename(os.path.dirname(d)) == "soldier":    # an era's folder: its own gear
+        parts = key.split("_")
+        for i in range(len(parts), 0, -1):
+            k = "_".join(parts[:i])
+            j = os.path.join(ASSETS, "gear", kind, k + ".json")
+            if os.path.exists(j):
+                return j, os.path.join(ASSETS, "textures", "entity", "soldier_gear", kind, k + ".png")
     if kind == "soldier":                                    # as client/SoldierRenderer looks it up
         parts = key.split("_")
         for i in range(len(parts), 0, -1):
@@ -88,8 +98,8 @@ def draw_gear(out, gear, back, behind=False):
             x0, x1 = ox - gx, ox + sx + gx
             if back:
                 x0, x1 = -x1, -x0
-            if part == "right_leg":
-                x0, x1 = (x0 + (2 if not back else -2)), (x1 + (2 if not back else -2))
+            if back and part in ("right_leg", "left_leg"):      # seen from behind the legs swap sides
+                x0, x1 = x0 + (4 if part == "right_leg" else -4), x1 + (4 if part == "right_leg" else -4)
             z = oz + sz + gz if not back else -(oz - gz)
             near = (oz - gz) if not back else -(oz + sz + gz)      # the face toward the viewer
             plane = -4 if part == "head" else -2
@@ -128,6 +138,39 @@ def sheet(paths, out, cols=None, scale=6, label_rows=None):
     img.save(out)
 
 
+def era_sheet(era, out):
+    """one row per army: two of the line, then each dress, as they look in that era (the later look where it has no own)"""
+    import gen_soldier_skins as gs
+    rows, labels = [], []
+    for cu in gs.ERAS.get(era, ()):
+        row = []
+        for name in [f"{cu}_0", f"{cu}_1"] + [f"{cu}_{k}_0" for k in gs.dress_kinds(cu)]:
+            p = os.path.join(SOL, era, name + ".png")
+            row.append(p if os.path.exists(p) else os.path.join(SOL, name + ".png"))
+        rows.append(row)
+        labels.append(cu)
+    import gen_skins
+    people, names = [], []
+    civil = os.path.isdir(os.path.join(CIT, era))
+    for st in gen_skins.STYLES:
+        if st == "indian":                                       # native peoples, not a playable culture
+            continue
+        ps = [os.path.join(CIT, era, f"{st}_{i}.png") for i in range(len(gen_skins.STYLES[st]))]
+        older = [os.path.join(CIT, e) for e in (("1890",) if era == "1912" else ())] + [CIT]
+        people.append([next(c for c in [q] + [os.path.join(d, os.path.basename(q)) for d in older] if os.path.exists(c)) for q in ps])
+        names.append(st)
+    h = (len(people) + 1) // 2
+    if civil:
+        sheet(people[:h], os.path.join(out, f"people_{era}_1.png"), label_rows=names[:h], scale=4)
+    if civil:
+        sheet(people[h:], os.path.join(out, f"people_{era}_2.png"), label_rows=names[h:], scale=4)
+    if not rows:
+        return
+    half = (len(rows) + 1) // 2
+    sheet(rows[:half], os.path.join(out, f"soldiers_{era}_1.png"), label_rows=labels[:half], scale=5)
+    sheet(rows[half:], os.path.join(out, f"soldiers_{era}_2.png"), label_rows=labels[half:], scale=5)
+
+
 def num(p):
     m = re.search(r"_(\d+)\.png$", p)
     return int(m.group(1)) if m else 0
@@ -136,6 +179,9 @@ def num(p):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
     os.makedirs(out, exist_ok=True)
+    if len(sys.argv) > 2:                                       # python tools/render_skins.py <out_dir> 1836
+        era_sheet(sys.argv[2], out)
+        return
     import gen_skins
     civil = [s for s in gen_skins.STYLES if not s.startswith("native_")]
     for st in civil:

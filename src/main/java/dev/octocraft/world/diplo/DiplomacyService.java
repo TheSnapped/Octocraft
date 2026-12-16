@@ -100,7 +100,8 @@ public final class DiplomacyService {
 
     // ---- land to a subject --------------------------------------------------------------------------
     /**
-     * the overlord gives its own land to its subject: no embassy, no acceptance, no claim limit. Where the centre of a
+     * the overlord gives land to its subject, its own or land nobody claims: no embassy, no acceptance. Its own has no
+     * limit; unclaimed land counts against the subject's claim limit, all or nothing. Where the centre of a
      * town is among the chunks the whole town goes with its people and stores (never the capital); the rest of the
      * land of a town that stays is left with it. Null if done, else why not (public for the devtests).
      */
@@ -108,7 +109,14 @@ public final class DiplomacyService {
     public static Component grantLand(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Nation subject, List<Long> give) {
         if (subject == null || !n.id.equals(s.overlordOf(subject.id))) return msg("not_your_subject");
         long[] land = owned(s, n.id, give);
-        if (land.length == 0) return msg("no_land_marked");
+        long[] free = TerritoryService.free(server.overworld(), s, subject.id, give, land);
+        if (land.length + free.length == 0) return msg("no_land_marked");
+        if (free.length > 0) {
+            TerritoryService.refreshPopulation(server, s);
+            int room = Math.max(0, TerritoryService.claimCap(subject) - TerritoryService.landClaims(server.overworld(), s, subject.id));
+            int dry = TerritoryService.dry(server.overworld(), free);
+            if (dry > room) return msg("grant_cap", dry, subject.name, room);
+        }
         Set<Long> marked = new LinkedHashSet<>();
         for (long c : land) marked.add(c);
         List<String> names = new ArrayList<>();
@@ -125,8 +133,11 @@ public final class DiplomacyService {
         for (var t : towns) for (var c : t.claims()) stays.remove(c.toLong());
         int chunks = 0;
         for (long c : marked) if (!stays.contains(c)) { s.claims.put(c, subject.id); chunks++; }
+        for (long c : free) { s.claims.put(c, subject.id); chunks++; }
         for (var t : towns) dev.octocraft.world.Handover.town(server, s, t, subject);
         if (chunks == 0) return msg("grant_town_land");
+        if (dev.octocraft.world.StateAi.led(subject) && dev.octocraft.world.TerritoryService.regrowTowns(server, subject.id) > 0)
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) dev.octocraft.world.OctoWorld.get(server).syncTo(p);   // its towns grow into it
         broadcast(server, names.isEmpty() ? msg("granted", n.name, subject.name, chunks)
                 : msg("granted_towns", n.name, subject.name, chunks, String.join(", ", names)));
         return null;
@@ -436,7 +447,7 @@ public final class DiplomacyService {
     public static Component independence(MinecraftServer server, WorldSnapshot s, Nation n) {
         UUID lord = s.overlordOf(n.id);
         Nation overlord = lord == null ? null : s.nations.get(lord);
-        if (overlord == null) return null;
+        if (overlord == null || dev.octocraft.world.StateAi.led(n)) return null;      // an AI-led state never breaks away
         for (Agreement g : new ArrayList<>(s.agreements))
             if (g.type() == AgreementType.SUBJECT && g.b().equals(n.id)) { s.agreements.remove(g); TributeService.ended(s, g); }
         broadcast(server, msg("independence", n.name, overlord.name));
@@ -452,6 +463,8 @@ public final class DiplomacyService {
     public static Component declareWar(MinecraftServer server, WorldSnapshot s, Nation attacker, Nation defender, boolean independence) {
         if (attacker.id.equals(defender.id)) return null;
         if (s.relation(attacker.id, defender.id) == Relation.WAR) return msg("at_war");
+        // native peoples make war on each other at most: never on a nation that isn't native, unless it declares war on them
+        if (!mayAttack(attacker, defender)) return Component.literal("The " + attacker.name + " only make war on other native peoples");
         // (an AI-led state chartered for conquest fights its own wars with native peoples)
         boolean frontier = attacker.charter != null && attacker.charter.natives == dev.octocraft.world.Charter.Natives.CONQUEST && dev.octocraft.world.Tribes.isTribe(defender);
         if (!independence && !frontier && s.overlordOf(attacker.id) != null) return msg("subjects_cant_war");
@@ -460,6 +473,7 @@ public final class DiplomacyService {
         boolean crusade = !independence && dev.octocraft.world.Bondage.abolitionist(attacker) && dev.octocraft.world.Bondage.slaveholding(defender);
         // and a nation that has ordered a massacre is an outcast: no pact protects it (world.Occupation)
         if (!crusade && !dev.octocraft.world.Occupation.outcast(defender) && s.agreement(AgreementType.NON_AGGRESSION, attacker.id, defender.id) != null) return msg("nap_blocks");
+        if (!independence && s.safe.contains(defender.id)) return msg("under_truce", defender.name);
         Faction f = s.factionOf(attacker.id);
         if (f != null && f.members.contains(defender.id)) return Component.translatable("msg.octocraft.faction_mate", f.name);
         startWar(s, attacker, defender);
@@ -490,10 +504,16 @@ public final class DiplomacyService {
         return null;
     }
 
+    /** a native people may only begin or join a war against another native people */
+    private static boolean mayAttack(Nation a, Nation b) {
+        return !dev.octocraft.world.Tribes.isTribe(a) || dev.octocraft.world.Tribes.isTribe(b);
+    }
+
     private static void join(MinecraftServer server, WorldSnapshot s, Set<UUID> joiners, Nation enemy, Nation side) {
         for (UUID id : new ArrayList<>(joiners)) {
             Nation j = s.nations.get(id);
             if (j == null || j.id.equals(enemy.id) || j.id.equals(side.id) || s.relation(j.id, enemy.id) == Relation.WAR) continue;
+            if (!mayAttack(j, enemy)) continue;                  // (nor are they drawn into one)
             Faction jf = s.factionOf(j.id);
             boolean bound = s.relation(j.id, enemy.id) == Relation.ALLIANCE
                     || s.agreement(AgreementType.NON_AGGRESSION, j.id, enemy.id) != null

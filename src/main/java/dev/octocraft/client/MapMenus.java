@@ -69,20 +69,20 @@ public final class MapMenus {
         }
     }
 
-    /** "Give ... to <subject>": an overlord's town, marked land or the chunk under the cursor, to each of its subjects */
+    /** "Give ... to <subject>": an overlord's town, marked land (its own or unclaimed) or the chunk under the cursor, to each of its subjects */
     private static void grantEntries(ContextMenu m, Nation mine, @Nullable TownRecord town, long chunk, boolean leader, String notLeader) {
         WorldSnapshot s = ClientState.snapshot;
         boolean ours = town != null && mine.id.equals(town.nation());
         if (ours && town.id().equals(mine.capital)) return;                   // the capital is never given away
         java.util.List<Long> land = ours ? town.claims().stream().map(ChunkPos::toLong).toList()
-                : StrategicMapScreen.marked.stream().filter(c -> mine.id.equals(s.claims.get(c.longValue()))).toList();
+                : StrategicMapScreen.marked.stream().filter(c -> !s.claims.containsKey(c.longValue()) || mine.id.equals(s.claims.get(c.longValue()))).toList();
         if (land.isEmpty()) land = java.util.List.of(chunk);
         java.util.List<Long> give = land;
         for (Nation sub : s.nations.values()) {
             if (!mine.id.equals(s.overlordOf(sub.id))) continue;
             String what = ours ? "Give " + town.name() : give.size() == 1 ? "Give this land" : "Give the marked land (" + give.size() + ")";
             m.item(what + " to " + sub.name, leader, !leader ? notLeader : ours ? "The whole town with its land, people and stores, at once"
-                            : "Yours to your subject, at once and for nothing. Mark more land first to give it together",
+                            : "To your subject, at once and for nothing: your own land or land nobody claims. Mark more land first to give it together",
                     () -> {
                         net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.DiploRequest(
                                 dev.octocraft.world.diplo.DiplomacyService.Op.GRANT_LAND.ordinal(), sub.id.toString(), "", "", give, java.util.List.of(), "", 0, 24));
@@ -161,6 +161,12 @@ public final class MapMenus {
                             StrategicMapScreen.tool = StrategicMapScreen.Tool.CLAIM;
                             screen.resize(mc, screen.width, screen.height);       // rebuilds its tool buttons
                         });
+            if (mine != null && s.hasSubjects(mine.id)) {
+                boolean marked = StrategicMapScreen.marked.contains(chunk);
+                m.item(marked ? "Unmark this land" : "Mark this land for a subject", "Marked land can be given to a subject all at once",
+                        () -> { if (!StrategicMapScreen.marked.remove(chunk)) StrategicMapScreen.marked.add(chunk); });
+                grantEntries(m, mine, null, chunk, leader, notLeader);
+            }
         }
 
         if (mine != null && (owner == null || owner.id.equals(mine.id)) && (town == null || !town.claims(new ChunkPos(chunk)))) {
@@ -168,6 +174,20 @@ public final class MapMenus {
             m.item("Send settlers here…", leader && haveTown, !leader ? notLeader : !haveTown ? "You need a town to send them from"
                             : "Found a new settlement on this spot with people from one of your towns",
                     () -> mc.setScreen(new SendSettlersScreen(screen, null, Mth.floor(wx), Mth.floor(wz))));
+        }
+
+        UUID us = mine != null ? mine.id : mc.player == null ? null : mc.player.getUUID();
+        if (us != null && ClientTowns.towns().stream().anyMatch(t -> us.equals(t.nation())))
+            m.item("Send an explorer here", "Someone from your nearest town walks there and explores the land around it, for the whole nation's map",
+                    () -> dev.octocraft.client.worldmap.ExploredMap.send(wx, wz));
+        if (us != null && ClientTowns.towns().stream().anyMatch(t -> us.equals(t.nation()))) {
+            var r = dev.octocraft.world.Regions.at(wx, wz);
+            if (r != null) m.item("Explore " + r.name(), "An explorer goes to explore the whole region",
+                    () -> dev.octocraft.client.worldmap.ExploredMap.order(dev.octocraft.world.Explorers.ONE_TO_REGION, r.id()));
+            m.item("Explorers…", "Where your explorers are, and the regions of the world to send them to", () -> {
+                if (r != null) ExplorersScreen.show(r.group());
+                mc.setScreen(new ExplorersScreen(screen));
+            });
         }
 
         m.separator();

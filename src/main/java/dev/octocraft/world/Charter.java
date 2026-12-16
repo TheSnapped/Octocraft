@@ -29,9 +29,9 @@ public final class Charter {
     }
 
     public enum Expansion {
-        NONE("Stay within bounds", "It founds no new settlements"),
-        CAREFUL("Settle nearby", "A new settlement now and then, close to its towns"),
-        EAGER("Settle far and wide", "New settlements as soon as a town can spare the people");
+        NONE("Stay within bounds", "It founds no new settlements, whatever land you give it"),
+        CAREFUL("Settle nearby", "A new settlement now and then near its towns, only on land you give it"),
+        EAGER("Settle far and wide", "Settles any land you give it as soon as a town can spare the people");
 
         public final String title, what;
 
@@ -41,7 +41,7 @@ public final class Charter {
     public enum Natives {
         FRIENDLY("Trade and friendship", "Embassies, trade agreements and gifts; keeps off their land"),
         DISTANT("Leave them be", "Keeps off their land and away from their affairs"),
-        CONQUEST("Conquest", "Makes war on native peoples near its towns when its army is strong enough");
+        CONQUEST("Conquest", "Makes war on native peoples near its towns when strong enough; the land it takes is yours");
 
         public final String title, what;
 
@@ -107,7 +107,7 @@ public final class Charter {
     public String governor = "";
     /** the nation that founded it (its first overlord) */
     public UUID founder;
-    /** 0 to 100: what it thinks of its overlord. At 0 it breaks away */
+    /** 0 to 100: what it thinks of its overlord */
     public double loyalty = 70;
     /** when it last was told to change (game time) */
     public long changedAt = Long.MIN_VALUE / 2;

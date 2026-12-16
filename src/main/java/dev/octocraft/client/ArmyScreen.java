@@ -59,9 +59,12 @@ public class ArmyScreen extends Screen implements StrategicUi {
             Map.entry("kiheitai", "Kiheitai"), Map.entry("ever_victorious", "E.V. Army"),
             Map.entry("hq", "Staff"), Map.entry("supply_company", "Commissariat"), Map.entry("radio_company", "Telegraph"),
             Map.entry("field_hospital", "Ambulance"), Map.entry("engineer_company", "Pontoons"), Map.entry("recon_company", "Scouts"),
-            Map.entry("artillery_company", "Horse arty"), Map.entry("military_police", "Provost"), Map.entry("observers", "Signallers"),
+            Map.entry("artillery_company", "Horse arty"), Map.entry("military_police", "Provost"), Map.entry("balloon_company", "Balloon"), Map.entry("division_staff", "Div. staff"), Map.entry("observers", "Signallers"),
             Map.entry("light_company", "Light inf."), Map.entry("lancers", "Lancers"), Map.entry("mounted_rifles", "Mtd rifles"),
-            Map.entry("howitzer_battery", "Howitzers"), Map.entry("rocket_battery", "Rockets"), Map.entry("gatling_section", "MG sect."));
+            Map.entry("howitzer_battery", "Howitzers"), Map.entry("rocket_battery", "Rockets"), Map.entry("gatling_section", "Gatlings"),
+            Map.entry("mg_company", "MG coy"), Map.entry("mortar_company", "Mortars"), Map.entry("storm_company", "Storm trps"), Map.entry("qf_battery", "QF bty"), Map.entry("heavy_howitzer_battery", "Hvy how."),
+            Map.entry("siege_howitzer_battery", "Siege how."), Map.entry("long_range_battery", "Long guns"), Map.entry("aa_battery", "AA bty"),
+            Map.entry("armoured_car_troop", "Arm. cars"), Map.entry("tank_company", "Tanks"), Map.entry("light_tank_company", "Lt tanks"));
 
     private final Screen parent;
     /** the tab: set from the session memory, or by a test before the screen opens */
@@ -241,11 +244,11 @@ public class ArmyScreen extends Screen implements StrategicUi {
         TownState st = ClientTowns.state(town.id());
         if (st == null) return null;
         List<String> missing = new ArrayList<>();
-        for (var e : t.stats().equipment.entrySet())
+        for (var e : t.stats(ClientState.snapshot, ClientState.myNation()).equipment.entrySet())
             if (st.stockpile.getOrDefault(e.getKey(), 0) < e.getValue()) missing.add(TownState.item(e.getKey()).getDescription().getString());
         if (!missing.isEmpty()) return town.name() + " is short of " + String.join(", ", missing) + " (the server checks again when you raise).";
         Nation n = ClientState.myNation();
-        if (n != null && n.treasury < t.stats().cost) return "Raising it costs " + t.stats().cost + " coins; the treasury holds " + (int) n.treasury + ".";
+        if (n != null && n.treasury < t.stats(ClientState.snapshot, ClientState.myNation()).cost) return "Raising it costs " + t.stats(ClientState.snapshot, ClientState.myNation()).cost + " coins; the treasury holds " + (int) n.treasury + ".";
         return null;
     }
 
@@ -512,14 +515,14 @@ public class ArmyScreen extends Screen implements StrategicUi {
             g.fill(bx, sy + 2, bx + p, sy + 10, l >= General.MAX_LEVEL ? GOLD : GREEN);
             String need = l >= General.MAX_LEVEL ? "top level" : Math.round(gen.skillXp[s.ordinal()]) + " / " + Math.round(General.need(l)) + " to " + (l + 1);
             g.drawString(font, need, bx + 4, sy + 12, DIM);
-            g.drawString(font, font.plainSubstrByWidth(s.effect, W - 20), x + 8, sy + 22, DIM);
+            Theme.line(g, font, s.effect, W - 20, x + 8, sy + 22, DIM, true);
             sy += 32;
         }
         if (gen.atSchool()) {
             long now = clientTime(), left = Math.max(0, gen.schoolUntil - now) / 20;
             String line = "At the academy at " + gen.schoolName + ": " + gen.studying.title + " " + gen.level(gen.studying) + " to "
                     + (gen.level(gen.studying) + 1) + ", " + left / 60 + ":" + String.format("%02d", left % 60) + " left";
-            g.drawString(font, font.plainSubstrByWidth(line, W - 110), x + 8, sy + 10, TEXT);
+            Theme.line(g, font, line, W - 110, x + 8, sy + 10, TEXT, true);
             int bw = Math.max(60, W - 120), p = (int) Math.round(bw * gen.schoolProgress(now));
             g.fill(x + 8, sy + 22, x + 8 + bw, sy + 28, 0xFF303030);
             g.fill(x + 8, sy + 22, x + 8 + p, sy + 28, GREEN);
@@ -578,6 +581,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
                         ? "He may be given operations again and acts on his own"
                         : "He keeps his bonuses but never acts on his own: you give every order. Ends his operation",
                         () -> send(ArmyService.Op.ADVISE, g.id.toString(), g.adviseOnly ? "off" : "on", List.of()))
+                .item("Risk: " + g.risk.title + ". Change to " + g.risk.next().title, leader, !leader ? notLeader : g.risk.next().what,
+                        () -> send(ArmyService.Op.RISK, g.id.toString(), g.risk.next().name(), List.of()))
                 .item("Show his army on the map", !g.army().isEmpty(), g.army().isEmpty() ? "He has no divisions: put him at the head of one on the Divisions tab"
                         : "Select his " + g.army().size() + " division(s) on the commander's map", () -> showOnMap(g.army()))
                 .separator()
@@ -608,7 +613,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
             int rows = (y + H - 32 - ly) / 10;
             List<String> log = gen.log.subList(Math.max(0, gen.log.size() - rows), gen.log.size());
             if (log.isEmpty()) g.drawString(font, "No reports yet.", x + 8, ly, DIM);
-            for (String l : log) { g.drawString(font, font.plainSubstrByWidth(l, W - 20), x + 8, ly, TEXT); ly += 10; }
+            for (String l : log) { Theme.line(g, font, l, W - 20, x + 8, ly, TEXT, true); ly += 10; }
             return;
         }
         if (skillsOf != null) {
@@ -622,7 +627,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
         g.drawString(font, "General (" + generalBar.count(shown.size(), all.size()) + ")", x + 8, hy, DIM);
         Tips.shadowed(g, font, "Battles", x + 200, hy, DIM, mouseX, mouseY, "Battles fought: generals gain rank and traits in battle");
         Tips.shadowed(g, font, "Army", x + 245, hy, DIM, mouseX, mouseY, "The division he leads, + the divisions attached to his army, and his operation");
-        if (all.isEmpty()) g.drawString(font, "No generals. Raise one, then put him at the head of a division on the Divisions tab.", x + 8, listTop() + 4, DIM);
+        if (all.isEmpty()) Theme.line(g, font, "No generals. Raise one, then put him at the head of a division on the Divisions tab.", W - 16, x + 8, listTop() + 4, DIM, true);
         General hover = UiOverlay.covers(mouseX, mouseY) ? null : generalAt(mouseX, mouseY);
         scroll.scissor(g);
         for (int i = 0; i < shown.size(); i++) {
@@ -631,14 +636,14 @@ public class ArmyScreen extends Screen implements StrategicUi {
             if (ry + ROW < scroll.top || ry > scroll.bottom) continue;
             if (gen == hover) g.fill(x + 4, ry, x + W - 134, ry + ROW, 0x30FFFFFF);
             else if (i % 2 == 1) g.fill(x + 4, ry, x + W - 134, ry + ROW, 0x14FFFFFF);
-            g.drawString(font, font.plainSubstrByWidth(gen.title(), 188), x + 8, ry + 2, GOLD);
-            g.drawString(font, font.plainSubstrByWidth(gen.skillLine() + " · " + gen.traitList(), 188), x + 8, ry + 11, DIM);
+            Theme.line(g, font, gen.title(), 188, x + 8, ry + 2, GOLD, true);
+            Theme.line(g, font, gen.skillLine() + " · " + gen.traitList(), 188, x + 8, ry + 11, DIM, true);
             g.drawString(font, String.valueOf(gen.battles), x + 200, ry + 6, TEXT);
             Division own = gen.division == null ? null : divisions().stream().filter(d -> d.id.equals(gen.division)).findFirst().orElse(null);
             String army = gen.atSchool() ? "at the academy (" + gen.studying.title + ")" : (own == null ? "no division" : own.name) + (gen.attached.isEmpty() ? "" : " +" + gen.attached.size())
                     + (gen.adviseOnly ? " · advising" : gen.plan == General.Plan.NONE ? "" : gen.plan == General.Plan.OFFENSIVE ? " · offensive"
                     : gen.plan == General.Plan.MARCH ? " · marching" : " · defending") + (gen.queue.isEmpty() ? "" : " (+" + gen.queue.size() + " planned)");
-            g.drawString(font, font.plainSubstrByWidth(army, Math.max(20, W - 136 - 245)), x + 245, ry + 6, gen.atSchool() ? DIM : TEXT);
+            Theme.line(g, font, army, Math.max(20, W - 136 - 245), x + 245, ry + 6, gen.atSchool() ? DIM : TEXT, true);
         }
         g.disableScissor();
         scroll.renderBar(g, mouseX, mouseY);
@@ -717,7 +722,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
         Nation n = ClientState.myNation();
         ArmyService.Manpower mp = manpower();
         String head = "Army" + (n == null ? "" : " of " + n.name);
-        g.drawString(font, font.plainSubstrByWidth(head, 140), x + Theme.PAD, y + 8, GOLD);
+        Theme.line(g, font, head, 140, x + Theme.PAD, y + 8, GOLD, true);
         if (mp != null) {
             String sold = "Soldiers " + mp.soldiers() + " / " + mp.beds() + " beds";
             int sx = x + Theme.PAD + Math.min(140, font.width(head)) + 10;
@@ -740,10 +745,10 @@ public class ArmyScreen extends Screen implements StrategicUi {
         for (int i = 0; i < f.size(); i++) {
             DivisionTemplate t = f.get(i);
             dev.octocraft.war.Formations.Tier tier = dev.octocraft.war.Formations.tierOf(t);
-            DivisionStats d = t.stats();
+            DivisionStats d = t.stats(ClientState.snapshot, ClientState.myNation());
             int cx = x + 6 + i * colW(), cw = colW() - 8, cy = y + 26;
             g.fill(cx, cy - 2, cx + cw + 4, y + H - 54, 0x40000000);
-            g.drawString(font, font.plainSubstrByWidth(t.name, cw - 24), cx + 4, cy, GOLD);
+            Theme.line(g, font, t.name, cw - 24, cx + 4, cy, GOLD, true);
             if (tier != dev.octocraft.war.Formations.Tier.CAVALRY)               // the infantry's three grades; the horse apart
                 g.drawString(font, "★".repeat(i + 1), cx + cw - font.width("★★★") + 2, cy, GOLD);
             cy += 12;
@@ -773,14 +778,14 @@ public class ArmyScreen extends Screen implements StrategicUi {
                 cy += 9;
             }
             cy += 3;
-            g.drawString(font, font.plainSubstrByWidth("Needs" + (town == null ? "" : " (in " + town.name() + ")"), cw), cx + 4, cy, DIM);
+            Theme.line(g, font, "Needs" + (town == null ? "" : " (in " + town.name() + ")"), cw, cx + 4, cy, DIM, true);
             cy += 10;
             for (var e : d.equipment.entrySet()) {
                 if (cy > y + H - 64) { g.drawString(font, "…", cx + 4, cy, DIM); break; }
                 int have = st == null ? 0 : st.stockpile.getOrDefault(e.getKey(), 0);
                 String name = TownState.item(e.getKey()).getDescription().getString();
                 String c = e.getValue() + " / " + have;
-                g.drawString(font, font.plainSubstrByWidth(name, cw - font.width(c) - 8), cx + 4, cy, TEXT);
+                Theme.line(g, font, name, cw - font.width(c) - 8, cx + 4, cy, TEXT, true);
                 g.drawString(font, c, cx + cw - font.width(c), cy, have >= e.getValue() ? GREEN : RED);
                 Tips.region(mouseX, mouseY, cx, cy - 1, cw + 4, 9, name + ": needs " + e.getValue() + ", "
                         + (town == null ? "no barracks town" : town.name() + " has " + have) + (have >= e.getValue() ? "" : " (short " + (e.getValue() - have) + ")"));
@@ -805,7 +810,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
             String name = ClientTowns.town(e.getKey()).map(TownRecord::name).orElse("?");
             towns.append(towns.isEmpty() ? "" : "   ").append(name).append(' ').append(e.getValue()[1]).append('/').append(e.getValue()[0]);
         }
-        String bl = font.plainSubstrByWidth(towns.isEmpty() ? "No barracks yet: build one in a town (Military buildings)." : "Barracks: " + towns, W - 16);
+        String bl = dev.octocraft.client.army.MapKeys.ellipsis(font, towns.isEmpty() ? "No barracks yet: build one in a town (Military buildings)." : "Barracks: " + towns, W - 16);
         g.drawString(font, bl, x + 8, y + 24, towns.isEmpty() ? RED : DIM);
         Tips.region(mouseX, mouseY, x + 8, y + 22, font.width(bl), 11, towns.isEmpty() ? null : "Soldiers / beds in each town's barracks");
         List<Division> all = divisions(), shown = divisionBar.apply(all);
@@ -813,7 +818,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
         g.drawString(font, "Division (" + divisionBar.count(shown.size(), all.size()) + ")", x + 8, hy, DIM);
         if (showHome()) Tips.shadowed(g, font, "Barracks", colHome(), hy, DIM, mouseX, mouseY, "The town it was raised in: its men go home there when disbanded");
         Tips.shadowed(g, font, "Men", colMen(), hy, DIM, mouseX, mouseY, "Men in the division now");
-        Tips.shadowed(g, font, "Amm/Food/Fod", colSupply(), hy, DIM, mouseX, mouseY,
+        Tips.shadowed(g, font, "Supplies", colSupply(), hy, DIM, mouseX, mouseY,
                 "Ammunition / food / fodder, % of full. Red: something under 20%. Fodder only for divisions with horses");
         Tips.shadowed(g, font, "General", colGeneral(), hy, DIM, mouseX, mouseY, "Who leads it, or whose army (›) it is in. Pick from the list");
         Tips.shadowed(g, font, "Status", colStatus(), hy, DIM, mouseX, mouseY, "Training (time left) or ready for orders");
@@ -829,10 +834,9 @@ public class ArmyScreen extends Screen implements StrategicUi {
             if (ry + ROW < scroll.top || ry > scroll.bottom) continue;
             if (d == hover) g.fill(x + 4, ry, colGeneral() - 2, ry + ROW, 0x30FFFFFF);
             else if (i % 2 == 1) g.fill(x + 4, ry, x + W - 10, ry + ROW, 0x14FFFFFF);
-            g.drawString(font, font.plainSubstrByWidth((ClientArmy.inBattle(d.id) ? "⚔ " : "") + d.name, nameW), x + 8, ry + 7,
-                    ClientArmy.inBattle(d.id) ? RED : TEXT);
+            Theme.line(g, font, (ClientArmy.inBattle(d.id) ? "⚔ " : "") + d.name, nameW, x + 8, ry + 7, ClientArmy.inBattle(d.id) ? RED : TEXT, true);
             if (showHome())
-                g.drawString(font, font.plainSubstrByWidth(ClientTowns.town(d.home).map(TownRecord::name).orElse("?"), 66), colHome(), ry + 7, TEXT);
+                Theme.line(g, font, ClientTowns.town(d.home).map(TownRecord::name).orElse("?"), 66, colHome(), ry + 7, TEXT, true);
             g.drawString(font, String.valueOf(d.men), colMen(), ry + 7, TEXT);
             int horses = dev.octocraft.war.Logistics.horses(d);
             String sup = Math.round(d.supply * 100) + "/" + Math.round(d.food * 100) + "/" + (horses > 0 ? String.valueOf(Math.round(d.fodder * 100)) : "-");
@@ -842,7 +846,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
                     + " Out of food the men desert and lose heart; out of fodder the horses can't charge and the guns crawl.");
             String status = d.training() ? "Training " + Math.max(0, (d.readyAt - now) / 20) + "s" : d.railTo != null ? "By train"
                     : d.stationed() ? "In barracks" : "In the field";
-            g.drawString(font, font.plainSubstrByWidth(status, 58), colStatus(), ry + 7, d.training() ? GOLD : d.stationed() ? TEXT : GREEN);
+            Theme.line(g, font, status, 58, colStatus(), ry + 7, d.training() ? GOLD : d.stationed() ? TEXT : GREEN, true);
             Tips.region(mouseX, mouseY, colStatus(), ry, 58, ROW, dev.octocraft.client.army.BarracksUi.where(d));
         }
         g.disableScissor();

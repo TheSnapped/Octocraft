@@ -287,11 +287,15 @@ public final class BondedTrade {
 
     /** starts the people on their way; returns the travel time in ticks */
     static long dispatch(MinecraftServer server, WorldSnapshot s, UUID nation, UUID sourceTown, BlockPos from, TownRecord dest, int people,
+                         SettlerConvoy.Transfer tr, SettlementService.Way way) { return dispatch(server, s, nation, sourceTown, from, dest, people, Map.of(), tr, way); }
+
+    /** {@code goods}: items they bring along (AID only) */
+    static long dispatch(MinecraftServer server, WorldSnapshot s, UUID nation, UUID sourceTown, BlockPos from, TownRecord dest, int people, Map<String, Integer> goods,
                          SettlerConvoy.Transfer tr, SettlementService.Way way) {
         long now = server.overworld().getGameTime();
         long ticks = Math.max(SettlementService.MIN_TRAVEL_SECONDS, Math.round(SettlerConvoy.seconds(way.path(), way.seaFrom(), way.seaTo()))) * 20L;
-        s.convoys.add(new SettlerConvoy(UUID.randomUUID(), nation, sourceTown, from, dest.centre(), 0, "", (tr.kind() == SettlerConvoy.Transfer.Kind.REFUGEES ? "Refugees to " : "Bonded workers to ") + dest.name(),
-                people, Map.of(), now, now + ticks, way.bySea() ? way.path() : new long[0], way.seaFrom(), way.seaTo(), tr));
+        s.convoys.add(new SettlerConvoy(UUID.randomUUID(), nation, sourceTown, from, dest.centre(), 0, "", (tr.kind() == SettlerConvoy.Transfer.Kind.REFUGEES ? "Refugees to " : tr.kind() == SettlerConvoy.Transfer.Kind.AID ? "Settlers to " : "Bonded workers to ") + dest.name(),
+                people, goods, now, now + ticks, way.bySea() ? way.path() : new long[0], way.seaFrom(), way.seaTo(), tr));
         changed(server);
         return ticks;
     }
@@ -309,7 +313,11 @@ public final class BondedTrade {
             return;
         }
         TownState st = TownData.get(server).state(dest.id());
-        boolean refugees = v.transfer().kind() == SettlerConvoy.Transfer.Kind.REFUGEES;
+        boolean aid = v.transfer().kind() == SettlerConvoy.Transfer.Kind.AID, refugees = aid || v.transfer().kind() == SettlerConvoy.Transfer.Kind.REFUGEES;
+        if (aid) {
+            v.supplies().forEach((item, k) -> st.stockpile.merge(item, k, Integer::sum));
+            if (StateAi.led(n)) n.charter.note(server.overworld().getDayTime() / 24000L, v.settlers() + " settlers" + (v.supplies().isEmpty() ? "" : " and " + v.supplies().values().stream().mapToInt(Integer::intValue).sum() + " goods") + " from the overlord reach " + dest.name() + ".");
+        }
         boolean bound = !refugees && n != null && n.id.equals(dest.nation()) && Bondage.holdsSlaves(n);
         if (bound) st.enslaved += v.settlers();
         else st.population += v.settlers();
@@ -326,7 +334,7 @@ public final class BondedTrade {
         long now = server.overworld().getGameTime();
         int freed = 0;
         for (SettlerConvoy v : new ArrayList<>(s.convoys)) {
-            if (!v.bonded() || v.transfer().kind() == SettlerConvoy.Transfer.Kind.REFUGEES || !(n.id.equals(v.nation()) || n.id.equals(v.transfer().seller()))) continue;
+            if (!v.bonded() || v.transfer().kind() == SettlerConvoy.Transfer.Kind.REFUGEES || v.transfer().kind() == SettlerConvoy.Transfer.Kind.AID || !(n.id.equals(v.nation()) || n.id.equals(v.transfer().seller()))) continue;
             s.convoys.remove(v);
             freed += v.settlers();
             double[] p = v.position(now);

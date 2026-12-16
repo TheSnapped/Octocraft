@@ -1,0 +1,14 @@
+{
+  "name": "Lorry",
+  "mode": "road",
+  "speed": 5.0,
+  "offroad_speed": 2.2,
+  "capacity": 768,
+  "fuel": "octocraft:petrol",
+  "terminal": "octocraft:supply_depot",
+  "fuel_per_1000_blocks": 4,
+  "fleet": 8,
+  "order": 5,
+  "colour": 5012058,
+  "vehicle": "octocraft:lorry"
+}

@@ -22,6 +22,8 @@ public final class ModCreativeTabs {
                     .displayItems((params, output) -> {
                         output.accept(ModItems.TOWN_CHARTER.get());
                         output.accept(ModItems.SUPPLY_CRATE.get());
+                        output.accept(ModItems.HAND_GRENADE.get());
+                        ModItems.TRENCH.forEach(i -> output.accept(i.get()));
                         output.accept(ModItems.TOWN_REGISTRY.get());
                         ModItems.materials().forEach(i -> output.accept(i.get()));
                         ModItems.periodGoods().forEach(i -> output.accept(i.get()));

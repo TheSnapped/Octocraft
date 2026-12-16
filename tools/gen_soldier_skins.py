@@ -188,6 +188,211 @@ DRESS = {
     },
 }
 
+# The look of 1836 (docs/TECH_TREE.md, "Line uniform"): tailcoats (coatees) with crossed belts, shakos, light trousers; the
+# fields that differ from the look above. "infantry" is the line; the other keys are the dresses. Files go to 1836/.
+WHITE, BUFF = "#eeeae0", "#e8dcc0"
+E1836 = {
+    "british": {
+        "infantry": dict(cut="coatee", trousers="#7a7e8a", stripe=None, cross=WHITE, web=WHITE, lace=WHITE, shape="bell_shako", helmet="#16161a", head2="#f0ece0"),
+        "cavalry": dict(shape="bell_shako", helmet="#16161a", head2="#f0ece0"),
+        "heavy_cavalry": dict(cut="coatee", shape="crested_roman", helmet="#c8a040", head2="#1a1410", lace="#e8c040"),
+        "artillery": dict(cut="coatee", cross=WHITE, lace="#e8c040", shape="bell_shako", helmet="#16161a", head2="#f0ece0", trousers="#7a7e8a", stripe="#b0222a"),
+        "officer": dict(cut="coatee", trousers="#7a7e8a", stripe=None, lace="#e8c040", shape="bell_shako", helmet="#16161a", head2="#f0ece0"),
+        "highlanders": dict(cut="coatee_kilt", cross=WHITE, lace=WHITE)},
+    "american": {
+        "infantry": dict(cut="coatee", trousers="#a8b4c0", cross=WHITE, web=WHITE, lace=WHITE, collar=WHITE, shape="bell_shako", helmet="#16161a", head2=WHITE),
+        "cavalry": dict(cut="coatee", collar="#e8c040", lace="#e8c040", trousers="#a8b4c0", shape="bell_shako", helmet="#16161a", head2="#e87a3a"),
+        "artillery": dict(cut="coatee", collar="#b02a2a", lace="#e8c040", trousers="#a8b4c0", cross=WHITE, shape="bell_shako", helmet="#16161a", head2="#b02a2a"),
+        "officer": dict(cut="coatee", trousers="#a8b4c0", stripe=WHITE, lace="#d8d8d0", shape="chapeau", helmet="#16161a", head2=WHITE),
+        "sharpshooters": dict(cut="coatee", cloth="#5a6a7a", trousers="#5a6a7a", collar="#1e1e1e", lace="#1e1e1e", shape="bell_shako", helmet="#16161a", head2="#2a4a2a")},
+    "french": {
+        "infantry": dict(cut="coatee", cross=WHITE, web=WHITE, shape="bell_shako", helmet="#16161a", head2="#b02a2a", leg="spats", epaulette=WHITE),
+        "cavalry": dict(shape="bell_shako", helmet="#6a8ab8", head2="#16161a"),
+        "heavy_cavalry": dict(shape="crested_roman", helmet="#c8c8c8", head2="#16120e", trousers="#b02a2a", stripe="#23284a"),
+        "artillery": dict(cut="coatee", epaulette="#b02a2a", shape="bell_shako", helmet="#16161a", head2="#b02a2a", cross=WHITE),
+        "officer": dict(cut="coatee", epaulette="#e8c040", trousers="#b02a2a", stripe=None, shape="bell_shako", helmet="#16161a", head2="#e8c040"),
+        "zouaves": {}},
+    "german": {
+        "infantry": dict(cut="coatee", trousers="#8a8e96", stripe=None, cross=WHITE, web=WHITE, shape="tall_shako", helmet="#16161a", head2="#e8e8e0"),
+        "cavalry": dict(cut="coatee", cloth="#23305a", collar="#b02a2a", plastron="#b02a2a"),
+        "heavy_cavalry": dict(shape="crested_roman", helmet="#1a1a1a", head2="#16120e", trousers="#8a8e96"),
+        "artillery": dict(cut="coatee", trousers="#8a8e96", cross=WHITE, shape="tall_shako", helmet="#16161a", head2="#c8a040", stripe=None),
+        "officer": dict(cut="coatee", trousers="#8a8e96", stripe="#b02a2a", shape="tall_shako", helmet="#16161a", head2="#e8e8e0", epaulette="#c8c8c8"),
+        "guard_infantry": dict(cut="coatee", trousers="#f0ece4", stripe=None, cross=WHITE, lace=WHITE, shape="plume_shako", helmet="#16161a", head2=WHITE)},
+    "austrian": {
+        "infantry": dict(cut="coatee", cloth="#efeade", cross=WHITE, web=WHITE, shape="tall_shako", helmet="#16161a", head2="#e8c040"),
+        "cavalry": dict(shape="tall_shako", helmet="#a8222a", head2="#e8c040"),
+        "heavy_cavalry": dict(cut="coatee", shape="crested_roman", helmet="#16161a", head2="#c8a040"),
+        "artillery": dict(cut="coatee", cross=WHITE, shape="corsican", helmet="#1e1e1e", head2="#e8c040"),
+        "officer": dict(cut="coatee", cloth="#efeade", shape="tall_shako", helmet="#16161a", head2="#e8c040"),
+        "grenzer": dict(cut="coatee", cloth="#6a4a2e", trousers="#8aa8c8", cross="#1c1a18", shape="tall_shako", helmet="#16161a", head2="#e8c040")},
+    "italian": {                                                                             # Piedmont-Sardinia
+        "infantry": dict(cut="coatee", cross=WHITE, web=WHITE, shape="bell_shako", helmet="#16161a", head2="#3a6ac8", trousers="#8a94a4"),
+        "cavalry": dict(cut="coatee", shape="crested_roman", helmet="#c8c8c8", head2="#16120e"),
+        "artillery": dict(cut="coatee", cross=WHITE, shape="bell_shako", helmet="#16161a", head2="#e8c040"),
+        "officer": dict(cut="coatee", shape="bell_shako", helmet="#16161a", head2="#3a6ac8", epaulette="#c8c8c8"),
+        "bersaglieri": dict(cut="coatee")},                                                   # raised 1836, the hat from the first day
+    "spanish": {
+        "infantry": dict(cut="coatee", cloth="#23305a", cross=WHITE, web=WHITE, trousers="#8a8e96", shape="bell_shako", helmet="#16161a", head2="#c8302a", epaulette="#b02a2a", leg="shoes"),
+        "cavalry": dict(cut="coatee", cloth="#c8a838", collar="#b02a2a", trousers="#3a5aa8", shape="crested_roman", helmet="#c8a040", head2="#16120e"),
+        "artillery": dict(cut="coatee", cross=WHITE, shape="bell_shako", helmet="#16161a", head2="#b02a2a"),
+        "officer": dict(cut="coatee", trousers="#8a8e96", epaulette="#e8c040", shape="bell_shako", helmet="#16161a", head2="#e8c040"),
+        "cazadores": dict(cut="coatee", trousers="#8a8e96", cross="#1c1a18", shape="bell_shako", helmet="#16161a", head2="#2a6a2a")},
+    "russian": {
+        "infantry": dict(cut="coatee", cloth="#24382a", trousers="#f0ece4", cross=WHITE, web=WHITE, shape="tall_shako", helmet="#16161a", head2="#c8a040"),
+        "cavalry": dict(cut="coatee", cloth="#24382a", collar="#b02a2a", shape="tall_shako", helmet="#16161a", head2="#e8e4d8", trousers="#8a8e96"),
+        "artillery": dict(cut="coatee", cloth="#24382a", trousers="#f0ece4", cross=WHITE, shape="tall_shako", helmet="#16161a", head2="#b02a2a"),
+        "officer": dict(cut="coatee", cloth="#24382a", trousers="#24382a", epaulette="#e8c040", shape="chapeau", helmet="#16161a", head2="#e8e4d8"),
+        "cossacks": {}},
+    "swedish": {
+        "infantry": dict(cut="coatee", cloth="#23305a", trousers="#23305a", cross=WHITE, web=WHITE, shape="tall_shako", helmet="#16161a", head2="#e8c040"),
+        "cavalry": dict(shape="tall_shako", helmet="#16161a", head2="#e8e4d8"),
+        "artillery": dict(cut="coatee", cross=WHITE, shape="tall_shako", helmet="#16161a", head2="#e8c040"),
+        "officer": dict(cut="coatee", cloth="#23305a", epaulette="#e8c040", shape="tall_shako", helmet="#16161a", head2="#e8c040"),
+        "fieldjagers": dict(cut="coatee", cross="#1c1a18", shape="tall_shako", helmet="#16161a", head2="#2a6a2a")},
+    "dutch": {
+        "infantry": dict(cut="coatee", cloth="#23305a", trousers="#8a8e96", cross=WHITE, web=WHITE, shape="bell_shako", helmet="#16161a", head2="#e87a1a"),
+        "cavalry": dict(shape="bell_shako", helmet="#16161a", head2="#e87a1a"),
+        "artillery": dict(cut="coatee", trousers="#8a8e96", cross=WHITE, shape="bell_shako", helmet="#16161a", head2="#b02a2a"),
+        "officer": dict(cut="coatee", trousers="#8a8e96", epaulette="#e8c040", shape="bell_shako", helmet="#16161a", head2="#e87a1a"),
+        "colonial_infantry": dict(cut="coatee", cross=WHITE, shape="bell_shako", helmet="#16161a", head2="#e87a1a")},
+    "ottoman": {                                                          # Mahmud II's new army: the fez with its blue tassel
+        "infantry": dict(cut="shell", trousers="#e8e4d8", cross=WHITE, web=WHITE, braid="#b02a2a", head2="#1e2a6a", leg="shoes"),
+        "cavalry": dict(cut="dolman", braid="#e8c040", trousers="#b02a2a", head2="#1e2a6a"),
+        "artillery": dict(cut="shell", cross=WHITE, braid="#e8c040", head2="#1e2a6a"),
+        "officer": dict(cut="shell", braid="#e8c040", epaulette="#e8c040", trousers="#e8e4d8", head2="#1e2a6a"),
+        "bashi_bazouks": {}},
+    "south_american": {
+        "infantry": dict(cut="coatee", cross=WHITE, web=WHITE, shape="bell_shako", helmet="#16161a", head2="#c8a838", leg="cloth"),
+        "cavalry": dict(cut="coatee", collar="#b02a2a", cloth="#2a3a6a", shape="crested_roman", helmet="#c8a040", head2="#16120e", trousers="#8a8e96"),  # the Granaderos
+        "artillery": dict(cut="coatee", cross=WHITE, shape="bell_shako", helmet="#16161a", head2="#b02a2a"),
+        "officer": dict(cut="coatee", epaulette="#e8c040", shape="chapeau", helmet="#16161a", head2="#e8c040"),
+        "gauchos": {}},
+    "japanese": {                                                         # the shogunate's foot: jingasa, short coat, no Western dress
+        "infantry": dict(cut="happi", cloth="#23305a", trousers="#5a5a5e", collar="#e8e4d8", braid=None, stripe=None, shape="jingasa", helmet="#1a1a1a", head2="#c8a040", leg="cloth", web="#1c1a18", kit="foot", sash="#5a4a32", disc=None),
+        "cavalry": dict(cut="happi", cloth="#1e1e22", trousers="#3a3a5a", collar="#c8a040", shape="jingasa", helmet="#1a1a1a", head2="#c8302a", leg="cloth", sash="#e8e4d8", stripe=None, braid=None),
+        "artillery": dict(cut="happi", cloth="#5a3a2a", trousers="#3a3a3e", collar="#e8e4d8", shape="jingasa", helmet="#1a1a1a", head2="#e8e4d8", leg="cloth", sash="#23305a", stripe=None, braid=None, kit="foot"),
+        "officer": dict(cut="happi", cloth="#8a2a2a", trousers="#8a8e96", collar="#1e1e22", shape="jingasa", helmet="#1a1a1a", head2="#e8c040", leg="cloth", sash="#e8e4d8", stripe=None, braid=None),
+        "kiheitai": dict(cut="happi", collar="#e8e4d8", sash="#e8e4d8")},
+    "chinese": {"infantry": {}, "cavalry": {}, "artillery": {}, "officer": {},
+                "ever_victorious": dict(cut="qing", cloth="#2a5a2a", collar="#e8c040", trousers="#1e2440", disc="#f0ece0", leg="cloth")},   # the Green Standard
+}
+
+
+# The looks of 1914 ("Khaki and field grey") and 1916 ("Trench dress"). A row: cloth, trousers, web, leg, headgear and its two
+# colours; then what the dresses change. Every old ornament is taken off first (PLAIN).
+PLAIN = dict(stripe=None, braid=None, sash=None, cuirass=None, kilt=None, legs="trousers", lace=None, cross=None, epaulette=None, disc=None,
+             plastron=None, cut="service", kit="rifle", gas=None, gaiter=None)
+
+
+def field(cloth, trousers, collar, web, leg, shape, helmet, head2, dresses=None, **line):
+    """an army's field dress: its line, cavalry, gunners and officers in the same cloth, and the units that differ"""
+    base = dict(PLAIN, cloth=cloth, trousers=trousers, collar=collar, web=web, leg=leg, shape=shape, helmet=helmet, head2=head2, buttons=shade_hex(cloth, 0.7), **line)
+    d = dresses or {}
+    out = {"infantry": base, "cavalry": dict(base, leg="tall", kit="trooper", cut="service"), "artillery": dict(base, kit="gunner", cut="service"),
+           "officer": dict(base, leg="tall", kit="field_officer", cut="service", web="#6a4426", buttons="#c8a850")}
+    for k, v in d.items():
+        out[k] = None if v is None else dict(out.get(k, base), **v)
+    return {k: v for k, v in out.items() if v}
+
+
+def shade_hex(c, f):
+    return "#%02x%02x%02x" % tuple(int(v) for v in shade(rgb(c), f)[:3])
+
+
+KHAKI, OD, FELDGRAU, HORIZON, PIKE, VERDE = "#7c6d48", "#77683f", "#6f7666", "#8fa5b8", "#8b99a8", "#7b826e"
+TARTAN = ("#1e3a2a", "#22264a", "#7c6d48")
+E1914 = {
+    "british": field(KHAKI, KHAKI, KHAKI, "#a2956a", "puttees", "service_cap", KHAKI, "#c8a040", {
+        "heavy_cavalry": dict(leg="tall", kit="trooper"),
+        "highlanders": dict(kilt=TARTAN, leg="spats", gaiter=KHAKI, shape="glengarry", helmet="#1e2438", head2="#b02a2a")}),
+    "american": field(OD, OD, OD, "#93865a", "gaiters", "campaign_hat", "#8a7a50", "#3a6ab0", {
+        "cavalry": dict(head2="#e8c040"), "artillery": dict(head2="#b02a2a"), "officer": dict(head2="#c8a040"),
+        "sharpshooters": dict(cloth="#6a6a42", trousers="#6a6a42", collar="#6a6a42")}, gaiter="#93865a"),
+    "french": field("#3d4a70", "#a8322c", "#a8322c", "#1c1a18", "boots", "kepi", "#44548a", "#44548a", {          # the blue and red of August 1914
+        "cavalry": dict(cut="service", cloth="#7e9cc4", collar="#e8c040"),
+        "heavy_cavalry": dict(cut="tunic", cuirass="#b8b8b4", shape="crested", helmet="#8c8258", head2="#1e1a16", leg="tall", kit="trooper"),   # the covered helmet
+        "artillery": dict(cloth="#2c3654", trousers="#2c3654", stripe="#a8322c"),
+        "officer": dict(cloth="#2c3654", helmet="#a8322c", head2="#23284a", braid="#c8a850"),
+        "zouaves": dict(cut="zouave", cloth="#23284a", braid="#b02a2a", trousers="#e8e4d8", legs="salvar", sash="#3a5aa8", shape="chechia", helmet="#b02a2a", head2="#3a5aa8", leg="puttees")},
+        cut="capote"),
+    "german": field(FELDGRAU, FELDGRAU, "#a83a30", "#5a3c24", "boots", "pickelhaube", "#87815a", "#87815a", {     # the spiked helmet under its cloth cover
+        "cavalry": dict(shape="czapka", plastron=None, collar="#d8d4c4"),
+        "heavy_cavalry": dict(shape="pickelhaube", leg="tall", kit="trooper", collar="#e8e4d8"),
+        "artillery": dict(shape="ballhelm", collar="#1e1e22"),
+        "officer": dict(shape="service_cap", helmet=FELDGRAU, head2="#a83a30", braid="#c8c8c8"),
+        "guard_infantry": dict(braid="#e8e4d8")}),
+    "austrian": field(PIKE, PIKE, "#5a7a4a", "#5a3c24", "puttees", "field_cap", PIKE, "#c8a040", {
+        "cavalry": dict(cloth="#3a5aa8", collar="#e8c040", trousers="#a8322c", helmet="#a8322c", head2="#e8c040"),       # still in blue and red in 1914
+        "heavy_cavalry": dict(cloth="#8aa0c0", trousers="#a8322c", shape="crested", helmet="#8a8a86", head2="#8a8a86", leg="tall", kit="trooper"),
+        "artillery": dict(collar="#a8322c"), "officer": dict(braid="#e8c040"),
+        "grenzer": dict(collar="#3a7a3a", head2="#1e2a1e", shape="alpine")}),
+    "italian": field(VERDE, VERDE, "#a8322c", "#7c806c", "puttees", "kepi", VERDE, VERDE, {
+        "cavalry": dict(collar="#e8e4d8"), "artillery": dict(collar="#e8c040"), "officer": dict(),
+        "bersaglieri": dict(shape="bersaglieri", helmet=VERDE, head2="#1a241a", collar="#a8222a")}),
+    "spanish": field("#93845a", "#93845a", "#a8322c", "#5a3c24", "puttees", "kepi", "#93845a", "#a8322c", {
+        "cavalry": dict(collar="#e8e4d8"), "cazadores": dict(collar="#2a6a3a", head2="#2a6a3a")}),
+    "russian": field("#8d875e", "#8d875e", "#8d875e", "#5a3c24", "boots", "cap", "#8d875e", "#8d875e", {          # the gymnastyorka
+        "cossacks": dict(cloth="#8d875e", trousers="#2a3a5a", stripe="#a8222a", shape="papakha", helmet="#2a2622", head2="#a8222a", leg="tall", kit="trooper"),
+        "officer": dict(braid="#c8a850")}, roll=True),
+    "swedish": field("#8a8f90", "#8a8f90", "#3a4a78", "#6a4426", "puttees", "tricorne", "#8a8f90", "#3a4a78", {
+        "fieldjagers": dict(collar="#3a6a3a", head2="#3a6a3a")}),
+    "dutch": field("#7d8a80", "#7d8a80", "#a8322c", "#5a3c24", "puttees", "kepi", "#7d8a80", "#e87a1a", {
+        "colonial_infantry": dict(cloth="#7a8a70", trousers="#7a8a70", collar="#7a8a70", shape="campaign_hat", helmet="#c8b47a", head2="#7a8a70")}),
+    "ottoman": field("#8a7a4e", "#8a7a4e", "#8a7a4e", "#5a3c24", "puttees", "kabalak", "#8a7a4e", "#8a7a4e", {
+        "officer": dict(shape="papakha", helmet="#2a2622", head2="#8a7a4e"),
+        "bashi_bazouks": dict(shape="sarik", helmet="#b8a878", head2="#a82424", sash="#a8322c")}),
+    "south_american": field("#7c7a54", "#7c7a54", "#b02a2a", "#5a3c24", "gaiters", "service_cap", "#7c7a54", "#b02a2a", {"gauchos": None}, gaiter="#6a4a2e"),
+    "japanese": field("#8f7a48", "#8f7a48", "#a8322c", "#6a4426", "puttees", "cap", "#8f7a48", "#b02a2a", {
+        "cavalry": dict(collar="#3a7a3a"), "artillery": dict(collar="#e8c040"), "kiheitai": dict(sash="#e8e4d8")}),
+    "chinese": field("#6c7a88", "#6c7a88", "#b02a2a", "#5a3c24", "puttees", "service_cap", "#6c7a88", "#e8c040", {
+        "artillery": dict(collar="#e8c040"), "ever_victorious": dict(collar="#e8e4d8", shape="field_cap")}),
+}
+# the steel helmet, the gas mask always carried ("chest": the British satchel on the breast, "tin": the German can, "bag": a haversack)
+E1916 = {
+    "british": field(KHAKI, KHAKI, KHAKI, "#a2956a", "puttees", "brodie", "#5e5a3c", "#5e5a3c", {
+        "heavy_cavalry": dict(leg="tall", kit="trooper"), "officer": dict(cut="greatcoat", cloth="#8d7e56", collar="#8d7e56"),       # the trench coat
+        "highlanders": dict(kilt=(KHAKI, "#6a5c3c", "#7c6d48"), leg="spats", gaiter=KHAKI)}, gas="chest"),
+    "american": field(OD, OD, OD, "#93865a", "puttees", "brodie", "#55583a", "#55583a", {
+        "officer": dict(cut="greatcoat"), "sharpshooters": dict(shape="campaign_hat", helmet="#8a7a50", head2="#2a4a2a")}, gas="chest"),
+    "french": field(HORIZON, HORIZON, HORIZON, "#6a4426", "puttees", "adrian", "#748ca2", "#748ca2", {
+        "heavy_cavalry": dict(leg="tall", kit="trooper"), "officer": dict(cut="service", shape="kepi", helmet=HORIZON, head2=HORIZON, braid="#c8a850"),
+        "zouaves": dict(cut="service", cloth="#94814e", collar="#94814e", trousers="#94814e", legs="salvar", sash="#3a5aa8", helmet="#7c6c42")},    # in mustard khaki
+        cut="capote", gas="bag"),
+    "german": field("#687061", "#60655c", "#687061", "#4a3222", "boots", "stahlhelm", "#565e4e", "#565e4e", {
+        "heavy_cavalry": dict(leg="tall", kit="trooper"), "officer": dict(shape="service_cap", helmet="#687061", head2="#3a4a3a", cut="greatcoat", cloth="#7a8076"),
+        "guard_infantry": dict(leg="puttees", braid="#c8c4b0", kit="storm", helmet="#5a5a3c")}, gas="tin"),                                       # storm troops
+    "austrian": field("#78795a", "#78795a", "#78795a", "#5a3c24", "puttees", "stahlhelm", "#6a5c3e", "#6a5c3e", {
+        "heavy_cavalry": dict(leg="tall", kit="trooper"), "officer": dict(shape="field_cap", helmet="#78795a", head2="#e8c040"),
+        "grenzer": dict(shape="alpine", helmet="#78795a", head2="#1e2a1e")}, gas="tin"),
+    "italian": field(VERDE, VERDE, VERDE, "#7c806c", "puttees", "adrian_plain", "#6a7260", "#6a7260", {
+        "officer": dict(shape="kepi", helmet=VERDE, head2=VERDE), "bersaglieri": dict(shape="adrian_plume", head2="#1a241a", collar="#a8222a")}, gas="bag"),
+    "spanish": field("#93845a", "#93845a", "#93845a", "#5a3c24", "puttees", "adrian_plain", "#7a6e4a", "#7a6e4a", {
+        "officer": dict(shape="kepi", helmet="#93845a", head2="#a8322c"), "cazadores": dict(collar="#2a6a3a")}, gas="bag"),
+    "russian": field("#857c62", "#8d875e", "#857c62", "#5a3c24", "boots", "adrian", "#767048", "#767048", {
+        "officer": dict(cut="service", cloth="#8d875e", shape="cap", helmet="#8d875e", head2="#8d875e", braid="#c8a850"),
+        "cossacks": dict(cut="service", cloth="#8d875e", trousers="#2a3a5a", stripe="#a8222a", shape="papakha", helmet="#2a2622", head2="#a8222a", leg="tall", kit="trooper")},
+        cut="greatcoat", gas="tin"),
+    "swedish": field("#8a8f90", "#8a8f90", "#8a8f90", "#6a4426", "puttees", "round_helm", "#6e7474", "#6e7474", {
+        "officer": dict(shape="tricorne", helmet="#8a8f90", head2="#3a4a78"), "fieldjagers": dict(collar="#3a6a3a")}, gas="bag"),
+    "dutch": field("#7d8a80", "#7d8a80", "#7d8a80", "#5a3c24", "puttees", "round_helm", "#66746a", "#e87a1a", {
+        "officer": dict(shape="kepi", helmet="#7d8a80", head2="#e87a1a"),
+        "colonial_infantry": dict(cloth="#7a8a70", trousers="#7a8a70", collar="#7a8a70", shape="campaign_hat", helmet="#c8b47a", head2="#7a8a70")}, gas="bag"),
+    "ottoman": field("#8a7a4e", "#8a7a4e", "#8a7a4e", "#5a3c24", "puttees", "kabalak", "#8a7a4e", "#8a7a4e", {
+        "officer": dict(shape="papakha", helmet="#2a2622", head2="#8a7a4e"),
+        "artillery": dict(shape="stahlhelm", helmet="#7a6e4a", head2="#7a6e4a"),
+        "bashi_bazouks": dict(shape="sarik", helmet="#b8a878", head2="#a82424", sash="#a8322c")}, gas="tin"),
+    "south_american": field("#7c7a54", "#7c7a54", "#7c7a54", "#5a3c24", "puttees", "adrian_plain", "#66643f", "#66643f", {
+        "officer": dict(shape="service_cap", helmet="#7c7a54", head2="#b02a2a"), "gauchos": None}, gas="bag"),
+    "japanese": field("#8f7a48", "#8f7a48", "#8f7a48", "#6a4426", "puttees", "adrian_star", "#75683e", "#c8a040", {
+        "officer": dict(shape="cap", helmet="#8f7a48", head2="#b02a2a"), "kiheitai": dict(sash="#e8e4d8")}, gas="bag"),
+    "chinese": field("#6c7a88", "#6c7a88", "#6c7a88", "#5a3c24", "puttees", "adrian_plain", "#5c6a78", "#5c6a78", {
+        "officer": dict(shape="service_cap", helmet="#6c7a88", head2="#e8c040"), "ever_victorious": dict(collar="#e8e4d8")}, gas="bag"),
+}
+# India is native peoples, not a playable culture: it gets no uniforms here (docs/TECH_TREE.md)
+assert not any("indian" in e for e in (E1836, E1914, E1916))
+ERAS = {"1836": E1836, "1914": E1914, "1916": E1916}
+
 GENERIC = []          # dress kinds every army should have; a culture's own DRESS entry wins
 
 FACES = [("#e8b890", "#3a2a1a"), ("#d8a070", "#1e1610"), ("#f0c8a8", "#8a6a3a")]
@@ -207,10 +412,15 @@ def dress_kinds(culture):
     return list(DRESS.get(culture, {})) + [k for k in GENERIC if k not in DRESS.get(culture, {})]
 
 
-def uniform_for(culture, dress=None):
+def uniform_for(culture, dress=None, era=None):
+    """the uniform of a dress (None: the line); era None: 1850s-1880s, else one of ERAS laid over it"""
     u = dict(UNIFORMS[culture])
+    old = ERAS.get(era, {}).get(culture, {})
+    if era and not dress:
+        u.update(old.get("infantry", {}))
     if dress:
         u.update(DRESS.get(culture, {}).get(dress, {}))
+        u.update(old.get(dress, {}))
     return u
 
 
@@ -222,7 +432,11 @@ def soldier(culture, n, u, dress=None):
     beard = BEARDS.get(culture, [None] * 3)[n]
     if dress == "officer" and culture in ("british", "austrian", "german", "russian", "french"):
         beard = beard or "moustache"
-    style = "queue" if culture == "chinese" else ("short" if not east else "cropped")
+    modern = u.get("kit") in ("rifle", "trooper", "gunner", "field_officer", "storm")
+    if modern:                                                 # 1914 on: shaven to fit the gas mask, a moustache here and there
+        if beard in ("chops", "full", "imperial") and not (culture == "russian" and not u.get("gas") or dress == "cossacks"):
+            beard = "moustache" if n % 2 == 0 else None
+    style = "queue" if culture == "chinese" and not modern else ("short" if not east else "cropped")
     if culture == "japanese" and dress == "kiheitai":
         style = "topknot"
     p.head(hair, style, beard, "#2a1e14", east)
@@ -258,6 +472,11 @@ def soldier(culture, n, u, dress=None):
         p.feet("gaiters", "#f0ece4")
     elif leg == "cloth":
         p.feet("cloth", "#1e1e22")
+    elif leg == "puttees":                                     # cloth wound from the ankle to the knee
+        p.feet("boots", "#3a281c")
+        wrap = shade(rgb(trousers if legs != "salvar" else u["cloth"]), 0.9)
+        for part in ("rleg", "lleg"):
+            p.s.paint(part, lambda f, x, y, w, h: (shade(wrap, 0.82) if y % 2 else wrap) if 5 <= y <= 9 and f not in ("top", "bottom") else None)
     else:
         p.feet("shoes", "#1e1a16")
 
@@ -293,6 +512,17 @@ def soldier(culture, n, u, dress=None):
             p.s.tpl("body", "front", ["cCCCCCCc", "CCBccBCC", "CCCccCCC", "CCBccBCC", "CCCccCCC", "CCBccBCC", "CCCccCCC",
                                       "CCCccCCC", "CCCccCCC", "CCCccCCC", "CCC..CCC"], {"C": m, "c": shade(m, 0.85), "B": btn})
             p.coat_skirt(m, length=6, open_front=True)
+        elif cut == "service":                                 # the field tunic: breast and skirt pockets, dull buttons
+            p.s.tpl("body", "front", ["LLLLLLLL", "...cB...", "CffccffC", "CppcBppC", "Cppc.ppC", "...cB...", "...c....", "...cB...",
+                                      "CffccffC", "CppcBppC", "CppccppC"],
+                    {"B": btn, "c": shade(m, 0.85), "L": col, "C": m, "f": shade(m, 0.74), "p": shade(m, 1.08)})
+            p.coat_skirt(m, length=2, open_front=True)
+            if braid:
+                p.s.tpl("body", "front", [".bb..bb."], {"b": braid})
+        elif cut == "greatcoat":                               # to the knee, two rows of buttons, a broad collar
+            p.s.tpl("body", "front", ["LLLccLLL", "CLLccLLC", "CBCccCBC", "CCCcCCCC", "CBCcCCBC", "CCCcCCCC", "CBCcCCBC", "CCCcCCCC",
+                                      "CCCcCCCC", "CCCcCCCC", "CCCcCCCC"], {"C": m, "c": shade(m, 0.8), "B": btn, "L": shade(m, 1.1)})
+            p.coat_skirt(m, length=8, open_front=True)
         elif cut == "frock":                                   # the officer's double-breasted frock
             p.s.tpl("body", "front", ["CCCLLCCC", "CBCccCBC", "CCCccCCC", "CBCccCBC", "CCCccCCC", "CBCccCBC", "CCCccCCC",
                                       "CBCccCBC"], {"C": m, "c": shade(m, 0.85), "B": btn, "L": col})
@@ -311,6 +541,27 @@ def soldier(culture, n, u, dress=None):
                                       ".bbBBbb.", "LLLLLLLL"], {"b": br, "B": btn, "L": col})
             p.waist_down(trousers, y=9)
             p.belt(rgb("#c8a040"), y=8, kind="sash", c2="#a8222a")
+        elif cut in ("coatee", "coatee_kilt"):                 # the tailcoat: cut square at the waist, the tails behind
+            lace = rgb(u["lace"]) if u.get("lace") else None
+            p.s.tpl("body", "front", ["LLLLLLLL", "...cB...", "...c....", "...cB...", "...c....", "...cB...", "...c....",
+                                      "...cB..."], {"B": btn, "c": shade(m, 0.85), "L": col})
+            if lace:                                           # the loops of lace across the chest
+                p.s.tpl("body", "front", ["", "..aaaa..", "", "..aaaa..", "", "..aaaa..", "", "..aaaa.."], {"a": lace})
+                p.s.tpl("body", "front", ["", "....B...", "", "....B...", "", "....B...", "", "....B..."], {"B": btn})
+            if u.get("plastron"):                              # the uhlan's coloured breast
+                p.s.tpl("body", "front", ["", "BLLLLLLB", ".LLLLLL.", "BLLLLLLB", ".LLLLLL.", ".BLLLLB.", "..LLLL.."], {"L": rgb(u["plastron"]), "B": btn})
+            if cut == "coatee":
+                p.waist_down(trousers, y=8)
+            # the tails, turned back in the facing colour, over the seat and the backs of the thighs
+            tail = {"C": m, "L": col, "B": btn}
+            p.s.tpl("body", "back", ["", "", "", "", "", "", "", "", "CCBCCBCC", "CCCCCCCC", "CCCCCCCC", "LCCLLCCL"], tail)
+            if cut == "coatee":
+                for part, rows in (("rleg", ["LCCL", "LCCL", "LCC.", "LC..", "LL.."]), ("lleg", ["LCCL", "LCCL", ".CCL", "..CL", "..LL"])):
+                    p.s.tpl(part, "back", rows, tail, overlay=True)
+        elif cut == "happi":                                   # the Japanese foot soldier's short crossed coat
+            p.s.tpl("body", "front", ["CLLssLLC", "CCLssLCC", "CCCLLCCC", "CCCCLCCC", "CCCCCLCC", "CCCCCCLC", "CCCCCCCC", "CCCCCCCC",
+                                      "CCCCCCCC", "CCCCCCCC", "LLLLLLLL"], {"C": m, "L": col, "s": rgb(skin)})
+            p.coat_skirt(m, length=2, open_front=True)
         elif cut == "doublet":                                 # the Highland doublet with its gauntlet cuffs and flaps
             p.s.tpl("body", "front", ["LLLLLLLL", "...cB...", "...c....", "...cB...", "...c....", "...cB...", "...c....",
                                       "...cB...", "LwwwwwwL", "Cw....wC"], {"B": btn, "c": shade(m, 0.85), "L": col,
@@ -325,7 +576,7 @@ def soldier(culture, n, u, dress=None):
             p.s.paint("body", lambda f, x, y, w, h: col if y == 0 else None, only=("back", "left", "right"))
         # the cuffs in the facing colour
         p.arm_trim(col, ys=(8, 9))
-        if cut in ("tunic", "frock", "coatee", "doublet") and u.get("kit") != "officer":
+        if cut in ("tunic", "frock", "coatee", "coatee_kilt", "doublet") and u.get("kit") != "officer":
             # shoulder straps
             for part in ("rarm", "larm"):
                 for x in range(4):
@@ -337,6 +588,23 @@ def soldier(culture, n, u, dress=None):
         p.belt(u["sash"], y=7, h=2, kind="sash")
     elif cut not in ("poncho", "zouave", "kurta", "dolman", "cherkeska", "qing", "qing_officer"):
         p.belt(web, y=7, buckle="#b0a070")
+    if u.get("epaulette"):                                     # fringed epaulettes
+        e = rgb(u["epaulette"])
+        for part in ("rarm", "larm"):
+            side = "right" if part == "rarm" else "left"
+            for x in range(4):
+                for y in range(4):
+                    p.s.put(part, "top", x, y, e)
+                p.s.put(part, side, x, 0, e)
+                p.s.put(part, side, x, 1, shade(e, 0.85))
+            for face in ("front", "back"):
+                for x in range(4):
+                    p.s.put(part, face, x, 0, e)
+    if u.get("cross"):                                         # the crossed belts and their brass plate
+        x1 = rgb(u["cross"])
+        rows = ["w......w", ".w....w.", ".ww..ww.", "..wwww..", "...PP...", "..wwww..", ".ww..ww."]
+        for face in ("front", "back"):
+            p.s.tpl("body", face, rows, {"w": x1, "P": rgb("#c8a040") if face == "front" else x1})
     if u.get("kit") == "officer" and braid:                    # the officer's shoulder boards or epaulettes
         for part in ("rarm", "larm"):
             for x in range(4):
@@ -347,19 +615,29 @@ def soldier(culture, n, u, dress=None):
     return p
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    n_out = 0
-    for culture in UNIFORMS:
-        for n in range(3):
-            soldier(culture, n, uniform_for(culture), None).save(os.path.join(OUT, f"{culture}_{n}.png"))
-            n_out += 1
-        for dress in dress_kinds(culture):
-            u = uniform_for(culture, dress)
+def draw(era=None):
+    """every soldier of an era; a dress with no 1836 entry of its own would look the same, so it isn't written"""
+    out = os.path.join(OUT, era) if era else OUT
+    os.makedirs(out, exist_ok=True)
+    k = 0
+    for culture in (ERAS[era] if era else UNIFORMS):
+        for dress in [None] + dress_kinds(culture):
+            if era and not ERAS[era][culture].get(dress or "infantry"):
+                continue
+            u = uniform_for(culture, dress, era)
             for n in range(3):
-                soldier(culture, n, u, dress).save(os.path.join(OUT, f"{culture}_{dress}_{n}.png"))
-                n_out += 1
-    print("soldier skins:", n_out)
+                soldier(culture, n, u, dress).save(os.path.join(out, f"{culture}_{dress}_{n}.png" if dress else f"{culture}_{n}.png"))
+                k += 1
+    print("soldier skins", era or "1854", k)
+
+
+def main():
+    import sys
+    eras = [a for a in sys.argv[1:] if a in ERAS]               # naming an era draws only that one
+    if not eras:
+        draw()
+    for era in eras or ERAS:
+        draw(era)
 
 
 if __name__ == "__main__":

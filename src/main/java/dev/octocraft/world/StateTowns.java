@@ -10,6 +10,7 @@ import dev.octocraft.town.Deposits;
 import dev.octocraft.town.Ground;
 import dev.octocraft.town.ItemReq;
 import dev.octocraft.town.Labour;
+import dev.octocraft.town.Levels;
 import dev.octocraft.town.Lines;
 import dev.octocraft.town.PlacedBuilding;
 import dev.octocraft.town.PlacedRoad;
@@ -122,9 +123,33 @@ final class StateTowns {
             SettlementTier up = t.tier().next();
             Defs.Level lv = up == null ? null : Defs.LEVELS.server().get(up.getSerializedName());
             String lacks = lv == null || c.aim(Charter.Aim.GROWTH) == 0 ? null : TownService.missingForLevel(st, lv, BuildingTypes.server(), Defs.SUPPLIES.server());
+            PlacedBuilding up1 = raisable(w, n, st);                  // nothing to build: its workshops go up a level
+            if (up1 != null) {
+                TownService.raise(up1);
+                c.note(day, t.name() + " raises its " + name(up1.type).toLowerCase() + " to level " + Levels.name(up1.level + 1) + ".");
+                return t.name() + ": raising its " + name(up1.type).toLowerCase();
+            }
             return t.name() + (lacks == null ? ": content for now" : ": to become a " + up.displayName().toLowerCase() + " it lacks " + lacks);
         }
         return order(server, w, n, c, t, st, level, s, day);
+    }
+
+    /** a workshop that can go up a level with what the town has in store; null: none, or one is under way */
+    private static PlacedBuilding raisable(WorldSnapshot w, Nation n, TownState st) {
+        PlacedBuilding best = null;
+        for (PlacedBuilding b : st.buildings) {
+            if (b.levelTo > b.level) return null;
+            if (b.paused || b.staffed <= 0 || TownService.levelRefusal(w, n, b) != null) continue;
+            var e = BuildingTypes.get(b.type);
+            if (e.isEmpty() || b.level == 1 && st.stockpile.getOrDefault("minecraft:coal", 0) < 30) continue;
+            boolean has = true;
+            for (var m : Levels.cost(e.get().type(), b.level + 1).entrySet()) {
+                Defs.Supply s = supply(m.getKey());
+                if (s != null && st.supply(s) < m.getValue()) { has = false; break; }
+            }
+            if (has && (best == null || b.level < best.level)) best = b;
+        }
+        return best;
     }
 
     private static String order(MinecraftServer server, WorldSnapshot w, Nation n, Charter c, TownRecord t, TownState st, ServerLevel level, Step s, long day) {
@@ -229,7 +254,8 @@ final class StateTowns {
         var up = t.tier().next();
         Defs.Level ul = up == null ? null : Defs.LEVELS.server().get(up.getSerializedName());
         boolean enough = ul != null && c.aim(Charter.Aim.GROWTH) > 0 && st.population >= ul.population() * 1.4;
-        if (st.population >= s.housing - 1 && pendingHousing(st) == 0 && (!enough || sites > 0)) {
+        // (where few come of themselves, beds stand ready for settlers the overlord sends)
+        if (st.population >= s.housing - (s.happiness < 50 ? 5 : 1) && pendingHousing(st) == 0 && (!enough || sites > 0)) {
             Step h = x.build(st.supply(supply("brick")) >= 130 && t.tier().ordinal() > 0 ? "workers_housing" : "timber_cottages", "homes for " + st.population + " people");
             if (h == null) h = x.build("timber_cottages", "homes for " + st.population + " people");
             if (h != null) return h;
@@ -270,13 +296,15 @@ final class StateTowns {
             }
         }
         if (c.aim(Charter.Aim.ARMY) > 0 && st.population >= 16) {
-            if (s.barracks < REGIMENT && pending(st, "small_barracks", "barracks") == 0) want.add(new Scored(x.build("small_barracks", "quarters for its troops"), 3.0 * c.aim(Charter.Aim.ARMY)));
+            // (no more beds than the people could fill: ground is short, and canteens and kitchens need it)
+            int beds = Math.min(REGIMENT, Math.max(8, st.population / 3));
+            if (s.barracks < beds && pending(st, "small_barracks", "barracks") == 0) want.add(new Scored(x.build("small_barracks", "quarters for its troops"), 3.0 * c.aim(Charter.Aim.ARMY) + (w.atWar(n.id) || s.barracks == 0 ? 8 : 0)));      // the first while there is still a site for it
             for (String a : arms) {
                 int nl = a.indexOf('=');
                 want.add(new Scored(x.product(a.substring(0, nl), Integer.parseInt(a.substring(nl + 1)), "to arm its troops"), 2.2 * c.aim(Charter.Aim.ARMY)));
             }
         }
-        if (c.aim(Charter.Aim.DEFENCE) > 0 && st.population >= 18) {
+        if (c.aim(Charter.Aim.DEFENCE) > 0 && st.population >= (w.atWar(n.id) ? 18 : 40)) {
             int have = count(st, "blockhouse", "rifle_pits", "redan", "gun_battery", "martello_tower");
             if (have < c.aim(Charter.Aim.DEFENCE) * (w.atWar(n.id) ? 2 : 1)) {
                 String type = have % 2 == 0 ? "blockhouse" : t.tier().ordinal() > 0 ? "gun_battery" : "rifle_pits";
@@ -323,6 +351,7 @@ final class StateTowns {
             if (!ty.placeable() || ty.minTier().ordinal() > t.tier().ordinal()) return false;
             if (ty.unique() && st.buildings.stream().anyMatch(b -> b.type.equals(e.id()))) return false;
             if (NO_SITE.getOrDefault(t.id() + "/" + e.id().getPath() + "/" + recipe, 0L) > now) return false;
+            if (!recipe.isEmpty() && !dev.octocraft.world.tech.TechService.allowed(w, n, "recipe:" + recipe)) return false;
             return Placement.nationRules(t, st, BuildingTypes.server(), e, w) == null;
         }
 
@@ -405,7 +434,7 @@ final class StateTowns {
         Step best = null;
         double cost = Double.MAX_VALUE;
         for (Source s : makers().getOrDefault(item, List.of())) {
-            if (!s.entry.type().allowedFor(x.n.culture)) continue;
+            if (!usable(x, s)) continue;
             double k = cost(x, s, seen, depth);
             if (k >= cost) continue;
             Step st1 = open(x, s, why.isEmpty() ? label : why, seen);
@@ -462,12 +491,17 @@ final class StateTowns {
         s2.add(item);
         double least = 50;
         for (Source s : makers().getOrDefault(item, List.of())) {
-            if (!s.entry.type().allowedFor(x.n.culture) || s.entry.type().minTier().ordinal() > x.t.tier().ordinal()) continue;
+            if (!usable(x, s) || s.entry.type().minTier().ordinal() > x.t.tier().ordinal()) continue;
             for (PlacedBuilding b : x.st.buildings)
                 if (b.type.equals(s.entry.id())) for (Lines.Active a : Lines.active(b, s.production, x.t.tier())) if (a.recipe().id().equals(s.recipe.id())) return 0;
             least = Math.min(least, 1 + cost(x, s, s2, depth));
         }
         return least;
+    }
+
+    /** may the nation work this: its culture and its technologies */
+    private static boolean usable(Ctx x, Source s) {
+        return s.entry.type().allowedFor(x.n.culture) && dev.octocraft.world.tech.TechService.allowed(x.w, x.n, "recipe:" + s.recipe.id());
     }
 
     private static boolean hasRoom(Ctx x, Source s) { return freeLine(x, s) != null; }
@@ -549,7 +583,7 @@ final class StateTowns {
         String best = null;
         double rich = 0;
         for (String res : Deposits.DEFS.server().keySet()) {
-            double[] d = nearestDeposit(x, res);
+            double[] d = dev.octocraft.world.tech.TechService.sees(x.w, x.n, res) ? nearestDeposit(x, res) : null;
             if (d == null || d[2] <= rich || worked(x, res)) continue;
             Source s = digs(x, res);
             if (s == null || !x.mayBuild(s.entry, s.recipe.id())) continue;
@@ -565,7 +599,7 @@ final class StateTowns {
         for (var l : makers().values())
             for (Source s : l)
                 if (s.recipe.deposit().isPresent() && s.recipe.deposit().get().equals(res) && s.recipe.inputs().isEmpty() && s.entry.type().needsWater() <= 0
-                        && s.entry.type().minTier().ordinal() <= x.t.tier().ordinal() && s.entry.type().allowedFor(x.n.culture)) return s;
+                        && s.entry.type().minTier().ordinal() <= x.t.tier().ordinal() && usable(x, s)) return s;
         return null;
     }
 

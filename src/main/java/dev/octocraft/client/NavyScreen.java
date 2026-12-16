@@ -287,6 +287,9 @@ public class NavyScreen extends Screen implements StrategicUi {
                         Component.literal("Rename fleet"), Component.literal("Its name"), f.name, 1, Admiral.NAME_MAX,
                         name -> fleetOp(Fleets.Op.RENAME, f.id, name))))
                 .separator();
+        for (var o : dev.octocraft.war.navy.Formation.values())
+            m.item((o == f.formation ? "✓ " : "") + "Formation: " + o.title.toLowerCase(java.util.Locale.ROOT), o.tip, () -> fleetOp(Fleets.Op.FORMATION, f.id, o.name()));
+        m.separator();
         for (Fleet.Ship s : f.ships) m.item("Rename " + s.name + "…", leader, leader ? s.cls.title() : notLeader, () -> renameShip(f, s));
         m.openAt(mx, my);
     }
@@ -344,7 +347,7 @@ public class NavyScreen extends Screen implements StrategicUi {
         int x = left(), y = top();
         Theme.panel(g, x, y, x + W, y + H);
         Nation n = ClientState.myNation();
-        g.drawString(font, font.plainSubstrByWidth("Navy" + (n == null ? "" : " of " + n.name), 200), x + Theme.PAD, y + 8, GOLD);
+        Theme.line(g, font, "Navy" + (n == null ? "" : " of " + n.name), 200, x + Theme.PAD, y + 8, GOLD, true);
         if (n == null) g.drawString(font, "You have no nation.", x + 8, y + 30, TEXT);
         else if (fleetsTab) renderFleets(g, x, y, mouseX, mouseY);
         else renderAdmirals(g, x, y, n, mouseX, mouseY);
@@ -377,7 +380,7 @@ public class NavyScreen extends Screen implements StrategicUi {
             int ly = y + 54, rows = (y + H - 32 - ly) / 10;
             List<String> log = a.log.subList(Math.max(0, a.log.size() - rows), a.log.size());
             if (log.isEmpty()) g.drawString(font, "No reports yet.", x + 8, ly, DIM);
-            for (String l : log) { g.drawString(font, font.plainSubstrByWidth(l, W - 20), x + 8, ly, TEXT); ly += 10; }
+            for (String l : log) { Theme.line(g, font, l, W - 20, x + 8, ly, TEXT, true); ly += 10; }
             return;
         }
         if (skillsOf != null) {
@@ -400,10 +403,10 @@ public class NavyScreen extends Screen implements StrategicUi {
             if (ry + ROW < scroll.top || ry > scroll.bottom) continue;
             if (a == hover) g.fill(x + 4, ry, x + W - 134, ry + ROW, 0x30FFFFFF);
             else if (i % 2 == 1) g.fill(x + 4, ry, x + W - 134, ry + ROW, 0x14FFFFFF);
-            g.drawString(font, font.plainSubstrByWidth(a.title(), 188), x + 8, ry + 2, GOLD);
-            g.drawString(font, font.plainSubstrByWidth(a.skillLine() + " · " + a.traitList(), 188), x + 8, ry + 11, DIM);
+            Theme.line(g, font, a.title(), 188, x + 8, ry + 2, GOLD, true);
+            Theme.line(g, font, a.skillLine() + " · " + a.traitList(), 188, x + 8, ry + 11, DIM, true);
             g.drawString(font, String.valueOf(a.battles), x + 200, ry + 6, TEXT);
-            g.drawString(font, font.plainSubstrByWidth(commandLine(a), Math.max(20, W - 136 - 245)), x + 245, ry + 6, a.atSchool() ? DIM : TEXT);
+            Theme.line(g, font, commandLine(a), Math.max(20, W - 136 - 245), x + 245, ry + 6, a.atSchool() ? DIM : TEXT, true);
         }
         g.disableScissor();
         scroll.renderBar(g, mouseX, mouseY);
@@ -411,8 +414,8 @@ public class NavyScreen extends Screen implements StrategicUi {
 
     private void renderSkills(GuiGraphics g, int x, int y, Admiral a) {
         g.drawString(font, a.title() + (a.traits.isEmpty() ? "" : " (" + a.traitList() + ")"), x + 8, y + 50, GOLD);
-        g.drawString(font, font.plainSubstrByWidth(a.battles + " battles. Skills rise in naval battle (a victory teaches more), on long voyages,"
-                + " holding a blockade and at the Naval Academy.", W - 16), x + 8, y + 62, DIM);
+        Theme.line(g, font, a.battles + " battles. Skills rise in naval battle (a victory teaches more), on long voyages,"
+                + " holding a blockade and at the Naval Academy.", W - 16, x + 8, y + 62, DIM, true);
         int sy = y + 78;
         for (Admiral.Skill s : Admiral.Skill.values()) {
             int l = a.level(s);
@@ -422,14 +425,14 @@ public class NavyScreen extends Screen implements StrategicUi {
             g.fill(bx, sy + 2, bx + p, sy + 10, l >= Admiral.MAX_LEVEL ? GOLD : GREEN);
             String need = l >= Admiral.MAX_LEVEL ? "top level" : Math.round(a.skillXp[s.ordinal()]) + " / " + Math.round(Admiral.need(l)) + " to " + (l + 1);
             g.drawString(font, need, bx + 4, sy + 12, DIM);
-            g.drawString(font, font.plainSubstrByWidth(s.effect, W - 20), x + 8, sy + 22, DIM);
+            Theme.line(g, font, s.effect, W - 20, x + 8, sy + 22, DIM, true);
             sy += 32;
         }
         if (a.atSchool() && a.studying != null) {
             long now = clientTime(), left = Math.max(0, a.schoolUntil - now) / 20;
             String line = "At the naval academy at " + a.schoolName + ": " + a.studying.title + " " + a.level(a.studying) + " to "
                     + (a.level(a.studying) + 1) + ", " + left / 60 + ":" + String.format("%02d", left % 60) + " left";
-            g.drawString(font, font.plainSubstrByWidth(line, W - 110), x + 8, sy + 10, TEXT);
+            Theme.line(g, font, line, W - 110, x + 8, sy + 10, TEXT, true);
             int bw = Math.max(60, W - 120), p = (int) Math.round(bw * a.schoolProgress(now));
             g.fill(x + 8, sy + 22, x + 8 + bw, sy + 28, 0xFF303030);
             g.fill(x + 8, sy + 22, x + 8 + p, sy + 28, GREEN);
@@ -438,7 +441,7 @@ public class NavyScreen extends Screen implements StrategicUi {
 
     private void renderFleets(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
         List<Fleet> all = fleets();
-        g.drawString(font, "Fleets " + all.size() + ". Form them on the commander's map (navy layer); give admirals' operations there too.", x + 8, y + 24, DIM);
+        Theme.line(g, font, "Fleets " + all.size() + ". Form them, and give admirals' operations, on the commander's map (navy layer).", W - 16, x + 8, y + 24, DIM, true);
         if (all.isEmpty()) { g.drawString(font, "No fleets. Build warships at a naval dockyard and form a fleet at a port.", x + 8, y + 44, DIM); return; }
         Object hover = UiOverlay.covers(mouseX, mouseY) ? null : rowAt(mouseX, mouseY);
         scroll.scissor(g);
@@ -447,7 +450,7 @@ public class NavyScreen extends Screen implements StrategicUi {
             int ry = scroll.y(cy);
             Admiral cmd = commanderOf(f.id);
             if (hover == f) g.fill(x + 4, ry, x + W - 204, ry + 14, 0x30FFFFFF);
-            g.drawString(font, font.plainSubstrByWidth(f.name + "  ·  " + NavyStrings.mission(f) + (cmd == null ? "" : "  ·  " + cmd.title()), W - 220), x + 8, ry + 4, GOLD);
+            Theme.line(g, font, f.name + "  ·  " + NavyStrings.mission(f) + (cmd == null ? "" : "  ·  " + cmd.title()), W - 220, x + 8, ry + 4, GOLD, true);
             int sy = ry + 18;
             for (Fleet.Ship s : f.ships) {
                 if (hover == s) g.fill(x + 16, sy - 1, x + W - 204, sy + 10, 0x30FFFFFF);

@@ -44,6 +44,8 @@ public class SoldierEntity extends PathfinderMob {
     private static final EntityDataAccessor<String> DRESS = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.STRING);
 
     /** he rides his own horse (client.SoldierRenderer draws it under him) */
+    /** whose soldier he is, for his uniform (world.tech: which looks his nation knows) */
+    private static final EntityDataAccessor<String> NATION = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> MOUNTED = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN);
     /** what he is doing at a gun (DivisionVehicles.ACT_*) */
     private static final EntityDataAccessor<Integer> GUN_ACT = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
@@ -143,20 +145,40 @@ public class SoldierEntity extends PathfinderMob {
         b.define(DIVISION, "");
         b.define(SLOT, 0);
         b.define(DRESS, "");
+        b.define(NATION, "");
         b.define(MOUNTED, false);
         b.define(GUN_ACT, 0);
     }
 
-    public void setup(UUID division, UUID nation, int slot, String culture, GunItem.Spec weapon, ItemStack gun) {
+    public void setup(UUID division, UUID nation, int slot, String culture, GunItem.Spec wanted, ItemStack held) {
         this.division = division;
         this.nation = nation;
+        entityData.set(NATION, nation == null ? "" : nation.toString());
         this.slot = slot;
+        ItemStack gun = wanted == GunItem.Spec.RIFLE && !GunItem.rifled(getServer(), nation) ? new ItemStack(dev.octocraft.registry.ModItems.MUSKET.get()) : held;
+        GunItem.Spec weapon = GunItem.issue(getServer(), nation, wanted, gun);
         this.weapon = weapon;
         this.rounds = weapon.magazine;
         entityData.set(CULTURE, culture);
-        entityData.set(DIVISION, division.toString());
+        entityData.set(DIVISION, division == null ? "" : division.toString());
         entityData.set(SLOT, slot);
-        entityData.set(SKIN, Math.floorMod(slot * 7 + division.hashCode(), 3));
+        entityData.set(SKIN, Math.floorMod(slot * 7 + java.util.Objects.hashCode(division), 3));
+        CustomData.update(DataComponents.CUSTOM_DATA, gun, t -> t.putString("culture", culture));
+        setItemSlot(EquipmentSlot.MAINHAND, gun);
+        setDropChance(EquipmentSlot.MAINHAND, 0);
+    }
+
+    /** hands him another gun; nothing if it is the one he has */
+    void reissue(GunItem.Spec wanted) {
+        if (wanted == weapon || weapon.melee() || weapon == GunItem.Spec.BOW) return;
+        ItemStack gun = new ItemStack(switch (wanted) {
+            case MUSKET -> dev.octocraft.registry.ModItems.MUSKET.get();
+            case MAGAZINE -> dev.octocraft.registry.ModItems.MAGAZINE_RIFLE.get();
+            default -> dev.octocraft.registry.ModItems.RIFLE.get();
+        });
+        weapon = GunItem.issue(getServer(), nation, wanted, gun);
+        rounds = weapon.magazine;
+        String culture = entityData.get(CULTURE);
         CustomData.update(DataComponents.CUSTOM_DATA, gun, t -> t.putString("culture", culture));
         setItemSlot(EquipmentSlot.MAINHAND, gun);
         setDropChance(EquipmentSlot.MAINHAND, 0);
@@ -167,14 +189,17 @@ public class SoldierEntity extends PathfinderMob {
     private double gx, gy, gz;
     private float gface;
 
-    public void garrison(UUID nation, String key, Vec3 at, float face, String culture, GunItem.Spec weapon, ItemStack gun) {
+    public void garrison(UUID nation, String key, Vec3 at, float face, String culture, GunItem.Spec wanted, ItemStack held) {
         this.nation = nation;
+        entityData.set(NATION, nation == null ? "" : nation.toString());
         this.garrison = key;
         this.gx = at.x;
         this.gy = at.y;
         this.gz = at.z;
         this.gface = face;
         this.slot = Math.floorMod(key.hashCode(), 32);
+        ItemStack gun = wanted == GunItem.Spec.RIFLE && !GunItem.rifled(getServer(), nation) ? new ItemStack(dev.octocraft.registry.ModItems.MUSKET.get()) : held;
+        GunItem.Spec weapon = GunItem.issue(getServer(), nation, wanted, gun);
         this.weapon = weapon;
         this.rounds = weapon.magazine;
         entityData.set(CULTURE, culture);
@@ -205,6 +230,14 @@ public class SoldierEntity extends PathfinderMob {
      * a garrison man at his post: he stays at his loophole, fire step or gun, watches his front, and fires at any
      * enemy in reach; under heavy fire he ducks below the parapet
      */
+    /** his post moves with the deck he stands on (vehicle.FleetShips) */
+    public void post(Vec3 at, float face) {
+        gx = at.x; gy = at.y; gz = at.z; gface = face;
+        if (position().distanceToSqr(at) > 0.0025) setPos(at.x, at.y, at.z);
+        setDeltaMovement(0, 0, 0);
+        fallDistance = 0;
+    }
+
     private void standTo(ServerLevel level, long now) {
         suppression = Math.max(0, suppression - 0.0025f);
         double dist = Math.hypot(gx - getX(), gz - getZ());
@@ -246,6 +279,31 @@ public class SoldierEntity extends PathfinderMob {
         }
     }
 
+    /** an enemy this near and the men fix bayonets; this long without one and they put them away (ticks) */
+    private static final double FIX_AT = 14;
+    private static final int UNFIX_AFTER = 200;
+    private long wanted;
+
+    /** on foot he fixes his bayonet for a charge, in square, or when an enemy comes close; it comes off when they are gone */
+    private void bayonet() {
+        ItemStack gun = getMainHandItem();
+        if (!(gun.getItem() instanceof GunItem g) || g.bayonetKind(gun) == null) return;
+        long now = level().getGameTime();
+        Division d = garrison != null || division == null ? null : Soldiers.division(level().getServer(), division);
+        boolean want = !mounted() && (target != null && target.isAlive() && distanceToSqr(target) < FIX_AT * FIX_AT
+                || d != null && (d.order.type == Order.Type.CHARGE || d.foot == Drill.Form.SQUARE));
+        if (want) wanted = now;
+        boolean on = GunItem.bayonet(gun);
+        if (want == on || on && now - wanted < UNFIX_AFTER && !mounted()) return;
+        ItemStack next = gun.copy();                                   // a fresh stack, so those watching are told
+        GunItem.setBayonet(next, want);
+        setItemSlot(EquipmentSlot.MAINHAND, next);
+        if (want) {
+            nextShot = Math.max(nextShot, now + 12);
+            level().playSound(null, getX(), getEyeY(), getZ(), ModSounds.BOLT.get(), SoundSource.HOSTILE, 0.5f, 1.35f);
+        }
+    }
+
     public String culture() { return entityData.get(CULTURE); }
 
     /** the uniform he wears: his unit's id, "officer", or "" for his army's line infantry */
@@ -267,6 +325,19 @@ public class SoldierEntity extends PathfinderMob {
 
     public UUID nation() { return nation; }
 
+    private String nationText = "";
+    private UUID nationId;
+
+    /** his nation, known on both sides */
+    public UUID nationId() {
+        String t = entityData.get(NATION);
+        if (!t.equals(nationText)) {
+            nationText = t;
+            nationId = t.isEmpty() ? null : UUID.fromString(t);
+        }
+        return nationId;
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
@@ -283,6 +354,7 @@ public class SoldierEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
+        if (tickCount % 10 == slot % 10) bayonet();
         if (garrison != null) { standTo((ServerLevel) level(), level().getGameTime()); return; }
         if (division == null) return;
         ServerLevel level = (ServerLevel) level();
@@ -390,7 +462,8 @@ public class SoldierEntity extends PathfinderMob {
             if (suppression > 0.7 && random.nextFloat() < 0.6f) mayFire = false;
             if (mayFire && now >= nextShot && hasLineOfSight(target)) fire(level, now);
         }
-        // (no hand grenades in 1850-1880: the bayonet does the close work, in fire())
+        grenade(level, d, now);                                   // (none before 1915: the bayonet does the close work, in fire())
+        if (now % 10 == (slot + 5) % 10) duck(level);
         if (now % 4 == slot % 4) doors(level);
     }
 
@@ -521,6 +594,62 @@ public class SoldierEntity extends PathfinderMob {
     /** blocks: an enemy this near the guns and their crews take up their rifles */
     public static double GUN_DEFENCE = 12;
 
+    // ---------------------------------------------------------------- grenades
+
+    private long nextGrenade;
+
+    /**
+     * a rifleman or sub-machine gunner within throwing range of an enemy he can't get at with his rifle (behind a
+     * wall, down in a trench, inside a house) or on the final rush lobs a grenade at him, from the division's stock,
+     * now and then; never onto his own men
+     */
+    private void grenade(ServerLevel level, Division d, long now) {
+        if (nextGrenade == 0) { nextGrenade = now + 60 + random.nextInt(300); return; }   // not all at once
+        if (now < nextGrenade || d.grenades <= 0 || target == null || isPassenger() || holdFire) return;
+        if (weapon != GunItem.Spec.RIFLE && weapon != GunItem.Spec.MAGAZINE) return;
+        double dist = distanceTo(target);
+        if (dist < 7 || dist > GRENADE_RANGE) return;
+        boolean hidden = !hasLineOfSight(target) || target.getY() < level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, target.getBlockX() + 2, target.getBlockZ() + 2) - 0.4 || target.isShiftKeyDown()
+                || !level.canSeeSky(target.blockPosition().above());
+        boolean assault = post != null && post.act() == Tactics.Act.ASSAULT;
+        if (!hidden && !assault) return;
+        nextGrenade = now + 300 + random.nextInt(300);
+        double miss = (1.3 - d.xp) * 2;
+        Vec3 at = target.position().add((random.nextDouble() - 0.5) * miss, 0, (random.nextDouble() - 0.5) * miss);
+        if (!level.getEntitiesOfClass(SoldierEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(5),
+                x -> x != this && nation != null && nation.equals(x.nation)).isEmpty()) return;    // our own men there
+        GrenadeEntity g = new GrenadeEntity(level, this);
+        g.setPos(getX(), getEyeY() - 0.1, getZ());
+        ItemStack nade = new ItemStack(dev.octocraft.registry.ModItems.HAND_GRENADE.get());
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, nade,
+                t -> t.putString("culture", culture()));                       // drawn as his army's grenade
+        g.setItem(nade);
+        g.lob(g.position(), at);
+        level.addFreshEntity(g);
+        d.grenades--;
+        thrown++;
+        swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        level.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.SNOWBALL_THROW, SoundSource.HOSTILE, 0.6f, 0.6f);
+    }
+
+    /** blocks a man throws a grenade (and no nearer than 7) */
+    public static double GRENADE_RANGE = 28;
+
+    /** a live grenade near him: he gets away from it (or flat, if there's no time) */
+    private void duck(ServerLevel level) {
+        for (GrenadeEntity g : level.getEntitiesOfClass(GrenadeEntity.class, getBoundingBox().inflate(5))) {
+            if (g.getOwner() == this) continue;
+            Vec3 away = position().subtract(g.position()).multiply(1, 0, 1);
+            if (away.lengthSqr() < 1e-4) away = new Vec3(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
+            Vec3 to = position().add(away.normalize().scale(6));
+            getNavigation().moveTo(to.x, getY(), to.z, 1.5);
+            suppression = Math.min(1, suppression + 0.2f);
+            cover = null;
+            window = null;
+            return;
+        }
+    }
+
     /** a closed wooden door on the next steps of his way: he opens it (and leaves it open behind him) */
     private void doors(ServerLevel level) {
         var path = getNavigation().getPath();
@@ -617,7 +746,7 @@ public class SoldierEntity extends PathfinderMob {
     private void knockOut(ServerLevel level) {
         if (window == null) return;
         var s = level.getBlockState(window);
-        if (glass(s)) level.destroyBlock(window, false, this);
+        if (glass(s) && !dev.octocraft.world.Truce.guarded(level, window)) level.destroyBlock(window, false, this);
     }
 
     /**
@@ -697,7 +826,7 @@ public class SoldierEntity extends PathfinderMob {
                 Nation n = w.nationOf(p.getUUID());
                 other = n == null ? null : n.id;
             } else continue;
-            if (other == null || w.relation(nation, other) != Relation.WAR) continue;
+            if (other == null || !w.fights(nation, other)) continue;
             double dd = e.distanceToSqr(this);
             // a marksman picks his man: the enemy's machine gunners and marksmen first, as if they were nearer
             if (weapon == GunItem.Spec.MARKSMAN && e instanceof SoldierEntity t && (t.weapon == GunItem.Spec.MARKSMAN)) dd *= 0.3;
@@ -760,7 +889,8 @@ public class SoldierEntity extends PathfinderMob {
             nextShot = now + weapon.interval + weapon.reload + random.nextInt(20);
             return;
         }
-        if (distanceTo(target) < 2.6 + (mounted() ? 1 : 0) + (horsed(target) ? 0.6 : 0)) {   // too close to load and fire: the bayonet
+        boolean point = GunItem.bayonet(getMainHandItem());
+        if (distanceTo(target) < (point ? 3.0 : 2.6) + (mounted() ? 1 : 0) + (horsed(target) ? 0.6 : 0)) {   // too close to load and fire: the bayonet
             swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             float dmg = (float) (6 + 6 * xp()) * (mounted() ? 1.35f : 1);   // the sabre, from the saddle
             target.hurt(damageSources().mobAttack(this), dmg);
@@ -771,7 +901,7 @@ public class SoldierEntity extends PathfinderMob {
         if (rounds <= 0) {
             rounds = weapon.magazine;
             nextShot = now + weapon.reload;
-            level.playSound(null, getX(), getEyeY(), getZ(), weapon == GunItem.Spec.MUSKET ? ModSounds.RAMROD.get() : ModSounds.MAG_IN.get(),
+            level.playSound(null, getX(), getEyeY(), getZ(), weapon.muzzle() ? ModSounds.RAMROD.get() : ModSounds.MAG_IN.get(),
                     SoundSource.HOSTILE, 0.6f, 1);
             return;
         }
@@ -783,7 +913,7 @@ public class SoldierEntity extends PathfinderMob {
                 * (float) (1.4 - 0.8 * xp) + suppression * 6;
         Vec3 dir = dev.octocraft.war.GunFire.spread(aim, spread);
         dev.octocraft.war.GunFire.shot(level, this, eye, dir, weapon.damage * 0.8f, weapon.range, random.nextInt(5));
-        SoundEvent s = switch (weapon) { case MUSKET -> ModSounds.MUSKET.get(); default -> ModSounds.RIFLE.get(); };
+        SoundEvent s = switch (weapon) { case MUSKET, SMOOTHBORE -> ModSounds.MUSKET.get(); default -> ModSounds.RIFLE.get(); };
         level.playSound(null, getX(), getEyeY(), getZ(), s, SoundSource.HOSTILE, 2.5f, 0.95f + random.nextFloat() * 0.1f);
         rounds--;
         // bursts: automatic weapons fire 3-6 rounds then pause; riflemen work their bolts
@@ -805,7 +935,9 @@ public class SoldierEntity extends PathfinderMob {
         super.die(src);
         if (!level().isClientSide && general != null) Commanders.fallen((ServerLevel) level(), this);
         else if (!level().isClientSide && division != null) Soldiers.casualty((ServerLevel) level(), this);
-        if (!level().isClientSide && garrison != null) dev.octocraft.vehicle.Garrisons.fallen((ServerLevel) level(), garrison);
+        if (!level().isClientSide && garrison != null && garrison.contains(":deck:")) dev.octocraft.vehicle.FleetShips.fallen((ServerLevel) level(), garrison);
+        else if (!level().isClientSide && garrison != null && garrison.contains(":barracks:")) Parade.fallen((ServerLevel) level(), garrison);
+        else if (!level().isClientSide && garrison != null) dev.octocraft.vehicle.Garrisons.fallen((ServerLevel) level(), garrison);
         if (!level().isClientSide && garrison != null && garrison.contains(":tribe:"))
             dev.octocraft.world.Tribes.fallen(((ServerLevel) level()).getServer(), garrison);
     }

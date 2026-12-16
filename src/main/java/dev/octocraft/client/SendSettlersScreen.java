@@ -166,7 +166,7 @@ public class SendSettlersScreen extends Screen implements StrategicUi {
                 okSupplies &= have >= e.getValue();
                 sb.append(sup == null ? e.getKey() : sup.name()).append(' ').append(have).append('/').append(e.getValue()).append("  ");
             }
-            g.drawString(font, font.plainSubstrByWidth(sb.toString(), W - 16), x + 8, ly, okSupplies ? Theme.GREEN : Theme.AMBER);
+            Theme.line(g, font, sb.toString(), W - 16, x + 8, ly, okSupplies ? Theme.GREEN : Theme.AMBER, true);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 8, ly - 1, W - 16, 10, "Building supplies the party takes (in town / needed): "
                     + sb.toString().substring(10).strip());
             ly += 12;

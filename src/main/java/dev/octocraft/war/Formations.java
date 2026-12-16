@@ -6,6 +6,7 @@ import dev.octocraft.world.WorldSnapshot;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -94,6 +95,32 @@ public final class Formations {
         return line;
     }
 
+    /** the design the general staff draws up with a technology: the permanent division, and its 1916 pattern ("" name: none) */
+    public static DivisionTemplate drawnUp(Nation n, String tech) {
+        List<String> line = new ArrayList<>(), sup = new ArrayList<>(List.of("division_staff", "supply_company", "field_hospital"));
+        String name;
+        if (tech.equals("permanent_divisions")) {
+            name = "Infantry Division";
+            for (int i = 0; i < 8; i++) line.add("light_infantry");
+            line.addAll(List.of("rifle_company", "rifle_company", "artillery", "artillery", "cavalry"));
+            if (n.techs.contains("machine_gun")) line.add("mg_company");
+            sup.add("radio_company");
+        } else if (tech.equals("trench_systems")) {
+            name = "Division, 1916 pattern";
+            for (int i = 0; i < 5; i++) line.add("light_infantry");
+            line.addAll(List.of("mg_company", "mg_company", "qf_battery", "qf_battery", "engineers"));
+            if (n.techs.contains("trench_mortar")) line.add("mortar_company");
+            if (n.techs.contains("heavy_howitzer")) line.add("heavy_howitzer_battery");
+            if (!n.techs.contains("permanent_divisions")) sup.set(0, "hq");
+            sup.add("radio_company");
+        } else return null;
+        while (line.size() < DivisionTemplate.LINE) line.add("");
+        line.addAll(sup);
+        DivisionTemplate d = new DivisionTemplate(UUID.nameUUIDFromBytes(("octocraft:drawn:" + n.id + ":" + tech).getBytes(StandardCharsets.UTF_8)), n.id, name);
+        d.setSlots(line);
+        return d;
+    }
+
     /** a built-in starter formation (fixed: duplicate it in the army designer to change it)? */
     public static boolean builtIn(DivisionTemplate d) { return tierOf(d) != null; }
 
@@ -103,10 +130,12 @@ public final class Formations {
      */
     public static boolean ensure(WorldSnapshot w) {
         boolean changed = false;                                    // (a disbanded nation's designs go with it: world.Disband)
+        Map<UUID, DivisionTemplate> have = new java.util.HashMap<>(w.templates.size() * 2);
+        for (DivisionTemplate x : w.templates) have.putIfAbsent(x.id, x);
         for (Nation n : w.nations.values()) {
             for (Tier t : Tier.values()) {
                 UUID id = id(n.id, t);
-                DivisionTemplate d = w.templates.stream().filter(x -> x.id.equals(id)).findFirst().orElse(null);
+                DivisionTemplate d = have.get(id);
                 List<String> want = slots(t, n.culture);
                 if (d == null) {
                     d = new DivisionTemplate(id, n.id, t.title);

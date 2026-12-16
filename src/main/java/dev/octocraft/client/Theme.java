@@ -54,6 +54,36 @@ public final class Theme {
             g.fill(c[0], c[1], c[0] + 2, c[1] + 2, BRASS);
     }
 
+    /** how small a line may be drawn to fit its place: below this it is cut with "…" */
+    private static final float SMALLEST = 0.7f;
+
+    /** a line of text kept inside {@code room}: drawn smaller if it is too long, and cut only if that isn't enough. Returns its width */
+    public static int line(GuiGraphics g, net.minecraft.client.gui.Font font, String text, int room, int x, int y, int colour, boolean shadow) {
+        int w = font.width(text);
+        if (w <= room) return g.drawString(font, text, x, y, colour, shadow) - x;
+        if (room <= 4) return 0;
+        float k = Math.max(SMALLEST, room / (float) w);
+        if (w * k > room + 0.5f) text = font.plainSubstrByWidth(text, (int) (room / k) - font.width("…")) + "…";
+        g.pose().pushPose();
+        g.pose().translate(x, y + 4 * (1 - k), 0);
+        g.pose().scale(k, k, 1);
+        g.drawString(font, text, 0, 0, colour, shadow);
+        g.pose().popPose();
+        return (int) Math.ceil(font.width(text) * k);
+    }
+
+    /** the same for a component, whose styles are kept as long as it fits */
+    public static void line(GuiGraphics g, net.minecraft.client.gui.Font font, Component text, int room, int x, int y, int colour, boolean shadow) {
+        if (font.width(text) <= room) g.drawString(font, text, x, y, colour, shadow);
+        else line(g, font, text.getString(), room, x, y, colour, shadow);
+    }
+
+    /** in the middle of x0 to x1 */
+    public static void centred(GuiGraphics g, net.minecraft.client.gui.Font font, String text, int x0, int x1, int y, int colour, boolean shadow) {
+        int w = Math.min(font.width(text), x1 - x0);
+        line(g, font, text, x1 - x0, x0 + (x1 - x0 - w) / 2, y, colour, shadow);
+    }
+
     /** a stencilled title bar across the top of a panel */
     public static void header(GuiGraphics g, int x0, int y0, int x1, String title) {
         g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 13, OLIVE);
@@ -89,7 +119,10 @@ public final class Theme {
                 g.fill(x0 + 1, y1 - 2, x1 - 1, y1 - 1, 0xFF2A1A10);                         // shadowed bottom edge
             }
             int text = !active ? DIM : hot ? PAPER : KHAKI;
-            renderString(g, Minecraft.getInstance().font, text | Mth.ceil(alpha * 255.0F) << 24);
+            int colour = text | Mth.ceil(alpha * 255.0F) << 24;
+            var font = Minecraft.getInstance().font;
+            if (font.width(getMessage()) <= getWidth() - 4) renderString(g, font, colour);
+            else centred(g, font, getMessage().getString(), x0 + 3, x1 - 3, y0 + (getHeight() - 8) / 2, colour, true);
         }
     }
 }

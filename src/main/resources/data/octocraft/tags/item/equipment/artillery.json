@@ -2,6 +2,12 @@
   "values": [
     "octocraft:field_gun",
     "octocraft:artillery_shells",
-    "octocraft:ap_shells"
+    "octocraft:ap_shells",
+    "octocraft:qf_gun",
+    "octocraft:heavy_howitzer",
+    "octocraft:trench_mortar",
+    "octocraft:anti_aircraft_gun",
+    "octocraft:siege_howitzer",
+    "octocraft:long_range_gun"
   ]
 }

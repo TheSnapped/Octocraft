@@ -26,6 +26,8 @@ public final class DivisionStats {
     public double upkeepFactor = 1;
     /** the line's longest reach (blocks), mean reload (s) and accuracy, and its best charge bonus (UnitProfile, with quality) */
     public double fireRange, reload, accuracy, chargeBonus;
+    /** the share of its riflemen with the magazine rifle (0..1) */
+    public double magazine;
     /** horses and guns in it (what the fodder and shell supply scale with) */
     public int horses, guns;
 
@@ -50,7 +52,10 @@ public final class DivisionStats {
     public static DivisionStats of(List<String> line, List<String> support) { return of(line, support, ArmyQuality.STANDARD); }
 
     /** a design's stats at the given quality (ArmyQuality: training, arms, strength) */
-    public static DivisionStats of(List<String> line, List<String> support, ArmyQuality q) {
+    public static DivisionStats of(List<String> line, List<String> support, ArmyQuality q) { return of(line, support, q, 0); }
+
+    /** ... with {@code magazine} (0..1) of its rifles magazine rifles */
+    public static DivisionStats of(List<String> line, List<String> support, ArmyQuality q, double magazine) {
         if (q == null) q = ArmyQuality.STANDARD;
         DivisionStats d = new DivisionStats();
         d.quality = q;
@@ -88,7 +93,27 @@ public final class DivisionStats {
 
         synergies(d, l, s);
         quality(d, l, all, q);
+        magazine(d, magazine);
         return d;
+    }
+
+    /** what a full issue of magazine rifles adds: fire, the hold of a line, seconds off the reload, reach */
+    public static final double MAG_ATTACK = 0.35, MAG_DEFENCE = 0.25, MAG_RELOAD = 0.45, MAG_RANGE = 0.25;
+
+    private static void magazine(DivisionStats d, double share) {
+        int rifles = d.equipment.getOrDefault("octocraft:rifle", 0);
+        int n = (int) Math.round(rifles * Math.max(0, Math.min(1, share)));
+        if (n <= 0) return;
+        if (n == rifles) d.equipment.remove("octocraft:rifle"); else d.equipment.put("octocraft:rifle", rifles - n);
+        d.equipment.put("octocraft:magazine_rifle", n);
+        d.magazine = n / (double) rifles;
+        double m = n / (double) (rifles + d.equipment.getOrDefault("octocraft:musket", 0));        // (the militia's muskets stay muskets)
+        d.soft *= 1 + MAG_ATTACK * m;
+        d.defence *= 1 + MAG_DEFENCE * m;
+        d.reload *= 1 - MAG_RELOAD * m;
+        d.fireRange *= 1 + MAG_RANGE * m;
+        d.bonuses.add(new Bonus("Magazine rifles", Math.round(d.magazine * 100) + "% of its rifles: +" + Math.round(MAG_ATTACK * m * 100) + "% attack, +"
+                + Math.round(MAG_DEFENCE * m * 100) + "% defence, +" + Math.round(MAG_RANGE * m * 100) + "% range, quicker fire", false));
     }
 
     /** a unit's equipment bill at this quality: per-man kit scales with strength, old arms swap rifles for muskets */
@@ -103,6 +128,7 @@ public final class DivisionStats {
                     || k.equals("octocraft:cavalry_horse") && !guns;
             if (perMan && f != 1) n = Math.max(1, (int) Math.round(n * f));
             if (q.arms() == ArmyQuality.Arms.OLD && k.equals("octocraft:rifle")) k = "octocraft:musket";
+            if (q.arms() == ArmyQuality.Arms.OLD && k.equals("octocraft:field_gun")) k = "octocraft:cannon";
             if (k.equals("octocraft:rifle")) rifles += n;
             if (k.equals("octocraft:cavalry_horse")) d.horses += n;
             if (k.equals("octocraft:field_gun") || k.equals("octocraft:cannon")) d.guns += n;
@@ -157,7 +183,7 @@ public final class DivisionStats {
         long mech = count(l, u -> u.has(Tag.MECHANISED) && u.has(Tag.INFANTRY));
         long foot = count(l, u -> u.has(Tag.FOOT) || u.has(Tag.CAVALRY));
         boolean artillery = count(l, u -> u.has(Tag.ARTILLERY)) > 0 || any(s, "artillery_company");
-        boolean spotters = any(l, "cavalry", "rifle_company", "light_company", "mounted_rifles") || any(s, "recon_company", "observers");
+        boolean spotters = any(l, "cavalry", "rifle_company", "light_company", "mounted_rifles") || any(s, "recon_company", "observers", "balloon_company");
         boolean engineers = any(l, "engineers") || any(s, "engineer_company");
 
         // ---- combination bonuses (period combined arms)
@@ -186,7 +212,11 @@ public final class DivisionStats {
             d.bonuses.add(new Bonus("Skirmish screen", "Riflemen in open order ahead of the line: +5% soft attack and defence", false));
         }
         // ---- support companies
-        if (any(s, "hq")) {
+        boolean permanent = any(s, "division_staff");
+        if (permanent) {
+            d.org *= 1.15; d.defence *= 1.08; d.breakthrough *= 1.08;
+            d.bonuses.add(new Bonus("Permanent division", "All arms under one staff: +15% organisation, +8% defence and breakthrough, no loss for a mixed formation", false));
+        } else if (any(s, "hq")) {
             d.org *= 1.10; d.defence *= 1.05; d.breakthrough *= 1.05;
             d.bonuses.add(new Bonus("Commanding officer", "+10% organisation, +5% defence and breakthrough", false));
         }
@@ -207,7 +237,7 @@ public final class DivisionStats {
         }
         // ---- penalties
         long kinds = l.stream().map(UnitType::id).distinct().count();
-        if (kinds > 5) {
+        if (kinds > 5 && !permanent) {
             double cut = 0.03 * (kinds - 5);
             d.org *= 1 - cut;
             d.bonuses.add(new Bonus("Mixed formation", "-" + Math.round(cut * 100) + "% organisation: " + kinds + " different line units (5 or fewer for none)", true));

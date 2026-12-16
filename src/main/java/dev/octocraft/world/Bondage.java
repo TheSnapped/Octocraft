@@ -85,7 +85,7 @@ public final class Bondage {
                 }
                 continue;
             }
-            if (!holdsSlaves(n) || t.nation() == null || w.relation(d.nation, t.nation()) != Relation.WAR) continue;
+            if (!holdsSlaves(n) || t.nation() == null || !w.fights(d.nation, t.nation())) continue;
             if (enemyNear(w, d)) continue;
             int room = Math.max(0, d.men - d.captives);
             int k = Math.min(room, Math.max(1, d.men / MEN_PER_CAPTIVE));
@@ -112,7 +112,7 @@ public final class Bondage {
     private static boolean enemyNear(WorldSnapshot w, Division d) {
         for (Division e : w.divisions) {
             if (e == d || e.training() || !e.placed || !e.embarked.isEmpty()) continue;
-            if (w.relation(d.nation, e.nation) != Relation.WAR) continue;
+            if (!w.fights(d.nation, e.nation)) continue;
             double dx = e.x - d.x, dz = e.z - d.z;
             if (dx * dx + dz * dz < ENEMY_NEAR * ENEMY_NEAR) return true;
         }

@@ -39,7 +39,13 @@ public final class DivisionVehicles {
     public static double STATION_SPEED = 5;
 
     /** equipment items a division can show as a vehicle */
-    private static final List<String> SHOWN = List.of("field_gun");
+    private static final List<String> SHOWN = List.of("siege_howitzer", "long_range_gun", "field_gun", "qf_gun", "heavy_howitzer", "trench_mortar");
+    /** armour and anti-aircraft guns: each has its own places, like the machine guns */
+    private static final List<String> ARMOUR = List.of("tank", "light_tank", "armoured_car");
+    public static int MAX_ARMOUR = 5, MAX_AA = 2;
+    /** most machine guns a division shows in its line, and how far they fire */
+    public static int MAX_MGS = 4;
+    public static double MG_RANGE = 200;
     /** most landing boats a division shows to carry its soldiers ashore */
     public static int MAX_TRANSPORTS = 4;
     /** blocks between vehicles in a march column */
@@ -106,10 +112,32 @@ public final class DivisionVehicles {
             out.add(new Live(v, v.freightId(), i, share, false));
             if (Emplacements.towed(model)) tractor(level, d, culture, v, i, out);
         }
+        int mgs = equipment(d, "machine_gun"), shownMgs = Math.min(MAX_MGS, (int) Math.ceil(mgs * Math.max(0, d.equipment)));
+        String mg = Supply.modelFor("mg", culture);
+        for (int i = 0; i < shownMgs && mg != null; i++) {               // the machine guns, in the line among the infantry
+            double[] at = mgStation(d, i, shownMgs);
+            VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, mg, at[0], at[1], d.facing, new LinkedHashMap<>(Gunnery.issue(mg)), -1);
+            if (v == null) continue;
+            Freight f = Convoys.freight(level.getServer(), v.freightId());
+            if (f != null) f.shown = true;
+            out.add(new Live(v, v.freightId(), i, (double) mgs / shownMgs / Math.max(1, total), false));
+        }
+        int slots = 0;
+        for (String item : ARMOUR) {                                     // tanks and armoured cars, ahead of the foot
+            int has = equipment(d, item), k = Math.min(MAX_ARMOUR - slots, (int) Math.round(has * Math.max(0, d.equipment)));
+            String model = k <= 0 ? null : Supply.modelFor(Supply.VEHICLE_ITEMS.get(item), culture);
+            for (int i = 0; i < k && model != null; i++) own(level, d, model, armourStation(d, slots, Math.max(slots + 1, k)), slots++, (double) has / k / Math.max(1, total), out);
+        }
+        int flak = equipment(d, "anti_aircraft_gun"), shownAa = Math.min(MAX_AA, (int) Math.round(flak * Math.max(0, d.equipment)));
+        String aa = shownAa <= 0 ? null : Supply.modelFor("aagun", culture);
+        for (int i = 0; i < shownAa && aa != null; i++) own(level, d, aa, aaStation(d, i), i, (double) flak / shownAa / Math.max(1, total), out);
         // the infantry marches; the supply company's wagon carries what the division has left of its load and, halted,
         // serves as a hub
         if (has(d, "supply_company")) {
-            String model = "horse_wagon_loaded";                           // the supply company's wagon
+            var world = OctoWorldData.get(level.getServer()).state;
+            var nation = world.nations.get(d.nation);                      // the supply company's wagon, or with a motor pool its lorry
+            String model = dev.octocraft.world.tech.TechService.allowed(world, nation, "machine:motor_pool")
+                    ? Convoys.lorry("heavy_lorry", nation == null ? "" : nation.culture) : "horse_wagon_loaded";
             Map<String, Integer> cargo = new LinkedHashMap<>();
             int load = 0;
             for (var e : Logistics.fullLoad(d).entrySet()) {
@@ -130,6 +158,166 @@ public final class DivisionVehicles {
                 }
             }
         }
+    }
+
+    private static void own(ServerLevel level, Division d, String model, double[] at, int slot, double share, List<Live> out) {
+        if (!VehicleSizes.has(model)) return;
+        VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, model, at[0], at[1], d.facing, new LinkedHashMap<>(Gunnery.issue(model)), -1);
+        if (v == null) return;
+        Freight f = Convoys.freight(level.getServer(), v.freightId());
+        if (f != null) f.shown = true;
+        out.add(new Live(v, v.freightId(), slot, share, false));
+    }
+
+    // ------------------------------------------------------------------ tanks, armoured cars and anti-aircraft guns
+
+    /** tanks go ahead of the foot, sixteen blocks apart; behind the line when the regiment holds a trench; in column on the march */
+    private static double[] armourStation(Division d, int i, int n) {
+        double yaw = Math.toRadians(d.facing), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        boolean column = d.mounted || marching(d) && d.status != Division.Status.ATTACKING;
+        double across = column ? 5 : (i - (n - 1) / 2.0) * 16, ahead = column ? 6 - i * COLUMN_GAP : d.works > 0.3 ? -18 : 12;
+        return new double[] {d.x - fz * across + fx * ahead, d.z + fx * across + fz * ahead};
+    }
+
+    private static double[] aaStation(Division d, int i) {
+        double yaw = Math.toRadians(d.facing), fx = -Math.sin(yaw), fz = Math.cos(yaw), across = i * 18 - 9;
+        return new double[] {d.x - fz * across - fx * 26, d.z + fx * across - fz * 26};
+    }
+
+    /** the balloons up over the regiments, by division: not part of the regiment's shown kit, just the company's eyes */
+    private static final Map<UUID, VehicleEntity> BALLOONS = new HashMap<>();
+    /** blocks the balloon's basket hangs over the ground */
+    public static double BALLOON_HEIGHT = 34;
+
+    /** sends the regiment's balloon up while it stands still, and hauls it down; shot through, it burns and falls */
+    private static void balloon(ServerLevel level, WorldSnapshot w, Division d, long now) {
+        VehicleEntity v = BALLOONS.get(d.id);
+        if (v != null && !v.isRemoved() && v.wrecked()) {
+            dev.octocraft.war.air.AirWar.balloonLost(level.getServer(), w, d, now);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, v.getX(), v.getY() + 17, v.getZ(), 300, 6, 3, 3, 0.05);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, v.getX(), v.getY() + 17, v.getZ(), 200, 6, 3, 3, 0.03);
+            strike(level.getServer(), d.id);
+            return;
+        }
+        boolean up = dev.octocraft.war.air.AirWar.balloonUp(d, now);
+        if (v != null && (v.isRemoved() || !up || Math.hypot(v.getX() - d.x, v.getZ() - d.z) > 90)) { strike(level.getServer(), d.id); v = null; }
+        if (!up || v != null) return;
+        double yaw = Math.toRadians(d.facing), x = d.x + Math.sin(yaw) * 34, z = d.z - Math.cos(yaw) * 34;        // behind the line
+        if (!level.isLoaded(net.minecraft.core.BlockPos.containing(x, 64, z))) return;
+        v = Convoys.spawnUnit(level, d.nation, d.home, "balloon_british", x, z, d.facing, new LinkedHashMap<>(), -1);
+        if (v == null) return;
+        Freight f = Convoys.freight(level.getServer(), v.freightId());
+        if (f != null) f.shown = true;
+        v.puppet = true;
+        v.setNoGravity(true);
+        v.moveTo(x, v.getY() + BALLOON_HEIGHT, z, d.facing, 0);
+        BALLOONS.put(d.id, v);
+    }
+
+    /** the balloon comes down (the regiment marches, packs up, or it has been shot down) */
+    private static void strike(MinecraftServer server, UUID division) {
+        VehicleEntity v = BALLOONS.remove(division);
+        if (v == null) return;
+        UUID f = v.freightId();
+        v.discard();
+        OctoWorldData.get(server).state.freight.removeIf(x -> x.id.equals(f));
+    }
+
+    /** balloons up in the world now (devtests) */
+    public static java.util.Collection<VehicleEntity> balloons() { return BALLOONS.values(); }
+
+    /** blocks a second a tank crawls at */
+    public static double HEAVY_SPEED = 2.2, LIGHT_SPEED = 3.2;
+
+    /**
+     * a tank makes for (x, z) on its tracks: over trenches and shell holes, resting on the highest ground under its length, and
+     * through wire, fences and hedges; a wall or a cliff stops it
+     */
+    private static void crawl(ServerLevel level, VehicleEntity v, double x, double z, boolean go) {
+        v.puppet = true;                                              // it rides where it is put, not by a car's physics
+        double dx = x - v.getX(), dz = z - v.getZ(), dist = Math.hypot(dx, dz), step = 0;
+        float yaw = v.getYRot();
+        if (go && !v.broken(dev.octocraft.vehicle.Armour.Module.TRACKS) && !v.broken(dev.octocraft.vehicle.Armour.Module.ENGINE)) {
+            float want = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(dz, dx)) - 90 - yaw);
+            yaw += Mth.clamp(want, -1.6f, 1.6f);
+            if (Math.abs(want) < 25) step = Math.min(dist, (v.model().startsWith("ltank_") ? LIGHT_SPEED : HEAVY_SPEED) / 20);
+        }
+        double r = Math.toRadians(yaw), fx = -Math.sin(r), fz = Math.cos(r), nx = v.getX() + fx * step, nz = v.getZ() + fz * step, half = v.size().length() * 0.42;
+        double[] h = new double[5];
+        for (int i = 0; i < 5; i++) h[i] = support(level, nx + fx * half * (i - 2) / 2, nz + fz * half * (i - 2) / 2);
+        double front = Math.max(h[3], h[4]), back = Math.max(h[0], h[1]);
+        if (front - v.getY() > 2.2 || v.getY() - Math.max(front, Math.max(back, h[2])) > 6) { v.setDeltaMovement(0, 0, 0); return; }        // a wall, or a cliff's edge
+        double y = Math.max(h[2], (front + back) / 2), ny = v.getY() + Mth.clamp(y - v.getY(), -0.25, 0.25);
+        float pitch = (float) Mth.clamp(-Math.toDegrees(Math.atan2(front - back, half * 1.5)), -35, 35);
+        if (step == 0 && Math.abs(ny - v.getY()) < 0.01 && Math.abs(yaw - v.getYRot()) < 0.01) return;
+        v.moveTo(nx, ny, nz, yaw, v.getXRot() + Mth.clamp(pitch - v.getXRot(), -2.5f, 2.5f));
+        v.setDeltaMovement(0, 0, 0);
+        if (step > 0 && level.getGameTime() % 4 == 0 && dev.octocraft.OctoConfig.VEHICLE_CRUSH.get() && !dev.octocraft.world.Truce.guarded(level, v.blockPosition()))
+            for (double a = 0.6; a <= 1.3; a += 0.35) for (double s = -1.6; s <= 1.6; s += 0.8) for (int up = 0; up < 3; up++) {
+                var p = net.minecraft.core.BlockPos.containing(nx + fx * half * a - fz * s, ny + up + 0.1, nz + fz * half * a + fx * s);
+                if (dev.octocraft.vehicle.Terrain.crushable(level.getBlockState(p), true) && level.getBlockEntity(p) == null) level.destroyBlock(p, false, v);
+            }
+    }
+
+    /** the ground under (x, z) that will bear a tank: wire, hedges and fences are not counted */
+    private static double support(ServerLevel level, double x, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z), y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+        var p = new net.minecraft.core.BlockPos.MutableBlockPos(bx, y - 1, bz);
+        for (int k = 0; k < 5; k++, p.move(0, -1, 0)) {
+            var s = level.getBlockState(p);
+            if (!s.isAir() && !dev.octocraft.vehicle.Terrain.crushable(s, true)) break;
+        }
+        return p.getY() + 1;
+    }
+
+    /** its machine guns: a burst now and then at the nearest men, and the gun of a tank at what it can see */
+    private static void armour(ServerLevel level, WorldSnapshot w, Division d, Live x, long now) {
+        VehicleEntity v = x.v;
+        if (now % 10 == x.slot % 10) TARGET.put(v.getId(), d.roe == Doctrine.Roe.HOLD_FIRE || d.routing ? null : target(level, w, d, v));
+        Entity t = TARGET.get(v.getId());
+        if (t == null || !t.isAlive() || d.supply <= 0.02) return;
+        Vec3 from = v.position().add(0, Math.max(1.6, v.size().height() * 0.72), 0), to = t.getBoundingBox().getCenter().subtract(from);
+        if ((now + x.slot * 17L) % 70 < 20 && now % 4 == 0 && t.distanceTo(v) < 150 && !(t instanceof VehicleEntity o && VehicleSizes.armoured(o.model())) && Gunnery.belt(level, v)) {
+            Vec3 dir = to.normalize();
+            dev.octocraft.war.air.AirGuns.shot(level, v, d.nation, from.add(dir.scale(1.8)), dev.octocraft.war.air.AirGuns.spread(dir, 1.1), 6, now % 8 == 0);
+            if (now % 8 == 0) Gunnery.mgSound(level, from.add(dir.scale(2)));
+            armourShots++;
+        }
+        if (Gunnery.weapon(v.model()) == Gunnery.Weapon.MAIN) engage(level, v, t);
+        else if (VehicleSizes.turreted(v.model())) v.crewLay((float) Math.toDegrees(Math.atan2(to.z, to.x)) - 90, (float) Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
+    }
+
+    /** rounds fired by armour and by anti-aircraft guns since the game began (devtests) */
+    public static int armourShots, flakShots;
+
+    /** it watches the sky: shells burst round an enemy machine in reach, and now and then one is near enough */
+    private static void antiAircraft(ServerLevel level, WorldSnapshot w, Division d, Live x, long now) {
+        VehicleEntity v = x.v;
+        if (now % 20 == x.slot * 7 % 20) {
+            Entity best = null;
+            double bd = 260 * 260;
+            for (VehicleEntity o : level.getEntitiesOfClass(VehicleEntity.class, v.getBoundingBox().inflate(260), o -> o.isAlive() && !o.wrecked() && VehicleSizes.plane(o.model()))) {
+                Freight f = Convoys.freight(level.getServer(), o.freightId());
+                if (f == null || !w.fights(d.nation, f.nation) || o.distanceToSqr(v) >= bd) continue;
+                bd = o.distanceToSqr(v);
+                best = o;
+            }
+            TARGET.put(v.getId(), best);
+        }
+        Entity t = TARGET.get(v.getId());
+        if (t == null || !t.isAlive() || t instanceof VehicleEntity o && o.wrecked()) return;
+        if (!swing(v, (float) Math.toDegrees(Math.atan2(t.getZ() - v.getZ(), t.getX() - v.getX())) - 90, 4) || d.supply <= 0.02 || now < v.readyAt) return;
+        if (!Gunnery.take(level, v, Gunnery.Ammo.HE)) return;
+        v.readyAt = now + Gunnery.reload(v.model());
+        Vec3 from = v.position().add(0, 2, 0), at = t.position().add(level.random.nextGaussian() * 7, 1 + level.random.nextGaussian() * 5, level.random.nextGaussian() * 7);
+        level.playSound(null, from.x, from.y, from.z, dev.octocraft.registry.ModSounds.TANK_GUN.get(), net.minecraft.sounds.SoundSource.HOSTILE, 6f, 1.25f);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLASH, from.x, from.y + 1, from.z, 1, 0, 0, 0, 0);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 24, 1.2, 1.2, 1.2, 0.01);            // the black puff
+        level.playSound(null, at.x, at.y, at.z, dev.octocraft.registry.ModSounds.EXPLOSION.get(), net.minecraft.sounds.SoundSource.HOSTILE, 4f, 1.5f);
+        double miss = at.distanceTo(t.position().add(0, 1, 0));
+        if (miss < 8) t.hurt(level.damageSources().explosion(v, v), (float) (30 * (1 - miss / 8)));
+        flakShots++;
     }
 
     // ------------------------------------------------------------------ landing craft (see war/navy/Landings)
@@ -625,6 +813,7 @@ public final class DivisionVehicles {
     }
 
     static void pack(MinecraftServer server, UUID division) {
+        strike(server, division);
         List<Live> l = LIVE.remove(division);
         BATTERIES.remove(division);
         if (l == null) return;
@@ -677,13 +866,86 @@ public final class DivisionVehicles {
     /** ticks between the guns of a volley (the ripple down the line), and the longest the ready guns wait for a slow one */
     public static int RIPPLE = 3, VOLLEY_WAIT = 60, VOLLEY_SOON = 90;
 
-    /** how many guns a division shows (Soldiers.roster gives each its crew) */
-    static int guns(Division d) {
+    private static int equipment(Division d, String item) {
         int k = 0;
         for (String slot : d.slots) {
             UnitType u = UnitType.get(slot.startsWith("+") ? slot.substring(1) : slot);
-            if (u != null) k += u.equipment().getOrDefault("octocraft:field_gun", u.equipment().getOrDefault("field_gun", 0));
+            if (u != null) k += u.equipment().getOrDefault("octocraft:" + item, u.equipment().getOrDefault(item, 0));
         }
+        return k;
+    }
+
+    // ------------------------------------------------------------------ the machine guns in the line
+
+    /** a machine gun's place: before the infantry's front, eight blocks apart; in a trench on its bank */
+    private static double[] mgStation(Division d, int i, int n) {
+        double yaw = Math.toRadians(d.facing), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        int foot = Math.max(1, Soldiers.armCount(d.id, Drill.Arm.FOOT));
+        double[] in = Trenches.post(d, (int) ((i + 0.5) * foot / n), foot);
+        if (in != null) {
+            double a = Math.toRadians(in[2]);
+            return new double[] {in[0] - Math.sin(a) * 1.25, in[1] + Math.cos(a) * 1.25, in[2]};
+        }
+        double across = d.mounted || marching(d) ? 3.5 : (i - (n - 1) / 2.0) * 8, ahead = d.mounted || marching(d) ? -4 - i * 3 : 3;
+        return new double[] {d.x - fz * across + fx * ahead, d.z + fx * across + fz * ahead, d.facing};
+    }
+
+    private static List<VehicleEntity> mgs(UUID division) {
+        List<Live> l = LIVE.get(division);
+        if (l == null) return List.of();
+        List<VehicleEntity> out = new ArrayList<>();
+        for (Live x : l) if (!x.v.isRemoved() && !x.v.wrecked() && VehicleSizes.machineGun(x.v.model())) out.add(x.v);
+        return out;
+    }
+
+    /** foot soldier {@code i}'s place if he serves a machine gun (the two after the officer serve the first, and so on): {x, z, facing}, or null */
+    static double[] mgPost(Division d, int i) {
+        if (i < 1 || d.afloat()) return null;
+        List<VehicleEntity> l = mgs(d.id);
+        int g = (i - 1) / 2;
+        if (g >= l.size()) return null;
+        VehicleEntity v = l.get(g);
+        if (v.getControllingPassenger() instanceof ServerPlayer) return null;
+        double[] f = v.forward();
+        double fwd = i % 2 == 1 ? -1.35 : -0.6, right = i % 2 == 1 ? 0 : 0.85;
+        return new double[] {v.getX() + f[0] * fwd - f[1] * right, v.getZ() + f[1] * fwd + f[0] * right, Math.toDegrees(Math.atan2(f[1], f[0])) - 90};
+    }
+
+    /** bursts fired since the game began (devtests) */
+    public static int mgBursts;
+
+    /** every tick: it is laid on the nearest enemy the crew can see and fires burst after burst, as long as there is a man at it */
+    private static void machineGun(ServerLevel level, WorldSnapshot w, Division d, Live x, long now) {
+        VehicleEntity v = x.v;
+        if (now % 10 == x.slot % 10) TARGET.put(v.getId(), d.roe == Doctrine.Roe.HOLD_FIRE || d.routing ? null : target(level, w, d, v));
+        Entity t = TARGET.get(v.getId());
+        if (t == null || !t.isAlive() || t.distanceToSqr(v) > MG_RANGE * MG_RANGE || v.getPersistentData().getBoolean("oc_moving")) {
+            double[] at = mgStation(d, x.slot, 1);
+            swing(v, (float) at[2], 3);
+            return;
+        }
+        if (!swing(v, (float) Math.toDegrees(Math.atan2(t.getZ() - v.getZ(), t.getX() - v.getX())) - 90, 5) || d.supply <= 0.02) return;
+        if ((now + x.slot * 13L) % 60 >= 24 || now % 4 != 0 || !clearOfOurs(d, v, t)) return;         // six bursts, then the belt is seen to
+        SoldierEntity man = null;
+        double bd = 16;
+        for (SoldierEntity s : Soldiers.of(d.id)) {
+            double q = s.distanceToSqr(v);
+            if (s.isAlive() && q < bd) { bd = q; man = s; }
+        }
+        if (man == null) return;
+        double[] f = v.forward();
+        Vec3 from = new Vec3(v.getX() + f[0] * 1.1, v.getY() + 0.62, v.getZ() + f[1] * 1.1);
+        Vec3 dir = t.getBoundingBox().getCenter().subtract(from).normalize();
+        GunFire.shot(level, man, from, GunFire.spread(dir, 0.8f), 6, 160, now % 8 == 0 ? 0 : 1);
+        if (now % 8 == 0) Gunnery.mgSound(level, from);
+        level.broadcastEntityEvent(v, (byte) (Gunnery.EVENT + Gunnery.Weapon.MG.ordinal()));
+        mgBursts++;
+    }
+
+    /** how many guns a division shows (Soldiers.roster gives each its crew) */
+    static int guns(Division d) {
+        int k = 0;
+        for (String item : SHOWN) k += equipment(d, item);
         return Math.min(MAX_VEHICLES, (int) Math.round(k * Math.max(0, d.equipment)));
     }
 
@@ -704,7 +966,7 @@ public final class DivisionVehicles {
         if (l == null) return List.of();
         List<VehicleEntity> out = new ArrayList<>();
         for (Live x : l)
-            if (!x.transport && !x.tractor() && !x.hub() && !x.v.isRemoved() && !x.v.wrecked() && VehicleSizes.emplaced(x.v.model())) out.add(x.v);
+            if (!x.transport && !x.tractor() && !x.hub() && !x.v.isRemoved() && !x.v.wrecked() && (VehicleSizes.piece(x.v.model()) || Gunnery.mortar(x.v.model()))) out.add(x.v);
         return out;
     }
 
@@ -723,8 +985,9 @@ public final class DivisionVehicles {
             right = role % 2 == 0 ? 1.7 : -1.7;
             f = new double[] {-f[0], -f[1]};                            // limbered up the muzzle trails: the way it goes
         } else if (role < POSTS.length) {
-            fwd = POSTS[role][0];
-            right = POSTS[role][1];
+            double big = Math.max(1, v.size().length() / 5);               // round a siege gun they stand further off
+            fwd = POSTS[role][0] * big;
+            right = POSTS[role][1] * Math.max(1, v.size().width() / 2);
             long left = v.readyAt - v.level().getGameTime();
             act = role == 0 ? (left > 25 ? ACT_RAM : ACT_STAND) : role == 2 ? ACT_LAY : role == 3 && left <= 25 ? ACT_LANYARD : ACT_STAND;
         } else {                                                        // spare hands, behind the piece
@@ -896,7 +1159,11 @@ public final class DivisionVehicles {
 
     private static void fire(ServerLevel level, Battery b, VehicleEntity v, int crew, Entity t) {
         boolean shot;
-        if (t != null) {
+        if (t != null && Gunnery.mortar(v.model())) {                     // bombs dropped on him, a little off
+            double off = 2 + t.distanceTo(v) * 0.02;
+            shot = t.distanceTo(v) <= dev.octocraft.vehicle.Artillery.maxRange(v.model()) && dev.octocraft.vehicle.GunCrews.lob(level, v,
+                    t.getX() + (level.random.nextDouble() - 0.5) * 2 * off, t.getZ() + (level.random.nextDouble() - 0.5) * 2 * off);
+        } else if (t != null) {
             boolean armour = t instanceof VehicleEntity;
             if (v.shell() != (armour ? 0 : 1)) v.setShell(armour ? 0 : 1);
             v.charge = -1;                                               // laid by eye, over open sights
@@ -925,6 +1192,7 @@ public final class DivisionVehicles {
             Division d = byId.get(e.getKey());
             if (d == null) continue;
             battery(level, w, d, now);
+            if (now % 10 == 4) balloon(level, w, d, now);
             for (Iterator<Live> it = e.getValue().iterator(); it.hasNext(); ) {
                 Live x = it.next();
                 VehicleEntity v = x.v;
@@ -943,11 +1211,33 @@ public final class DivisionVehicles {
                     it.remove();
                     continue;
                 }
-                if (v.getControllingPassenger() instanceof ServerPlayer) continue;      // a player has her
+                if (v.getControllingPassenger() instanceof ServerPlayer) { v.puppet = false; continue; }      // a player has her
                 if (d.afloat()) { craftStation(d, x, e.getValue()); continue; }         // going ashore
                 if (v.beachCraft()) continue;
+                if (VehicleSizes.armoured(v.model())) {
+                    int n = 0;
+                    for (Live o : e.getValue()) if (VehicleSizes.armoured(o.v.model())) n++;
+                    double[] at = armourStation(d, x.slot, Math.max(n, x.slot + 1));
+                    double off = Math.hypot(at[0] - v.getX(), at[1] - v.getZ());
+                    if (off > 90) {
+                        double[] spot = catchUpSpot(level, v, at[0], at[1]);
+                        if (spot != null) { v.puppet = false; v.moveTo(spot[0], spot[2], spot[1], d.facing, 0); }
+                    }
+                    boolean go = off > (v.getPersistentData().getBoolean("oc_moving") ? 1.5 : 5);
+                    if (VehicleSizes.tracked(v.model())) { v.getPersistentData().putBoolean("oc_moving", go); crawl(level, v, at[0], at[1], go); }
+                    else drive(v, at[0], at[1], d);
+                    armour(level, w, d, x, now);
+                    continue;
+                }
+                if (VehicleSizes.antiAircraft(v.model())) {
+                    double[] at = aaStation(d, x.slot);
+                    if (Math.hypot(at[0] - v.getX(), at[1] - v.getZ()) > (marching(d) ? 3 : 12)) haul(level, v, at[0], at[1], Math.max(3, Field.speed(d, Field.Terrain.PLAINS)));
+                    else antiAircraft(level, w, d, x, now);
+                    continue;
+                }
                 keepStation(level, d, x, e.getValue());
                 if (Gunnery.weapon(v.model()) == null) continue;                        // a lorry: no gun
+                if (VehicleSizes.machineGun(v.model())) { machineGun(level, w, d, x, now); continue; }
                 if (VehicleSizes.emplaced(v.model())) continue;                          // a gun: the battery serves it
                 if (now % 10 == 3) TARGET.put(v.getId(), target(level, w, d, v));
                 Entity t = TARGET.get(v.getId());
@@ -958,14 +1248,23 @@ public final class DivisionVehicles {
         }
     }
 
+    /** a light gun run along by its crew and horses */
+    private static void haul(ServerLevel level, VehicleEntity v, double x, double z, double speed) {
+        double dx = x - v.getX(), dz = z - v.getZ(), dist = Math.hypot(dx, dz), step = Math.min(dist, speed / 20);
+        double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
+        v.moveTo(nx, y, nz, (float) Math.toDegrees(Math.atan2(dz, dx)) - 90, 0);
+    }
+
     private static void keepStation(ServerLevel level, Division d, Live x, List<Live> all) {
         VehicleEntity v = x.v;
         if (x.tractor()) { tractorStation(level, d, x, all); return; }
         int n = 0;
-        for (Live o : all) if (o.transport == x.transport && !o.tractor() && (x.transport || !o.hub())) n++;
+        boolean mg = VehicleSizes.machineGun(v.model());
+        for (Live o : all) if (o.transport == x.transport && !o.tractor() && (x.transport || !o.hub()) && mg == VehicleSizes.machineGun(o.v.model())) n++;
         int lorries = 0;
         for (Live o : all) if (o.transport) lorries++;
-        double[] at = x.hub() ? hubStation(d, lorries)
+        double[] at = mg ? mgStation(d, x.slot, Math.max(n, x.slot + 1)) : x.hub() ? hubStation(d, lorries)
                 : x.transport ? transportStation(d, x.slot, Math.max(n, x.slot + 1)) : station(d, x.slot, Math.max(n, x.slot + 1));
         double dx = at[0] - v.getX(), dz = at[1] - v.getZ(), dist = Math.hypot(dx, dz);
         Freight hf = x.hub() ? Convoys.freight(level.getServer(), x.freight) : null;
@@ -980,6 +1279,18 @@ public final class DivisionVehicles {
                 v.ai().release();
                 return;
             }
+        }
+        if (mg || Gunnery.mortar(v.model())) {                        // carried by its crew, at their pace
+            boolean still = dist < (v.getPersistentData().getBoolean("oc_moving") ? 0.2 : 1.2);
+            v.getPersistentData().putBoolean("oc_moving", !still);
+            double step = still ? 0 : Math.min(dist, Math.max(speed, 3) / 20), nx = v.getX(), nz = v.getZ();
+            if (!still) { nx += dx / dist * step; nz += dz / dist * step; }
+            int bx = (int) Math.floor(nx), bz = (int) Math.floor(nz), y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+            var under = new net.minecraft.core.BlockPos(bx, y - 1, bz);
+            var shape = level.getBlockState(under).getCollisionShape(level, under);
+            double top = shape.isEmpty() ? y : y - 1 + shape.max(net.minecraft.core.Direction.Axis.Y);     // (on the trench's bank, a slab)
+            if (!still || Math.abs(top - v.getY()) > 0.05) v.moveTo(nx, top, nz, v.getYRot(), 0);
+            return;
         }
         boolean gun = VehicleSizes.emplaced(v.model());                // guns dress their line closely
         boolean there = dist < (v.getPersistentData().getBoolean("oc_moving") ? gun ? 0.3 : 2.5 : gun ? 1.2 : 4);   // a little slack, so it doesn't creep
@@ -1016,10 +1327,11 @@ public final class DivisionVehicles {
                 Nation n = w.nationOf(p.getUUID());
                 other = n == null ? null : n.id;
             } else if (e instanceof VehicleEntity o && !o.wrecked() && o.driven()) {
+                if (VehicleSizes.plane(o.model()) && !VehicleSizes.machineGun(v.model())) continue;      // only a machine gun can point that high
                 Freight f = Convoys.freight(level.getServer(), o.freightId());
                 other = f == null ? null : f.nation;
             } else continue;
-            if (other == null || w.relation(d.nation, other) != Relation.WAR) continue;
+            if (other == null || !w.fights(d.nation, other)) continue;
             double dd = e.distanceToSqr(v);
             if (dd >= bd) continue;
             Vec3 to = e.getBoundingBox().getCenter();
@@ -1030,7 +1342,7 @@ public final class DivisionVehicles {
         return best;
     }
 
-    private static void engage(ServerLevel level, VehicleEntity v, Entity t) {
+    public static void engage(ServerLevel level, VehicleEntity v, Entity t) {
         Vec3 from = v.position().add(0, Math.max(1.5, v.size().height() * 0.7), 0);
         Vec3 to = t.getBoundingBox().getCenter();
         double dx = to.x - from.x, dz = to.z - from.z, flat = Math.hypot(dx, dz);
@@ -1056,6 +1368,7 @@ public final class DivisionVehicles {
     /** server start/stop: forget the shown vehicles (their records go; the entities discard themselves) */
     public static void clear(MinecraftServer server) {
         LIVE.clear();
+        BALLOONS.clear();
         TARGET.clear();
         BATTERIES.clear();
         if (server == null) return;

@@ -39,7 +39,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 public final class SettlementService {
     /** PLACEHOLDER convoy speed until real vehicles drive the roads (1 block = 1 km at 1:1000) */
-    public static final double CONVOY_BLOCKS_PER_SECOND = 2.0;
+    public static final double CONVOY_BLOCKS_PER_SECOND = 3.2;
     public static final int MIN_TRAVEL_SECONDS = 30;
     /** people who leave the source town with a convoy, and the fewest the town must keep */
     public static final int SETTLERS = 8;
@@ -171,6 +171,7 @@ public final class SettlementService {
     /**
      * the way settlers take from {@code source} to {@code site}: overland in a straight line when that crosses no open
      * sea; otherwise aboard ship from the town's port along a sea lane to the coast nearest the site, then overland.
+     * Where the line only clips a sea they could walk round, they go overland if that is quicker or no ship can take them.
      * A {@link Way}, or the reason there is none (a Component).
      */
     static Object way(ServerLevel level, TownRecord source, BlockPos site) {
@@ -178,12 +179,31 @@ public final class SettlementService {
         double len = Math.hypot(site.getX() - a.getX(), site.getZ() - a.getZ());
         int steps = Math.max(1, (int) Math.ceil(len / 8));
         // the sea point nearest the site along the straight line (where the ship puts them ashore)
+        SeaChart chart = NavMask.at(a.getX(), a.getZ()) == null ? null : NavMask.at(site.getX(), site.getZ());
+        if (chart != null) {
+            int wet = 0;
+            for (int i = 0; i <= steps; i++)
+                if (chart.basin((int) Math.floor(a.getX() + (site.getX() - a.getX()) * i / (double) steps) >> 4,
+                        (int) Math.floor(a.getZ() + (site.getZ() - a.getZ()) * i / (double) steps) >> 4) > 0) wet++;
+            Way walk = new Way(new long[] {Route.pack(a.getX(), a.getZ()), Route.pack(site.getX(), site.getZ())}, -1, -1);
+            if (wet == 0) return walk;
+            Object ship = voyage(level, source, site, chart, steps, 0);
+            if (wet * 4 <= steps && (!(ship instanceof Way s) || SettlerConvoy.seconds(s.path(), s.seaFrom(), s.seaTo()) > len / CONVOY_BLOCKS_PER_SECOND)
+                    && chart.overland(new int[] {a.getX() >> 4, a.getZ() >> 4}, new int[] {site.getX() >> 4, site.getZ() >> 4})) return walk;
+            return ship;
+        }
         int landing = -1;
         for (int i = steps; i >= 0; i--) {
             int x = (int) Math.round(a.getX() + (site.getX() - a.getX()) * i / (double) steps), z = (int) Math.round(a.getZ() + (site.getZ() - a.getZ()) * i / (double) steps);
             if (Seas.isOpenSea(level, x >> 4, z >> 4)) { landing = i; break; }
         }
         if (landing < 0) return new Way(new long[] {Route.pack(a.getX(), a.getZ()), Route.pack(site.getX(), site.getZ())}, -1, -1);
+        return voyage(level, source, site, null, steps, landing);
+    }
+
+    /** the way by ship: from the first of the town's ports with a way out, to the last of its sea on the line to the site */
+    private static Object voyage(ServerLevel level, TownRecord source, BlockPos site, SeaChart chart, int steps, int landing) {
+        BlockPos a = source.centre();
         int lx = (int) Math.round(a.getX() + (site.getX() - a.getX()) * landing / (double) steps);
         int lz = (int) Math.round(a.getZ() + (site.getZ() - a.getZ()) * landing / (double) steps);
         TownState st = TownData.get(level.getServer()).state(source.id());
@@ -198,6 +218,18 @@ public final class SettlementService {
         long[] channel = dev.octocraft.logistics.Harbour.channel(level, quay);
         if (channel == null) return Component.translatable("msg.octocraft.town.port_shallow", source.name());
         long end = channel[channel.length - 1];
+        if (chart != null) {
+            int[] out = chart.nearest(Route.x(end) >> 4, Route.z(end) >> 4, 16, 0);
+            int sea = out == null ? 0 : chart.basin(out[0], out[1]);
+            if (sea == 0) return Component.translatable("msg.octocraft.town.port_shallow", source.name());
+            landing = -1;
+            for (int i = steps; i >= 0 && landing < 0; i--) {
+                lx = (int) Math.floor(a.getX() + (site.getX() - a.getX()) * i / (double) steps);
+                lz = (int) Math.floor(a.getZ() + (site.getZ() - a.getZ()) * i / (double) steps);
+                if (chart.basin(lx >> 4, lz >> 4) == sea) landing = i;
+            }
+            if (landing < 0) return Component.translatable("msg.octocraft.town.no_sea_route", source.name());
+        }
         long[] lane = dev.octocraft.logistics.SeaRoutes.lane(Route.x(end), Route.z(end), lx, lz);
         if (lane == null) return Component.translatable("msg.octocraft.town.no_sea_route", source.name());
         List<Long> pts = new ArrayList<>();
@@ -328,6 +360,7 @@ public final class SettlementService {
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 UUID owner = s.claims.get(ChunkPos.asLong(c.x + dx, c.z + dz));
+                if (owner == null && StateAi.led(n)) return Component.literal(n.name + " settles only land its overlord has given it.");
                 if (owner != null && !owner.equals(n.id)) {
                     Nation o = s.nations.get(owner);
                     return Component.translatable("msg.octocraft.town.foreign_land", o == null ? "?" : o.name);
@@ -428,17 +461,24 @@ public final class SettlementService {
         if (nation == null) return;
         alignCulture(server, nation, t);
         if (t.dimension() != Level.OVERWORLD) return;
-        boolean any = false;
+        boolean any = false, held = StateAi.led(nation);             // an AI-led state takes no free land: its overlord gives it
+        int short_ = 0;
         var it = t.claims().iterator();
         while (it.hasNext()) {
             long k = it.next().toLong();
             UUID owner = s.claims.get(k);
             if (owner == null || !s.nations.containsKey(owner)) {      // free, or left by a nation that is gone
+                if (held) { it.remove(); short_++; continue; }
                 s.claims.put(k, t.nation());
                 any = true;
             } else if (!owner.equals(t.nation())) {
                 it.remove();                     // a growing town stops at another nation's border
             }
+        }
+        if (short_ > 0) {
+            nation.charter.note(server.overworld().getDayTime() / 24000L, t.name() + " has no more land to grow into: its overlord can give it some.");
+            OctoWorld.get(server).setDirty();
+            any = true;
         }
         if (any) changed(server);
     }

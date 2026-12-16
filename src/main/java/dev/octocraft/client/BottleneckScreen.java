@@ -113,7 +113,7 @@ public class BottleneckScreen extends Screen implements StrategicUi {
             Object[] r = rows.get(i);
             String text = (String) r[0];
             int indent = (int) r[2];
-            g.drawString(font, font.plainSubstrByWidth(text, W - 16 - indent), x + 8 + indent, ry, (int) r[1] == TEXT && text.contains("no power") ? RED : (int) r[1]);
+            Theme.line(g, font, text, W - 16 - indent, x + 8 + indent, ry, (int) r[1] == TEXT && text.contains("no power") ? RED : (int) r[1], true);
         }
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
     }

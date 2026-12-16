@@ -26,7 +26,7 @@ public final class Command {
      * UNQUEUE (arg: the index in the queue, 0 = the current order; "all": clear the queue).
      */
     public enum Op { ORDER, FORMATION, STANCE, ATTACK_TACTIC, DEFENCE_TACTIC, ROE, GROUP, RENAME, STOP, SQUAD,
-        SPLIT, MERGE, DRILL, FACE, FIRE, AMMO, GUARD, SPACING, RUN, FRONT, UNQUEUE }
+        SPLIT, MERGE, DRILL, FACE, FIRE, AMMO, GUARD, SPACING, RUN, FRONT, UNQUEUE, DIG }
 
     private Command() {}
 
@@ -50,7 +50,7 @@ public final class Command {
             }
         }
         // a division in barracks takes a field order by mustering first (war.Barracks); not while on a troop train
-        if (op == Op.ORDER || op == Op.DRILL || op == Op.FRONT || op == Op.FACE || op == Op.SPLIT || op == Op.MERGE || op == Op.SQUAD) {
+        if (op == Op.ORDER || op == Op.DRILL || op == Op.FRONT || op == Op.FACE || op == Op.SPLIT || op == Op.MERGE || op == Op.SQUAD || op == Op.DIG) {
             List<Division> train = sel.stream().filter(d -> d.railTo != null).toList();
             if (!train.isEmpty()) {
                 reply(p, train.getFirst().name + " is on a troop train.");
@@ -63,8 +63,9 @@ public final class Command {
         List<double[]> points = new ArrayList<>();
         for (int i = 0; i + 1 < pts.size(); i += 2) points.add(new double[] {pts.get(i), pts.get(i + 1)});
         // a direct order takes a division out of its general's operation (until it is reassigned to him)
-        if (op == Op.ORDER || op == Op.STOP || op == Op.DRILL || op == Op.FACE || op == Op.FRONT || op == Op.UNQUEUE)
+        if (op == Op.ORDER || op == Op.STOP || op == Op.DRILL || op == Op.FACE || op == Op.FRONT || op == Op.UNQUEUE || op == Op.DIG)
             Operations.directOrder(p.server, w, sel);
+        if (op == Op.ORDER || op == Op.STOP || op == Op.FRONT) sel.forEach(d -> d.front = null);       // and off its line
         long now = p.server.overworld().getGameTime();
         switch (op) {
             case ORDER -> {
@@ -73,7 +74,14 @@ public final class Command {
                 String err = order(sel, type, points, arg, queue);
                 if (err != null) { reply(p, err); return; }
             }
-            case STOP -> sel.forEach(d -> { d.order = Order.hold(); d.holdUntil = 0; });
+            case STOP -> sel.forEach(d -> { d.order = Order.hold(); d.holdUntil = 0; d.digging = 0; });
+            case DIG -> {
+                for (Division d : sel) {
+                    String err = Trenches.dig(w, d);
+                    if (err != null) { reply(p, err); return; }
+                }
+                reply(p, sel.size() == 1 ? sel.getFirst().name + " takes up its spades." : sel.size() + " divisions take up their spades.");
+            }
             case SPLIT -> {
                 for (Division d : List.copyOf(sel)) {
                     Detachments.Result r = Detachments.split(p.server, w, d, arg, now);
@@ -127,7 +135,13 @@ public final class Command {
             case FIRE -> sel.forEach(d -> d.fire = Doctrine.parse(Drill.Fire.class, arg, d.fire == Drill.Fire.BY_RANK ? Drill.Fire.AT_WILL : Drill.Fire.BY_RANK));
             case AMMO -> sel.forEach(d -> d.ammo = Doctrine.parse(Drill.Ammo.class, arg, d.ammo));
             case GUARD -> sel.forEach(d -> d.guard = flag(arg, d.guard));
-            case SPACING -> sel.forEach(d -> d.loose = flag(arg, d.loose));
+            case SPACING -> {
+                for (Division d : sel) {
+                    boolean loose = flag(arg, d.loose);
+                    if (loose && Manual.of(d) == Manual.LINE) reply(p, d.name + " knows only close order: " + Manual.SCREENS.title + " (Sharpshooters) teaches it to open its files.");
+                    else d.loose = loose;
+                }
+            }
             case RUN -> sel.forEach(d -> d.order.run = flag(arg, d.order.run) && d.fatigue < 0.95);
             case FRONT -> {
                 if (points.size() < 2) return;

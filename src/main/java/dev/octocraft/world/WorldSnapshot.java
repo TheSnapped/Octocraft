@@ -35,6 +35,8 @@ public final class WorldSnapshot {
     public final List<SettlerConvoy> convoys = new ArrayList<>();
     /** roads and railways drawn on the world map */
     public final List<Route> routes = new ArrayList<>();
+    /** trench lines drawn on the map (war.Trenches) */
+    public final List<dev.octocraft.war.Trench> trenches = new ArrayList<>();
     /** goods on the move between towns, and the standing orders that send them */
     public final List<Freight> freight = new ArrayList<>();
     public final List<SupplyLine> supplyLines = new ArrayList<>();
@@ -51,6 +53,10 @@ public final class WorldSnapshot {
     public final List<dev.octocraft.war.General> generals = new ArrayList<>();
     /** the nations' fleets (war.navy) */
     public final List<dev.octocraft.war.navy.Fleet> fleets = new ArrayList<>();
+    /** the nations' squadrons of aeroplanes (war.air) */
+    public final List<dev.octocraft.war.air.Wing> wings = new ArrayList<>();
+    /** minefields at sea (war.navy.Mines) */
+    public final List<dev.octocraft.war.navy.Mines.Field> mines = new ArrayList<>();
     /** the nations' admirals and their fleets' operations (war.navy.Admiral, war.navy.NavalOps) */
     public final List<dev.octocraft.war.navy.Admiral> admirals = new ArrayList<>();
     /** sea areas the nations' commanders have drawn (war.Region) */
@@ -62,6 +68,11 @@ public final class WorldSnapshot {
     public final Map<String, String> nativeStance = new HashMap<>();
 
     @Nullable
+    public dev.octocraft.war.Trench trench(int id) {
+        for (dev.octocraft.war.Trench t : trenches) if (t.id == id) return t;
+        return null;
+    }
+
     public Route route(int id) {
         for (Route r : routes) if (r.id() == id) return r;
         return null;
@@ -126,6 +137,14 @@ public final class WorldSnapshot {
     public Faction factionOf(UUID nation) {
         for (Faction f : factions.values()) if (f.members.contains(nation)) return f;
         return null;
+    }
+
+    /** nations under truce: none of their players is online ({@link Truce}) */
+    public final java.util.Set<UUID> safe = new java.util.HashSet<>();
+
+    /** at war, and neither of them under truce: whether their troops fight. Battles ask this, diplomacy asks {@link #relation} */
+    public boolean fights(UUID x, UUID y) {
+        return relation(x, y) == Relation.WAR && (safe.isEmpty() || !safe.contains(x) && !safe.contains(y));
     }
 
     public boolean atWar(UUID nation) {
@@ -219,8 +238,19 @@ public final class WorldSnapshot {
         return a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a;
     }
 
+    /** the tech tree (world.tech): on, and the last age allowed ("": all) */
+    public boolean techOn = dev.octocraft.world.tech.TechService.startOn;
+    public String techAge = "";
+    /** the calendar this world runs by (world.season.Calendar): days in a year (0: not kept yet), and months its date is moved by */
+    public int yearDays;
+    public double yearShift;
+
     public CompoundTag toTag() {
         CompoundTag t = new CompoundTag();
+        if (!techOn) t.putBoolean("techOff", true);
+        if (yearDays > 0) t.putInt("yearDays", yearDays);
+        if (yearShift != 0) t.putDouble("yearShift", yearShift);
+        if (!techAge.isEmpty()) t.putString("techAge", techAge);
         ListTag ns = new ListTag();
         Map<UUID, LongArrayList> byNation = new HashMap<>();
         claims.long2ObjectEntrySet().forEach(e -> byNation.computeIfAbsent(e.getValue(), k -> new LongArrayList()).add(e.getLongKey()));
@@ -250,6 +280,11 @@ public final class WorldSnapshot {
         ListTag rt = new ListTag();
         routes.forEach(r -> rt.add(r.toTag()));
         t.put("routes", rt);
+        if (!trenches.isEmpty()) {
+            ListTag tr = new ListTag();
+            trenches.forEach(x -> tr.add(x.toTag()));
+            t.put("trenches", tr);
+        }
         ListTag fr = new ListTag();
         freight.forEach(f -> fr.add(f.toTag()));
         t.put("freight", fr);
@@ -279,6 +314,16 @@ public final class WorldSnapshot {
         ListTag fl = new ListTag();
         fleets.forEach(x -> fl.add(x.toTag()));
         t.put("fleets", fl);
+        if (!mines.isEmpty()) {
+            ListTag ml = new ListTag();
+            mines.forEach(x -> ml.add(x.toTag()));
+            t.put("mines", ml);
+        }
+        if (!wings.isEmpty()) {
+            ListTag wl = new ListTag();
+            wings.forEach(x -> wl.add(x.toTag()));
+            t.put("wings", wl);
+        }
         ListTag ad = new ListTag();
         admirals.forEach(x -> ad.add(x.toTag()));
         t.put("admirals", ad);
@@ -288,11 +333,21 @@ public final class WorldSnapshot {
         CompoundTag nst = new CompoundTag();
         nativeStance.forEach(nst::putString);
         t.put("nativeStance", nst);
+        if (!safe.isEmpty()) {
+            ListTag sf = new ListTag();
+            for (UUID u : safe) sf.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            t.put("safe", sf);
+        }
         return t;
     }
 
     public static WorldSnapshot fromTag(CompoundTag t) {
         WorldSnapshot s = new WorldSnapshot();
+        s.techOn = !t.getBoolean("techOff");
+        s.techAge = t.getString("techAge");
+        s.yearDays = t.getInt("yearDays");
+        s.yearShift = t.getDouble("yearShift");
+        for (Tag u : t.getList("safe", Tag.TAG_INT_ARRAY)) s.safe.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
         for (Tag x : t.getList("nations", Tag.TAG_COMPOUND)) {
             CompoundTag nt = (CompoundTag) x;
             Nation n = Nation.fromTag(nt);
@@ -319,6 +374,7 @@ public final class WorldSnapshot {
         }
         for (Tag x : t.getList("convoys", Tag.TAG_COMPOUND)) s.convoys.add(SettlerConvoy.fromTag((CompoundTag) x));
         for (Tag x : t.getList("routes", Tag.TAG_COMPOUND)) s.routes.add(Route.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("trenches", Tag.TAG_COMPOUND)) s.trenches.add(dev.octocraft.war.Trench.fromTag((CompoundTag) x));
         for (Tag x : t.getList("freight", Tag.TAG_COMPOUND)) s.freight.add(Freight.fromTag((CompoundTag) x));
         for (Tag x : t.getList("supplyLines", Tag.TAG_COMPOUND)) s.supplyLines.add(SupplyLine.fromTag((CompoundTag) x));
         for (Tag x : t.getList("marketOrders", Tag.TAG_COMPOUND)) s.orders.add(Market.Order.fromTag((CompoundTag) x));
@@ -330,13 +386,15 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) s.divisions.add(dev.octocraft.war.Division.fromTag((CompoundTag) x));
         for (Tag x : t.getList("generals", Tag.TAG_COMPOUND)) s.generals.add(dev.octocraft.war.General.fromTag((CompoundTag) x));   // none in older saves
         for (Tag x : t.getList("fleets", Tag.TAG_COMPOUND)) s.fleets.add(dev.octocraft.war.navy.Fleet.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("mines", Tag.TAG_COMPOUND)) s.mines.add(dev.octocraft.war.navy.Mines.Field.fromTag((CompoundTag) x));        // none in older saves
+        for (Tag x : t.getList("wings", Tag.TAG_COMPOUND)) s.wings.add(dev.octocraft.war.air.Wing.fromTag((CompoundTag) x));          // none in older saves
         dev.octocraft.war.navy.ShipNames.nameUnnamed(s);              // ships saved without names get their navy's
         for (Tag x : t.getList("admirals", Tag.TAG_COMPOUND)) s.admirals.add(dev.octocraft.war.navy.Admiral.fromTag((CompoundTag) x));   // none in older saves
         CompoundTag ns = t.getCompound("nativeStance");               // 0.3: absent in older saves
         for (String k : ns.getAllKeys()) s.nativeStance.put(k, ns.getString(k));
         for (Tag x : t.getList("regions", Tag.TAG_COMPOUND)) {
             var r = dev.octocraft.war.Region.fromTag((CompoundTag) x);
-            if (r.kind != null) s.regions.add(r);                 // front and objective lines are gone (2026-12-09)
+            if (r.kind != null) s.regions.add(r);                 // a kind this version doesn't know
         }
         return s;
     }

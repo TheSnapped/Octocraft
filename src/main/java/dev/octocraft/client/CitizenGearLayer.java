@@ -25,7 +25,7 @@ final class CitizenGearLayer extends RenderLayer<CitizenEntity, PlayerModel<Citi
     public void render(PoseStack pose, MultiBufferSource buf, int light, CitizenEntity e, float limb, float limbAmount,
                        float pt, float age, float headYaw, float headPitch) {
         if (e.isInvisible()) return;
-        String key = e.style() + "_" + e.skin();
+        String key = CitizenRenderer.key(e);
         if (!SoldierRenderer.GearLayer.has("gear/citizen/" + key + ".json")) return;
         var set = SoldierRenderer.GearLayer.SETS.computeIfAbsent("citizen/" + key, SoldierRenderer.GearLayer::load);
         if (set.isEmpty()) return;

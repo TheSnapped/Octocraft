@@ -68,7 +68,8 @@ public final class ClientTowns {
         if (!s.hasLedger && old != null) s.ledger.putAll(old.ledger);     // the ledger comes every few seconds only
         states.put(s.town, s);
         // screens showing town toggles (Logistics auto-supply) rebuild when one changes
-        if (old == null || old.autoSupply != s.autoSupply) ClientState.version++;
+        if (old == null || old.autoSupply != s.autoSupply || old.autoTerminal != s.autoTerminal
+                || !java.util.Objects.equals(old.autoFrom, s.autoFrom) || !old.autoNote.equals(s.autoNote)) ClientState.version++;
     }
 
     public static void onNotice(TownNoticePayload p) {

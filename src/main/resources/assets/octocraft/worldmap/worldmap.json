@@ -1,10 +1,10 @@
 {
   "tile": 512,
-  "levels": 7,
-  "x0": -21504,
-  "z0": -10752,
-  "x1": 21504,
-  "z1": 10752,
-  "scale": 1000,
-  "source": "earth_1-1000_1-12_mods_with_features.png"
+  "levels": 8,
+  "x0": -37376,
+  "z0": -18944,
+  "x1": 37376,
+  "z1": 18944,
+  "scale": 500,
+  "source": "earth_1-500_mod-compatible_with-features_1-19-4.png"
 }

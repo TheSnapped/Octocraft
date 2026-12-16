@@ -140,9 +140,45 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
         add("rocket_battery", "Rocket troop", false, Set.of(Tag.ARTILLERY), 6,
                 eq("explosives", 6, "shell_casings", 4, "cavalry_horse", 2, "rifle", 4, "uniform", 6), 70,
                 Stats.of(16, 1, 2, 3, 0, 15, 4, 40, 6, 0, 0), "War rockets on light frames: wildly inaccurate, but their shriek and fire break the nerve of men and horses.");
-        add("gatling_section", "Machine-gun section", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.MG), 6,
+        add("gatling_section", "Gatling section", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.MG), 6,
                 eq("gun_parts", 6, "gun_barrel", 6, "cavalry_horse", 2, "rifle", 4, "uniform", 6), 100,
                 Stats.of(18, 1, 8, 1, 0, 5, 5, 55, 4, 0, 0), "Hand-cranked many-barrelled guns of the 1860s: a hail of bullets in defence, but costly and prone to jam.");
+
+        // ---- 1889-1909 (world.tech)
+        add("mg_company", "Machine-gun company", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.MG), 8,
+                eq("machine_gun", 2, "cavalry_horse", 2, "rifle", 6, "uniform", 8), 110,
+                Stats.of(24, 1.5, 28, 2, 0, 6, 7, 65, 4, 0, 0), "Two Maxims on their mounts: each fires like a company. Murder in defence, heavy to carry forward.");
+        add("mortar_company", "Trench mortar company", false, Set.of(Tag.ARTILLERY), 6,
+                eq("trench_mortar", 2, "rifle", 4, "uniform", 6), 90,
+                Stats.of(26, 2, 8, 6, 0, 8, 5, 52, 4, 0, 0), "Stokes guns and Minenwerfer: bombs that fall straight down into the next trench, at two hundred blocks and no more.");
+        add("storm_company", "Storm troops", false, Set.of(Tag.INFANTRY, Tag.FOOT), 8,
+                eq("magazine_rifle", 8, "hand_grenade", 8, "uniform", 8), 160,
+                Stats.of(14, 2, 10, 18, 0, 6, 8, 82, 5, 1, 0), "Picked men with grenades who go round the strong points. With them an attack takes a third of a trench's shelter away.");
+        add("qf_battery", "Quick-firing battery", false, Set.of(Tag.ARTILLERY), 6,
+                eq("qf_gun", 1, "cavalry_horse", 6, "rifle", 2, "uniform", 6), 110,
+                Stats.of(38, 6, 7, 4, 0, 42, 5, 50, 5, 0, 0), "A 75 or an 18-pounder: the barrel runs back and the carriage stands still, so it stays laid and fires twelve shells a minute.");
+        add("heavy_howitzer_battery", "Heavy howitzer battery", false, Set.of(Tag.ARTILLERY), 8,
+                eq("heavy_howitzer", 1, "cavalry_horse", 8, "rifle", 2, "uniform", 8), 140,
+                Stats.of(52, 9, 4, 7, 0, 50, 5, 42, 3, 0, 0), "Fifteen-centimetre shells dropped into trenches and forts from behind a hill. Slow to move and to load.");
+
+        add("siege_howitzer_battery", "Siege howitzer battery", false, Set.of(Tag.ARTILLERY), 10,
+                eq("siege_howitzer", 1, "cavalry_horse", 12, "rifle", 2, "uniform", 10), 220,
+                Stats.of(70, 16, 2, 6, 0, 80, 5, 36, 2, 0, 0), "Big Bertha or the nine-point-two: one shell every twenty seconds, and forts are opened with it. Crawls to its place.");
+        add("long_range_battery", "Long-range battery", false, Set.of(Tag.ARTILLERY), 8,
+                eq("long_range_gun", 1, "cavalry_horse", 12, "rifle", 2, "uniform", 8), 200,
+                Stats.of(48, 10, 3, 4, 0, 60, 5, 40, 3, 0, 0), "A long six-inch gun that shells depots, roads and reserves two thousand blocks off.");
+        add("aa_battery", "Anti-aircraft battery", false, Set.of(Tag.ARTILLERY, Tag.AA), 6,
+                eq("anti_aircraft_gun", 2, "cavalry_horse", 4, "rifle", 2, "uniform", 6), 120,
+                Stats.of(10, 5, 5, 2, 0, 35, 5, 52, 5, 0, 18), "Two field guns on mounts that point at the sky. They bring down aeroplanes over the regiment and near it.");
+        add("armoured_car_troop", "Armoured cars", false, Set.of(Tag.ARMOUR, Tag.RECON), 6,
+                eq("armoured_car", 2, "rifle", 2, "uniform", 6), 130,
+                Stats.of(18, 4, 10, 16, 8, 8, 8, 58, 10, 3, 0), "Two cars with a Maxim in the turret. Fast on roads and hard on infantry in the open; a trench or a field gun stops them.");
+        add("tank_company", "Tank company", false, Set.of(Tag.ARMOUR, Tag.TANK), 16,
+                eq("tank", 2, "uniform", 16), 260,
+                Stats.of(36, 16, 12, 46, 14, 45, 18, 46, 3, 0, 0), "Two Mark IVs, A7Vs or Schneiders: over the trench and through the wire at a walk, with the infantry behind. An attack with them halves a trench's shelter.");
+        add("light_tank_company", "Light tank company", false, Set.of(Tag.ARMOUR, Tag.TANK), 8,
+                eq("light_tank", 3, "uniform", 8), 190,
+                Stats.of(30, 10, 10, 38, 16, 25, 12, 56, 5, 1, 0), "Three Renaults or Whippets. Cheaper and quicker than the heavies, and there can be many of them.");
 
         // ---- each culture's own unit ------------------------------------------------------------ soft hard def brk arm pierce hp org spd rec aa
         unique("british", "highlanders", "Highland company", Set.of(Tag.INFANTRY, Tag.FOOT), 8, eq("rifle", 8, "uniform", 8), 90,
@@ -201,6 +237,12 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
         add("engineer_company", "Pontoon train", true, Set.of(Tag.ENGINEER), 10,
                 eq("explosives", 6, "truck", 2, "rifle", 8, "uniform", 10), 70,
                 Stats.of(1, 0, 3, 1, 0, 0, 3, 0, 5, 0, 0), "Pontoons, trestles and entrenching tools: +10% defence, rivers crossed without penalty.");
+        add("balloon_company", "Balloon company", true, Set.of(Tag.RECON), 8,
+                eq("observation_balloon", 1, "cavalry_horse", 8, "uniform", 8), 90,
+                Stats.of(0, 0, 2, 0, 0, 0, 1, 0, 4, 3, 0), "A tethered balloon over the regiment when it halts: it sees every enemy within seven hundred blocks and lays the guns. Fighters hunt it.");
+        add("division_staff", "Divisional staff", true, Set.of(), 10,
+                eq("radio_set", 1, "cavalry_horse", 8, "rifle", 4, "uniform", 10), 120,
+                Stats.of(1, 0, 3, 1, 0, 0, 2, 0, 8, 0, 0), "The staff of a permanent division, in place of a plain staff: any mix of arms works together without loss, +15% organisation, +8% defence and breakthrough.");
         add("recon_company", "Cavalry scouts", true, Set.of(Tag.RECON, Tag.CAVALRY), 6,
                 eq("rifle", 6, "cavalry_horse", 6, "uniform", 6), 60,
                 Stats.of(2, 0, 1, 1, 0, 0, 2, 0, 10, 4, 0), "Vedettes and patrols ahead and on the flanks: wider vision on the strategic map.");

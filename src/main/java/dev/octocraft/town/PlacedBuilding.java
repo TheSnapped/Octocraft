@@ -39,6 +39,22 @@ public final class PlacedBuilding {
     /** what the repair is doing, kept apart from the production status that's rewritten each second (not saved) */
     public String repairNote;
 
+    /** its level ({@link Levels}: 1 by hand .. 4 assembly line), the one its builders are raising it to (0: none), their steps done
+     *  and the supplies fitted */
+    public int level = 1, levelTo, levelStep;
+    public final Map<String, Integer> levelPaid = new LinkedHashMap<>();
+    /** the level it works at right now (short of coal or power: one below), and seconds of coal left. The first is synced only. */
+    public int working = 1;
+    public double coal;
+    /** a farm: seconds its fields still have fertiliser for ({@code coal} is then its tractor's petrol) */
+    public double dressed;
+    /** a ring fort: how far siege guns have broken it up (0 whole, 1 silenced), and its cupolas out of shells (war.Forts) */
+    public double ruin;
+    public boolean dry;
+
+    /** being raised to the next level (damage is seen to first) */
+    public boolean raising() { return complete && levelTo > level && damage <= 0; }
+
     /** being (or waiting to be) repaired */
     public boolean damaged() { return complete && damage > 0; }
 
@@ -98,6 +114,8 @@ public final class PlacedBuilding {
         public boolean running;
         /** the owner's "stop at N in stock": the line stands while the stockpile holds this many of its product (0 = no cap) */
         public int cap;
+        /** not saved: it stands because there is enough of its product in stock (its cap or the town's ledger) */
+        public boolean held;
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
@@ -156,6 +174,16 @@ public final class PlacedBuilding {
         t.putInt("repairStep", repairStep);
         t.putInt("repaired", repaired);
         t.put("repairPaid", tagOf(repairPaid));
+        if (level > 1 || levelTo > 0) {
+            t.putInt("level", level);
+            t.putInt("levelTo", levelTo);
+            t.putInt("levelStep", levelStep);
+            t.put("levelPaid", tagOf(levelPaid));
+            t.putInt("working", working);
+        }
+        if (coal > 0) t.putDouble("coal", coal);
+        if (dressed > 0) t.putDouble("dressed", dressed);
+        if (ruin > 0) t.putDouble("ruin", ruin);
         CompoundTag p = new CompoundTag();
         paid.forEach(p::putInt);
         t.put("paid", p);
@@ -186,6 +214,14 @@ public final class PlacedBuilding {
         b.repairStep = t.getInt("repairStep");
         b.repaired = t.getInt("repaired");
         readInto(b.repairPaid, t.getCompound("repairPaid"));
+        b.level = Math.max(1, Math.min(Levels.MAX, t.getInt("level")));
+        b.levelTo = t.getInt("levelTo");
+        b.levelStep = t.getInt("levelStep");
+        readInto(b.levelPaid, t.getCompound("levelPaid"));
+        b.working = Math.max(1, t.getInt("working"));
+        b.coal = t.getDouble("coal");
+        b.dressed = t.getDouble("dressed");
+        b.ruin = t.getDouble("ruin");
         CompoundTag p = t.getCompound("paid");
         for (String k : p.getAllKeys()) b.paid.put(k, p.getInt(k));
         readInto(b.onSite, t.getCompound("onSite"));

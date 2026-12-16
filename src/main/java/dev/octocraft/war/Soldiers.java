@@ -148,6 +148,8 @@ public final class Soldiers {
 
     /** soldier i's place, with his squad's own orders taken into account */
     static double[] placeOf(Division d, int i, int n) {
+        double[] mg = DivisionVehicles.mgPost(d, i);
+        if (mg != null) return mg;
         Division.SquadOrder o = squadOrder(d, i / SQUAD);
         if (o == null) return place(d, i, n);
         double[] at = {o.x(), o.z()};
@@ -272,6 +274,7 @@ public final class Soldiers {
             GunItem.Spec spec = arms.get(i);
             ItemStack gun = new ItemStack(switch (spec) {
                 case MUSKET -> ModItems.MUSKET.get();
+                case MAGAZINE -> ModItems.MAGAZINE_RIFLE.get();
                 default -> ModItems.RIFLE.get();
             });
             s.setup(d.id, d.nation, i, culture, spec, gun);
@@ -302,6 +305,14 @@ public final class Soldiers {
         Tactics.forget(id);
         Division d = division(server, id);
         if (d != null) d.deployed = false;
+    }
+
+    /** its arms have changed (war.Rearm): the men standing in the field get theirs */
+    static void reissue(MinecraftServer server, Division d) {
+        List<SoldierEntity> l = LIVE.get(d.id);
+        if (l == null || l.isEmpty()) return;
+        List<GunItem.Spec> arms = arms(d, count(d.id));
+        for (SoldierEntity s : l) if (s.isAlive() && s.slot < arms.size()) s.reissue(arms.get(s.slot));
     }
 
     /** how many soldiers the division shows */
@@ -352,7 +363,7 @@ public final class Soldiers {
         for (int i = 0; i < n; i++) {
             if (tot <= 0) { out.add(GunItem.Spec.RIFLE); continue; }
             double f = ((i * 5 + 2) % n + 0.5) / n * tot;            // spread through the ranks, not in blocks
-            out.add(f < rifle ? GunItem.Spec.RIFLE : GunItem.Spec.MUSKET);
+            out.add(f < rifle * d.stats().magazine ? GunItem.Spec.MAGAZINE : f < rifle ? GunItem.Spec.RIFLE : GunItem.Spec.MUSKET);
         }
         return out;
     }
@@ -362,6 +373,8 @@ public final class Soldiers {
      * the front, a column files behind, a wedge forms a V
      */
     public static double[] place(Division d, int i, int n) {
+        double[] in = Trenches.post(d, i, n);
+        if (in != null) return in;
         if (Drill.formed(d)) { double[] p = Drill.place(d, i, n); return new double[] {p[0], p[1]}; }
         double yaw = Math.toRadians(d.facing);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);              // forward
@@ -410,5 +423,5 @@ public final class Soldiers {
     }
 
     /** a server stop or a world change: forget everything (the entities aren't saved) */
-    public static void clear() { LIVE.clear(); ARMS.clear(); Tactics.clear(); Brigades.clear(); dev.octocraft.vehicle.Wrecks.clear(); dev.octocraft.vehicle.Garrisons.clear(); DivisionVehicles.clear(null); }
+    public static void clear() { LIVE.clear(); ARMS.clear(); Tactics.clear(); Brigades.clear(); dev.octocraft.vehicle.Wrecks.clear(); dev.octocraft.vehicle.Garrisons.clear(); DivisionVehicles.clear(null); dev.octocraft.war.air.WingVisuals.clear(); }
 }

@@ -1,0 +1,40 @@
+# Edits
+
+Changes asked for while the tech tree is being built (from 15 December 2026).
+
+| Date | Edit | Done |
+|---|---|---|
+| 15 Dec | City names on the map fade out as you zoom out, as country names do | before the 0.3.0 launch |
+| 15 Dec | Design the trenches from real WW1 photographs (public domain, as reference only) | done |
+| 15 Dec | Changelog: a section on the technology and WW1 update and how it will look | done |
+| 15 Dec | Trench systems are built on the map with a tool like the road builder, for wide, deep defences along the whole front | done: one to three lines, saps, wire and dugouts |
+| 15 Dec | The front line system comes back, as a technology | done |
+| 15 Dec | The air tab of the WW2 version comes back on the map, found by research in the air branch | done |
+| 15 Dec | Fix the clipping in the UI: text and buttons cut off or running over each other, on every screen | done for the screens checked so far; the rest before release |
+| 15 Dec | Tech screen: whole height used, icons, ages along the top, a panel with what each one gives and needs | done |
+| 15 Dec | Minecraft music replaced by classical music of the period (Tchaikovsky, Clair de Lune, Liebestraum and so on), from free recordings only | done |
+| 15 Dec | A main menu made for the mod, titled Octocraft, instead of Minecraft's (with the classical music playing) | done |
+| 15 Dec | Infantry have bayonets (and other hand weapons) and mount them for close combat | done |
+
+- **15 Dec, 11:34**: "add the songs from this playlist to the mod" (Nathan Lay, *Remembrance*, Sony 2017). The album itself is copyrighted, so the same songs go in from discs of 1913-1919: Abide with Me, Keep the Home Fires Burning, Tipperary, Pack Up Your Troubles, Roses of Picardy. Not added: The Band Played Waltzing Matilda (Eric Bogle, 1971, protected), and the album's own recordings.
+- **15 Dec, 15:02**: explorers as a job: send villagers out to explore the map, discovering and loading chunks for the player. Goes on the live server BEFORE the tech tree (0.3.3), and into 0.4.0 as well.
+- **15 Dec, 15:41**: the player orders explorers to specific regions ("the British Isles, central Europe, or the Americas etc."): an Explorers screen with named regions by continent, and "Explore <region>" in the map menu.
+- **15 Dec, 16:10**: natives declared war on the European powers far too early. A native people now never begins or joins a war against a nation that is not native; only that nation can declare it. Wars they began under the old rule end at the first review. In 0.3.3 and 0.4.0.
+- **15 Dec, 16:15**: kicked for "Flying is not enabled" in build mode: the client sends no movement while its camera is away, so a jump counted as flying. Fixed on the server (FloatingKickMixin); BodyHold never held the body and now does.
+- **15 Dec, 16:25**: white peace, once per world, between every native people and every other nation.
+- **15 Dec, 16:35**: an exportable pack for players: `release/0.3.3/Octocraft-0.3.3.mrpack`.
+- **15 Dec, 17:00**: the jobs list showed Production, Construction, Production, Construction: every kind of job is now under one heading (TownBuildMode, 0.4.0 and the 0.3.x source).
+- **15 Dec, 18:20**: up to 10 or more idle workers at any time: only 90% of the people ever took a job. Now everyone does; only heavy conscription laws keep some home, and the Jobs tab says so.
+- **15 Dec, 20:00**: lower luxury use (0.3 to 0.1 units a person a minute); players can keep any food or luxury from the population to stockpile it (TOWN panel, USED / KEPT).
+- **15 Dec, 20:30**: players built works for wood and stone and mined them for bricks: blocks the town's builders placed now drop nothing (town/Fabric.java: mining, explosions, pistons, ruins). Roads and railways fade out on the world map when zoomed out, like the names.
+- **15 Dec, 21:00**: "cannot see my clipper in person", "i want all boats and military units to spawn in the real world", "the player should be able to drive the boats and use military weapons": vehicle/FleetShips.java (fleet ships in the world, helm, guns, marines, troops aboard, damage), war/Parade.java (stationed divisions by their barracks), VehicleEntity resync after a driver gets off.
+- **15 Dec, 22:00**: "make sure the third person view on the boats looks good": VehicleCamera frames the whole ship, masts and all, from astern and ahead, opens by itself at the helm; first person no longer inside the hull.
+- **15 Dec, 23:00**: "defences should be able to be built anywhere in the nation": all defence buildings are `national`; the server refuses sites on another town's buildings or roads.
+- **15 Dec, 23:00**: "triple the size of the starfort and improve its textures": new `bastion_fort` (69x69, named Star Fort); the old 23x23 `star_fort` stays for forts already built but can't be placed.
+- **15 Dec, 23:00**: "scroll through the towns stockpile on the build menu screen at the bottom": wheel or bar on the STOCK strip.
+- **16 Dec**: "with autosupply you can choose what depot it is shipped from": the Auto-supply menu lists the other towns' depots, stations and ports.
+- **16 Dec**: "fix navy pathfinding", "settlers overseas do not leave or use ships": one sea chart and route finder for all ships. "make wagon trains faster", then "maybe just 2.5 to 4": 60% faster.
+- **16 Dec**: "add in naval formations like travelling in a wedge": six formations, wedge by default.
+- **16 Dec**: "for stockpiling let the player access a ledger of all producable materials and adjust stockpile sizes": the Stock ledger (Towns screen, build mode): keep an amount, stop at an amount, people and builders use or keep.
+- **16 Dec**: "apply all of the recent edits and the tech tree update": 0.3.5 and the tech tree go to the server together as 0.4.0.
+- **16 Dec**: "test absolutely everything", "ensure the UI is proper and doesnt clip": test run of 0.4.0; fixes listed in CHANGELOG.md.

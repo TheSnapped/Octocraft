@@ -104,7 +104,7 @@ public class MoveBondedScreen extends Screen implements StrategicUi {
         g.drawString(font, "People:", x + 216, y + 27, Theme.KHAKI);
         int n = parse(countBox == null ? count : countBox.getValue()), have = bonded(source);
         g.drawString(font, have + " bonded in the town; " + n + " to move", x + 8, y + 70, n >= 1 && n <= have ? Theme.GREEN : Theme.AMBER);
-        g.drawString(font, "They go overland, or by ship from a port, and work where they arrive.", x + 8, y + 82, Theme.DIM);
+        g.drawString(font, "They go by road, or by ship from a port.", x + 8, y + 82, Theme.DIM);
         if (!ClientState.may(dev.octocraft.world.Council.Power.TOWNS)) g.drawString(font, "Only the nation's leader moves them.", x + 8, y + 94, Theme.RED);
         for (var w : renderables) w.render(g, mouseX, mouseY, partialTick);
         Dropdown.renderOpen(g, mouseX, mouseY);

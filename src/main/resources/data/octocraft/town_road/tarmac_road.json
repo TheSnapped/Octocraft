@@ -1,0 +1,19 @@
+{
+  "name": "Tarmac Road",
+  "surface": "minecraft:cyan_terracotta",
+  "edge": "minecraft:smooth_stone",
+  "edge_min_width": 4,
+  "min_tier": "city",
+  "order": 4,
+  "cost_per_10_blocks": {
+    "stone": 18
+  },
+  "bridge_deck": "minecraft:smooth_stone",
+  "bridge_pier": "minecraft:stone_bricks",
+  "bridge_railing": "minecraft:iron_bars",
+  "bridge_cost_per_10_blocks": {
+    "stone": 24,
+    "metal": 3
+  },
+  "speed": 1.25
+}

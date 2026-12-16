@@ -223,6 +223,14 @@ public class VehicleEntity extends Entity {
     public Vec3 motion = Vec3.ZERO;
     private Vec3 lastPos;
     private double lastMoved;
+    /** server: moved each tick from outside (a squadron's machine near a player, war.air.WingVisuals), not by physics */
+    public boolean puppet;
+    /** client: an aeroplane's bank, from how fast it turns */
+    public float bankO, bankC;
+    private float yawSeen;
+    private boolean crashed;
+    private Vec3 plungeVel;
+    private float spin;
 
     @Override
     public void handleEntityEvent(byte id) {
@@ -230,13 +238,13 @@ public class VehicleEntity extends Entity {
             Gunnery.Weapon w = Gunnery.Weapon.values()[id - Gunnery.EVENT];
             if (w == Gunnery.weapon(model())) firedAt = level().getGameTime();
             recoil = 1f;
-            reloadTicks = w.cooldown();
+            reloadTicks = Gunnery.reload(model());
             return;
         }
         if (id == Gunnery.RELOADING) {                          // a shell change empties the breech
             Gunnery.Weapon w = Gunnery.weapon(model());
             firedAt = level().getGameTime();
-            if (w != null) reloadTicks = w.cooldown();
+            if (w != null) reloadTicks = Gunnery.reload(model());
             return;
         }
         super.handleEntityEvent(id);
@@ -445,7 +453,7 @@ public class VehicleEntity extends Entity {
         boolean emplaced = VehicleSizes.emplaced(mdl);
         // top speeds in blocks a tick; guns don't roll: they are limbered up and towed (Emplacements), the crew only
         // swings the trail round to lay it
-        double max = emplaced ? 0 : wagon ? 0.2 : 0.55;
+        double max = emplaced ? 0 : wagon ? 0.2 : mdl.equals("lorry_1898") ? 0.3 : mdl.startsWith("armcar_") ? 0.55 : mdl.startsWith("ltank_") ? 0.18 : mdl.startsWith("tank_") ? 0.13 : 0.4;
         double accel = emplaced ? 0.01 : wagon ? 0.006 : 0.012;
         boolean dead = broken(Armour.Module.ENGINE);
         if (broken(Armour.Module.TRACKS) && !dead) max *= 0.35;  // a wheel shot off: limping
@@ -516,6 +524,43 @@ public class VehicleEntity extends Entity {
         lastFeel = t;
     }
 
+    /**
+     * shot down: she goes on along her path, gravity pulling it down and her nose following it, rolling over as she goes,
+     * and hits the ground in a burst of flame where it ends
+     */
+    private void plunge(ServerLevel sl) {
+        if (plungeVel == null) {
+            if (onGround() && motion.horizontalDistanceSqr() < 0.04) { crashed = true; return; }      // hit as she stood
+            plungeVel = motion.lengthSqr() > 0.01 ? motion : new Vec3(forward()[0], -0.1, forward()[1]);
+            spin = (random.nextBoolean() ? 1 : -1) * (2f + random.nextFloat() * 5f);
+        }
+        Vec3 v = plungeVel = new Vec3(plungeVel.x * 0.993, Math.max(-2.2, plungeVel.y - 0.03), plungeVel.z * 0.993);
+        setDeltaMovement(v);
+        move(net.minecraft.world.entity.MoverType.SELF, v);
+        double flat = v.horizontalDistance();
+        if (flat > 0.05) setYRot((float) Math.toDegrees(Math.atan2(v.z, v.x)) - 90);
+        setXRot((float) -Math.toDegrees(Math.atan2(v.y, Math.max(0.01, flat))));
+        setRoll(Mth.wrapDegrees(getRoll() + spin));
+        if (tickCount % 2 == 0) sl.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(), 3, 0.4, 0.4, 0.4, 0.01);
+        int floor = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, getBlockX(), getBlockZ());
+        if (onGround() || horizontalCollision || isInWater() || getY() <= floor + 0.2) {
+            crashed = true;
+            if (getY() < floor) setPos(getX(), floor, getZ());
+            if (v.length() > 0.6) sl.explode(this, getX(), getY() + 0.5, getZ(), 1.8f, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+            setXRot(Mth.clamp(getXRot(), -15, 15));
+            setRoll(Mth.clamp(getRoll(), -20, 20));
+            setDeltaMovement(Vec3.ZERO);
+            plungeVel = null;
+        }
+    }
+
+    /** a machine shot down and still on her way to the ground (stepped from outside where her chunk doesn't tick) */
+    public boolean falling() { return wrecked() && VehicleSizes.plane(model()) && !crashed && !isRemoved(); }
+
+    public void fallFromOutside(ServerLevel sl) {
+        if (falling() && !sl.isPositionEntityTicking(blockPosition())) plunge(sl);
+    }
+
     private double fallSpeed;
     /**
      * server: a ground vehicle against the world it drives over: it leans with the ground across, flattens what's
@@ -544,12 +589,12 @@ public class VehicleEntity extends Entity {
         // the strip just ahead of the nose (or the tail, reversing), from the ground to the hull top
         double nx = getX() + f[0] * dir * (L / 2 + 0.6), nz = getZ() + f[1] * dir * (L / 2 + 0.6);
         AABB front = new AABB(nx - W / 2, getY(), nz - W / 2, nx + W / 2, getY() + Math.min(2.6, size().height()), nz + W / 2);
-        if (dev.octocraft.OctoConfig.VEHICLE_CRUSH.get()) {
+        if (dev.octocraft.OctoConfig.VEHICLE_CRUSH.get() && !dev.octocraft.world.Truce.guarded(sl, blockPosition())) {
             int broke = 0;
             for (net.minecraft.core.BlockPos bp : net.minecraft.core.BlockPos.betweenClosed(
                     net.minecraft.core.BlockPos.containing(front.minX, front.minY, front.minZ), net.minecraft.core.BlockPos.containing(front.maxX, front.maxY, front.maxZ))) {
                 var st = sl.getBlockState(bp);
-                if (!Terrain.crushable(st, false) || sl.getBlockEntity(bp) != null && !st.is(net.minecraft.tags.BlockTags.BEDS)
+                if (!Terrain.crushable(st, VehicleSizes.tracked(model())) || sl.getBlockEntity(bp) != null && !st.is(net.minecraft.tags.BlockTags.BEDS)
                         && !st.is(net.minecraft.tags.BlockTags.BANNERS) && !st.is(net.minecraft.tags.BlockTags.ALL_SIGNS)) continue;
                 sl.destroyBlock(bp, false, this);
                 if (++broke >= 6) break;
@@ -642,10 +687,27 @@ public class VehicleEntity extends Entity {
         }
     }
 
+    /** ticks until every client is told afresh where this is */
+    private int resync;
+
+    /**
+     * the one who drove it got down: his own game moved it while he drove and left the server's moves aside, so the
+     * moves after that would count from where he climbed in. It is told the whole position again once he is off.
+     */
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (passenger instanceof Player && !level().isClientSide) resync = 12;
+    }
+
     @Override
     public void tick() {
         super.tick();
-        if (driven() && isControlledByLocalInstance() && (level().isClientSide || getControllingPassenger() != null)) drive();
+        if (resync > 0 && level() instanceof ServerLevel sl && (--resync == 8 || resync == 0))
+            sl.getChunkSource().broadcast(this, new net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket(this));
+        if (puppet && !level().isClientSide && !wrecked()) { }
+        else if (driven() && !level().isClientSide && wrecked() && VehicleSizes.plane(model()) && !crashed) plunge((ServerLevel) level());
+        else if (driven() && isControlledByLocalInstance() && (level().isClientSide || getControllingPassenger() != null)) drive();
         else if (driven() && !level().isClientSide && aiDriving() && !ship()) {
             ai.tick((ServerLevel) level());                    // an AI crew at the controls: the same driving as a player's
             drive();
@@ -675,7 +737,7 @@ public class VehicleEntity extends Entity {
                 double moved = motion.length();
                 lastMoved = moved;
                 Supply.tick(sl, this, Math.hypot(motion.x, motion.z), moved);
-                if (driven() && !ship() && !rail()) groundContact(sl);
+                if (driven() && !ship() && !rail() && !VehicleSizes.plane(model())) groundContact(sl);
             }
             lastPos = now;
         }
@@ -694,6 +756,12 @@ public class VehicleEntity extends Entity {
                 setXRot(getXRot() + (float) ((lerpXRot - getXRot()) * t));
                 lerpSteps--;
                 setPos(x, y, z);
+            }
+            if (VehicleSizes.plane(model())) {
+                float turned = Mth.wrapDegrees(getYRot() - yawSeen);
+                bankO = bankC;
+                bankC += (Mth.clamp(-turned * 12f, -55, 55) - bankC) * 0.15f;
+                yawSeen = getYRot();
             }
             travelO = travel;
             double mx = getX() - xo, mz = getZ() - zo, moved = Math.hypot(mx, mz);
@@ -936,7 +1004,9 @@ public class VehicleEntity extends Entity {
         // model x forward, z right: right of forward (fx, fz) is (-fz, fx)
         double x = getX() + f[0] * s[0] - f[1] * s[2], z = getZ() + f[1] * s[0] + f[0] * s[2];
         boolean horse = beachCraft() && passenger instanceof dev.octocraft.war.SoldierEntity h && h.mounted();   // his horse's feet on the deck
-        move.accept(passenger, x, getY() + s[1] - (horse ? 0 : passenger.getVehicleAttachmentPoint(this).y), z);
+        double hips = horse ? 0 : passenger instanceof dev.octocraft.citizen.CitizenEntity && !ship() && !rail() ? 0.6   // a driver sits on the bench, not over it
+                : passenger.getVehicleAttachmentPoint(this).y;
+        move.accept(passenger, x, getY() + s[1] - hips, z);
         if (passenger instanceof Player) {                     // players look round freely; their body faces the bow
             if (passenger instanceof net.minecraft.world.entity.LivingEntity le) le.setYBodyRot(getYRot());
         } else {

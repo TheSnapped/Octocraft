@@ -50,15 +50,15 @@ public final class Hauling {
         for (PlacedBuilding b : st.buildings) {
             if (b.priority != prio) continue;
             boolean site = !b.complete, repair = b.damaged();
-            if (!site && !repair) continue;
+            if (!site && !repair && !b.raising()) continue;
             int crew = st.workers(Labour.build(b.id));
             if (crew <= 0) continue;
             var e = BuildingTypes.get(b.type);
             if (e.isEmpty()) continue;
-            Map<String, Integer> cost = site ? e.get().type().cost()
+            Map<String, Integer> cost = site ? e.get().type().cost() : !repair ? Levels.cost(e.get().type(), b.levelTo)
                     : b.repairCost(e.get().type().cost(), b.template(e.get()).solidCount);
             live.add(b.id);
-            fetch(st, b.id, crew, cost, site ? b.paid : b.repairPaid, b.onSite, door(st, b), centre, pace);
+            fetch(st, b.id, crew, cost, site ? b.paid : repair ? b.repairPaid : b.levelPaid, b.onSite, door(st, b), centre, pace);
         }
         for (PlacedRoad r : st.roads) {
             if (r.priority != prio || r.complete || st.queuedBehind(r)) continue;

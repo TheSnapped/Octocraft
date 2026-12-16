@@ -40,6 +40,10 @@ public final class NavalAi {
                 flee(b, w);
                 continue;
             }
+            if (w.cls == ShipClass.SUBMARINE) {
+                submarine(b, w);
+                continue;
+            }
             if (c.ai) squadrons.computeIfAbsent(c.admiral != null ? c.admiral : c, k -> new ArrayList<>()).add(w);
             else captain(b, w);
         }
@@ -58,6 +62,21 @@ public final class NavalAi {
         w.aim = null;
     }
 
+    /** below: in on the biggest ship she can find, her bow on, until her tubes are empty; then away */
+    static void submarine(NavalBattle b, Warship w) {
+        Warship t = null;
+        for (Warship e : b.ships)
+            if (e.active() && e.side != w.side && !e.submerged()
+                    && (t == null || e.cls.hp - 3 * NavalBattle.dist(w, e) > t.cls.hp - 3 * NavalBattle.dist(w, t))) t = e;
+        if (t == null || w.torpedoes <= 0) {
+            flee(b, w);
+            return;
+        }
+        w.aim = t.id();
+        if (NavalBattle.dist(w, t) < 20) w.ai.set(Order.FLEE, null);                 // too near: off, and round again
+        else w.ai.set(Order.BOARD, t.id());                                          // a collision course, bow on
+    }
+
     // ------------------------------------------------------------------------------------------- captains
 
     static void captain(NavalBattle b, Warship w) {
@@ -73,7 +92,7 @@ public final class NavalAi {
             return;
         }
         w.ai.set(Order.CLOSE, t.id());
-        w.ai.dist = NavalTactics.RANGE_NORMAL - 5;
+        w.ai.dist = (NavalTactics.RANGE_NORMAL - 5) * NavalTactics.reach(w.cls);
         w.aim = t.id();
         Ammo want = NavalBattle.dist(w, t) < Ammo.GRAPE.reach() * 0.9 ? Ammo.GRAPE : Ammo.ROUND;
         switchAmmo(b, w, want);
@@ -117,6 +136,7 @@ public final class NavalAi {
         int ourIron = 0;
         for (Warship w : line) if (NavalTactics.armoured(w.cls)) ourIron++;
         double want = ourIron * 2 > line.size() && wood > iron ? Math.min(c.range, NavalTactics.RANGE_IRON) : c.range;
+        want *= NavalTactics.reach(lead.cls);                             // long guns fight at long range
 
         Warship near = b.nearestEnemy(lead, false);
         // the line's target: the enemy nearest its middle, all its guns on her (concentration is the admiral's edge)
@@ -159,13 +179,19 @@ public final class NavalAi {
         }
         // each ship: her target and shot, prizes and boarding
         for (Warship w : order) {
+            if (w != lead && w.torpedoes > 0 && focus != null && focus.cls.hp >= 180 && NavalBattle.dist(w, focus) < 110 && lead.cls.capital()) {
+                w.ai.set(Order.CLOSE, focus.id());                        // the torpedo craft go in while the big ships hold her
+                w.ai.dist = NavalTactics.TORPEDO_RANGE * 0.6;
+                w.aim = focus.id();
+                continue;
+            }
             Warship struck = struckNear(b, w, 30);
             if (struck != null && w != lead) {
                 w.ai.set(Order.CLOSE, struck.id());
                 w.ai.dist = 6;
                 continue;
             }
-            Warship t = focus != null && NavalBattle.dist(w, focus) < NavalTactics.LONG_RANGE ? focus : b.nearestEnemy(w, false);
+            Warship t = focus != null && NavalBattle.dist(w, focus) < NavalTactics.LONG_RANGE * NavalTactics.reach(w.cls) ? focus : b.nearestEnemy(w, false);
             if (t == null) continue;
             w.aim = t.id();
             double dt = NavalBattle.dist(w, t);

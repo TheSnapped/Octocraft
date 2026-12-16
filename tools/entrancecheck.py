@@ -32,7 +32,7 @@ PASS_WORDS = ("air", "carpet", "pressure_plate", "torch", "sign", "banner", "rai
               "poppy", "orchid", "allium", "azure_bluet", "tulip", "oxeye_daisy", "cornflower", "lily_of_the_valley",
               "rose_bush", "peony", "lilac", "sunflower", "pink_petals", "flower", "melon_stem", "pumpkin_stem",
               "cocoa", "lily_pad", "snow")
-NOT_PASS = ("trapdoor", "iron_door", "snow_block", "flower_pot", "flowering_azalea_leaves")
+NOT_PASS = ("light_gray", "light_blue", "trapdoor", "iron_door", "snow_block", "flower_pot", "flowering_azalea_leaves")
 TALL = ("fence", "_wall", "iron_bars", "pane", "chain")        # can't be stood on (or not sensibly)
 LOW = ("stairs", "_slab", "_bed", "campfire", "farmland", "dirt_path", "daylight_detector", "stonecutter")
 CLIMB = ("ladder", "scaffolding", "vine")

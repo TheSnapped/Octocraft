@@ -354,7 +354,7 @@ public final class FastTravel {
         if (p != null && p.getLastHurtByMob() != null && p.tickCount - p.getLastHurtByMobTimestamp() < HURT_TICKS)
             return "You are in a fight: no trains or ships until you've been left alone for a while.";
         for (var d : w.divisions)
-            if (d.placed && w.relation(nation, d.nation) == Relation.WAR && Math.hypot(d.x - x, d.z - z) <= FRONT_RANGE) {
+            if (d.placed && w.fights(nation, d.nation) && Math.hypot(d.x - x, d.z - z) <= FRONT_RANGE) {
                 Nation en = w.nations.get(d.nation);
                 return "The front is too near: " + (en == null ? "an enemy" : en.name + "'s") + " " + d.name + " is "
                         + (int) Math.hypot(d.x - x, d.z - z) + " blocks away.";
@@ -362,7 +362,7 @@ public final class FastTravel {
         if (p != null) {
             AABB area = p.getBoundingBox().inflate(SOLDIER_RANGE);
             for (var s : p.serverLevel().getEntitiesOfClass(dev.octocraft.war.SoldierEntity.class, area))
-                if (s.isAlive() && s.nation() != null && w.relation(nation, s.nation()) == Relation.WAR)
+                if (s.isAlive() && s.nation() != null && w.fights(nation, s.nation()))
                     return "Enemy soldiers are near: you are in combat.";
         }
         return null;

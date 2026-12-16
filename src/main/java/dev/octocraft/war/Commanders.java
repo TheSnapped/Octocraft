@@ -135,7 +135,7 @@ public final class Commanders {
         Division best = null;
         double bd = r;
         for (Division d : w.divisions) {
-            if (!d.placed || d.stationed() || !d.embarked.isEmpty() || w.relation(nation, d.nation) != Relation.WAR) continue;
+            if (!d.placed || d.stationed() || !d.embarked.isEmpty() || !w.fights(nation, d.nation)) continue;
             double q = Math.hypot(d.x - x, d.z - z);
             if (q < bd) { bd = q; best = d; }
         }

@@ -28,8 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
  *   <li><b>embassy:</b> accepted unless at war;</li>
  *   <li><b>peace:</b> accepted once the war has lasted {@link #PEACE_AFTER_SECONDS}, or they have lost a village to you,
  *       or your gifts during the war come to {@link #PEACE_GIFTS} points. Never for their land or as subjects. Peace halves
- *       their grievance and starts a truce ({@link #TRUCE_SECONDS}, or the offer's longer one) in which grievance can't
- *       lead to war;</li>
+ *       their grievance and starts a truce ({@link #TRUCE_SECONDS}, or the offer's longer one);</li>
  *   <li><b>trade agreement:</b> accepted if not at war, their goodwill is not below 0 and you haven't encroached on their
  *       land in the last {@link #ENCROACH_MEMORY_SECONDS};</li>
  *   <li><b>gifts</b> (money from the treasury, goods from your town nearest them): a point per 10 money or 16 goods;
@@ -145,7 +144,7 @@ public final class NativeDiplomacy {
         return n;
     }
 
-    /** is a truce keeping grievance from leading to war? (Tribes#review) */
+    /** is there a truce after a peace? */
     public static boolean truce(TribesData data, String key, long now) {
         Long until = data.truce.get(key);
         return until != null && now < until;

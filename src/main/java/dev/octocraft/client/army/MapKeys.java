@@ -214,7 +214,7 @@ public final class MapKeys {
             int x = x0 + Theme.PAD + c * (colW + 12), y = y0 + 20 + k * 10;
             if (y + 9 > y0 + h - 12) continue;
             String[] r = rows.get(i);
-            if (r[0].isEmpty()) g.drawString(font, font.plainSubstrByWidth(r[1], colW), x, y, Theme.BRASS, false);
+            if (r[0].isEmpty()) dev.octocraft.client.Theme.line(g, font, r[1], colW, x, y, Theme.BRASS, false);
             else {
                 g.drawString(font, r[0], x + keyW - font.width(r[0]), y, Theme.PAPER, false);
                 g.drawString(font, ellipsis(font, r[1], textW), x + keyW + 8, y, Theme.KHAKI, false);

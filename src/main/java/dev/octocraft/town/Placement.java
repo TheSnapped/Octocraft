@@ -146,6 +146,12 @@ public final class Placement {
         if (!type.allowedFor(culture(town, state, world)))
             return "Only " + String.join(" or ", type.cultures().stream().map(Placement::cultureName).toList())
                     + " towns can build the " + type.name();
+        if (world != null) {
+            Nation own = town.nation() == null ? null : world.nations.get(town.nation());
+            String tech = dev.octocraft.world.tech.TechService.refusal(world, own, "building:" + entry.id().getPath(), type.name());
+            if (tech == null && type.deposit().isPresent()) tech = dev.octocraft.world.tech.TechService.refusal(world, own, "resource:" + type.deposit().get(), type.name());
+            if (tech != null) return tech;
+        }
         if (!type.landmark()) return null;
         Nation n = world == null || town.nation() == null ? null : world.nations.get(town.nation());
         if (n == null) return "Only a nation can raise a landmark";

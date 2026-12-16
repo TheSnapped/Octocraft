@@ -207,6 +207,8 @@ public final class Logistics {
     }
 
     /** every 10 seconds out of battle: top up supplies, then replace lost equipment and men */
+    public static final String GRENADES = "octocraft:hand_grenade";
+
     public static void resupply(MinecraftServer server, WorldSnapshot w, Division d, List<TownRecord> towns) {
         Sites.Remote depot = forwardDepot(server, d, towns);
         if (depot != null) { fromDepot(server, d, depot); return; }
@@ -229,6 +231,11 @@ public final class Logistics {
                 d.equipment = Math.min(1, d.equipment + 0.05);
                 changed = true;
             }
+        }
+        if (d.equipment > 0.6 && Rearm.step(server, w, d, t, st)) changed = true;
+        if (d.grenades < d.grenadesFull() && st.stockpile.getOrDefault(GRENADES, 0) > 0) {                   // hand grenades, if the town has them
+            int got = st.take(TownState.item(GRENADES), Math.min(16, d.grenadesFull() - d.grenades));
+            if (got > 0) { d.grenades += got; changed = true; }
         }
         // men from the town, if it can spare them
         int short_ = d.menRaised - d.men;

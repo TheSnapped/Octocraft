@@ -10,9 +10,10 @@ CULTURE_SHIPS = {"british", "american", "french", "german", "austrian", "italian
                  "ottoman", "south_american", "japanese", "chinese", "indian", "east_asian"}
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "octocraft", "train_models")
-CLASSES = ["clipper", "steam_clipper", "man_of_war", "ironclad", "longboat", "flatboat"]
-GONE = ["submarine", "destroyer", "cruiser", "battleship", "carrier", "landing", "lcvp", "lct"]
-DECKS = ("nav_deck_teak", "nav_deck_steel", "nav_deck_flight")
+CLASSES = ["clipper", "steam_clipper", "man_of_war", "ironclad", "longboat", "flatboat",
+           "steam_corvette", "steel_steamer", "torpedo_cruiser", "battleship", "submarine", "dreadnought", "destroyer", "troopship"]
+GONE = ["cruiser", "carrier", "landing", "lcvp", "lct"]
+DECKS = ("nav_deck_teak", "nav_deck_lino", "nav_deck_steel", "nav_deck_flight")
 N = 16
 HULLS = ("nav_hull", "nav_hull_dark", "nav_boot", "nav_wood_black", "nav_iron_black", "nav_copper", "nav_red", "nav_bottom")
 
@@ -27,7 +28,7 @@ for c in CLASSES:
     V = [(q["m"], np.array(q["v"]).reshape(4, 3), q.get("g")) for q in d["quads"]]
     allv = np.concatenate([v for _, v, _ in V])
     L = d["length"]
-    hullv = np.concatenate([v for m, v, _ in V if m in HULLS])
+    hullv = np.concatenate([v for m, v, _ in V if m in HULLS or m.startswith("nav_hull")])
     e = {"length": L, "width": round(float(np.ptp(hullv[:, 2])), 2), "height": round(float(allv[:, 1].max()), 2),
          "hit": d["hit"], "crew": d["crew"], "warship": c, "kind": "ship"}
     if "chimney" in d: e["chimney"] = d["chimney"]

@@ -103,6 +103,13 @@ public final class Draw {
                 line(g, cx, cy - h * 0.15f, cx, cy + h * 0.25f, lw, ink);
                 line(g, x + w * 0.8f, cy - h * 0.15f, x + w * 0.8f, cy + h * 0.25f, lw, ink);
             }
+            case "fighter", "bomber", "recon_air" -> {                // an aeroplane from above: wings, body, tail
+                line(g, x + w * 0.15f, cy - h * 0.08f, x + w * 0.85f, cy - h * 0.08f, lw * 1.3f, ink);
+                line(g, cx, y + h * 0.15f, cx, y + h * 0.88f, lw, ink);
+                line(g, cx - w * 0.12f, y + h * 0.82f, cx + w * 0.12f, y + h * 0.82f, lw, ink);
+                if (s.equals("bomber")) { disc(g, x + w * 0.32f, cy - h * 0.08f, h * 0.12f, ink); disc(g, x + w * 0.68f, cy - h * 0.08f, h * 0.12f, ink); }
+                if (s.equals("recon_air")) ring(g, cx, cy - h * 0.08f, h * 0.24f, h * 0.24f, lw * 0.8f, ink);
+            }
             // ships: a hull, with a mark for the kind
             default -> {
                 if (s.startsWith("ship_")) {
@@ -114,10 +121,35 @@ public final class Draw {
                             rect(g, x + w * 0.65f, hy - h * 0.15f, x + w * 0.75f, hy, ink);
                             rect(g, cx - 0.8f, hy - h * 0.3f, cx + 0.8f, hy, ink);
                         }
+                        case "ship_battleship", "ship_dreadnought" -> {  // big guns fore and aft, two funnels
+                            for (float q : s.equals("ship_dreadnought") ? new float[] {0.2f, 0.34f, 0.5f, 0.66f, 0.8f} : new float[] {0.25f, 0.75f})
+                                rect(g, x + w * (q - 0.045f), hy - h * 0.15f, x + w * (q + 0.045f), hy, ink);
+                            rect(g, x + w * 0.42f - 0.8f, hy - h * 0.34f, x + w * 0.42f + 0.8f, hy, ink);
+                            rect(g, x + w * 0.58f - 0.8f, hy - h * 0.34f, x + w * 0.58f + 0.8f, hy, ink);
+                        }
+                        case "ship_destroyer", "ship_torpedo_cruiser" -> {      // a row of funnels
+                            int k = s.equals("ship_destroyer") ? 4 : 2;
+                            for (int i = 0; i < k; i++) {
+                                float q = x + w * (0.5f + (i - (k - 1) / 2f) * 0.1f);
+                                rect(g, q - 0.7f, hy - h * 0.25f, q + 0.7f, hy, ink);
+                            }
+                        }
+                        case "ship_submarine" -> {                       // the little tower and the periscope
+                            rect(g, cx - w * 0.06f, hy - h * 0.14f, cx + w * 0.06f, hy, ink);
+                            line(g, cx, hy - h * 0.36f, cx, hy, lw, ink);
+                        }
+                        case "ship_steel_steamer", "ship_troopship" -> {      // upper works and funnels
+                            boolean liner = s.equals("ship_troopship");
+                            rect(g, x + w * 0.3f, hy - h * 0.12f, x + w * 0.7f, hy, ink);
+                            for (int i = 0; i < (liner ? 4 : 1); i++) {
+                                float q = x + w * (liner ? 0.35f + 0.1f * i : 0.5f);
+                                rect(g, q - 0.8f, hy - h * 0.34f, q + 0.8f, hy, ink);
+                            }
+                        }
                         case "ship_monitor" -> {                        // one round turret on a flat raft
                             Draw.disc(g, cx, hy - h * 0.08f, h * 0.12f, ink);
                         }
-                        case "ship_frigate" -> {                        // three masts, a funnel, one gun deck
+                        case "ship_frigate", "ship_steam_corvette" -> {                        // three masts, a funnel, one gun deck
                             for (int i = 0; i < 3; i++) {
                                 float mx = x + w * (0.3f + 0.2f * i);
                                 line(g, mx, hy - h * 0.38f, mx, hy, lw, ink);

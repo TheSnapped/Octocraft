@@ -188,6 +188,53 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         };
     }
 
+    /** an auto-supply choice: the mode, and the one town and depot it must come from (null: any of them) */
+    record Auto(int mode, @Nullable UUID from, int terminal) {}
+
+    private static Auto auto(@Nullable TownState st) {
+        return st == null ? new Auto(TownState.AUTO_DOMESTIC, null, SupplyLine.ANY) : new Auto(st.autoSupply, st.autoFrom, st.autoFrom == null ? SupplyLine.ANY : st.autoTerminal);
+    }
+
+    private static String autoName(Auto a) {
+        return a.from == null || a.mode == TownState.AUTO_OFF ? autoName(a.mode) : "Auto-supply: " + townName(a.from);
+    }
+
+    private static String autoTip(@Nullable TownState st) {
+        String s = "Building supplies for its construction sites: none, from your own towns, from allies too (sharing with them), or only from the depot, station or port you pick";
+        if (st == null || st.autoFrom == null || st.autoSupply == TownState.AUTO_OFF) return s;
+        return "Only from " + townName(st.autoFrom) + ", " + (st.autoTerminal == SupplyLine.ANY ? "any depot, station or port" : terminalName(st.autoFrom, st.autoTerminal))
+                + (st.autoNote.isEmpty() ? "" : "\nNot coming: " + st.autoNote) + "\n\n" + s;
+    }
+
+    /** everything a town's auto-supply can be set to: the modes, then each other town and its depots, stations and ports */
+    private List<Dropdown.Choice<Auto>> autoChoices(TownRecord t) {
+        List<Dropdown.Choice<Auto>> out = new ArrayList<>();
+        out.add(new Dropdown.Choice<>(new Auto(TownState.AUTO_OFF, null, SupplyLine.ANY), "Off"));
+        out.add(new Dropdown.Choice<>(new Auto(TownState.AUTO_DOMESTIC, null, SupplyLine.ANY), "Domestic: from our own towns"));
+        out.add(new Dropdown.Choice<>(new Auto(TownState.AUTO_ALLIES, null, SupplyLine.ANY), "Domestic + allies (and share with them)"));
+        for (TownRecord o : myTowns()) {
+            if (o.id().equals(t.id())) continue;
+            List<PlacedBuilding> yards = terminals(o.id());
+            if (yards.isEmpty()) continue;
+            out.add(new Dropdown.Choice<>(new Auto(TownState.AUTO_DOMESTIC, o.id(), SupplyLine.ANY), "Only from " + o.name() + ": any depot"));
+            for (PlacedBuilding b : yards)
+                out.add(new Dropdown.Choice<>(new Auto(TownState.AUTO_DOMESTIC, o.id(), b.id), "Only from " + o.name() + ": " + terminalName(o.id(), b.id)));
+        }
+        return out;
+    }
+
+    private void setAuto(TownRecord t, Auto a) {
+        send(LogisticsService.Op.SET_AUTO, t.id().toString(), a.from == null ? "" : a.from.toString(), "", a.terminal, a.mode);
+        TownState cur = ClientTowns.state(t.id());
+        if (cur != null) {                                            // show it at once; the server's sync confirms
+            cur.autoSupply = a.mode;
+            cur.autoFrom = a.from;
+            cur.autoTerminal = a.terminal;
+            cur.autoNote = "";
+        }
+        rebuild();
+    }
+
     private int left() { return (width - W) / 2; }
 
     private int top() { return Math.max(4, (height - panelH) / 2); }
@@ -337,17 +384,8 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             TownRecord t = towns.get(i);
             int ty = townsScroll.y(i * TROW);
             TownState st = ClientTowns.state(t.id());
-            int mode = st == null ? TownState.AUTO_DOMESTIC : st.autoSupply;
-            addRenderableWidget(townsScroll.clip(Dropdown.button(Component.literal(autoName(mode)), () -> List.of(
-                    new Dropdown.Choice<>(TownState.AUTO_OFF, "Off"),
-                    new Dropdown.Choice<>(TownState.AUTO_DOMESTIC, "Domestic: from our own towns"),
-                    new Dropdown.Choice<>(TownState.AUTO_ALLIES, "Domestic + allies (and share with them)")), mode, m -> {
-                send(LogisticsService.Op.SET_AUTO, t.id().toString(), "", "", 0, m);
-                TownState cur = ClientTowns.state(t.id());
-                if (cur != null) cur.autoSupply = m;                    // show it at once; the server's sync confirms
-                rebuild();
-            }).bounds(x + W - 150, ty, 132, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                    "Building supplies for its construction sites: none, from your own towns, or from allies too (sharing with them)"))).build()));
+            Auto now = auto(st);
+            addRenderableWidget(townsScroll.clip(Dropdown.button(Component.literal(autoName(now)), () -> autoChoices(t), now, a -> setAuto(t, a)).bounds(x + W - 150, ty, 132, 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(autoTip(st)))).build()));
             addRenderableWidget(townsScroll.clip(Theme.button(Component.literal("Drive"), b -> minecraft.setScreen(
                     new dev.octocraft.client.rail.VehicleScreens.DriveScreen(this, t.id()))).bounds(x + W - 198, ty, 44, 18)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Take one of " + t.name()
@@ -403,13 +441,11 @@ public class LogisticsScreen extends Screen implements StrategicUi {
                 .item("Send from here", "Put it in the form's From", () -> { from = t.id(); item = null; cargo.clear(); terminal = SupplyLine.ANY; rebuild(); })
                 .item("Send to here", "Put it in the form's To", () -> { to = t.id(); rebuild(); })
                 .separator();
+        boolean one = st != null && st.autoFrom != null;
         int[] modes = {TownState.AUTO_OFF, TownState.AUTO_DOMESTIC, TownState.AUTO_ALLIES};
         for (int md : modes)
-            m.item((md == mode ? "✔ " : "    ") + autoName(md), md != mode, md == mode ? "It is set so now" : null, () -> {
-                send(LogisticsService.Op.SET_AUTO, t.id().toString(), "", "", 0, md);
-                TownState cur = ClientTowns.state(t.id());
-                if (cur != null) cur.autoSupply = md;
-                rebuild();
+            m.item((md == mode && !one ? "✔ " : "    ") + autoName(md), md != mode || one, md == mode && !one ? "It is set so now" : null, () -> {
+                setAuto(t, new Auto(md, null, SupplyLine.ANY));
             });
         m.openAt(mx, my);
     }
@@ -434,8 +470,9 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         StringBuilder sb = new StringBuilder();
         Defs.CARRIERS.client().entrySet().stream().sorted(Comparator.comparingInt(e -> e.getValue().order())).forEach(e -> {
             Defs.Carrier c = e.getValue();
-            int total = 0;
-            for (PlacedBuilding b : st.buildings) if (b.complete && b.type.equals(c.terminal())) total += c.fleet();
+            int yards = 0;
+            for (PlacedBuilding b : st.buildings) if (b.complete && b.type.equals(c.terminal())) yards++;
+            int total = c.owned(st, yards);
             if (total == 0) return;
             int out = 0;
             for (Freight f : ClientState.snapshot.freight) if (f.from.equals(t.id()) && f.carrier.equals(e.getKey())) out += f.running();
@@ -484,8 +521,8 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             String what = describe(l);
             if (!dev.octocraft.client.ui.UiOverlay.covers(mouseX, mouseY) && linesScroll.over(mouseX, mouseY) && mouseY >= ry && mouseY < ry + ROW
                     && mouseX < x + W - 44) g.fill(x + 8, ry - 1, x + W - 44, ry + ROW - 2, 0x30FFFFFF);
-            g.drawString(font, font.plainSubstrByWidth(what, textW), x + 12, ry + 1, TEXT);
-            g.drawString(font, font.plainSubstrByWidth(l.status, x + W - 46 - statusX), statusX, ry + 1, delivering(l) ? GREEN : DIM);
+            Theme.line(g, font, what, textW, x + 12, ry + 1, TEXT, true);
+            Theme.line(g, font, l.status, x + W - 46 - statusX, statusX, ry + 1, delivering(l) ? GREEN : DIM, true);
             if (font.width(what) > textW) dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 12, ry, textW, ROW, what);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, statusX, ry, x + W - 46 - statusX, ROW, "Last report: " + l.status);
         }
@@ -502,7 +539,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             cargo.forEach((k, v) -> sb.append(sb.length() > 7 ? ", " : "").append(v).append(' ').append(itemName(k)));
             c = sb.toString();
         }
-        g.drawString(font, font.plainSubstrByWidth(c, W - 16), x + 8, cy + 2, cargo.isEmpty() ? DIM : TEXT);
+        Theme.line(g, font, c, W - 16, x + 8, cy + 2, cargo.isEmpty() ? DIM : TEXT, true);
         int ty = cy + 14;
         g.drawString(font, Component.translatable("ui.octocraft.logistics.towns"), x + 8, ty + 2, GOLD);
         List<TownRecord> towns = myTowns();
@@ -511,8 +548,8 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             TownRecord t = towns.get(i);
             int ry = townsScroll.y(i * TROW);
             if (ry + TROW < townsScroll.top || ry > townsScroll.bottom) continue;
-            g.drawString(font, font.plainSubstrByWidth(t.name(), 96), x + 12, ry + 5, TEXT);
-            String fl = font.plainSubstrByWidth(fleets(t), Math.max(20, W - 320));
+            Theme.line(g, font, t.name(), 96, x + 12, ry + 5, TEXT, true);
+            String fl = dev.octocraft.client.army.MapKeys.ellipsis(font, fleets(t), Math.max(20, W - 320));
             g.drawString(font, fl, x + 110, ry + 5, DIM);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 110, ry, Math.max(20, W - 320), TROW,
                     "Vehicles free / in all, per kind, at " + t.name() + "'s depots, stations and ports: " + fleets(t)

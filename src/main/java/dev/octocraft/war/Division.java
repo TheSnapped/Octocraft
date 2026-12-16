@@ -131,6 +131,8 @@ public final class Division {
     }
     /** the army group it belongs to ("" none) */
     public String group = "";
+    /** the front or objective line it holds a stretch of (war.Fronts), or null */
+    public java.util.UUID front;
     /** the fleet carrying it ("" = ashore): an embarked division is off the map until it lands */
     public String embarked = "";
     /** what it's doing now, for the counter and the order panel */
@@ -169,7 +171,26 @@ public final class Division {
     /** the quality it was raised at (ArmyQuality.encode: "" = standard; set by the army designer's raise) */
     public String quality = "";
 
+    /** the trench line it has been told to dig (war.Trenches; 0: none) */
+    public int digging;
+    /** the finished trench it stands in (0: none), how far along it, its kind, and the share of its front it covers; worked out every second, not saved */
+    public int trench;
+    public double trenchAt, works;
+    /** when it last asked for what its trench is built of (not saved) */
+    public long trenchAsked;
+    public Trench.Kind trenchKind;
+
+    /** the share of its rifles that are magazine rifles (war.Rearm) */
+    public double magazine;
+    /** it was meant to be raised at this quality, but its nation couldn't make the rifles yet; null: it has what it was meant to. And how far its re-arming with them has come (0..1) */
+    public String meant;
+    public double rifled;
+
     public enum Status { IDLE, MOVING, ATTACKING, DEFENDING, RETREATING, ROUTED, DUG_IN, FIRING, TRAINING, STATIONED }
+
+    /** the field manual it fights by ({@link Manual}; -1: not settled yet, as in a world older than the tech tree), and the days it has drilled for the next */
+    public int manual = -1;
+    public double manualDrill;
 
     public double orgMax() { return stats().org * Math.max(0.3, 1 + lawOrg); }
 
@@ -199,7 +220,7 @@ public final class Division {
     public DivisionStats stats() {
         if (stats == null) {
             int n = Math.min(DivisionTemplate.LINE, slots.size());
-            stats = DivisionStats.of(slots.subList(0, n), slots.subList(n, slots.size()), ArmyQuality.parse(quality));
+            stats = DivisionStats.of(slots.subList(0, n), slots.subList(n, slots.size()), ArmyQuality.parse(quality), magazine);
         }
         return stats;
     }
@@ -250,6 +271,7 @@ public final class Division {
             t.put("squads", l);
         }
         t.putString("group", group);
+        if (front != null) t.putUUID("front", front);
         t.putString("embarked", embarked);
         if (landing != null) {
             t.putDouble("landX", landing[0]);
@@ -260,6 +282,9 @@ public final class Division {
         t.putBoolean("deployed", deployed);
         t.putInt("menRaised", menRaised);
         if (!quality.isEmpty()) t.putString("quality", quality);
+        if (magazine > 0) t.putDouble("magazine", magazine);
+        if (digging != 0) t.putInt("digging", digging);
+        if (meant != null) { t.putString("meant", meant); t.putDouble("rifled", rifled); }
         // tactical command (optional: older saves load the defaults)
         t.putString("foot", foot.name());
         t.putString("horse", horse.name());
@@ -280,6 +305,7 @@ public final class Division {
         if (station != null) t.putUUID("station", station);
         if (railTo != null) { t.putUUID("railTo", railTo); t.putLong("railAt", railAt); }
         t.putBoolean("returnIdle", returnIdle);
+        if (manual >= 0) { t.putInt("manual", manual); t.putDouble("manualDrill", manualDrill); }
         return t;
     }
 
@@ -317,10 +343,14 @@ public final class Division {
                     q.contains("roe") ? Doctrine.parse(Doctrine.Roe.class, q.getString("roe"), null) : null, q.getDouble("ox"), q.getDouble("oz")));
         }
         d.group = t.getString("group");
+        if (t.hasUUID("front")) d.front = t.getUUID("front");
         d.status = Doctrine.parse(Status.class, t.getString("status"), Status.IDLE);
         d.deployed = t.getBoolean("deployed");
         d.menRaised = t.contains("menRaised") ? t.getInt("menRaised") : d.men;
         d.quality = t.getString("quality");
+        d.magazine = t.getDouble("magazine");
+        d.digging = t.getInt("digging");
+        if (t.contains("meant")) { d.meant = t.getString("meant"); d.rifled = t.getDouble("rifled"); }
         if (t.contains("foot")) {
             d.foot = Drill.Form.parse(t.getString("foot"), Drill.Form.LINE);
             d.horse = Drill.Form.parse(t.getString("horse"), Drill.Form.HORSE_COLUMN);
@@ -345,6 +375,8 @@ public final class Division {
         if (t.hasUUID("parent")) d.parent = t.getUUID("parent");
         if (t.hasUUID("station")) d.station = t.getUUID("station");
         if (t.hasUUID("railTo")) { d.railTo = t.getUUID("railTo"); d.railAt = t.getLong("railAt"); }
+        d.manual = t.contains("manual") ? t.getInt("manual") : -1;
+        d.manualDrill = t.getDouble("manualDrill");
         d.returnIdle = t.contains("returnIdle") && t.getBoolean("returnIdle");
         return d;
     }

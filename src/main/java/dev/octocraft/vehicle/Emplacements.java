@@ -48,7 +48,7 @@ public final class Emplacements {
         if (e instanceof AbstractHorse h) return h.isAlive();
         if (e instanceof VehicleEntity v && v.driven() && !v.wrecked()) {
             String m = v.model();
-            return m.startsWith("horse_wagon");
+            return m.startsWith("horse_wagon") || m.startsWith("lorry_") && !m.equals("lorry_1898");   // the five-tonners tow guns
         }
         return false;
     }
@@ -74,7 +74,7 @@ public final class Emplacements {
             return InteractionResult.CONSUME;
         }
         v.towedBy = best.getUUID();
-        tell(p, "Limbered up to the " + (best instanceof VehicleEntity tv ? (tv.model().startsWith("horse_wagon_limber") ? "limber" : "wagon")
+        tell(p, "Limbered up to the " + (best instanceof VehicleEntity tv ? (tv.model().startsWith("horse_wagon_limber") ? "limber" : tv.model().startsWith("lorry_") ? "lorry" : "wagon")
                 : best.getName().getString().toLowerCase()) + ".");
         return InteractionResult.CONSUME;
     }

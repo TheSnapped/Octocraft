@@ -26,6 +26,10 @@ public final class Network {
             for (var d : dev.octocraft.town.Defs.ALL) d.acceptOnClient(p.defs().getOrDefault(d.dir, java.util.Map.of()));
         });
 
+        r.playToClient(ExploredPayload.TYPE, ExploredPayload.STREAM_CODEC,      // explorers (world.Explorers)
+                (p, ctx) -> dev.octocraft.client.worldmap.ExploredMap.on(p));
+        r.playToServer(ExplorePayload.TYPE, ExplorePayload.STREAM_CODEC,
+                (p, ctx) -> dev.octocraft.world.Explorers.handle((ServerPlayer) ctx.player(), p));
         r.playToServer(FoundTownPayload.TYPE, FoundTownPayload.STREAM_CODEC, (p, ctx) -> {
             ServerPlayer pl = (ServerPlayer) ctx.player();
             reply(pl, dev.octocraft.town.TownCharterItem.found(pl, p));
@@ -61,10 +65,14 @@ public final class Network {
             reply(pl, switch (p.op()) {
                 case TownOpPayload.DISCARD -> TownService.discard(pl, p.town(), p.item(), p.value());
                 case TownOpPayload.PAUSE -> TownService.setPaused(pl, p.town(), p.building(), p.value() != 0);
+                case TownOpPayload.LEVEL -> TownService.setLevel(pl, p.town(), p.building(), p.value() != 0);
                 case TownOpPayload.CAP -> TownService.setCap(pl, p.town(), p.building(), p.line(), p.value());
                 case TownOpPayload.RENAME -> TownService.renameBuilding(pl, p.town(), p.building(), p.item());
                 case TownOpPayload.PRIORITY -> TownService.setPriority(pl, p.town(), p.building(), p.value());
                 case TownOpPayload.NEVER_SPEND -> TownService.setNeverSpend(pl, p.town(), p.item(), p.value() != 0);
+                case TownOpPayload.KEEP -> TownService.setKept(pl, p.town(), p.item(), p.value() != 0);
+                case TownOpPayload.RESERVE -> TownService.setStock(pl, p.town(), p.item(), false, p.value());
+                case TownOpPayload.LIMIT -> TownService.setStock(pl, p.town(), p.item(), true, p.value());
                 case TownOpPayload.AUTO_PATHS -> TownService.setAutoPaths(pl, p.town(), p.value() != 0);
                 default -> null;
             });

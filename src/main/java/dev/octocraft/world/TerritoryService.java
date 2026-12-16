@@ -41,9 +41,12 @@ public final class TerritoryService {
      * On server load: every town grows to its tier's claim square (radii were raised in 0.3, so older towns are
      * smaller than their tier). Only grows, never takes land: a chunk is added only if nobody claims it (or the town's
      * own nation does), no other town holds it, and it isn't another people's native homeland (that would be a
-     * grievance and so war, see Tribes). Returns the chunks added.
+     * grievance, see Tribes). Returns the chunks added.
      */
-    public static int regrowTowns(net.minecraft.server.MinecraftServer server) {
+    public static int regrowTowns(net.minecraft.server.MinecraftServer server) { return regrowTowns(server, null); }
+
+    /** the same for the towns of one nation (null: all). An AI-led state's towns grow only into land it was given. */
+    public static int regrowTowns(net.minecraft.server.MinecraftServer server, @javax.annotation.Nullable UUID only) {
         OctoWorldData data = OctoWorldData.get(server);
         WorldSnapshot s = data.state;
         OctoWorld world = OctoWorld.get(server);
@@ -52,7 +55,8 @@ public final class TerritoryService {
         for (TownRecord t : world.towns()) for (ChunkPos c : t.claims()) held.add(c.toLong());
         int added = 0;
         for (TownRecord t : world.towns()) {
-            if (t.nation() == null || !t.dimension().equals(Level.OVERWORLD)) continue;
+            if (t.nation() == null || !t.dimension().equals(Level.OVERWORLD) || only != null && !only.equals(t.nation())) continue;
+            boolean given = StateAi.led(s.nations.get(t.nation()));
             ChunkPos c = new ChunkPos(t.centre());
             int r = t.tier().claimRadius;
             for (int dx = -r; dx <= r; dx++) {
@@ -60,7 +64,7 @@ public final class TerritoryService {
                     long k = ChunkPos.asLong(c.x + dx, c.z + dz);
                     if (held.contains(k)) continue;
                     UUID owner = s.claims.get(k);
-                    if (owner != null && !owner.equals(t.nation())) continue;
+                    if (owner == null ? given : !owner.equals(t.nation())) continue;
                     UUID people = natives.get(k);
                     if (people != null && !people.equals(t.nation())) continue;
                     t.claims().add(new ChunkPos(k));
@@ -87,6 +91,30 @@ public final class TerritoryService {
             if (!Seas.isOpenSea(level, cp.x, cp.z)) c++;
         }
         return c;
+    }
+
+    /** the chunks of {@code list} nobody claims that {@code to} could hold: land, and water off its coast ({@code with}: land it gets too) */
+    public static long[] free(Level level, WorldSnapshot s, UUID to, List<Long> list, long[] with) {
+        LongOpenHashSet land = new LongOpenHashSet(with), water = new LongOpenHashSet();
+        LongArrayList out = new LongArrayList();
+        var sea = new it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap();
+        for (long c : list.size() > MAX_BATCH ? list.subList(0, MAX_BATCH) : list) {
+            if (s.claims.containsKey(c)) continue;
+            ChunkPos p = new ChunkPos(c);
+            boolean open = Seas.isOpenSea(level, p.x, p.z);
+            sea.put(c, open);
+            if (open) water.add(c);
+            else if (land.add(c)) out.add(c);
+        }
+        for (long c : water) if (Seas.coastal(level, s.claims, to, land, ChunkPos.getX(c), ChunkPos.getZ(c), Seas.depth(), sea)) out.add(c);
+        return out.toLongArray();
+    }
+
+    /** how many of these chunks count toward a claim limit (open sea doesn't) */
+    public static int dry(Level level, long[] chunks) {
+        int k = 0;
+        for (long c : chunks) if (!Seas.isOpenSea(level, ChunkPos.getX(c), ChunkPos.getZ(c))) k++;
+        return k;
     }
 
     public static int claimCap(Nation n) {

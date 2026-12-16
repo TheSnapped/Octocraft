@@ -16,7 +16,8 @@
       "octocraft:works/salt_works",
       "octocraft:works/clay_pit",
       "octocraft:farm/guano_diggings",
-      "octocraft:industry/quarry"
+      "octocraft:industry/quarry",
+      "octocraft:motor/oil_well"
     ]
   },
   "description": "Shafts, pits and quarries. Stone, clay and sand anywhere; ores, coal, salt, sulphur, saltpetre, kaolin and guano only on their deposit (world map: Resources).",
@@ -191,6 +192,56 @@
           "minecraft:sand": 8
         },
         "design": 13
+      },
+      {
+        "id": "oil_well",
+        "family": "oil",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:crude_oil": 6
+        },
+        "design": 14,
+        "deposit": "oil"
+      },
+      {
+        "id": "nickel_mine",
+        "family": "mine",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:raw_nickel": 4
+        },
+        "design": 2,
+        "deposit": "nickel"
+      },
+      {
+        "id": "bauxite_mine",
+        "family": "mine",
+        "cycle_seconds": 20,
+        "outputs": {
+          "octocraft:bauxite": 6
+        },
+        "design": 11,
+        "deposit": "bauxite"
+      },
+      {
+        "id": "chromium_mine",
+        "family": "mine",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:chromium": 3
+        },
+        "design": 1,
+        "deposit": "chromium"
+      },
+      {
+        "id": "tungsten_mine",
+        "family": "mine",
+        "cycle_seconds": 30,
+        "outputs": {
+          "octocraft:tungsten": 3
+        },
+        "design": 3,
+        "deposit": "tungsten"
       }
     ]
   }

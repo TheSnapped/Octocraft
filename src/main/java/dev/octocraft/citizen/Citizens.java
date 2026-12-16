@@ -24,7 +24,7 @@ public final class Citizens {
         int radius = (town.tier().claimRadius + 1) * 16;
         AABB area = new AABB(c.getX() - radius, level.getMinBuildHeight(), c.getZ() - radius,
                 c.getX() + radius, level.getMaxBuildHeight(), c.getZ() + radius);
-        List<CitizenEntity> present = level.getEntitiesOfClass(CitizenEntity.class, area, e -> town.id().equals(e.town()) && !e.isCrew());
+        List<CitizenEntity> present = level.getEntitiesOfClass(CitizenEntity.class, area, e -> town.id().equals(e.town()) && !e.isCrew() && e.explorer() == null);
         boolean playerNear = level.getNearestPlayer(c.getX(), c.getY(), c.getZ(), radius + 64, false) != null;
         int target = playerNear && level.isLoaded(c) ? Math.min(st.population, OctoConfig.CITIZENS_PER_TOWN.get()) : 0;
         // no shifts: everyone is out at work day and night (the simulation always counted the whole workforce)

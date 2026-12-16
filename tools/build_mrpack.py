@@ -96,7 +96,7 @@ def map500(z, src):
                        if name.endswith(".png") else zipfile.ZIP_DEFLATED)
     for name in ("seamask.png", "seamask.json"):
         z.write(os.path.join(src, name), "overrides/config/octocraft/" + name)
-    z.writestr("overrides/config/octocraft-common.toml", "[map]\n\tscale = 500\n")
+    z.writestr("overrides/config/octocraft-common.toml", "[map]\n\tscale = 500\n\n[seasons]\n\tyear_days = 26\n")
     print(f"1:500 map: {n} tiles, sea mask, map.scale = 500")
 
 
@@ -135,7 +135,7 @@ def main():
         "game": "minecraft",
         "versionId": version,
         "name": f"Octocraft {version}",
-        "summary": "Nation builder of the age of steam and the rifle (1850-1880): towns, economy, railways, "
+        "summary": "Nation builder from the age of sail to the Great War (1836-1918): towns, economy, railways, "
                    "armies and navies. With Distant Horizons.",
         "files": files,
         "dependencies": {"minecraft": MC, "neoforge": p["neo_version"]},

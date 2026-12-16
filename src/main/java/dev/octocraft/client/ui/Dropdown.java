@@ -102,7 +102,7 @@ public class Dropdown<T> extends AbstractWidget {
         g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, !active ? 0xFF2E241B : hot ? 0xFF4A3424 : 0xFF2A1E14);
         String text = (prefix.isEmpty() ? "" : prefix + ": ") + shownLabel();
         int ty = y0 + (getHeight() - 8) / 2;
-        g.drawString(font, font.plainSubstrByWidth(text, getWidth() - 16), x0 + 4, ty, !active ? Theme.DIM : hot ? Theme.PAPER : Theme.KHAKI, false);
+        dev.octocraft.client.Theme.line(g, font, text, getWidth() - 16, x0 + 4, ty, !active ? Theme.DIM : hot ? Theme.PAPER : Theme.KHAKI, false);
         g.drawString(font, "▾", x1 - 9, ty, active ? Theme.BRASS : Theme.DIM, false);
     }
 

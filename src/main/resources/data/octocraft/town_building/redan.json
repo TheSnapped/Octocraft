@@ -2,7 +2,8 @@
   "name": "Redan",
   "category": "defence",
   "structure": "octocraft:defence/redan",
-  "description": "A small V of earth thrown up with its point to the enemy. Three riflemen.",
+  "description": "A small V of earth thrown up with its point to the enemy. Three riflemen. Can be built anywhere in your nation's territory.",
+  "national": true,
   "min_tier": "settlement",
   "cost": {
     "wood": 10,

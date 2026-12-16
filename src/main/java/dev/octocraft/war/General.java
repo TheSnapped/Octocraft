@@ -138,6 +138,24 @@ public final class General extends Officer {
     public final List<UUID> attached = new ArrayList<>();
 
     /** the operational order he is carrying out */
+    /** the risk his orders allow: the odds he wants before he attacks, what he settles for when he has waited, and how soon he breaks off */
+    public enum Risk {
+        LOW("Low", 1.8, 1.8, 1.3, "Attacks only with a clear advantage (about 9:5), however long he has to wait, and breaks off early"),
+        MEDIUM("Medium", 1.3, 0.9, 1, "Wants good odds (about 4:3); waits a minute and a half for them, then settles for nearly even ones"),
+        HIGH("High", 0.5, 0.5, 0.6, "Attacks even at 1:2 and fights on when it goes badly");
+
+        public final String title, what;
+        public final double odds, least, breakOff;
+
+        Risk(String title, double odds, double least, double breakOff, String what) {
+            this.title = title; this.odds = odds; this.least = least; this.breakOff = breakOff; this.what = what;
+        }
+
+        public Risk next() { return values()[(ordinal() + 1) % values().length]; }
+    }
+
+    public Risk risk = Risk.MEDIUM;
+
     public enum Plan { NONE, OFFENSIVE, DEFEND, MARCH }
 
     /**
@@ -261,6 +279,7 @@ public final class General extends Officer {
         t.put("refitting", uuids(refitting));
         t.put("released", uuids(released));
         if (adviseOnly) t.putBoolean("advise", true);
+        if (risk != Risk.MEDIUM) t.putString("risk", risk.name());
         if (placed) {
             t.putDouble("px", x);
             t.putDouble("pz", z);
@@ -295,6 +314,7 @@ public final class General extends Officer {
         readUuids(t, "refitting", g.refitting);
         readUuids(t, "released", g.released);
         g.adviseOnly = t.getBoolean("advise");
+        g.risk = Doctrine.parse(Risk.class, t.getString("risk"), Risk.MEDIUM);
         if (t.contains("px")) {
             g.placed = true;
             g.x = t.getDouble("px");

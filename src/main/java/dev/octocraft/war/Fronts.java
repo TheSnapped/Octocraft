@@ -1,6 +1,8 @@
 package dev.octocraft.war;
 
 import dev.octocraft.network.OctoNetwork;
+import dev.octocraft.war.air.AirClass;
+import dev.octocraft.war.air.Wing;
 import dev.octocraft.war.navy.Fleet;
 import dev.octocraft.world.Nation;
 import dev.octocraft.world.OctoWorld;
@@ -27,6 +29,10 @@ import java.util.UUID;
  * <li>An objective line: each division attacks toward its stretch and, once there, digs in on it.</li>
  * <li>An air zone: its wings fly their mission over the best target inside it (the fight going worst for
  * the nation, the enemy town, the enemy fleet), or over the middle of it if there is none.</li>
+ * <li>A front line is shared out among its divisions in equal stretches, nearest division to nearest stretch;
+ * each defends the middle of its own, facing the side the line's teeth point to. When one is lost or another
+ * joins, the line is shared out afresh. It takes the technology "Front lines" ({@link #LINES}).</li>
+ * <li>An objective line: each division attacks toward its stretch and, once there, digs in on it.</li>
  * <li>A sea area: its fleets patrol round its corners, or strike, raid, escort and bombard inside it.</li>
  * </ul>
  * Formations' priority (1 high - 3 low) orders who is fuelled, armed and sent first.
@@ -41,6 +47,9 @@ public final class Fronts {
 
     /** how far a division may be from its stretch and still count as on it (blocks) */
     static final double ON_LINE = 24;
+
+    /** what a nation must be allowed to do to draw front and objective lines (world.tech) */
+    public static final String LINES = "order:front_lines";
 
     // ---------------------------------------------------------------------------------------------- commands
 
@@ -60,6 +69,8 @@ public final class Fronts {
                 String[] a = arg.split("\\|", 2);
                 Region.Kind k;
                 try { k = Region.Kind.valueOf(a[0]); } catch (IllegalArgumentException e) { yield "Unknown kind."; }
+                if (k.line() && !dev.octocraft.world.tech.TechService.allowed(w, n, LINES))
+                    yield dev.octocraft.world.tech.TechService.refusal(w, n, LINES, "Drawing front lines");
                 List<double[]> points = new ArrayList<>();
                 for (int i = 0; i + 1 < pts.size(); i += 2) points.add(new double[] {pts.get(i), pts.get(i + 1)});
                 if (points.size() < (k.line() ? 2 : 3)) yield k.line() ? "A line needs two points or more." : "An area needs three points or more.";
@@ -91,13 +102,16 @@ public final class Fronts {
                 yield assign(server, w, n, r, ids.subList(1, ids.size()), arg);
             }
             case RELEASE -> {
+                for (Division d : w.divisions) if (d.nation.equals(n.id) && ids.contains(d.id.toString()) && d.front != null) { d.front = null; d.order = Order.hold(); }
                 for (Fleet f : w.fleets) if (f.nation.equals(n.id) && ids.contains(f.id.toString())) f.region = null;
+                for (Wing wg : w.wings) if (wg.nation.equals(n.id) && ids.contains(wg.id.toString())) wg.region = null;
                 yield null;
             }
             case PRIORITY -> {
                 int pr;
                 try { pr = Math.max(1, Math.min(3, Integer.parseInt(arg.strip()))); } catch (NumberFormatException e) { yield null; }
                 for (Fleet f : w.fleets) if (f.nation.equals(n.id) && ids.contains(f.id.toString())) f.priority = pr;
+                for (Wing wg : w.wings) if (wg.nation.equals(n.id) && ids.contains(wg.id.toString())) wg.priority = pr;
                 yield null;
             }
         };
@@ -113,12 +127,41 @@ public final class Fronts {
 
     /** a deleted line or area: everything given to it goes back under direct orders */
     static void release(WorldSnapshot w, UUID region) {
+        for (Division d : w.divisions) if (region.equals(d.front)) d.front = null;
         for (Fleet f : w.fleets) if (region.equals(f.region)) f.region = null;
+        for (Wing wg : w.wings) if (region.equals(wg.region)) wg.region = null;
     }
 
     private static String assign(MinecraftServer server, WorldSnapshot w, Nation n, Region r, List<String> ids, String arg) {
         StringBuilder out = new StringBuilder();
         switch (r.kind) {
+            case FRONT, OBJECTIVE -> {
+                int k = 0;
+                for (Division d : w.divisions) {
+                    if (!d.nation.equals(n.id) || !ids.contains(d.id.toString())) continue;
+                    if (d.training() || !d.embarked.isEmpty() || d.railTo != null || d.shattered || d.routing) {
+                        out.append(d.name).append(" can't take it yet. ");
+                        continue;
+                    }
+                    if (d.stationed()) Barracks.muster(server, w, d, server.overworld().getGameTime());
+                    Operations.directOrder(server, w, List.of(d));
+                    d.front = r.id;
+                    d.order = Order.hold();                            // the planner gives the real order
+                    k++;
+                }
+                if (k > 0) out.append(k).append(k == 1 ? " division" : " divisions").append(" put on ").append(r.name).append('.');
+            }
+            case AIR -> {
+                Wing.Mission m;
+                try { m = Wing.Mission.valueOf(arg); } catch (IllegalArgumentException e) { return "Pick the mission to fly over the zone."; }
+                if (m == Wing.Mission.STANDBY || m == Wing.Mission.TRANSFER) return "That mission isn't flown over a zone.";
+                List<Wing> mine = new ArrayList<>();
+                for (Wing wg : w.wings) if (wg.nation.equals(n.id) && ids.contains(wg.id.toString())) mine.add(wg);
+                double[] c = r.centre();
+                String err = dev.octocraft.war.air.AirWar.mission(server, mine, List.of(c[0], c[1], Math.min(600, Math.max(80, r.reach()))), m.name());
+                if (err != null) out.append(err);
+                for (Wing wg : mine) if (wg.mission == m) wg.region = r.id;
+            }
             case SEA -> {
                 Fleet.Mission m;
                 try { m = Fleet.Mission.valueOf(arg); } catch (IllegalArgumentException e) { return "Pick the fleet's task in the area."; }
@@ -152,8 +195,93 @@ public final class Fronts {
         for (Region r : new ArrayList<>(w.regions)) {
             if (w.nations.get(r.nation) == null) { w.regions.remove(r); release(w, r.id); continue; }
             switch (r.kind) {
+                case FRONT, OBJECTIVE -> lines(w, r);
+                case AIR -> air(server, w, r);
                 case SEA -> sea(w, r);
             }
+        }
+    }
+
+    /** the line shared out: every division on it gets the order for its stretch */
+    private static void lines(WorldSnapshot w, Region r) {
+        List<Division> on = new ArrayList<>();
+        for (Division d : w.divisions) {
+            if (!r.id.equals(d.front)) continue;
+            General g = Operations.commander(w, d.id);
+            if (g != null && g.plan != General.Plan.NONE && !g.released.contains(d.id) || d.stationed()) { d.front = null; continue; }   // its general has it now, or it went home
+            if (!d.training() && d.embarked.isEmpty() && d.placed && d.men > 0 && !d.shattered && !d.routing) on.add(d);
+        }
+        if (on.isEmpty()) return;
+        // nearest to the line's start takes the first stretch, so their paths don't cross
+        on.sort(Comparator.comparingDouble(d -> r.project(d.x, d.z)));
+        double total = r.length(), each = total / on.size();
+        for (int k = 0; k < on.size(); k++) {
+            Division d = on.get(k);
+            if (d.status == Division.Status.ROUTED || d.status == Division.Status.RETREATING) continue;   // let them rally
+            double s = each * (k + 0.5);
+            double[] p = r.along(s), a = r.along(Math.max(0, s - 12)), b = r.along(Math.min(total, s + 12));
+            Order.Type t = r.kind == Region.Kind.FRONT || Math.hypot(d.x - p[0], d.z - p[1]) < ON_LINE ? Order.Type.DEFEND_LINE : Order.Type.ATTACK;
+            double[] last = d.order.last();
+            if (d.order.type == t && last != null && Math.hypot(last[0] - p[0], last[1] - p[1]) < 8) continue;
+            Order o = new Order(t);
+            o.points.add(p);
+            if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1) o.face = (float) Math.toDegrees(Math.atan2(a[1] - b[1], a[0] - b[0]));   // to the left of the line as drawn
+            o.width = Math.min(each * 0.9, 120);
+            d.order = o;
+        }
+    }
+
+    private static void air(MinecraftServer server, WorldSnapshot w, Region r) {
+        for (Wing wg : w.wings) {
+            if (!r.id.equals(wg.region)) continue;
+            if (wg.mission == Wing.Mission.STANDBY || wg.mission == Wing.Mission.TRANSFER) { wg.region = null; continue; }
+            if (wg.airborne() && wg.status == Wing.Status.ON_STATION && r.contains(wg.ax, wg.az) && target(server, w, r, wg) == null) continue;
+            double[] t = target(server, w, r, wg);
+            if (t == null) t = r.centre();
+            wg.ax = t[0];
+            wg.az = t[1];
+            wg.radius = t.length > 2 ? t[2] : Math.max(80, Math.min(600, r.reach()));
+        }
+    }
+
+    /** the best place inside the zone for this wing's mission, or null */
+    static double[] target(MinecraftServer server, WorldSnapshot w, Region r, Wing wg) {
+        switch (wg.mission) {
+            case GROUND_ATTACK -> {
+                // the battle inside the zone where own divisions are worst off
+                double worst = Double.MAX_VALUE;
+                double[] best = null;
+                for (Field.Contact c : Field.CONTACTS) {
+                    Division own = c.attacker().nation.equals(wg.nation) ? c.attacker() : c.defender().nation.equals(wg.nation) ? c.defender() : null;
+                    Division foe = own == c.attacker() ? c.defender() : c.attacker();
+                    if (own == null || !w.fights(foe.nation, wg.nation) || !r.contains(foe.x, foe.z)) continue;
+                    if (own.orgShare() < worst) { worst = own.orgShare(); best = new double[] {foe.x, foe.z, 150}; }
+                }
+                return best;
+            }
+            case BOMBING -> {
+                double[] best = null;
+                double bd = Double.MAX_VALUE;
+                double[] base = r.centre();
+                for (TownRecord t : new ArrayList<>(OctoWorld.get(server).towns())) {
+                    if (t.nation() == null || !w.fights(t.nation(), wg.nation)) continue;
+                    if (!r.contains(t.centre().getX(), t.centre().getZ())) continue;
+                    double d = Math.hypot(t.centre().getX() - base[0], t.centre().getZ() - base[1]);
+                    if (d < bd) { bd = d; best = new double[] {t.centre().getX(), t.centre().getZ(), 100}; }
+                }
+                return best;
+            }
+            case INTERCEPT, PATROL -> {
+                // the enemy wings over the zone (intercept: bombers and attack aircraft first)
+                Wing best = null;
+                for (Wing o : w.wings) {
+                    if (!o.airborne() || !w.fights(o.nation, wg.nation) || !r.contains(o.x, o.z)) continue;
+                    boolean bomber = o.cls != AirClass.FIGHTER;
+                    if (best == null || wg.mission == Wing.Mission.INTERCEPT && bomber && best.cls == AirClass.FIGHTER || o.planes > best.planes) best = o;
+                }
+                return best == null ? null : new double[] {best.x, best.z, 200};
+            }
+            default -> { return null; }
         }
     }
 
@@ -167,7 +295,7 @@ public final class Fronts {
                     // the strongest enemy fleet inside the area; else round the area
                     Fleet best = null;
                     for (Fleet o : w.fleets)
-                        if (w.relation(o.nation, f.nation) == Relation.WAR && r.contains(o.x, o.z) && (best == null || o.strength() > best.strength())) best = o;
+                        if (w.fights(o.nation, f.nation) && r.contains(o.x, o.z) && (best == null || o.strength() > best.strength())) best = o;
                     if (best != null) want = List.of(new double[] {best.x, best.z});
                 }
                 case BOMBARD -> {
@@ -215,6 +343,11 @@ public final class Fronts {
             t.putBoolean("own", own);
             int k = 0;
             for (Fleet f : w.fleets) if (r.id.equals(f.region)) k++;
+            for (Wing wg : w.wings) if (r.id.equals(wg.region)) k++;
+            if (r.kind.line()) {
+                for (Division d : w.divisions) if (r.id.equals(d.front)) k++;
+                t.putDouble("frontage", r.length() / Math.max(1, k));
+            }
             t.putInt("assigned", k);
             out.add(t);
         }

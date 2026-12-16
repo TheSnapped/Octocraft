@@ -49,8 +49,8 @@ import java.util.UUID;
  *   <li><b>land:</b> every village holds a homeland round it ({@link Nation#homeland}: a circle of the people's
  *       {@code radius_km}, synced as circles, never as chunk claims). A foreign town inside it, or claims inside it,
  *       is a grievance of 2, a foreign town within {@link #ENCROACH_KM} of a village a grievance of 1, counted every
- *       {@link #REVIEW_SECONDS}; at {@link #WAR_AT} the people go to war with that nation. Settling there is allowed;
- *       it just means war;</li>
+ *       {@link #REVIEW_SECONDS} up to {@link #GRIEVANCE_MAX}. They resent it and won't trade, but a people never makes war
+ *       on a nation that isn't native: only that nation can declare it (the user's rule, 2026-12-15);</li>
  *   <li><b>war:</b> each village has {@link #WARRIORS} warriors, spearmen and bowmen (no firearms), who turn out when an
  *       enemy comes near; with no player about, a division in the village fights them by the field maths and the pike
  *       rule ({@link Field#meleeEdge(Division)});</li>
@@ -58,8 +58,7 @@ import java.util.UUID;
  *       no warriors left for {@link #OCCUPY_SECONDS} takes it: its homeland becomes the conqueror's land (claims), its
  *       council house stands empty for the conqueror to take over, its people are carried off as captives by a
  *       slave-holding conqueror (world.Bondage) or scatter. A people whose last village falls is gone;</li>
- *   <li><b>peace:</b> after {@link #WAR_SECONDS} of a war they started, the people make peace and the grievance starts
- *       again from nothing. A nation may also go to war with a people, and they answer offers of peace, embassies and trade and take gifts by fixed rules (diplo.NativeDiplomacy); a peace brings a truce in which grievance waits.</li>
+ *   <li><b>peace:</b> a nation may go to war with a people, and they answer offers of peace, embassies and trade and take gifts by fixed rules (diplo.NativeDiplomacy); a peace brings a truce.</li>
  * </ul>
  * Minimal tech: no armies on the march, fleets or research; they don't expand.
  */
@@ -143,7 +142,7 @@ public final class Tribes {
     public static int FOUND_RANGE = 160;
     /** km: a foreign town this near a village is a grievance even outside the homeland (600 blocks at 1:1000) */
     public static double ENCROACH_KM = 600;
-    public static int REVIEW_SECONDS = 300, WAR_AT = 3, WAR_SECONDS = 1800;
+    public static int REVIEW_SECONDS = 300, GRIEVANCE_MAX = 2;
     /** a village's warriors at full strength; they come back one per review while no enemy is near */
     public static int WARRIORS = 8;
     /** blocks: an enemy this near a village at war calls out its warriors */
@@ -228,12 +227,35 @@ public final class Tribes {
     /** a village as it stands now: where, its town if built */
     private record Site(String people, People p, Village v, String key, int x, int z, TownRecord town) {}
 
+    /** once per world (the user's wish, 2026-12-15): every war between a people and another nation ends, all keep what they hold */
+    private static boolean whitePeace(WorldSnapshot w, TribesData data) {
+        data.whitePeace = true;
+        data.setDirty();
+        int ended = 0;
+        for (Nation t : w.nations.values()) {
+            if (!isTribe(t)) continue;
+            for (Nation n : w.nations.values()) {
+                if (isTribe(n) || w.relation(t.id, n.id) != Relation.WAR) continue;
+                w.setRelation(t.id, n.id, Relation.NEUTRAL);
+                String k = dev.octocraft.world.diplo.NativeDiplomacy.key(t.id, n.id);
+                data.warSince.remove(k);
+                data.warBegan.remove(k);
+                data.gifted.remove(k);
+                ended++;
+                Octocraft.LOGGER.info("White peace between the {} and {}", t.name, n.name);
+            }
+        }
+        Octocraft.LOGGER.info("White peace with the native peoples: {} wars ended", ended);
+        return ended > 0;
+    }
+
     public static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
         if (now % 40 != 7 || DEFS.server().isEmpty()) return;
         WorldSnapshot w = OctoWorldData.get(server).state;
         TribesData data = TribesData.get(server);
         boolean changed = retire(server, w);
+        if (!data.whitePeace) changed |= whitePeace(w, data);
         // lazy: a village is only built when a player comes near (FOUND_RANGE), at most FOUND_PER_ROUND a round; until
         // then it is a homeland circle and a line of data. The rest of the round walks the villages once.
         Map<String, TownRecord> built = built(server);
@@ -375,6 +397,7 @@ public final class Tribes {
         for (int r = 0; r <= 256; r += 16)
             for (int a = 0, steps = r == 0 ? 1 : 12; a < steps; a++) {
                 int xx = x + (int) Math.round(r * Math.cos(a * Math.PI * 2 / steps)), zz = z + (int) Math.round(r * Math.sin(a * Math.PI * 2 / steps));
+                if (r > 64 && !level.hasChunk(xx >> 4, zz >> 4)) continue;      // far rings: only what is loaded already (256 blocks round would stall the server)
                 if (Seas.isOpenSea(level, xx >> 4, zz >> 4)) continue;
                 if (!spaced(world, w, xx, zz)) continue;
                 int[] g = ground(level, xx, zz, 9);
@@ -510,6 +533,7 @@ public final class Tribes {
         for (int dx = -r; dx <= r; dx += 3)
             for (int dz = -r; dz <= r; dz += 3) {
                 int gx = x + dx, gz = z + dz;
+                level.getChunk(gx >> 4, gz >> 4);                        // not loaded, it would read as flat ground at the bottom of the world
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
                 BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(gx, y - 1, gz);
                 while (m.getY() > level.getMinBuildHeight()) {
@@ -525,7 +549,7 @@ public final class Tribes {
         return new int[] {hs.get(hs.size() / 2), hs.getLast() - hs.getFirst(), wet * 4 >= hs.size() ? 1 : 0};
     }
 
-    /** every few minutes: grievances over land taken, wars begun, wars ended, warriors back */
+    /** every few minutes: grievances over land taken, warriors back */
     private static boolean review(MinecraftServer server, WorldSnapshot w, TribesData data, long now) {
         boolean changed = false;
         OctoWorld world = OctoWorld.get(server);
@@ -564,23 +588,12 @@ public final class Tribes {
             if (w.relation(tribe.id, other.id) == Relation.WAR) continue;
             String[] at = where.getOrDefault(e.getKey(), "?|?").split("\\|");
             int g = data.grievance.merge(e.getKey(), e.getValue(), Integer::sum);
-            if (g == e.getValue()) tell(server, other, "§6The " + tribe.name + " say " + at[0] + " stands on their land. Stay and it means war.");
-            if (g >= WAR_AT && dev.octocraft.world.diplo.NativeDiplomacy.truce(data, e.getKey(), now)) {
-                data.grievance.put(e.getKey(), WAR_AT - 1);           // a truce holds: grievance waits at the brink
-                continue;
-            }
-            if (g >= WAR_AT) {
-                w.setRelation(tribe.id, other.id, Relation.WAR);
-                data.warSince.put(e.getKey(), now);
-                dev.octocraft.world.diplo.NativeDiplomacy.warBegun(server, tribe.id, other.id);
-                data.grievance.remove(e.getKey());
-                tell(server, other, "§cThe " + tribe.name + " have taken up arms over the land round " + at[1] + ".");
-                changed = true;
-            }
+            if (g == e.getValue()) tell(server, other, "§6The " + tribe.name + " say " + at[0] + " stands on their land. They won't trade with you while you press on them.");
+            if (g > GRIEVANCE_MAX) data.grievance.put(e.getKey(), GRIEVANCE_MAX);     // resentment, never war
         }
+        // wars the peoples began themselves under the old rule (only those are in warSince) end at once
         for (var it = data.warSince.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
-            if (now - e.getValue() < WAR_SECONDS * 20L) continue;
             String[] ids = e.getKey().split(">");
             UUID a = UUID.fromString(ids[0]), b = UUID.fromString(ids[1]);
             if (w.relation(a, b) == Relation.WAR) {
@@ -644,10 +657,10 @@ public final class Tribes {
                 AABB box = new AABB(c).inflate(ALARM);
                 for (ServerPlayer pl : level.getEntitiesOfClass(ServerPlayer.class, box)) {
                     Nation pn = w.nationOf(pl.getUUID());
-                    if (pn != null && w.relation(tribe.id, pn.id) == Relation.WAR) { alarm = true; break; }
+                    if (pn != null && w.fights(tribe.id, pn.id)) { alarm = true; break; }
                 }
                 if (!alarm) for (SoldierEntity s : level.getEntitiesOfClass(SoldierEntity.class, box)) {
-                    if (s.nation() != null && w.relation(tribe.id, s.nation()) == Relation.WAR) { alarm = true; break; }
+                    if (s.nation() != null && w.fights(tribe.id, s.nation())) { alarm = true; break; }
                 }
             }
             if (!alarm) {
@@ -694,7 +707,7 @@ public final class Tribes {
         Division best = null;
         for (Division d : w.divisions) {
             if (d.training() || !d.placed || !d.embarked.isEmpty() || d.men <= 0) continue;
-            if (w.relation(tribe, d.nation) != Relation.WAR) continue;
+            if (!w.fights(tribe, d.nation)) continue;
             double dx = d.x - s.x(), dz = d.z - s.z();
             if (dx * dx + dz * dz > r2) continue;
             if (best == null || d.men > best.men) best = d;
@@ -703,7 +716,7 @@ public final class Tribes {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.level().dimension() != Level.OVERWORLD || p.isSpectator() || !p.isAlive() || !armed(p)) continue;
             Nation n = w.nationOf(p.getUUID());
-            if (n == null || w.relation(tribe, n.id) != Relation.WAR) continue;
+            if (n == null || !w.fights(tribe, n.id)) continue;
             double dx = p.getX() - s.x(), dz = p.getZ() - s.z();
             if (dx * dx + dz * dz <= r2) return new Occupier(n.id, null);
         }
@@ -782,6 +795,11 @@ public final class Tribes {
         UUID tribe = nationId(s.people());
         Nation tribeN = w.nations.get(tribe), victor = w.nations.get(o.nation());
         ServerLevel level = server.overworld();
+        // an AI-led state conquers for its overlord, who may give it the land; one without an overlord takes the village alone
+        Nation lord = StateAi.led(victor) ? w.nations.get(w.overlordOf(victor.id)) : null;
+        Nation ruler = lord != null ? lord : victor;
+        UUID holder = ruler == null ? o.nation() : ruler.id;
+        boolean round = lord != null || !StateAi.led(victor);
         // the homeland round this village, where it isn't another standing village's of the same people, nor claimed
         int cx = Math.floorDiv(s.x(), 16), cz = Math.floorDiv(s.z(), 16), r = s.p().homelandChunks();
         List<Site> others = sites(server, data).stream().filter(x -> x.people().equals(s.people()) && !x.key().equals(s.key())).toList();
@@ -799,8 +817,7 @@ public final class Tribes {
                 }
                 if (theirs) continue;
                 if (Seas.isOpenSea(level, cx + dx, cz + dz)) continue;
-                w.claims.put(c, o.nation());
-                land++;
+                if (round) { w.claims.put(c, holder); land++; } else w.claims.remove(c);
             }
         // the people: captives for a slave-holding conqueror (world.Bondage), else they scatter
         int people = UNBUILT_PEOPLE;
@@ -819,10 +836,10 @@ public final class Tribes {
             people = towns.state(s.town().id()).population;
             List<SoldierEntity> out = OUT.remove(s.town().id());
             if (out != null) out.forEach(SoldierEntity::discard);
-            for (ChunkPos c : s.town().claims()) if (tribe.equals(w.claims.get(c.toLong()))) w.claims.put(c.toLong(), o.nation());
+            for (ChunkPos c : s.town().claims()) if (tribe.equals(w.claims.get(c.toLong()))) w.claims.put(c.toLong(), holder);
             if (tribeN != null && s.town().id().equals(tribeN.capital)) tribeN.capital = null;
-            OctoWorld.get(server).setNation(server, s.town(), victor.id);
-            SettlementService.alignCulture(server, victor, s.town());
+            OctoWorld.get(server).setNation(server, s.town(), ruler.id);
+            SettlementService.alignCulture(server, ruler, s.town());
         } else if (s.town() != null) {
             TownState st = towns.state(s.town().id());
             people = Math.max(0, st.population) + Math.max(0, st.enslaved);
@@ -832,7 +849,7 @@ public final class Tribes {
             if (out != null) out.forEach(SoldierEntity::discard);
             for (ChunkPos c : s.town().claims()) {
                 long k = c.toLong();
-                if (tribe.equals(w.claims.get(k))) w.claims.put(k, o.nation());
+                if (tribe.equals(w.claims.get(k))) w.claims.put(k, holder);
             }
             if (tribeN != null && s.town().id().equals(tribeN.capital)) tribeN.capital = null;
             OctoWorld.get(server).setNation(server, s.town(), null);   // the council house stands empty: take it over
@@ -868,8 +885,8 @@ public final class Tribes {
         w.homelandChanged();
         homelands(server, w, data);
         String who = victor == null ? "?" : victor.name;
-        dev.octocraft.world.diplo.DiplomacyService.broadcast(server, Component.literal("§6" + who + " took " + s.v().name() + " of the " + s.p().name() + " (" + land + " chunks of land)."));
-        if (victor != null) tell(server, victor, "§a" + s.v().name() + " is yours: " + land + " chunks of land, and " + fate
+        dev.octocraft.world.diplo.DiplomacyService.broadcast(server, Component.literal("§6" + who + " took " + s.v().name() + " of the " + s.p().name() + " (" + land + " chunks of land" + (lord != null ? ", held by " + lord.name : "") + ")."));
+        if (victor != null) tell(server, ruler, "§a" + s.v().name() + " is yours: " + land + " chunks of land, and " + fate
                 + (plunder > 0 ? " Your troops carry " + plunder + " goods from its stores." : "")
                 + (stay ? " It is one of your towns now." : " Its council house stands empty for you to take over."));
         Octocraft.LOGGER.info("Village {} of the {} taken by {}: {} chunks, {} people", s.v().name(), s.p().name(), who, land, people);

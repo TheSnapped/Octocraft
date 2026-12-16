@@ -152,16 +152,20 @@ public class TownsScreen extends Screen implements StrategicUi {
         int by = y + H - 24;
         TownRecord withBonded = towns.stream().filter(t -> MoveBondedScreen.bonded(t.id()) > 0).findFirst().orElse(null);
         boolean bondedBtn = n != null && leader && withBonded != null && towns.size() > 1 && dev.octocraft.world.Bondage.holdsSlaves(n);
-        int rowWant = 60 + 80 + (bondedBtn ? 84 : 0) + (leader ? 110 : 0), gaps = Theme.GAP * (1 + (bondedBtn ? 1 : 0) + (leader ? 1 : 0));
+        int rowWant = 60 + 80 + 84 + (bondedBtn ? 84 : 0) + (leader ? 110 : 0), gaps = Theme.GAP * (2 + (bondedBtn ? 1 : 0) + (leader ? 1 : 0));
         double k = Math.min(1, (W - 2 * Theme.PAD - gaps) / (double) rowWant);
         int bx = x + Theme.PAD;
-        int wBack = (int) (60 * k), wBott = (int) (80 * k), wBond = (int) (84 * k), wDis = (int) (110 * k);
+        int wBack = (int) (60 * k), wBott = (int) (80 * k), wLed = (int) (84 * k), wBond = (int) (84 * k), wDis = (int) (110 * k);
         addRenderableWidget(Theme.button(Component.translatable("gui.back"), b -> onClose()).bounds(bx, by, wBack, 18).build());
         bx += wBack + Theme.GAP;
         addRenderableWidget(Theme.button(Component.literal("Bottlenecks"), b -> minecraft.setScreen(new BottleneckScreen(this)))
                 .bounds(bx, by, wBott, 18)
                 .tooltip(Tooltip.create(Component.literal("What each town is short of, and what holds its production back"))).build());
         bx += wBott + Theme.GAP;
+        addRenderableWidget(Theme.button(Component.literal("Stock ledger"), b -> minecraft.setScreen(new StockLedgerScreen(this, null)))
+                .bounds(bx, by, wLed, 18)
+                .tooltip(Tooltip.create(Component.literal("Every good you can make: how much there is, how much to keep and when to stop making it"))).build());
+        bx += wLed + Theme.GAP;
         if (bondedBtn)
             addRenderableWidget(Theme.button(Component.literal("Move bonded"),       // the slavery law (world/BondedTrade)
                     b -> minecraft.setScreen(new MoveBondedScreen(this, withBonded.id()))).bounds(bx, by, wBond, 18)
@@ -198,6 +202,8 @@ public class TownsScreen extends Screen implements StrategicUi {
                     dev.octocraft.client.worldmap.WorldMapScreen.pinTown(t.id());
                     minecraft.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(this));
                 })
+                .item("Stock ledger…", "Every good: what there is, how much to keep and when to stop making it",
+                        () -> minecraft.setScreen(new StockLedgerScreen(this, t.id())))
                 .item("Supply lines and fleets…", () -> minecraft.setScreen(new LogisticsScreen(this)));
         MapMenus.travelEntry(m, t);
         m.separator()
@@ -285,14 +291,15 @@ public class TownsScreen extends Screen implements StrategicUi {
         } else second = Component.translatable(cap == null ? "ui.octocraft.towns.no_capital_hint" : "ui.octocraft.towns.found_hint");
         int lw = W - 2 * Theme.PAD - (n.capitalMove != null && ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? 110 : 0);
         var lines = font.split(second, lw);
-        for (int i = 0; i < Math.min(2, lines.size()); i++) g.drawString(font, lines.get(i), x + Theme.PAD, y + 31 + i * 9, secondColour, false);
+        if (lines.size() > 1) Theme.line(g, font, second, lw, x + Theme.PAD, y + 33, secondColour, false);       // one line: the filters stand below it
+        else g.drawString(font, second, x + Theme.PAD, y + 33, secondColour, false);
 
         // column heads
         int hy = y + 67;
         g.drawString(font, "Town (" + bar.count(towns.size(), all.size()) + ")", x + 12, hy, DIM, false);
         Tips.text(g, font, "Level", x + 150, hy, DIM, mouseX, mouseY, "Settlement, town, city, metropolis: develop a town in the town view (DEVELOP) to claim more land and unlock buildings");
         Tips.text(g, font, "People", x + 230, hy, DIM, mouseX, mouseY, "People living in the town / housing for them. Towns grow when happy and housed");
-        Tips.text(g, font, "Distance", x + 300, hy, DIM, mouseX, mouseY, "Straight-line distance from where you stand, in blocks");
+        Tips.text(g, font, "Distance", x + 282, hy, DIM, mouseX, mouseY, "Straight-line distance from where you stand, in blocks");
 
         // towns (scrolled)
         TownRecord hovered = UiOverlay.covers(mouseX, mouseY) ? null : rowAt(mouseX, mouseY);
@@ -308,20 +315,21 @@ public class TownsScreen extends Screen implements StrategicUi {
             if (i % 2 == 1) g.fill(x + 4, ry, x + W - 10, ry + ROW, 0x14FFFFFF);
             if (t == hovered) g.fill(x + 4, ry, x + W - 190, ry + ROW, 0x30FFFFFF);
             boolean capital = t.id().equals(n.capital);
-            g.drawString(font, font.plainSubstrByWidth((capital ? "★ " : "• ") + t.name(), 134), x + 12, ry + 6, capital ? GOLD : TEXT);
+            Theme.line(g, font, (capital ? "★ " : "• ") + t.name(), 134, x + 12, ry + 6, capital ? GOLD : TEXT, true);
             var st = ClientTowns.state(t.id());
             g.drawString(font, t.tier().displayName(), x + 150, ry + 6, DIM);
             if (st != null) {
                 String pop = st.population + (st.stats != null ? "/" + st.stats.housing : "");
-                Tips.shadowed(g, font, pop, x + 230, ry + 6, st.stats != null && st.population >= st.stats.housing ? Theme.AMBER : TEXT, mouseX, mouseY,
+                Theme.line(g, font, pop, 49, x + 230, ry + 6, st.stats != null && st.population >= st.stats.housing ? Theme.AMBER : TEXT, true);
+                Tips.region(mouseX, mouseY, x + 230, ry, 49, ROW,
                         st.population + " people live here" + (st.stats != null ? ", housing for " + st.stats.housing
                                 + (st.stats.happiness > 0 ? ", " + st.stats.happiness + "% happy" : "") : ""));
             }
             int dist = (int) Math.sqrt(t.centre().distSqr(me.blockPosition()));
             int bonded = MoveBondedScreen.bonded(t.id());
-            if (bonded > 0) Tips.shadowed(g, font, bonded + " bonded", x + 300, ry + 6, 0xFFC8A060, mouseX, mouseY,
+            if (bonded > 0) Tips.shadowed(g, font, bonded + " bonded", x + 282, ry + 6, 0xFFC8A060, mouseX, mouseY,
                     bonded + " bonded workers (the slavery law): " + dist + " m away");
-            else g.drawString(font, dist + " m", x + 300, ry + 6, DIM);
+            else Theme.line(g, font, dist < 10000 ? dist + " m" : String.format("%,d km", dist / 1000), W - 190 - 282, x + 282, ry + 6, DIM, false);
         }
         g.disableScissor();
         scroll.renderBar(g, mouseX, mouseY);

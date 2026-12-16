@@ -38,10 +38,28 @@ public final class OctoNetwork {
     }
 
     // ---- server -> client -----------------------------------------------------------------------------
-    public record SyncState(CompoundTag state) implements CustomPacketPayload {
+    /** the world's state, packed (gzip): whole it passes Minecraft's 1 MiB limit for a packet in a crowded world. Packed once for all players */
+    public record SyncState(byte[] packed) implements CustomPacketPayload {
         public static final Type<SyncState> TYPE = new Type<>(id("sync_state"));
         public static final StreamCodec<RegistryFriendlyByteBuf, SyncState> CODEC =
-                StreamCodec.composite(ByteBufCodecs.TRUSTED_COMPOUND_TAG, SyncState::state, SyncState::new);
+                StreamCodec.composite(ByteBufCodecs.BYTE_ARRAY, SyncState::packed, SyncState::new);
+
+        public SyncState(CompoundTag state) { this(pack(state)); }
+
+        private static byte[] pack(CompoundTag state) {
+            var out = new java.io.ByteArrayOutputStream(1 << 17);
+            try (var gz = new java.util.zip.GZIPOutputStream(out, 1 << 14) {{ def.setLevel(java.util.zip.Deflater.BEST_SPEED); }};
+                 var data = new java.io.DataOutputStream(new java.io.BufferedOutputStream(gz, 1 << 14))) {
+                net.minecraft.nbt.NbtIo.write(state, data);
+            } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+            return out.toByteArray();
+        }
+
+        public CompoundTag state() {
+            try { return net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(packed), net.minecraft.nbt.NbtAccounter.unlimitedHeap()); }
+            catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        }
+
         @Override public Type<SyncState> type() { return TYPE; }
     }
 
@@ -96,6 +114,14 @@ public final class OctoNetwork {
     }
 
     /** the leader changes the nation's flag (world.Flag) */
+    /** start, line up or take off a technology (world.tech.TechService) */
+    public record ChooseTech(String tech) implements CustomPacketPayload {
+        public static final Type<ChooseTech> TYPE = new Type<>(id("choose_tech"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ChooseTech> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(64), ChooseTech::tech, ChooseTech::new);
+        @Override public Type<ChooseTech> type() { return TYPE; }
+    }
+
     public record SetFlag(String flag) implements CustomPacketPayload {
         public static final Type<SetFlag> TYPE = new Type<>(id("set_flag"));
         public static final StreamCodec<RegistryFriendlyByteBuf, SetFlag> CODEC = StreamCodec.composite(
@@ -313,6 +339,7 @@ public final class OctoNetwork {
                             dev.octocraft.vehicle.GunCrews.order(sp, p.points().get(0), p.points().get(1), rounds)), false);
                 }
             } else if (p.op() >= dev.octocraft.war.Fronts.OP) dev.octocraft.war.Fronts.command(sp, p.op() - dev.octocraft.war.Fronts.OP, p.ids(), p.points(), p.arg());
+            else if (p.op() >= 100 && p.op() < 200) dev.octocraft.war.air.AirWar.command(sp, p.op() - 100, p.ids(), p.points(), p.arg(), p.queue());
             else if (p.op() >= 200) dev.octocraft.war.navy.Fleets.command(sp, p.op() - 200, p.ids(), p.points(), p.arg(), p.queue());
             else {
                 var ops = dev.octocraft.war.Command.Op.values();
@@ -330,6 +357,7 @@ public final class OctoNetwork {
         r.playToServer(OccupationOp.TYPE, OccupationOp.CODEC, (p, ctx) -> dev.octocraft.world.Occupation.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.arg()));
         r.playToServer(MarketOp.TYPE, MarketOp.CODEC, (p, ctx) -> dev.octocraft.world.Market.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.item(), p.amount(), p.price()));
         r.playToServer(CouncilOp.TYPE, CouncilOp.CODEC, (p, ctx) -> dev.octocraft.world.Council.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.arg()));
+        r.playToServer(ChooseTech.TYPE, ChooseTech.CODEC, (p, ctx) -> dev.octocraft.world.tech.TechService.choose((ServerPlayer) ctx.player(), p.tech()));
         r.playToServer(SetFlag.TYPE, SetFlag.CODEC, (p, ctx) -> TerritoryService.setFlag((ServerPlayer) ctx.player(), p.flag()));
         r.playToServer(ArmyRequest.TYPE, ArmyRequest.CODEC, (p, ctx) -> {
             var ops = dev.octocraft.war.ArmyService.Op.values();
@@ -348,7 +376,9 @@ public final class OctoNetwork {
         });
         r.playToServer(RouteRequest.TYPE, RouteRequest.CODEC, (p, ctx) -> {
             var ops = dev.octocraft.world.RouteService.Op.values();
-            if (p.op() >= 0 && p.op() < ops.length)
+            if (p.op() >= 0 && p.op() < ops.length && p.roadType().startsWith("trench"))
+                dev.octocraft.war.Trenches.handle((ServerPlayer) ctx.player(), ops[p.op()], p.roadType(), p.points(), p.route());
+            else if (p.op() >= 0 && p.op() < ops.length)
                 dev.octocraft.world.RouteService.handle((ServerPlayer) ctx.player(), ops[p.op()], p.roadType(), p.width(), p.points(), p.route());
         });
         r.playToServer(LogisticsRequest.TYPE, LogisticsRequest.CODEC, (p, ctx) -> {

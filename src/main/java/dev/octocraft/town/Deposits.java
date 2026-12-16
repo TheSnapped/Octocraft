@@ -60,6 +60,14 @@ public final class Deposits {
 
     public static final JsonDefs<Set> DEFS = new JsonDefs<>("resource_deposit", Set.CODEC);
 
+    /** the world's year (kept by TechService and the client's snapshot): fields of the resources a technology reveals are there from the year they were found */
+    public static volatile int year = Integer.MAX_VALUE;
+
+    /** has this field been found yet? Only asked of resources that a technology reveals: the others were never dated. */
+    public static boolean found(String resource, Deposit d) {
+        return d.discovered() <= year || dev.octocraft.world.tech.TechTree.givers("resource:" + resource).isEmpty();
+    }
+
 
 
     /**
@@ -73,7 +81,7 @@ public final class Deposits {
         double best = 0;
         for (Deposit d : set.deposits()) {
             double r = d.radius(), dist = Math.hypot(x - d.x(), z - d.z());
-            if (dist >= r) continue;
+            if (dist >= r || !found(resource, d)) continue;
             best = Math.max(best, d.richness() * falloff(dist / r));
         }
         return best;
@@ -90,7 +98,7 @@ public final class Deposits {
         Set set = DEFS.side(clientSide).get(resource);
         if (set == null) return null;
         for (Deposit d : set.deposits())
-            if (Math.hypot(x - d.x(), z - d.z()) < d.radius()) return d;
+            if (Math.hypot(x - d.x(), z - d.z()) < d.radius() && found(resource, d)) return d;
         return null;
     }
 

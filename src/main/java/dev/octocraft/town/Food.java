@@ -52,7 +52,7 @@ public final class Food {
     static int serve(TownState st, Defs.Supply food, int due) {
         List<String> foods = new ArrayList<>();
         for (var e : st.stockpile.entrySet())
-            if (e.getValue() > 0 && food.value(TownState.item(e.getKey())) > 0) foods.add(e.getKey());
+            if (st.spare(e.getKey()) > 0 && !st.keptFromPeople.contains(e.getKey()) && food.value(TownState.item(e.getKey())) > 0) foods.add(e.getKey());
         int got = 0;
         while (got < due && !foods.isEmpty()) {
             String k = foods.get(Math.floorMod(st.foodTurn++, foods.size()));
@@ -64,7 +64,7 @@ public final class Food {
             got += v;
             st.eaten.merge(k, (double) v, Double::sum);
             st.consumed(k, 1);
-            if (st.stockpile.getOrDefault(k, 0) <= 0) foods.remove(k);
+            if (st.spare(k) <= 0) foods.remove(k);
         }
         return got;
     }

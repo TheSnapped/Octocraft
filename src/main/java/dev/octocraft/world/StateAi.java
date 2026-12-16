@@ -40,10 +40,13 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * States a player nation sets up and the game leads: a Dutch or British East India Company, a settler colony, a military
  * frontier. The founder hands over one or more of its towns, names the state, gives it a flag and writes its
  * {@link Charter}; from then on a governor runs it as the founder's subject: he builds and supplies its towns
- * ({@link StateTowns}), raises and commands its regiments, founds settlements, deals with its neighbours and the native
+ * ({@link StateTowns}), raises and commands its regiments, settles the land it is given, deals with its neighbours and the native
  * peoples, all by the same rules, goods and people as a player's nation.
+ * <p>He never takes land: the state holds what its overlord gives it (its founding towns, then grants of land), its towns
+ * grow and its settlers settle only there, and native land it conquers goes to the overlord.
  * <p>He is loyal or not: tribute, neglect and meddling wear loyalty down, gifts, trade and a free hand build it up. A state
- * that has lost all loyalty declares its independence.
+ * of little loyalty won't answer its overlord's calls to arms, but it never breaks away, and its overlord can take it back
+ * into its own nation whenever it likes.
  */
 public final class StateAi {
     private StateAi() {}
@@ -52,12 +55,15 @@ public final class StateAi {
     public static int EVERY = 200;
     /** the most AI-led states one nation may have under it, and their towns */
     public static final int MAX_STATES = 4, MAX_TOWNS = 8;
-    /** loyalty a change of the charter costs (a free hand: twice), what 10 money of a gift is worth, where it breaks away */
-    public static double CHANGE_LOYALTY = 6, BREAK = 4;
-    /** loyalty needed to take a state back into the founder's own nation */
-    public static final int ANNEX_LOYALTY = 50, ANNEX_PP = 60;
+    /** loyalty a change of the charter costs (a free hand: twice), what 10 money of a gift is worth */
+    public static double CHANGE_LOYALTY = 6;
+    /** below this it won't join its overlord's wars */
+    public static final int ARMS_LOYALTY = 25;
 
-    public enum Op { ESTABLISH, SET_TERMS, GIFT, ANNEX, SET_FLAG }
+    public enum Op { ESTABLISH, SET_TERMS, GIFT, ANNEX, SET_FLAG, AID }
+
+    /** the fewest people a party of aid may be, the goods each of them can bring, what a newcomer's passage costs an unhappy state */
+    public static final int AID_LEAST = 2, AID_LOAD = 40, PASSAGE = 5;
 
     public static boolean led(Nation n) { return n != null && n.charter != null; }
 
@@ -77,6 +83,11 @@ public final class StateAi {
             case SET_TERMS -> setTerms(p.server, s, n, t, data);
             case GIFT -> gift(p.server, s, n, t, data.getInt("money"));
             case ANNEX -> annex(p.server, s, n, t);
+            case AID -> {
+                UUID a = null, b = null;
+                try { a = UUID.fromString(data.getString("from")); b = UUID.fromString(data.getString("to")); } catch (IllegalArgumentException ignored) {}
+                yield a == null || b == null ? "Pick two towns." : aid(p.server, s, n, t, a, b, data.getInt("people"), data.getInt("goods"));
+            }
             case SET_FLAG -> {
                 Flag f = Flag.parse(data.getString("flag"));
                 if (!mine(s, n, t) || f == null) yield "That isn't a state of yours.";
@@ -161,7 +172,7 @@ public final class StateAi {
         if (c.terms().equals(old)) return null;
         double cost = switch (before) { case TIED -> 0; case SELF_GOVERNING -> CHANGE_LOYALTY / 2; case FREE_HAND -> CHANGE_LOYALTY * 2; };
         if (now - c.changedAt < 2 * LawService.DAY) cost *= 1.5;              // told twice in two days
-        c.loyalty = Math.max(BREAK + 1, c.loyalty - cost);
+        c.loyalty = Math.max(0, c.loyalty - cost);
         c.changedAt = now;
         c.note(day(server), "The charter was changed by " + n.name + (cost > 0 ? " (loyalty -" + Math.round(cost) + ")." : "."));
         tell(server, n, t.name + " takes its new charter" + (cost > 0 ? ": loyalty -" + Math.round(cost) + ", now " + (int) c.loyalty + "." : "."));
@@ -182,12 +193,69 @@ public final class StateAi {
         return null;
     }
 
+    /** what a young town needs, in the order it is packed */
+    private static final List<String> AID_GOODS = List.of("minecraft:bread", "minecraft:wheat", "minecraft:oak_log", "minecraft:cobblestone", "minecraft:brick", "minecraft:iron_ingot");
+
+    /**
+     * settlers and goods from a town of the overlord's to one of the state's: they leave the one and travel to the other.
+     * Null when they are on their way, else why not.
+     */
+    @Nullable
+    public static String aid(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Nation t, UUID from, UUID to, int people, int goods) {
+        if (!mine(s, n, t)) return "That isn't a state of yours.";
+        TownRecord a = OctoWorld.get(server).town(from).orElse(null), b = OctoWorld.get(server).town(to).orElse(null);
+        if (a == null || b == null || !n.id.equals(a.nation()) || !t.id.equals(b.nation())) return "Pick one of your towns and one of " + t.name + "'s.";
+        if (s.occupations.containsKey(from) || s.occupations.containsKey(to)) return (s.occupations.containsKey(from) ? a : b).name() + " is under enemy occupation.";
+        TownData td = TownData.get(server);
+        TownState st = td.state(from), dt = td.state(to);
+        if (people < AID_LEAST) return "At least " + AID_LEAST + " people must go.";
+        if (st.population < people + SettlementService.MIN_LEFT_BEHIND) return a.name() + " has " + st.population + " people, and " + SettlementService.MIN_LEFT_BEHIND + " must stay.";
+        int coming = s.convoys.stream().filter(v -> v.bonded() && to.equals(v.transfer().destTown())).mapToInt(SettlerConvoy::settlers).sum();
+        int beds = Math.max(0, dt.stats.housing - dt.population - coming);
+        if (people > beds) return b.name() + " has beds for " + beds + " more" + (coming > 0 ? " besides those on their way" : "") + ". Its governor builds homes when it is nearly full.";
+        if (!(BondedTrade.route(server.overworld(), a, b) instanceof SettlementService.Way w)) return "There is no way from " + a.name() + " to " + b.name() + ": over the sea it takes a port.";
+        Map<String, Integer> load = new java.util.LinkedHashMap<>();
+        int left = Math.max(0, Math.min(goods, people * AID_LOAD));
+        List<String> order = new ArrayList<>(AID_GOODS);
+        order.sort(java.util.Comparator.comparingInt(i -> dt.stockpile.getOrDefault(i, 0)));            // what it has least of first
+        for (int pass = 0; pass < 2 && left > 0; pass++) for (String item : order) {
+            int share = pass == 0 ? Math.max(1, left / 3) : left;
+            int k = Math.min(Math.min(left, share), st.stockpile.getOrDefault(item, 0) / 2);
+            if (k <= 0) continue;
+            k = st.take(TownState.item(item), k);
+            load.merge(item, k, Integer::sum);
+            left -= k;
+        }
+        st.population -= people;
+        dev.octocraft.town.TownService.recompute(st);
+        dev.octocraft.town.TownService.sync(server, a, st);
+        td.setDirty();
+        long ticks = BondedTrade.dispatch(server, s, t.id, a.id(), a.centre(), b, people, load, new SettlerConvoy.Transfer(SettlerConvoy.Transfer.Kind.AID, null, b.id()), w);
+        int packed = load.values().stream().mapToInt(Integer::intValue).sum();
+        double up = Math.min(8, people * 0.25 + packed / 100.0);
+        t.charter.loyalty = Math.min(100, t.charter.loyalty + up);
+        tell(server, n, people + " settlers with " + packed + " goods leave " + a.name() + " for " + b.name() + ", arriving in " + SettlementService.duration(ticks) + ".");
+        return null;
+    }
+
+    /**
+     * below the happiness at which people come of themselves (harsh laws, hard times) the state pays newcomers their
+     * passage, so it still grows as long as its overlord or its taxes fund it; one with good laws grows for nothing
+     */
+    private static void passage(MinecraftServer server, Nation n, Charter c, TownRecord t, long day) {
+        TownState st = TownData.get(server).state(t.id());
+        if (st.stats.happiness >= 50 || st.hunger > 0.1 || st.population >= st.stats.housing) return;
+        if (n.treasury < PASSAGE * 10) { c.note(day, "Few come to " + t.name() + " of themselves, and the treasury can't pay their passage: settlers or money from the overlord would help."); return; }
+        n.treasury -= PASSAGE;
+        st.population++;
+        dev.octocraft.town.TownService.recompute(st);
+        dev.octocraft.town.TownService.sync(server, t, st);
+        TownData.get(server).setDirty();
+    }
+
     /** the state comes back into its overlord's nation: towns, treasury, regiments and all */
     private static String annex(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Nation t) {
         if (!mine(s, n, t)) return "That isn't a state of yours.";
-        if (t.charter.loyalty < ANNEX_LOYALTY) return t.name + " would not stand for it: its loyalty is " + (int) t.charter.loyalty + " of " + ANNEX_LOYALTY + ".";
-        if (n.politicalPower < ANNEX_PP) return "Taking a state back costs " + ANNEX_PP + " political power; you have " + (int) n.politicalPower + ".";
-        n.politicalPower -= ANNEX_PP;
         absorb(server, s, t, n);
         DiplomacyService.broadcast(server, Component.literal("§6" + n.name + " takes " + t.name + " back under its own rule."));
         return null;
@@ -259,6 +327,7 @@ public final class StateAi {
         int turn = TURN.merge(n.id, 1, Integer::sum);
         TownRecord t = towns.get(Math.floorMod(turn, towns.size()));
         c.doing = StateTowns.run(server, s, n, c, t, t.id().equals(armoury(server, towns).id()) ? ARMS.getOrDefault(n.id, List.of()) : List.of(), day);
+        if (turn % 2 == 0 && !s.occupations.containsKey(t.id())) passage(server, n, c, t, day);
         if (turn % 3 == 0) Market.governor(server, s, n, towns, StateTowns.wants(n, TownData.get(server).state(towns.getFirst().id())), towns.getFirst());
         army(server, s, n, c, towns, now, day);
         if (turn % 6 == 0) settle(server, s, n, c, towns, now, day);
@@ -304,11 +373,7 @@ public final class StateAi {
         for (Object[] f : feelings(s, n)) sum += (double) f[1];
         c.loyalty = Math.max(0, Math.min(100, c.loyalty + sum * days));
         if (before >= 30 && c.loyalty < 30) tell(server, lord, "§c" + n.name + " grows restless: loyalty " + (int) c.loyalty + ". Ease its tribute, send a gift or leave it a freer hand.");
-        if (before >= 15 && c.loyalty < 15) tell(server, lord, "§c" + n.name + " talks openly of independence (loyalty " + (int) c.loyalty + ").");
-        if (c.loyalty > BREAK) return;
-        c.note(day(server), "Independence declared from " + lord.name + ".");
-        c.loyalty = 50;
-        DiplomacyService.independence(server, s, n);
+        if (before >= ARMS_LOYALTY && c.loyalty < ARMS_LOYALTY) tell(server, lord, "§c" + n.name + " will not answer your calls to arms any more (loyalty " + (int) c.loyalty + ").");
     }
 
     /** it was drawn into its overlord's wars, and it leaves them when the overlord makes peace */
@@ -323,6 +388,9 @@ public final class StateAi {
     }
 
     // ------------------------------------------------------------------------------------------- the army
+
+    /** the day a state last asked its overlord for land */
+    private static final Map<UUID, Long> ASKED = new HashMap<>();
 
     /** what its next regiment lacks ("item=amount"), for the town with the armoury */
     private static final Map<UUID, List<String>> ARMS = new HashMap<>();
@@ -359,19 +427,34 @@ public final class StateAi {
         if (mine.size() < wanted(s, n, c, towns.size()) && !n.unpaid) {
             Formations.ensure(s);
             Formations.Tier first = c.aim(Charter.Aim.ARMY) >= 3 && mine.size() >= 1 ? Formations.Tier.LINE : Formations.Tier.MILITIA;
-            String err = ArmyService.train(server, s, n, Formations.id(n.id, first).toString(), a.id().toString());
+            DivisionTemplate later = first == Formations.Tier.LINE ? modern(s, n) : null;          // with machine guns and quick-firers, once it has them
+            String err = later == null ? "" : ArmyService.train(server, s, n, later.id.toString(), a.id().toString());
+            if (err != null) err = ArmyService.train(server, s, n, Formations.id(n.id, first).toString(), a.id().toString());
             if (err != null && first != Formations.Tier.MILITIA) err = ArmyService.train(server, s, n, Formations.id(n.id, Formations.Tier.MILITIA).toString(), a.id().toString());
             // a young state hasn't the people for a regiment: half of one, to begin with
-            DivisionTemplate small = mine.isEmpty() ? garrison(s, n) : null;
+            DivisionTemplate small = mine.isEmpty() ? garrison(s, n, 2) : null;
             if (err != null && small != null) err = ArmyService.train(server, s, n, small.id.toString(), a.id().toString());
+            if (err != null && small != null && n.population < 60) {           // or a single company
+                small = garrison(s, n, 1);
+                err = ArmyService.train(server, s, n, small.id.toString(), a.id().toString());
+            }
             if (err == null) {
                 ARMS.remove(n.id);
                 c.note(day, a.name() + " raises the " + s.divisions.getLast().name + ".");
             } else {
                 DivisionTemplate t = small != null ? small : s.templates.stream().filter(x -> x.id.equals(Formations.id(n.id, Formations.Tier.MILITIA))).findFirst().orElse(null);
-                if (t != null) ARMS.put(n.id, StateTowns.bill(t.stats().equipment, st));
+                if (t != null) ARMS.put(n.id, StateTowns.bill(t.stats(s, n).equipment, st));
             }
-        } else ARMS.remove(n.id);
+        } else {
+            // the army it has is large enough: better rifles for it, when it knows how to make them (war.Rearm hands them out)
+            int old = !dev.octocraft.world.tech.TechService.allowed(s, n, "recipe:magazine_rifle") ? 0
+                    : mine.stream().mapToInt(d -> d.stats().equipment.getOrDefault("octocraft:rifle", 0)).sum();
+            java.util.Map<String, Integer> kit = new java.util.LinkedHashMap<>();
+            if (old > 0) kit.put("octocraft:magazine_rifle", old);
+            if (c.aim(Charter.Aim.ARMY) >= 3) for (String gun : List.of("machine_gun", "qf_gun"))     // and guns in store for the next regiment
+                if (dev.octocraft.world.tech.TechService.allowed(s, n, "recipe:" + gun) && st.stockpile.getOrDefault("octocraft:" + gun, 0) < 2) kit.put("octocraft:" + gun, 2);
+            if (!kit.isEmpty()) ARMS.put(n.id, StateTowns.bill(kit, st)); else ARMS.remove(n.id);
+        }
         if (mine.isEmpty()) return;
 
         General g = s.generals.stream().filter(x -> n.id.equals(x.nation) && !x.atSchool()).findFirst().orElse(null);
@@ -392,12 +475,32 @@ public final class StateAi {
         command(server, s, n, c, g, towns, now, day);
     }
 
-    /** two companies of militia: what a state raises before it can fill a regiment */
-    private static DivisionTemplate garrison(WorldSnapshot s, Nation n) {
-        UUID id = UUID.nameUUIDFromBytes(("octocraft:garrison:" + n.id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    /** its own line regiment with the support weapons it has learnt to make (null: none yet) */
+    @Nullable
+    private static DivisionTemplate modern(WorldSnapshot s, Nation n) {
+        boolean mg = dev.octocraft.world.tech.TechService.allowed(s, n, "unit:mg_company"), qf = dev.octocraft.world.tech.TechService.allowed(s, n, "unit:qf_battery");
+        if (!s.techOn || !mg && !qf) return null;
+        String kind = (mg ? "mg" : "") + (qf ? "qf" : "");
+        UUID id = UUID.nameUUIDFromBytes(("octocraft:modern:" + kind + n.id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         for (DivisionTemplate t : s.templates) if (t.id.equals(id)) return t;
-        DivisionTemplate t = new DivisionTemplate(id, n.id, "Garrison Company");
-        List<String> slots = new ArrayList<>(List.of("militia", "militia"));
+        DivisionTemplate t = new DivisionTemplate(id, n.id, qf ? "Regiment with Guns" : "Machine-gun Regiment");
+        List<String> slots = new ArrayList<>(List.of("light_infantry", "light_infantry", "light_infantry"));
+        if (mg) slots.add("mg_company");
+        if (qf) slots.add("qf_battery");
+        while (slots.size() < DivisionTemplate.LINE) slots.add("");
+        slots.addAll(List.of("hq", "supply_company"));
+        while (slots.size() < DivisionTemplate.LINE + DivisionTemplate.SUPPORT) slots.add("");
+        t.setSlots(slots);
+        s.templates.add(t);
+        return t;
+    }
+
+    /** two companies of militia, or one: what a state raises before it can fill a regiment */
+    private static DivisionTemplate garrison(WorldSnapshot s, Nation n, int companies) {
+        UUID id = UUID.nameUUIDFromBytes(("octocraft:garrison:" + (companies == 1 ? "one:" : "") + n.id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        for (DivisionTemplate t : s.templates) if (t.id.equals(id)) return t;
+        DivisionTemplate t = new DivisionTemplate(id, n.id, companies == 1 ? "Town Guard" : "Garrison Company");
+        List<String> slots = new ArrayList<>(java.util.Collections.nCopies(companies, "militia"));
         while (slots.size() < DivisionTemplate.LINE + DivisionTemplate.SUPPORT) slots.add("");
         t.setSlots(slots);
         s.templates.add(t);
@@ -406,11 +509,12 @@ public final class StateAi {
 
     /** where the general stands or strikes: before a town the enemy is near, else by the charter's word on war */
     private static void command(MinecraftServer server, WorldSnapshot s, Nation n, Charter c, General g, List<TownRecord> towns, long now, long day) {
+        g.risk = switch (c.war) { case DEFENSIVE -> General.Risk.LOW; case LOYAL -> General.Risk.MEDIUM; case BOLD -> General.Risk.HIGH; };
         if (Brigades.fighting(g)) return;                                  // in the thick of it: his battle is his own
         List<Division> foes = new ArrayList<>();
         boolean war = false;
-        for (Nation e : s.nations.values()) if (!e.id.equals(n.id) && s.relation(n.id, e.id) == Relation.WAR) war = true;
-        if (war) for (Division d : s.divisions) if (d.placed && !d.training() && d.embarked.isEmpty() && s.relation(n.id, d.nation) == Relation.WAR) foes.add(d);
+        for (Nation e : s.nations.values()) if (!e.id.equals(n.id) && s.fights(n.id, e.id)) war = true;
+        if (war) for (Division d : s.divisions) if (d.placed && !d.training() && d.embarked.isEmpty() && s.fights(n.id, d.nation)) foes.add(d);
         double own = 0, hx = 0, hz = 0;
         int k = 0;
         for (Division d : s.divisions) if (g.army().contains(d.id)) { own += Operations.power(d); hx += d.x; hz += d.z; k++; }
@@ -437,7 +541,7 @@ public final class StateAi {
             String what = "", id = "";
             double bd = c.war == Charter.War.BOLD ? 6000 : 3500;
             for (TownRecord t : OctoWorld.get(server).towns()) {
-                if (t.nation() == null || s.relation(n.id, t.nation()) != Relation.WAR) continue;
+                if (t.nation() == null || !s.fights(n.id, t.nation())) continue;
                 double d = Math.hypot(t.centre().getX() - hx, t.centre().getZ() - hz);
                 if (d >= bd || power(foes, t.centre().getX(), t.centre().getZ(), 500) * need > own) continue;
                 bd = d; best = new double[] {t.centre().getX(), t.centre().getZ()}; what = t.name(); id = t.id().toString();
@@ -472,8 +576,22 @@ public final class StateAi {
 
     // ------------------------------------------------------------------------------------------- settlements
 
+    /** devtests: looks for a place to settle at once */
+    public static void settleNow(MinecraftServer server, Nation n) {
+        settle(server, OctoWorldData.get(server).state, n, n.charter, SettlementService.townsOfNation(server, n.id), server.overworld().getGameTime(), day(server));
+    }
+
+    /** every chunk a new settlement at this chunk would hold is the state's own already */
+    private static boolean given(WorldSnapshot s, Nation n, int cx, int cz) {
+        int r = SettlementTier.SETTLEMENT.claimRadius;
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) if (!n.id.equals(s.claims.get(ChunkPos.asLong(cx + dx, cz + dz)))) return false;
+        return true;
+    }
+
+    /** settlers go only to land the overlord has given the state */
     private static void settle(MinecraftServer server, WorldSnapshot s, Nation n, Charter c, List<TownRecord> towns, long now, long day) {
-        if (c.expansion == Charter.Expansion.NONE || towns.size() >= MAX_TOWNS || s.atWar(n.id)) return;
+        if (c.expansion == Charter.Expansion.NONE || towns.size() >= MAX_TOWNS) return;
+        for (Nation e : s.nations.values()) if (!Tribes.isTribe(e) && s.relation(n.id, e.id) == Relation.WAR) return;   // (a quarrel with natives stops nobody)
         boolean eager = c.expansion == Charter.Expansion.EAGER;
         for (SettlerConvoy v : s.convoys) if (n.id.equals(v.nation())) return;       // one party at a time
         int need = eager ? 20 : 30;
@@ -487,15 +605,31 @@ public final class StateAi {
         var natives = s.nativeLand();
         int[] best = null;
         double worth = -1e9;
+        // the state's own land far enough from every town; a careful governor stays near his
+        List<ChunkPos> open = new ArrayList<>();
+        for (var e : s.claims.long2ObjectEntrySet()) {
+            if (!n.id.equals(e.getValue())) continue;
+            ChunkPos p = new ChunkPos(e.getLongKey());
+            int near = OctoWorld.get(server).chunksToNearestTown(level.dimension(), new BlockPos(p.getMiddleBlockX(), 64, p.getMiddleBlockZ()));
+            if (near < min || !eager && near > min * 3 || natives.get(p.toLong()) != null || !given(s, n, p.x, p.z)) continue;
+            open.add(p);
+        }
+        if (open.isEmpty()) { c.note(day, from.name() + " could spare settlers, but there is no room for a new town on the state's land: its overlord can give it some.");
+            Nation lord = s.nations.get(s.overlordOf(n.id) == null ? n.id : s.overlordOf(n.id));
+            if (lord != null && lord != n && day - ASKED.getOrDefault(n.id, -99L) >= 10) {
+                ASKED.put(n.id, day);
+                tell(server, lord, "§6" + n.name + " has people to spare but no land for a new town. You can give it some on the map.");
+            }
+            return;
+        }
         for (int i = 0; i < 24; i++) {
-            double a = r.nextDouble() * Math.PI * 2, dist = min * (1 + r.nextDouble() * (eager ? 2.2 : 0.8));
-            int cx = (from.centre().getX() >> 4) + (int) Math.round(Math.cos(a) * dist), cz = (from.centre().getZ() >> 4) + (int) Math.round(Math.sin(a) * dist);
-            if (Seas.isOpenSea(level, cx, cz) || natives.get(ChunkPos.asLong(cx, cz)) != null) continue;
-            UUID owner = s.claims.get(ChunkPos.asLong(cx, cz));
-            if (owner != null && !owner.equals(n.id)) continue;
+            ChunkPos p = open.get(r.nextInt(open.size()));
+            int cx = p.x, cz = p.z;
+            double dist = Math.hypot(cx - (from.centre().getX() >> 4), cz - (from.centre().getZ() >> 4));
+            if (Seas.isOpenSea(level, cx, cz)) continue;
             double q = -Math.abs(dist - min * 1.4) * 0.05;
             for (String res : dev.octocraft.town.Deposits.DEFS.server().keySet())
-                q += dev.octocraft.town.Deposits.richness(res, cx * 16 + 8, cz * 16 + 8, false) * (1 + c.aim(Charter.Aim.FARMS) * 0.5);
+                if (dev.octocraft.world.tech.TechService.sees(s, n, res)) q += dev.octocraft.town.Deposits.richness(res, cx * 16 + 8, cz * 16 + 8, false) * (1 + c.aim(Charter.Aim.FARMS) * 0.5);
             if (Seas.isOpenSea(level, cx + 3, cz) || Seas.isOpenSea(level, cx - 3, cz) || Seas.isOpenSea(level, cx, cz + 3) || Seas.isOpenSea(level, cx, cz - 3)) q += 0.4 * c.aim(Charter.Aim.TRADE);
             if (q > worth) { worth = q; best = new int[] {cx * 16 + 8, cz * 16 + 8}; }
         }
@@ -503,6 +637,7 @@ public final class StateAi {
         // dry, gentle ground for the hall
         for (int i = 0; i < 12; i++) {
             int x = best[0] + (i == 0 ? 0 : r.nextInt(65) - 32), z = best[1] + (i == 0 ? 0 : r.nextInt(65) - 32);
+            if (!given(s, n, x >> 4, z >> 4)) continue;
             int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
             boolean wet = false;
             for (int[] d : new int[][] {{0, 0}, {10, 10}, {-10, 10}, {10, -10}, {-10, -10}}) {
@@ -515,6 +650,7 @@ public final class StateAi {
             String name = placeName(n, towns, r);
             Component err = SettlementService.sendSettlers(server, s, n, from, SettlementService.SETTLERS, x, z, name);
             if (err == null) c.note(day, "Settlers leave " + from.name() + " to found " + name + ".");
+            else c.note(day, "No settlers can go out yet: " + err.getString());
             return;
         }
     }
@@ -557,8 +693,8 @@ public final class StateAi {
             }
             return;
         }
-        // conquest: only with a force that can carry it
-        if (war) return;
+        // conquest, for the overlord: only with a force that can carry it
+        if (war || lord(s, n) == null) return;
         double own = 0;
         for (Division d : s.divisions) if (n.id.equals(d.nation) && !d.training() && d.orgShare() > 0.7) own += d.men;
         int need = c.war == Charter.War.BOLD ? 30 : 60;
@@ -578,7 +714,8 @@ public final class StateAi {
         boolean war = s.relation(n.id, from.id) == Relation.WAR;
         boolean lordsEnemy = lord != null && s.relation(lord.id, from.id) == Relation.WAR;
         String no = null;
-        switch (o.kind()) {
+        if (o.give().length > 0 && lord != null && !fromLord) no = "it takes no land but from " + lord.name;
+        else switch (o.kind()) {
             case EMBASSY -> { if (war || lordsEnemy) no = "not while there is war between us"; }
             case TRADE_AGREEMENT -> {
                 if (war || lordsEnemy) no = "not while there is war between us";
@@ -587,7 +724,7 @@ public final class StateAi {
             case REQUEST_ACCESS, DEFENSIVE_PACT -> { if (!fromLord) no = lord != null ? "that is for " + lord.name + " to decide" : "it trusts its own arms"; }
             case ALLIANCE -> { if (lord != null) no = "that is for " + lord.name + " to decide"; else if (!s.trades(n.id, from.id)) no = "you are no friends of theirs yet (a trade agreement first)"; }
             case NON_AGGRESSION -> { if (lord != null && !fromLord && c.freedom == Charter.Freedom.TIED) no = "that is for " + lord.name + " to decide"; }
-            case CALL_TO_ARMS -> { if (!fromLord) no = "it fights only beside its overlord"; else if (c.loyalty < 25) no = "it has no heart for your wars (loyalty " + (int) c.loyalty + ")"; }
+            case CALL_TO_ARMS -> { if (!fromLord) no = "it fights only beside its overlord"; else if (c.loyalty < ARMS_LOYALTY) no = "it has no heart for your wars (loyalty " + (int) c.loyalty + ")"; }
             case LAND_EXCHANGE -> {
                 boolean town = false;
                 for (long l : o.take()) for (TownRecord t : SettlementService.townsOfNation(server, n.id)) if (t.claims(new ChunkPos(l))) town = true;

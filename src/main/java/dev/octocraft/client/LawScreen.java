@@ -23,7 +23,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** National and faction laws: pick a category on the left, enact a level on the right. */
 public class LawScreen extends Screen implements StrategicUi {
-    private static final int W = 420, H = 250;
+    private static final int W = 420;
+    private int H = 280;                      // as tall as the longer column needs, see init()
     private static final int GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM;
 
     private final Screen parent;
@@ -52,6 +53,7 @@ public class LawScreen extends Screen implements StrategicUi {
     @Override
     protected void init() {
         seenVersion = ClientState.version;
+        H = Math.min(height - 8, 62 + 21 * Math.max(Laws.NATIONAL.size(), Laws.FACTION.size()) + 30);
         Nation n = ClientState.myNation();
         if (n == null) return;
         WorldSnapshot s = ClientState.snapshot;
@@ -68,12 +70,12 @@ public class LawScreen extends Screen implements StrategicUi {
 
         List<LawCategory> cats = factionTab ? Laws.FACTION : Laws.NATIONAL;
         if (cats.stream().noneMatch(c -> c.id.equals(selected))) selected = cats.get(0).id;
-        int cy = y + 62;
+        int cy = y + 62, step = Math.max(16, Math.min(21, (H - 62 - 28) / Math.max(1, cats.size())));
         for (LawCategory c : cats) {
             Component label = c.id.equals(selected) ? Component.literal("» ").append(c.title()) : c.title();
             addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { selected = c.id; rebuildWidgets(); })
-                    .bounds(x + 8, cy, 120, 18).tooltip(Tooltip.create(c.description())).build());
-            cy += 21;
+                    .bounds(x + 8, cy, 120, Math.min(18, step - 1)).tooltip(Tooltip.create(c.description())).build());
+            cy += step;
         }
 
         // levels of the selected category
@@ -177,7 +179,7 @@ public class LawScreen extends Screen implements StrategicUi {
         g.drawString(font, Component.translatable("ui.octocraft.laws.summary2", gov, Culture.byId(n.culture).title(),
                 String.format("%.1f", LawService.modifier(s, n, Mod.RECRUITABLE) * 100)), x + 8, y + 29, DIM);
         if (!n.landmarks.isEmpty()) {                                  // the nation's landmark (world/Landmarks)
-            String lm = font.plainSubstrByWidth("Landmark: " + dev.octocraft.world.Landmarks.describe(n, dev.octocraft.town.BuildingTypes.client()), W / 2);
+            String lm = dev.octocraft.client.army.MapKeys.ellipsis(font, "Landmark: " + dev.octocraft.world.Landmarks.describe(n, dev.octocraft.town.BuildingTypes.client()), W / 2);
             g.drawString(font, lm, x + W - 8 - font.width(lm), y + 29, GOLD);
         }
         dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 8, y + 28, W - 16, 10,

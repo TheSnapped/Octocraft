@@ -47,13 +47,15 @@ public final class VehicleCamera {
         if (type.isFirstPerson()) {
             Vec3 local = TankControls.inSight() ? sight(v) : eye(v, mc.player.getVehicle() == v && v.getFirstPassenger() == mc.player);
             if (local != null) cam.setPosition(toWorld(base, yaw, pitch, local));
-        } else if (!type.isMirrored()) {
+        } else {                                                    // from behind, or (mirrored) from ahead
             double dist = distance(v);
             Vec3 pivot = base.add(0, pivotHeight(v), 0);
             Vec3 look = Vec3.directionFromRotation(cam.getXRot(), cam.getYRot());
             Vec3 want = pivot.subtract(look.scale(dist));
             var hit = mc.level.clip(new ClipContext(pivot, want, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
-            cam.setPosition(hit.getType() == HitResult.Type.MISS ? want : hit.getLocation().add(look.scale(0.35)));
+            Vec3 at = hit.getType() == HitResult.Type.MISS ? want : hit.getLocation().add(look.scale(0.35));
+            if (v.ship() && at.y < base.y + 1.5) at = new Vec3(at.x, base.y + 1.5, at.z);      // never down in the water
+            cam.setPosition(at);
         }
     }
 
@@ -61,14 +63,57 @@ public final class VehicleCamera {
     public static double distance(VehicleEntity v) {
         float L = v.size().length();
         String m = v.model();
+        if (v.ship()) return Math.max(12, Math.max(L, rig(v) * 1.15) + 7);             // the whole ship, masts and all
         if (VehicleSizes.turreted(m)) return Math.max(6.5, L * 1.2);
-        if (v.ship()) return Math.max(14, L * 0.9 + 6);
         return Math.max(4.5, L * 0.95 + 2);
     }
 
     private static double pivotHeight(VehicleEntity v) {
         float h = v.size().height();
-        return v.ship() ? h * 0.55 : h * 0.85 + 1.0;
+        return v.ship() ? Math.max(h * 0.8 + 1, rig(v) * 0.42) : h * 0.85 + 1.0;
+    }
+
+    private static final Map<String, Float> RIGS = new HashMap<>();
+
+    /** a ship's height to her mastheads, blocks (her size only counts up to the decks) */
+    private static float rig(VehicleEntity v) {
+        return RIGS.computeIfAbsent(v.model(), k -> {
+            TrainModels.Model model = TrainModels.get(k);
+            float top = 0, lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;
+            for (TrainModels.Part part : model.parts()) {
+                float[] vs = part.verts();
+                for (int o = 0; o + 4 < vs.length; o += 5) { top = Math.max(top, vs[o + 1]); lo = Math.min(lo, vs[o]); hi = Math.max(hi, vs[o]); }
+            }
+            float L = v.size().length();
+            return hi - lo < 1 ? v.size().height() : Math.max(v.size().height(), top * Math.min(1, L / (hi - lo) * 1.1f));
+        });
+    }
+
+    private static VehicleEntity helm;
+    private static CameraType before;
+
+    /** taking the helm of a ship: the view from astern, over the bow; the old view again on leaving it */
+    @SubscribeEvent
+    static void helm(net.neoforged.neoforge.client.event.ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        VehicleEntity v = mc.player != null && mc.player.getVehicle() instanceof VehicleEntity x && x.ship() && !x.beachCraft() && x.driven()
+                && x.getFirstPassenger() == mc.player ? x : null;
+        if (v == helm) return;
+        if (v != null) {
+            if (helm == null && !dev.octocraft.vehicle.Gunnery.armed(v.model())) {     // (an armed one: TankControls does this)
+                before = mc.options.getCameraType();
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            }
+            float off = rig(v) > v.size().height() * 2 ? 28 : 0, down = off > 0 ? 24 : 16;       // past the sails, not through them
+            mc.player.setYRot(v.getYRot() + off);
+            mc.player.yRotO = mc.player.getYRot();
+            mc.player.setXRot(down);
+            mc.player.xRotO = down;
+        } else if (before != null) {
+            mc.options.setCameraType(before);
+            before = null;
+        }
+        helm = v;
     }
 
     /** model space to the world, with the vehicle's heading and pitch */
@@ -96,6 +141,11 @@ public final class VehicleCamera {
     private static Vec3 eye(VehicleEntity v, boolean driver) {
         String m = v.model();
         float[][] seats = v.size().seats();
+        if (v.ship() && !v.beachCraft() && driver && seats.length > 0) {     // the helmsman's eyes, at the rail to see past masts and houses
+            float[][] deck = VehicleSizes.deck(m);
+            double half = deck == null ? 1.5 : deck[Mth.clamp((int) ((seats[0][0] / v.size().length() + 0.5) * deck.length), 0, deck.length - 1)][1];
+            return new Vec3(seats[0][0], seats[0][1] + 1.9, -Math.max(0.3, half - 0.3));
+        }
         if (driver && VehicleSizes.turreted(m)) return DRIVER_EYES.computeIfAbsent(m, k -> hatch(v));
         if (seats.length == 0) return null;
         int i = Math.max(0, v.seatOf(Minecraft.getInstance().player));

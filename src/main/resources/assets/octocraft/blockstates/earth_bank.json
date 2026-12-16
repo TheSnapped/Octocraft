@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "octocraft:block/earth_bank"
+    },
+    "type=top": {
+      "model": "octocraft:block/earth_bank_top"
+    },
+    "type=double": {
+      "model": "minecraft:block/coarse_dirt"
+    }
+  }
+}

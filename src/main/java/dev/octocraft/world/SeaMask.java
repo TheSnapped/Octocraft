@@ -32,16 +32,25 @@ public final class SeaMask {
         return sea.get(z * w + x);
     }
 
+    /** first chunk x and z, width and height of the mask, or null without one */
+    static synchronized int[] bounds() {
+        if (!loaded) load();
+        return present ? new int[] {cx0, cz0, w, h} : null;
+    }
+
     private static void load() {
         loaded = true;
         Path dir = FMLPaths.CONFIGDIR.get().resolve("octocraft");
         Path png = dir.resolve("seamask.png"), json = dir.resolve("seamask.json");
-        if (!Files.exists(png) || !Files.exists(json)) return;
-        try {
-            JsonObject o = JsonParser.parseString(Files.readString(json)).getAsJsonObject();
+        boolean files = Files.exists(png) && Files.exists(json);
+        if (!files && MapScale.scale() != 500) return;              // the mod carries the 1:500 map's mask
+        try (var j = files ? Files.newInputStream(json) : SeaMask.class.getResourceAsStream("/assets/octocraft/worldmap/seamask.json");
+             var i = files ? Files.newInputStream(png) : SeaMask.class.getResourceAsStream("/assets/octocraft/worldmap/seamask.png")) {
+            if (j == null || i == null) return;
+            JsonObject o = JsonParser.parseString(new String(j.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
             cx0 = o.get("cx0").getAsInt();
             cz0 = o.get("cz0").getAsInt();
-            BufferedImage img = ImageIO.read(png.toFile());
+            BufferedImage img = ImageIO.read(i);
             w = img.getWidth();
             h = img.getHeight();
             sea = new BitSet(w * h);
@@ -49,7 +58,7 @@ public final class SeaMask {
                 for (int x = 0; x < w; x++)
                     if ((img.getRGB(x, z) & 0xFF) > 127) sea.set(z * w + x);
             present = true;
-            Octocraft.LOGGER.info("Sea mask: {}x{} chunks from {}", w, h, png);
+            Octocraft.LOGGER.info("Sea mask: {}x{} chunks from {}", w, h, files ? png : "the mod");
         } catch (Exception e) {
             Octocraft.LOGGER.warn("Sea mask {} unreadable: {}", png, e.toString());
         }

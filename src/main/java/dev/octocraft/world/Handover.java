@@ -25,8 +25,13 @@ public final class Handover {
         if (from == null || from.id.equals(to.id)) return;
         s.supplyLines.removeIf(l -> from.id.equals(l.nation) && t.id().equals(l.from));
         if (from.capitalMove != null && t.id().equals(from.capitalMove.town())) from.capitalMove = null;
-        TownRecord next = largest(server, from.id);
-        if (t.id().equals(from.capital)) from.capital = next == null ? null : next.id();
+        TownRecord next = largest(server, s, from.id);
+        if (next == null) next = largest(server, null, from.id);             // every one of them occupied
+        if (t.id().equals(from.capital)) {
+            from.capital = next == null ? null : next.id();
+            if (next != null) dev.octocraft.world.diplo.DiplomacyService.broadcast(server, net.minecraft.network.chat.Component.literal(
+                    "§6" + from.name + " has lost " + t.name() + ": " + next.name() + " is its capital now."));
+        }
         TownRecord home = from.capital == null ? null : OctoWorld.get(server).town(from.capital).orElse(next);
         for (int i = 0; i < s.divisions.size(); i++) {
             var d = s.divisions.get(i);
@@ -35,10 +40,11 @@ public final class Handover {
         for (var f : s.fleets) if (from.id.equals(f.nation) && t.id().equals(f.home)) f.home = null;
     }
 
+    /** its largest town ({@code free}: of those not occupied) */
     @Nullable
-    private static TownRecord largest(MinecraftServer server, UUID nation) {
+    static TownRecord largest(MinecraftServer server, @Nullable WorldSnapshot free, UUID nation) {
         TownData td = TownData.get(server);
-        return OctoWorld.get(server).towns().stream().filter(t -> nation.equals(t.nation()))
+        return OctoWorld.get(server).towns().stream().filter(t -> nation.equals(t.nation()) && (free == null || !free.occupations.containsKey(t.id())))
                 .max(Comparator.comparingInt(t -> td.state(t.id()).population)).orElse(null);
     }
 }

@@ -82,6 +82,14 @@ public final class TownState {
 
     public double landmark(String key) { return landmark.getOrDefault(key, 0.0); }
 
+    /** the highest level (Levels) the nation's technologies allow its shops and its mines; refreshed with the laws. Not saved. */
+    public int shopLevel = 1, mineLevel = 1;
+
+    public int levelCap(String type) { return type.equals("mine") ? mineLevel : shopLevel; }
+
+    /** its farms may use tractors; its houses may go up higher (the tech tree); refreshed with the laws. Not saved. */
+    public boolean tractors, tall;
+
     /** the nation's treasury is empty and its budget laws went unpaid today. Not saved. */
     public boolean unpaid;
     public double growthTimer;
@@ -94,6 +102,8 @@ public final class TownState {
     public Map<String, Integer> workers = new java.util.LinkedHashMap<>();
     /** Derived: the job rows (server computes; the client receives them). Synced, not saved. */
     public List<Labour.Job> jobs = new ArrayList<>();
+    /** explorers called back and still on their way home (world.Explorers). Not saved. */
+    public int away;
     /** Gathering: fractional items owed per resource, and why it stopped. Not saved. */
     public final Map<String, Double> gatherAcc = new java.util.HashMap<>();
     public String gatherStatus = "";
@@ -128,9 +138,22 @@ public final class TownState {
      * this also opens this town's own stock to theirs: only towns set to it share)
      */
     public int autoSupply = AUTO_DOMESTIC;
+    /** auto-supply from one chosen town only (null: the nearest that can spare it), and its depot, station or port (-1: any) */
+    public java.util.UUID autoFrom;
+    public int autoTerminal = -1;
+    /** why the chosen depot isn't sending ("" when it is, or nothing is needed) */
+    public String autoNote = "";
     public static final int AUTO_OFF = 0, AUTO_DOMESTIC = 1, AUTO_ALLIES = 2;
     /** items the town never spends to pay a generic building supply (C21: no gold for "metal"), item keys. Saved, synced. */
     public final java.util.Set<String> neverSpend = new java.util.TreeSet<>();
+    /** foods and luxuries the people may not use, so the town can lay up a stock of them (builders, factories, the army and trade
+     *  still may), item keys. Saved, synced. */
+    public final java.util.Set<String> keptFromPeople = new java.util.TreeSet<>();
+    /** the stock ledger, item key -> count: what the people, builders, workshops and shipments must leave in stock ({@link #spare}),
+     *  and the stock at which workshops and gatherers stop making more ({@link #full}). Saved, synced. */
+    public final Map<String, Integer> reserve = new TreeMap<>(), limit = new TreeMap<>();
+    /** goods at their limit: made again once a tenth has gone. Not saved. */
+    private final java.util.Set<String> atLimit = new java.util.HashSet<>();
     /** lay pathways from finished buildings' doors to the nearest road (C35, TownPaths); costs builders and supplies. Saved. */
     public boolean autoPaths = true;
     private it.unimi.dsi.fastutil.longs.LongOpenHashSet roadCols;
@@ -265,11 +288,40 @@ public final class TownState {
 
     // ---- building supplies ----
 
+    /** how many of the good may be used: the stock above what the ledger keeps back */
+    public int spare(String key) { return Math.max(0, stockpile.getOrDefault(key, 0) - reserve.getOrDefault(key, 0)); }
+
+    public int spare(ItemReq req) {
+        if (req.item() != null) return spare(key(req.item()));
+        int n = 0;
+        for (String k : stockpile.keySet()) if (req.matches(item(k))) n += spare(k);
+        return n;
+    }
+
+    /** is there as much of the good as the ledger wants? */
+    public boolean full(String key) {
+        int max = limit.getOrDefault(key, 0), have = stockpile.getOrDefault(key, 0);
+        boolean full = max > 0 && have >= (atLimit.contains(key) ? max * 0.9 : max);
+        if (full) atLimit.add(key);
+        else atLimit.remove(key);
+        return full;
+    }
+
+    /** may the people use this good (eat it, enjoy it)? */
+    public boolean peopleMayUse(String key) { return !keptFromPeople.contains(key) && !neverSpend.contains(key); }
+
+    /** units of a supply the people may use (Food, Luxuries) */
+    public int peopleSupply(Defs.Supply s) {
+        int n = 0;
+        for (var e : stockpile.entrySet()) if (peopleMayUse(e.getKey())) n += s.value(item(e.getKey())) * spare(e.getKey());
+        return n;
+    }
+
     /** Supply units of one category in the stockpile (items on the never-spend list left out). */
     public int supply(Defs.Supply s) {
         int n = 0;
         for (var e : stockpile.entrySet())
-            if (!neverSpend.contains(e.getKey())) n += s.value(item(e.getKey())) * e.getValue();
+            if (!neverSpend.contains(e.getKey())) n += s.value(item(e.getKey())) * spare(e.getKey());
         return n;
     }
 
@@ -283,10 +335,15 @@ public final class TownState {
 
     /** the same, telling {@code taken} each item key and count used */
     public int takeSupply(Defs.Supply s, int amount, java.util.function.ObjIntConsumer<String> taken) {
+        return takeSupply(s, amount, taken, k -> !neverSpend.contains(k));
+    }
+
+    /** the same, of the goods {@code may} allows */
+    public int takeSupply(Defs.Supply s, int amount, java.util.function.ObjIntConsumer<String> taken, java.util.function.Predicate<String> may) {
         int got = 0;
         List<Map.Entry<String, Integer>> matching = new ArrayList<>();
         for (var e : stockpile.entrySet())
-            if (s.value(item(e.getKey())) > 0 && !neverSpend.contains(e.getKey())) matching.add(e);
+            if (s.value(item(e.getKey())) > 0 && may.test(e.getKey())) matching.add(e);
         matching.sort((a, b) -> s.value(item(b.getKey())) - s.value(item(a.getKey())));
         List<String> empty = new ArrayList<>();
         for (var e : matching) {
@@ -294,7 +351,7 @@ public final class TownState {
             int need = amount - got;
             if (need <= 0) break;
             // big items: only as many as fit without overshooting, unless it's the last resort
-            int n = Math.min(e.getValue(), Math.max(need / v, 0));
+            int n = Math.min(spare(e.getKey()), Math.max(need / v, 0));
             if (n == 0) continue;
             got += n * v;
             e.setValue(e.getValue() - n);
@@ -303,9 +360,9 @@ public final class TownState {
         }
         for (var e : matching) {                                  // remainder: smallest item that covers it
             if (got >= amount) break;
-            if (e.getValue() <= 0) continue;
+            if (spare(e.getKey()) <= 0) continue;
             int v = s.value(item(e.getKey()));
-            int n = Math.min(e.getValue(), (amount - got + v - 1) / v);
+            int n = Math.min(spare(e.getKey()), (amount - got + v - 1) / v);
             got += n * v;
             e.setValue(e.getValue() - n);
             if (taken != null && n > 0) taken.accept(e.getKey(), n);
@@ -368,11 +425,31 @@ public final class TownState {
         t.putInt("nextId", nextBuildingId);
         t.putBoolean("noAutoSupply", autoSupply == AUTO_OFF);
         t.putInt("autoSupply", autoSupply);
+        if (autoFrom != null) {
+            t.putUUID("autoFrom", autoFrom);
+            t.putInt("autoTerminal", autoTerminal);
+            t.putString("autoNote", autoNote);
+        }
         if (!autoPaths) t.putBoolean("noAutoPaths", true);
         if (!neverSpend.isEmpty()) {
             ListTag ns = new ListTag();
             for (String k : neverSpend) ns.add(net.minecraft.nbt.StringTag.valueOf(k));
             t.put("neverSpend", ns);
+        }
+        if (!keptFromPeople.isEmpty()) {
+            ListTag ks = new ListTag();
+            for (String k : keptFromPeople) ks.add(net.minecraft.nbt.StringTag.valueOf(k));
+            t.put("keptFromPeople", ks);
+        }
+        if (!reserve.isEmpty()) {
+            CompoundTag rt = new CompoundTag();
+            reserve.forEach(rt::putInt);
+            t.put("reserve", rt);
+        }
+        if (!limit.isEmpty()) {
+            CompoundTag lt = new CompoundTag();
+            limit.forEach(lt::putInt);
+            t.put("limit", lt);
         }
         CompoundTag as = new CompoundTag();
         assigned.forEach(as::putInt);
@@ -408,10 +485,19 @@ public final class TownState {
         s.enslaved = t.getInt("enslaved");
         s.growthTimer = t.getDouble("growth");
         s.nextBuildingId = Math.max(1, t.getInt("nextId"));
+        if (t.hasUUID("autoFrom")) {
+            s.autoFrom = t.getUUID("autoFrom");
+            s.autoTerminal = t.getInt("autoTerminal");
+            s.autoNote = t.getString("autoNote");
+        }
         s.autoSupply = t.contains("autoSupply") ? Math.max(AUTO_OFF, Math.min(AUTO_ALLIES, t.getInt("autoSupply")))
                 : t.getBoolean("noAutoSupply") ? AUTO_OFF : AUTO_DOMESTIC;     // the on / off switch from before
         s.autoPaths = !t.getBoolean("noAutoPaths");
         for (Tag x : t.getList("neverSpend", Tag.TAG_STRING)) s.neverSpend.add(x.getAsString());
+        for (Tag x : t.getList("keptFromPeople", Tag.TAG_STRING)) s.keptFromPeople.add(x.getAsString());
+        CompoundTag rt = t.getCompound("reserve"), lt = t.getCompound("limit");
+        for (String k : rt.getAllKeys()) s.reserve.put(k, rt.getInt(k));
+        for (String k : lt.getAllKeys()) s.limit.put(k, lt.getInt(k));
         CompoundTag as = t.getCompound("assigned");
         for (String k : as.getAllKeys()) s.assigned.put(k, as.getInt(k));
         CompoundTag ri = t.getCompound("richness");

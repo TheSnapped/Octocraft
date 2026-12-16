@@ -4,7 +4,7 @@ blender_guns.py and exported to the game's mesh format (assets/octocraft/train_m
     blender -b --factory-startup -P tools/blender_period_guns.py -- <out dir> [names...]
 
 kinds: rifle (the service breech-loader), smg (the cavalry carbine), musket (the muzzle-loading rifle-musket),
-marksman (the service rifle with a long sharpshooter's telescope).
+marksman (the service rifle with a long sharpshooter's telescope), magazine (the smokeless repeater of 1886-1909).
 
 Breech actions, from period photographs and museum specimens:
   martini   Martini-Henry / Peabody-Martini: a box frame, the lever behind the trigger guard, no hammer
@@ -13,6 +13,8 @@ Breech actions, from period photographs and museum specimens:
   bolt      Chassepot, Mauser 1871, Vetterli, Berdan II, Beaumont, Murata: single-shot turning bolts
   rolling   Remington rolling block: a flat frame, the hammer and the rolling breechblock on two pins
   werndl    Werndl M1867: a drum breech turned by a thumb lever, a side hammer
+  flint     the smoothbore of 1836 (Brown Bess, Charleville 1822, Potsdam 1809): a flintlock's cock, frizzen and pan
+  match     the matchlock still carried in Japan and China in 1836: a serpentine with its slow match, a short curved stock
   musket    Enfield P1853 rifle-musket: percussion lock, three bands, brass furniture, the ramrod
 Axes as in blender_guns.py: x toward the muzzle, y up, z to the right; metres; the origin at the trigger.
 """
@@ -49,8 +51,9 @@ def furniture(p, by, muzzle):
         tube(p.get("barrel_x", 0.10), muzzle, p.get("barrel_r", 0.011), by, 0, seg=20, r1=p.get("muzzle_r", 0.0085),
              hollow=0.0055)
         rs = p.get("rear_x", 0.2)
-        box((rs, by + 0.014, 0), (0.07, 0.007, 0.022), bevel=0.0015)                 # the ladder rear sight
-        box((rs + 0.012, by + 0.026, 0), (0.006, 0.02, 0.02), bevel=0.001)
+        if not p.get("smooth"):                                                      # the ladder rear sight (a smoothbore has none)
+            box((rs, by + 0.014, 0), (0.07, 0.007, 0.022), bevel=0.0015)
+            box((rs + 0.012, by + 0.026, 0), (0.006, 0.02, 0.02), bevel=0.001)
         box((muzzle - 0.03, by + 0.013, 0), (0.012, 0.009, 0.004), bevel=0.0008)     # the front sight blade
         if p.get("rod", True):
             tube(p["fore"] - 0.02, muzzle - 0.02, 0.0032, by - 0.017, 0, seg=8)        # cleaning rod / ramrod
@@ -126,11 +129,79 @@ def single_shot(name, p):
             cyly((0.012, by + 0.016, 0.012), 0.0035, 0.012, seg=8)               # the nipple
         lock_plate(-0.14, 0.03, by)
         hammer(0.0, by + 0.004, z=0.016)
+    elif a == "flint":
+        with fin(steel):
+            box((0.03, by + 0.002, 0.0), (0.06, 0.022, 0.028), bevel=0.003)       # the breech
+        lock_plate(-0.085, 0.06, by, fin_="bright")
+        with fin("bright"):
+            cylz((-0.035, by - 0.012, 0.0205), 0.008, 0.007, seg=12)              # the cock: a swan neck on its pin, the jaws at the top
+            prism([(-0.041, by - 0.012), (-0.029, by - 0.012), (-0.028, by + 0.010), (-0.018, by + 0.026), (-0.030, by + 0.030),
+                   (-0.044, by + 0.012)], 0.017, 0.023, bevel=0.001)
+            box((-0.016, by + 0.026, 0.02), (0.022, 0.005, 0.014), bevel=0.001); box((-0.016, by + 0.038, 0.02), (0.022, 0.005, 0.014), bevel=0.001)
+            cyly((-0.022, by + 0.038, 0.02), 0.0025, 0.022, seg=8)                # the jaw screw
+            prism([(0.012, by + 0.010), (0.040, by + 0.008), (0.040, by + 0.013), (0.020, by + 0.016), (0.016, by + 0.046), (0.009, by + 0.044)],
+                  0.014, 0.027, bevel=0.001)                                      # the frizzen, shut over the pan
+            prism([(0.030, by - 0.008), (0.062, by - 0.004), (0.062, by), (0.030, by - 0.002)], 0.017, 0.021, bevel=0.0006)      # its spring
+        with fin("brass" if p.get("brass") else "bright"):
+            box((0.022, by + 0.002, 0.022), (0.030, 0.010, 0.014), bevel=0.002)   # the pan
+        with fin("fieldgrey"):
+            prism([(-0.014, by + 0.0285), (0.006, by + 0.031), (-0.014, by + 0.0355)], 0.015, 0.025, bevel=0.0005)               # the flint
+    elif a == "match":
+        with fin("brass"):
+            prism([(-0.075, by - 0.02), (0.05, by - 0.016), (0.055, by - 0.004), (-0.07, by - 0.004)], 0.015, 0.0185, bevel=0.0008)  # the brass plate
+            prism([(0.030, by - 0.008), (0.042, by - 0.008), (0.036, by + 0.022), (0.012, by + 0.034), (0.008, by + 0.028), (0.026, by + 0.016)],
+                  0.019, 0.024, bevel=0.001)                                      # the serpentine, bowing back to the pan
+            box((0.006, by + 0.004, 0.02), (0.026, 0.010, 0.014), bevel=0.002)    # the pan and its cover
+        with fin("canvas"):
+            tube(-0.010, 0.016, 0.0028, by + 0.031, 0.0215, seg=8)                # the slow match
+            for k in range(5): torus_x(-0.11 - k * 0.009, by - 0.042, 0, 0.029, 0.0032)      # the rest of it round the wrist
     if p.get("scope"):
         scope(p, by)
 
 
+def magazine_rifle(name, p):
+    """the smokeless repeaters of 1886-1909: a bolt action and, below it, the magazine as each of them had it"""
+    muzzle = p["length"] + p["butt"]
+    bolt_action(name, dict(p, cap=p.get("cap", muzzle - p["fore"] + 0.012)))       # the nose cap sits on the end of the wood
+    by = p.get("bore_y", 0.022)
+    if p.get("full_guard"):                                 # the Lee-Enfield: wood over the barrel to the very nose
+        with fin(p["wood"]):
+            for x0, x1 in ((0.262, p["bands"][0] - 0.01), (p["bands"][0] + 0.012, p["fore"] - 0.004)):
+                G.loft([G.section(x, by - 0.006, by + 0.0155, 0.032, 0.024, n=12) for x in (x0, (x0 + x1) / 2, x1)])
+    with fin(p.get("steel", "blued")):
+        if p.get("clipbox"):                                # Mannlicher, Carcano, Mosin, early Mauser: a fixed box before the guard
+            x0, x1, depth = p["clipbox"]
+            prism([(x0, -0.028), (x1, -0.028), (x1 - 0.006, -0.036 - depth * 0.8), (x0 + 0.012, -0.036 - depth)], -0.0115, 0.0115, bevel=0.0015)
+        if p.get("cover"):                                  # Arisaka: the sliding dust cover over the bolt
+            tube(-0.075, 0.12, 0.0185, by, 0, seg=20, bevel=0.0005)
+        if p.get("lebel"):                                  # Lebel: a deep steel receiver, the butt and the fore-end joined to it
+            prism([(-0.075, by + 0.012), (0.115, by + 0.012), (0.115, -0.034), (-0.05, -0.04), (-0.075, -0.03)], -0.0185, 0.0185, bevel=0.002)
+        if p.get("rod_hook"):                               # the stacking rod beside the muzzle
+            tube(p["fore"], p["length"] + p["butt"] - 0.02, 0.003, by - 0.012, 0.012, seg=8)
+
+
 R = dict(butt=-0.43, wood="walnut", pistol=0.0)
+M = dict(R, bent=False, knob=0.0085)
+MAUSER = dict(M, length=1.235, fore=0.64, bands=[0.38, 0.58], clipbox=(0.0, 0.085, 0.034))
+MANNLICHER = dict(M, length=1.272, fore=0.66, bands=[0.40, 0.60], clipbox=(0.0, 0.095, 0.052), handle_x=-0.035, hood=False)
+# the Maxim's and Vickers' age: each culture's own, or the one it was sold (docs/TECH_TREE.md, "Weapons by culture")
+MAGAZINES = {
+    "british": dict(M, length=1.13, fore=0.655, bands=[0.36], box_mag=True, full_guard=True, bent=True, handle_x=-0.055, hood=False, label="SMLE Mk III"),
+    "american": dict(M, length=1.097, fore=0.56, bands=[0.32, 0.52], bent=True, handle_x=-0.05, label="Springfield M1903"),
+    "french": dict(M, length=1.307, fore=0.70, bands=[0.44, 0.66], lebel=True, no_guard=True, hood=False, handle_x=-0.04, rod_hook=True, label="Lebel Mle 1886/93"),
+    "german": dict(M, length=1.25, fore=0.64, bands=[0.38, 0.60], pistol=0.02, hood=False, label="Gewehr 98"),
+    "austrian": dict(MANNLICHER, label="Mannlicher M1895"),
+    "italian": dict(M, length=1.285, fore=0.68, bands=[0.40, 0.62], clipbox=(-0.005, 0.085, 0.046), handle_x=-0.035, hood=False, label="Carcano M1891"),
+    "spanish": dict(MAUSER, clipbox=None, label="Mauser M1893"),
+    "russian": dict(M, length=1.306, fore=0.72, bands=[0.42, 0.64], receiver="hex", clipbox=(0.0, 0.085, 0.044), wood="birch", knob=0.009, hood=False,
+                    label="Mosin-Nagant M1891"),
+    "swedish": dict(MAUSER, length=1.26, clipbox=None, steel="blued", label="Mauser m/96"),
+    "dutch": dict(MANNLICHER, length=1.295, clipbox=(0.0, 0.09, 0.046), label="Mannlicher M.95"),
+    "ottoman": dict(MAUSER, clipbox=None, pistol=0.02, label="Mauser M1903"),
+    "south_american": dict(MAUSER, length=1.24, clipbox=None, pistol=0.02, hood=False, label="Mauser Modelo 1909"),
+    "japanese": dict(M, length=1.275, fore=0.68, bands=[0.40, 0.62], wood="beech", cover=True, knob=0.0095, label="Arisaka Type 38"),
+    "chinese": dict(MAUSER, length=1.245, jacket=0.0125, label="Hanyang 88"),
+}
 RIFLES = {
     "british": dict(R, action="martini", length=1.25, fore=0.66, bands=[0.62], label="Martini-Henry Mk II"),
     "american": dict(R, action="trapdoor", length=1.32, fore=0.76, bands=[0.42, 0.7], label="Springfield Model 1873"),
@@ -164,7 +235,63 @@ MUSKETS = {"british": "Enfield Pattern 1853 rifle-musket", "american": "Springfi
            "south_american": "Enfield P1853 rifle-musket", "japanese": "Enfield P1853 (Minie-ju)",
            "chinese": "Tower percussion musket", "indian": "Enfield Pattern 1853 rifle-musket"}
 
-GUNS = {}
+SMOOTHBORES = {"british": "India Pattern musket (Brown Bess)", "american": "Springfield Model 1822 musket", "french": "Fusil Mle 1822",
+               "german": "Potsdam musket M1809", "austrian": "Infantry musket M1798", "italian": "Piedmontese musket M1814",
+               "spanish": "Fusil Modelo 1828", "russian": "Infantry musket M1828", "swedish": "Musket m/1815", "dutch": "Infantry musket M1815",
+               "ottoman": "Nizam flintlock musket", "south_american": "India Pattern musket (Brown Bess)", "japanese": "Tanegashima matchlock",
+               "chinese": "Green Standard matchlock"}
+
+def bayonet(name, p):
+    """a bayonet on its own, at the place it takes on the gun: the origin is the muzzle, on the bore's axis"""
+    k = p["kind"]
+    if k == "socket":                                     # the ring bayonet: a sleeve round the barrel, an elbow, a three-edged blade
+        with fin("bright"):
+            tube(-0.072, 0.004, 0.0135, 0, 0, seg=18, hollow=0.0105)
+            tube(-0.04, -0.034, 0.0155, 0, 0, seg=18, hollow=0.0130)
+            grp_path = [(-0.004, 0, 0.012), (0.012, 0, 0.026), (0.03, 0, 0.0285)]
+            for q, r in zip(grp_path, grp_path[1:]):
+                G.rod(q, r, 0.0052, seg=10)
+            blade([(0.026, 0.0075), (0.06, 0.0085), (0.36, 0.0062), (0.43, 0.0035), (0.447, 0.0004)], 0.0285)
+    else:
+        sabre = k == "sabre"
+        L, y, w = (0.57, -0.027, 0.0135) if sabre else (0.385, -0.027, 0.0120)
+        with fin("brass" if sabre else "walnut"):         # the grip lies along the barrel, under it
+            prism([(-0.128, y - 0.012), (-0.118, y - 0.017), (-0.07, y - 0.012), (-0.012, y - 0.014), (-0.006, y - 0.012), (-0.006, y + 0.009),
+                   (-0.128, y + 0.009)], -0.0095, 0.0095, bevel=0.003)
+        with fin("bright"):
+            box((-0.002, y - 0.004, 0), (0.007, 0.052 if sabre else 0.04, 0.013), bevel=0.0015)   # the crossguard
+            torus_x(-0.002, 0, 0, 0.0105, 0.0028, seg=18)                                         # the muzzle ring
+            if not sabre:
+                box((-0.13, y - 0.002, 0), (0.012, 0.026, 0.017), bevel=0.003)                    # the pommel
+            n, up, lo = 16, [], []
+            for i in range(n + 1):
+                t = i / n
+                x = t * L
+                bend = (0.010 * __import__("math").sin(t * 6.283) if sabre else 0)                # the yataghan's double curve
+                half = w * (1 - 0.12 * t) * (1 if t < 0.86 else max(0.02, (1 - t) / 0.14))
+                up.append((x, y + bend + (half if sabre else half * (1 if t < 0.86 else 1))))
+                lo.append((x, y + bend - half))
+            prism(up + lo[::-1], -0.0022, 0.0022, bevel=0.0009)
+            with fin("steel_dark" if "steel_dark" in getattr(G, "FINISHES", {}) else "bright"):
+                for z in (-0.0024, 0.0024):                                                       # the fuller
+                    box((L * 0.4, y + 0.003, z), (L * 0.62, 0.004, 0.0006), bevel=0)
+
+
+def blade(st, z):
+    """a hollow-ground triangular blade: rings of three edges along x, at z off the bore"""
+    import math
+    G.loft([[(x, r * math.sin(math.radians(a)), z + r * math.cos(math.radians(a))) for a in (90, 210, 330)] for x, r in st], bevel=0)
+
+
+GUNS = {"bayonet_" + k: (bayonet, {"kind": k, "label": label, "length": 0.5, "butt": -0.1}) for k, label in
+        (("socket", "Socket bayonet"), ("sabre", "Sword bayonet"), ("knife", "Knife bayonet"))}
+for c, label in SMOOTHBORES.items():
+    matchlock = c in ("japanese", "chinese")
+    brass = c in ("british", "german", "ottoman", "south_american", "dutch", "japanese")
+    GUNS["smoothbore_" + c] = (single_shot, dict(R, action="match" if matchlock else "flint", length=1.32 if matchlock else 1.45, fore=0.86 if matchlock else 0.88,
+                                                 butt=-0.36 if matchlock else -0.43, bands=[0.5] if matchlock else [0.36, 0.6, 0.84], barrel_r=0.0135, muzzle_r=0.0115,
+                                                 rear_x=0.14, smooth=True, barrel_x=0.03, brass=brass, steel="blued" if matchlock else "bright",
+                                                 wood="beech" if c in ("japanese", "russian", "austrian") else "walnut", label=label))
 for c, p in RIFLES.items():
     GUNS["rifle_" + c] = (single_shot, p)
     # (no carbines or sharpshooter's rifles: only the breech-loader and the rifle-musket, 2026-12-10)
@@ -172,11 +299,15 @@ for c, p in RIFLES.items():
     GUNS["musket_" + c] = (single_shot, dict(R, action="musket", length=1.40, fore=0.84, bands=[0.38, 0.6, 0.8],
                                              brass=c in ("british", "indian", "ottoman", "chinese", "japanese", "south_american"),
                                              wood=p.get("wood", R.get("wood")), label=MUSKETS[c]))
+for c, p in MAGAZINES.items():
+    GUNS["magazine_" + c] = (magazine_rifle, p)
 
 
 def export(name, spec):
     fn, p = spec
-    if fn in (single_shot,):                # the base exporter keys bore height off its own builders
+    if fn is bayonet:
+        G.export(name, spec)
+    elif fn in (single_shot, magazine_rifle):                # the base exporter keys bore height off its own builders
         G.export(name, (G.bolt_action if False else fn, dict(p, bore_y=p.get("bore_y", 0.022))))
     else:
         G.export(name, (fn, dict(p, bore_y=0.03)))

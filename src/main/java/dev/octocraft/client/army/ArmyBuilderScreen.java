@@ -109,20 +109,24 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
 
     private static DivisionStats stats() {
         List<String> s = Arrays.asList(slots);
-        return DivisionStats.of(s.subList(0, DivisionTemplate.LINE), s.subList(DivisionTemplate.LINE, slots.length), quality);
+        return DivisionStats.of(s.subList(0, DivisionTemplate.LINE), s.subList(DivisionTemplate.LINE, slots.length), issued());
     }
 
     /** one unit at the current quality (its cost, men, kit and figures as the server will count them) */
     private static DivisionStats one(UnitType u) {
-        return u.support() ? DivisionStats.of(List.of(), List.of(u.id()), quality) : DivisionStats.of(List.of(u.id()), List.of(), quality);
+        return u.support() ? DivisionStats.of(List.of(), List.of(u.id()), issued()) : DivisionStats.of(List.of(u.id()), List.of(), issued());
     }
+
+    /** the quality as the nation can arm it (world.tech) */
+    private static ArmyQuality issued() { return dev.octocraft.world.tech.TechService.issue(ClientState.snapshot, ClientState.myNation(), quality); }
 
     private static List<UnitType> cards() {
         Nation n = ClientState.myNation();
         String culture = n == null ? null : n.culture;
         List<UnitType> out = new ArrayList<>();
         for (UnitType u : UnitType.ALL.values())                 // another culture's own units are not shown at all
-            if (u.availableTo(culture) && !UnitType.NATIVE.equals(u.culture()) && u.profile().arm().equals(ARMS[arm])) out.add(u);
+            if (u.availableTo(culture) && !UnitType.NATIVE.equals(u.culture())
+                    && dev.octocraft.world.tech.TechService.allowed(ClientState.snapshot, n, "unit:" + u.id()) && u.profile().arm().equals(ARMS[arm])) out.add(u);
         return out;
     }
 
@@ -405,9 +409,9 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
             if (sel) g.fill(x + 6, ry - 1, x + 146, ry + ROW - 1, 0x40C8A45A);
             else if (t == over) g.fill(x + 6, ry - 1, x + 146, ry + ROW - 1, 0x30FFFFFF);
             boolean star = Formations.builtIn(t);
-            g.drawString(font, font.plainSubstrByWidth((star ? "★ " : "") + t.name, 136), x + 8, ry, sel ? GOLD : TEXT);
+            dev.octocraft.client.Theme.line(g, font, (star ? "★ " : "") + t.name, 136, x + 8, ry, sel ? GOLD : TEXT, true);
             if (t == over) {
-                DivisionStats s = t.stats();
+                DivisionStats s = t.stats(ClientState.snapshot, ClientState.myNation());
                 Tips.show(t.name + (star ? " (starter formation: fixed, duplicate it to change it)" : "") + "\n" + s.men + " men, "
                         + s.cost + " coins, " + Math.round(s.upkeepPerDay()) + " coins a day\n" + s.quality.label() + "\nClick to open it.");
             }
@@ -419,9 +423,9 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
         int lines = 0, sups = 0;
         for (int i = 0; i < slots.length; i++) if (!slots[i].isEmpty()) { if (i < DivisionTemplate.LINE) lines++; else sups++; }
         String title = (dirty() ? "• " : "") + (editName.isBlank() ? "(unnamed)" : editName) + (builtIn() ? " ★" : "");
-        g.drawString(font, font.plainSubstrByWidth(title, 112), midX(), top() + 22, GOLD);
-        g.drawString(font, "Line " + lines + "/" + DivisionTemplate.LINE + "  ·  Support " + sups + "/" + DivisionTemplate.SUPPORT,
-                midX() + 120, top() + 22 + 0, DIM);
+        dev.octocraft.client.Theme.line(g, font, title, 112, midX(), top() + 22, GOLD, true);
+        dev.octocraft.client.Theme.line(g, font, "Line " + lines + "/" + DivisionTemplate.LINE + " · Support " + sups + "/" + DivisionTemplate.SUPPORT,
+                cardsX() - midX() - 118, midX() + 114, top() + 22, DIM, true);
         g.drawString(font, "Support companies", midX(), cellY(DivisionTemplate.LINE) - 10, DIM);
         for (int i = 0; i < slots.length; i++) {
             int cx = cellX(i), cy = cellY(i);
@@ -436,7 +440,7 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
             g.fill(cx, cy, cx + CELL_W, cy + CELL_H, over ? fill + 0x20000000 : fill);
             g.renderOutline(cx, cy, CELL_W, CELL_H, over ? 0xFFC8A45A : 0x60C8A45A);
             if (u != null) {
-                g.drawString(font, font.plainSubstrByWidth(ArmyScreen.shortName(u.id()), CELL_W - 4), cx + 3, cy + 2, TEXT);
+                dev.octocraft.client.Theme.line(g, font, ArmyScreen.shortName(u.id()), CELL_W - 4, cx + 3, cy + 2, TEXT, true);
                 g.drawString(font, quality.men(u.men()) + " men", cx + 3, cy + 11, DIM);
                 if (over) Tips.show(u.name() + "\nLeft click: remove. Right click: move or add another.");
             } else if (over) Tips.show(i < DivisionTemplate.LINE ? "An empty line slot: click a unit card to fill it" : "An empty support slot: pick from Support");
@@ -473,7 +477,7 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
                         "A full load from the depots. It scales with the men raised (ammunition, food), the horses (" + horses
                                 + ", fodder) and the batteries (shells), never with the number of units: big armies are fed by the same wagons and depots."}};
         for (String[] r : rows) {
-            g.drawString(font, font.plainSubstrByWidth(r[0], sw), sx, sy, TEXT);
+            dev.octocraft.client.Theme.line(g, font, r[0], sw, sx, sy, TEXT, true);
             if (hover) Tips.region(mx, my, sx, sy - 1, sw, 10, r[1]);
             sy += 10;
         }
@@ -492,14 +496,14 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
 
     private void renderKit(GuiGraphics g, int x, int y, DivisionStats d, @Nullable TownRecord town, @Nullable TownState st, boolean hover, int mx, int my) {
         int ky = y + 176;
-        g.drawString(font, font.plainSubstrByWidth("Kit needed" + (town == null ? "" : " / in " + town.name()), 138), x + 8, ky, DIM);
+        dev.octocraft.client.Theme.line(g, font, "Kit needed" + (town == null ? "" : " / in " + town.name()), 138, x + 8, ky, DIM, true);
         ky += 11;
         for (var e : d.equipment.entrySet()) {
             if (ky > y + H - 38) { g.drawString(font, "…", x + 8, ky, DIM); break; }
             int have = st == null ? 0 : st.stockpile.getOrDefault(e.getKey(), 0);
             String name = TownState.item(e.getKey()).getDescription().getString();
             String c = e.getValue() + "/" + have;
-            g.drawString(font, font.plainSubstrByWidth(name, 136 - font.width(c) - 4), x + 8, ky, TEXT);
+            dev.octocraft.client.Theme.line(g, font, name, 136 - font.width(c) - 4, x + 8, ky, TEXT, true);
             g.drawString(font, c, x + 144 - font.width(c), ky, have >= e.getValue() ? GREEN : RED);
             if (hover) Tips.region(mx, my, x + 6, ky - 1, 140, 10, name + ": the design needs " + e.getValue() + ", "
                     + (town == null ? "no barracks town" : town.name() + " has " + have));
@@ -533,12 +537,11 @@ public class ArmyBuilderScreen extends Screen implements StrategicUi {
             String why = blocker(u, one, town, st);
             g.fill(cx + 2, ry + 3, cx + 5, ry + 8, why == null ? GREEN : RED);
             String costs = one.cost + "c";
-            g.drawString(font, font.plainSubstrByWidth(u.name() + (u.culture() != null ? " ✦" : ""), cw - 12 - font.width(costs)), cx + 8, ry + 2,
-                    u.culture() != null ? GOLD : TEXT);
+            dev.octocraft.client.Theme.line(g, font, u.name() + (u.culture() != null ? " ✦" : ""), cw - 12 - font.width(costs), cx + 8, ry + 2, u.culture() != null ? GOLD : TEXT, true);
             g.drawString(font, costs, cx + cw - 3 - font.width(costs), ry + 2, GOLD);
             String line = one.men + " men · atk " + Math.round(one.soft) + " def " + Math.round(one.defence) + " · " + String.format("%.0f", one.speed) + " km/h"
                     + (p.skirmish() ? " · skirm." : "") + (p.chargeBonus() >= 1 ? " · charge" : "") + (p.indirect() ? " · indirect" : "");
-            g.drawString(font, font.plainSubstrByWidth(line, cw - 10), cx + 8, ry + 12, DIM);
+            dev.octocraft.client.Theme.line(g, font, line, cw - 10, cx + 8, ry + 12, DIM, true);
             if (u == over) Tips.show(cardTip(u, one, p, why));
         }
         g.disableScissor();

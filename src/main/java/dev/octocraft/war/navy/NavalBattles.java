@@ -60,6 +60,7 @@ public final class NavalBattles {
         for (NavalBattle b : new ArrayList<>(ACTIVE)) {
             // ships whose fleet is gone (laid up, merged, removed) leave the battle
             b.ships.removeIf(s -> { Fleet f = fleets.get(s.fleet); return f == null || !s.sunk && !f.ships.contains(s.ship); });
+            if (!w.safe.isEmpty() && b.ships.stream().anyMatch(s -> w.safe.contains(s.nation))) b.over = true;   // a truce: they part
             if (now % 20 == 0) {
                 b.openSea.clear();
                 b.withdrawing.clear();
@@ -75,7 +76,7 @@ public final class NavalBattles {
                 }
             }
             b.water = (x, z) -> Fleets.water(level, x, z);
-            if (b.active(0) > 0 && b.active(1) > 0) b.step(dt);
+            if (!b.over && b.active(0) > 0 && b.active(1) > 0) b.step(dt);
             else b.over = true;
             for (Event e : b.events) event(server, w, b, e, fleets, now);
             effects(level, b, now);
@@ -197,7 +198,7 @@ public final class NavalBattles {
                 for (int s = 0; s < 2; s++) {
                     boolean friend = false, foe = false;
                     for (UUID nat : nations(n, s)) if (nat.equals(f.nation) || w.relation(nat, f.nation) == Relation.ALLIANCE) friend = true;
-                    for (UUID nat : nations(n, 1 - s)) if (w.relation(nat, f.nation) == Relation.WAR) foe = true;
+                    for (UUID nat : nations(n, 1 - s)) if (w.fights(nat, f.nation)) foe = true;
                     if (!friend || !foe) continue;
                     f.heading = (float) NavalBattle.bearing(f.x, f.z, c[0], c[1]);
                     n.join(f, s, command(w, f));
@@ -232,6 +233,11 @@ public final class NavalBattles {
                 tellSides(server, w, b, s.side, "§a" + by.ship.name + " has taken the " + s.cls.title() + " " + s.ship.name + " as a prize.",
                         "§c" + name + " has been taken by the enemy " + by.ship.name + ".");
             }
+            case TORPEDOED -> {
+                Warship by = e.by();
+                tellSides(server, w, b, s.side, "§c" + name + " has been torpedoed" + (by.submerged() ? " by a submarine." : "."),
+                        "§a" + by.ship.name + " has put a torpedo into " + name + ".");
+            }
             case BOARDED -> tellSides(server, w, b, e.by().side, "§a" + e.by().ship.name + "'s boarders have carried " + name + ".", "§c" + name + " was carried by boarders.");
             case REPELLED -> tellSides(server, w, b, s.side, "§c" + name + "'s boarders were driven back.", "§aWe drove off the boarders of " + name + ".");
             default -> { }
@@ -256,6 +262,14 @@ public final class NavalBattles {
             int y = level.getSeaLevel() + 2;
             double side = sh.slot() == NavalTactics.Slot.PORT ? -90 : sh.slot() == NavalTactics.Slot.STARBOARD ? 90 : 0;
             double r = Math.toRadians(from.heading + side);
+            if (sh.slot() == NavalTactics.Slot.TORPEDO) {                // no smoke: the track of bubbles
+                Warship at = b.find(sh.to());
+                if (at == null) continue;
+                for (int k = 1; k < 24; k++)
+                    level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_POP, from.x + (at.x - from.x) * k / 24, level.getSeaLevel(),
+                            from.z + (at.z - from.z) * k / 24, 3, 0.4, 0.05, 0.4, 0);
+                continue;
+            }
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, from.x + Math.cos(r) * 4, y, from.z + Math.sin(r) * 4, 12, 3, 1, 3, 0.02);
             level.playSound(null, from.x, y, from.z, dev.octocraft.registry.ModSounds.CANNON.get(), net.minecraft.sounds.SoundSource.HOSTILE, 6f, 0.7f + level.random.nextFloat() * 0.2f);
             Warship to = b.find(sh.to());
@@ -495,14 +509,15 @@ public final class NavalBattles {
                 x.putBoolean("steam", s.steaming);
                 x.putFloat("thr", (float) s.throttle);
                 x.putFloat("coal", (float) s.ship.coalShare());
-                float[] rl = new float[5], g = new float[5];
+                int slots = NavalTactics.Slot.values().length;
+                float[] rl = new float[slots], g = new float[slots];
                 for (NavalTactics.Slot sl : NavalTactics.Slot.values()) {
                     double full = s.battery.reload(sl);
                     rl[sl.ordinal()] = full <= 0 ? 0 : (float) Math.min(1, s.reload[sl.ordinal()] / full);
                     g[sl.ordinal()] = (float) s.guns[sl.ordinal()];
                 }
                 ListTag rt = new ListTag(), gt = new ListTag();
-                for (int i = 0; i < 5; i++) { rt.add(net.minecraft.nbt.FloatTag.valueOf(rl[i])); gt.add(net.minecraft.nbt.FloatTag.valueOf(g[i])); }
+                for (int i = 0; i < slots; i++) { rt.add(net.minecraft.nbt.FloatTag.valueOf(rl[i])); gt.add(net.minecraft.nbt.FloatTag.valueOf(g[i])); }
                 x.put("reload", rt);
                 x.put("guns", gt);
             }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "DDD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:coarse_dirt"
+    }
+  },
+  "result": {
+    "id": "octocraft:earth_bank",
+    "count": 6
+  }
+}

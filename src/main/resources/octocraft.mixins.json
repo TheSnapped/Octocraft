@@ -9,6 +9,7 @@
     "NoiseBasedChunkGeneratorMixin",
     "ChunkMapAccess",
     "ChunkMapMixin",
+    "FloatingKickMixin",
     "LevelWeatherMixin",
     "ServerLevelWeatherMixin",
     "TrackedEntityMixin"
@@ -16,7 +17,8 @@
   "client": [
     "ClientLevelTintMixin",
     "LevelRendererMixin",
-    "LevelRendererWeatherMixin"
+    "LevelRendererWeatherMixin",
+    "WindowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

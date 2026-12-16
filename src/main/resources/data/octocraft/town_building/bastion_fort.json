@@ -1,0 +1,14 @@
+{
+  "name": "Star Fort",
+  "category": "defence",
+  "structure": "octocraft:defence/bastion_fort",
+  "description": "A brick and stone fort with four pointed bastions, 69 blocks across: turfed ramparts with embrasures, a ditch and a bridge to the gate, vaulted casemates and a powder magazine. Takes a field gun from the town's stock; twenty-four men on the ramparts. Can be built anywhere in your nation's territory.",
+  "min_tier": "city",
+  "cost": {
+    "stone": 900,
+    "brick": 700,
+    "wood": 300
+  },
+  "effects": {},
+  "national": true
+}

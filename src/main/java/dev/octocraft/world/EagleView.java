@@ -37,6 +37,8 @@ public final class EagleView {
 
     private static final Map<UUID, View> VIEWS = new HashMap<>();
 
+    private static final int EDGE = 29_900_000 >> 4;
+
     private EagleView() {}
 
     public static void register() {
@@ -101,6 +103,7 @@ public final class EagleView {
 
     /** the camera may look here: near the player anyway, or on (or just off) the player's nation's land */
     public static boolean allowed(ServerPlayer p, int cx, int cz) {
+        if (cx < -EDGE || cx > EDGE || cz < -EDGE || cz > EDGE) return false;      // beyond the world: a ticket there brings the server down
         ChunkPos at = p.chunkPosition();
         if (Math.max(Math.abs(at.x - cx), Math.abs(at.z - cz)) <= p.server.getPlayerList().getViewDistance()) return true;
         if (p.hasPermissions(2)) return true;

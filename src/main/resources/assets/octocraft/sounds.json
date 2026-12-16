@@ -298,5 +298,159 @@
         "stream": false
       }
     ]
+  },
+  "vehicle.lorry": {
+    "subtitle": "subtitles.octocraft.vehicle.lorry",
+    "sounds": [
+      {
+        "name": "octocraft:vehicle/lorry",
+        "stream": false
+      }
+    ]
+  },
+  "combat.mg_burst": {
+    "subtitle": "subtitles.octocraft.combat.mg_burst",
+    "sounds": [
+      {
+        "name": "octocraft:combat/mg_burst1",
+        "stream": false
+      },
+      {
+        "name": "octocraft:combat/mg_burst2",
+        "stream": false
+      }
+    ]
+  },
+  "music.menu": {
+    "sounds": [
+      {
+        "name": "octocraft:music/clair_de_lune",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/moldau",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/romeo_and_juliet",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/liebestraum",
+        "stream": true
+      }
+    ]
+  },
+  "music.peace": {
+    "sounds": [
+      {
+        "name": "octocraft:music/clair_de_lune",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/moldau",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/liebestraum",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/sugar_plum_fairy",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/nocturne",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/raindrop",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/traumerei",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/gymnopedie",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/gnossienne",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/morning_mood",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/new_world_largo",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/the_swan",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/blue_danube",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/hebrides",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/abide_with_me",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/home_fires",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/roses_of_picardy",
+        "stream": true
+      }
+    ]
+  },
+  "music.war": {
+    "sounds": [
+      {
+        "name": "octocraft:music/romeo_and_juliet",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/overture_1812",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/mountain_king",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/mars",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/abide_with_me",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/home_fires",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/tipperary",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/pack_up_your_troubles",
+        "stream": true
+      },
+      {
+        "name": "octocraft:music/roses_of_picardy",
+        "stream": true
+      }
+    ]
   }
 }

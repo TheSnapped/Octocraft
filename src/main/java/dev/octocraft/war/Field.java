@@ -275,7 +275,7 @@ public final class Field {
         for (int i = 0; i < field.size(); i++)
             for (int j = i + 1; j < field.size(); j++) {
                 Division a = field.get(i), b = field.get(j);
-                if (w.relation(a.nation, b.nation) != Relation.WAR) continue;
+                if (!w.fights(a.nation, b.nation)) continue;
                 double dx = a.x - b.x, dz = a.z - b.z;
                 if (dx * dx + dz * dz > CONTACT * CONTACT) continue;
                 boolean aAtt = attacking(a), bAtt = attacking(b);
@@ -369,7 +369,7 @@ public final class Field {
             boolean real = DivisionVehicles.serving(g.id);                     // its guns stand in the world: their own shells fly
             if (!real) Artillery.missionSalvo(level, g, tgt, g.order.spread);
             for (Division e : field)
-                if (w.relation(g.nation, e.nation) == Relation.WAR && Math.hypot(e.x - tgt[0], e.z - tgt[1]) < g.order.spread + 30
+                if (w.fights(g.nation, e.nation) && Math.hypot(e.x - tgt[0], e.z - tgt[1]) < g.order.spread + 30
                         && !(real && e.deployed))
                     bombard(g, e, 1, ground.getOrDefault(g, Terrain.PLAINS), now, dmg);
             if (--g.order.rounds <= 0) { tell(server, w, g, g.name + ": fire mission complete."); next(g); }
@@ -524,7 +524,7 @@ public final class Field {
         for (Division d : field) {
             boolean enemyNear = false;
             for (Division e : field)
-                if (e != d && w.relation(d.nation, e.nation) == Relation.WAR && dist(d, e) < DISMOUNT) { enemyNear = true; break; }
+                if (e != d && w.fights(d.nation, e.nation) && dist(d, e) < DISMOUNT) { enemyNear = true; break; }
             d.mounted = d.status == Status.MOVING && !enemyNear && d.supply > 0 && motorised(d) && lift(d) > 0;
         }
         // ---- the generals learn: in battle, on the march, and what a battle taught them once it is over
@@ -557,7 +557,7 @@ public final class Field {
     /** hostile divisions within {@code r} blocks of d */
     static List<Division> enemiesNear(Division d, List<Division> field, WorldSnapshot w, double r) {
         List<Division> out = new ArrayList<>();
-        for (Division e : field) if (e != d && w.relation(d.nation, e.nation) == Relation.WAR && dist(d, e) <= r) out.add(e);
+        for (Division e : field) if (e != d && w.fights(d.nation, e.nation) && dist(d, e) <= r) out.add(e);
         return out;
     }
 
@@ -834,6 +834,10 @@ public final class Field {
         if (b.stance == Stance.CAUTIOUS) casualties *= 0.75;
         casualties *= 1.15 - 0.3 * b.xp;                         // veterans know when to keep their heads down
         if (attack) raw *= 1 - 0.3 * b.entrench;
+        if (b.works > 0) {                                                // in a real trench (war.Trenches): the rifles see only hats
+            double left = 1 - (1 - Trenches.fireLeft(b)) * Trenches.held(a);
+            raw *= a.attackTactic == Tactic.INFILTRATION ? (1 + left) / 2 : left;
+        }
         // the tactical part: formations, facing, melee or fire, the charge, the guns' shot, ground, fatigue, smoke
         Drill.Blow bw = Drill.blow(a, b, ta, t, attack && a.attackTactic == Tactic.ENVELOPMENT, now);
         raw *= bw.out();
@@ -844,12 +848,29 @@ public final class Field {
         return new Blow(raw * 0.05 * orgMul, raw * 0.00012 * casualties * (sb.hp > 0 ? 100 / Math.max(20, sb.hp) : 1), bw.melee(), bw.side());
     }
 
+    /** aeroplanes on division b in battle (war.air.AirWar, once a second): a trench keeps most of it off */
+    public static void airAttack(Division b, double attack) {
+        double s = attack * 0.5 * (1 - 0.3 * b.entrench) * (b.trenchKind == null ? 1 : 1 - b.trenchKind.cover * b.works);
+        if (b.org < 0) b.org = b.orgMax();
+        b.org = Math.max(0, b.org - s * 0.012);
+        b.equipment = Math.max(0.05, b.equipment - s * 0.00005);
+    }
+
     /** a fleet's guns on division b in battle near the coast (war.navy.Fleets, once a second) */
     public static void navalBombard(Division b, double guns) {
         double s = guns * 0.4 * b.formation.bombardment * (1 - 0.5 * b.entrench);
         if (b.org < 0) b.org = b.orgMax();
         b.org = Math.max(0, b.org - s * 0.015);
         b.equipment = Math.max(0.05, b.equipment - s * 0.00004 * (1 - b.stats().hardness * 0.7));
+    }
+
+    /** a ring fort's cupolas on division b (war.Forts, once a second) */
+    public static void fortGuns(Division b, double guns) {
+        double s = guns * 0.5 * b.formation.bombardment * (1 - 0.5 * b.entrench) * (b.trenchKind == null ? 1 : 1 - b.trenchKind.cover * b.works);
+        if (b.org < 0) b.org = b.orgMax();
+        b.org = Math.max(0, b.org - s * 0.05);
+        b.equipment = Math.max(0.05, b.equipment - s * 0.00012 * (1 - b.stats().hardness * 0.7));
+        b.men = Math.max(0, Math.min(b.men, (int) Math.ceil(b.menRaised * (0.1 + 0.9 * b.equipment))));
     }
 
     private static void bombard(Division a, Division b, double share, Terrain ga, long now, Map<Division, double[]> dmg) {
@@ -877,6 +898,7 @@ public final class Field {
         }
         s *= vs * (b.loose ? Drill.LOOSE_TAKEN : 1) * (Drill.slope(ga) ? Drill.HIGH_FIRE : 1) * (Drill.cover(ga) ? Drill.BAD_GROUND_GUNS : 1);
         s *= 1 - (shot == Drill.Ammo.SHELL ? 0.25 : 0.5) * b.entrench;       // shell bursts behind the earthworks
+        s *= Trenches.shellsLeft(b);
         return new double[] {s * 0.015 * Drill.traits(a).shock(Drill.Arm.GUNS), s * 0.00004 * (1 - b.stats().hardness * 0.7)};
     }
 
@@ -885,7 +907,7 @@ public final class Field {
         if (d.formation == Formation.HEDGEHOG && d.org > 0) return false;
         List<Double> b = new ArrayList<>();
         for (Division e : field)
-            if (w.relation(d.nation, e.nation) == Relation.WAR && dist(d, e) < CONTACT * 3) b.add(Math.toDegrees(Math.atan2(e.z - d.z, e.x - d.x)));
+            if (w.fights(d.nation, e.nation) && dist(d, e) < CONTACT * 3) b.add(Math.toDegrees(Math.atan2(e.z - d.z, e.x - d.x)));
         if (b.size() < 3) return false;
         b.sort(Double::compare);
         double gap = 360 - (b.getLast() - b.getFirst());
@@ -985,7 +1007,7 @@ public final class Field {
     private static boolean nearEnemy(WorldSnapshot w, Division d) {
         for (Division e : w.divisions)
             if (e.placed && !e.nation.equals(d.nation) && !e.stationed() && e.embarked.isEmpty() && dist(d, e) < PRESENCE
-                    && w.relation(d.nation, e.nation) == Relation.WAR) return true;
+                    && w.fights(d.nation, e.nation)) return true;
         return false;
     }
 
@@ -1247,6 +1269,9 @@ public final class Field {
         t.putFloat("facing", d.facing);
         t.putFloat("org", (float) d.orgShare());
         t.putFloat("equipment", (float) d.equipment);
+        if (own && d.works > 0 && d.trenchKind != null) t.putString("trench", d.trenchKind.title.toLowerCase(java.util.Locale.ROOT) + (d.works < 0.99 ? " (" + Math.round(d.works * 100) + "% of its front)" : ""));
+        if (own && d.digging != 0) t.putBoolean("digging", true);
+        if (own && !Rearm.readout(d).isEmpty()) t.putString("arming", Rearm.readout(d));
         t.putInt("men", d.men);
         t.putString("status", d.status.name());
         // the drill anyone who sees it can see: formations, morale, whether it is a detachment
@@ -1282,6 +1307,7 @@ public final class Field {
             t.putString("defenceTactic", d.defenceTactic.name());
             t.putString("roe", d.roe.name());
             t.putString("group", d.group);
+            if (d.front != null) t.putUUID("front", d.front);
             t.putFloat("entrench", (float) d.entrench);
             t.putFloat("xp", (float) d.xp);
             t.putString("grade", d.grade());

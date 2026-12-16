@@ -2,7 +2,8 @@
   "name": "Rifle Pits",
   "category": "defence",
   "structure": "octocraft:defence/rifle_pits",
-  "description": "A trench a section holds behind a parapet of gabions, traversed against enfilade. Eight riflemen.",
+  "description": "A trench a section holds behind a parapet of gabions, traversed against enfilade. Eight riflemen. Can be built anywhere in your nation's territory.",
+  "national": true,
   "min_tier": "settlement",
   "cost": {
     "wood": 20,

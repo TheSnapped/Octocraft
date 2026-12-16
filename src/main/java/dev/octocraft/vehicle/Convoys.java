@@ -98,6 +98,9 @@ public final class Convoys {
         }
     }
 
+    /** petrol to fill up a lorry a player drives out */
+    private static final int TANK = 5;
+
     /** the models of a shipment's vehicles or cars, front first */
     public static List<String> units(Freight f, Nation n) {
         if (f.carrier.startsWith(UNIT)) return List.of(f.carrier.substring(UNIT.length()));   // a combat vehicle: its own model
@@ -115,16 +118,26 @@ public final class Convoys {
             String model = loaded && VehicleSizes.has(base + "_loaded") ? base + "_loaded" : base;
             for (int i = 0; i < Math.max(1, f.vehicles); i++) out.add(model);
         } else {
-            String base = "horse_wagon";                       // 1850-1880: every road convoy is horse-drawn
+            String base = c != null && !c.vehicle().isEmpty() ? lorry(f.carrier, culture) : "horse_wagon";   // carts, until the lorry
             String model = loaded && VehicleSizes.has(base + "_loaded") ? base + "_loaded" : base;
             for (int i = 0; i < Math.max(1, f.vehicles); i++) out.add(model);
         }
         return out;
     }
 
+    /** the first lorries are the same everywhere; the five-tonners are each army's own */
+    public static String lorry(String carrier, String culture) {
+        if (!carrier.equals("heavy_lorry")) return "lorry_1898";
+        return switch (culture) {
+            case "german", "austrian", "ottoman", "swedish", "dutch" -> "lorry_german";
+            case "french", "italian", "russian", "spanish", "south_american" -> "lorry_french";
+            default -> "lorry_british";
+        };
+    }
+
     /** a sea carrier's model: the coal-burning steamer ("ship") is the steam clipper, the sailing merchant the clipper */
     public static String shipModel(String carrier) {
-        return carrier.equals("ship") ? "ship_steam_clipper" : "ship_clipper";
+        return carrier.equals("oil_steamer") ? "ship_steel_steamer" : carrier.equals("ship") ? "ship_steam_clipper" : "ship_clipper";
     }
 
     private static PathWalk walk(Freight f) {
@@ -461,8 +474,17 @@ public final class Convoys {
         return f == null ? 0 : f.damage.getOrDefault(v.unit, 0f);
     }
 
+    /** the nation a vehicle belongs to, or null */
+    @javax.annotation.Nullable
+    public static java.util.UUID nationOf(ServerLevel level, VehicleEntity v) {
+        Freight f = freight(level.getServer(), v.freight);
+        return f == null ? null : f.nation;
+    }
+
     static boolean hurt(ServerLevel level, VehicleEntity v, DamageSource source, float amount) {
+        if (dev.octocraft.world.Truce.shielded(level, v, source.getEntity())) return false;
         if (SettlerShips.owns(v.freight)) return SettlerShips.hurt(level, v, source, amount);
+        if (FleetShips.owns(v.freight)) return FleetShips.hurt(level, v, source, amount);
         Freight f = freight(level.getServer(), v.freight);
         if (v.wrecked()) return salvage(level, v, f, source, amount);
         if (f == null || f.wrecked.contains(v.unit)) return false;
@@ -475,6 +497,7 @@ public final class Convoys {
             f.shown = false;                                     // a stand-in's wreck stays on the field like any other
             Wrecks.destroyed(level, v);
             for (Entity p : new ArrayList<>(v.getPassengers())) p.stopRiding();    // the crew bail out
+            LogisticsService.lost(level.getServer(), f);
             if (f.driven()) wreckDriven(level, f, v);
             // half the load is lost with the vehicle
             double share = isRail(f) ? 1.0 / Math.max(1, units(f, null).size()) : 1.0 / Math.max(1, f.vehicles);
@@ -657,6 +680,7 @@ public final class Convoys {
 
     static InteractionResult interact(ServerLevel level, VehicleEntity v, Player player) {
         if (SettlerShips.owns(v.freight)) { SettlerShips.describe(level, v.freight, player); return InteractionResult.CONSUME; }
+        if (FleetShips.owns(v.freight)) return FleetShips.interact(level, v, player);
         Freight f = freight(level.getServer(), v.freight);
         if (f == null || !(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
         WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
@@ -782,7 +806,7 @@ public final class Convoys {
     /** a player's truck or wagon: remember where it is (the map shows it there) */
     static void drivenAt(MinecraftServer server, VehicleEntity v) {
         Freight f = freight(server, v.freight);
-        if (f == null || !f.driven()) return;
+        if (f == null || !f.driven() || FleetShips.owns(f.id)) return;         // a fleet's ship: the fleet is on the map
         long p = dev.octocraft.world.Route.pack((int) Math.floor(v.getX()), (int) Math.floor(v.getZ()));
         if (f.path.length == 2 && f.path[0] == p) return;
         f.path = new long[] {p, p};
@@ -842,7 +866,7 @@ public final class Convoys {
         if (f.nation.equals(player.getUUID()) || (mine != null && mine.id.equals(f.nation))) return null;   // a personal one, or the nation's
         if (mine == null) return Component.literal(owner == null ? "Found or join a nation to take vehicles." : "That belongs to " + owner.name + ".");
         if (owner == null) return null;
-        if (w.relation(mine.id, owner.id) != dev.octocraft.world.Relation.WAR)
+        if (!w.fights(mine.id, owner.id))
             return Component.literal("That belongs to " + owner.name + ": you can only seize it at war.");
         return null;
     }
@@ -932,6 +956,10 @@ public final class Convoys {
             return;
         }
         if (player.distanceTo(v) > 12) return;
+        if (FleetShips.owns(f.id)) {                             // her stores are the fleet's, not a wagon's load
+            player.displayClientMessage(Component.literal("She belongs to a fleet: her stores and laying up are in the Navy panel of the map."), true);
+            return;
+        }
         if (op == Op.HUB) { player.displayClientMessage(Supply.toggleHub(player, v, f), true); return; }
         if (op == Op.STORE) { player.displayClientMessage(Supply.store(player, v, f), true); return; }
         if (op == Op.SHIP) { player.displayClientMessage(Supply.hoist(player, v), true); return; }
@@ -1010,7 +1038,8 @@ public final class Convoys {
      */
     /** the warship classes drawn in each culture's own design (tools/blender_warships.py CULTURES) */
     private static final java.util.Set<String> NAVY_DESIGNS =
-            java.util.Set.of("ship_clipper", "ship_steam_clipper", "ship_man_of_war", "ship_ironclad", "ship_frigate", "ship_monitor");
+            java.util.Set.of("ship_clipper", "ship_steam_clipper", "ship_man_of_war", "ship_ironclad", "ship_frigate", "ship_monitor", "ship_steam_corvette",
+                    "ship_steel_steamer", "ship_torpedo_cruiser", "ship_battleship", "ship_submarine", "ship_dreadnought", "ship_destroyer", "ship_troopship");
 
     public static VehicleEntity spawnUnit(ServerLevel level, UUID owner, UUID home, String model, double x, double z, float yaw,
                                    Map<String, Integer> cargo, double fuel) {
@@ -1094,6 +1123,11 @@ public final class Convoys {
             player.displayClientMessage(Component.literal("Go to the " + c.name().toLowerCase() + " terminal in " + town.get().name() + " first"), true);
             return;
         }
+        if (!LogisticsService.known(w, mine.id, parts[0], c)) return;
+        if (!c.vehicle().isEmpty() && LogisticsService.fleet(st, c) == 0) {
+            player.displayClientMessage(Component.literal(town.get().name() + " has no " + c.name().toLowerCase() + "s: the foundry builds them"), true);
+            return;
+        }
         if (LogisticsService.fleet(st, c) - LogisticsService.busy(w, tid, parts[0]) <= 0) {
             player.displayClientMessage(Component.literal("All of " + town.get().name() + "'s " + c.name().toLowerCase() + "s are out"), true);
             return;
@@ -1115,6 +1149,13 @@ public final class Convoys {
             player.displayClientMessage(Component.literal("Your train is waiting at the station: climb onto the engine. W: throttle, S: brake / reverse."), false);
         } else {
             long p = dev.octocraft.world.Route.pack(stop.getX(), stop.getZ());
+            if (!c.vehicle().isEmpty() && c.fuel().isPresent()) {       // filled up at the yard
+                if (st.count(c.fuel().get()) < TANK) {
+                    player.displayClientMessage(Component.literal("Filling its tank takes " + TANK + " petrol: " + town.get().name() + " hasn't that much"), true);
+                    return;
+                }
+                st.take(c.fuel().get(), TANK);
+            }
             Freight f = new Freight(UUID.randomUUID(), mine.id, tid, tid, parts[0], 1, Freight.PLAYER, new LinkedHashMap<>(), new long[] {p, p}, now, now + 1, false);
             f.frozen = 0;
             f.boarded = true;

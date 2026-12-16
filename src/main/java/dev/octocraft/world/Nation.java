@@ -2,6 +2,7 @@ package dev.octocraft.world;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -27,8 +28,14 @@ public final class Nation {
     public Occupation.Policy villagePolicy = Occupation.Policy.REQUISITION;
     /** ticks it stays an outcast for a massacre; since when every town of it is occupied (0: it isn't) */
     public long outcastLeft, heldWhole;
+    /** ticks its people are cowed by a massacre the enemy ordered among them ({@link Occupation}) */
+    public long cowedLeft;
+    /** game time one of its players was last online (-1: never seen), and until when its truce lasts now that one is back ({@link Truce}) */
+    public long lastSeen = -1, safeUntil;
     /** owed to the people who bought its bonds, what it pays back a day, and customs duties taken in so far ({@link Market}) */
     public double debt, repay, duties;
+    /** the duty it may still take in (a day's worth of taxes at most, and it fills up over a day); not saved */
+    public double dutyRoom = 30;
     /** several players in one nation: offices, elections, civil war; empty for one player alone */
     public final Council.State council = new Council.State();
     /** law category id -> level id (missing = the category's default) */
@@ -64,6 +71,13 @@ public final class Nation {
      * counts as slaveholding for the war on slavery until it abolishes (Bondage#slaveholding). 0 in older saves.
      */
     public int peopleBought, peopleSold;
+    /** technologies it knows (world.tech), those lined up, the points gathered for each, and points with nothing to spend them on */
+    public final java.util.Set<String> techs = new java.util.LinkedHashSet<>();
+    public final List<String> researching = new java.util.ArrayList<>();
+    public final Map<String, Double> research = new LinkedHashMap<>();
+    public double researchBank, researchPerDay;
+    /** it has been given the technologies behind what it owned when the tree came to its world */
+    public boolean techGiven;
 
     /** a completed landmark: the town it stands in, the building's id there, and whether the nation still holds it */
     public static final class Landmark {
@@ -124,6 +138,9 @@ public final class Nation {
         if (duties > 0) t.putDouble("duties", duties);
         if (outcastLeft > 0) t.putLong("outcast", outcastLeft);
         if (heldWhole > 0) t.putLong("heldWhole", heldWhole);
+        if (cowedLeft > 0) t.putLong("cowed", cowedLeft);
+        if (lastSeen >= 0) t.putLong("seen", lastSeen);
+        if (safeUntil > 0) t.putLong("safeUntil", safeUntil);
         t.putDouble("pp", politicalPower);
         t.putDouble("treasury", treasury);
         t.putDouble("income", income);
@@ -139,6 +156,16 @@ public final class Nation {
         if (homeland.length > 0) t.putIntArray("homeland", homeland);
         if (peopleBought > 0) t.putInt("peopleBought", peopleBought);
         if (peopleSold > 0) t.putInt("peopleSold", peopleSold);
+        if (techGiven) {
+            CompoundTag x = new CompoundTag(), pts = new CompoundTag();
+            x.putString("known", String.join(",", techs));
+            x.putString("queue", String.join(",", researching));
+            research.forEach(pts::putDouble);
+            x.put("points", pts);
+            x.putDouble("bank", researchBank);
+            x.putDouble("perDay", researchPerDay);
+            t.put("tech", x);
+        }
         if (!landmarks.isEmpty()) {
             CompoundTag lm = new CompoundTag();
             landmarks.forEach((id, l) -> {
@@ -172,6 +199,9 @@ public final class Nation {
         n.duties = t.getDouble("duties");
         n.outcastLeft = t.getLong("outcast");
         n.heldWhole = t.getLong("heldWhole");
+        n.cowedLeft = t.getLong("cowed");
+        n.lastSeen = t.contains("seen") ? t.getLong("seen") : -1;
+        n.safeUntil = t.getLong("safeUntil");
         if (t.contains("charter")) n.charter = Charter.fromTag(t.getCompound("charter"));
         if (t.contains("pp")) n.politicalPower = t.getDouble("pp");
         if (t.contains("treasury")) n.treasury = t.getDouble("treasury");
@@ -185,6 +215,15 @@ public final class Nation {
         n.homeland = t.getIntArray("homeland");
         n.peopleBought = t.getInt("peopleBought");
         n.peopleSold = t.getInt("peopleSold");
+        if (t.contains("tech")) {                                      // absent in worlds from before the tree
+            CompoundTag x = t.getCompound("tech"), pts = x.getCompound("points");
+            n.techGiven = true;
+            for (String k : x.getString("known").split(",")) if (!k.isEmpty()) n.techs.add(k);
+            for (String k : x.getString("queue").split(",")) if (!k.isEmpty()) n.researching.add(k);
+            for (String k : pts.getAllKeys()) n.research.put(k, pts.getDouble(k));
+            n.researchBank = x.getDouble("bank");
+            n.researchPerDay = x.getDouble("perDay");
+        }
         CompoundTag lm = t.getCompound("landmarks");                  // culture update: absent in older saves
         for (String id : lm.getAllKeys()) {
             CompoundTag x = lm.getCompound(id);

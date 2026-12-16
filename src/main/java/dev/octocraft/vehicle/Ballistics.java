@@ -82,6 +82,15 @@ public final class Ballistics {
         ROUNDS.computeIfAbsent(level, k -> new ArrayList<>()).add(r);
     }
 
+    /** what a 10 kg bomb does: a field gun's shell's burst */
+    private static final Armour.Gun AIR_BOMB = new Armour.Gun("aerial bomb", 5, 30, 10, 34, 5f, 40);
+
+    /** a small bomb let go at {@code at} with the machine's own speed: it falls, whistles and bursts */
+    public static void airBomb(ServerLevel level, VehicleEntity from, Vec3 at, Vec3 vel) {
+        level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 3, 0.1, 0.1, 0.1, 0.01);
+        indirect(level, from, null, at, vel, AIR_BOMB);
+    }
+
     @SubscribeEvent
     static void tick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
@@ -217,6 +226,7 @@ public final class Ballistics {
     }
 
     private static boolean smash(ServerLevel level, net.minecraft.core.BlockPos p, float maxResistance) {
+        if (dev.octocraft.world.Truce.guarded(level, p)) return false;
         var st = level.getBlockState(p);
         if (st.isAir() || !st.getFluidState().isEmpty() || st.getDestroySpeed(level, p) < 0) return false;
         if (st.getBlock().getExplosionResistance() > maxResistance) return false;

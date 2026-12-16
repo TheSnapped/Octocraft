@@ -2,7 +2,8 @@
   "name": "Blockhouse",
   "category": "defence",
   "structure": "octocraft:defence/blockhouse",
-  "description": "A two-storey log blockhouse, loopholed on every face, its upper storey jutting out to fire down at the walls. Four riflemen hold it.",
+  "description": "A two-storey log blockhouse, loopholed on every face, its upper storey jutting out to fire down at the walls. Four riflemen hold it. Can be built anywhere in your nation's territory.",
+  "national": true,
   "min_tier": "settlement",
   "cost": {
     "wood": 120,

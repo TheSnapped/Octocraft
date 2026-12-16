@@ -19,11 +19,11 @@ public final class BodyHold {
         var p = mc.player;
         // once held, kept until the ground is back (the body's chunks arrive a moment after the view closes)
         if (p == null || mc.level == null || (held == null && mc.getCameraEntity() == p) || p.isPassenger()
-                || mc.level.hasChunk(p.getBlockX() >> 4, p.getBlockZ() >> 4)) {
+                || mc.level.getChunkSource().hasChunk(p.getBlockX() >> 4, p.getBlockZ() >> 4)) {     // (a client Level#hasChunk always says yes)
             held = null;
             return;
         }
-        if (held == null) held = p.position();
+        if (held == null) held = new Vec3(p.xo, p.yo, p.zo);             // before this tick's fall
         p.setDeltaMovement(Vec3.ZERO);
         p.fallDistance = 0;
         p.setPos(held);

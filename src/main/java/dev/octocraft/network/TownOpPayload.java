@@ -19,10 +19,14 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  *       earthwork with id {@code building}</li>
  *   <li>{@link #NEVER_SPEND}: item {@code item} is never spent for a generic supply ({@code value} 1) or may be (0)</li>
  *   <li>{@link #AUTO_PATHS}: the town lays pathways to finished buildings ({@code value} 1) or not (0)</li>
+ *   <li>{@link #LEVEL}: building {@code building} raised to its next level ({@code value} 1), or that called off (0)</li>
+ *   <li>{@link #KEEP}: the people may not use the food or luxury {@code item} ({@code value} 1) or may again (0)</li>
+ *   <li>{@link #RESERVE}, {@link #LIMIT}: the stock ledger: {@code value} of {@code item} always left in stock, or the stock at
+ *       which no more of it is made (0 = none)</li>
  * </ul>
  */
 public record TownOpPayload(UUID town, int op, int building, int line, int value, String item) implements CustomPacketPayload {
-    public static final int DISCARD = 0, PAUSE = 1, CAP = 2, RENAME = 3, PRIORITY = 4, NEVER_SPEND = 5, AUTO_PATHS = 6;
+    public static final int DISCARD = 0, PAUSE = 1, CAP = 2, RENAME = 3, PRIORITY = 4, NEVER_SPEND = 5, AUTO_PATHS = 6, LEVEL = 7, KEEP = 8, RESERVE = 9, LIMIT = 10;
     public static final Type<TownOpPayload> TYPE = new Type<>(Octocraft.id("town_order"));
     public static final StreamCodec<ByteBuf, TownOpPayload> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, TownOpPayload::town,

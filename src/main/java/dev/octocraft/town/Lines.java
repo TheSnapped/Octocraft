@@ -47,18 +47,20 @@ public final class Lines {
     public static int capacity(PlacedBuilding b, BuildingType.Production p, SettlementTier tier) {
         if (b.paused) return 0;                                  // stopped by the owner: its people work elsewhere
         if (p.noRecipe()) return p.workers();
-        return p.workers() * active(b, p, tier).size();
+        return Levels.hands(b, p) * active(b, p, tier).size();
     }
 
     /** spreads the building's workers over its running lines, in line order */
     public static void staff(PlacedBuilding b, List<Active> act, int perLine) {
         for (PlacedBuilding.Line l : b.lines) l.staffed = 0;
         int left = b.staffed;
-        for (Active a : act) {
-            int n = Math.min(perLine, left);
-            a.line().staffed = n;
-            left -= n;
-        }
+        for (boolean held : new boolean[] {false, true})           // lines with enough of their product in stock come last
+            for (Active a : act) {
+                if (a.line().held != held) continue;
+                int n = Math.min(perLine, left);
+                a.line().staffed = n;
+                left -= n;
+            }
     }
 
     /** what all running lines take per cycle, added up */
@@ -71,6 +73,15 @@ public final class Lines {
     /** a new factory: its first line makes the first product (retooling from the start) */
     public static void init(PlacedBuilding b, BuildingType.Production p) {
         init(b, p, r -> 1);
+    }
+
+    /** as above, the first product that works here and that the owner may make ({@code allowed}: the tech tree) */
+    public static void init(PlacedBuilding b, BuildingType.Production p, java.util.function.ToDoubleFunction<String> richness,
+                            java.util.function.Predicate<String> allowed) {
+        if (!p.selectable()) return;
+        PlacedBuilding.Line l = b.line(0);
+        l.recipe = p.recipes().stream().filter(r -> r.usableAt(richness) && allowed.test(r.id())).findFirst().map(BuildingType.Recipe::id).orElse("");
+        l.efficiency = START;
     }
 
     /** as above, the first product that works here ({@code richness}: deposit richness at the building) */

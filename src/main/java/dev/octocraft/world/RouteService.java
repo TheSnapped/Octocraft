@@ -57,6 +57,8 @@ public final class RouteService {
         if (nation == null) return Component.literal("Found or join a nation first.");
         Defs.Road road = Defs.ROADS.server().get(type);
         if (road == null) return Component.literal("Unknown road type " + type);
+        String tech = dev.octocraft.world.tech.TechService.refusal(w, nation, "road:" + type, road.name());
+        if (tech != null) return Component.literal(tech);
         width = road.widthFor(width);
         if (road.width().isEmpty() && (width < PlacedRoad.MIN_WIDTH || width > PlacedRoad.MAX_WIDTH)) return Component.literal("Width must be 2 to 5");
         if (points.size() < 2) return Component.literal("Click at least two points.");

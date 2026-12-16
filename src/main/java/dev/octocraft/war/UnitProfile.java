@@ -94,12 +94,23 @@ public record UnitProfile(String arm, int cost, double upkeep, double fireRange,
         tune("engineers", p -> p.cost(16).digIn(2.0).vsWorks(1.8));
         tune("marines", p -> p.cost(16).upkeep(1.1));
         tune("gatling_section", p -> p.cost(60).upkeep(1.8).fire(180, 0.25, 0.35).shock(1.3).noSquare().year(1862));
+        tune("mg_company", p -> p.cost(70).upkeep(1.5).fire(300, 0.15, 0.5).shock(1.6).noSquare().year(1889));
         // ---- cavalry
         tune("cavalry", p -> p.cost(18).charge(0.8));                                     // hussars: fast, pursuit
         tune("lancers", p -> p.cost(20).charge(1.5).fire(40, 3, 0.3));
         tune("heavy_cavalry", p -> p.cost(26).upkeep(1.7).charge(1.8).pursuit(false));
         // ---- artillery
         tune("artillery", p -> p.cost(30));                                               // foot (field) battery
+        tune("mortar_company", p -> p.cost(50).upkeep(1.2).fire(230, 5, 0.5).lobbing().vsWorks(1.8).shock(1.4).year(1915));
+        tune("storm_company", p -> p.cost(40).upkeep(1.3).skirmisher().fire(180, 1.2, 0.6).charge(1.0).vsWorks(1.6).noSquare().year(1917));
+        tune("qf_battery", p -> p.cost(70).upkeep(1.4).fire(850, 3, 0.6).shock(1.3).year(1897));
+        tune("heavy_howitzer_battery", p -> p.cost(110).upkeep(1.8).fire(950, 14, 0.45).lobbing().vsWorks(2.6).shock(1.6).year(1909));
+        tune("siege_howitzer_battery", p -> p.cost(260).upkeep(2.4).fire(1100, 22, 0.4).lobbing().vsWorks(5.0).shock(2.0).year(1914));
+        tune("long_range_battery", p -> p.cost(220).upkeep(2.2).fire(2000, 16, 0.4).vsWorks(1.8).shock(1.4).year(1916));
+        tune("aa_battery", p -> p.cost(90).upkeep(1.3).fire(400, 4, 0.4).year(1915));
+        tune("armoured_car_troop", p -> p.cost(130).upkeep(1.8).fire(200, 0.3, 0.45).shock(1.4).noSquare().year(1914));
+        tune("tank_company", p -> p.cost(320).upkeep(2.6).fire(220, 1.0, 0.4).charge(1.2).vsWorks(2.6).shock(2.2).noSquare().year(1916));
+        tune("light_tank_company", p -> p.cost(220).upkeep(2.0).fire(220, 0.8, 0.4).charge(1.2).vsWorks(2.0).shock(1.8).noSquare().year(1917));
         tune("siege_battery", p -> p.cost(45).upkeep(1.6).fire(900, 12, 0.4).vsWorks(3.0));
         tune("howitzer_battery", p -> p.cost(36).fire(500, 8, 0.35).lobbing().vsWorks(2.0).shock(1.3));
         tune("rocket_battery", p -> p.cost(24).fire(700, 5, 0.15).lobbing().shock(2.0));
@@ -107,6 +118,8 @@ public record UnitProfile(String arm, int cost, double upkeep, double fireRange,
         tune("artillery_company", p -> p.cost(40).upkeep(1.5).fire(500, 6, 0.4));         // horse artillery
         tune("supply_company", p -> p.cost(15));
         tune("hq", p -> p.cost(20).upkeep(1.5));
+        tune("division_staff", p -> p.cost(60).upkeep(2.0).year(1890));
+        tune("balloon_company", p -> p.cost(60).upkeep(1.6).year(1870));
         tune("engineer_company", p -> p.cost(18).digIn(1.5));
         // ---- the culture units
         tune("highlanders", p -> p.cost(18).upkeep(1.1).morale(88).charge(0.5));

@@ -11,19 +11,22 @@ import java.util.UUID;
 /**
  * A line or an area a nation's commanders have drawn on the map:
  * <ul>
+ * <li>FRONT: a line to hold. The divisions given to it share it out in equal stretches and dig in along it.</li>
+ * <li>OBJECTIVE: a line to take. Its divisions attack toward their stretch of it, then dig in there.</li>
+ * <li>AIR: squadrons given to it work over whatever wants them most inside it.</li>
  * <li>SEA: a sea area. Fleets given to it patrol, hunt, escort or bombard inside it.</li>
  * </ul>
  * Lines are polylines, zones are polygons (x, z points).
  */
 public final class Region {
     public enum Kind {
-        SEA("Sea area");
+        FRONT("Front line"), OBJECTIVE("Objective line"), SEA("Sea area"), AIR("Air zone");
 
         public final String label;
 
         Kind(String label) { this.label = label; }
 
-        public boolean line() { return false; }
+        public boolean line() { return this == FRONT || this == OBJECTIVE; }
     }
 
     public final UUID id, nation;

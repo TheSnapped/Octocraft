@@ -42,6 +42,7 @@ public final class OctocraftClient {
             e.register(CREW_VIEW);
             e.register(BINOCULARS);
             e.register(dev.octocraft.client.gun.GunClient.RELOAD);
+            e.register(dev.octocraft.client.gun.GunClient.BAYONET);
             dev.octocraft.client.army.MapKeys.register(e);
             DevDriver.init();
             // equipment tooltips: the real model of the player's culture ("Karabiner 98k")
@@ -61,6 +62,7 @@ public final class OctocraftClient {
 
         @SubscribeEvent
         static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
+            e.registerEntityRenderer(dev.octocraft.registry.ModEntities.GRENADE.get(), c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c, 0.5f, false));
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.CITIZEN.get(), CitizenRenderer::new);
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.SOLDIER.get(), SoldierRenderer::new);
             e.registerEntityRenderer(dev.octocraft.registry.ModEntities.VEHICLE.get(), dev.octocraft.client.rail.VehicleRenderer::new);

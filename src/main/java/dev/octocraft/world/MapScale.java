@@ -33,7 +33,7 @@ public final class MapScale {
         try {
             return OctoConfig.MAP_SCALE.get();
         } catch (IllegalStateException e) {                 // config not loaded yet (early or in a unit test)
-            return 1000;
+            return 500;
         }
     }
 

@@ -59,6 +59,20 @@ public final class NavyMapUi {
                 prev = q;
             }
         }
+        // the minefields on our charts: ours, our allies', and the enemy's we have found
+        for (Tag t : ClientArmy.mines) {
+            CompoundTag m = (CompoundTag) t;
+            float[] c = v.screen(m.getDouble("x"), m.getDouble("z")), e = v.screen(m.getDouble("x") + dev.octocraft.war.navy.Mines.RADIUS, m.getDouble("z"));
+            if (c == null || e == null) continue;
+            float r = Math.max(5, Math.abs(e[0] - c[0]));
+            int col = m.getBoolean("own") ? 0xFF60C0FF : 0xFFFF5040;
+            Draw.ring(g, c[0], c[1], r, r, 1, col);
+            for (int i = 0; i < 7; i++)
+                Draw.disc(g, c[0] + (float) Math.cos(i * 2.4) * r * (0.15f + 0.1f * i), c[1] + (float) Math.sin(i * 2.4) * r * (0.15f + 0.1f * i), Math.max(1, r * 0.05f), col);
+            dev.octocraft.client.ui.Tips.region(mx, my, (int) (c[0] - r), (int) (c[1] - r), (int) (2 * r), (int) (2 * r),
+                    (m.getBoolean("own") ? "Our minefield: " : "Enemy minefield: ") + m.getInt("n") + " mines"
+                            + (m.getBoolean("own") ? "" : ". Destroyers, torpedo cruisers and corvettes sweep it: move them there."));
+        }
         // points being placed
         float[] prev = null;
         for (int i = 0; i + 1 < PTS.size(); i += 2) {
@@ -108,9 +122,11 @@ public final class NavyMapUi {
         }
         // the panel
         int pw = Math.min(560, width - 12), x0 = (width - pw) / 2, y0 = height - 60;
+        g.flush();                                                     // the names on the map stay under the panel
+        g.pose().translate(0, 0, 20);
         NavyBattleUi.render(g, v, mx, my, width, height, y0, add);
         stripTop = Integer.MAX_VALUE;
-        dev.octocraft.client.Theme.panel(g, x0, y0, x0 + pw, height - 4, 0xD82A1F16);
+        dev.octocraft.client.Theme.panel(g, x0, y0, x0 + pw, height - 4, 0xFF2A1F16);
         List<String> sel = new ArrayList<>(SELECTED);
         String head = sel.isEmpty() ? "Navy: click a fleet to select it (shift adds), or form fleets from the warships in your ports"
                 : sel.size() == 1 ? fleets.stream().filter(f -> f.getString("id").equals(sel.getFirst())).map(f -> f.getString("name") + ": " + f.getString("ships")).findFirst().orElse("")
@@ -122,11 +138,20 @@ public final class NavyMapUi {
             head = NavyBattleUi.SHIPS.size() + " ship" + (NavyBattleUi.SHIPS.size() == 1 ? "" : "s")
                     + " in battle: right-click the sea to sail there (drag for the heading), an enemy to attack; keys on the buttons";
         else if (sel.isEmpty() && NavyBattleUi.anyBattle()) head = "A sea battle is on: click your ships (ctrl adds, ctrl+A all) to command them; the rest fight under their admiral or captains";
-        int headW = pw - 12 - 140;                                     // clear of the Navy… and Draw area buttons
+        boolean form = !sel.isEmpty() && NavyBattleUi.SHIPS.isEmpty();
+        int headW = pw - 12 - (form ? 246 : 140);                      // clear of the Formation, Navy… and Draw area buttons
         g.drawString(font, MapKeys.ellipsis(font, head, headW), x0 + 6, y0 + 5, dev.octocraft.client.Theme.PAPER, false);
         if (font.width(head) > headW) dev.octocraft.client.ui.Tips.region(mx, my, x0 + 6, y0 + 4, headW, 10, head);
         int bx = x0 + 6, by = y0 + 18;
         if (sel.size() == 1) admiralStrip(g, font, sel.getFirst(), x0, y0, pw, add);
+        if (form) {
+            var now = dev.octocraft.war.navy.Formation.of(fleets.stream().filter(f -> f.getString("id").equals(sel.getFirst())).map(f -> f.getString("formation")).findFirst().orElse(""));
+            List<dev.octocraft.client.ui.Choice<dev.octocraft.war.navy.Formation>> all = new ArrayList<>();
+            for (var o : dev.octocraft.war.navy.Formation.values()) all.add(new dev.octocraft.client.ui.Choice<>(o, o.title, true, o.tip));
+            int fx = x0 + pw - 242, fy = y0 + 3;
+            ArmyMapUi.button(add, fx, fy, 102, 12, now.title + " ▾", "Formation: how the fleet's ships sail together. " + now.tip,
+                    () -> dev.octocraft.client.ui.Dropdown.openBelow(fx, fy, 102, 12, all, now, o -> send(Fleets.Op.FORMATION, sel, List.of(), o.name())), false);
+        }
         ArmyMapUi.button(add, x0 + pw - 136, y0 + 3, 62, 12, "Navy…", "Admirals, the Naval Academy and the fleets' ships by name",
                 () -> Minecraft.getInstance().setScreen(new dev.octocraft.client.NavyScreen(Minecraft.getInstance().screen)), false);
         ArmyMapUi.button(add, x0 + pw - 70, y0 + 3, 64, 12, "Draw area", "Draw a sea area: fleets you send into it patrol round it, or hunt, raid, escort and bombard inside it",
@@ -137,8 +162,8 @@ public final class NavyMapUi {
         }
         if (!sel.isEmpty()) {
             int pr = fleets.stream().filter(f -> f.getString("id").equals(sel.getFirst())).mapToInt(f -> f.getInt("priority")).findFirst().orElse(2);
-            // right of Embark, Land, Merge and Lay up (which end at x0 + 262), left of Leave area: narrower on a small screen
-            int px = Math.max(x0 + pw - 186, x0 + 264), py = y0 + 36, pwid = Math.max(30, Math.min(90, x0 + pw - 96 - px));
+            // right of Embark, Land, Merge, Lay up and Refit (which end at x0 + 324), left of Leave area: narrower on a small screen
+            int px = Math.max(x0 + pw - 186, x0 + 326), py = y0 + 36, pwid = Math.max(30, Math.min(90, x0 + pw - 96 - px));
             ArmyMapUi.button(add, px, py, pwid, 14, "Priority: " + (pr == 1 ? "high" : pr == 3 ? "low" : "normal") + " ▾",
                     "Who is stored, fuelled and repaired first in port (click to choose)", () -> dev.octocraft.client.ui.Dropdown.openBelow(px, py, 90, 14,
                             List.of(new dev.octocraft.client.ui.Choice<>(1, "high", true, "Served first in port"),
@@ -151,7 +176,8 @@ public final class NavyMapUi {
         ArmyMapUi.button(add, bx, by, 60, 14, "Form fleet", "Form fleets from the warships in stock at each of your ports", () -> send(Fleets.Op.CREATE, List.of(), List.of(), ""), false);
         bx += 62;
         if (!sel.isEmpty()) {
-            Fleet.Mission[] ms = {Fleet.Mission.HOLD, Fleet.Mission.MOVE, Fleet.Mission.PATROL, Fleet.Mission.STRIKE, Fleet.Mission.RAID,
+            boolean mines = fleets.stream().anyMatch(f -> sel.contains(f.getString("id")) && f.getBoolean("mines"));
+            Fleet.Mission[] ms = mines ? Fleet.Mission.values() : new Fleet.Mission[] {Fleet.Mission.HOLD, Fleet.Mission.MOVE, Fleet.Mission.PATROL, Fleet.Mission.STRIKE, Fleet.Mission.RAID,
                     Fleet.Mission.ESCORT, Fleet.Mission.BOMBARD, Fleet.Mission.INVASION, Fleet.Mission.RETURN};
             int bw = (pw - 12 - 62) / ms.length - 2;
             for (Fleet.Mission m : ms) {
@@ -172,6 +198,8 @@ public final class NavyMapUi {
             ArmyMapUi.button(add, bx, by, 60, 14, "Merge", "Join the selected fleets (within 120 blocks of each other) into one", () -> send(Fleets.Op.MERGE, sel, List.of(), ""), false);
             bx += 62;
             ArmyMapUi.button(add, bx, by, 60, 14, "Lay up", "Fleets in their home port: the ships go back into the town's stock", () -> send(Fleets.Op.DISBAND, sel, List.of(), ""), false);
+            bx += 62;
+            ArmyMapUi.button(add, bx, by, 60, 14, "Refit", "In a home port with a naval dockyard: each ship is rebuilt as the next type of her kind you know (frigate to steam corvette, ironclad to battleship ...). Her old hull saves a quarter to a half of the cost.", () -> send(Fleets.Op.REFIT, sel, List.of(), ""), false);
         }
     }
 
@@ -317,7 +345,7 @@ public final class NavyMapUi {
         String head = adm.title() + "  ·  " + adm.fleets().size() + " fleet" + (adm.fleets().size() == 1 ? "" : "s") + "  ·  " + plan
                 + (adm.traits.isEmpty() ? "" : "  ·  " + adm.traitList());
         int bw = 50, bx = x0 + pw - 7 * (bw + 2) - 4;
-        g.drawString(font, font.plainSubstrByWidth(head, bx - x0 - 10), x0 + 6, top + 4, dev.octocraft.client.Theme.BRASS);
+        dev.octocraft.client.Theme.line(g, font, head, bx - x0 - 10, x0 + 6, top + 4, dev.octocraft.client.Theme.BRASS, true);
         if (ClientState.may(dev.octocraft.world.Council.Power.ARMY) && !adm.atSchool()) {
             String id = adm.id.toString();
             ArmyMapUi.button(add, bx, top + 2, bw, 13, adm.adviseOnly ? "Command" : "Advise",
@@ -344,7 +372,7 @@ public final class NavyMapUi {
         int y = top + 17;
         List<String> log = adm.log;
         for (int i = Math.max(0, log.size() - 3); i < log.size(); i++) {
-            g.drawString(font, font.plainSubstrByWidth(log.get(i), pw - 12), x0 + 6, y, 0xFFD8CFB0);
+            dev.octocraft.client.Theme.line(g, font, log.get(i), pw - 12, x0 + 6, y, 0xFFD8CFB0, true);
             y += 10;
         }
         if (log.isEmpty()) g.drawString(font, "No reports yet. Give an operation; a direct order to one of his fleets takes it out of his hands.",
@@ -436,6 +464,7 @@ public final class NavyMapUi {
             case BOMBARD -> "Shell enemy divisions in battle within 220 blocks of the point";
             case INVASION -> "Carry the divisions aboard to the beach and land them there";
             case RETURN -> "Back to the home port to repair";
+            case LAY_MINES -> "Take mines aboard in the home port, lay them at the point you click, and come home";
         };
     }
 }

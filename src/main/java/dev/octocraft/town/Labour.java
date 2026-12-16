@@ -37,6 +37,9 @@ public final class Labour {
     public static final double POOR = 0.5, RICH = 2.0;
 
     public static final String WOOD = "gather:wood", STONE = "gather:stone", SERVICES = "services";
+    /** going out to explore the country (world.Explorers): nobody does it until the player puts people on it */
+    public static final String EXPLORE = "explore";
+    public static final int EXPLORERS = 4;
 
     /** A raw material villagers gather. {@code perMinute}: items per gatherer per minute on average land. */
     public record Resource(String key, String label, Item item, double perMinute) {}
@@ -92,6 +95,7 @@ public final class Labour {
             }
             if (e == null) continue;
             if (b.damaged()) out.add(new Job(build(b.id), "Repair " + name, BUILDERS_PER_SITE, Kind.BUILD));
+            else if (b.raising()) out.add(new Job(build(b.id), "Raise " + name, BUILDERS_PER_SITE, Kind.BUILD));
             services += (int) e.type().effect(TownStats.JOBS);
             e.type().production().ifPresent(p -> {
                 int cap = Lines.capacity(b, p, st.tier);
@@ -112,6 +116,7 @@ public final class Labour {
             String land = rich >= 1.4 ? " (rich land)" : rich <= 0.7 ? " (poor land)" : "";
             out.add(new Job(r.key(), r.label() + land, GATHERERS, Kind.GATHER));
         }
+        out.add(new Job(EXPLORE, "Explore the country", EXPLORERS, Kind.GATHER));
         if (services > 0) out.add(new Job(SERVICES, "Services (shops, schools...)", services, Kind.SERVICES));
         return out;
     }
@@ -151,7 +156,7 @@ public final class Labour {
             }
         }
         st.bondedWorking = st.enslaved - bonded;
-        int free = workforce(st);
+        int free = Math.max(0, workforce(st) - st.away);          // explorers called back are still walking home
         for (Job j : jobs) {
             Integer fixed = st.assigned.get(j.key);
             if (fixed == null) continue;
@@ -160,7 +165,9 @@ public final class Labour {
             w.put(j.key, have + n);
             free -= n;
         }
-        List<Job> auto = new ArrayList<>(jobs.stream().filter(j -> !st.assigned.containsKey(j.key)).toList());
+        List<Job> auto = new ArrayList<>(jobs.stream().filter(j -> !st.assigned.containsKey(j.key) && !EXPLORE.equals(j.key)).toList());
+        List<Job> done = new ArrayList<>(auto.stream().filter(j -> enough(st, j)).toList());
+        auto.removeAll(done);
         // high-priority sites: full crews first
         for (var it = auto.iterator(); it.hasNext() && free > 0; ) {
             Job j = it.next();
@@ -193,12 +200,42 @@ public final class Labour {
             }
             if (!gave && !sitesShort) break;
         }
+        // last the jobs with nothing to do: enough of what they make is in stock
+        while (free > 0 && !done.isEmpty()) {
+            for (var it = done.iterator(); it.hasNext() && free > 0; ) {
+                Job j = it.next();
+                int n = w.getOrDefault(j.key, 0);
+                if (n >= j.capacity) {
+                    it.remove();
+                    continue;
+                }
+                w.put(j.key, n + 1);
+                free--;
+            }
+        }
         st.workers = w;
     }
 
-    /** share of the people who take a job: the young, the old and (under heavy conscription) the families of the
-     *  called-up stay home. Conscription laws move it. */
-    public static double WORKFORCE_BASE = 0.9;
+    /** a job with nothing to do: the stock ledger has enough of all it makes */
+    private static boolean enough(TownState st, Job j) {
+        if (j.kind == Kind.GATHER) {
+            for (Resource r : RESOURCES) if (r.key().equals(j.key)) return st.full(TownState.key(r.item()));
+            return false;
+        }
+        if (j.kind != Kind.WORK) return false;
+        for (PlacedBuilding b : st.buildings) {
+            if (!work(b.id).equals(j.key)) continue;
+            var p = BuildingTypes.get(b.type).flatMap(e -> e.type().production()).orElse(null);
+            if (p == null) return false;
+            List<Lines.Active> act = Lines.active(b, p, st.tier);
+            return !act.isEmpty() && act.stream().allMatch(a -> a.line().held);
+        }
+        return false;
+    }
+
+    /** share of the people who take a job: everyone (the user's wish, 2026-12-15; it was 90%, and the rest looked idle).
+     *  Only heavy conscription laws keep some at home. */
+    public static double WORKFORCE_BASE = 1;
 
     /** the free people who take a job (bonded workers are put to work apart, see {@link #allocate}) */
     public static int workforce(TownState st) {
@@ -213,6 +250,11 @@ public final class Labour {
         for (Resource r : RESOURCES) {
             double perSecond = Hauling.gatherRate(st, centre, reach, st.workers(r.key()),
                     r.perMinute() * st.richness.getOrDefault(r.key(), 1.0) * pace);
+            if (st.full(TownState.key(r.item()))) {
+                if (st.workers(r.key()) > 0) st.gatherStatus = "Enough " + new net.minecraft.world.item.ItemStack(r.item()).getHoverName().getString().toLowerCase(java.util.Locale.ROOT)
+                        + " in stock (the ledger's limit)";
+                continue;
+            }
             st.gatherAcc.put(r.key(), gatherOne(st, st.gatherAcc.getOrDefault(r.key(), 0.0), perSecond, r.item()));
         }
     }

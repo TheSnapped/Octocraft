@@ -31,11 +31,15 @@ public final class Artillery {
     public static boolean mortar(String model) { return VehicleSizes.type(model).equals("mortar"); }
 
     /** fires indirect at all: mortars always, field guns when a charge is chosen */
-    public static boolean indirect(String model) { return mortar(model) || VehicleSizes.type(model).equals("fgun"); }
+    public static boolean indirect(String model) { return mortar(model) || VehicleSizes.piece(model); }
 
     /** furthest it reaches on its top charge, blocks */
     public static double maxRange(String model) {
         if (mortar(model)) return 250;
+        if (model.startsWith("qfgun_")) return 850;
+        if (model.startsWith("hhow_")) return 950;
+        if (model.startsWith("siege_")) return 1100;
+        if (model.startsWith("lrgun_")) return 2000;
         return switch (model) {
             case "fgun_german" -> 450;                      // leIG 18 infantry gun
             case "fgun_italian" -> 500;

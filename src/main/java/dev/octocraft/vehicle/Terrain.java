@@ -43,6 +43,9 @@ public final class Terrain {
     /** the steepest slope (degrees) it can climb: a horse team far less than a gun's crew on foot */
     public static double climb(String model) {
         if (model.startsWith("horse_wagon")) return 18;
+        if (model.startsWith("lorry_")) return 20;
+        if (model.startsWith("armcar_")) return 22;
+        if (VehicleSizes.tracked(model)) return 40;
         return 24;
     }
 
@@ -50,7 +53,7 @@ public final class Terrain {
     public static double sideSlope(String model) { return 27; }
 
     /** the water it can wade (blocks): a horse team fords a metre or so */
-    public static int ford(String model) { return model.startsWith("horse_wagon") ? 1 : 0; }
+    public static int ford(String model) { return model.startsWith("horse_wagon") || VehicleSizes.tracked(model) ? 1 : 0; }
 
     public static Surface surface(BlockState s) {
         if (s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE) || s.is(Blocks.FROSTED_ICE)) return Surface.ICE;
@@ -131,7 +134,7 @@ public final class Terrain {
                 || s.is(Blocks.VINE) || s.is(Blocks.SNOW))
             return true;
         if (!heavy) return false;
-        return s.is(BlockTags.FENCES) || s.is(BlockTags.FENCE_GATES) || s.is(Blocks.GLASS) || s.is(Blocks.GLASS_PANE)
+        return s.is(dev.octocraft.registry.ModBlocks.BARBED_WIRE.get()) || s.is(BlockTags.FENCES) || s.is(BlockTags.FENCE_GATES) || s.is(Blocks.GLASS) || s.is(Blocks.GLASS_PANE)
                 || s.is(BlockTags.IMPERMEABLE) || s.is(Tags.GLASS_PANES) || s.is(BlockTags.WOODEN_DOORS) || s.is(BlockTags.WOODEN_TRAPDOORS)
                 || s.is(Blocks.HAY_BLOCK) || s.is(BlockTags.WOOL) || s.is(BlockTags.BEDS) || s.is(Blocks.MELON) || s.is(Blocks.PUMPKIN)
                 || s.is(Blocks.IRON_BARS) || s.is(BlockTags.WALL_SIGNS) || s.is(BlockTags.STANDING_SIGNS)

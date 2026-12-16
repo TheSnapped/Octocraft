@@ -1,5 +1,100 @@
 # Changelog
 
+## 0.4.0: technology and the Great War
+
+Goes onto a running 0.3.x server as one update. It includes everything in 0.3.5 below, which was never released by itself: same world, and no nation loses anything it has. Numbers are first guesses and will change with the playtests.
+
+### In one picture
+The world moves from 1836 to 1918 in about a month of real time. You begin with muskets, shakos and sailing ships. If your schools keep up, you pass through rifles and ironclads, then oil, electricity and lorries, and end with trenches, tanks, fighters and dreadnoughts. Towns, uniforms, clothes, ships and the way armies fight all change on the way.
+
+### The tech tree
+- **11 branches, more than 110 technologies, laid out by year** on one screen: industry, mining and oil, farming, transport, towns, science, infantry, artillery, navy, motor war and air, uniforms and dress. Known ones are green, those being researched are gold with a progress bar, and lines show what leads to what.
+- **Click to research.** What it needs first is lined up for you.
+- **Schools make the research.** Ahead of its year a technology is dearer, after its year it gets cheaper, and what your allies and trade partners know costs less.
+- **Existing nations** get the technologies behind everything they already own.
+- **Server owners** can turn the tree off and on or hold the world at an age: `/octocraft tech off`, `on`, `age`, `status`. Nothing is deleted.
+
+### 1836 to 1880: how it begins
+- Line infantry with smoothbore muskets in shakos, tailcoats and crossed white belts, then kepis, tunics and spiked helmets.
+- Townspeople in smocks, bonnets and shawls, then frock coats and wide skirts.
+
+### 1880 to 1913: steel and oil
+- **Towns:** power stations, electric factories, trams, taller houses, universities and laboratories.
+- **Oil and other new resources** appear on the map once you can find them: oil, nitrates, nickel, bauxite, chromium and tungsten, where the real fields are.
+- **Lorries** take over from carts, on tarmac roads. The foundry builds them, they burn petrol, and one that is destroyed is gone from the town's stock.
+- **Clothes change again:** lounge suits, blouses and straw hats from 1890, plain suits, soft caps and narrow skirts from 1912. Folk dress stays.
+- **Farms** grow more with petrol for a tractor and with synthetic fertiliser.
+- **Armies:** magazine rifles, machine guns and quick-firing guns. Men spread out, lie down and dig in. Khaki and field grey replace the bright coats.
+
+### 1914 to 1918: the Great War
+- **Trench lines you draw on the map and your soldiers dig.** They are cut into the real ground in zigzags, and can be walked, stormed and captured. The design follows photographs of the real ones: fire steps, sandbags, timber walls, duckboards, dugouts and belts of barbed wire. They grow from one ditch to three lines with machine gun posts, pillboxes and deep shelters.
+- **Life in the line:** sentries, reserves and raids in place of shoulder-to-shoulder lines. Steel helmets, greatcoats, grenades and trench mortars, and in 1917 storm troops.
+- **Ring forts** of concrete behind an earth bank, with two steel gun cupolas that turn, barracks inside and sixteen men. Built on town land or out in your territory; while manned and stocked with shells it fires on every enemy within 800 blocks. Field guns can't hurt it: heavy howitzers and siege howitzers break it up.
+- **Heavy artillery** that reaches far but scatters. It breaks nerve, wire and supply more than it kills men under cover, so someone still has to take the trench.
+- **Armoured cars and tanks:** Mark IV, A7V, Renault FT and others by culture, with ready camouflage or your own paint scheme.
+- **Aircraft:** scouts that find the enemy and direct the guns, fighters, late twin-engined bombers and anti-aircraft guns. The Air tab on the map opens with the aeroplane. From 1870 a **balloon company** sends a tethered balloon up over a resting regiment: it sees every enemy within 700 blocks, until a fighter finds it.
+- **The later navy:** steel steamers, battleships, dreadnoughts, destroyers, submarines and sea mines: steam corvettes, steel steamers, torpedo cruisers and troopships too, each in its own navy's look. Torpedoes sink great ships, destroyers hunt submarines, and a minefield shuts a port until it is swept. **Refit** in port rebuilds an old ship as the next of her kind for less than a new one.
+- **Permanent divisions:** a divisional staff makes any mix of arms work together, one general can lead twenty formations, and ready division designs of 1890 and 1916 appear in the army builder.
+- No poison gas.
+
+### For every nation
+- Each of the 14 cultures has its own uniforms and clothes for each age, and the weapons it historically used, or those of a major nation that armed or traded with it.
+- Regiments re-arm and change uniform by themselves when the new kit is made and delivered. Guards can keep their old parade dress.
+
+### Sound and menu
+- Classical music of the period in place of Minecraft's: Tchaikovsky, Debussy, Liszt, Smetana, Grieg, Satie and others, with a sterner set while your army is fighting. Five songs of 1914 to 1918 come from discs of the time. The piece's name shows for a moment as it begins. Sources: docs/MUSIC_CREDITS.md.
+- A main menu of the mod's own.
+
+### Interface
+- Fleet, squadron and division names no longer show through the panels and buttons of the map, and many cut-off texts are fixed.
+
+The full design is in docs/TECH_TREE.md.
+
+### Fixes from the test run of 16 December
+- **Far-off work no longer stalls the server.** Building sites, roads and railways out in the country, and the explorers' surveys, loaded the land while the whole server waited. Now it is loaded in the background and the crew is "on its way" for a moment.
+- The check of every nation's standard formations looked through all 2,854 templates for each of 712 nations every second; it now looks each up once.
+- A view request from far outside the world could crash the server. It is refused.
+- **Screens fit small windows.** With less than 600x330 units of room (1080p at the automatic GUI scale, laptops) the mod's screens use a smaller GUI scale while they are open. Client config: `screens.fit`.
+- Long names and figures end in "…" or are drawn smaller instead of running into their neighbours (Diplomacy, Towns, Logistics, Army, Navy, the maps). The road planner's hint and cost lines stand beside the panels.
+
+## 0.3.5
+
+- **Defences anywhere in the nation:** every defence building is `national`: it can stand on any of the nation's land. The server refuses a site on another town's buildings or roads. Code: `data/octocraft/town_building`, `TownService.onAnother`.
+- **New star fort (69x69):** brick scarps on a stone footing, four bastions, turfed parapets with embrasures, a dry ditch, bridge and gate, casemates, magazine and sentry turrets; 24 men and a gun. Forts already built keep the old design (`star_fort`, no longer placeable). Code: `tools/bld_defence.py` `bastion_fort`.
+- **The stockpile strip scrolls** in build mode, by wheel or bar. Code: `TownBuildMode.stockScroll`.
+- **Auto-supply from a chosen depot:** a town's auto-supply can be tied to one of the nation's other towns and one depot, station or port there; its tooltip says why nothing comes. Code: `TownState.autoFrom`, `LogisticsService.autoRequest`, `LogisticsScreen.autoChoices`.
+- **Sea routes:** fleets, cargo ships and settlers share one sea chart (`SeaChart`, `NavMask`, `worldmap/navmask.png`), separate from the claim mask, which had closed the Channel, the North Sea, the Baltic and the Mediterranean. Fleets follow a plotted course (`Fleets.follow`/`plot`); settlers take ship whenever the way crosses a sea they can't quicker walk round (`SettlementService.way`).
+- **Faster wagons:** horse wagon 2.5 to 4 blocks a second, wagon train 2 to 3.2, settlers overland 2 to 3.2.
+- **Stock ledger:** every producible good for a town or all towns, with an amount to keep (`TownState.reserve`, `spare`) and a stock at which production stops (`TownState.limit`, `full`). What is kept back is left by the people, builders, workshops, market, supply lines and auto-supply; the army, navy, players and tribute lines still take it. Code: `StockLedgerScreen`, `TownOpPayload.RESERVE`/`LIMIT`, `Labour.enough`, `TownService.enough`.
+- **Naval formations:** `Formation`, `Fleet.formation`, `Fleets.Op.FORMATION`; the ships' places in the world are set in `FleetShips.fleet`, and they start a battle in the same formation (`NavalBattle.join`).
+
+## 0.3.4: everyone works
+
+- **All of a town's people take jobs.** Before, one in ten always stood idle. Heavy conscription laws still keep some at home, and the Jobs tab says so.
+- **The Jobs tab shows each category once.**
+- **Fleets in the world**: near a player every ship of a fleet is there, in line astern (in a battle where the battle has her), with marines and men of the embarked divisions on deck. Her nation's people can take the helm and fire her guns; the fleet goes where she is sailed. Hits in the world are hits on the fleet's ship.
+- **Stationed divisions on parade**: the men of divisions in barracks stand by them, shoot at enemies in sight, and their losses count.
+- Fixed: a vehicle or ship a player had driven was drawn in the wrong place after they got off.
+- **A town building's blocks give nothing** when mined or blown up, by anyone, also as ruins of a disbanded town. Blocks players place themselves still drop.
+- **Roads and railways fade out on the world map** as you zoom out, like the towns' names.
+- **People use a third of the luxuries they did.**
+- **Keep goods for the stockpile.** The TOWN panel lists every food and luxury in stock with a USED / KEPT button. The people leave kept goods alone; factories, builders, the army and trade can still take them.
+
+## 0.3.3: explorers
+
+- **Explorers are a new job.** In a town's job list, put up to four people on "Explore the country". They leave town and walk the land, and what they see appears on the world map for the whole nation, also for members who were offline.
+- **Send them where you like.** Right-click the world map: "Send an explorer here", or "Explore the British Isles" (or whatever region you clicked). "Explorers…" lists every region of the world by continent, how much of it you know, and who is there. Send one explorer or all of them, to a region or a whole continent.
+- **Across the sea** they sail from a town with a port. Narrow straits such as Dover they cross anyway.
+- **They are really out there.** You can meet them on the road, and they can be killed: the town is then one person fewer. Take people off the job and they walk home.
+- The live map of a server is kept apart for each map scale, so old 1:1000 pieces no longer show on the new Earth.
+- **Native peoples never declare war on other nations.** Settling on their land costs you their trade, not a war. Only you can start one. Every war between a native people and a nation ends once in a white peace on the first start of 0.3.3, whoever began it.
+- **No more "Flying is not enabled" kicks in build mode**, and the body no longer falls through the world while the camera is at a far-away town.
+
+## 0.3.1 and 0.3.2: the right map for everyone
+
+- The 1:500 world map, its land and sea and the calendar come with the mod itself, so the map is right however a player installed it.
+- 0.3.2 is half the size of 0.3.1.
+
 ## 0.3.0: the playtest update
 
 Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy items were left for Mayo19x.
@@ -27,6 +122,19 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
 - Messages that a division can't get somewhere are no longer repeated every few seconds when a general keeps re-issuing the order. Code: `Field.move` uses `report` (rate-limited).
 - Devtests (test-only changes): new `milpath` (bridge, ford, lake, cliff-sided mesa round and up its ramp, a wood against open ground, a town's streets, a coast with a bay, an island refused, an army of 20 divisions and 4 detachments round a lake, an order queue over a bridge, a march to a barracks, a general's offensive over a bridge, a rout round a lake; no unit in deep water, inside a house or on a cliff, none stuck; the field second timed); `field`, `soldiers` and `army` give a PASS/FAIL verdict (they only logged and took screenshots, so they printed no result line); `generals` compares its two duels at fire at will (fire by rank lands in volleys every 3 s at a phase drawn from each unit's id, so over its 16-second window one duel could get a volley more than the other, a bigger swing than the general's +15%, and it failed by luck); `army` disbands one of its own divisions, not the first in the world; `towing` unlimbers its guns by order once halted (since the drill, guns stay limbered to their teams after a march unless a battle is near, so the teams never unhitched and the test failed); `roadbuild` founds its second town 15 chunks off (at 12 it was refused by the 13-chunk town spacing and the whole scenario fell over); `remote` gives its town a depot of its own and checks the far depot gets stocked; `landwork` logs any of the fishery's water that is missing. Code: `client/DevDriver.java`.
 
+### Decisions of 15 December
+
+- Town names on the world map fade out as you zoom out, small towns first and capitals last; point at a town to see its name at any zoom.
+- Native villages in hilly country are built on the ground: land round them that was not loaded yet read as flat ground at the bottom of the world.
+- **Offline nations are under truce.** Ten minutes after its last player leaves, a nation can't be attacked, occupied or declared war on, and nobody else can break, build, open or use anything on its land or harm its people, animals and vehicles. The truce lasts five minutes after one is back. Its AI-led states share it. Settings: `offlineTruce`, `offlineGraceMinutes`, `returnTruceMinutes`. Code: world/Truce.java.
+- **Capitals can be taken.** When a capital falls the government moves to the largest free town, and returns when it is freed. A nation held whole can be made a subject, lose half its towns, lose its capital with them, or be annexed outright. Code: world/Occupation.java.
+- **Massacre has gains and a price:** all stores and money at once, a town that never rises, and an enemy cowed for ten days; against that an emptied town, broken troops, political power, and twenty days as an outcast.
+- **A general's risk** (low, medium, high) decides the odds at which he attacks and how soon he breaks off. AI-led states' generals follow their charter. Code: war/General.java, war/Operations.java.
+- **AI-led states** claim no land of their own: their overlord gives it, his own or unclaimed. They no longer break away, and can be taken back at any time for nothing. They raise what troops their people allow, down to a single company, build for growth before defence, and ask for land when they run out.
+- **Aid for subjects:** "Send aid" on a state's page sends settlers and goods by road or sea. Under harsh laws, where few come of themselves, a state pays newcomers' passage from its treasury, so it grows as long as it is funded; one with good laws grows for nothing.
+- The world's state is packed before it is sent to players. In a crowded world it had passed Minecraft's limit of 1 MiB for a packet, which would have disconnected them.
+- No money can be sent while in debt, and customs income is capped for each day.
+
 ### Playtest changes, 14 December
 - **Fewer native states in East Asia:** Japan keeps only the Ainu and Okinawa (Ryukyu), and China only the south (Fujian with Taiwan, Guangdong, Guangxi, Yunnan, Guizhou, the Miao and Pingnan) and the far regions (Manchuria, Dzungaria, Yettishar, Tibet, Kham, Inner Mongolia). In a world that already has the others they are dissolved when it loads and their buildings stay. There are now 704 peoples and 1,646 villages. Code: tools/natives_data/east_asia.py, world/Tribes.java (`RETIRED`, `retire`).
 - **The resource map has a filter.** The list is grouped (metals, fuel and chemicals, forest and wild, food and farm, fibres and dyes), two to a row, and the groups fold. Click a resource to show or hide it, right-click to see it alone (again to go back), click a group's box for the whole group, search by name, or hide low-grade fields. Pointing at a resource picks its fields out on the map. Your choice is remembered. Deposit names no longer print over each other, and map labels no longer show through the panels. Code: client/worldmap/ResourcePanel.java, WorldMapScreen.java.
@@ -39,7 +147,7 @@ Built from the playtest list (docs/PLAYTEST_REVIEW.md). Military and diplomacy i
 - **Battles come to an end.** Soldiers in the world lose heart as their comrades fall and break after losing about a third, instead of fighting to the last man. Lines that can't see each other through trees or houses close in until they can. Code: war/Soldiers.java, war/Field.java.
 - **A general who falls is succeeded** by the senior colonel, with the same orders, so the army no longer stops in the middle of its battle. A spent army with no town of its own draws off and holds. A general also waits less and less long for good odds. Code: war/Operations.java.
 - **Landing boats:** men, horses and guns ride properly in their boats and come ashore on dry ground; guns no longer fall into the water.
-- **Give land to a subject:** an overlord can hand over towns and land (never the capital). Code: world/Handover.java.
+- **Give land to a subject:** an overlord can hand over towns, land and unclaimed land (never the capital). Code: world/Handover.java.
 - **Flag designer** with many presets, when founding a nation and later. Code: world/Flag.java, client/FlagScreen.java.
 - **AI-led states:** give a town to a chartered state of your own, such as an East India company. You name it, design its flag and charter (aims, growth, natives, war, freedom), and a governor builds its towns, raises troops, trades and settles. Its loyalty follows how you treat it: it can be taken back, or break away. In Diplomacy: "Establish a state…". Code: world/Charter.java, StateAi.java, StateTowns.java, client/StateScreen.java.
 - **Occupation and pillage:** troops left unopposed in an enemy town occupy it. The occupier chooses how: peaceful, requisition, pillage or massacre, each with its price in unrest and standing. The owner loses its taxes, recruits and stores until it is freed or peace is made; a nation held whole for a day can be dictated terms. In Diplomacy: "Occupied towns…". Code: world/Occupation.java, client/OccupationScreen.java.

@@ -184,7 +184,7 @@ public class CouncilScreen extends Screen implements StrategicUi {
                 Nation q = l.get(i);
                 int ry = y + 14 + (i - scroll) * 17;
                 FlagArt.draw(g, dev.octocraft.world.Flag.of(q), x, ry + 2, 15);
-                g.drawString(font, font.plainSubstrByWidth(q.name + ", " + q.members.size() + (q.members.size() == 1 ? " player, " : " players, ") + q.population + " people", 250), x + 20, ry + 4, Theme.PAPER, false);
+                Theme.line(g, font, q.name + ", " + q.members.size() + (q.members.size() == 1 ? " player, " : " players, ") + q.population + " people", 250, x + 20, ry + 4, Theme.PAPER, false);
             }
         } else {
             Council.State c = n.council;

@@ -2,7 +2,8 @@
   "name": "Gun Battery",
   "category": "defence",
   "structure": "octocraft:defence/gun_battery",
-  "description": "An earthen epaulement of gabions with an embrasure for one of your field guns, a magazine behind. Takes a field gun from the town's stock; four gunners serve it.",
+  "description": "An earthen epaulement of gabions with an embrasure for one of your field guns, a magazine behind. Takes a field gun from the town's stock; four gunners serve it. Can be built anywhere in your nation's territory.",
+  "national": true,
   "min_tier": "town",
   "cost": {
     "wood": 30,

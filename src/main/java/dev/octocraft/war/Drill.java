@@ -245,7 +245,7 @@ public final class Drill {
     /** can d take up formation f? A square needs companies drilled for it, skirmish order light troops (UnitProfile) */
     public static boolean allowed(Division d, Form f) {
         if (f == Form.SQUARE) return traits(d).square() >= SQUARE_SHARE;
-        if (f == Form.SKIRMISH) return traits(d).skirmish() >= SKIRMISH_SHARE;
+        if (f == Form.SKIRMISH) return traits(d).skirmish() >= Math.max(SKIRMISH_SHARE, Manual.of(d).skirmish);
         return true;
     }
 
@@ -253,6 +253,8 @@ public final class Drill {
     public static String refusal(Division d, Form f) {
         if (allowed(d, f)) return null;
         return f == Form.SQUARE ? d.name + " can't form square: too few of its companies are drilled for it (militia, mounted rifles and machine guns aren't)."
+                : traits(d).skirmish() >= SKIRMISH_SHARE ? d.name + " still fights in " + Manual.of(d).title.toLowerCase(java.util.Locale.ROOT)
+                        + ": it must learn " + Manual.SCREENS.title + " first (Sharpshooters), " + String.format("%.0f", Math.ceil(Manual.left(d))) + " days of drill in barracks or idle on your own land."
                 : d.name + " can't skirmish: light troops (rifles, light companies, jäger, zouaves) must be at least a quarter of its foot.";
     }
 
@@ -663,6 +665,7 @@ public final class Drill {
      * foot in the centre, the horse on the left wing, the guns on the right (DivisionVehicles)
      */
     static double[] place(Division d, Arm arm, int i, int n, int foot) {
+        if (arm == Arm.FOOT) { double[] in = Trenches.post(d, i, n); if (in != null) return in; }
         Form f = arm == Arm.GUNS ? Form.LINE : form(d, arm);
         double off = foot <= 0 || arm == Arm.FOOT ? 0 : (halfWidth(d, Arm.FOOT, foot) + WING + halfWidth(d, arm, n)) * (arm == Arm.HORSE ? -1 : 1);
         return place(d, f, i, n, off);

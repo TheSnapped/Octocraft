@@ -31,7 +31,7 @@ import java.util.Random;
 public final class Gunnery {
     /** cooldown ticks, rays per shot, spread (degrees), damage per ray, range */
     public enum Weapon {
-        MAIN(90, 1, 0.12f, 0, 0);
+        MAIN(90, 1, 0.12f, 0, 0), MG(8, 4, 1.3f, 6, 160);
 
         final int cooldown, rays;
         final float spread, damage;
@@ -61,9 +61,17 @@ public final class Gunnery {
     public static Weapon weapon(String model) {
         if (model.startsWith("ship_") && VehicleSizes.turreted(model)) return Weapon.MAIN;    // a warship's main battery
         return switch (VehicleSizes.type(model)) {
-            case "fgun", "mortar" -> Weapon.MAIN;
+            case "fgun", "qfgun", "hhow", "siege", "lrgun", "aagun", "tank", "fturret", "mortar" -> Weapon.MAIN;
+            case "ltank" -> model.equals("ltank_british") ? Weapon.MG : Weapon.MAIN;     // the Whippet has Hotchkiss guns only
+            case "mg", "armcar" -> Weapon.MG;
             default -> null;
         };
+    }
+
+    /** ticks to load this gun again: the recoil brake lets a quick-firer stay laid, the heavy shell is winched up */
+    public static int reload(String model) {
+        Weapon w = weapon(model);
+        return w == null ? 0 : model.startsWith("qfgun_") ? 36 : model.startsWith("hhow_") || model.startsWith("fturret_") ? 170 : model.startsWith("siege_") ? 420 : model.startsWith("lrgun_") ? 240 : model.startsWith("aagun_") ? 44 : model.startsWith("ltank_") && w == Weapon.MAIN ? 60 : w.cooldown;
     }
 
     /** a mortar: high-explosive bombs only, lobbed at 45 to 85 degrees */
@@ -81,15 +89,16 @@ public final class Gunnery {
         String k = VehicleSizes.type(model);
         if (weapon(model) == null) return m;
         if (mortar(model)) m.put(Ammo.HE.item, 24);
-        else if (k.equals("fgun")) { m.put(Ammo.AP.item, 6); m.put(Ammo.HE.item, 24); }
-        else { m.put(Ammo.AP.item, 26); m.put(Ammo.HE.item, 16); }
+        else if (weapon(model) == Weapon.MG) m.put("octocraft:small_arms_ammo", 64);
+        else if (VehicleSizes.piece(model)) { m.put(Ammo.AP.item, 6); m.put(Ammo.HE.item, 24); }
+        else { m.put(Ammo.AP.item, 12); m.put(Ammo.HE.item, 24); m.put("octocraft:small_arms_ammo", 32); }
         return m;
     }
 
     // ---------------------------------------------------------------- ammunition from the load
 
     /** takes one round: from the opened item first, else opens another from the load */
-    static boolean take(ServerLevel level, VehicleEntity v, Ammo a) {
+    public static boolean take(ServerLevel level, VehicleEntity v, Ammo a) {
         Freight f = Convoys.freight(level.getServer(), v.freight);
         if (f == null) return true;                                  // a loose vehicle (no record): no bookkeeping
         int i = a.ordinal();
@@ -107,6 +116,25 @@ public final class Gunnery {
         }
         v.refreshAmmo(f);
         return true;
+    }
+
+    /** a machine gun's rounds: one packet of cartridges to five bursts */
+    public static boolean belt(ServerLevel level, VehicleEntity v) {
+        Freight f = Convoys.freight(level.getServer(), v.freight);
+        if (f == null) return true;
+        if (v.loose[1] > 0) { v.loose[1]--; return true; }
+        int n = f.cargo.getOrDefault("octocraft:small_arms_ammo", 0);
+        if (n <= 0) return false;
+        if (n == 1) f.cargo.remove("octocraft:small_arms_ammo"); else f.cargo.put("octocraft:small_arms_ammo", n - 1);
+        v.loose[1] = 4;
+        dev.octocraft.logistics.LogisticsService.changed();
+        return true;
+    }
+
+    /** four rounds close together */
+    public static void mgSound(ServerLevel level, Vec3 at) {
+        level.playSound(null, at.x, at.y, at.z, ModSounds.MG_BURST.get(), SoundSource.HOSTILE, 5f, 0.95f + level.random.nextFloat() * 0.1f);
+        level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 2, 0.05, 0.05, 0.05, 0.01);
     }
 
     private static void empty(Entity shooter, Ammo a) {
@@ -142,7 +170,7 @@ public final class Gunnery {
         long now = level.getGameTime();
         if (now < v.readyAt || v.broken(Armour.Module.GUN)) return false;
         if (!take(level, v, Ammo.HE)) return false;
-        v.readyAt = now + w.cooldown;
+        v.readyAt = now + reload(v.model());
         boolean mortar = mortar(v.model());
         level.playSound(null, from.x, from.y, from.z, ModSounds.TANK_GUN.get(), SoundSource.HOSTILE, mortar ? 4f : 8f,
                 (mortar ? 0.5f : 0.92f) + level.random.nextFloat() * 0.1f);
@@ -167,8 +195,9 @@ public final class Gunnery {
         if (p.getVehicle() != v || weapon(v.model()) == null) return;
         shell = Math.floorMod(shell, 2);
         if (shell == v.shell()) return;
+        if (weapon(v.model()) == Weapon.MG) return;
         v.setShell(shell);
-        v.readyAt = level.getGameTime() + weapon(v.model()).cooldown;
+        v.readyAt = level.getGameTime() + reload(v.model());
         level.broadcastEntityEvent(v, RELOADING);
         p.displayClientMessage(Component.literal("Loading " + (shell == 0 ? "armour-piercing" : "high-explosive")), true);
     }
@@ -187,13 +216,27 @@ public final class Gunnery {
             v.readyAt = now + 20;
             return false;
         }
+        if (w == Weapon.MG) {                                        // a burst of its belt
+            if (!(shooter instanceof net.minecraft.world.entity.LivingEntity who) || aimAt == null) return false;
+            v.readyAt = now + w.cooldown;
+            if (who instanceof Player p && !p.getAbilities().instabuild && !belt(level, v)) {
+                p.displayClientMessage(Component.literal("§cOut of cartridges: load Small Arms Ammunition (sneak + right-click it at a town)"), true);
+                v.readyAt = now + 20;
+                return false;
+            }
+            float[] tg = VehicleSizes.gun(v.model());
+            Vec3[] fd = tg != null && VehicleSizes.turreted(v.model()) ? laid(v, tg) : casemate(v, shooter, aimAt);
+            for (int i = 0; i < w.rays; i++) dev.octocraft.war.GunFire.shot(level, who, fd[0], spread(fd[1], w.spread), w.damage, w.range, i == 0 ? 0 : 1);
+            mgSound(level, fd[0]);
+            return true;
+        }
         Ammo a = v.shell() == 0 && !mortar(v.model()) ? Ammo.AP : Ammo.HE;
         if (!take(level, v, a)) {
             empty(shooter, a);
             v.readyAt = now + 20;
             return false;
         }
-        v.readyAt = now + w.cooldown;
+        v.readyAt = now + reload(v.model());
 
         double[] f = v.forward();
         Vec3 from, dir;

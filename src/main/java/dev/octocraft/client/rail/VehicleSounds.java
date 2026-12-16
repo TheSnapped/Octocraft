@@ -124,6 +124,22 @@ public final class VehicleSounds {
                 play(mc, v, ModSounds.CREAK.get(), 0.5f, 0.85f + v.getRandom().nextFloat() * 0.3f);
             }
         }
+        if (m.startsWith("lorry_") || dev.octocraft.vehicle.VehicleSizes.armoured(m)) {                          // one big slow engine, louder as it pulls away
+            if (s.loop == null || s.loop.done()) {
+                s.loop = new Loop(v, ModSounds.LORRY.get());
+                mc.getSoundManager().play(s.loop);
+            }
+            s.loop.wantVolume = stopped ? 0.35f : 0.8f;
+            s.loop.wantPitch = (float) (0.7 + Math.min(0.5, speed * 1.8));
+        }
+        if (dev.octocraft.vehicle.VehicleSizes.plane(m)) {                 // the drone of a rotary: the lorry's engine run fast
+            if (s.loop == null || s.loop.done()) {
+                s.loop = new Loop(v, ModSounds.LORRY.get());
+                mc.getSoundManager().play(s.loop);
+            }
+            s.loop.wantVolume = stopped || speed < 0.05 ? 0.2f : 5f;
+            s.loop.wantPitch = m.startsWith("bomber_") ? 1.25f : 1.75f;
+        }
         if (v.ship()) {
             if (s.loop == null || s.loop.done()) {
                 s.loop = new Loop(v, ModSounds.SHIP_ENGINE.get());

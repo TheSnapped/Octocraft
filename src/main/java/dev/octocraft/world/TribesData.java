@@ -47,6 +47,9 @@ public final class TribesData extends SavedData {
     /** captives bought from the people (BondedTrade): purchases made, which raise their price. Absent in older saves */
     public final Map<String, Integer> purchases = new HashMap<>();
 
+    /** every war between natives and other nations ended once, when their wars of their own were taken out (0.3.3) */
+    public boolean whitePeace;
+
     public static TribesData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "octocraft_tribes");
     }
@@ -92,6 +95,7 @@ public final class TribesData extends SavedData {
         CompoundTag pu = new CompoundTag();
         purchases.forEach(pu::putInt);
         tag.put("purchases", pu);
+        tag.putBoolean("whitePeace", whitePeace);
         return tag;
     }
 
@@ -124,6 +128,7 @@ public final class TribesData extends SavedData {
         for (String k : rp.getAllKeys()) d.replies.put(k, rp.getString(k));
         CompoundTag pu = tag.getCompound("purchases");
         for (String k : pu.getAllKeys()) d.purchases.put(k, pu.getInt(k));
+        d.whitePeace = tag.getBoolean("whitePeace");
         return d;
     }
 

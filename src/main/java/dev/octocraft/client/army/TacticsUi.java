@@ -210,12 +210,12 @@ final class TacticsUi {
             String key = MapKeys.name(switch (f) { case LINE -> MapKeys.LINE; case COLUMN -> MapKeys.COLUMN; case SQUARE -> MapKeys.SQUARE; default -> MapKeys.SKIRMISH; });
             String extra = f == Drill.Form.LINE && horse ? "\nHorse: " + Drill.Form.CHARGE.title + " — " + Drill.Form.CHARGE.help
                     : f == Drill.Form.COLUMN && horse ? "\nHorse: " + Drill.Form.HORSE_COLUMN.help : "";
-            String no = null;                                   // square and skirmish need the right companies (UnitProfile)
+            String no = null, how = null;                       // square and skirmish need the right companies (UnitProfile)
             for (Unit u : sel)
                 for (dev.octocraft.war.Division d : dev.octocraft.client.ClientState.snapshot.divisions)
-                    if (d.id.equals(u.id) && no == null) no = Drill.refusal(d, f);
+                    if (d.id.equals(u.id)) { if (no == null) no = Drill.refusal(d, f); how = dev.octocraft.war.Manual.of(d).title; }
             b.add(new Object[] {f.code, f.title + " (" + key + ", " + f.secs + " s to form): " + f.help + extra + "\nShift: after the queued orders"
-                    + (no == null ? "" : "\n§c" + no),
+                    + (how == null ? "" : "\nManual: " + how) + (no == null ? "" : "\n§c" + no),
                     (Runnable) () -> drill(sel, f.name()), all(sel, u -> u.form(f.arm) == f || f == Drill.Form.LINE && u.form(Drill.Arm.HORSE) == Drill.Form.CHARGE && !u.has(Drill.Arm.FOOT))});
         }
         if (guns) {

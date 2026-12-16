@@ -25,7 +25,7 @@ import java.util.UUID;
  * <ul>
  *   <li><b>Offensive</b> toward a town, an area or an enemy force: he picks the enemy division in and around the
  *   objective nearest his army, weighs the odds (his army's strength against the enemy's there) and attacks with the
- *   whole army together when they are good enough ({@link #NEED_ODDS}: an Aggressive general goes in at worse odds, a
+ *   whole army together when they are good enough for the risk his orders allow ({@link General.Risk}; an Aggressive general goes in at worse odds, a
  *   Defensive one wants better and digs in rather than attack). With no enemy there he marches on the objective; it is
  *   taken when no enemy division is within its radius (a beaten one falling back out of it doesn't count) and one
  *   of his divisions stands on it. He halts while
@@ -45,8 +45,8 @@ public final class Operations {
     public static int INTERVAL = 100;
     /** blocks round the objective that count as it */
     public static double RADIUS = 160;
-    /** odds an ordinary general wants before attacking; an Aggressive one and a Defensive one */
-    public static double NEED_ODDS = 1.3, AGGRESSIVE_ODDS = 0.9, DEFENSIVE_ODDS = 1.7;
+    /** how an Aggressive general and a Defensive one shade the odds their orders ask for ({@link General.Risk}) */
+    public static double AGGRESSIVE_ODDS = 0.8, DEFENSIVE_ODDS = 1.2;
     /** a division this hurt is sent back to refit; whole again it rejoins */
     public static double REFIT_ORG = 0.25, REFIT_EQUIPMENT = 0.45, REFITTED = 0.85;
     /** the offensive is spent below this share of the army's starting strength */
@@ -94,8 +94,22 @@ public final class Operations {
         return bp + ":" + bq;
     }
 
+    private static double temper(General g) { return g.has(General.Trait.AGGRESSIVE) ? AGGRESSIVE_ODDS : g.has(General.Trait.DEFENSIVE) ? DEFENSIVE_ODDS : 1; }
+
+    /** the risk a general may take from now on */
+    public static String risk(MinecraftServer server, WorldSnapshot w, Nation n, String id, String arg) {
+        General g = general(w, n.id, id);
+        if (g == null) return "No such general.";
+        General.Risk r = Doctrine.parse(General.Risk.class, arg, null);
+        if (r == null || r == g.risk) return null;
+        g.risk = r;
+        g.waitSince = 0;
+        say(server, w, g, "Understood: " + r.title.toLowerCase() + " risk. I attack at " + odds(needOdds(g)) + " or better.", server.overworld().getGameTime());
+        return null;
+    }
+
     public static double needOdds(General g) {
-        return g.has(General.Trait.AGGRESSIVE) ? AGGRESSIVE_ODDS : g.has(General.Trait.DEFENSIVE) ? DEFENSIVE_ODDS : NEED_ODDS;
+        return g.risk.odds * temper(g);
     }
 
     // ------------------------------------------------------------------------------------------- requests
@@ -455,6 +469,7 @@ public final class Operations {
         for (UUID id : g.attached) if (!id.equals(next.id) && !id.equals(lost.id)) s.attached.add(id);
         s.brigade = g.brigade;
         s.adviseOnly = g.adviseOnly;
+        s.risk = g.risk;
         s.plan = g.plan;
         s.tx = g.tx;
         s.tz = g.tz;
@@ -586,7 +601,7 @@ public final class Operations {
         // the objective follows an enemy division aimed at
         if (g.target != null) {
             Division t = division(w, g.target);
-            if (t != null && w.relation(g.nation, t.nation) == Relation.WAR) { g.tx = t.x; g.tz = t.z; }
+            if (t != null && w.fights(g.nation, t.nation)) { g.tx = t.x; g.tz = t.z; }
         }
         List<Division> enemies = Brigades.enemies(w, g);
         // a battle: begun by the offensive at odds he likes, or wherever the enemy comes upon a defence or a march
@@ -596,8 +611,7 @@ public final class Operations {
         else defend(server, w, g, active, enemies, power, now);
     }
 
-    /** an offensive that waits for better odds settles for {@code WAIT_ODDS} after {@code PATIENCE} seconds */
-    static final double WAIT_ODDS = 0.8;
+    /** an offensive that waits for better odds settles for the least its risk allows after {@code PATIENCE} seconds */
     static final int PATIENCE = 90;
 
     private static void offensive(MinecraftServer server, WorldSnapshot w, General g, List<Division> active, List<Division> enemies,
@@ -676,8 +690,9 @@ public final class Operations {
         boolean engaged = false;                                        // already at grips: latecomers march straight in
         for (Division d : active) if (Math.hypot(d.x - target.x, d.z - target.z) <= Field.CONTACT * 1.5) engaged = true;
         double need = needOdds(g);
-        if (g.waitSince > 0 && !g.has(General.Trait.DEFENSIVE) && need > WAIT_ODDS)       // he was told to attack: patience runs out
-            need = Math.max(WAIT_ODDS, need - (need - WAIT_ODDS) * (now - g.waitSince) / (PATIENCE * 20.0));
+        double least = g.risk.least * temper(g);
+        if (g.waitSince > 0 && need > least)                                 // he was told to attack: patience runs out
+            need = Math.max(least, need - (need - least) * (now - g.waitSince) / (PATIENCE * 20.0));
         if (odds >= need) {
             if (!engaged && spread(active, cx, cz) > COHESION && Math.hypot(cx - target.x, cz - target.z) > Field.CONTACT * 2) {
                 for (Division d : active) go(d, Order.Type.MOVE, cx, cz);
@@ -700,8 +715,8 @@ public final class Operations {
         for (Division d : active) hold(d);
         if (g.has(General.Trait.DEFENSIVE)) {
             for (Division d : active) d.stance = Doctrine.Stance.CAUTIOUS;
-            say(server, w, g, "Refusing to attack " + target.name + " at " + odds(odds) + " odds: digging in.", now);
-        } else say(server, w, g, "Waiting: the odds against " + target.name + " are " + odds(odds) + ".", now);
+            say(server, w, g, "Refusing to attack " + target.name + " at " + odds(odds) + " odds (" + g.risk.title.toLowerCase() + " risk): digging in.", now);
+        } else say(server, w, g, "Waiting: the odds against " + target.name + " are " + odds(odds) + ", too long for " + g.risk.title.toLowerCase() + " risk.", now);
     }
 
     private static void defend(MinecraftServer server, WorldSnapshot w, General g, List<Division> active, List<Division> enemies,
@@ -839,12 +854,12 @@ public final class Operations {
         Object[] best = null;
         double bd = r;
         for (TownRecord t : OctoWorld.get(server).towns()) {
-            if (t.nation() == null || w.relation(nation, t.nation()) != Relation.WAR) continue;
+            if (t.nation() == null || !w.fights(nation, t.nation())) continue;
             double dd = Math.hypot(t.centre().getX() - x, t.centre().getZ() - z);
             if (dd <= bd) { bd = dd; best = new Object[] {t.centre().getX() + 0.5, t.centre().getZ() + 0.5, t.name(), t.id()}; }
         }
         for (var e : dev.octocraft.world.Tribes.DEFS.server().entrySet()) {
-            if (w.relation(nation, dev.octocraft.world.Tribes.nationId(e.getKey())) != Relation.WAR) continue;
+            if (!w.fights(nation, dev.octocraft.world.Tribes.nationId(e.getKey()))) continue;
             for (var v : e.getValue().villages()) {
                 double dd = Math.hypot(v.x() - x, v.z() - z);
                 if (dd <= bd) { bd = dd; best = new Object[] {v.x() + 0.5, v.z() + 0.5, v.name(), null}; }

@@ -58,7 +58,7 @@ public final class GunRenderer extends BlockEntityWithoutLevelRenderer {
                 handTransform(pose, arm, stack, pt, equip);
                 return true;
             }
-        }, dev.octocraft.registry.ModItems.RIFLE.get(),
+        }, dev.octocraft.registry.ModItems.RIFLE.get(), dev.octocraft.registry.ModItems.MAGAZINE_RIFLE.get(),
                 dev.octocraft.registry.ModItems.MUSKET.get());
     }
 
@@ -69,7 +69,7 @@ public final class GunRenderer extends BlockEntityWithoutLevelRenderer {
             var n = ClientState.myNation();
             c = n != null ? n.culture : "";
         }
-        return g.model(c);
+        return g.model(stack, c);
     }
 
     /**
@@ -89,6 +89,7 @@ public final class GunRenderer extends BlockEntityWithoutLevelRenderer {
                         sx = w.getAsJsonArray("sight").get(0).getAsFloat();
                         mx = w.getAsJsonArray("muzzle").get(0).getAsFloat();
                         butt = w.get("butt").getAsFloat();
+                        BORE.put(name, w.getAsJsonArray("muzzle").get(1).getAsFloat());
                         if (w.has("scope")) scope = w.get("scope").getAsFloat();
                     }
                 } catch (Exception ignored) {}
@@ -181,6 +182,15 @@ public final class GunRenderer extends BlockEntityWithoutLevelRenderer {
         pose.translate(hipX + (adsX - hipX) * a, hipY + (adsY - hipY) * a - equip * 0.5f, hipZ + (adsZ - hipZ) * a + k * 0.045f);
         if (a < 1) pose.mulPose(Axis.YP.rotationDegrees(4 * side * (1 - a)));          // canted in a little at the hip
         pose.mulPose(Axis.XP.rotationDegrees(k * (3.5f - a * 1.5f)));                    // the muzzle climbs
+        float th = GunClient.thrust(pt), fix = GunClient.fixing(pt);
+        if (th > 0) {                                                                      // driven forward, the point towards the middle
+            pose.translate(-0.10f * side * th, 0.05f * th, -0.42f * th);
+            pose.mulPose(Axis.XP.rotationDegrees(-3 * th));
+        }
+        if (fix > 0) {                                                                     // the muzzle brought in to the hands
+            pose.translate(0, -0.05f * fix, 0.35f * fix);
+            pose.mulPose(Axis.XP.rotationDegrees(26 * fix));
+        }
         if (r < 1) {                                                                       // tipped over to change the magazine
             float t = (float) Math.sin(Math.min(1, r) * Math.PI);
             pose.translate(0, -0.06f * t, 0);
@@ -238,6 +248,19 @@ public final class GunRenderer extends BlockEntityWithoutLevelRenderer {
                 TrainModels.drawPart(part, pose, buffers, light, 255, 0);
             }
         }
+        String kind = GunItem.bayonet(stack) ? ((GunItem) stack.getItem()).bayonetKind(stack) : null;
+        if (kind != null && ctx != ItemDisplayContext.GUI) {                  // fixed on the muzzle (the slot shows the gun alone)
+            pose.translate(m[3], muzzleY(name), 0);
+            for (TrainModels.Part part : TrainModels.get("wpn_bayonet_" + kind).parts()) TrainModels.drawPart(part, pose, buffers, light, 255, 0);
+        }
         pose.popPose();
+    }
+
+    private static final Map<String, Float> BORE = new HashMap<>();
+
+    /** the height of the bore's axis at the muzzle */
+    private static float muzzleY(String model) {
+        meta(model);
+        return BORE.getOrDefault(model, 0.022f);
     }
 }

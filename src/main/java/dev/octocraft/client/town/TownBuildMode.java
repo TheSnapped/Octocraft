@@ -1,5 +1,6 @@
 package dev.octocraft.client.town;
 
+import dev.octocraft.client.Theme;
 import dev.octocraft.client.SeasonsClient;
 import dev.octocraft.client.ui.Tips;
 import dev.octocraft.client.ui.UiOverlay;
@@ -32,6 +33,7 @@ import dev.octocraft.town.TownStats;
 import dev.octocraft.town.Uses;
 import dev.octocraft.world.SettlementTier;
 import dev.octocraft.world.TownRecord;
+import dev.octocraft.client.ui.Tips;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -459,6 +461,8 @@ public class TownBuildMode implements CameraMode {
         Defs.Road road = Defs.ROADS.client().get(selectedRoad);
         if (t == null || st == null || road == null) return "Town data not loaded yet";
         if (b == null) return "Point at the ground";
+        String tech = dev.octocraft.world.tech.TechService.refusal(dev.octocraft.client.ClientState.snapshot, dev.octocraft.client.ClientState.myNation(), "road:" + selectedRoad, road.name());
+        if (tech != null) return tech;
         return Placement.checkRoad(t, st, types(), road, a[0], a[1], b[0], b[1], roadWidth, land(t));
     }
 
@@ -589,8 +593,9 @@ public class TownBuildMode implements CameraMode {
             for (var e : list) {
                 boolean ok = t == null || t.tier().ordinal() >= e.type().minTier().ordinal();
                 String c = cat.replace('_', ' ');
-                all.add(new dev.octocraft.client.ui.Choice<>(e.id(), e.type().name() + "  · " + c, ok,
-                        ok ? null : "Needs a " + e.type().minTier().displayName()));
+                String tech = dev.octocraft.world.tech.TechService.refusal(dev.octocraft.client.ClientState.snapshot, dev.octocraft.client.ClientState.myNation(), "building:" + e.id().getPath(), e.type().name());
+                all.add(new dev.octocraft.client.ui.Choice<>(e.id(), e.type().name() + "  · " + c, ok && tech == null,
+                        !ok ? "Needs a " + e.type().minTier().displayName() : tech));
             }
         }
         dev.octocraft.client.ui.Dropdown.openList((int) guiX, (int) guiY, 160, (int) guiY, all, selected, this::select);
@@ -682,6 +687,10 @@ public class TownBuildMode implements CameraMode {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta, TopDownCamera cam) {
+        if (my / ui() > vh() - BOTTOM) {                      // the stockpile strip: sideways
+            stockScroll = Math.max(0, Math.min(maxStockScroll(), stockScroll - (int) Math.signum(delta) * 3));
+            return true;
+        }
         if (mx / ui() < LEFT_W && my / ui() > TOP) {          // scroll the build menu when it overflows
             leftScroll = Math.max(0, Math.min(maxLeftScroll(), leftScroll - (int) Math.signum(delta) * ROW * 2));
             return true;
@@ -723,6 +732,28 @@ public class TownBuildMode implements CameraMode {
     /** test driver: the right panel's content height and how far it scrolls */
     public String rightScrollInfo() { return "content " + rightContent + " max " + maxRightScroll() + " at " + rightScroll; }
 
+    /** goods scrolled off the left of the stockpile strip; how many can be; how many fit */
+    private int stockScroll;
+
+    private int stockFits() { return Math.max(1, (vw() - stockStart(Minecraft.getInstance().font)) / STOCK_STEP); }
+
+    private int maxStockScroll() {
+        TownState st = state();
+        return st == null ? 0 : Math.max(0, st.stockpile.size() + st.kept.size() - stockFits());
+    }
+
+    /** the strip's bar: its left end and width, along the strip's bottom */
+    private int[] stockBar() {
+        int x = stockStart(Minecraft.getInstance().font), w = vw() - x - 4, all = maxStockScroll() + stockFits();
+        int len = Math.max(16, w * stockFits() / Math.max(1, all));
+        return new int[] {x, w, x + (w - len) * stockScroll / Math.max(1, maxStockScroll()), len};
+    }
+
+    private void dragStock(double mx) {
+        int[] b = stockBar();
+        stockScroll = Math.max(0, Math.min(maxStockScroll(), (int) Math.round((mx - b[0] - b[3] / 2.0) / Math.max(1, b[1] - b[3]) * maxStockScroll())));
+    }
+
     private int maxRightScroll() { return Math.max(0, rightContent + 8 - (vh() - BOTTOM - TOP)); }
 
     /** a slider: track from y0 to y1 at x, content scrolled by {@code scroll} of {@code max}; returns the thumb {y, height} */
@@ -756,7 +787,8 @@ public class TownBuildMode implements CameraMode {
         if (dragging == 0 || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
         double my = guiY / ui();
         int h = vh();
-        if (dragging == 1) leftScroll = dragTo(leftBarY0(), h - BOTTOM - 2, maxLeftScroll(), my);
+        if (dragging == 3) dragStock(guiX / ui());
+        else if (dragging == 1) leftScroll = dragTo(leftBarY0(), h - BOTTOM - 2, maxLeftScroll(), my);
         else rightScroll = dragTo(rightBarY0(), h - BOTTOM - 2, maxRightScroll(), my);
         return true;
     }
@@ -950,7 +982,18 @@ public class TownBuildMode implements CameraMode {
         if (my > h - BOTTOM) {                                    // stockpile: left = a stack, right = one
             TownState st = state();
             if (st == null) return true;
-            int x = stockStart(f);
+            int from = stockStart(f), x = from - stockScroll * STOCK_STEP;
+            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && maxStockScroll() > 0 && mx >= from && my >= h - 4) {
+                dragging = 3;
+                dragStock(mx);
+                return true;
+            }
+            if (mx < STOCK_X - 2) {
+                Minecraft mc = Minecraft.getInstance();
+                mc.setScreen(new dev.octocraft.client.StockLedgerScreen(mc.screen, townId));
+                return true;
+            }
+            if (mx < from) return true;
             for (var e : st.stockpile.entrySet()) {
                 if (mx >= x && mx < x + STOCK_STEP) {
                     Item item = TownState.item(e.getKey());
@@ -1354,7 +1397,7 @@ public class TownBuildMode implements CameraMode {
                 else if (hover) g.fill(2, r.y, LEFT_W - 3, r.y + ROW, PANEL_LIGHT);
                 int col = !x.b().complete ? AMBER : x.b().damage > 0 ? RED : KHAKI;
                 String tag = x.town().name().length() > 3 ? x.town().name().substring(0, 3) : x.town().name();
-                g.drawString(f, f.plainSubstrByWidth(x.name(), LEFT_W - 22 - f.width(tag)), 8, r.y + 3, col, false);
+                Theme.line(g, f, x.name(), LEFT_W - 22 - f.width(tag), 8, r.y + 3, col, false);
                 g.drawString(f, tag, LEFT_W - 8 - f.width(tag), r.y + 3, DIM, false);
                 continue;
             } else if (r.road.startsWith(WORK_ROW)) {
@@ -1371,7 +1414,7 @@ public class TownBuildMode implements CameraMode {
             boolean locked = t != null && t.tier().ordinal() < min.ordinal();
             if (sel) g.fill(2, r.y, LEFT_W - 3, r.y + ROW, OLIVE);
             else if (hover) g.fill(2, r.y, LEFT_W - 3, r.y + ROW, PANEL_LIGHT);
-            g.drawString(f, f.plainSubstrByWidth(label, LEFT_W - 22), 12, r.y + 3, locked ? DIM : KHAKI, false);
+            Theme.line(g, f, label, LEFT_W - 22, 12, r.y + 3, locked ? DIM : KHAKI, false);
             if (locked) g.drawString(f, "*", LEFT_W - 10, r.y + 3, DIM, false);
         }
         g.disableScissor();
@@ -1417,7 +1460,12 @@ public class TownBuildMode implements CameraMode {
         // ---- supplies + stockpile strip ----
         g.fill(0, h - BOTTOM, w, h, PANEL);
         g.fill(0, h - BOTTOM, w, h - BOTTOM + 1, EDGE);
-        g.drawString(f, "STOCK", 6, h - BOTTOM + 9, PAPER, false);
+        int[] lb = {3, h - BOTTOM + 6, STOCK_X - 6, 14};
+        boolean onLedger = inside(lb, mx, my);
+        g.fill(lb[0], lb[1], lb[0] + lb[2], lb[1] + lb[3], onLedger ? BTN_HOVER : BTN);
+        g.renderOutline(lb[0], lb[1], lb[2], lb[3], onLedger ? 0xFFC8A45A : EDGE);
+        g.drawString(f, "Ledger", lb[0] + (lb[2] - f.width("Ledger")) / 2, lb[1] + 3, PAPER, false);
+        if (onLedger) Tips.show("The stock ledger: every good you can make, how much to keep in stock and when to stop making it");
         if (st != null) {
             int x = STOCK_X;
             List<FormattedCharSequence> tip = null;
@@ -1440,8 +1488,12 @@ public class TownBuildMode implements CameraMode {
             }
             g.fill(x + 2, h - BOTTOM + 4, x + 3, h - 3, EDGE);
             x += 8;
+            int from = x;
+            stockScroll = Math.max(0, Math.min(maxStockScroll(), stockScroll));
+            x -= stockScroll * STOCK_STEP;
             for (var e : st.stockpile.entrySet()) {
                 if (x > w - STOCK_STEP) break;
+                if (x < from) { x += STOCK_STEP; continue; }
                 ItemStack stack = new ItemStack(TownState.item(e.getKey()));
                 boolean used = Uses.used(stack.getItem(), types(), Defs.SUPPLIES.client());
                 drawStockCell(g, f, x, h, stack, shortCount(e.getValue()), used ? PAPER : RED);
@@ -1456,6 +1508,10 @@ public class TownBuildMode implements CameraMode {
                     for (var sp : supplies()) if (sp.getValue().value(stack.getItem()) > 0) pays.add(sp.getValue().name().toLowerCase());
                     if (!pays.isEmpty()) it.add(Component.literal(never ? "NEVER spent on " + String.join(", ", pays) + " supplies (Ctrl + LMB: allow)"
                             : "Pays for " + String.join(", ", pays) + " supplies (Ctrl + LMB: never spend it)").getVisualOrderText());
+                    int keepN = st.reserve.getOrDefault(e.getKey(), 0), stopN = st.limit.getOrDefault(e.getKey(), 0);
+                    if (keepN > 0 || stopN > 0) it.add(Component.literal("Ledger: " + (keepN > 0 ? "keep " + keepN : "") + (keepN > 0 && stopN > 0 ? ", " : "")
+                            + (stopN > 0 ? "stop making at " + stopN : "")).getVisualOrderText());
+                    if (st.keptFromPeople.contains(e.getKey())) it.add(Component.literal("KEPT from the people (TOWN panel: let them use it)").getVisualOrderText());
                     it.add(Component.literal("Shift + RMB twice: throw it all out").getVisualOrderText());
                     tip = it;
                 }
@@ -1463,6 +1519,7 @@ public class TownBuildMode implements CameraMode {
             }
             for (ItemStack k : st.kept) {
                 if (x > w - STOCK_STEP) break;
+                if (x < from) { x += STOCK_STEP; continue; }
                 drawStockCell(g, f, x, h, k, shortCount(k.getCount()), KHAKI);
                 g.renderItemDecorations(f, k, x, h - BOTTOM + 1, "");     // the tool's wear bar, as in the inventory
                 if (mx >= x && mx < x + STOCK_STEP && my > h - BOTTOM) {
@@ -1474,6 +1531,11 @@ public class TownBuildMode implements CameraMode {
                     tip = kt;
                 }
                 x += STOCK_STEP;
+            }
+            if (maxStockScroll() > 0) {                                           // more than fits: the wheel or the bar
+                int[] b = stockBar();
+                g.fill(b[0], h - 2, b[0] + b[1], h, 0x60000000);
+                g.fill(b[2], h - 2, b[2] + b[3], h, dragging == 3 || my >= h - 4 && mx >= from ? AMBER : KHAKI);
             }
             if (st.stockpile.isEmpty() && st.kept.isEmpty()) g.drawString(f, "Empty. Deliver materials to a Supply Crate.", x, h - BOTTOM + 9, DIM, false);
             if (tip != null) drawTip(g, f, tip, mx, my - 10, 0, w, h);
@@ -1662,13 +1724,15 @@ public class TownBuildMode implements CameraMode {
         String sum = st.stats.employed + "/" + (st.population + st.stats.enslaved) + " working" + (st.stats.enslaved > 0 ? " (" + st.stats.enslaved + " bonded)" : "");
         g.drawString(f, sum, x + RIGHT_W - 14 - f.width(sum), y, idle > 0 ? JOB_WARN : JOB_GOOD, true);
         y += 11;
-        g.drawString(f, f.plainSubstrByWidth(idle > 0 ? idle + " idle - add places or free a job" : "Set a number to fix it; others fill", RIGHT_W - 12),
-                x, y, JOB_SUB, false);
+        // places left that fill by themselves, and still people without work: the conscription law keeps them home
+        boolean room = st.jobs.stream().anyMatch(j -> !st.assigned.containsKey(j.key()) && !Labour.EXPLORE.equals(j.key()) && st.workers(j.key()) < j.capacity());
+        Theme.line(g, f, idle > 0 ? room ? idle + " kept home by your laws" : idle + " idle - add places or free a job" : "Set a number to fix it; others fill", RIGHT_W - 12, x, y, JOB_SUB, false);
         y += 13;
         String[] heads = {"CONSTRUCTION", "PRODUCTION", "GATHERING", "SERVICES"};
         Labour.Kind last = null;
         int row = 0;
-        for (Labour.Job j : st.jobs) {
+        // each kind once, under one heading: the town lists its jobs building by building, building sites in between
+        for (Labour.Job j : st.jobs.stream().sorted(java.util.Comparator.comparing(Labour.Job::kind)).toList()) {
             if (j.kind() != last) {
                 last = j.kind();
                 g.fill(x0 + 1, y, x1, y + 12, JOB_HEAD_BG);
@@ -1683,7 +1747,7 @@ public class TownBuildMode implements CameraMode {
             boolean fixed = st.assigned.containsKey(j.key());
             int prio = Labour.priority(st, j);                  // C19: high / low priority sites marked
             String jl = (prio > 0 ? "▲ " : prio < 0 ? "▼ " : "") + j.label();
-            g.drawString(f, f.plainSubstrByWidth(jl, RIGHT_W - 50), x + 2, y, JOB_TEXT, true);
+            Theme.line(g, f, jl, RIGHT_W - 50, x + 2, y, JOB_TEXT, true);
             String n = on + "/" + j.capacity();
             g.drawString(f, n, x + RIGHT_W - 14 - f.width(n), y, on == 0 ? JOB_BAD : on < j.capacity() ? JOB_WARN : JOB_GOOD, true);
             y += 10;
@@ -1695,8 +1759,9 @@ public class TownBuildMode implements CameraMode {
             jobButtons.add(new JobButton(plus, j.key(), 1));
             jobButtons.add(new JobButton(tag, j.key(), 0));
             String status = jobStatus(st, j);
+            if (f.width(status) * 0.7f > RIGHT_W - 84 && status.contains(" (")) status = status.substring(0, status.indexOf(" ("));   // the reason is on the building's own panel
             if (!status.isEmpty())
-                g.drawString(f, f.plainSubstrByWidth(status, RIGHT_W - 84), x + 70, y + 2, JOB_SUB, false);
+                Theme.line(g, f, status, RIGHT_W - 84, x + 70, y + 2, JOB_SUB, false);
             y += 16;
         }
         return y;
@@ -1716,6 +1781,7 @@ public class TownBuildMode implements CameraMode {
             }
         } catch (NumberFormatException ignored) {
         }
+        if (k.equals(Labour.EXPLORE)) return dev.octocraft.client.worldmap.ExploredMap.status(st.town);
         return j.kind() == Labour.Kind.GATHER ? st.gatherStatus : "";
     }
 
@@ -1885,7 +1951,7 @@ public class TownBuildMode implements CameraMode {
         BuildingType t = e.type();
         int w = RIGHT_W - 12;
         boolean named = placed != null && !placed.name.isEmpty();
-        g.drawString(f, f.plainSubstrByWidth((named ? placed.name : t.name()).toUpperCase(), placed != null ? w - 44 : w), x, y, PAPER, false);
+        Theme.line(g, f, (named ? placed.name : t.name()).toUpperCase(), placed != null ? w - 44 : w, x, y, PAPER, false);
         if (placed != null) {                                   // C8: the owner's own name for it
             int[] rb = {x + w - 40, y - 2, 40, 12};
             jobButton(g, f, rb, "Rename", inside(rb, lastMx, lastMy), false);
@@ -1943,7 +2009,7 @@ public class TownBuildMode implements CameraMode {
                     if (held) g.fill(box[0] + 2, box[1] + 2, box[0] + 7, box[1] + 7, GREEN);
                     levelButtons.add(new LevelButton(box, placed.id, lv.getKey(), dev.octocraft.town.TownService.SITE_TOGGLE_HELD));
                     int have = placed.store.getOrDefault(lv.getKey(), 0);
-                    g.drawString(f, f.plainSubstrByWidth(name, w - 92), x + 13, y, held ? KHAKI : DIM, false);
+                    Theme.line(g, f, name, w - 92, x + 13, y, held ? KHAKI : DIM, false);
                     if (held) {
                         int[] minus = {x + w - 46, y - 1, 10, 10}, plus = {x + w - 10, y - 1, 10, 10};
                         g.fill(minus[0], minus[1], minus[0] + 10, minus[1] + 10, PANEL_LIGHT);
@@ -1990,6 +2056,7 @@ public class TownBuildMode implements CameraMode {
             jobButton(g, f, pb, placed.paused ? "PAUSED - click to resume" : "Running - click to pause", hov, placed.paused);
             opButtons.add(new OpButton(pb, TownOpPayload.PAUSE, placed.id, 0, placed.paused ? 0 : 1, ""));
             y += 17;
+            if (dev.octocraft.town.Levels.has(placed.type.getPath())) y = levelRows(g, f, x, y, w, t, st, placed);
         }
         if (t.production().isPresent() && t.production().get().selectable()) {
             y = drawLines(g, f, x, y, w, t.production().get(), st, placed);
@@ -2021,6 +2088,40 @@ public class TownBuildMode implements CameraMode {
         return y;
     }
 
+    /** the building's level, what it works at, and the way up: what it costs, how far it is, or the technology it needs */
+    private int levelRows(GuiGraphics g, Font f, int x, int y, int w, BuildingType t, TownState st, PlacedBuilding b) {
+        g.drawString(f, "LEVEL " + dev.octocraft.town.Levels.name(b.level), x, y, PAPER, false);
+        String out = Math.round(dev.octocraft.town.Levels.output(b.working) * 100) + "% output";
+        g.drawString(f, out, x + w - f.width(out), y, b.working < b.level ? AMBER : KHAKI, false);
+        y += 11;
+        if (b.working < b.level && !b.paused && b.staffed > 0) {
+            Theme.line(g, f, "Works at level " + dev.octocraft.town.Levels.name(b.working) + ": short of " + (b.working == 1 ? "coal" : "power"), w, x, y, AMBER, false);
+            y += 10;
+        }
+        int[] r = {x, y, w, 13};
+        if (b.levelTo > b.level) {
+            jobButton(g, f, r, "Raising to " + dev.octocraft.town.Levels.name(b.levelTo) + " " + b.levelStep * 100 / dev.octocraft.town.Levels.STEPS + "% - click to call off", inside(r, lastMx, lastMy), true);
+            opButtons.add(new OpButton(r, TownOpPayload.LEVEL, b.id, 0, 0, ""));
+            return priorityRow(g, f, x, y + 17, w, b.id, b.priority);
+        }
+        if (b.level >= dev.octocraft.town.Levels.MAX) return y + 2;
+        String no = dev.octocraft.town.TownService.levelRefusal(dev.octocraft.client.ClientState.snapshot, dev.octocraft.client.ClientState.myNation(), b);
+        if (no != null) {
+            for (var line : f.split(Component.literal(no), w)) { g.drawString(f, line, x, y, DIM, false); y += 10; }
+            return y + 4;
+        }
+        boolean hov = inside(r, lastMx, lastMy);
+        jobButton(g, f, r, "Raise to " + dev.octocraft.town.Levels.name(b.level + 1), hov, false);
+        opButtons.add(new OpButton(r, TownOpPayload.LEVEL, b.id, 0, 1, ""));
+        y += 17;
+        for (var c : dev.octocraft.town.Levels.cost(t, b.level + 1).entrySet()) {
+            Defs.Supply s = Defs.SUPPLIES.client().get(c.getKey());
+            int have = s == null ? 0 : st.supply(s);
+            y = supplyLine(g, f, x, y, s, c.getKey(), have + "/" + c.getValue(), have >= c.getValue() ? GREEN : AMBER);
+        }
+        return y + 4;
+    }
+
     /** C19: High / Normal / Low construction priority of a site, road or earthwork */
     private int priorityRow(GuiGraphics g, Font f, int x, int y, int w, int id, int prio) {
         g.drawString(f, "PRIORITY", x, y + 2, PAPER, false);
@@ -2040,7 +2141,7 @@ public class TownBuildMode implements CameraMode {
         String style = placed != null ? placed.style : st.style;
         g.drawString(f, "PRODUCTION LINES", x, y, PAPER, false);
         y += 10;
-        g.drawString(f, p.workers() + " workers per running line", x, y, DIM, false);
+        g.drawString(f, (placed == null ? p.workers() : dev.octocraft.town.Levels.hands(placed, p)) + " workers per running line", x, y, DIM, false);
         y += 12;
         if (placed == null) {                                   // build menu: what it can make, when lines open
             for (int i = 0; i < p.lineCount(); i++) {
@@ -2052,11 +2153,12 @@ public class TownBuildMode implements CameraMode {
             g.drawString(f, "PRODUCTS", x, y, PAPER, false);
             y += 11;
             for (BuildingType.Recipe r : p.recipes()) {
-                g.drawString(f, f.plainSubstrByWidth(r.label(), w), x, y, KHAKI, false);
+                String tech = dev.octocraft.world.tech.TechService.refusal(dev.octocraft.client.ClientState.snapshot, dev.octocraft.client.ClientState.myNation(), "recipe:" + r.id(), r.label());
+                Theme.line(g, f, tech == null ? r.label() : tech, w, x, y, tech == null ? KHAKI : DIM, false);
                 y += 10;
                 String model = modelName(r, style);
                 if (model != null) {
-                    g.drawString(f, f.plainSubstrByWidth(model, w - 6), x + 6, y, DIM, false);
+                    Theme.line(g, f, model, w - 6, x + 6, y, DIM, false);
                     y += 10;
                 }
                 y = drawFlow(g, f, x + 6, y, r);
@@ -2079,7 +2181,7 @@ public class TownBuildMode implements CameraMode {
             lineButtons.add(new LineButton(prev, placed.id, i, -1));
             lineButtons.add(new LineButton(next, placed.id, i, 1));
             String label = (i + 1) + "  " + (r == null ? "Idle" : r.label());
-            g.drawString(f, f.plainSubstrByWidth(label, w - 26), x + 13, y, r == null ? DIM : PAPER, false);
+            Theme.line(g, f, label, w - 26, x + 13, y, r == null ? DIM : PAPER, false);
             y += 11;
             if (r == null) {
                 y += 3;
@@ -2087,7 +2189,7 @@ public class TownBuildMode implements CameraMode {
             }
             String model = modelName(r, style);
             if (model != null) {
-                g.drawString(f, f.plainSubstrByWidth(model, w - 6), x + 6, y, DIM, false);
+                Theme.line(g, f, model, w - 6, x + 6, y, DIM, false);
                 y += 10;
             }
             y = drawFlow(g, f, x + 6, y, r);
@@ -2162,7 +2264,7 @@ public class TownBuildMode implements CameraMode {
             var n = TownStats.NEEDS.get(i);
             String label = n.label() + (n.key().equals("variety") ? " (" + s.variety + ")" : "");
             String pts = (s.needPoints[i] >= 0 ? "+" : "") + s.needPoints[i];
-            g.drawString(f, f.plainSubstrByWidth(label, w - 60), x, y, KHAKI, false);
+            Theme.line(g, f, label, w - 60, x, y, KHAKI, false);
             String cov = s.needCover[i] + "%";
             g.drawString(f, cov, x + w - 30 - f.width(cov), y, s.needCover[i] >= 100 ? GREEN : s.needCover[i] >= 50 ? AMBER : RED, false);
             g.drawString(f, pts, x + w - f.width(pts), y, s.needPoints[i] >= 0 ? GREEN : RED, false);
@@ -2179,6 +2281,7 @@ public class TownBuildMode implements CameraMode {
             y += 10;
         }
         y += 6;
+        y = drawPeopleUse(g, f, x, y, w, mx, my, st);
         g.drawString(f, "LEDGER", x, y, PAPER, false);
         y += 11;
         if (st.ledger.isEmpty()) y = text(g, f, x, y, "Nothing made or used yet.", DIM);
@@ -2196,7 +2299,7 @@ public class TownBuildMode implements CameraMode {
                 g.pose().scale(0.6f, 0.6f, 1f);
                 g.renderItem(icon, 0, 0);
                 g.pose().popPose();
-                g.drawString(f, f.plainSubstrByWidth(icon.getHoverName().getString(), w - 72), x + 12, y, KHAKI, false);
+                Theme.line(g, f, icon.getHoverName().getString(), w - 72, x + 12, y, KHAKI, false);
                 String made = r.getValue()[0] > 0 ? "+" + shortCount(r.getValue()[0]) : "", usedN = r.getValue()[1] > 0 ? "-" + shortCount(r.getValue()[1]) : "";
                 g.drawString(f, made, x + w - 32 - f.width(made), y, GREEN, false);
                 g.drawString(f, usedN, x + w - f.width(usedN), y, RED, false);
@@ -2222,7 +2325,7 @@ public class TownBuildMode implements CameraMode {
         for (String k : st.neverSpend) {
             int[] nb = {x, y, w, 12};
             String nm = new ItemStack(TownState.item(k)).getHoverName().getString();
-            jobButton(g, f, nb, f.plainSubstrByWidth(nm, w - 50) + "  (click: allow)", inside(nb, mx, my), true);
+            jobButton(g, f, nb, dev.octocraft.client.army.MapKeys.ellipsis(f, nm, w - 50) + "  (click: allow)", inside(nb, mx, my), true);
             opButtons.add(new OpButton(nb, TownOpPayload.NEVER_SPEND, 0, 0, 0, k));
             y += 14;
         }
@@ -2239,6 +2342,46 @@ public class TownBuildMode implements CameraMode {
         jobButton(g, f, db, "Throw all of these out", inside(db, mx, my), false);
         opButtons.add(new OpButton(db, TownOpPayload.DISCARD, 0, 0, 0, ""));
         return y + 17;
+    }
+
+    /** the foods and luxuries in stock, each with a button: the people use it, or it is kept for the stockpile */
+    private int drawPeopleUse(GuiGraphics g, Font f, int x, int y, int w, int mx, int my, TownState st) {
+        g.drawString(f, "WHAT THE PEOPLE USE", x, y, PAPER, false);
+        y += 11;
+        y = text(g, f, x, y, "Click USED to keep a good for the stockpile. Factories, builders, the army and trade can still take it.", DIM);
+        boolean any = false;
+        for (String id : new String[]{dev.octocraft.town.Luxuries.SUPPLY, dev.octocraft.town.Food.SUPPLY}) {
+            Defs.Supply s = Defs.SUPPLIES.client().get(id);
+            if (s == null) continue;
+            java.util.Set<String> keys = new java.util.TreeSet<>(st.keptFromPeople);
+            keys.addAll(st.stockpile.keySet());
+            keys.removeIf(k -> s.value(TownState.item(k)) <= 0);
+            if (keys.isEmpty()) continue;
+            any = true;
+            g.drawString(f, s.name(), x, y + 1, KHAKI, false);
+            y += 12;
+            for (String k : keys) {
+                boolean used = st.peopleMayUse(k);
+                ItemStack icon = new ItemStack(TownState.item(k));
+                g.pose().pushPose();
+                g.pose().translate(x, y, 0);
+                g.pose().scale(0.6f, 0.6f, 1f);
+                g.renderItem(icon, 0, 0);
+                g.pose().popPose();
+                String n = shortCount(st.stockpile.getOrDefault(k, 0));
+                g.drawString(f, dev.octocraft.client.army.MapKeys.ellipsis(f, icon.getHoverName().getString(), w - 56 - f.width(n)), x + 12, y + 1, KHAKI, false);
+                g.drawString(f, n, x + w - 40 - f.width(n), y + 1, PAPER, false);
+                int[] b = {x + w - 36, y - 1, 36, 12};
+                jobButton(g, f, b, used ? "USED" : "KEPT", inside(b, mx, my), !used);
+                opButtons.add(new OpButton(b, TownOpPayload.KEEP, 0, 0, used ? 1 : 0, k));
+                y += 13;
+            }
+            if (keys.stream().noneMatch(k -> st.peopleMayUse(k) && st.stockpile.getOrDefault(k, 0) > 0))
+                y = text(g, f, x, y, id.equals(dev.octocraft.town.Food.SUPPLY) ? "No food left for the people: they will go hungry!" : "No luxuries for the people: they grow less happy.", RED);
+            y += 2;
+        }
+        if (!any) y = text(g, f, x, y, "No food or luxuries in stock.", DIM);
+        return y + 6;
     }
 
     /** one row: input icons with counts, an arrow, output icons with counts (power and cycle time after) */
@@ -2295,7 +2438,8 @@ public class TownBuildMode implements CameraMode {
         TownRecord t = town();
         var land = t == null ? null : land(t);
         int cx = (box.minX() + box.maxX()) / 2, cz = (box.minZ() + box.maxZ()) / 2;
-        java.util.function.IntPredicate skip = k2 -> land != null && !p.recipes().get(k2).usableAt(res -> land.deposit(res, cx, cz));
+        java.util.function.IntPredicate skip = k2 -> land != null && !p.recipes().get(k2).usableAt(res -> land.deposit(res, cx, cz))
+                || !dev.octocraft.world.tech.TechService.allowed(dev.octocraft.client.ClientState.snapshot, mine, "recipe:" + p.recipes().get(k2).id());
         for (int k = 0; k < n && nextAt != n && skip.test(nextAt); k++)
             nextAt = Math.floorMod(nextAt + dir, n + 1);                // past products this nation doesn't make
         String id = nextAt == n ? "" : p.recipes().get(nextAt).id();

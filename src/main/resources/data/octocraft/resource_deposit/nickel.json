@@ -1,0 +1,53 @@
+{
+  "name": "Nickel",
+  "color": "#A9B39A",
+  "deposits": [
+    {
+      "name": "Sudbury",
+      "lon": -81.0,
+      "lat": 46.5,
+      "radius_km": 70,
+      "richness": 2.6,
+      "discovered": 1883
+    },
+    {
+      "name": "New Caledonia",
+      "lon": 165.4,
+      "lat": -21.3,
+      "radius_km": 90,
+      "richness": 2.2,
+      "discovered": 1864
+    },
+    {
+      "name": "Ringerike",
+      "lon": 10.3,
+      "lat": 60.1,
+      "radius_km": 35,
+      "richness": 0.7,
+      "discovered": 1848
+    },
+    {
+      "name": "Evje",
+      "lon": 7.8,
+      "lat": 58.6,
+      "radius_km": 30,
+      "richness": 0.6,
+      "discovered": 1872
+    },
+    {
+      "name": "Gap Mine (Lancaster, Pennsylvania)",
+      "lon": -76.08,
+      "lat": 39.98,
+      "radius_km": 25,
+      "richness": 0.6,
+      "discovered": 1852
+    },
+    {
+      "name": "Schneeberg (Saxony)",
+      "lon": 12.64,
+      "lat": 50.6,
+      "radius_km": 25,
+      "richness": 0.5
+    }
+  ]
+}

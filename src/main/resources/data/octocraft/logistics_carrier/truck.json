@@ -1,8 +1,8 @@
 {
   "name": "Freight Wagon Train",
   "mode": "road",
-  "speed": 2.0,
-  "offroad_speed": 0.9,
+  "speed": 3.2,
+  "offroad_speed": 1.4,
   "capacity": 640,
   "terminal": "octocraft:supply_depot",
   "fleet": 3,

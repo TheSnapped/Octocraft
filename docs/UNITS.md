@@ -58,6 +58,26 @@ settings in `war/ArmyQuality.java`; the sums in `war/DivisionStats.java`.
 | military_police | Provost | 8 | 15 | 1.0 | 5 | holds captured towns, organisation loss -10% | 8 rifles, 8 uniforms |
 | observers | Signallers | 4 | 15 | 1.0 | 5 | guns +15%, call on nearby batteries | 4 rifles, 4 uniforms |
 
+## With the tech tree (1862 to 1917)
+
+Each opens with its technology (docs/TECH_TREE.md). Ranges are in blocks.
+
+| Unit | Year | Kit | What it does |
+|---|---|---|---|
+| Balloon company (support) | 1870 | observation balloon | over a resting regiment it sees enemies within 700; fighters shoot it down, another is filled in 10 minutes |
+| Machine-gun company | 1889 | 2 machine guns | range 300, murder in defence |
+| Divisional staff (support) | 1890 | telegraph, horses | no loss for a mixed formation, +15% organisation, +8% defence and breakthrough; the general leads up to 20 formations |
+| Quick-firing battery | 1897 | 1 quick-firing gun | range 850 |
+| Heavy howitzer battery | 1909 | 1 heavy howitzer | range 950, breaks works and forts |
+| Siege howitzer battery | 1914 | 1 siege howitzer | range 1100, five times the effect on works |
+| Armoured cars | 1914 | 2 armoured cars | fast, machine guns |
+| Trench mortar company | 1915 | 2 mortars | range 230 |
+| Anti-aircraft battery | 1915 | 2 guns | shoots at aeroplanes |
+| Tank company | 1916 | 2 tanks | crosses trenches and wire, halves a trench's cover |
+| Long-range battery | 1916 | 1 long gun | range 2000 |
+| Storm troops | 1917 | magazine rifles, grenades | takes a third of a trench's cover away |
+| Light tank company | 1917 | 3 light tanks | quicker and cheaper |
+
 ## Culture units
 
 Each can be raised only by nations of its culture. Other nations don't see it in the designer, and the server refuses it.

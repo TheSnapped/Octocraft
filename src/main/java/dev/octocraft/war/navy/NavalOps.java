@@ -347,7 +347,7 @@ public final class NavalOps {
                 if (plan == Admiral.Plan.BLOCKADE) {
                     TownRecord t = target == null ? null : OctoWorld.get(server).town(target).orElse(null);
                     if (t == null) t = enemyPort(server, w, n.id, x, z, RADIUS);
-                    if (t == null || t.nation() == null || w.relation(n.id, t.nation()) != Relation.WAR) return "Pick an enemy port (of a nation at war with you) to blockade.";
+                    if (t == null || t.nation() == null || !w.fights(n.id, t.nation())) return "Pick an enemy port (of a nation at war with you) to blockade.";
                     BlockPos quay = quay(server, t.id());
                     if (quay == null) return t.name() + " has no port to blockade.";
                     double[] st = station(server, quay);
@@ -399,7 +399,7 @@ public final class NavalOps {
         TownRecord best = null;
         double bd = r;
         for (TownRecord t : OctoWorld.get(server).towns()) {
-            if (t.nation() == null || w.relation(nation, t.nation()) != Relation.WAR) continue;
+            if (t.nation() == null || !w.fights(nation, t.nation())) continue;
             double d = Math.hypot(t.centre().getX() - x, t.centre().getZ() - z);
             if (d <= bd && quay(server, t.id()) != null) { bd = d; best = t; }
         }
@@ -590,7 +590,7 @@ public final class NavalOps {
     static List<Fleet> enemiesNear(WorldSnapshot w, Admiral a, double x, double z, double r) {
         List<Fleet> out = new ArrayList<>();
         for (Fleet e : w.fleets) {
-            if (e.ships.isEmpty() || w.relation(a.nation, e.nation) != Relation.WAR) continue;
+            if (e.ships.isEmpty() || !w.fights(a.nation, e.nation)) continue;
             if (Math.hypot(e.x - x, e.z - z) > r || !Fleets.visible(w, a.nation, e)) continue;
             out.add(e);
         }
@@ -633,7 +633,7 @@ public final class NavalOps {
     private static void hunt(MinecraftServer server, WorldSnapshot w, Admiral a, List<Fleet> active, double ours, double cx, double cz, long now) {
         if (a.target != null) {                                      // one enemy fleet: the objective follows her
             Fleet t = fleet(w, a.target);
-            if (t != null && w.relation(a.nation, t.nation) == Relation.WAR && Fleets.visible(w, a.nation, t)) { a.tx = t.x; a.tz = t.z; }
+            if (t != null && w.fights(a.nation, t.nation) && Fleets.visible(w, a.nation, t)) { a.tx = t.x; a.tz = t.z; }
             else if (t == null) { a.target = null; say(server, w, a, "Our quarry is gone: hunting the area instead.", now); }
         }
         if (engage(server, w, a, active, ours, cx, cz, now, false)) return;
@@ -646,7 +646,7 @@ public final class NavalOps {
 
     private static void blockade(MinecraftServer server, WorldSnapshot w, Admiral a, List<Fleet> active, double ours, double cx, double cz, long now) {
         TownRecord t = a.target == null ? null : OctoWorld.get(server).town(a.target).orElse(null);
-        if (t == null || t.nation() == null || w.relation(a.nation, t.nation()) != Relation.WAR) {
+        if (t == null || t.nation() == null || !w.fights(a.nation, t.nation())) {
             say(server, w, a, "The blockade is over: " + (t == null ? "the port is gone" : t.name() + " is no longer an enemy port") + ".", now);
             a.plan = Admiral.Plan.NONE;
             return;
@@ -680,7 +680,7 @@ public final class NavalOps {
             if (Math.hypot(f.x - a.tx, f.z - a.tz) > Fleets.BOMBARD_RANGE) continue;
             double guns = Fleets.bombardGuns(w, f);
             for (Division d : w.divisions) {
-                if (inBattle.contains(d) || !d.embarked.isEmpty() || !d.placed || w.relation(d.nation, f.nation) != Relation.WAR) continue;
+                if (inBattle.contains(d) || !d.embarked.isEmpty() || !d.placed || !w.fights(d.nation, f.nation)) continue;
                 if (Math.hypot(d.x - f.x, d.z - f.z) > Fleets.BOMBARD_RANGE) continue;
                 Field.navalBombard(d, guns * 0.5);
             }

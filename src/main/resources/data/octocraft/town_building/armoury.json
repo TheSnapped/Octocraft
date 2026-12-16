@@ -54,6 +54,20 @@
         "design": 0
       },
       {
+        "id": "magazine_rifle",
+        "name": "Magazine rifles",
+        "family": "small_arms",
+        "cycle_seconds": 24,
+        "inputs": {
+          "octocraft:steel_ingot": 3,
+          "minecraft:oak_planks": 1
+        },
+        "outputs": {
+          "octocraft:magazine_rifle": 2
+        },
+        "design": 0
+      },
+      {
         "id": "bronze_cannon",
         "name": "Bronze cannon",
         "family": "cannon",
@@ -91,6 +105,48 @@
         },
         "outputs": {
           "octocraft:field_gun": 1
+        },
+        "design": 1
+      },
+      {
+        "id": "machine_gun",
+        "name": "Machine guns",
+        "family": "small_arms",
+        "cycle_seconds": 60,
+        "inputs": {
+          "octocraft:steel_ingot": 4,
+          "octocraft:brass_ingot": 1
+        },
+        "outputs": {
+          "octocraft:machine_gun": 1
+        },
+        "design": 0
+      },
+      {
+        "id": "qf_gun",
+        "name": "Quick-firing guns",
+        "family": "ordnance",
+        "cycle_seconds": 90,
+        "inputs": {
+          "octocraft:steel_ingot": 6,
+          "octocraft:nickel_steel": 2
+        },
+        "outputs": {
+          "octocraft:qf_gun": 1
+        },
+        "design": 1
+      },
+      {
+        "id": "heavy_howitzer",
+        "name": "Heavy howitzers",
+        "family": "ordnance",
+        "cycle_seconds": 150,
+        "inputs": {
+          "octocraft:steel_ingot": 12,
+          "octocraft:nickel_steel": 4
+        },
+        "outputs": {
+          "octocraft:heavy_howitzer": 1
         },
         "design": 1
       },
@@ -155,6 +211,47 @@
         "design": 2
       },
       {
+        "id": "barbed_wire",
+        "name": "Barbed wire",
+        "family": "munitions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:iron_ingot": 1
+        },
+        "outputs": {
+          "octocraft:barbed_wire": 8
+        },
+        "design": 0
+      },
+      {
+        "id": "trench_mortar",
+        "name": "Trench mortars",
+        "family": "ordnance",
+        "cycle_seconds": 45,
+        "inputs": {
+          "octocraft:steel_ingot": 3,
+          "minecraft:oak_planks": 1
+        },
+        "outputs": {
+          "octocraft:trench_mortar": 1
+        },
+        "design": 1
+      },
+      {
+        "id": "hand_grenade",
+        "name": "Hand grenades",
+        "family": "munitions",
+        "cycle_seconds": 20,
+        "inputs": {
+          "minecraft:iron_ingot": 1,
+          "minecraft:gunpowder": 2
+        },
+        "outputs": {
+          "octocraft:hand_grenade": 6
+        },
+        "design": 2
+      },
+      {
         "id": "shells",
         "name": "Shells",
         "family": "munitions",
@@ -209,6 +306,63 @@
           "octocraft:truck": 1
         },
         "design": 3
+      },
+      {
+        "id": "aerial_bombs",
+        "name": "Aerial bombs",
+        "family": "munitions",
+        "cycle_seconds": 30,
+        "inputs": {
+          "minecraft:iron_ingot": 2,
+          "minecraft:gunpowder": 2
+        },
+        "outputs": {
+          "octocraft:aerial_bombs": 4
+        },
+        "design": 2
+      },
+      {
+        "id": "anti_aircraft_gun",
+        "name": "Anti-aircraft guns",
+        "family": "ordnance",
+        "cycle_seconds": 100,
+        "inputs": {
+          "octocraft:steel_ingot": 7,
+          "octocraft:nickel_steel": 2,
+          "octocraft:brass_ingot": 1
+        },
+        "outputs": {
+          "octocraft:anti_aircraft_gun": 1
+        },
+        "design": 0
+      },
+      {
+        "id": "siege_howitzer",
+        "name": "Siege howitzers",
+        "family": "ordnance",
+        "cycle_seconds": 420,
+        "inputs": {
+          "octocraft:steel_ingot": 40,
+          "octocraft:nickel_steel": 16
+        },
+        "outputs": {
+          "octocraft:siege_howitzer": 1
+        },
+        "design": 0
+      },
+      {
+        "id": "long_range_gun",
+        "name": "Long-range guns",
+        "family": "ordnance",
+        "cycle_seconds": 330,
+        "inputs": {
+          "octocraft:steel_ingot": 26,
+          "octocraft:nickel_steel": 12
+        },
+        "outputs": {
+          "octocraft:long_range_gun": 1
+        },
+        "design": 0
       }
     ]
   }

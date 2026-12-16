@@ -361,15 +361,44 @@ public final class TownService {
         if (err != null) return Component.literal(err);
         err = ruralRange(m.town, entry.get(), origin);
         if (err != null) return Component.literal(err);
+        err = onAnother(server, m.town, entry.get().template(m.state.style, variant).box(origin, rot));
+        if (err != null) return Component.literal(err);
         prepareSite(m.level, entry.get().template(m.state.style, variant), origin, rot);
         PlacedBuilding b = new PlacedBuilding(m.state.nextBuildingId++, typeId, origin, rot, m.state.style, variant);
         b.status = "Queued";
         var bbox = entry.get().template(m.state.style, variant).box(origin, rot);
         double bx = (bbox.minX() + bbox.maxX()) / 2.0, bz = (bbox.minZ() + bbox.maxZ()) / 2.0;
-        entry.get().type().production().ifPresent(p -> Lines.init(b, p, res -> Deposits.richness(res, bx, bz, false)));
+        var ws = dev.octocraft.world.OctoWorldData.get(server).state;
+        var own = m.town.nation() == null ? null : ws.nations.get(m.town.nation());
+        entry.get().type().production().ifPresent(p -> Lines.init(b, p, res -> Deposits.richness(res, bx, bz, false),
+                r -> dev.octocraft.world.tech.TechService.allowed(ws, own, "recipe:" + r)));
         m.state.buildings.add(b);
         recompute(m.state);
         sync(server, m.town, m.state);
+        return null;
+    }
+
+    /** a site out in the country may lie by another town: not on its buildings or roads (the client only knows its own town's) */
+    private static String onAnother(MinecraftServer server, TownRecord town, BoundingBox box) {
+        for (TownRecord t : OctoWorld.get(server).towns()) {
+            if (t.id().equals(town.id()) || !t.dimension().equals(town.dimension())) continue;
+            TownState st = TownData.get(server).state(t.id());
+            for (PlacedBuilding b : st.buildings) {
+                if (Math.abs(b.origin.getX() - box.minX()) > 300 || Math.abs(b.origin.getZ() - box.minZ()) > 300) continue;
+                var e = BuildingTypes.get(b.type);
+                if (e.isEmpty()) continue;
+                BoundingBox o = b.template(e.get()).box(b.origin, b.rotation);
+                if (box.minX() <= o.maxX() && box.maxX() >= o.minX() && box.minZ() <= o.maxZ() && box.maxZ() >= o.minZ())
+                    return "Overlaps the " + e.get().type().name() + " of " + t.name();
+            }
+            for (PlacedRoad r : st.roads) {
+                if (Math.max(r.ax, r.bx) + 8 < box.minX() || Math.min(r.ax, r.bx) - 8 > box.maxX()
+                        || Math.max(r.az, r.bz) + 8 < box.minZ() || Math.min(r.az, r.bz) - 8 > box.maxZ()) continue;
+                for (PlacedRoad.Column c : r.columns())
+                    if (c.x() >= box.minX() && c.x() <= box.maxX() && c.z() >= box.minZ() && c.z() <= box.maxZ())
+                        return "Overlaps a road of " + t.name();
+            }
+        }
         return null;
     }
 
@@ -393,7 +422,7 @@ public final class TownService {
         Managed m = managed(player, townId);
         if (m == null) return refused(player, townId);
         PlacedBuilding b = m.state.building(buildingId).orElse(null);
-        if (b == null || !dev.octocraft.logistics.Sites.kind(b)) return Component.literal("Only supply depots keep stock levels.");
+        if (b == null || !dev.octocraft.logistics.Sites.kind(b)) return Component.literal("Only supply depots and airfields keep stock levels.");
         Integer def = dev.octocraft.logistics.Sites.defaults(b).get(item);
         if (def == null) return Component.literal("This site doesn't stock that.");
         if (level == SITE_TOGGLE_HELD) {                         // hold this item or not (the depot's allow-list)
@@ -430,6 +459,10 @@ public final class TownService {
             if (Deposits.richness(want.deposit().get(), (box.minX() + box.maxX()) / 2.0, (box.minZ() + box.maxZ()) / 2.0, false) <= 0)
                 return Component.literal(want.label() + " needs its own deposit under the building.");
         }
+        if (want != null) {
+            String tech = dev.octocraft.world.tech.TechService.refusal(dev.octocraft.world.OctoWorldData.get(player.server).state, nation, "recipe:" + recipe, want.label());
+            if (tech != null) return Component.literal(tech);
+        }
         String err = Lines.set(b, p, line, recipe, m.state.tier, nation == null ? null : nation.culture);
         if (err != null) return Component.literal(err);
         recompute(m.state);
@@ -463,6 +496,9 @@ public final class TownService {
     private static Component road(MinecraftServer server, Managed m, String roadType, int ax, int az, int bx, int bz, int width) {
         Defs.Road road = Defs.ROADS.server().get(roadType);
         if (road == null) return Component.literal("Unknown road type " + roadType);
+        var ws = dev.octocraft.world.OctoWorldData.get(server).state;
+        String tech = dev.octocraft.world.tech.TechService.refusal(ws, m.town.nation() == null ? null : ws.nations.get(m.town.nation()), "road:" + roadType, road.name());
+        if (tech != null) return Component.literal(tech);
         String err = Placement.checkRoad(m.town, m.state, BuildingTypes.server(), road, ax, az, bx, bz, width, land(m, server));
         if (err != null) return Component.literal(err);
         PlacedRoad r = new PlacedRoad(m.state.nextBuildingId++, roadType, ax, az, bx, bz, road.widthFor(width));
@@ -754,6 +790,41 @@ public final class TownService {
         return null;
     }
 
+    /** Keeps a food or a luxury from the people, or lets them use it again. */
+    public static Component setKept(ServerPlayer player, UUID townId, String key, boolean keep) {
+        Managed m = managed(player, townId);
+        if (m == null) return refused(player, townId);
+        ResourceLocation id = ResourceLocation.tryParse(key == null ? "" : key);
+        if (id == null || !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) return Component.literal("Unknown item.");
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
+        if (keep) {
+            Defs.Supply food = Defs.SUPPLIES.server().get(Food.SUPPLY), lux = Defs.SUPPLIES.server().get(Luxuries.SUPPLY);
+            if ((food == null || food.value(item) <= 0) && (lux == null || lux.value(item) <= 0)) return Component.literal("The people don't use that.");
+            m.state.keptFromPeople.add(id.toString());
+        } else {
+            m.state.keptFromPeople.remove(id.toString());
+            m.state.neverSpend.remove(id.toString());              // (that list keeps it from them too)
+        }
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    /** The stock ledger: what is always left of a good ({@code limit} false), or the stock at which no more is made (true); 0 = none. */
+    public static Component setStock(ServerPlayer player, UUID townId, String key, boolean limit, int value) {
+        Managed m = managed(player, townId);
+        if (m == null) return refused(player, townId);
+        ResourceLocation id = ResourceLocation.tryParse(key == null ? "" : key);
+        if (id == null || !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) return Component.literal("Unknown item.");
+        var map = limit ? m.state.limit : m.state.reserve;
+        if (value <= 0) map.remove(id.toString());
+        else if (map.size() >= 512 && !map.containsKey(id.toString())) return Component.literal("The ledger is full.");
+        else map.put(id.toString(), Math.min(1_000_000, value));
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
     /** Turns the town's automatic pathways on or off (C35). */
     public static Component setAutoPaths(ServerPlayer player, UUID townId, boolean on) {
         Managed m = managed(player, townId);
@@ -856,12 +927,18 @@ public final class TownService {
         st.gloom = 0;
         st.now = server.overworld().getGameTime();
         st.landmark.clear();
+        st.shopLevel = st.mineLevel = 1;
+        st.tractors = st.tall = false;
         if (town.nation() == null) return;
         var w = dev.octocraft.world.OctoWorldData.get(server).state;
         var n = w.nations.get(town.nation());
         if (n == null) return;
         for (var m : dev.octocraft.world.law.Mod.values()) st.law[m.ordinal()] = dev.octocraft.world.law.LawService.modifier(w, n, m);
         st.unpaid = n.unpaid;
+        st.shopLevel = Levels.allowed("works", k -> w.techOn && dev.octocraft.world.tech.TechService.allowed(w, n, k));
+        st.mineLevel = Levels.allowed("mine", k -> w.techOn && dev.octocraft.world.tech.TechService.allowed(w, n, k));
+        st.tractors = dev.octocraft.world.tech.TechService.allowed(w, n, "machine:tractor");
+        st.tall = dev.octocraft.world.tech.TechService.allowed(w, n, "machine:steel_frame");
         st.gloom = dev.octocraft.world.Occupation.gloom(w, town.id());
         dev.octocraft.world.Landmarks.townBonus(w, n, st);              // order, leisure, luxuries... from the landmarks
     }
@@ -1019,6 +1096,65 @@ public final class TownService {
         repaired(st, b);
     }
 
+    /** a builder's step on a building that goes up a level: its machines are brought in and set up, and it works on meanwhile */
+    static void raiseStep(TownState st, PlacedBuilding b, BuildingType type) {
+        if (OctoConfig.REQUIRE_MATERIALS.get()) {
+            String missing = pay(b.onSite, b.levelPaid, Levels.cost(type, b.levelTo), b.levelStep + 1, Levels.STEPS);
+            if (missing != null) {
+                b.repairNote = "Level " + Levels.name(b.levelTo) + " waiting for " + missing + waitingWhy(st, b.id);
+                return;
+            }
+        }
+        b.levelStep++;
+        b.repairNote = "Being raised to level " + Levels.name(b.levelTo) + " (" + b.levelStep * 100 / Levels.STEPS + "%)";
+        if (b.levelStep < Levels.STEPS) return;
+        b.level = b.levelTo;
+        endRaise(st, b);
+        recompute(st);
+    }
+
+    private static void endRaise(TownState st, PlacedBuilding b) {
+        refund(st, b.onSite);
+        b.onSite.clear();
+        b.levelPaid.clear();
+        b.levelTo = b.levelStep = 0;
+        b.repairNote = null;
+    }
+
+    /** why this building can't go up a level now; null: it can. {@code w}, {@code n}: the owner's world and nation */
+    public static String levelRefusal(dev.octocraft.world.WorldSnapshot w, dev.octocraft.world.Nation n, PlacedBuilding b) {
+        String type = b.type.getPath();
+        if (!Levels.has(type)) return "This building has no levels.";
+        if (!b.complete) return "It must be finished first.";
+        if (b.levelTo > b.level) return "It is being raised already.";
+        if (b.level >= Levels.MAX) return "It is at the highest level.";
+        if (w != null && !w.techOn) return "Levels rest while the tech tree is off.";
+        return dev.octocraft.world.tech.TechService.refusal(w, n, Levels.key(type, b.level + 1), "Level " + Levels.name(b.level + 1));
+    }
+
+    /** Orders a building raised to its next level, or calls it off (the supplies not fitted yet go back). */
+    public static Component setLevel(ServerPlayer player, UUID townId, int buildingId, boolean raise) {
+        Managed m = managed(player, townId);
+        if (m == null) return refused(player, townId);
+        PlacedBuilding b = m.state.building(buildingId).orElse(null);
+        if (b == null) return Component.literal("No such building.");
+        if (raise) {
+            var w = dev.octocraft.world.OctoWorldData.get(player.server).state;
+            String no = levelRefusal(w, m.town.nation() == null ? null : w.nations.get(m.town.nation()), b);
+            if (no != null) return Component.literal(no);
+            raise(b);
+        } else if (b.levelTo > 0) endRaise(m.state, b);
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
+    public static void raise(PlacedBuilding b) {
+        b.levelTo = b.level + 1;
+        b.levelStep = 0;
+        b.levelPaid.clear();
+    }
+
     /** the repair is over: what's left on site goes back to the stockpile */
     private static void repaired(TownState st, PlacedBuilding b) {
         refund(st, b.onSite);                                 // what's left over goes back, as items (not supply ids)
@@ -1029,6 +1165,22 @@ public final class TownService {
         b.repairStep = 0;
         b.repairNote = null;
         b.status = "Complete";
+    }
+
+    /** keeps a work site far from any player loaded for 20 seconds after the last work on it */
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> WORK = net.minecraft.server.level.TicketType.create("octocraft_work",
+            java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), 400);
+
+    /** Has a site out in the country loaded, without holding the server up for it: false until all of it (block coordinates) is there. */
+    private static boolean crewThere(ServerLevel level, int x0, int z0, int x1, int z1) {
+        boolean there = true;
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++)
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                var c = new net.minecraft.world.level.ChunkPos(cx, cz);
+                level.getChunkSource().addRegionTicket(WORK, c, 0, c);
+                if (level.getChunkSource().getChunkNow(cx, cz) == null) there = false;
+            }
+        return there;
     }
 
     private static void construct(ServerLevel level, TownState st) {
@@ -1042,11 +1194,17 @@ public final class TownService {
                 var entry = BuildingTypes.get(b.type);
                 if (steps > 0 && entry.isPresent() && entry.get().type().national()) {   // a site out in the country: load it for the crew
                     var box = b.template(entry.get()).box(b.origin, b.rotation);
-                    for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++)
-                        for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) level.getChunk(cx, cz);
+                    if (!crewThere(level, box.minX(), box.minZ(), box.maxX(), box.maxZ())) continue;
                 }
                 if (steps == 0 || entry.isEmpty() || !areaLoaded(level, b, b.template(entry.get()))) continue;
                 for (int i = 0; i < steps && b.damaged(); i++) repairStep(level, st, b, entry.get());
+                continue;
+            }
+            if (b.raising()) {
+                int steps = builderSteps(st, b.id, Labour.BUILDERS_PER_SITE);
+                var entry = BuildingTypes.get(b.type);
+                if (steps < 0) b.repairNote = "To be raised to level " + Levels.name(b.levelTo) + ": no builders assigned";
+                else for (int i = 0; i < steps && b.raising() && entry.isPresent(); i++) raiseStep(st, b, entry.get().type());
                 continue;
             }
             if (b.complete) continue;
@@ -1058,7 +1216,13 @@ public final class TownService {
             if (steps == 0) continue;
             var entry = BuildingTypes.get(b.type);
             if (entry.isEmpty()) continue;
-            if (entry.get().type().national()) level.getChunk(b.origin);   // the crew is out there: load the site
+            if (entry.get().type().national()) {                              // the crew is out there: load the site
+                var box = b.template(entry.get()).box(b.origin, b.rotation);
+                if (!crewThere(level, box.minX(), box.minZ(), box.maxX(), box.maxZ())) {
+                    b.status = "The crew is on its way";
+                    continue;
+                }
+            }
             if (!level.isLoaded(b.origin)) {
                 b.status = "Paused (area not loaded)";
                 continue;
@@ -1164,7 +1328,10 @@ public final class TownService {
             return;
         }
         PlacedRoad.Column c = cols.get(r.step);
-        if (road.national() || r.route != 0) level.getChunk(c.x() >> 4, c.z() >> 4);    // lines run far from town: load the work face
+        if ((road.national() || r.route != 0) && !crewThere(level, c.x() - 8, c.z() - 8, c.x() + 8, c.z() + 8)) {   // lines run far from town: load the work face
+            r.status = "The crew is on its way";
+            return;
+        }
         if (!level.isLoaded(new BlockPos(c.x(), 0, c.z()))) {
             r.status = "Paused (area not loaded)";
             return;
@@ -1366,7 +1533,7 @@ public final class TownService {
             var e = BuildingTypes.get(b.type);
             if (e.isEmpty()) continue;
             BuildingType t = e.get().type();
-            s.housing += (int) t.effect(TownStats.HOUSING);
+            s.housing += (int) (t.effect(TownStats.HOUSING) * (st.tall && !b.type.getPath().equals("timber_cottages") ? 1.4 : 1));   // steel frames and lifts
             if (!dev.octocraft.logistics.Sites.remote(st.town, b)) s.storage += (int) t.effect(TownStats.STORAGE);   // a depot out in the country stores for itself
             s.barracks += (int) t.effect(TownStats.SOLDIERS);
             otherJobs += (int) t.effect(TownStats.JOBS);
@@ -1389,7 +1556,7 @@ public final class TownService {
             toHouse -= b.residents;
         }
         s.jobs = 0;
-        for (Labour.Job j : st.jobs) s.jobs += j.capacity();
+        for (Labour.Job j : st.jobs) if (!Labour.EXPLORE.equals(j.key())) s.jobs += j.capacity();
         s.employed = 0;
         for (int n : st.workers.values()) s.employed += n;
         s.bondedWorking = st.bondedWorking;
@@ -1414,11 +1581,23 @@ public final class TownService {
         }
         s.happiness(cover, laws + bonus, st.expectScale);
         Defs.Supply food = Defs.SUPPLIES.server().get(Food.SUPPLY);
-        s.food = food == null ? 0 : st.supply(food);
+        s.food = food == null ? 0 : st.peopleSupply(food);
         s.foodPerMinute = (int) Math.ceil(Food.perMinute(st));
         s.hunger = (int) Math.round(st.hunger * 100);
         st.stats = s;
     }
+
+    /** seconds a farm's tractor runs on a can of petrol, and a sack of fertiliser lasts its fields */
+    private static final int TRACTOR_SECONDS = 180, DRESSED_SECONDS = 120;
+
+    /** one of the item used up by a building, if the town has any */
+    private static int spend(TownState st, net.minecraft.world.item.Item item) {
+        int got = st.take(item, 1);
+        if (got > 0) st.consumed(TownState.key(item), got);
+        return got;
+    }
+
+    private static final net.minecraft.world.item.Item COAL = net.minecraft.world.item.Items.COAL;
 
     /** One second of production for every staffed production line. */
     private static void produce(TownState st, BlockPos centre) {
@@ -1440,7 +1619,9 @@ public final class TownService {
             if (e.isEmpty() || e.get().type().production().isEmpty()) continue;
             BuildingType.Production p = e.get().type().production().get();
             List<Lines.Active> act = Lines.active(b, p, st.tier);
-            Lines.staff(b, act, p.workers());
+            int hands = Levels.hands(b, p);
+            for (Lines.Active a : act) a.line().held = enough(st, a) != null;
+            Lines.staff(b, act, hands);
             if (b.paused) {
                 b.status = "Paused by the owner";
                 b.running = false;
@@ -1480,6 +1661,25 @@ public final class TownService {
                     : Math.max(0, 1 - (b.damage - b.repaired) / (double) Math.max(1, b.template(e.get()).solidCount));
             int producing = 0;
             String problem = null;
+            int level = Math.min(b.level, st.levelCap(b.type.getPath())), draw = level >= 3 ? Levels.POWER * act.size() : 0;
+            if (draw > free) { level = 2; draw = 0; }
+            if (level == 2 && b.coal <= 0) {                          // the engine is stoked: a lump a line each minute
+                int got = st.take(COAL, act.size());
+                if (got > 0) st.consumed(TownState.key(COAL), got);
+                else level = 1;
+                b.coal += (double) Levels.COAL_SECONDS * got / act.size();
+            }
+            b.working = level;
+            double field = 1;                                         // a farm: petrol in the tractor, fertiliser on the fields
+            boolean farm = b.type.getPath().equals("farm") || b.type.getPath().equals("plantation");
+            if (farm && st.tractors) {
+                if (b.coal <= 0) b.coal += TRACTOR_SECONDS * spend(st, dev.octocraft.registry.ModItems.PETROL.get());
+                if (b.coal > 0) field += 0.25;
+            }
+            if (farm) {
+                if (b.dressed <= 0) b.dressed += DRESSED_SECONDS * spend(st, dev.octocraft.registry.ModItems.FERTILISER.get());
+                if (b.dressed > 0) field += 0.3;
+            }
             for (Lines.Active a : act) {
                 double lineRich = rich;
                 if (a.recipe().deposit().isPresent()) {             // this product works its own deposit
@@ -1493,18 +1693,23 @@ public final class TownService {
                         continue;
                     }
                 }
-                String why = runLine(st, b, p, a, lineRich, intact, free, centre);
+                String why = runLine(st, b, hands, p, a, lineRich * Levels.output(level) * field, lineRich, intact, free - draw, centre);
                 if (why == null) {
                     producing++;
                     free -= a.recipe().power();
                 } else if (problem == null) problem = why;
+            }
+            if (producing > 0) {
+                free -= draw;
+                if (level == 2 || farm && b.coal > 0) b.coal--;
+                if (b.dressed > 0) b.dressed--;
             }
             b.running = act.stream().anyMatch(a -> a.line().running);
             if (act.size() == 1) b.status = act.getFirst().line().status;
             else b.status = producing + " of " + act.size() + " lines producing" + (problem == null ? "" : "; " + problem);
         }
         for (PlacedBuilding b : st.buildings)                  // a repair under way stays in sight over the factory's own status
-            if (b.damaged() && b.repairNote != null && !b.status.startsWith(b.repairNote)) b.status = b.repairNote + "; " + b.status;
+            if ((b.damaged() || b.raising()) && b.repairNote != null && !b.status.startsWith(b.repairNote)) b.status = b.repairNote + "; " + b.status;
         st.stats.power = power;
         st.stats.powerUsed = power - free;
     }
@@ -1516,29 +1721,30 @@ public final class TownService {
      * ({@link Hauling#carrySeconds}). The productionRate config scales every line; a line with a cap stands while the
      * stockpile holds that many of its product.
      */
-    private static String runLine(TownState st, PlacedBuilding b, BuildingType.Production p, Lines.Active a, double rich, double intact,
+    private static String runLine(TownState st, PlacedBuilding b, int hands, BuildingType.Production p, Lines.Active a, double pace, double rich, double intact,
                                   int freePower, BlockPos centre) {
         PlacedBuilding.Line l = a.line();
         BuildingType.Recipe r = a.recipe();
         String name = p.selectable() ? r.label() + ": " : "";
+        String enough = enough(st, a);
+        if (enough != null) {
+            l.status = name + enough;
+            l.running = false;
+            return l.status;
+        }
         if (l.staffed <= 0) {
             l.status = name + "no workers";
             l.running = false;
             return l.status;
         }
         if (r.power() > 0 && freePower < r.power()) {
-            l.status = name + "no steam power (needs " + r.power() + " hp, " + Math.max(0, freePower) + " free)";
+            l.status = name + "not enough power (needs " + r.power() + ", " + Math.max(0, freePower) + " free): build a power station";
             return l.status;
         }
-        if (l.cap > 0 && !r.outputs().isEmpty() && st.count(r.outputs().keySet().iterator().next()) >= l.cap) {
-            l.status = name + "stopped: " + l.cap + " in stock (its cap)";
-            l.running = false;
-            return l.status;
-        }
-        double share = l.staffed / (double) p.workers();
+        double share = l.staffed / (double) hands;
         double eff = p.selectable() ? l.efficiency : 1;
         if (l.cycle < 1.0) {
-            double speed = rich * intact * Food.workFactor(st) * share * eff * lawOutput(st, b, p)
+            double speed = pace * intact * Food.workFactor(st) * share * eff * lawOutput(st, b, p)
                     * OctoConfig.PRODUCTION_RATE.get();
             int items = r.inputs().values().stream().mapToInt(Integer::intValue).sum()
                     + r.outputs().values().stream().mapToInt(Integer::intValue).sum();
@@ -1549,7 +1755,7 @@ public final class TownService {
         }
         if (l.cycle < 1.0) {
             String how = "Producing";
-            if (l.staffed < p.workers()) how += " (" + l.staffed + "/" + p.workers() + " workers)";
+            if (l.staffed < hands) how += " (" + l.staffed + "/" + hands + " workers)";
             if (eff < 1) how += String.format(" - retooling %d%%", (int) Math.round(eff * 100));
             if (rich != 1) how += String.format(" - deposit %.1fx", rich);
             if (intact < 1) how += String.format(" - damaged, %d%% output", (int) Math.round(intact * 100));
@@ -1558,8 +1764,8 @@ public final class TownService {
         }
         // the cycle's work is done: its inputs from the stockpile, its outputs into it
         for (var in : r.inputs().entrySet())
-            if (st.count(in.getKey()) < in.getValue()) {
-                l.status = name + "missing " + in.getKey().label() + " (none in the stockpile)";
+            if (st.spare(in.getKey()) < in.getValue()) {
+                l.status = name + "missing " + in.getKey().label() + (st.count(in.getKey()) < in.getValue() ? " (none in the stockpile)" : " (kept back by the stock ledger)");
                 l.running = false;
                 return l.status;
             }
@@ -1590,12 +1796,12 @@ public final class TownService {
             String best = null;
             int bn = 0;
             for (var e : st.stockpile.entrySet())
-                if (e.getValue() > bn && req.matches(TownState.item(e.getKey()))) {
+                if (st.spare(e.getKey()) > bn && req.matches(TownState.item(e.getKey()))) {
                     best = e.getKey();
-                    bn = e.getValue();
+                    bn = st.spare(e.getKey());
                 }
             if (best == null) return;
-            int t = st.take(TownState.item(best), n);
+            int t = st.take(TownState.item(best), Math.min(n, bn));
             if (t <= 0) return;
             st.consumed(best, t);
             n -= t;
@@ -1614,6 +1820,22 @@ public final class TownService {
         else m = st.law(dev.octocraft.world.law.Mod.CIV_OUTPUT);
         m += dev.octocraft.world.Landmarks.outputBonus(st, b.type.getPath());   // a landmark's mines, timber, farms, ranches
         return Math.max(0.2, 1 + m);
+    }
+
+    /** why a line can stand: enough of its product is in stock (its own cap, or the ledger's limit for all it makes); null = it can't */
+    private static String enough(TownState st, Lines.Active a) {
+        var outs = a.recipe().outputs().keySet();
+        if (outs.isEmpty()) return null;
+        PlacedBuilding.Line l = a.line();
+        if (l.cap > 0 && st.count(outs.iterator().next()) >= l.cap) return "stopped: " + l.cap + " in stock (its cap)";
+        int most = 0;
+        boolean all = true;
+        for (ItemReq o : outs) {
+            ItemStack icon = o.icon();
+            if (icon.isEmpty() || !st.full(TownState.key(icon.getItem()))) all = false;
+            else most = Math.max(most, st.limit.getOrDefault(TownState.key(icon.getItem()), 0));
+        }
+        return all ? "stopped: " + most + " in stock (its cap in the ledger)" : null;
     }
 
     /** Population moves toward housing when people are happy, and leaves when they aren't. */

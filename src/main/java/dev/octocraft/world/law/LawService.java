@@ -43,6 +43,7 @@ public final class LawService {
         Faction f = s.factionOf(n.id);
         if (f != null) for (LawCategory c : Laws.FACTION) v += current(f.laws, c).mods.getOrDefault(m, 0.0);
         v += dev.octocraft.world.Landmarks.mod(n, m);                  // the nation's standing landmark
+        v += dev.octocraft.world.tech.TechService.mod(s, n, m);
         return v;
     }
 
@@ -154,6 +155,8 @@ public final class LawService {
             Treasury.tick(server, s, n, TICK_EVERY / (double) DAY);
             finish(server, s, n.pending, n.laws, n);
         }
+        dev.octocraft.world.tech.TechService.tick(server, s, TICK_EVERY / (double) DAY);
+        dev.octocraft.war.Manual.tick(server, s, TICK_EVERY / (double) DAY);
         for (Faction f : s.factions.values()) finish(server, s, f.pending, f.laws, null);
         dev.octocraft.world.diplo.DiplomacyService.tick(server, s);
         data.setDirty();

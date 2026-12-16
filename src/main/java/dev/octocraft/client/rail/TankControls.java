@@ -58,7 +58,7 @@ public final class TankControls {
     /** a gun without a turret: it is laid by turning the whole vehicle or swinging the trail, within a small arc */
     public static boolean fixedGun(String m) {
         var w = Gunnery.weapon(m);
-        return !VehicleSizes.turreted(m) && w == Gunnery.Weapon.MAIN;
+        return !VehicleSizes.turreted(m) && w != null;
     }
 
     /** the point under the crosshair (blocks, out to 600 m) */

@@ -231,7 +231,12 @@ public final class NavyBattleUi {
         return switch (c) {
             case MAN_OF_WAR, IRONCLAD -> 9;
             case FRIGATE, CLIPPER, STEAM_CLIPPER -> 7;
-            case MONITOR -> 6;
+            case MONITOR, DESTROYER, TORPEDO_CRUISER -> 6;
+            case STEAM_CORVETTE -> 7;
+            case STEEL_STEAMER -> 8;
+            case SUBMARINE -> 4;
+            case BATTLESHIP -> 10;
+            case DREADNOUGHT, TROOPSHIP -> 12;
         };
     }
 
@@ -245,7 +250,7 @@ public final class NavyBattleUi {
         if (c == null) return;
         NavalTactics.Battery bat = NavalTactics.battery(c);
         NavalTactics.Ammo am = ammo(m.t);
-        double reach = am.reach();
+        double reach = NavalTactics.reach(c, am);
         ListTag rl = m.t.getList("reload", Tag.TAG_FLOAT);
         for (NavalTactics.Slot s : NavalTactics.Slot.values()) {
             if (bat.weight(s) <= 0) continue;
@@ -256,9 +261,10 @@ public final class NavyBattleUi {
                 case STARBOARD -> new double[][] {{45, 135}};
                 case BOW -> new double[][] {{-30, 30}};
                 case STERN -> new double[][] {{150, 210}};
-                case TURRET -> c == ShipClass.MONITOR ? new double[][] {{12, 348}} : new double[][] {{25, 160}, {-160, -25}};
+                case TORPEDO -> c == ShipClass.SUBMARINE ? new double[][] {{-35, 35}} : new double[][] {{30, 150}, {-150, -30}};
+                case TURRET -> c == ShipClass.DREADNOUGHT ? new double[][] {{0, 360}} : c == ShipClass.MONITOR ? new double[][] {{12, 348}} : new double[][] {{25, 160}, {-160, -25}};
             };
-            double rr = s == NavalTactics.Slot.BOW || s == NavalTactics.Slot.STERN ? reach * 0.9 : reach;
+            double rr = s == NavalTactics.Slot.BOW || s == NavalTactics.Slot.STERN ? reach * 0.9 : s == NavalTactics.Slot.TORPEDO ? NavalTactics.TORPEDO_RANGE : reach;
             for (double[] sp : spans) wedge(g, v, m.x, m.z, m.h, sp[0], sp[1], rr, col);
         }
     }
@@ -317,11 +323,11 @@ public final class NavyBattleUi {
             g.renderOutline(x, y0, cw, ch, sel ? 0xFFFFE060 : 0xFF6B5A3A);
             g.fill(x + 1, y0 + 1, x + 4, y0 + ch - 1, 0xFF000000 | m.nation);
             ShipClass c = cls(m.t);
-            g.drawString(font, font.plainSubstrByWidth(m.t.getString("n"), cw - 8), x + 6, y0 + 2, m.t.getBoolean("struck") ? 0xFFA0A0A0 : 0xFFFFFFFF, false);
+            dev.octocraft.client.Theme.line(g, font, m.t.getString("n"), cw - 8, x + 6, y0 + 2, m.t.getBoolean("struck") ? 0xFFA0A0A0 : 0xFFFFFFFF, false);
             String sub = (c == null ? "" : c.title()) + (m.t.getBoolean("flag") ? " ⚑" : "");
             g.pose().pushPose();
             g.pose().scale(0.75f, 0.75f, 1);
-            g.drawString(font, font.plainSubstrByWidth(sub, (int) ((cw - 8) / 0.75f)), (int) ((x + 6) / 0.75f), (int) ((y0 + 11) / 0.75f), 0xFFB0A890, false);
+            dev.octocraft.client.Theme.line(g, font, sub, (int) ((cw - 8) / 0.75f), (int) ((x + 6) / 0.75f), (int) ((y0 + 11) / 0.75f), 0xFFB0A890, false);
             g.pose().popPose();
             bar(g, x + 6, y0 + 19, cw - 24, m.t.getFloat("hull"), 0xFF4CC24C);
             bar(g, x + 6, y0 + 23, cw - 24, m.t.getFloat("sails"), 0xFFE8E4D8);
@@ -332,11 +338,11 @@ public final class NavyBattleUi {
             g.drawString(font, String.valueOf(a.key), x + cw - 14, y0 + 18, m.t.getBoolean("faw") ? 0xFFFFE060 : 0xFF808080, false);
             if (m.t.getFloat("fire") > 0.05) Draw.disc(g, x + cw - 10, y0 + 31, 2.5f, 0xFFFF7020);
             if (m.t.getFloat("leaks") > 0.1f) Draw.disc(g, x + cw - 5, y0 + 31, 2f, 0xFF4080FF);
-            // reload pips: port, starboard, bow, stern, turret (green: loaded)
+            // reload pips: port, starboard, bow, stern, turret, launching tubes (green: loaded)
             ListTag rl = m.t.getList("reload", Tag.TAG_FLOAT), gn = m.t.getList("guns", Tag.TAG_FLOAT);
             NavalTactics.Battery bat = c == null ? null : NavalTactics.battery(c);
             int px = x + 6;
-            String[] lab = {"P", "S", "B", "A", "T"};
+            String[] lab = {"P", "S", "B", "A", "T", "L"};
             for (NavalTactics.Slot s : NavalTactics.Slot.values()) {
                 if (bat == null || bat.weight(s) <= 0) continue;
                 int i2 = s.ordinal();

@@ -44,7 +44,7 @@ public final class Occupation {
         PEACEFUL("Peaceful occupation", "The town keeps its peace, its stores and half its taxes; the other half is yours. Resistance dies down with time."),
         REQUISITION("Requisition the stores", "The garrison takes goods from the stores every minute, as much as it can carry: march it home to unload them. Resistance grows."),
         PILLAGE("Pillage", "Once: half the stores, the town's share of the treasury, buildings wrecked, and many flee. Your troops lose their order, resistance flares up, and it costs political power."),
-        MASSACRE("Massacre", "Most of the people die and the rest flee: the town is emptied. An atrocity with a lasting price: broken troops, political power, every native people set against you, your subject states' loyalty, and your nation an outcast that no pact protects.");
+        MASSACRE("Massacre", "Most of the people die and the rest flee. Gains: all its stores and money at once, a town that never rises and needs no garrison, and for 10 days a cowed enemy: its towns fall twice as fast and resist less, and its stability drops. Price: an emptied town that pays nothing, broken troops, political power, native peoples set against you, trade and your subject states' loyalty lost, and for 20 days an outcast that no pact protects.");
 
         public final String title, what;
         Policy(String title, String what) { this.title = title; this.what = what; }
@@ -59,6 +59,8 @@ public final class Occupation {
     public static int PILLAGE_PP = 15, MASSACRE_PP = 60;
     /** how long a nation that ordered a massacre is an outcast (ticks) */
     public static long OUTCAST = 20 * 24000L;
+    /** how long the nation it was done to is cowed: its towns fall in half the time and resist less, its stability is lower */
+    public static long COWED = 10 * 24000L;
     /** men needed to hold a town: this share of its people at full resistance */
     public static double GARRISON = 0.5;
     /** a nation held whole this long may be given its terms; a town can be pillaged again after this long */
@@ -76,6 +78,8 @@ public final class Occupation {
     public int goods, fled, killed;
     /** its people now (for the clients and the nation's sums); men of the garrison and those needed; seconds without one */
     public int people, garrison, needed, empty;
+    /** it was the nation's capital when it fell: the government moved to another town, and comes back when it is freed */
+    public boolean seat;
 
     public Occupation(UUID town, UUID owner, UUID by, long since) {
         this.town = town;
@@ -93,6 +97,7 @@ public final class Occupation {
         t.putString("policy", policy.name());
         t.putDouble("resistance", resistance);
         t.putLong("pillaged", pillaged);
+        if (seat) t.putBoolean("seat", true);
         t.putIntArray("n", new int[] {goods, fled, killed, people, garrison, needed, empty});
         return t;
     }
@@ -102,6 +107,7 @@ public final class Occupation {
         o.policy = policy(t.getString("policy"), Policy.PEACEFUL);
         o.resistance = t.getDouble("resistance");
         o.pillaged = t.getLong("pillaged");
+        o.seat = t.getBoolean("seat");
         int[] n = t.getIntArray("n");
         if (n.length == 7) { o.goods = n[0]; o.fled = n[1]; o.killed = n[2]; o.people = n[3]; o.garrison = n[4]; o.needed = n[5]; o.empty = n[6]; }
         return o;
@@ -119,18 +125,28 @@ public final class Occupation {
         return Math.min(1, k / (double) n.population);
     }
 
+    /** its capital is in enemy hands (or the town that was, before the government moved) */
+    private static boolean seatLost(WorldSnapshot s, Nation n) {
+        for (Occupation o : s.occupations.values()) if (o.owner.equals(n.id) && (o.seat || o.town.equals(n.capital))) return true;
+        return false;
+    }
+
+    /** the enemy has ordered a massacre among its people */
+    public static boolean cowed(Nation n) { return n.cowedLeft > 0; }
+
     /** stability lost: by the towns in enemy hands, the capital above all, and the shame of an outcast */
     public static double unrest(WorldSnapshot s, Nation n) {
         double v = 0.35 * share(s, n);
-        if (n.capital != null && s.occupations.containsKey(n.capital)) v += 0.15;
+        if (seatLost(s, n)) v += 0.15;
         if (outcast(n)) v += 0.15;
+        if (cowed(n)) v += 0.1;
         return v;
     }
 
     /** the part of its political power a nation still makes */
     public static double power(WorldSnapshot s, Nation n) {
         double v = 1 - 0.7 * share(s, n);
-        if (n.capital != null && s.occupations.containsKey(n.capital)) v *= 0.5;
+        if (seatLost(s, n)) v *= 0.5;
         if (outcast(n)) v *= 0.6;
         return v;
     }
@@ -168,7 +184,10 @@ public final class Occupation {
         WorldSnapshot s = data.state;
         boolean changed = unload(server, s);
         if (now % 1200 == 15)
-            for (Nation n : s.nations.values()) if (n.outcastLeft > 0) { n.outcastLeft = Math.max(0, n.outcastLeft - 1200); changed = true; }
+            for (Nation n : s.nations.values()) {
+                if (n.outcastLeft > 0) { n.outcastLeft = Math.max(0, n.outcastLeft - 1200); changed = true; }
+                if (n.cowedLeft > 0) { n.cowedLeft = Math.max(0, n.cowedLeft - 1200); changed = true; }
+            }
         if (!s.occupations.isEmpty() || s.relations.containsValue(Relation.WAR)) changed |= towns(server, s, now);
         if (changed) { data.setDirty(); OctoNetwork.syncAll(server); }
     }
@@ -193,12 +212,18 @@ public final class Occupation {
             }
             if (o != null && (!o.owner.equals(owner.id) || !s.nations.containsKey(o.by) || s.relation(o.by, owner.id) != Relation.WAR)) {
                 s.occupations.remove(t.id());                                  // peace, or the town changed hands
+                home(server, t, o, owner);
                 owner.heldWhole = 0;
                 tell(server, owner, "§a" + t.name() + " is no longer under occupation.");
                 changed = true;
                 o = null;
             }
             if (o == null && !s.atWar(owner.id)) continue;
+            if (s.safe.contains(owner.id)) {                                  // under truce (world.Truce): everything rests as it is
+                STANDING.remove(t.id());
+                if (owner.heldWhole > 0 && t.id().equals(owner.capital)) owner.heldWhole += 20;
+                continue;
+            }
             int friends = 0, men = 0;
             Map<UUID, Integer> foes = new HashMap<>();
             for (Division d : s.divisions) {
@@ -207,7 +232,7 @@ public final class Occupation {
                 if (r > DEFENDER) continue;
                 Relation rel = s.relation(d.nation, owner.id);
                 if (d.nation.equals(owner.id) || rel == Relation.ALLIANCE) friends += d.men;
-                else if (rel == Relation.WAR && r <= RANGE) foes.merge(d.nation, d.men, Integer::sum);
+                else if (s.fights(d.nation, owner.id) && r <= RANGE) foes.merge(d.nation, d.men, Integer::sum);
                 if (o != null && d.nation.equals(o.by)) men += d.men;
             }
             TownState st = td.state(t.id());
@@ -220,7 +245,7 @@ public final class Occupation {
                     tell(server, owner, "§c" + s.nations.get(who).name + "'s troops are in " + t.name() + ". Drive them out within " + TAKE_SECONDS + " seconds or it is occupied.");
                     tell(server, s.nations.get(who), "§6Your troops are in " + t.name() + ". Hold it " + TAKE_SECONDS + " seconds to occupy it.");
                 }
-                if (k >= TAKE_SECONDS) { take(server, s, t, owner, s.nations.get(who), st, now); changed = true; }
+                if (k >= (cowed(owner) ? TAKE_SECONDS / 2 : TAKE_SECONDS)) { take(server, s, t, owner, s.nations.get(who), st, now); changed = true; }
                 continue;
             }
             // an occupied town
@@ -230,7 +255,10 @@ public final class Occupation {
             if (friends > 0 && foes.isEmpty()) {
                 if (STANDING.merge(t.id(), 1, Integer::sum) >= FREE_SECONDS) { free(server, s, t, o, owner, "is free again: its own troops are back in the town"); changed = true; continue; }
             } else STANDING.remove(t.id());
+            if (s.safe.contains(o.by)) continue;                               // its garrison rests under truce
             o.empty = men == 0 ? o.empty + 1 : 0;
+            boolean emptied = o.policy == Policy.MASSACRE;                     // nobody is left to rise: it stays theirs with no garrison
+            if (emptied) o.empty = 0;
             boolean rebel = o.resistance >= 60 && o.empty >= 60;
             if (o.empty >= ABANDON_SECONDS || rebel) {
                 free(server, s, t, o, owner, rebel ? "has risen: there was no garrison to hold it" : "is free again: the enemy has gone");
@@ -247,7 +275,17 @@ public final class Occupation {
         Occupation o = new Occupation(t.id(), owner.id, by.id, now);
         o.people = st.population;
         if (by.charter != null && by.charter.natives == Charter.Natives.CONQUEST) o.policy = Policy.REQUISITION;
+        if (cowed(owner)) o.resistance = 10;
         s.occupations.put(t.id(), o);
+        if (t.id().equals(owner.capital)) {                                     // the government moves to its largest free town
+            o.seat = true;
+            TownRecord to = Handover.largest(server, s, owner.id);
+            if (to != null) {
+                owner.capital = to.id();
+                owner.capitalMove = null;
+                DiplomacyService.broadcast(server, Component.literal("§6The government of " + owner.name + " has moved from " + t.name() + " to " + to.name() + "."));
+            }
+        }
         STANDING.remove(t.id());
         WHO.remove(t.id());
         boolean whole = wholly(server, s, owner.id) != null;
@@ -259,8 +297,16 @@ public final class Occupation {
         return o;
     }
 
+    /** the occupation has ended: the government goes home if the town was its capital and is still the nation's */
+    private static void home(MinecraftServer server, TownRecord t, Occupation o, Nation owner) {
+        if (!o.seat || !o.owner.equals(owner.id) || !owner.id.equals(t.nation()) || t.id().equals(owner.capital)) return;
+        owner.capital = t.id();
+        tell(server, owner, "§aYour government is back in " + t.name() + ", its capital.");
+    }
+
     private static void free(MinecraftServer server, WorldSnapshot s, TownRecord t, Occupation o, Nation owner, String how) {
         s.occupations.remove(t.id());
+        home(server, t, o, owner);
         STANDING.remove(t.id());
         owner.heldWhole = 0;
         DiplomacyService.broadcast(server, Component.literal("§6" + t.name() + " of " + owner.name + " " + how + "."));
@@ -271,7 +317,8 @@ public final class Occupation {
         Nation by = s.nations.get(o.by);
         if (o.policy == Policy.REQUISITION && o.garrison > 0 && carry(server, s, t, o, st, REQUISITION_SHARE) == 0 && st.total() > 50 && (now / 1200) % 5 == 0)
             tell(server, by, "The garrison of " + t.name() + " can carry no more: march a division home to unload, or send another.");
-        double goal = switch (o.policy) { case PEACEFUL -> 10; case REQUISITION -> 65; case PILLAGE -> 75; case MASSACRE -> 90; };
+        double goal = switch (o.policy) { case PEACEFUL -> 10; case REQUISITION -> 65; case PILLAGE -> 75; case MASSACRE -> 5; };
+        if (cowed(owner)) goal = Math.max(5, goal - 30);
         o.resistance += Math.signum(goal - o.resistance) * Math.min(Math.abs(goal - o.resistance), goal > o.resistance ? 1.5 : 0.75);
         if (o.garrison > 0 && o.garrison < o.needed && server.overworld().getRandom().nextInt(4) == 0) rise(server, s, t, o, owner, by, st);
     }
@@ -456,6 +503,7 @@ public final class Occupation {
         if (t == null || owner == null) return "That town is gone.";
         TownState st = TownData.get(server).state(town);
         long now = server.overworld().getGameTime();
+        if (s.safe.contains(owner.id)) return "Nobody of " + owner.name + " is online: it is under truce, and " + t.name() + " stays as it is.";
         if (to == Policy.PILLAGE || to == Policy.MASSACRE) {
             if (garrison(s, t, n.id).isEmpty()) return "You have no troops in " + t.name() + " to carry it out.";
             if (to == Policy.PILLAGE && o.pillaged >= 0 && now - o.pillaged < PILLAGE_AGAIN) return t.name() + " has been stripped already: there is nothing left to take for a day.";
@@ -476,14 +524,20 @@ public final class Occupation {
             goodwill(server, s, n, -6);
             DiplomacyService.broadcast(server, Component.literal("§c" + n.name + " has pillaged " + t.name() + ": " + got + " goods and " + money + " money taken, " + hit + " buildings wrecked, " + gone + " people fled."));
         } else if (to == Policy.MASSACRE) {
+            int loot = carry(server, s, t, o, st, 1);                           // stores and strongboxes whole
+            int money = (int) (owner.treasury * Math.min(1, st.population / (double) Math.max(1, owner.population)));
+            owner.treasury -= money;
+            n.treasury += money;
             int all = Math.max(0, st.population), dead = (int) Math.round(all * 0.6);
             st.population = all - dead;
             o.killed += dead;
             int gone = flee(server, s, t, owner, st, o, (int) Math.round(st.population * 0.8));
-            o.resistance = 100;
+            owner.cowedLeft = COWED;
+            for (Occupation x : s.occupations.values()) if (x.owner.equals(owner.id)) x.resistance = Math.max(5, x.resistance - 30);
+            o.resistance = 5;
             shaken(s, t, n, 0.3);
             condemned(server, s, n);
-            DiplomacyService.broadcast(server, Component.literal("§4" + n.name + " has massacred the people of " + t.name() + ": " + dead + " are dead and " + gone + " fled. " + n.name + " is an outcast among nations."));
+            DiplomacyService.broadcast(server, Component.literal("§4" + n.name + " has massacred the people of " + t.name() + ": " + dead + " are dead and " + gone + " fled; " + loot + " goods and " + money + " money are carried off. " + owner.name + " is cowed, and " + n.name + " is an outcast among nations."));
         }
         o.policy = to;
         o.people = st.population;
@@ -539,17 +593,27 @@ public final class Occupation {
     }
 
     /**
-     * terms for a nation held whole for a day: "TOWNS" takes half its towns (never its capital), "SUBJECT" makes it a
-     * subject, anything else leaves it as it was. A beaten nation always keeps its capital: nobody is put out of the game.
+     * terms for a nation held whole for a day: "TOWNS" takes half its towns but leaves its capital, "CAPITAL" takes half its
+     * towns, its capital first (the capital moves to the largest town left), "ANNEX" takes everything and the nation is
+     * no more, "SUBJECT" makes it a subject, anything else leaves it as it was.
      */
     @Nullable
     public static String dictate(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Nation beaten, String terms) {
         if (beaten == null || s.relation(n.id, beaten.id) != Relation.WAR) return "You are not at war with them.";
+        if (s.safe.contains(beaten.id)) return "Nobody of " + beaten.name + " is online: it is under truce until they are back.";
         if (!n.id.equals(wholly(server, s, beaten.id))) return "Terms can be dictated only to a nation whose every town is occupied, by the one that holds the most.";
         long now = server.overworld().getGameTime(), held = now - beaten.heldWhole;
         if (beaten.heldWhole <= 0 || held < DICTATE_AFTER) return "It must be held whole for a day first" + (beaten.heldWhole <= 0 ? "." : ": " + Math.max(1, (DICTATE_AFTER - held) / 1200) + " more minutes.");
         String what;
         if (beaten.id.equals(n.council.brother)) return "This is a civil war: reunite the nation instead (Council).";
+        List<TownRecord> theirs = new ArrayList<>(SettlementService.townsOfNation(server, beaten.id));
+        UUID seat = s.occupations.values().stream().filter(o -> o.owner.equals(beaten.id) && o.seat)
+                .min(java.util.Comparator.comparingLong(o -> o.since)).map(o -> o.town).orElse(beaten.capital);      // where it was governed from at first
+        if (terms.equals("ANNEX")) {
+            for (TownRecord t : theirs) if (!s.occupations.get(t.id()).by.equals(n.id)) return "Only the one who holds every town can annex it: " + t.name() + " is held by another.";
+            annex(server, s, n, beaten, theirs, now);
+            return null;
+        }
         if (terms.equals("SUBJECT")) {
             if (s.overlordOf(n.id) != null || s.overlordOf(beaten.id) != null) return "A subject can't have subjects, or a second overlord.";
             s.setRelation(n.id, beaten.id, Relation.ALLIANCE);
@@ -557,23 +621,50 @@ public final class Occupation {
             what = "it becomes a subject of " + n.name;
         } else {
             int k = 0;
-            if (terms.equals("TOWNS")) {
-                List<TownRecord> theirs = new ArrayList<>(SettlementService.townsOfNation(server, beaten.id));
+            boolean head = terms.equals("CAPITAL");
+            if (head && theirs.size() < 2) return beaten.name + " has no other town: annex it whole, or leave it its capital.";
+            if (head && (seat == null || !s.occupations.containsKey(seat) || !s.occupations.get(seat).by.equals(n.id))) return "Its capital is held by another.";
+            if (head) theirs.sort(java.util.Comparator.comparing(t -> !t.id().equals(seat)));
+            if (head || terms.equals("TOWNS")) {
                 for (TownRecord t : theirs) {
                     Occupation o = s.occupations.get(t.id());
-                    if (k >= theirs.size() / 2 || t.id().equals(beaten.capital) || o == null || !o.by.equals(n.id)) continue;
+                    if (k >= theirs.size() / 2 || !head && t.id().equals(seat) || o == null || !o.by.equals(n.id)) continue;
                     s.occupations.remove(t.id());
                     Handover.town(server, s, t, n);
                     k++;
                 }
             }
             s.setRelation(n.id, beaten.id, Relation.NEUTRAL);
-            what = k == 0 ? "it keeps all its land" : n.name + " takes " + k + (k == 1 ? " town" : " towns");
+            what = k == 0 ? "it keeps all its land" : n.name + " takes " + k + (k == 1 ? " town" : " towns") + (head ? ", its capital first" : "");
         }
         beaten.heldWhole = 0;
-        s.occupations.values().removeIf(o -> o.owner.equals(beaten.id) && o.by.equals(n.id));
+        for (TownRecord t : SettlementService.townsOfNation(server, beaten.id)) {
+            Occupation o = s.occupations.get(t.id());
+            if (o == null || !o.by.equals(n.id)) continue;
+            s.occupations.remove(t.id());
+            home(server, t, o, beaten);
+        }
         DiplomacyService.broadcast(server, Component.literal("§6" + beaten.name + " is beaten and takes the peace " + n.name + " dictates: " + what + "."));
         return null;
+    }
+
+    /** the whole of a beaten nation becomes the victor's: towns, land, treasury and its AI-led states; its forces are disbanded */
+    private static void annex(MinecraftServer server, WorldSnapshot s, Nation n, Nation beaten, List<TownRecord> theirs, long now) {
+        List<UUID> states = s.nations.values().stream().filter(x -> StateAi.led(x) && beaten.id.equals(s.overlordOf(x.id))).map(x -> x.id).toList();
+        for (TownRecord t : theirs) s.occupations.remove(t.id());
+        beaten.capital = null;                                                 // (no moving of it from town to town on the way)
+        for (TownRecord t : theirs) Handover.town(server, s, t, n);
+        for (var e : s.claims.long2ObjectEntrySet()) if (beaten.id.equals(e.getValue())) e.setValue(n.id);
+        n.treasury += Math.max(0, beaten.treasury);
+        Market.leave(s, beaten.id, n.id);
+        tell(server, beaten, "§4" + beaten.name + " has been annexed by " + n.name + " and is no more. You can found a new nation.");
+        Disband.removeNation(server, s, beaten);
+        if (s.overlordOf(n.id) == null) for (UUID x : states) {
+            s.setRelation(n.id, x, Relation.ALLIANCE);
+            DiplomacyService.bind(s, AgreementType.SUBJECT, n.id, x, now);
+        }
+        TerritoryService.refreshPopulation(server, s);
+        DiplomacyService.broadcast(server, Component.literal("§6" + n.name + " has annexed " + beaten.name + " with its " + theirs.size() + (theirs.size() == 1 ? " town" : " towns") + ": the nation is no more."));
     }
 
     /** a peace gave land from one nation to another: towns whose hall stands on it go with it */

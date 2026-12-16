@@ -276,7 +276,7 @@ public final class BattleView implements CameraMode {
         }
         if (own == 0) g.drawCenteredString(font, "You have no divisions in the field.", width / 2, height / 3, Theme.KHAKI);
         if (ClientArmy.selectedUnits().isEmpty())
-            g.drawCenteredString(font, help(), width / 2, height - 12, Theme.DIM);
+            Theme.line(g, font, help(), width - 12, Math.max(6, (width - font.width(help())) / 2), height - 12, Theme.DIM, true);
     }
 
     private static final String[][] BUTTONS = {

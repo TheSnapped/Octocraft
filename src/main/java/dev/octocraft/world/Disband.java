@@ -93,6 +93,7 @@ public final class Disband {
             for (var e : level.getAllEntities())
                 if (e instanceof CitizenEntity c && id.equals(c.town())) c.discard();
         s.occupations.remove(id);
+        dev.octocraft.town.Fabric.ruined(server.getLevel(t.dimension()), TownData.get(server).state(id));   // its buildings stay, but aren't a quarry
         TownData.get(server).remove(id);
         OctoWorld.get(server).removeTown(server, id);
     }

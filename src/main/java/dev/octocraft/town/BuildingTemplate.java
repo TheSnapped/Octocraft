@@ -62,6 +62,14 @@ public final class BuildingTemplate {
         };
     }
 
+    /** the step that puts a block at this world place, or -1 outside the building (the inverse of {@link #worldPos}) */
+    public int stepAt(BlockPos world, BlockPos origin, Rotation rot) {
+        int ox = world.getX() - origin.getX(), y = world.getY() - origin.getY(), oz = world.getZ() - origin.getZ();
+        int x = switch (rot) { case NONE -> ox; case CLOCKWISE_90 -> oz; case CLOCKWISE_180 -> sizeX - 1 - ox; case COUNTERCLOCKWISE_90 -> sizeX - 1 - oz; };
+        int z = switch (rot) { case NONE -> oz; case CLOCKWISE_90 -> sizeZ - 1 - ox; case CLOCKWISE_180 -> sizeZ - 1 - oz; case COUNTERCLOCKWISE_90 -> ox; };
+        return x < 0 || y < 0 || z < 0 || x >= sizeX || y >= sizeY || z >= sizeZ ? -1 : y * sizeX * sizeZ + z * sizeX + x;
+    }
+
     public int width(Rotation rot) { return rot == Rotation.CLOCKWISE_90 || rot == Rotation.COUNTERCLOCKWISE_90 ? sizeZ : sizeX; }
 
     public int depth(Rotation rot) { return rot == Rotation.CLOCKWISE_90 || rot == Rotation.COUNTERCLOCKWISE_90 ? sizeX : sizeZ; }

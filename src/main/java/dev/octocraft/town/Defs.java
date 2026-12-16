@@ -124,10 +124,11 @@ public final class Defs {
      * Speeds in blocks per second on the best surface (road types scale it by their "speed"); {@code offroad}:
      * speed on the short legs between a terminal and the road. {@code capacity}: items per vehicle. Fuel per
      * vehicle per 1000 blocks travelled. Each finished {@code terminal} building gives {@code fleet} vehicles;
-     * a shipment needs the terminal at both ends.
+     * a shipment needs the terminal at both ends. {@code vehicle}: an item every one of them is (a lorry): the town has as
+     * many as it owns, up to {@code fleet} a terminal; they stay on its books while they are out, and a wreck comes off them.
      */
     public record Carrier(String name, String mode, double speed, double offroad, int capacity, Optional<ItemReq> fuel,
-                          double fuelPer1000, ResourceLocation terminal, int fleet, int order, int colour) {
+                          double fuelPer1000, ResourceLocation terminal, int fleet, int order, int colour, String vehicle) {
         public static final Codec<Carrier> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(Carrier::name),
                 Codec.STRING.fieldOf("mode").forGetter(Carrier::mode),
@@ -139,8 +140,15 @@ public final class Defs {
                 ResourceLocation.CODEC.fieldOf("terminal").forGetter(Carrier::terminal),
                 Codec.INT.optionalFieldOf("fleet", 1).forGetter(Carrier::fleet),
                 Codec.INT.optionalFieldOf("order", 0).forGetter(Carrier::order),
-                Codec.INT.optionalFieldOf("colour", 0xFFFFFF).forGetter(Carrier::colour)
+                Codec.INT.optionalFieldOf("colour", 0xFFFFFF).forGetter(Carrier::colour),
+                Codec.STRING.optionalFieldOf("vehicle", "").forGetter(Carrier::vehicle)
         ).apply(i, Carrier::new));
+
+        /** how many {@code terminals} of these the town's own vehicles come to */
+        public int owned(TownState st, int terminals) {
+            int n = terminals * fleet;
+            return vehicle.isEmpty() ? n : Math.min(n, st.stockpile.getOrDefault(vehicle, 0));
+        }
 
         /** fuel for a round trip of {@code length} blocks each way by {@code vehicles} vehicles */
         public int fuelFor(double length, int vehicles) {

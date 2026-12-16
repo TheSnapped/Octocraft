@@ -68,12 +68,19 @@ public final class Supply {
         return coal;
     }
 
+    /** the tech tree's ships, steel_steamer to dreadnought: all burn coal */
+    private static boolean laterShip(String model) {
+        for (var c : dev.octocraft.war.navy.ShipClass.values())
+            if (c.ordinal() > dev.octocraft.war.navy.ShipClass.MONITOR.ordinal() && model.startsWith(c.model)) return true;
+        return false;
+    }
+
     /** the vehicle's tank, or null when it burns nothing here (horse wagons; trains keep their own coal) */
     public static Tank tank(String model) {
         return switch (VehicleSizes.type(model)) {
             // steamers burn coal; sailing ships and rowed boats need none
             case "ship" -> model.startsWith("ship_steam_clipper") || model.startsWith("ship_ironclad")
-                    || model.startsWith("ship_frigate") || model.startsWith("ship_monitor") ? new Tank(coal(), 400, 50, 0) : null;
+                    || model.startsWith("ship_frigate") || model.startsWith("ship_monitor") || laterShip(model) ? new Tank(coal(), 400, 50, 0) : null;
             default -> null;
         };
     }
@@ -101,7 +108,7 @@ public final class Supply {
             f.hub = false;
             hubName(v, false);
         }
-        if (horizontal < 0.05 && !v.wrecked()) resupply(level, v, f, t);
+        if (horizontal < 0.05 && !v.wrecked() && !FleetShips.owns(v.freight)) resupply(level, v, f, t);
         v.setFuel((float) (f.fuel / t.cans));
         v.setHub(f.hub);
     }
@@ -267,7 +274,7 @@ public final class Supply {
 
     /** a wagon, stopped: set up as a forward supply hub, or packed up again */
     public static Component toggleHub(ServerPlayer p, VehicleEntity v, Freight f) {
-        if (!v.model().startsWith("horse_wagon")) return Component.literal("Only wagons can be set up as supply hubs.");
+        if (!v.model().startsWith("horse_wagon") && !v.model().startsWith("lorry_")) return Component.literal("Only wagons and lorries can be set up as supply hubs.");
         if (v.wrecked()) return Component.literal("It's wrecked.");
         if (!f.hub && v.motion.horizontalDistance() > 0.05) return Component.literal("Stop first.");
         if (!f.hub && java.util.Arrays.stream(Gunnery.Ammo.values()).noneMatch(a -> f.cargo.containsKey(a.item)))
@@ -364,7 +371,18 @@ public final class Supply {
         // the supply wagon (item "truck"), field guns on their carriages, warships
         VEHICLE_ITEMS.put("truck", "truck");
         VEHICLE_ITEMS.put("field_gun", "fgun");
-        for (String s : new String[] {"clipper", "steam_clipper", "man_of_war", "ironclad", "frigate", "monitor"}) VEHICLE_ITEMS.put(s, "ship_" + s);
+        VEHICLE_ITEMS.put("qf_gun", "qfgun");
+        VEHICLE_ITEMS.put("heavy_howitzer", "hhow");
+        VEHICLE_ITEMS.put("siege_howitzer", "siege");
+        VEHICLE_ITEMS.put("long_range_gun", "lrgun");
+        VEHICLE_ITEMS.put("anti_aircraft_gun", "aagun");
+        VEHICLE_ITEMS.put("armoured_car", "armcar");
+        VEHICLE_ITEMS.put("tank", "tank");
+        VEHICLE_ITEMS.put("light_tank", "ltank");
+        VEHICLE_ITEMS.put("machine_gun", "mg");
+        VEHICLE_ITEMS.put("trench_mortar", "mortar");
+        for (String s : new String[] {"clipper", "steam_clipper", "man_of_war", "ironclad", "frigate", "monitor",
+                "steam_corvette", "steel_steamer", "torpedo_cruiser", "battleship", "submarine", "dreadnought", "destroyer", "troopship"}) VEHICLE_ITEMS.put(s, "ship_" + s);
     }
 
     /** where vehicles of this equipment item are kept: a supply depot's park, or a port for warships */
@@ -373,12 +391,21 @@ public final class Supply {
         return kind != null && kind.startsWith("ship_") ? "port" : "supply_depot";
     }
 
+    /** whose works a nation without its own pattern bought from, the likeliest first */
+    private static String[] maker(String culture) {
+        return switch (culture == null ? "" : culture) {
+            case "french", "italian", "spanish", "russian", "south_american" -> new String[] {"french", "british", "german"};
+            case "british", "american", "japanese", "chinese" -> new String[] {"british", "french", "german"};
+            default -> new String[] {"german", "british", "french"};
+        };
+    }
+
     public static String modelFor(String kind, String culture) {
         if (kind.equals("truck")) return "horse_wagon";                                 // the supply wagon
         if (kind.startsWith("ship_") && VehicleSizes.has(kind)) return kind;           // one design per warship class
         String m = kind + "_" + culture;
         if (VehicleSizes.has(m)) return m;
-        for (String c : new String[] {"german", "british", "russian"}) if (VehicleSizes.has(kind + "_" + c)) return kind + "_" + c;
+        for (String c : maker(culture)) if (VehicleSizes.has(kind + "_" + c)) return kind + "_" + c;
         return null;
     }
 

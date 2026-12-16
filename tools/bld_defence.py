@@ -11,7 +11,7 @@ Template y = 0 is the ground's own top layer: a trench is dug by putting air the
 import json
 import os
 
-from structlib import B, door, hang_lantern, ladder
+from structlib import B, bed, chair, door, hang_lantern, ladder, table
 
 GARRISON = {}
 
@@ -19,9 +19,10 @@ N, E, S, W = 180, 270, 0, 90          # facings
 S_ = S
 
 
-def _men(name, crew, posts, gun=None, light=None, kind="infantry"):
+def _men(name, crew, posts, gun=None, light=None, kind="infantry", guns=None):
     GARRISON[name] = {"crew": crew, "kind": kind, "posts": [list(p) for p in posts],
                       "gun": gun, "light": light}
+    if guns: GARRISON[name]["guns"] = guns
 
 
 def _sandbags(b, x0, z0, x1, z1, y=1, gaps=()):
@@ -327,7 +328,279 @@ def star_fort():
     return b
 
 
-ALL = ["blockhouse", "gun_battery", "rifle_pits", "redan", "martello_tower", "star_fort"]
+def ring_fort():
+    """A ring fort of the Brialmont kind, 1885: a block of concrete sunk behind an earthen glacis, two steel gun cupolas and an
+    observation cupola on its roof, a barrack gallery inside, the door at the back. Sixteen men."""
+    b = B(31, 8, 25)
+    C, D = "light_gray_concrete", "gray_concrete"
+    b.fill(0, 0, 0, 30, 0, 24, "coarse_dirt")
+    x0, x1, z0, z1 = 4, 26, 5, 19
+    for x in range(31):                                                        # the glacis: earth banked up on three sides
+        for z in range(z1 + 1):
+            k = max(x0 - x, x - x1, z0 - z)
+            if k <= 0: continue
+            top = 5 - k
+            for y in range(1, top + 1): b.set(x, y, z, "grass_block" if y == top else "dirt", **({"snowy": False} if y == top else {}))
+            if top >= 1 or k > 0: b.set(x, 0, z, "dirt" if top >= 1 else "grass_block", **({} if top >= 1 else {"snowy": False}))
+    b.fill(x0, 0, z0, x1, 5, z1, C)                                            # the concrete block
+    for x in range(x0, x1 + 1): b.set(x, 5, z1, D); b.set(x, 5, z0, D)
+    for z in range(z0, z1 + 1): b.set(x0, 5, z, D); b.set(x1, 5, z, D)
+    b.air(7, 1, 8, 12, 3, 16); b.air(18, 1, 8, 23, 3, 16); b.air(14, 1, 8, 16, 3, 16)   # barrack, store, gallery
+    b.fill(7, 0, 8, 12, 0, 16, "spruce_planks"); b.fill(18, 0, 8, 23, 0, 16, "spruce_planks"); b.fill(14, 0, 8, 16, 0, z1, "stone_bricks")
+    for x in (13, 17): b.air(x, 1, 13, x, 2, 13)                               # doorways off the gallery
+    b.air(15, 1, 17, 15, 2, z1); door(b, 15, 1, z1 - 1, facing="north", wood="spruce"); b.set(15, 3, z1, "chiseled_stone_bricks")
+    for z in (8, 10, 12): bed(b, 8, 1, z, facing="west", color="gray")
+    for z in (15, 16):
+        for x in (7, 8): b.set(x, 1, z, "barrel", facing="up", open=False)
+    table(b, 11, 1, 10); chair(b, 11, 1, 11, "south")
+    for x in range(19, 24):                                                    # shells and stores
+        for z in (8, 9): b.set(x, 1, z, "barrel", facing="up", open=False)
+    b.set(23, 1, 15, "iron_block"); b.set(23, 1, 16, "crafting_table"); b.set(22, 2, 9, "barrel", facing="up", open=False)
+    for x, z in ((10, 13), (20, 13), (15, 15)): hang_lantern(b, x, 3, z)
+    ladder(b, 15, 1, 5, 8, "south"); b.opening(15, 1, 8, 15, 6, 8)             # up to the roof
+    b.set(15, 6, 8, "air")
+    for x in range(x0, x1 + 1):                                                # the parapet
+        b.set(x, 6, z0, C)
+        if x % 3 == 0: b.set(x, 6, z0, "air")
+    for z in range(z0, z1 + 1): b.set(x0, 6, z, C if z % 3 else "air"); b.set(x1, 6, z, C if z % 3 else "air")
+    for cx in (9, 21):                                                         # the cupolas' collars of steel and concrete
+        for x in range(cx - 3, cx + 4):
+            for z in range(8, 15):
+                r = ((x - cx) ** 2 + (z - 11) ** 2) ** 0.5
+                if r < 2.6: b.set(x, 5, z, "polished_andesite")
+                elif r < 3.5: b.set(x, 6, z, "smooth_stone_slab", type="bottom", waterlogged=False)
+    for x, z in ((14, 12), (15, 12), (16, 12), (15, 11), (15, 13)): b.set(x, 6, z, "iron_block" if (x, z) == (15, 12) else "smooth_stone_slab", **({} if (x, z) == (15, 12) else {"type": "bottom", "waterlogged": False}))
+    b.set(15, 7, 12, "heavy_weighted_pressure_plate", power=0)                 # the lookout's steel cap
+    posts = [(x + 0.5, 6, z0 + 1.5, N, "rifle" if i % 2 else "marksman") for i, x in enumerate((6, 12, 13, 17, 18, 24))]
+    posts += [(x0 + 1.5, 6, 15.5, W, "rifle"), (x1 - 0.5, 6, 15.5, E, "rifle"), (7.5, 6, z1 - 0.5, S_, "rifle"), (23.5, 6, z1 - 0.5, S_, "rifle"), (13.5, 1, 21.5, S_, "rifle"), (17.5, 1, 21.5, S_, "rifle")]
+    _men("ring_fort", 16, posts, guns=[{"model": "cupola", "x": x + 0.5, "y": 6, "z": 11.5, "face": N, "min": 6} for x in (9, 21)], kind="cupola")
+    return b
+
+
+def _pick(x, y, z, *choices):
+    """a weathered mix that comes out the same every time: choices are (block, share)"""
+    h = ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 0xFFFF
+    h = ((h * 40503) >> 4) % 100
+    for name, share in choices:
+        if h < share:
+            return name
+        h -= share
+    return choices[0][0]
+
+
+def bastion_fort():
+    """The star fort: a square fort after Vauban with four pointed bastions, 69 blocks across. Brick scarps on a stone
+    footing with stone quoins and cordon, turfed parapets cut by embrasures, a dry ditch crossed by a bridge to the
+    gate in the south curtain, vaulted casemates round the parade, a powder magazine, a sentry turret on each salient."""
+    import math
+    S, c = 69, 34
+    b = B(S, 11, S)
+    b.open_air = True
+    b.open_foundation = True
+    top = 4                                                                    # the terreplein's surface
+    q = [(30, -30), (27, -14), (19, -12), (19, 12), (27, 14), (30, 30)]        # the east front; the others are it turned
+    poly = []
+    for _ in range(4):
+        poly += q[:-1]
+        q = [(-z, x) for x, z in q]
+    edges = list(zip(poly, poly[1:] + poly[:1]))
+
+    def inside(x, z):
+        r = False
+        for (ax, az), (bx, bz) in edges:
+            if (az > z) != (bz > z) and x < (bx - ax) * (z - az) / (bz - az) + ax:
+                r = not r
+        return r
+
+    def edge(x, z):
+        """distance to the trace, how far along that side, the side's length"""
+        best = (1e9, 0, 0)
+        for (ax, az), (bx, bz) in edges:
+            L = math.hypot(bx - ax, bz - az)
+            t = max(0, min(L, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L))
+            d = math.hypot(x - ax - (bx - ax) * t / L, z - az - (bz - az) * t / L)
+            if d < best[0]:
+                best = (d, t, L)
+        return best
+
+    def footing(x, y, z):
+        return _pick(x, y, z, ("stone_bricks", 62), ("mossy_stone_bricks", 14), ("cracked_stone_bricks", 12), ("andesite", 12))
+
+    for X in range(S):
+        for Z in range(S):
+            x, z = X - c, Z - c
+            m = max(abs(x), abs(z))
+            d, t, L = edge(x, z)
+            if not inside(x, z) and d > 0.5:
+                if d <= 3.6:
+                    b.set(X, 0, Z, "air")                                      # the ditch
+                elif d <= 4.6:
+                    b.set(X, 0, Z, _pick(X, 0, Z, ("cobblestone", 70), ("mossy_cobblestone", 30)))     # the counterscarp
+                else:
+                    b.set(X, 0, Z, "grass_block", snowy=False)
+                continue
+            if m < 12:                                                         # the parade
+                b.set(X, 0, Z, "cobblestone" if abs(x) <= 1 or abs(z) <= 1 else
+                      _pick(X, 0, Z, ("gravel", 50), ("coarse_dirt", 35), ("cobblestone", 15)))
+                continue
+            quoin = min(t, L - t) < 1.6 and L > 10
+            b.set(X, 0, Z, footing(X, 0, Z))
+            if d <= 1.3:                                                       # the scarp: footing, brick, cordon, parapet
+                b.set(X, 1, Z, footing(X, 1, Z))
+                for y in (2, 3):
+                    b.set(X, y, Z, "stone_bricks" if quoin else "bricks")
+                b.set(X, top, Z, "polished_andesite")
+                b.set(X, top + 1, Z, "stone_bricks" if quoin else "bricks")
+            elif m == 12:                                                      # the parade wall
+                for y in (1, 2, 3):
+                    b.set(X, y, Z, footing(X, y, Z) if y == 1 else "bricks")
+                b.set(X, top, Z, "polished_andesite")
+            else:
+                for y in (1, 2, 3):
+                    b.set(X, y, Z, "dirt")
+                if d <= 3.2:
+                    b.set(X, top, Z, "dirt")
+                    b.set(X, top + 1, Z, "grass_block", snowy=False)
+                else:
+                    b.set(X, top, Z, _pick(X, top, Z, ("coarse_dirt", 45), ("packed_mud", 30), ("grass_block", 25)))
+            if d <= 3.2 and L > 10 and 4 <= t <= L - 4 and abs((t - L / 2) / 6 - round((t - L / 2) / 6)) * 6 < 0.6:
+                b.set(X, top + 1, Z, "air")                                    # an embrasure, paved
+                b.set(X, top, Z, "polished_andesite")
+            elif 3.2 < d <= 6.2 and m > 12 and L > 10 and 3 <= t <= L - 3 and abs((t - L / 2) / 6 - round((t - L / 2) / 6)) * 6 < 1.6:
+                b.set(X, top, Z, "spruce_planks")                              # the gun platform behind it
+
+    def at(side, along, deep):
+        """a spot of the north, east or west curtain: along it, and deep from the parade wall outwards"""
+        return {"n": (c + along, c - 12 - deep), "e": (c + 12 + deep, c + along), "w": (c - 12 - deep, c - along)}[side]
+
+    for side in "new":                                                         # the casemates
+        for k in (-7, 0, 7):
+            for a in range(-3, 4):
+                for deep in range(1, 5):
+                    X, Z = at(side, k + a, deep)
+                    wall = abs(a) == 3 or deep == 4
+                    b.set(X, 0, Z, "spruce_planks" if not wall else "stone_bricks")
+                    for y in (1, 2, 3):
+                        b.set(X, y, Z, ("bricks" if y > 1 else "stone_bricks") if wall else "air")
+                    b.set(X, top, Z, "stone_bricks")
+            for a in (-1, 0, 1):                                               # the arch to the parade
+                X, Z = at(side, k + a, 0)
+                for y in (1, 2, 3):
+                    b.set(X, y, Z, "air")
+            up = {"n": ("west", "east"), "e": ("north", "south"), "w": ("south", "north")}[side]
+            for a, f in ((-1, up[0]), (1, up[1])):
+                X, Z = at(side, k + a, 0)
+                b.set(X, 3, Z, "brick_stairs", facing=f, half="top", shape="straight", waterlogged=False)
+            X, Z = at(side, k, 2)
+            hang_lantern(b, X, 3, Z)
+            for a, deep, what in ((-2, 3, "barrel"), (-1, 3, "barrel"), (2, 3, "hay_block"), (2, 2, "hay_block" if k else "barrel")):
+                X, Z = at(side, k + a, deep)
+                b.set(X, 1, Z, what, **({"facing": "up", "open": False} if what == "barrel" else {"axis": "y"}))
+
+    # the gate, through the south curtain, with its bridge over the ditch
+    for Z in range(c + 12, S):
+        for a in range(-2, 3):
+            inner = abs(a) <= 1
+            if Z <= c + 19:
+                b.set(c + a, 0, Z, "cobblestone" if inner else "stone_bricks")
+                for y in (1, 2, 3):
+                    b.set(c + a, y, Z, "air" if inner else "stone_bricks")
+                b.set(c + a, top, Z, "stone_bricks")
+                if Z >= c + 16:
+                    b.set(c + a, top + 1, Z, "stone_bricks")
+            elif inner:
+                b.set(c + a, 0, Z, "spruce_planks" if Z <= c + 23 else "cobblestone")
+    for a in (-2, -1, 0, 1, 2):                                                # its front: a stone pediment
+        b.set(c + a, top + 2, c + 19, "stone_brick_slab", type="bottom", waterlogged=False)
+    b.set(c, top + 2, c + 19, "chiseled_stone_bricks")
+    for Z in (c + 12, c + 19):
+        b.opening(c - 1, 1, Z, c + 1, 3, Z)
+        for a, f in ((-1, "west"), (1, "east")):
+            b.set(c + a, 3, Z, "stone_brick_stairs", facing=f, half="top", shape="straight", waterlogged=False)
+    hang_lantern(b, c, 3, c + 15)
+    for a in (-2, 2):                                                          # the bridge's rails
+        for Z in range(c + 20, c + 24):
+            b.set(c + a, 0, Z, "spruce_planks")
+            b.set(c + a, 1, Z, "spruce_fence")
+
+    for sx in (-1, 1):                                                         # stairs up to the ramparts, both sides of the gate
+        for k in range(4):
+            for Z in (c + 10, c + 11):
+                X = c + sx * (4 + k)
+                for y in range(1, k + 1):
+                    b.set(X, y, Z, "stone_bricks")
+                b.set(X, k + 1, Z, "stone_brick_stairs", facing="east" if sx > 0 else "west", half="bottom", shape="straight", waterlogged=False)
+        for X in (c + sx * 8, c + sx * 9):
+            for Z in (c + 10, c + 11):
+                for y in (1, 2, 3):
+                    b.set(X, y, Z, "stone_bricks")
+                b.set(X, top, Z, "polished_andesite")
+
+    # the powder magazine in the middle of the parade: thick walls, buttresses, a steep stone roof
+    x0, x1, z0, z1 = c - 3, c + 3, c - 4, c + 2
+    b.fill(x0, 0, z0, x1, 0, z1, "stone_bricks")
+    b.walls(x0, 1, z0, x1, 3, z1, "bricks")
+    for X in (x0, x1):
+        for Z in (z0, z1):
+            for y in (1, 2, 3):
+                b.set(X, y, Z, "stone_bricks")
+    b.air(x0 + 1, 1, z0 + 1, x1 - 1, 3, z1 - 1)
+    for i in range(4):
+        for Z in range(z0, z1 + 1):
+            if i == 3:
+                b.set(c, 4 + i, Z, "deepslate_tile_slab", type="bottom", waterlogged=False)
+            else:
+                b.set(x0 + i, 4 + i, Z, "deepslate_tile_stairs", facing="east", half="bottom", shape="straight", waterlogged=False)
+                b.set(x1 - i, 4 + i, Z, "deepslate_tile_stairs", facing="west", half="bottom", shape="straight", waterlogged=False)
+        for X in range(x0 + i + 1, x1 - i):
+            for Z in (z0, z1):
+                b.set(X, 4 + i, Z, "bricks")
+    b.fill(x0 + 1, 4, z0 + 1, x1 - 1, 4, z1 - 1, "spruce_planks")
+    door(b, c, 1, z1, facing="south", wood="spruce")
+    for X, Z in ((x0 + 1, z0 + 1), (x0 + 2, z0 + 1), (x1 - 1, z0 + 1), (x1 - 1, z0 + 2), (x0 + 1, z0 + 2)):
+        b.set(X, 1, Z, "barrel", facing="up", open=False)
+    hang_lantern(b, c, 3, c - 1)
+
+    for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        # a sentry turret on each salient
+        X, Z = c + sx * 27, c + sz * 27
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                b.set(X + dx, top, Z + dz, "polished_andesite")
+                for y in (5, 6, 7):
+                    b.set(X + dx, y, Z + dz, "air" if dx == dz == 0 else "stone_bricks" if dx and dz else "bricks")
+                b.set(X + dx, 8, Z + dz, "deepslate_tile_slab" if (dx or dz) else "deepslate_tiles",
+                      **({"type": "bottom", "waterlogged": False} if (dx or dz) else {}))
+        b.set(X, 9, Z, "stone_brick_wall")
+        for dx, dz in ((sx, 0), (0, sz)):
+            b.set(X + dx, 6, Z + dz, "air")                                    # the slits
+        for y in (5, 6):
+            b.set(X - sx, y, Z, "air")                                         # the way in
+        # lamps on the bastions and the parade
+        for X, Z, y in ((c + sx * 21, c + sz * 21, top + 1), (c + sx * 9, c + sz * 5, 1)):
+            b.set(X, y, Z, "spruce_fence")
+            b.set(X, y + 1, Z, "lantern", hanging=False, waterlogged=False)
+
+    f = top + 1
+    posts = []
+    for a in (-9, -3, 3, 9):
+        posts.append((c + a + 0.5, f, c - 14.5, N, "rifle" if a % 2 == 0 else "musket"))
+        posts.append((c + 15.5, f, c + a + 0.5, E, "rifle"))
+        posts.append((c - 14.5, f, c + a + 0.5, W, "musket"))
+    for a in (-6, 6):
+        posts.append((c + a + 0.5, f, c + 15.5, S_, "rifle"))
+    for sx in (-1, 1):                                                         # the bastions
+        posts.append((c + sx * 20 + 0.5, f, c - 23.5, N, "rifle"))
+        posts.append((c + sx * 24 + 0.5, f, c - 19.5, E if sx > 0 else W, "rifle"))
+        posts.append((c + sx * 20 + 0.5, f, c + 24.5, S_, "musket"))
+        posts.append((c + sx * 24 + 0.5, f, c + 20.5, E if sx > 0 else W, "rifle"))
+    posts += [(c - 0.5, 1, c + 10.5, S_, "musket"), (c + 1.5, 1, c + 10.5, S_, "musket")]
+    # the men by the gun come first: a half-filled garrison still works it
+    _men("bastion_fort", 24, posts, gun={"model": "at", "x": c + 0.5, "y": f, "z": c - 14.6, "face": N, "min": 2}, kind="at")
+    return b
+
+
+ALL = ["ring_fort", "blockhouse", "gun_battery", "rifle_pits", "redan", "martello_tower", "star_fort", "bastion_fort"]
 
 
 def write_garrison(root):

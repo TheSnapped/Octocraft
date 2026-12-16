@@ -37,6 +37,12 @@ public final class NavalTactics {
             case MAN_OF_WAR -> 8;
             case IRONCLAD -> 7;
             case MONITOR -> 6;
+            case STEAM_CORVETTE, STEEL_STEAMER -> 12;
+            case TORPEDO_CRUISER -> 13;
+            case DESTROYER -> 18;
+            case SUBMARINE -> 9;
+            case BATTLESHIP, TROOPSHIP -> 7;
+            case DREADNOUGHT -> 8;
         };
     }
 
@@ -44,7 +50,7 @@ public final class NavalTactics {
     public static double HALF_AHEAD = 0.6, FULL_BURN = 1.6;
 
     /** she carries masts and sails (the steam clipper and the frigate besides the sailing ships) */
-    public static boolean sails(ShipClass c) { return c.sail() || c == ShipClass.FRIGATE || c == ShipClass.STEAM_CLIPPER; }
+    public static boolean sails(ShipClass c) { return c.rigged() || c == ShipClass.STEAM_CLIPPER; }
 
     /** she has an engine (and bunkers) */
     public static boolean engine(ShipClass c) { return c.bunker() > 0; }
@@ -52,18 +58,23 @@ public final class NavalTactics {
     // ------------------------------------------------------------------------------------------- guns
 
     /** where guns bear: the two broadsides, the bow and stern chasers, and the revolving turrets */
-    public enum Slot { PORT, STARBOARD, BOW, STERN, TURRET }
+    public enum Slot { PORT, STARBOARD, BOW, STERN, TURRET, TORPEDO }
 
     /**
      * a class's guns: the weight of each broadside (one side), of the turrets (fire either side), of a chaser battery
      * (bow or stern), and the reload seconds of each
      */
-    public record Battery(double broadside, double turret, double chase, double reloadSide, double reloadTurret, double reloadChase) {
+    public record Battery(double broadside, double turret, double chase, double reloadSide, double reloadTurret, double reloadChase, double torpedo) {
+        Battery(double broadside, double turret, double chase, double reloadSide, double reloadTurret, double reloadChase) {
+            this(broadside, turret, chase, reloadSide, reloadTurret, reloadChase, 0);
+        }
+
         public double weight(Slot s) {
             return switch (s) {
                 case PORT, STARBOARD -> broadside;
                 case TURRET -> turret;
                 case BOW, STERN -> chase;
+                case TORPEDO -> torpedo;
             };
         }
 
@@ -72,6 +83,7 @@ public final class NavalTactics {
                 case PORT, STARBOARD -> reloadSide;
                 case TURRET -> reloadTurret;
                 case BOW, STERN -> reloadChase;
+                case TORPEDO -> TORPEDO_RELOAD;
             };
         }
     }
@@ -84,6 +96,13 @@ public final class NavalTactics {
             case FRIGATE -> new Battery(9, 0, 1.5, 9, 0, 6);         // one covered deck, handier and quicker
             case IRONCLAD -> new Battery(6, 26, 3, 10, 16, 8);       // two turrets of heavy rifles, a light battery
             case MONITOR -> new Battery(0, 20, 0, 0, 16, 0);         // one turret, two great smoothbores
+            case STEAM_CORVETTE -> new Battery(10, 0, 4, 7, 0, 7);    // shell guns on pivots
+            case STEEL_STEAMER, TROOPSHIP -> new Battery(1, 0, 0.5, 8, 0, 6);
+            case TORPEDO_CRUISER -> new Battery(6, 0, 4, 4, 0, 4, 1);  // quick-firing guns, and her tubes
+            case DESTROYER -> new Battery(5, 0, 3, 3, 0, 3, 1);
+            case SUBMARINE -> new Battery(0, 0, 1, 0, 0, 6, 1);
+            case BATTLESHIP -> new Battery(14, 40, 4, 5, 13, 6);       // four 12-inch, and a quick-firing battery
+            case DREADNOUGHT -> new Battery(6, 84, 3, 4, 10, 5);       // ten 12-inch
         };
     }
 
@@ -98,9 +117,33 @@ public final class NavalTactics {
             case PORT, STARBOARD -> a >= 45 && a <= 135;
             case BOW -> a <= 30;
             case STERN -> a >= 150;
-            case TURRET -> c == ShipClass.MONITOR ? a >= 12 : a >= 25 && a <= 160;
+            case TORPEDO -> c == ShipClass.SUBMARINE ? a <= 35 : a >= 30 && a <= 150;
+            case TURRET -> c == ShipClass.MONITOR ? a >= 12 : c == ShipClass.DREADNOUGHT || a >= 25 && a <= 160;
         };
     }
+
+    /** a class's guns reach this many times {@link #LONG_RANGE}: the later ships' rifles outrange the old ones' */
+    public static double reach(ShipClass c) {
+        return switch (c) {
+            case STEAM_CORVETTE -> 1.05;
+            case TORPEDO_CRUISER, DESTROYER -> 1.15;
+            case BATTLESHIP -> 1.4;
+            case DREADNOUGHT -> 1.75;
+            default -> 1;
+        };
+    }
+
+    public static double reach(ShipClass c, Ammo a) { return a.reach() * reach(c); }
+
+    /** torpedoes: how far they run (blocks), the seconds between two, the hull points and the leaks a hit costs, the odds */
+    /** the great steel ships' quick-firing guns riddle the small craft that come in with torpedoes */
+    public static double QUICK_FIRERS = 3.2;
+
+    static double quickFirers(ShipClass gun, ShipClass at) { return (gun == ShipClass.BATTLESHIP || gun == ShipClass.DREADNOUGHT) && at.torpedoes() > 0 ? QUICK_FIRERS : 1; }
+
+    public static double TORPEDO_RANGE = 46, TORPEDO_RELOAD = 14, TORPEDO_HULL = 150, TORPEDO_LEAK = 0.4, TORPEDO_HIT = 0.36;
+    /** a submarine is below: she can be fired on only this near, and this near by a ship that hunts her */
+    public static double SUBMERGED = 8, HUNTED = 34;
 
     /** blocks: a friendly ship this near the line of fire masks it (the guns hold fire rather than hit her) */
     public static double MASK = 4;
@@ -200,6 +243,14 @@ public final class NavalTactics {
             case IRONCLAD -> 450;
             case FRIGATE -> 350;
             case MONITOR -> 60;
+            case STEAM_CORVETTE -> 200;
+            case STEEL_STEAMER -> 80;
+            case TORPEDO_CRUISER -> 170;
+            case BATTLESHIP -> 670;
+            case SUBMARINE -> 28;
+            case DREADNOUGHT -> 770;
+            case DESTROYER -> 75;
+            case TROOPSHIP -> 300;
         };
     }
 
@@ -219,7 +270,9 @@ public final class NavalTactics {
     public static double boardDefence(ShipClass c) {
         return switch (c) {
             case IRONCLAD -> 1.5;
-            case MONITOR -> 4;
+            case MONITOR, SUBMARINE -> 4;
+            case BATTLESHIP -> 2.5;
+            case DREADNOUGHT -> 3.5;
             default -> 1;
         };
     }

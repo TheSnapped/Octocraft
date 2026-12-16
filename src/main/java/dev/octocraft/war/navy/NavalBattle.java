@@ -61,7 +61,7 @@ public final class NavalBattle {
 
     public record Event(Kind kind, Warship ship, Warship by) {}
 
-    public enum Kind { SUNK, STRUCK, CAPTURED, EXPLODED, RAKED, BOARDED, REPELLED, ESCAPED, SCUTTLED }
+    public enum Kind { SUNK, STRUCK, CAPTURED, EXPLODED, RAKED, BOARDED, REPELLED, ESCAPED, SCUTTLED, TORPEDOED }
 
     public record Shot(UUID from, UUID to, Slot slot, Ammo ammo, double time, boolean rake) {}
 
@@ -120,7 +120,9 @@ public final class NavalBattle {
         public double x, z, heading, speed;
         public double morale = NavalTactics.MORALE, fire, leaks;
         /** each slot's guns still mounted (a share), and the seconds until it is loaded */
-        public final double[] guns = {1, 1, 1, 1, 1}, reload = new double[5];
+        public final double[] guns = {1, 1, 1, 1, 1, 1}, reload = new double[6];
+        /** torpedoes left */
+        public int torpedoes;
         public Ammo ammo = Ammo.ROUND;
         public boolean fireAtWill = true;
         public Propulsion propulsion = Propulsion.AUTO;
@@ -141,6 +143,7 @@ public final class NavalBattle {
             this.ship = ship;
             this.cls = ship.cls;
             this.battery = NavalTactics.battery(ship.cls);
+            this.torpedoes = ship.cls.torpedoes();
             this.fleet = fleet;
             this.nation = nation;
             this.side = side;
@@ -159,7 +162,10 @@ public final class NavalBattle {
         public boolean active() { return !sunk && !struck && !out; }
 
         /** a warship (not a transport) */
-        public boolean armed() { return battery.broadside() + battery.turret() >= 2; }
+        public boolean armed() { return battery.broadside() + battery.turret() >= 2 || cls.torpedoes() > 0; }
+
+        /** a submarine, below */
+        public boolean submerged() { return cls == ShipClass.SUBMARINE && !struck; }
 
         /** men able to board or repel boarders, marines counting more */
         public double boarders() {
@@ -180,8 +186,13 @@ public final class NavalBattle {
         for (Fleet.Ship s : f.ships) {
             if (find(s.id) != null) continue;
             Warship w = new Warship(s, f.id, f.nation, side);
-            w.x = f.x - Math.cos(hr) * NavalTactics.SPACING * i;
-            w.z = f.z - Math.sin(hr) * NavalTactics.SPACING * i;
+            double[] at = f.formation.place(i);                    // as she sailed, unless that is ashore
+            for (int go = 0; go < 2; go++) {
+                w.x = f.x - (Math.cos(hr) * at[0] + Math.sin(hr) * at[1]) * NavalTactics.SPACING;
+                w.z = f.z - (Math.sin(hr) * at[0] - Math.cos(hr) * at[1]) * NavalTactics.SPACING;
+                if (water == null || water.test(w.x, w.z)) break;
+                at = Formation.COLUMN.place(i);
+            }
             w.heading = h;
             w.flagship = s.id.equals(c.flagship);
             w.morale = baseMorale(w);
@@ -308,7 +319,7 @@ public final class NavalBattle {
         boolean near = false;
         for (Warship a : ships)
             if (a.active())
-                for (Warship b : ships) if (b.active() && hostile(a, b) && dist(a, b) < NavalTactics.LONG_RANGE * 1.6) near = true;
+                for (Warship b : ships) if (b.active() && hostile(a, b) && dist(a, b) < NavalTactics.LONG_RANGE * 1.6 * Math.max(NavalTactics.reach(a.cls), NavalTactics.reach(b.cls))) near = true;
         if (active(0) == 0 || active(1) == 0 || !near && quiet > NavalTactics.QUIET) over = true;
     }
 
@@ -447,7 +458,7 @@ public final class NavalBattle {
     private void gunnery(Warship w, double dt) {
         for (Slot s : Slot.values()) {
             int i = s.ordinal();
-            if (w.battery.weight(s) <= 0 || w.guns[i] <= 0.01) continue;
+            if (w.battery.weight(s) <= 0 || w.guns[i] <= 0.01 || s == Slot.TORPEDO && w.torpedoes <= 0) continue;
             w.reload[i] = Math.max(0, w.reload[i] - dt);
             if (w.reload[i] > 0) continue;
             Warship t = target(w, s);
@@ -458,6 +469,13 @@ public final class NavalBattle {
 
     /** whom slot s of ship w fires on: her chosen target if it bears, else the nearest enemy that does */
     Warship target(Warship w, Slot s) {
+        if (s == Slot.TORPEDO) {                                          // kept for a ship worth one: the biggest that bears
+            Warship big = null;
+            for (Warship e : ships)
+                if (e.active() && hostile(w, e) && !e.submerged() && (e.cls.hp >= 180 || e.cls.transport()) && bears(w, s, e)
+                        && (big == null || e.cls.hp > big.cls.hp)) big = e;
+            return big;
+        }
         Warship pick = find(w.aim);
         if (pick != null && bears(w, s, pick)) return pick;
         Warship best = null;
@@ -474,7 +492,8 @@ public final class NavalBattle {
     public boolean bears(Warship w, Slot s, Warship t) {
         if (!t.active()) return false;
         double d = dist(w, t);
-        if (d > w.ammo.reach()) return false;
+        if (d > (s == Slot.TORPEDO ? NavalTactics.TORPEDO_RANGE : NavalTactics.reach(w.cls, w.ammo))) return false;
+        if (t.submerged() && d > (w.cls.hunter() ? NavalTactics.HUNTED : NavalTactics.SUBMERGED)) return false;
         double ob = offBow(w, t);
         if (s == Slot.PORT && ob > 0 || s == Slot.STARBOARD && ob < 0) return false;
         return NavalTactics.inArc(w.cls, s, ob) && !masked(w, t);
@@ -496,7 +515,7 @@ public final class NavalBattle {
 
     /** the share of a salvo that hits */
     public double hitShare(Warship w, Warship t) {
-        double d = dist(w, t), reach = w.ammo.reach();
+        double d = dist(w, t), reach = NavalTactics.reach(w.cls, w.ammo);
         double range = 1 - NavalTactics.RANGE_FALLOFF * Math.pow(Math.min(1, d / reach), 1.5);
         double sea = !w.cls.coastal() ? 1 : openSea.contains(w.fleet) ? ShipClass.OPEN_SEA_FIRE : ShipClass.INSHORE_FIRE;
         return NavalTactics.ACCURACY * range * NavalTactics.size(t.cls) * (0.6 + 0.4 * w.crew()) * command(w).accuracy * sea;
@@ -504,6 +523,10 @@ public final class NavalBattle {
 
     /** a salvo from slot s of w at t (the dice: 0.75..1.25 of the expected harm) */
     public void fire(Warship w, Slot s, Warship t) {
+        if (s == Slot.TORPEDO) {
+            torpedo(w, t);
+            return;
+        }
         double luck = 0.75 + 0.5 * rnd.nextDouble();
         double hits = w.battery.weight(s) * w.guns[s.ordinal()] * hitShare(w, t) * luck;
         hit(w, s, t, hits, w.ammo);
@@ -512,6 +535,26 @@ public final class NavalBattle {
         Command c = command(w);
         w.reload[s.ordinal()] = w.battery.reload(s) * c.reloadMul / (NavalTactics.CREW_RELOAD_FLOOR + (1 - NavalTactics.CREW_RELOAD_FLOOR) * w.crew())
                 * (1 + 0.3 * w.fire);
+    }
+
+    /** a torpedo at t: a near, slow, big ship is hard to miss, a fast one dodges; armour is no help below the water */
+    void torpedo(Warship w, Warship t) {
+        w.torpedoes--;
+        w.reload[Slot.TORPEDO.ordinal()] = NavalTactics.TORPEDO_RELOAD * command(w).reloadMul;
+        quiet = 0;
+        salvoes[w.side]++;
+        double chance = NavalTactics.TORPEDO_HIT * NavalTactics.size(t.cls) * (1 - 0.5 * dist(w, t) / NavalTactics.TORPEDO_RANGE)
+                * (1 - 0.4 * Math.min(1, t.speed / (NavalTactics.PACE * 1.4))) * command(w).accuracy;
+        shots.add(new Shot(w.id(), t.id(), Slot.TORPEDO, Ammo.SHELL, time, false));
+        if (rnd.nextDouble() >= chance) return;
+        double hull = NavalTactics.TORPEDO_HULL * (0.75 + 0.5 * rnd.nextDouble()) * command(t).takenMul;
+        t.ship.hp -= hull;
+        harm[w.side] += hull;
+        t.leaks = Math.min(2, t.leaks + NavalTactics.TORPEDO_LEAK);
+        t.ship.crew = Math.max(0, t.ship.crew - 0.05);
+        t.morale -= 0.18;
+        t.lastHit = time;
+        events.add(new Event(Kind.TORPEDOED, t, w));
     }
 
     /** {@code hits} (gun weight that struck home) of shot {@code a} from w's slot s on t: the harm done */
@@ -525,7 +568,7 @@ public final class NavalBattle {
         double pen = NavalTactics.penetration(w.cls, t.cls, a);
         boolean iron = NavalTactics.armoured(t.cls);
         double size = Math.max(0.5, t.cls.hp / 260);
-        double hull = hits * NavalTactics.HULL_DAMAGE * a.hull * pen * rh * command(w).fireMul * command(t).takenMul;
+        double hull = hits * NavalTactics.HULL_DAMAGE * a.hull * pen * rh * command(w).fireMul * command(t).takenMul * NavalTactics.quickFirers(w.cls, t.cls);
         t.ship.hp -= hull;
         harm[w.side] += hull;
         if (rake) raked[w.side]++;
@@ -538,7 +581,7 @@ public final class NavalBattle {
         Slot facing = ob <= 30 ? Slot.BOW : ob >= 150 ? Slot.STERN : offBow(t, w) > 0 ? Slot.STARBOARD : Slot.PORT;
         t.guns[facing.ordinal()] = Math.max(0, t.guns[facing.ordinal()] - g);
         if (t.battery.turret() > 0) t.guns[Slot.TURRET.ordinal()] = Math.max(0, t.guns[Slot.TURRET.ordinal()] - g * 0.5);
-        t.fire = Math.min(1, t.fire + hits * NavalTactics.FIRE_START * a.fire * (iron ? 0.2 : 1));
+        t.fire = Math.min(1, t.fire + hits * NavalTactics.FIRE_START * a.fire * (t.cls.steel() ? 0.2 : 1));
         if (rake) {
             t.morale -= NavalTactics.RAKE_MORALE;
             events.add(new Event(Kind.RAKED, t, w));
@@ -557,7 +600,7 @@ public final class NavalBattle {
             w.ship.crew = Math.max(0, w.ship.crew - NavalTactics.FIRE_CREW * w.fire * dt);
             w.morale -= NavalTactics.FIRE_MORALE * w.fire * dt;
             for (Warship o : ships)
-                if (o != w && !o.sunk && !NavalTactics.armoured(o.cls) && dist(o, w) < NavalTactics.SPREAD_RANGE
+                if (o != w && !o.sunk && !o.cls.steel() && dist(o, w) < NavalTactics.SPREAD_RANGE
                         && rnd.nextDouble() < NavalTactics.SPREAD * w.fire * dt) o.fire = Math.min(1, o.fire + 0.1);
             if (w.fire > NavalTactics.MAGAZINE_AT && rnd.nextDouble() < NavalTactics.MAGAZINE * w.fire * dt) {
                 explode(w);

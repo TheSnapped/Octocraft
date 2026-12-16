@@ -47,8 +47,12 @@ public final class MapTiles {
         Path info = dir.resolve("worldmap.json");
         String json = null;
         try {
-            if (Files.exists(info)) json = Files.readString(info);
-            else {
+            if (Files.exists(info)) {
+                json = Files.readString(info);             // tiles of another map (left by an older pack) are not this world's
+                var o = JsonParser.parseString(json).getAsJsonObject();
+                if ((o.has("scale") ? o.get("scale").getAsInt() : 1000) != dev.octocraft.world.MapScale.scale()) json = null;
+            }
+            if (json == null) {
                 var res = Minecraft.getInstance().getResourceManager().getResource(Octocraft.id("worldmap/worldmap.json"));
                 if (res.isEmpty()) return;
                 try (var r = res.get().openAsReader()) { json = com.google.common.io.CharStreams.toString(r); }

@@ -1,7 +1,7 @@
 package dev.octocraft.logistics;
 
 import dev.octocraft.world.Route;
-import dev.octocraft.world.SeaMask;
+import dev.octocraft.world.NavMask;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -87,7 +87,7 @@ public final class Harbour {
             int[] c = open.poll();
             double d = Math.hypot(c[0] - qx, c[1] - qz);
             if (d > farD) { farD = d; far = c; }
-            Boolean sea = SeaMask.isSea(c[0] >> 4, c[1] >> 4);
+            Boolean sea = NavMask.isSea(c[0] >> 4, c[1] >> 4);
             if (d >= OPEN || (sea != null && sea && d >= 32)) { goal = c; break; }
             for (int dx = -STEP; dx <= STEP; dx += STEP)
                 for (int dz = -STEP; dz <= STEP; dz += STEP) {

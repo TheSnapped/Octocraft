@@ -31,15 +31,17 @@ public final class Sites {
     /** most items a remote site holds */
     public static final int CAPACITY = 25000;
 
-    public static final ResourceLocation DEPOT = Octocraft.id("supply_depot");
+    public static final ResourceLocation DEPOT = Octocraft.id("supply_depot"), AIRFIELD = Octocraft.id("airfield");
 
     public record Remote(TownRecord town, PlacedBuilding b, UUID key, BlockPos door) {
-        public String title() { return "supply depot out from " + town.name(); }
+        public boolean airfield() { return b.type.equals(AIRFIELD); }
+
+        public String title() { return (airfield() ? "airfield" : "supply depot") + " out from " + town.name(); }
     }
 
     private Sites() {}
 
-    public static boolean kind(PlacedBuilding b) { return b.type.equals(DEPOT); }
+    public static boolean kind(PlacedBuilding b) { return b.type.equals(DEPOT) || b.type.equals(AIRFIELD); }
 
     /** a finished depot this far out from its town */
     public static boolean remote(TownRecord t, PlacedBuilding b) {
@@ -123,6 +125,11 @@ public final class Sites {
     /** the standing levels a new remote site starts with */
     public static Map<String, Integer> defaults(PlacedBuilding b) {
         Map<String, Integer> m = new LinkedHashMap<>();
+        if (b.type.equals(AIRFIELD)) {                    // what a squadron or two use (war.air)
+            m.put(dev.octocraft.war.air.AirWar.PETROL, 192);
+            m.put(dev.octocraft.war.air.AirWar.BOMBS, 64);
+            return m;
+        }
         m.put("octocraft:small_arms_ammo", 96);
         m.put("octocraft:artillery_shells", 64);
         m.put("octocraft:ap_shells", 32);
@@ -153,7 +160,7 @@ public final class Sites {
 
     /** a one-line summary of the store against its standing level, for the building's status */
     public static String summary(Remote r) {
-        StringBuilder s = new StringBuilder("Remote depot:");
+        StringBuilder s = new StringBuilder(r.airfield() ? "Remote airfield:" : "Remote depot:");
         for (var e : targets(r).entrySet())
             if (holds(r.b, e.getKey())) s.append(' ').append(e.getKey().replaceAll(".*:", "").replace('_', ' ')).append(' ')
                     .append(r.b.store.getOrDefault(e.getKey(), 0)).append('/').append(e.getValue()).append(',');

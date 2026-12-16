@@ -2,7 +2,7 @@
   "name": "Naval Dockyard",
   "category": "military",
   "structure": "octocraft:infra/naval_dockyard",
-  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope and sailcloth, steam clippers and steam frigates (light, fast, unarmoured wooden warships) with an engine, monitors (light armoured turret ships for harbours and coasts) of steel, and, at great cost, ironclads. Place it on the shore like a port; ships are launched from a port.",
+  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope and sailcloth, steam clippers and steam frigates (light, fast, unarmoured wooden warships) with an engine, monitors (light armoured turret ships for harbours and coasts) of steel, and, at great cost, ironclads. Place it on the shore like a port; ships are launched from a port. With the technologies, the steel steamers, torpedo craft, battleships and submarines of the next half century, and sea mines.",
   "min_tier": "town",
   "national": true,
   "needs_water": 0.35,
@@ -112,6 +112,140 @@
         },
         "outputs": {
           "octocraft:monitor": 1
+        }
+      },
+      {
+        "id": "steam_corvette",
+        "name": "Steam corvettes",
+        "cycle_seconds": 420,
+        "power": 0,
+        "inputs": {
+          "octocraft:naval_timber": 90,
+          "octocraft:rope": 24,
+          "#octocraft:cloth": 30,
+          "octocraft:cannon": 8,
+          "octocraft:steam_engine": 1
+        },
+        "outputs": {
+          "octocraft:steam_corvette": 1
+        }
+      },
+      {
+        "id": "steel_steamer",
+        "name": "Steel steamers",
+        "cycle_seconds": 600,
+        "power": 0,
+        "inputs": {
+          "octocraft:steel_ingot": 220,
+          "octocraft:naval_timber": 30,
+          "octocraft:steam_engine": 3
+        },
+        "outputs": {
+          "octocraft:steel_steamer": 1
+        }
+      },
+      {
+        "id": "torpedo_cruiser",
+        "name": "Torpedo cruisers",
+        "cycle_seconds": 720,
+        "power": 0,
+        "inputs": {
+          "octocraft:steel_ingot": 180,
+          "octocraft:brass_ingot": 12,
+          "octocraft:steam_engine": 3,
+          "octocraft:gun_barrel": 4,
+          "octocraft:explosives": 6
+        },
+        "outputs": {
+          "octocraft:torpedo_cruiser": 1
+        }
+      },
+      {
+        "id": "battleship",
+        "name": "Battleships",
+        "cycle_seconds": 3000,
+        "power": 0,
+        "inputs": {
+          "octocraft:steel_ingot": 500,
+          "octocraft:nickel_steel": 260,
+          "octocraft:steam_engine": 6,
+          "octocraft:gun_barrel": 16
+        },
+        "outputs": {
+          "octocraft:battleship": 1
+        }
+      },
+      {
+        "id": "submarine",
+        "name": "Submarines",
+        "cycle_seconds": 900,
+        "power": 0,
+        "inputs": {
+          "octocraft:steel_ingot": 90,
+          "octocraft:brass_ingot": 12,
+          "octocraft:petrol_engine": 2,
+          "octocraft:explosives": 8
+        },
+        "outputs": {
+          "octocraft:submarine": 1
+        }
+      },
+      {
+        "id": "dreadnought",
+        "name": "Dreadnoughts",
+        "cycle_seconds": 4200,
+        "power": 0,
+        "inputs": {
+          "octocraft:steel_ingot": 800,
+          "octocraft:nickel_steel": 480,
+          "octocraft:steam_engine": 12,
+          "octocraft:gun_barrel": 30
+        },
+        "outputs": {
+          "octocraft:dreadnought": 1
+        }
+      },
+      {
+        "id": "destroyer",
+        "name": "Destroyers",
+        "cycle_seconds": 720,
+        "power": 0,
+        "inputs": {
+          "octocraft:steel_ingot": 150,
+          "octocraft:brass_ingot": 10,
+          "octocraft:steam_engine": 5,
+          "octocraft:gun_barrel": 3,
+          "octocraft:explosives": 8
+        },
+        "outputs": {
+          "octocraft:destroyer": 1
+        }
+      },
+      {
+        "id": "troopship",
+        "name": "Troopships",
+        "cycle_seconds": 1500,
+        "power": 0,
+        "inputs": {
+          "octocraft:steel_ingot": 460,
+          "octocraft:naval_timber": 60,
+          "octocraft:steam_engine": 8
+        },
+        "outputs": {
+          "octocraft:troopship": 1
+        }
+      },
+      {
+        "id": "sea_mines",
+        "name": "Sea mines",
+        "cycle_seconds": 60,
+        "power": 0,
+        "inputs": {
+          "octocraft:steel_ingot": 6,
+          "octocraft:explosives": 4
+        },
+        "outputs": {
+          "octocraft:sea_mines": 6
         }
       }
     ]

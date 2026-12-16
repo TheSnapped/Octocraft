@@ -24,6 +24,9 @@ public final class ClientState {
     public static void apply(WorldSnapshot s) {
         snapshot = s;
         version++;
+        var level = Minecraft.getInstance().level;
+        dev.octocraft.world.season.Calendar.use(s);
+        if (level != null) dev.octocraft.town.Deposits.year = dev.octocraft.world.season.Calendar.of(level.getDayTime()).year();
         Nation mine = myNation();
         if (mine == null) return;
         for (dev.octocraft.world.diplo.Offer o : s.offers) {

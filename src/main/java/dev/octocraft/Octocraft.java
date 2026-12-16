@@ -76,7 +76,12 @@ public class Octocraft {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Occupation.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Council.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Market.tick(e.getServer()));
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {      // nothing of one world into the next
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> {
+            var data = dev.octocraft.world.OctoWorldData.get(e.getServer());
+            if (dev.octocraft.world.season.Calendar.open(data.state, e.getServer().overworld().getDayTime())) data.setDirty();
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+            dev.octocraft.world.season.Calendar.close();      // nothing of one world into the next
             dev.octocraft.world.StateAi.clear();
             dev.octocraft.world.Occupation.clear();
         });
@@ -88,9 +93,12 @@ public class Octocraft {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.logistics.LogisticsService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.vehicle.Convoys.tick(e.getServer()));
         dev.octocraft.vehicle.SettlerShips.init();
+        dev.octocraft.vehicle.FleetShips.init();
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Pregen.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, dev.octocraft.world.VeinMiner::onBreak);
         dev.octocraft.world.EagleView.register();   // after protection mods
+        dev.octocraft.world.Truce.init();
+        dev.octocraft.town.Fabric.init(NeoForge.EVENT_BUS);
         dev.octocraft.logistics.FastTravel.init();
         NeoForge.EVENT_BUS.addListener(Octocraft::datapackSync);
         NeoForge.EVENT_BUS.addListener(Octocraft::login);
@@ -99,6 +107,7 @@ public class Octocraft {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
                 {
                     dev.octocraft.command.TownCommands.register(e.getDispatcher(), e.getBuildContext());
+                    dev.octocraft.command.TechCommands.register(e.getDispatcher());
                     dev.octocraft.command.TrainCommands.register(e.getDispatcher());
                     dev.octocraft.command.TrainCommands.registerShips(e.getDispatcher());
                     dev.octocraft.command.TrainCommands.registerCombat(e.getDispatcher());
@@ -113,6 +122,7 @@ public class Octocraft {
         dev.octocraft.world.diplo.DiplomacyService.init();
         dev.octocraft.war.ArmyService.init();
         dev.octocraft.world.SettlementService.init();
+        dev.octocraft.world.Explorers.init();
         dev.octocraft.world.TerritoryService.init();
         dev.octocraft.world.DepositMarks.init();
         dev.octocraft.world.season.Seasons.init(modBus);

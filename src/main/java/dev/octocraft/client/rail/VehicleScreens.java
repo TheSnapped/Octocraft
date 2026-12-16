@@ -140,7 +140,7 @@ public final class VehicleScreens {
             park.active = here;
             VehicleEntity v = minecraft.level != null && minecraft.level.getEntity(entity) instanceof VehicleEntity e ? e : null;
             Freight f = f();
-            boolean wagon = v != null && v.model().startsWith("horse_wagon");
+            boolean wagon = v != null && (v.model().startsWith("horse_wagon") || v.model().startsWith("lorry_"));
             Button hub = addRenderableWidget(dev.octocraft.client.Theme.button(Component.literal(v != null && v.hub() ? "Pack up supply hub" : "Set up supply hub"),
                     b -> { send(Convoys.Op.HUB, entity, "", "", 0); onClose(); }).bounds(x + 8, y + 120, 140, 18).build());
             hub.active = wagon;
@@ -177,10 +177,10 @@ public final class VehicleScreens {
             g.drawString(font, "Load: " + load + (c == null ? "" : " / " + c.capacity()) + fuel, x + 8, y + 20, TEXT);
             String what = f == null || f.cargo.isEmpty() ? "empty" : f.cargo.entrySet().stream()
                     .map(e -> e.getValue() + " " + TownState.item(e.getKey()).getDescription().getString()).reduce((a, b) -> a + ", " + b).orElse("");
-            g.drawString(font, font.plainSubstrByWidth(what, 284), x + 8, y + 32, DIM);
+            dev.octocraft.client.Theme.line(g, font, what, 284, x + 8, y + 32, DIM, true);
             String at = town == null ? "Not at one of your terminals: drive to one to load, unload or park."
                     : "At " + ClientTowns.town(town).map(TownRecord::name).orElse("?") + ": load from or unload into its stockpile.";
-            g.drawString(font, font.plainSubstrByWidth(at, 284), x + 8, y + 50, town == null ? DIM : TEXT);
+            dev.octocraft.client.Theme.line(g, font, at, 284, x + 8, y + 50, town == null ? DIM : TEXT, true);
             g.drawString(font, "Stop to load. Sneak to get out.", x + 8, y + 62, DIM);
             super.render(g, mx, my, pt);
         }
@@ -206,6 +206,7 @@ public final class VehicleScreens {
         private static boolean has(UUID town, Defs.Carrier c) {
             TownState st = ClientTowns.state(town);
             if (st == null) return false;
+            if (!c.vehicle().isEmpty() && st.stockpile.getOrDefault(c.vehicle(), 0) == 0) return false;
             for (PlacedBuilding b : st.buildings) if (b.complete && b.type.equals(c.terminal())) return true;
             return false;
         }
