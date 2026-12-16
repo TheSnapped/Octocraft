@@ -458,7 +458,7 @@ public final class FleetShips {
         // clear of the others: bear away from one too near, and don't run up on one ahead
         for (Ship o : SHIPS.values()) {
             if (o == s || o.v == null || o.v.isRemoved() || o.sunkAt >= 0) continue;
-            double ox = v.getX() - o.v.getX(), oz = v.getZ() - o.v.getZ(), od = Math.hypot(ox, oz), room = (len + o.v.size().length()) * 0.62;
+            double ox = v.getX() - o.v.getX(), oz = v.getZ() - o.v.getZ(), od = Math.hypot(ox, oz), both = len + o.v.size().length(), room = Math.min(both * 0.68, both / 2 + 9);       // (in formation they lie half of both and 10 apart)
             if (od > room || od < 1e-3) continue;
             // the one further back in the fleet gives way: early, and losing way; the other holds on
             boolean yields = !s.fleet.equals(o.fleet) || s.astern > o.astern + 1 || s.astern > o.astern - 1 && s.starb > o.starb;

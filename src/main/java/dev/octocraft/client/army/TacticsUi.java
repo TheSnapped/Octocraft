@@ -265,6 +265,8 @@ final class TacticsUi {
                     (Runnable) ArmyMapUi::pendingFront, ArmyMapUi.fronting()});
         }
         // all in one row when each gets 28 px; otherwise the last ones go in a "More" menu so the row stays in the panel
+        for (int i = 0; i < b.size(); i++)                       // the charge up front, never in "More"
+            if (b.get(i)[0].equals("Charge")) { b.add(Math.min(i, foot ? 4 : horse ? 2 : 0), b.remove(i)); break; }
         int fit = Math.max(2, (w + 2) / 46);
         List<Object[]> rest = new ArrayList<>();
         if (b.size() > fit) {
