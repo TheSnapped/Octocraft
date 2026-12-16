@@ -574,6 +574,7 @@ final class DevDriver {
         all.add(new Scenario("fuzz", fuzzSteps()));                   // nonsense through every request a client can send
         all.add(new Scenario("crowd", crowdSteps()));                 // far more of everything than a server will see
         if (tests.contains("livesweep")) all.add(new Scenario("livesweep", liveSweepSteps()));
+        all.add(new Scenario("politics", politicsSteps()));
         all.add(new Scenario("techowner", techOwnerSteps()));
         all.add(new Scenario("uisweep", uiSweepSteps()));             // every screen, every button, at several GUI scales
         all.add(new Scenario("stockledger", stockLedgerSteps()));   // keep, stop at, and the page itself
@@ -2831,11 +2832,11 @@ final class DevDriver {
             TownService.lawsOf(s, t, ts);
             TownService.recompute(ts);
             int orderAfter = ts.stats.needCover[order];
-            check.accept(Math.abs(ts.needBonus[order] - 0.25) < 1e-9 && orderAfter - orderBefore >= Math.min(24, 100 - orderBefore),
+            check.accept(Math.abs(ts.needBonus[order] - dev.octocraft.world.Landmarks.def(Octocraft.id("palace_of_westminster").toString()).other().get(dev.octocraft.world.Landmarks.ORDER)) < 1e-9 && orderAfter - orderBefore >= Math.min(24, 100 - orderBefore),
                     "order in every town: cover " + orderBefore + "% -> " + orderAfter + "% (+" + Math.round(ts.needBonus[order] * 100) + "%)");
             if (law != null) {
                 int lawAfter = dev.octocraft.world.law.LawService.cost(n, law);
-                check.accept(lawAfter == Math.round(law.cost * 0.8) && lawAfter < lawBefore,
+                check.accept(lawAfter == dev.octocraft.world.Landmarks.lawCost(n, law.cost) && lawAfter < lawBefore,
                         "laws cost less political power: " + law.id + " " + lawBefore + " -> " + lawAfter + " PP");
             } else check.accept(false, "no law with a cost to test");
             // a law-modifier landmark (Brandenburg Gate) on the same nation for a moment: training speed
@@ -2843,7 +2844,7 @@ final class DevDriver {
             n.landmarks.put(gate, new dev.octocraft.world.Nation.Landmark(t.id(), b.id, t.name(), 0));
             double trainAfter = dev.octocraft.world.law.LawService.modifier(w, n, dev.octocraft.world.law.Mod.TRAINING_SPEED);
             n.landmarks.remove(gate);
-            check.accept(Math.abs(trainAfter - trainBefore - 0.25) < 1e-9,
+            check.accept(Math.abs(trainAfter - trainBefore - dev.octocraft.world.Landmarks.def(Octocraft.id("brandenburg_gate").toString()).mods().get(dev.octocraft.world.law.Mod.TRAINING_SPEED)) < 1e-9,
                     "Brandenburg Gate: training speed " + String.format("%+.2f -> %+.2f", trainBefore, trainAfter));
             dev.octocraft.world.OctoWorldData.get(s).setDirty();
             dev.octocraft.network.OctoNetwork.syncAll(s);
@@ -2882,7 +2883,7 @@ final class DevDriver {
             giveTown(s, "Cultureton", n.id);
             dev.octocraft.world.Landmarks.validate(s);
             check.accept(n.landmarks.containsKey(key) && n.landmarks.get(key).active
-                    && Math.abs(dev.octocraft.world.Landmarks.value(n, dev.octocraft.world.Landmarks.ORDER) - 0.25) < 1e-9, "retaken: the bonus is back");
+                    && Math.abs(dev.octocraft.world.Landmarks.value(n, dev.octocraft.world.Landmarks.ORDER) - dev.octocraft.world.Landmarks.def(Octocraft.id("palace_of_westminster").toString()).other().get(dev.octocraft.world.Landmarks.ORDER)) < 1e-9, "retaken: the bonus is back");
             // pulled down: gone, and the nation may raise one again
             TownState ts = TownData.get(s).state(t.id());
             ts.buildings.removeIf(b -> b.id == bid[0]);
@@ -7260,6 +7261,104 @@ final class DevDriver {
             for (String x : DevLimits.nonsense(s)) log("livesweep: WRONG " + x);
             pass("livesweep", ui[0].done && ui[0].found.isEmpty(), "every screen on the live world's copy");
         })));
+        return st;
+    }
+
+    /** politics: ideas are learned, then enacted as laws; they rest with the tree off or under the wrong government */
+    private static List<Step> politicsSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] fine = {true};
+        BiConsumer<Boolean, String> check = (ok, what) -> { fine[0] &= ok; log("politics: " + (ok ? "ok " : "WRONG ") + what); };
+        st.add(step(20, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var data = dev.octocraft.world.OctoWorldData.get(s);
+            var w = data.state;
+            w.techOn = true;
+            dev.octocraft.world.TerritoryService.createNation(p, "Politics Test", 0x3060A0, "german");
+            var n = w.nationOf(p.getUUID());
+            n.techGiven = true;
+            n.politicalPower = 450;
+            var ideas = dev.octocraft.world.law.Laws.NATIONAL.stream().flatMap(c -> c.levels.stream()).filter(l -> l.idea).toList();
+            check.accept(ideas.stream().filter(l -> l.category() == dev.octocraft.world.law.Laws.GOVERNMENT).count() == 13 && ideas.size() == 21, ideas.size() + " ideas among the laws");
+            for (var l : ideas) {
+                var by = dev.octocraft.world.tech.TechTree.givers("law:" + l.id);
+                check.accept(by.size() == 1 && by.get(0).branch == dev.octocraft.world.tech.Tech.Branch.POLITICS && !l.mods.isEmpty(), l.id + " comes from " + (by.isEmpty() ? "nothing" : by.get(0).title));
+                check.accept(!l.title().getString().contains("octocraft") && !l.description().getString().contains("octocraft"), l.id + " has its words");
+                var why = dev.octocraft.world.law.LawService.blocker(w, n, l);
+                check.accept(why != null && why.getString().contains("needs the technology"), l.id + " refused unlearned: " + (why == null ? "no" : why.getString()));
+            }
+            for (var t : dev.octocraft.world.tech.TechTree.all().values()) for (String g : t.gives)
+                if (g.startsWith("law:")) check.accept(ideas.stream().anyMatch(l -> g.equals("law:" + l.id)), t.id + " gives a law there is: " + g);
+            dev.octocraft.world.law.LawService.enact(p, "government", "fascism");
+            check.accept(n.pending.isEmpty() && n.politicalPower == 450, "an unlearned government can't be enacted by a hand-made request");
+            java.util.function.ToDoubleFunction<dev.octocraft.world.law.Mod> m = k -> dev.octocraft.world.law.LawService.modifier(w, n, k);
+            double usual = m.applyAsDouble(dev.octocraft.world.law.Mod.CONSTRUCTION), stable = m.applyAsDouble(dev.octocraft.world.law.Mod.STABILITY);
+            n.techs.addAll(List.of("socialism", "communism"));
+            var plan = dev.octocraft.world.law.Laws.INDUSTRY.level("planned_economy");
+            check.accept(dev.octocraft.world.law.LawService.blocker(w, n, plan) != null, "a planned economy needs the communist government");
+            dev.octocraft.world.law.LawService.enact(p, "government", "communism");
+            check.accept(n.pending.containsKey("government") && n.politicalPower == 250, "learned: communism is on its way for 200 PP");
+            n.pending.clear();
+            n.laws.put("government", "communism");
+            check.accept(Math.abs(m.applyAsDouble(dev.octocraft.world.law.Mod.CONSTRUCTION) - usual - 0.25) < 1e-9 && Math.abs(m.applyAsDouble(dev.octocraft.world.law.Mod.STABILITY) - stable + 0.10) < 1e-9, "in force: +25% construction, and the monarchy's stability gone");
+            check.accept(dev.octocraft.world.law.LawService.blocker(w, n, plan) == null, "now the planned economy may be passed");
+            n.laws.put(dev.octocraft.world.law.Laws.INDUSTRY.id, "planned_economy");
+            check.accept(Math.abs(m.applyAsDouble(dev.octocraft.world.law.Mod.CONSTRUCTION) - usual - 0.40) < 1e-9, "and adds its own 15%");
+            w.techOn = false;
+            check.accept(Math.abs(m.applyAsDouble(dev.octocraft.world.law.Mod.CONSTRUCTION) - usual) < 1e-9 && dev.octocraft.world.law.LawService.governmentId(w, n).equals("constitutional_monarchy"), "tree off: both rest, the monarchy stands in");
+            check.accept(dev.octocraft.world.law.LawService.blocker(w, n, dev.octocraft.world.law.Laws.GOVERNMENT.level("democracy")) == null, "the old governments can still be taken");
+            w.techOn = true;
+            check.accept(Math.abs(m.applyAsDouble(dev.octocraft.world.law.Mod.CONSTRUCTION) - usual - 0.40) < 1e-9, "on again: both back");
+            n.laws.put("government", "democracy");
+            check.accept(Math.abs(m.applyAsDouble(dev.octocraft.world.law.Mod.CONSTRUCTION) - usual) < 1e-9, "another government: its planned economy rests");
+            n.laws.put("government", "communism");
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag()).nations.get(n.id);
+            check.accept(back != null && "communism".equals(back.laws.get("government")) && back.techs.contains("communism"), "saved and loaded");
+            data.setDirty();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(50, (mc, s) -> { TechScreen.show(dev.octocraft.world.tech.Tech.Branch.POLITICS); mc.setScreen(new TechScreen(null)); }));
+        st.add(step(60, (mc, s) -> { shot(mc, "oc_pol_tree"); mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, 0, -40); }));
+        st.add(step(70, (mc, s) -> { shot(mc, "oc_pol_tree2"); mc.setScreen(new LawScreen(null)); }));
+        String[] tabs = {"lawcat.octocraft.government", "lawcat.octocraft.industrial_policy", "lawcat.octocraft.conscription"};
+        for (int i = 0; i < tabs.length; i++) {
+            final int k = i;
+            st.add(step(80 + 20 * i, (mc, s) -> {
+                for (var c : List.copyOf(mc.screen.children()))
+                    if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().endsWith(net.minecraft.network.chat.Component.translatable(tabs[k]).getString())) { b.onPress(); break; }
+            }));
+            st.add(step(90 + 20 * i, (mc, s) -> {
+                for (var c : mc.screen.children()) if (c instanceof net.minecraft.client.gui.components.AbstractWidget b
+                        && (b.getY() < 0 || b.getY() + b.getHeight() > mc.screen.height)) check.accept(false, "off the screen: " + b.getMessage().getString());
+                for (var c : mc.screen.children()) if (c instanceof net.minecraft.client.gui.components.AbstractWidget b) {
+                    if (b.getX() < 0 || b.getX() + b.getWidth() > mc.screen.width) check.accept(false, "off the side: " + b.getMessage().getString());
+                    if (mc.font.width(b.getMessage()) > b.getWidth() - 4) check.accept(false, "too long for its button: " + b.getMessage().getString());
+                    for (var o : mc.screen.children()) if (o != c && o instanceof net.minecraft.client.gui.components.AbstractWidget q && q.getX() < b.getX() + b.getWidth() && b.getX() < q.getX() + q.getWidth()
+                            && q.getY() < b.getY() + b.getHeight() && b.getY() < q.getY() + q.getHeight()) check.accept(false, b.getMessage().getString() + " lies on " + q.getMessage().getString());
+                }
+                shot(mc, "oc_pol_law" + k);
+            }));
+        }
+        st.add(step(145, (mc, s) -> s.execute(() -> {                   // the longest name, in the nation panel
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            n.techs.add("anarchism");
+            n.laws.put("government", "free_communes");
+            n.landmarks.put(Octocraft.id("galleria_vittorio_emanuele").toString(), new dev.octocraft.world.Nation.Landmark(java.util.UUID.randomUUID(), 1, "Newcastle upon Tyne", 0));
+            var o = testNation(s, "Commune Neighbours of the North", "french", 0xA04040);
+            o.techGiven = true;
+            o.techs.add("anarchism");
+            o.laws.put("government", "free_communes");
+            w.agreements.add(new dev.octocraft.world.diplo.Agreement(java.util.UUID.randomUUID(), dev.octocraft.world.diplo.AgreementType.EMBASSY, n.id, o.id, 0, Long.MAX_VALUE));
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(155, (mc, s) -> { shot(mc, "oc_pol_long"); mc.setScreen(new DiplomacyScreen(null, ClientState.snapshot.nations.values().stream().filter(q -> q.name.startsWith("Commune Neigh")).map(q -> q.id).findFirst().orElse(null))); }));
+        st.add(step(165, (mc, s) -> {
+            for (var c : List.copyOf(mc.screen.children()))
+                if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().contains("Commune Neigh")) { b.onPress(); break; }
+        }));
+        st.add(step(175, (mc, s) -> shot(mc, "oc_pol_diplo")));
+        st.add(step(185, (mc, s) -> pass("politics", fine[0], "ideas, governments and their own laws")));
         return st;
     }
 

@@ -397,7 +397,10 @@ public class TechScreen extends Screen implements StrategicUi {
                 troopship=supply_crate balloon=observation_balloon aeroplane=aeroplane armoured_car=armoured_car
                 fighter=fighter_plane bomber=bomber_plane tank=tank light_tank=light_tank line_uniform=uniform homespun=cotton
                 field_tunic=minecraft:red_wool ready_made=fine_cloth department_stores=minecraft:leather_boots
-                khaki=minecraft:brown_wool modern_dress=minecraft:black_wool trench_dress=minecraft:iron_helmet
+                crown_and_parliament=minecraft:golden_helmet liberalism=minecraft:feather republicanism=minecraft:writable_book federalism=minecraft:map socialism=minecraft:bread nationalism=minecraft:blue_banner
+                communism=minecraft:red_banner anarchism=minecraft:black_banner universal_suffrage=minecraft:paper social_democracy=minecraft:poppy
+                corporatism=minecraft:smithing_table syndicalism=minecraft:anvil technocracy=minecraft:comparator fascism=minecraft:iron_sword
+                bolshevism=minecraft:red_dye khaki=minecraft:brown_wool modern_dress=minecraft:black_wool trench_dress=minecraft:iron_helmet
                 """).split("\\s+");
         for (String e : p) { int i = e.indexOf('='); if (i > 0) PICTURES.put(e.substring(0, i), e.substring(i + 1)); }
     }
@@ -408,6 +411,10 @@ public class TechScreen extends Screen implements StrategicUi {
         if (key.equals("order:front_lines")) return "Front and objective lines on the map";
         if (key.startsWith("unit:")) { var u = dev.octocraft.war.UnitType.get(id); return u == null ? null : u.name(); }
         if (key.startsWith("road:")) { var r = dev.octocraft.town.Defs.ROADS.client().get(id); return r == null ? null : r.name(); }
+        if (key.startsWith("law:")) {
+            String name = Component.translatable("law.octocraft." + id).getString();
+            return dev.octocraft.world.law.Laws.GOVERNMENT.level(id) != null ? "the government " + name : "the law " + name;
+        }
         if (key.startsWith("machine:")) return null;
         if (key.startsWith("carrier:")) return null;                         // the recipe's line says it
         if (key.startsWith("look:")) return id.startsWith("soldier") ? "new uniforms" : "new clothes for the people";

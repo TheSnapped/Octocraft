@@ -218,7 +218,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         // embassy: see their government and political power
         ry = wrapped(embassy
                 ? Component.translatable("ui.octocraft.diplo.embassy_info",
-                        Component.translatable("law.octocraft." + LawService.governmentId(t)), (int) t.politicalPower,
+                        Component.translatable("law.octocraft." + LawService.governmentId(ClientState.snapshot, t)), (int) t.politicalPower,
                         Math.round(LawService.stability(s, t) * 100), Math.round(LawService.warSupport(s, t) * 100))
                 : Component.translatable("ui.octocraft.diplo.no_embassy"), rx, ry, embassy ? TEXT : DIM, 14);
 

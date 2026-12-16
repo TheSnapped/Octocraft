@@ -57,36 +57,36 @@ public final class Landmarks {
     }
 
     static {
-        def("white_house", "american", Map.of(Mod.HAPPINESS, 0.06, Mod.PP_GAIN, 0.15), Map.of(),
-                "+6 happiness in every town; +15% political power");
-        def("palace_of_westminster", "british", Map.of(), Map.of(ORDER, 0.25, LAW_COST, 0.20),
-                "+25% order in every town; laws cost 20% less political power");
-        def("arc_de_triomphe", "french", Map.of(Mod.ORGANISATION, 0.15, Mod.UNIT_EXPERIENCE, 0.05), Map.of(),
-                "+15% organisation and +5% drill for every division");
-        def("brandenburg_gate", "german", Map.of(Mod.TRAINING_SPEED, 0.25), Map.of(),
-                "divisions train 25% faster");
-        def("royal_palace_amsterdam", "dutch", Map.of(Mod.INCOME, 0.15), Map.of(LEISURE, 0.10),
-                "+15% treasury income; markets busier (+10% leisure in every town)");
-        def("galleria_vittorio_emanuele", "italian", Map.of(), Map.of(LEISURE, 0.20, LUXURIES, 0.20),
-                "+20% leisure and +20% luxuries in every town");
-        def("imperial_palace", "japanese", Map.of(Mod.CONVERSION, 0.25), Map.of(),
-                "factory lines retool 25% faster");
-        def("winter_palace", "russian", Map.of(), Map.of(UNREST_SIZE, 0.25, SOLDIER_PAY, 0.20),
-                "towns grow a quarter larger before they expect services; soldiers' pay 20% lower");
-        def("stockholm_palace", "swedish", Map.of(), Map.of(MINE_OUTPUT, 0.20),
-                "+20% output from mines and timber camps");
-        def("dolmabahce_palace", "ottoman", Map.of(), Map.of(SUBJECT_ORDER, 0.30, ORDER, 0.10),
-                "+30% order in subjects' towns, +10% in the nation's own");
-        def("casa_rosada", "south_american", Map.of(), Map.of(FARM_OUTPUT, 0.20),
-                "+20% output from farms and estancias (food and remounts)");
-        def("temple_of_heaven", "chinese", Map.of(Mod.GROWTH, 0.25), Map.of(),
-                "towns grow 25% faster");
+        def("white_house", "american", Map.of(Mod.HAPPINESS, 0.10, Mod.PP_GAIN, 0.30), Map.of(),
+                "+10 happiness in every town; +30% political power");
+        def("palace_of_westminster", "british", Map.of(), Map.of(ORDER, 0.40, LAW_COST, 0.35),
+                "+40% order in every town; laws cost 35% less political power");
+        def("arc_de_triomphe", "french", Map.of(Mod.ORGANISATION, 0.25, Mod.UNIT_EXPERIENCE, 0.15), Map.of(),
+                "+25% organisation and +15% drill for every division");
+        def("brandenburg_gate", "german", Map.of(Mod.TRAINING_SPEED, 0.45, Mod.UNIT_QUALITY, 0.05), Map.of(),
+                "divisions train 45% faster; +5% division quality");
+        def("royal_palace_amsterdam", "dutch", Map.of(Mod.INCOME, 0.30), Map.of(LEISURE, 0.20),
+                "+30% treasury income; markets busier (+20% leisure in every town)");
+        def("galleria_vittorio_emanuele", "italian", Map.of(), Map.of(LEISURE, 0.35, LUXURIES, 0.35),
+                "+35% leisure and +35% luxuries in every town");
+        def("imperial_palace", "japanese", Map.of(Mod.CONVERSION, 0.50, Mod.MIL_OUTPUT, 0.10), Map.of(),
+                "factory lines retool 50% faster; +10% military factory output");
+        def("winter_palace", "russian", Map.of(), Map.of(UNREST_SIZE, 0.50, SOLDIER_PAY, 0.35),
+                "towns grow half as large again before they expect services; soldiers' pay 35% lower");
+        def("stockholm_palace", "swedish", Map.of(), Map.of(MINE_OUTPUT, 0.40),
+                "+40% output from mines and timber camps");
+        def("dolmabahce_palace", "ottoman", Map.of(), Map.of(SUBJECT_ORDER, 0.50, ORDER, 0.25),
+                "+50% order in subjects' towns, +25% in the nation's own");
+        def("casa_rosada", "south_american", Map.of(), Map.of(FARM_OUTPUT, 0.40),
+                "+40% output from farms and estancias (food and remounts)");
+        def("temple_of_heaven", "chinese", Map.of(Mod.GROWTH, 0.50, Mod.HAPPINESS, 0.04), Map.of(),
+                "towns grow 50% faster; +4 happiness in every town");
         def("taj_mahal", "indian", Map.of(Mod.HAPPINESS, 0.04), Map.of(LEISURE, 0.20),
                 "+4 happiness and +20% faith and leisure in every town");
-        def("schonbrunn_palace", "austrian", Map.of(), Map.of(TRIBUTE, 0.10, LOYALTY, 0.25),
-                "+10% tribute; subjects' desire for independence rises 25% slower and falls 25% faster");
-        def("royal_palace_madrid", "spanish", Map.of(), Map.of(SETTLER_COST, 0.25, CONVOY_SPEED, 0.25),
-                "settler convoys take 25% fewer supplies and travel 25% faster");
+        def("schonbrunn_palace", "austrian", Map.of(), Map.of(TRIBUTE, 0.20, LOYALTY, 0.45),
+                "+20% tribute; subjects' desire for independence rises 45% slower and falls 45% faster");
+        def("royal_palace_madrid", "spanish", Map.of(), Map.of(SETTLER_COST, 0.45, CONVOY_SPEED, 0.50),
+                "settler convoys take 45% fewer supplies and travel 50% faster");
     }
 
     /** the latest completion message (devtest) */

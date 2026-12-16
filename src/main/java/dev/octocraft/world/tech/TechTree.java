@@ -94,6 +94,22 @@ public final class TechTree {
         t(SCIENCE, "vaccination", 1885, "Vaccination", "Children who live.").needs("antiseptics").mod(GROWTH, 0.12);
         t(SCIENCE, "laboratory", 1890, "Industrial laboratory", "Research +25%, and a third technology at a time.").needs("university", "power_station").mod(WORKER_SKILL, 0.03);
         t(SCIENCE, "wireless", 1901, "Wireless", "Orders without a wire.").needs("telephone").mod(ORGANISATION, 0.05);
+        // ---- politics: each idea opens a government, some also laws only that government may pass (Laws, LawLevel#idea)
+        t(POLITICS, "crown_and_parliament", 1836, "Crown and parliament", "Kings, charters and assemblies: the governments every nation knows.").start();
+        t(POLITICS, "liberalism", 1840, "Liberalism", "Free speech, free contract and a crown that answers to the ballot.").gives("law:parliamentary_monarchy").mod(PP_GAIN, 0.04).mod(INCOME, 0.03);
+        t(POLITICS, "republicanism", 1841, "Republicanism", "No crown at all: a president, or a parliament above everyone.").gives("law:presidential_republic", "law:parliamentary_republic");
+        t(POLITICS, "socialism", 1842, "Early socialism", "Owen, Fourier and the model village.").mod(HAPPINESS, 0.02);
+        t(POLITICS, "nationalism", 1848, "Nationalism", "The springtime of nations: one people, one state.").needs("liberalism").gives("law:nation_state").mod(WAR_SUPPORT, 0.05);
+        t(POLITICS, "federalism", 1848, "Federalism", "States and cantons that keep their own house under one roof.").needs("republicanism").gives("law:federal_republic").mod(GROWTH, 0.03);
+        t(POLITICS, "communism", 1848, "Communism", "The Manifesto: the works and the land held in common.").needs("socialism").gives("law:communism", "law:planned_economy");
+        t(POLITICS, "anarchism", 1851, "Anarchism", "No masters: towns that govern themselves and federate.").needs("socialism").gives("law:free_communes");
+        t(POLITICS, "universal_suffrage", 1867, "Universal suffrage", "Every citizen a voter: the democratic republic.").needs("liberalism", "republicanism").gives("law:democratic_republic", "law:free_enterprise").mod(STABILITY, 0.05).mod(HAPPINESS, 0.02);
+        t(POLITICS, "social_democracy", 1875, "Social democracy", "Reform by the ballot, not the barricade.").needs("socialism", "universal_suffrage").gives("law:social_democracy", "law:welfare_state");
+        t(POLITICS, "corporatism", 1891, "Corporatism", "Masters and men in one guild, under the state.").needs("nationalism").gives("law:corporate_state");
+        t(POLITICS, "syndicalism", 1895, "Syndicalism", "The unions run the works, and the country.").needs("anarchism").gives("law:syndicalist_union", "law:workers_management");
+        t(POLITICS, "technocracy", 1911, "Technocracy", "Scientific management, from the workshop to the ministry.").needs("corporatism", "university").gives("law:technocracy", "law:scientific_management");
+        t(POLITICS, "fascism", 1915, "Fascism", "One party and one leader: everything for the state and its wars.").needs("corporatism", "syndicalism").gives("law:fascism", "law:war_corporations", "law:party_militia");
+        t(POLITICS, "bolshevism", 1917, "Bolshevism", "All power to the soviets, and an army of workers and peasants.").needs("communism").gives("law:red_army").mod(PP_GAIN, 0.05);
         // ---- infantry
         t(INFANTRY, "smoothbore", 1836, "Smoothbore musket", "Volleys at eighty paces, then the bayonet.").start("recipe:musket", "unit:militia");
         t(INFANTRY, "rifle_musket", 1849, "Rifle-musket", "Enfield, Springfield, Lorenz: aimed fire at 300 paces.").had("recipe:rifle");

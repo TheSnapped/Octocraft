@@ -50,6 +50,18 @@ The world moves from 1836 to 1918 in about a month of real time. You begin with 
 
 The full design is in docs/TECH_TREE.md.
 
+### Politics and ideas
+- A new branch of the tech tree with 15 technologies, from Liberalism (1840) to Bolshevism (1917).
+- Thirteen new governments to research and then pass as a law: Parliamentary Monarchy, Presidential Republic, Parliamentary Republic, Federal Republic, Democratic Republic, Nation State, Communism, Federation of Free Communes, Social Democracy, Corporate State, Syndicalist Union, Technocracy and Fascism. Each has its own bonuses and drawbacks.
+- Eight laws only one government may pass: Free Enterprise (Democratic Republic), the Planned Economy and the Workers' and Peasants' Army (Communism), War Corporations and the Party Militia (Fascism), the Welfare State (Social Democracy), Workers' Management (Syndicalist Union) and Scientific Management (Technocracy).
+- With the tech tree off, or under another government, these laws rest and the usual one stands in. Nothing is lost.
+
+### National landmarks
+- Their bonuses are about one and a half to two times as large, and a few have a second one.
+
+### Fixed
+- Tanks and guns of a regiment could be placed under the world when the ground there wasn't loaded yet.
+
 ### The switch is the owner's
 - `/octocraft tech` (on, off, age, status) belongs to the server console and the players named in `server.owners` of `config/octocraft-common.toml` (names or UUIDs). Other operators, command blocks and data packs can't use it. The owner has an on/off button on the Technology screen. It counts for everybody at once, everyone is told, and while the tree is off the others don't see the Technology buttons.
 

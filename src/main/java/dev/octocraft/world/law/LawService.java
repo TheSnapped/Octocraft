@@ -36,10 +36,22 @@ public final class LawService {
         return l != null ? l : c.level(c.defaultLevel);
     }
 
+    /** The national law that counts: an idea the nation may not use now rests, and the usual law stands in for it. */
+    public static LawLevel inForce(WorldSnapshot s, Nation n, LawCategory c) {
+        LawLevel l = current(n.laws, c);
+        return l.idea && rests(s, n, l) ? c.level(c.defaultLevel) : l;
+    }
+
+    /** an idea the nation may not use: the tech tree is off or held before it, or another government rules */
+    public static boolean rests(WorldSnapshot s, Nation n, LawLevel l) {
+        return l.idea && (!dev.octocraft.world.tech.TechService.allowed(s, n, "law:" + l.id)
+                || l.government != null && !l.government.equals(governmentId(s, n)));
+    }
+
     /** Total of a modifier from the nation's laws and its faction's laws. */
     public static double modifier(WorldSnapshot s, Nation n, Mod m) {
         double v = 0;
-        for (LawCategory c : Laws.NATIONAL) v += current(n.laws, c).mods.getOrDefault(m, 0.0);
+        for (LawCategory c : Laws.NATIONAL) v += inForce(s, n, c).mods.getOrDefault(m, 0.0);
         Faction f = s.factionOf(n.id);
         if (f != null) for (LawCategory c : Laws.FACTION) v += current(f.laws, c).mods.getOrDefault(m, 0.0);
         v += dev.octocraft.world.Landmarks.mod(n, m);                  // the nation's standing landmark
@@ -69,8 +81,8 @@ public final class LawService {
         return Math.max(0, BASE_PP_PER_DAY * (1 + modifier(s, n, Mod.PP_GAIN))) * dev.octocraft.world.Occupation.power(s, n);
     }
 
-    public static String governmentId(Nation n) {
-        return current(n.laws, Laws.GOVERNMENT).id;
+    public static String governmentId(WorldSnapshot s, Nation n) {
+        return inForce(s, n, Laws.GOVERNMENT).id;
     }
 
     /** Culture-specific levels are only shown to nations of that culture. */
@@ -92,9 +104,13 @@ public final class LawService {
         if (current(laws, c) == l) return Component.translatable("law.octocraft.req.in_force");
         if (pending.containsKey(c.id)) return Component.translatable("law.octocraft.req.pending");
         if (!visibleTo(n, l)) return Component.translatable("law.octocraft.req.culture");
+        if (l.idea) {
+            String no = dev.octocraft.world.tech.TechService.refusal(s, n, "law:" + l.id, l.title().getString());
+            if (no != null) return Component.literal(no);
+        }
         if (c == Laws.LABOUR && !l.id.equals("free_labour") && laws.containsKey(ABOLISHED))
             return Component.translatable("law.octocraft.req.abolished");
-        if (l.government != null && !l.government.equals(governmentId(n))) {
+        if (l.government != null && !l.government.equals(governmentId(s, n))) {
             return Component.translatable("law.octocraft.req.government", Component.translatable("law.octocraft." + l.government));
         }
         boolean war = f != null ? f.members.stream().anyMatch(s::atWar) : s.atWar(n.id);

@@ -27,7 +27,27 @@ public final class Laws {
             l("absolute_monarchy").cost(150).mod(CONSTRUCTION, 0.15).mod(RESOURCE_OUTPUT, 0.10).mod(PP_GAIN, 0.25).mod(HAPPINESS, -0.05),
             l("plebiscitary_empire").cost(150).mod(PP_GAIN, 0.50).mod(WAR_SUPPORT, 0.10).mod(STABILITY, -0.05),
             l("military_junta").cost(150).mod(ORGANISATION, 0.10).mod(UNIT_EXPERIENCE, 0.10).mod(WAR_SUPPORT, 0.15)
-                    .mod(CIV_OUTPUT, -0.10).mod(STABILITY, -0.10));
+                    .mod(CIV_OUTPUT, -0.10).mod(STABILITY, -0.10),
+            // governments out of the tech tree's politics
+            l("parliamentary_monarchy").idea().cost(150).mod(STABILITY, 0.15).mod(HAPPINESS, 0.05).mod(INCOME, 0.10).mod(PP_GAIN, -0.05),
+            l("presidential_republic").idea().cost(150).mod(PP_GAIN, 0.30).mod(CIV_OUTPUT, 0.10).mod(WAR_SUPPORT, 0.05).mod(STABILITY, -0.05),
+            l("parliamentary_republic").idea().cost(150).mod(STABILITY, 0.10).mod(HAPPINESS, 0.10).mod(INCOME, 0.10).mod(PP_GAIN, -0.10),
+            l("federal_republic").idea().cost(150).mod(GROWTH, 0.15).mod(CONSTRUCTION, 0.15).mod(RESOURCE_OUTPUT, 0.05).mod(ORGANISATION, -0.05),
+            l("democratic_republic").idea().cost(200).mod(HAPPINESS, 0.15).mod(STABILITY, 0.10).mod(CIV_OUTPUT, 0.10).mod(WORKER_SKILL, 0.10)
+                    .mod(WAR_SUPPORT, -0.05),
+            l("nation_state").idea().cost(150).mod(WAR_SUPPORT, 0.10).mod(STABILITY, 0.10).mod(UNIT_EXPERIENCE, 0.10).mod(GROWTH, 0.05),
+            l("communism").idea().cost(200).mod(CIV_OUTPUT, 0.15).mod(CONSTRUCTION, 0.25).mod(RECRUITABLE, 0.05).mod(RESOURCE_OUTPUT, 0.10)
+                    .mod(INCOME, -0.15),
+            l("free_communes").idea().cost(150).mod(HAPPINESS, 0.20).mod(WORKER_SKILL, 0.15).mod(RESOURCE_OUTPUT, 0.15)
+                    .mod(PP_GAIN, -0.30).mod(ORGANISATION, -0.05),
+            l("social_democracy").idea().cost(200).mod(STABILITY, 0.15).mod(HAPPINESS, 0.15).mod(GROWTH, 0.20).mod(WORKER_SKILL, 0.10)
+                    .mod(WAR_SUPPORT, -0.10),
+            l("corporate_state").idea().cost(200).mod(INCOME, 0.20).mod(CIV_OUTPUT, 0.10).mod(STABILITY, 0.15).mod(PP_GAIN, -0.10),
+            l("syndicalist_union").idea().cost(200).mod(CIV_OUTPUT, 0.20).mod(WORKER_SKILL, 0.20).mod(HAPPINESS, 0.05).mod(INCOME, -0.10),
+            l("technocracy").idea().cost(200).mod(CONVERSION, 0.30).mod(CONSTRUCTION, 0.20).mod(RESOURCE_OUTPUT, 0.15).mod(WORKER_SKILL, 0.15)
+                    .mod(HAPPINESS, -0.05),
+            l("fascism").idea().cost(200).mod(MIL_OUTPUT, 0.20).mod(ORGANISATION, 0.15).mod(WAR_SUPPORT, 0.30).mod(PP_GAIN, 0.25)
+                    .mod(HAPPINESS, -0.15).mod(GROWTH, -0.05));
 
     public static final LawCategory CONSCRIPTION = new LawCategory("conscription", Scope.NATION, false, "limited", 1,
             l("disarmed").cost(25).peace().mod(RECRUITABLE, 0.1).mod(WORKFORCE, 0.10).mod(STABILITY, 0.05),
@@ -39,6 +59,8 @@ public final class Laws {
                     .mod(TRAINING_SPEED, 0.10),
             l("mass_levy").culture("russian").cost(75).mod(RECRUITABLE, 0.55).mod(WORKFORCE, -0.10)
                     .mod(UNIT_QUALITY, -0.10),
+            l("red_army").idea().government("communism").cost(75).mod(RECRUITABLE, 0.55).mod(WORKFORCE, -0.08)
+                    .mod(ORGANISATION, 0.05),
             l("extensive").cost(50).warSupport(0.4).mod(RECRUITABLE, 0.42).mod(WORKFORCE, -0.05),
             l("service_by_requirement").cost(75).warSupport(0.6).mod(RECRUITABLE, 0.5).mod(WORKFORCE, -0.15)
                     .mod(STABILITY, -0.05),
@@ -62,6 +84,16 @@ public final class Laws {
             l("import_substitution").culture("south_american").cost(50).mod(CIV_OUTPUT, 0.15).mod(CONSTRUCTION, 0.10),
             l("crown_manufactories").government("absolute_monarchy").cost(75).mod(MIL_OUTPUT, 0.10).mod(CIV_OUTPUT, 0.10)
                     .mod(CONSTRUCTION, 0.20).mod(HAPPINESS, -0.10),
+            l("free_enterprise").idea().government("democratic_republic").cost(75).mod(CIV_OUTPUT, 0.20).mod(INCOME, 0.15)
+                    .mod(CONSTRUCTION, 0.10).mod(MIL_OUTPUT, -0.10),
+            l("planned_economy").idea().government("communism").cost(75).mod(MIL_OUTPUT, 0.15).mod(CIV_OUTPUT, 0.15)
+                    .mod(CONSTRUCTION, 0.15).mod(HAPPINESS, -0.05),
+            l("workers_management").idea().government("syndicalist_union").cost(75).mod(CIV_OUTPUT, 0.20).mod(WORKER_SKILL, 0.10)
+                    .mod(HAPPINESS, 0.05).mod(MIL_OUTPUT, -0.05),
+            l("scientific_management").idea().government("technocracy").cost(75).mod(MIL_OUTPUT, 0.15).mod(CIV_OUTPUT, 0.15)
+                    .mod(CONVERSION, 0.20).mod(HAPPINESS, -0.05),
+            l("war_corporations").idea().government("fascism").cost(75).mod(MIL_OUTPUT, 0.35).mod(CONVERSION, 0.25)
+                    .mod(CIV_OUTPUT, -0.10).mod(HAPPINESS, -0.05),
             l("war_economy").cost(75).warSupport(0.5).mod(MIL_OUTPUT, 0.30).mod(CIV_OUTPUT, -0.25).mod(CONVERSION, 0.25),
             l("total_war").cost(100).war().mod(MIL_OUTPUT, 0.50).mod(CIV_OUTPUT, -0.40).mod(CONVERSION, 0.50)
                     .mod(STABILITY, -0.10).mod(HAPPINESS, -0.10));
@@ -102,6 +134,8 @@ public final class Laws {
                     .mod(TRAINING_SPEED, -0.05),
             l("guerrilla_tradition").culture("spanish").cost(50).mod(UNIT_EXPERIENCE, 0.10).mod(SUPPLY, 0.15)
                     .mod(ORGANISATION, -0.05),
+            l("party_militia").idea().government("fascism").cost(50).mod(TRAINING_SPEED, 0.25).mod(ORGANISATION, 0.10)
+                    .mod(UNIT_QUALITY, -0.05),
             l("advanced_training").cost(50).mod(TRAINING_SPEED, -0.15).mod(UNIT_EXPERIENCE, 0.10).mod(DAILY_COST, 0.01),
             l("elite_training").cost(75).mod(TRAINING_SPEED, -0.30).mod(UNIT_EXPERIENCE, 0.25).mod(UNIT_QUALITY, 0.05)
                     .mod(DAILY_COST, 0.03));
@@ -112,7 +146,9 @@ public final class Laws {
             l("expanded_services").cost(50).mod(DAILY_COST, 0.08).mod(GROWTH, 0.10).mod(HAPPINESS, 0.10)
                     .mod(WORKER_SKILL, 0.10),
             l("universal_services").cost(75).mod(DAILY_COST, 0.12).mod(GROWTH, 0.20).mod(HAPPINESS, 0.15)
-                    .mod(WORKER_SKILL, 0.20).mod(STABILITY, 0.05));
+                    .mod(WORKER_SKILL, 0.20).mod(STABILITY, 0.05),
+            l("welfare_state").idea().government("social_democracy").cost(75).mod(DAILY_COST, 0.12).mod(GROWTH, 0.30).mod(HAPPINESS, 0.20)
+                    .mod(WORKER_SKILL, 0.25).mod(STABILITY, 0.10));
 
     /**
      * Labour: free labour, serfdom or slavery (decision 5 of the 1830s conversion). Bound labour drives the plantations

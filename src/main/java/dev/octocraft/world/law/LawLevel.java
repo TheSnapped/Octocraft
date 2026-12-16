@@ -15,6 +15,9 @@ public final class LawLevel {
     @Nullable public String government;    // level id of the Government law this needs (e.g. "absolute_monarchy")
     @Nullable public String culture;       // culture id: only nations of this culture see and can take it
     public int minFactionMembers;          // faction laws only
+    /** an idea of the tech tree: a nation needs the technology that gives "law:" + id, and while it may not use it (the tree
+     *  off, the wrong government) the law rests and the usual one counts ({@link LawService#inForce}) */
+    public boolean idea;
     LawCategory category;
 
     LawLevel(String id) {
@@ -65,6 +68,11 @@ public final class LawLevel {
 
     LawLevel culture(String c) {
         culture = c;
+        return this;
+    }
+
+    LawLevel idea() {
+        idea = true;
         return this;
     }
 

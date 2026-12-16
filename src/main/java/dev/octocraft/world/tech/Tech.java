@@ -15,7 +15,7 @@ import java.util.Set;
 public final class Tech {
     public enum Branch {
         INDUSTRY("Industry"), MINING("Mining and oil"), FARMING("Farming and food"), TRANSPORT("Transport"), TOWNS("Towns"),
-        SCIENCE("Science and state"), INFANTRY("Infantry"), ARTILLERY("Artillery and works"), NAVY("Navy"),
+        SCIENCE("Science and state"), POLITICS("Politics and ideas"), INFANTRY("Infantry"), ARTILLERY("Artillery and works"), NAVY("Navy"),
         MOTOR("Motor war and air"), DRESS("Uniforms and dress");
         public final String title;
 

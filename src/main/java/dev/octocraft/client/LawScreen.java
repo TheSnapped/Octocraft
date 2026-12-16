@@ -23,7 +23,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** National and faction laws: pick a category on the left, enact a level on the right. */
 public class LawScreen extends Screen implements StrategicUi {
-    private static final int W = 420;
+    private static final int ROWS = 11;       // a law with more levels than this shows them in two columns
+    private int W = 580;
     private int H = 280;                      // as tall as the longer column needs, see init()
     private static final int GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM;
 
@@ -42,6 +43,10 @@ public class LawScreen extends Screen implements StrategicUi {
         return false;
     }
 
+    private static int rows(Nation n, LawCategory c) {
+        return (int) c.levels.stream().filter(l -> LawService.visibleTo(n, l)).count();
+    }
+
     private int left() {
         return (width - W) / 2;
     }
@@ -56,10 +61,14 @@ public class LawScreen extends Screen implements StrategicUi {
         H = Math.min(height - 8, 62 + 21 * Math.max(Laws.NATIONAL.size(), Laws.FACTION.size()) + 30);
         Nation n = ClientState.myNation();
         if (n == null) return;
+        int most = 0;                                                   // one size for every law, so nothing moves from one to the next
+        for (LawCategory c : Laws.NATIONAL) { int k = rows(n, c); most = Math.max(most, k > ROWS ? (k + 1) / 2 : k); }
+        W = Math.min(width - 8, 580);
+        H = Math.min(height - 8, Math.max(H, 62 + 20 * most + 30));
         WorldSnapshot s = ClientState.snapshot;
         Faction f = s.factionOf(n.id);
         if (f == null) factionTab = false;
-        int x = left(), y = top();
+        int x = left(), y = top();                                      // (after W and H are known)
 
         addRenderableWidget(dev.octocraft.client.Theme.button(tab("ui.octocraft.laws.national", !factionTab), b -> { factionTab = false; pickFirst(); rebuildWidgets(); })
                 .bounds(x + 8, y + 40, 90, 16).build());
@@ -86,10 +95,14 @@ public class LawScreen extends Screen implements StrategicUi {
         Nation.Pending pen = pending.get(cat.id);
         boolean canAct = ClientState.may(dev.octocraft.world.Council.Power.LAWS) && (!factionTab || (f != null && f.leader.equals(n.id)));
         int ly = y + 62;
+        int columns = rows(n, cat) > ROWS ? 2 : 1, each = Math.max(1, (rows(n, cat) + columns - 1) / columns);
+        int high = Math.max(14, Math.min(20, (H - 62 - 28) / each)), at = 0;
+        int lw = (W - 148 - 4 * (columns - 1)) / columns;
         for (LawLevel l : cat.levels) {
             if (!LawService.visibleTo(n, l)) continue;
             MutableComponent label = Component.empty();
-            if (l == cur) label.append(Component.literal("✔ ").withStyle(ChatFormatting.GREEN));
+            if (l == cur && LawService.rests(s, n, l)) label.append(Component.literal("(rests) ").withStyle(ChatFormatting.GRAY));
+            else if (l == cur) label.append(Component.literal("✔ ").withStyle(ChatFormatting.GREEN));
             else if (pen != null && pen.level().equals(l.id)) label.append(Component.literal("⌛ ").withStyle(ChatFormatting.YELLOW));
             label.append(l.title());
             if (l.culture != null || l.government != null) label.append(Component.literal(" ★").withStyle(ChatFormatting.GOLD));
@@ -97,9 +110,9 @@ public class LawScreen extends Screen implements StrategicUi {
             Component why = LawService.blocker(s, n, l);
             Button b = addRenderableWidget(dev.octocraft.client.Theme.button(label,
                             btn -> PacketDistributor.sendToServer(new OctoNetwork.SetLaw(cat.id, l.id)))
-                    .bounds(x + 140, ly, W - 148, 18).tooltip(Tooltip.create(details(l, why))).build());
+                    .bounds(x + 140 + at / each * (lw + 4), ly + at % each * high, lw, high - 2).tooltip(Tooltip.create(details(l, why, l == cur && LawService.rests(s, n, l)))).build());
             b.active = canAct && why == null;
-            ly += 20;
+            at++;
         }
 
         addRenderableWidget(dev.octocraft.client.Theme.button(Component.translatable("gui.back"), b -> onClose())
@@ -115,9 +128,10 @@ public class LawScreen extends Screen implements StrategicUi {
     }
 
     /** tooltip: description, modifiers, requirements and why it's blocked */
-    private static Component details(LawLevel l, Component why) {
+    private static Component details(LawLevel l, Component why, boolean rests) {
         MutableComponent c = Component.empty().append(l.title().copy().withStyle(ChatFormatting.GOLD)).append("\n");
         c.append(l.description().copy().withStyle(ChatFormatting.GRAY));
+        if (rests) c.append("\n").append(Component.literal("It rests: your nation may not use it now, and the usual law stands in for it").withStyle(ChatFormatting.YELLOW));
         if (l.mods.isEmpty()) c.append("\n").append(Component.translatable("law.octocraft.no_effects").withStyle(ChatFormatting.GRAY));
         for (Map.Entry<Mod, Double> e : l.mods.entrySet()) c.append("\n").append(e.getKey().describe(e.getValue()));
         if (l.culture != null) c.append("\n").append(Component.translatable("law.octocraft.culture_unique",
@@ -169,17 +183,18 @@ public class LawScreen extends Screen implements StrategicUi {
             g.drawString(font, up, x + W - 8 - font.width(up), y + 19, 0xFFD0503C);
         }
         // national summary
-        String gov = Component.translatable("law.octocraft." + LawService.governmentId(n)).getString();
+        String gov = Component.translatable("law.octocraft." + LawService.governmentId(s, n)).getString();
         g.drawString(font, Component.translatable("ui.octocraft.laws.summary",
                 (int) n.politicalPower, String.format("%.1f", LawService.ppPerDay(s, n)),
                 Math.round(LawService.stability(s, n) * 100), Math.round(LawService.warSupport(s, n) * 100)), x + 8, y + 19, TEXT);
         dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 8, y + 18, W - 16, 10,
                 "Political power: spent to change laws, gained each day.\nStability: how content the nation is; low stability slows"
                         + " work and growth.\nWar support: how willing the people are to fight; it limits harsh war laws");
-        g.drawString(font, Component.translatable("ui.octocraft.laws.summary2", gov, Culture.byId(n.culture).title(),
-                String.format("%.1f", LawService.modifier(s, n, Mod.RECRUITABLE) * 100)), x + 8, y + 29, DIM);
+        Component about = Component.translatable("ui.octocraft.laws.summary2", gov, Culture.byId(n.culture).title(),
+                String.format("%.1f", LawService.modifier(s, n, Mod.RECRUITABLE) * 100));
+        g.drawString(font, about, x + 8, y + 29, DIM);
         if (!n.landmarks.isEmpty()) {                                  // the nation's landmark (world/Landmarks)
-            String lm = dev.octocraft.client.army.MapKeys.ellipsis(font, "Landmark: " + dev.octocraft.world.Landmarks.describe(n, dev.octocraft.town.BuildingTypes.client()), W / 2);
+            String lm = dev.octocraft.client.army.MapKeys.ellipsis(font, "Landmark: " + dev.octocraft.world.Landmarks.describe(n, dev.octocraft.town.BuildingTypes.client()), W - 28 - font.width(about));
             g.drawString(font, lm, x + W - 8 - font.width(lm), y + 29, GOLD);
         }
         dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x + 8, y + 28, W - 16, 10,

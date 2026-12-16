@@ -1068,6 +1068,7 @@ public final class Convoys {
         v.link(f.id, 0);
         v.setDriven(true);
         v.refreshAmmo(f);
+        level.getChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);     // the height of ground not loaded is the bottom of the world
         int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         v.moveTo(x, top, z, yaw, 0);
         level.addFreshEntity(v);
