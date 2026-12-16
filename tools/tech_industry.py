@@ -191,7 +191,7 @@ def main():
         rec("aeroplane", {"petrol_engine": 1, "steel_ingot": 2, **W}, {"aeroplane": 1}, 5, "Scout aeroplanes", seconds=150, family="engineering"),
         rec("fighter_plane", {"petrol_engine": 1, "steel_ingot": 4, "machine_gun": 1, **W}, {"fighter_plane": 1}, 5, "Fighters", seconds=180, family="engineering"),
         rec("armoured_car", {"petrol_engine": 1, "steel_ingot": 14, "latex": 2, "machine_gun": 1}, {"armoured_car": 1}, 5, "Armoured cars", seconds=180, family="engineering"),
-        rec("tank", {"petrol_engine": 2, "nickel_steel": 16, "steel_ingot": 30, "machine_gun": 3, "gun_barrel": 1}, {"tank": 1}, 5, "Tanks", seconds=420, family="engineering"),
+        rec("tank", {"petrol_engine": 2, "nickel_steel": 16, "steel_ingot": 33, "machine_gun": 3}, {"tank": 1}, 5, "Tanks", seconds=420, family="engineering"),
         rec("light_tank", {"petrol_engine": 1, "nickel_steel": 8, "steel_ingot": 12, "machine_gun": 1}, {"light_tank": 1}, 5, "Light tanks", seconds=240, family="engineering"),
     ], "With the technology, aeroplanes and tanks.")
     building("armoury", [], [

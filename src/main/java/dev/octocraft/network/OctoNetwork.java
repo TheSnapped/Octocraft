@@ -357,7 +357,7 @@ public final class OctoNetwork {
         r.playToServer(OccupationOp.TYPE, OccupationOp.CODEC, (p, ctx) -> dev.octocraft.world.Occupation.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.arg()));
         r.playToServer(MarketOp.TYPE, MarketOp.CODEC, (p, ctx) -> dev.octocraft.world.Market.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.item(), p.amount(), p.price()));
         r.playToServer(CouncilOp.TYPE, CouncilOp.CODEC, (p, ctx) -> dev.octocraft.world.Council.handle((ServerPlayer) ctx.player(), p.op(), p.target(), p.arg()));
-        r.playToServer(ChooseTech.TYPE, ChooseTech.CODEC, (p, ctx) -> dev.octocraft.world.tech.TechService.choose((ServerPlayer) ctx.player(), p.tech()));
+        if (dev.octocraft.world.tech.TechService.TREE) r.playToServer(ChooseTech.TYPE, ChooseTech.CODEC, (p, ctx) -> dev.octocraft.world.tech.TechService.choose((ServerPlayer) ctx.player(), p.tech()));
         r.playToServer(SetFlag.TYPE, SetFlag.CODEC, (p, ctx) -> TerritoryService.setFlag((ServerPlayer) ctx.player(), p.flag()));
         r.playToServer(ArmyRequest.TYPE, ArmyRequest.CODEC, (p, ctx) -> {
             var ops = dev.octocraft.war.ArmyService.Op.values();

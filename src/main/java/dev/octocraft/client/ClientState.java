@@ -14,6 +14,18 @@ public final class ClientState {
     /** bumped on every sync so screens know to rebuild */
     public static int version;
 
+    private static java.util.Map<java.util.UUID, Integer> chunks = java.util.Map.of();
+    private static int chunksOf = -1;
+
+    /** a nation's chunks, counted once for each state the server sends */
+    public static int claimCount(java.util.UUID nation) {
+        if (chunksOf != version) {
+            chunks = snapshot.claimCounts();
+            chunksOf = version;
+        }
+        return chunks.getOrDefault(nation, 0);
+    }
+
     public record Message(Component text, long until) {}
     public static final Deque<Message> messages = new ArrayDeque<>();
 

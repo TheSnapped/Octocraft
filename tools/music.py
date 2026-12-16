@@ -32,11 +32,6 @@ P = [
  ('mountain_king', 'In the Hall of the Mountain King', 'Edvard Grieg, 1875', 'war', None, 'Czech National Symphony Orchestra for Musopen', 'Musopen - In the Hall Of The Mountain King.ogg'),
  ('mars', 'Mars, the Bringer of War', 'Gustav Holst, 1914', 'war', None, 'United States Air Force Heritage of America Band', 'Holst- mars.ogg'),
  # songs of the Great War, from the discs of the time
- ('abide_with_me', 'Abide with Me', 'W. H. Monk and H. F. Lyte, 1861', 'peace war', None, 'Alma Gluck and Louise Homer (1913)', 'ia:78_abide-with-me_alma-gluck-louise-homer-h.-f.-lyte-wm.-h.-monk_gbia0012688a'),
- ('home_fires', 'Keep the Home Fires Burning', 'Ivor Novello, 1914', 'peace war', None, 'John McCormack (1917)', 'ia:78_keep-the-home-fires-burning-til-the-boys-come-home_john-mccormack-lena-guilbert_gbia0010539a'),
- ('tipperary', "It's a Long Way to Tipperary", 'Jack Judge, 1912', 'war', None, 'John McCormack (1914)', "John McCormack - It's A Long Way To Tipperary.opus"),
- ('pack_up_your_troubles', 'Pack Up Your Troubles', 'Felix Powell, 1915', 'war', None, 'Edward Hamilton and chorus (1916)', 'ia:loc-jukebox-21028-pack-up-your-troubles-in-your-old-kit-bag-and-smile-smile-sm'),
- ('roses_of_picardy', 'Roses of Picardy', 'Haydn Wood, 1916', 'peace war', None, 'John McCormack (1919)', 'ia:78_roses-of-picardy_john-mccormack-fred-e.-weatherly-haydn-wood_gbia0010959a'),
 ]
 OLD_DISC = 5                                                        # the last five: shellac, its hiss and rumble taken down a little
 

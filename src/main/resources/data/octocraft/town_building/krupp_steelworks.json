@@ -8,7 +8,7 @@
   "structures": {
     "german": "octocraft:german/krupp_steelworks"
   },
-  "description": "Crucible steel from the Ruhr: steel on half the coke of a foundry, cast-steel gun barrels and rifled field guns.",
+  "description": "Crucible steel from the Ruhr: steel on half the coke of a foundry, and rifled field guns on less of it than an armoury needs.",
   "min_tier": "town",
   "cost": {
     "stone": 160,
@@ -35,18 +35,6 @@
         },
         "outputs": {
           "octocraft:steel_ingot": 3
-        }
-      },
-      {
-        "id": "gun_barrel",
-        "name": "Cast-steel gun barrels",
-        "family": "ordnance",
-        "cycle_seconds": 30,
-        "inputs": {
-          "octocraft:steel_ingot": 2
-        },
-        "outputs": {
-          "octocraft:gun_barrel": 1
         }
       },
       {

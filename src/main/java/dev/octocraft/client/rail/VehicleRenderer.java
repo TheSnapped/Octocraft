@@ -50,9 +50,14 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         pose.mulPose(Axis.ZP.rotation((float) Math.toRadians(-pitch)));  // nose up on a climb
         float sway = 0;
         if (v.ship()) {                                                  // riding the swell
-            float t = v.tickCount + partial + v.getId() * 13;
-            sway = (float) (Math.sin(t * 0.045) * 1.3 + Math.sin(t * 0.11) * 0.4);
-            pose.mulPose(Axis.ZP.rotationDegrees((float) Math.sin(t * 0.031) * 0.35f));
+            // one sea for all: a long swell and a shorter one across it run through the fleet, lifting ship after ship
+            double t = v.level().getGameTime() % 1_000_000 + partial, x = Mth.lerp(partial, v.xo, v.getX()), z = Mth.lerp(partial, v.zo, v.getZ());
+            double size = Mth.clamp(34 / v.size().length(), 0.45, 1.5);      // the big ones hardly feel it
+            double a = (x * 0.8 + z * 0.6) * 0.06 - t * 0.042, b = (z * 0.8 - x * 0.6) * 0.11 - t * 0.075;
+            double onA = 0.8 * fx + 0.6 * fz, offA = 0.6 * fx - 0.8 * fz, onB = -0.6 * fx + 0.8 * fz, offB = 0.8 * fx + 0.6 * fz;
+            sway = (float) ((Math.cos(a) * offA * 1.5 + Math.cos(b) * offB * 0.6 + Math.sin(t * 0.045 + v.getId()) * 0.35) * size);
+            pose.mulPose(Axis.ZP.rotationDegrees((float) ((Math.cos(a) * onA * 0.6 + Math.cos(b) * onB * 0.25) * size)));
+            pose.translate(0, Math.sin(a) * 0.05 * size, 0);
         }
         sway -= Mth.lerp(partial, v.bankO, v.bankC);                     // an aeroplane banks into its turn
         pose.mulPose(Axis.XP.rotationDegrees(-v.getRoll() + sway));     // lean with the ground across

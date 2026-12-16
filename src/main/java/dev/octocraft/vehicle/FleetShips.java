@@ -41,7 +41,9 @@ import java.util.UUID;
 /**
  * The ships of the nations' fleets in the world: while a player is near, every ship of a fleet ({@link Fleet}) is
  * there, in the fleet's formation round the leading one ({@link dev.octocraft.war.navy.Formation}; in a naval battle each where the battle has her), with marines and men of
- * the divisions aboard on her deck. Anyone of her nation may take the helm: then the fleet goes where she is sailed,
+ * the divisions aboard on her deck. Each is sailed by her own crew: she gathers way and loses it slowly, answers her rudder
+ * by degrees, slides a little in a turn and follows the wake of the leading ship round a corner, so a fleet bends and
+ * closes up instead of moving as one block. Anyone of her nation may take the helm: then the fleet goes where she is sailed,
  * the others following. Harm done to her in the world is harm to the fleet's ship, and a ship sunk is lost for good.
  */
 public final class FleetShips {
@@ -64,7 +66,11 @@ public final class FleetShips {
         double tx, tz;                 // where she should lie
         float tyaw;
         boolean berthed;
-        int left;                      // ticks to get there
+        boolean station;               // she keeps her place in the fleet: {astern, starb} blocks from the leading ship, along her wake
+        double astern, starb;
+        double way, rate, vx, vz;      // her speed (blocks a tick) and turn (degrees a tick), and how she really moves
+        int aground;                   // ticks her bow has had no water before it
+        boolean warped;                // ... so she is warped off, straight to her place
         long sunkAt = -1, warned = -10000, nextBerth;
         double fx = Double.NaN, fz;    // the place her berth was looked for
         final List<Hand> hands = new ArrayList<>();
@@ -75,14 +81,107 @@ public final class FleetShips {
     private static final Map<UUID, UUID> BY_FREIGHT = new HashMap<>();
     /** the ship at the head of each fleet's line: the one last steered by a player */
     private static final Map<UUID, UUID> LEAD = new HashMap<>();
-    /** the way each fleet's formation faces: it wheels round to the fleet's heading, so the wing ships can keep up */
-    private static final Map<UUID, Double> FACING = new HashMap<>();
+    private static final Map<UUID, Flow> FLOWS = new HashMap<>();
+
+    /**
+     * A fleet's way through the water, tick by tick. Its place on the map moves once a second; here it is followed evenly,
+     * and the wake it leaves is kept, each point with the way the formation faced there: the ships astern come round the
+     * corner where the leading one did. The formation wheels no faster than its wing ships can follow.
+     */
+    private static final class Flow {
+        double x, z, fx, fz, sx, sz, facing, turn, speed, reach = 1, need = 60;
+        int leg = 1, legs = 1;
+        long changed = -1000;
+        final ArrayList<double[]> wake = new ArrayList<>();          // oldest first
+
+        Flow(Fleet f) { put(f); }
+
+        void put(Fleet f) {
+            x = fx = f.x;
+            z = fz = f.z;
+            facing = f.heading;
+            turn = speed = 0;
+            leg = legs;
+            wake.clear();
+            wake.add(new double[] {x, z, facing});
+        }
+
+        void tick(Fleet f, boolean helmed, long now) {
+            if (Math.hypot(f.x - x, f.z - z) > 150) { put(f); return; }          // moved by command
+            if (f.x != fx || f.z != fz) {
+                sx = x; sz = z;
+                fx = f.x; fz = f.z;
+                legs = helmed ? 1 : (int) Mth.clamp(now - changed, 1, 20);
+                leg = 0;
+                changed = now;
+            }
+            double ox = x, oz = z;
+            if (leg < legs) {
+                leg++;
+                x = sx + (fx - sx) * leg / legs;
+                z = sz + (fz - sz) * leg / legs;
+            }
+            speed += (Math.hypot(x - ox, z - oz) - speed) * 0.1;
+            double most = Mth.clamp(Math.toDegrees(Math.max(speed * 0.6, 0.12) / reach), 0.1, 3);
+            turn += Mth.clamp(Mth.clamp(Mth.wrapDegrees(f.heading - facing) * 0.06, -most, most) - turn, -most * 0.1, most * 0.1);
+            facing = Mth.wrapDegrees(facing + turn);
+            double[] last = wake.getLast();
+            if (Math.hypot(x - last[0], z - last[1]) > 2) {
+                wake.add(new double[] {x, z, facing});
+                while (wake.size() > need / 2 + 90) wake.removeFirst();
+            }
+        }
+
+        boolean moving(long now) { return now - changed < 30; }
+
+        /** {x, z, facing} this far back along the wake; beyond its end straight on astern */
+        double[] at(double astern) {
+            double px = x, pz = z, face = facing;
+            for (int i = wake.size() - 1; i >= 0; i--) {
+                double[] q = wake.get(i);
+                double d = Math.hypot(q[0] - px, q[1] - pz);
+                if (d >= astern && d > 1e-6) {
+                    double k = astern / d;
+                    return new double[] {px + (q[0] - px) * k, pz + (q[1] - pz) * k, face + Mth.wrapDegrees(q[2] - face) * k};
+                }
+                astern -= d;
+                px = q[0]; pz = q[1]; face = q[2];
+            }
+            double h = Math.toRadians(face);
+            return new double[] {px - Math.cos(h) * astern, pz - Math.sin(h) * astern, face};
+        }
+
+        /** the point to steer for, {@code ahead} blocks on from that place: along the wake, then on the way the fleet goes */
+        double[] aim(double astern, double starb, double ahead, double heading) {
+            if (astern >= ahead) return place(astern - ahead, starb);
+            double h = Math.toRadians(facing), g = Math.toRadians(heading), on = ahead - astern;
+            return new double[] {x - Math.sin(h) * starb + Math.cos(g) * on, z + Math.cos(h) * starb + Math.sin(g) * on, facing};
+        }
+
+        /** {x, z, facing} of a place this far astern and to starboard */
+        double[] place(double astern, double starb) {
+            // which way is across: the run of the wake from as far behind to as far ahead as she lies out to the side, so
+            // that a ship inside a corner comes round it early and her place never runs backwards
+            double span = Math.max(8, Math.abs(starb) * 1.1);
+            double[] p = at(astern), b = at(astern + span), a = at(Math.max(0, astern - span));
+            if (span > astern) {
+                double g = Math.toRadians(facing);
+                a[0] += Math.cos(g) * (span - astern);
+                a[1] += Math.sin(g) * (span - astern);
+            }
+            if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 1) p[2] = Math.toDegrees(Math.atan2(a[1] - b[1], a[0] - b[0]));
+            double h = Math.toRadians(p[2]);
+            p[0] -= Math.sin(h) * starb;
+            p[1] += Math.cos(h) * starb;
+            return p;
+        }
+    }
     /** ships seen with no hull left: they go down when their fleet drops them */
     private static final Set<UUID> LOST = new HashSet<>();
 
     public static void init() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> { SHIPS.clear(); BY_FREIGHT.clear(); LEAD.clear(); LOST.clear(); FACING.clear(); });
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> { SHIPS.clear(); BY_FREIGHT.clear(); LEAD.clear(); LOST.clear(); FLOWS.clear(); });
     }
 
     /** is this the record of a fleet's ship shown in the world? */
@@ -150,9 +249,15 @@ public final class FleetShips {
                 }
             }
             LOST.removeIf(id -> !SHIPS.containsKey(id));
-            FACING.keySet().removeIf(id -> w.fleets.stream().noneMatch(f -> f.id.equals(id)));
+            FLOWS.keySet().removeIf(id -> w.fleets.stream().noneMatch(f -> f.id.equals(id)));
         }
 
+        for (Fleet f : w.fleets) {
+            Flow q = FLOWS.get(f.id);
+            if (q == null) continue;
+            Ship first = LEAD.containsKey(f.id) ? SHIPS.get(LEAD.get(f.id)) : null;
+            q.tick(f, first != null && helmed(first.v), now);
+        }
         for (var e : SHIPS.entrySet()) {
             Ship s = e.getValue();
             if (s.v == null || s.v.isRemoved() || s.sunkAt >= 0) continue;
@@ -160,7 +265,8 @@ public final class FleetShips {
             if (x == null) continue;
             if (x.s.hp <= 0) { LOST.add(x.s.id); continue; }
             if (helmed(s.v)) steered(server, w, x, s);
-            else sail(level, s);
+            else if (fighting(x.s.id) != null) follow(level, s, 10);
+            else sail(level, s, FLOWS.get(x.f.id), x.f.heading);
             men(s);
             fuel(x, s);
             if (now % 20 == 7) {                                                // her hull, for the helmsman's display
@@ -180,7 +286,7 @@ public final class FleetShips {
         for (double[] p : eyes) near = Math.min(near, Math.hypot(p[0] - f.x, p[1] - f.z));
         boolean any = false;
         for (Fleet.Ship x : f.ships) any |= SHIPS.containsKey(x.id);
-        if (!any && near > NEAR + 40.0 * f.ships.size()) return;
+        if (!any && near > NEAR + 40.0 * f.ships.size()) { FLOWS.remove(f.id); return; }
         List<Fleet.Ship> line = new ArrayList<>(f.ships);
         UUID lead = LEAD.get(f.id);
         line.sort(java.util.Comparator.comparingInt(x -> x.id.equals(lead) ? 0 : 1));
@@ -189,15 +295,18 @@ public final class FleetShips {
         double cell = longest + 10, reach = 1;
         // at a quay the ships lie as they always did, in line along the shore
         var form = f.status == Fleet.Status.IN_PORT ? dev.octocraft.war.navy.Formation.COLUMN : f.formation;
-        for (int i = 0; i < line.size(); i++) { double[] at = form.place(i); reach = Math.max(reach, Math.hypot(at[0], at[1]) * cell); }
-        double facing = FACING.getOrDefault(f.id, (double) f.heading);
-        if (!any) facing = f.heading;
-        else {
-            double most = Mth.clamp(Math.toDegrees(16 / reach), 3, 30);       // every 10 ticks
-            facing += Mth.clamp(Mth.wrapDegrees(f.heading - facing), -most, most);
+        double wing = 1;
+        for (int i = 0; i < line.size(); i++) {
+            double[] at = form.place(i);
+            reach = Math.max(reach, Math.hypot(at[0], at[1]) * cell);
+            wing = Math.max(wing, Math.abs(at[1]) * cell);
         }
-        FACING.put(f.id, facing);
-        double h = Math.toRadians(facing), back = 0;
+        Flow flow = FLOWS.computeIfAbsent(f.id, k -> new Flow(f));
+        if (!any) flow.put(f);
+        flow.reach = wing;
+        flow.need = Math.max(reach, cell * line.size());
+        boolean port = f.status == Fleet.Status.IN_PORT, moving = !port && flow.moving(now);
+        double h = Math.toRadians(f.heading), back = 0;
         int rank = 0;
         List<double[]> taken = new ArrayList<>();
         for (Ship o : SHIPS.values()) if (o.v != null && !f.id.equals(o.fleet)) taken.add(new double[] {o.tx, o.tz, o.v.size().length()});
@@ -205,16 +314,22 @@ public final class FleetShips {
         for (Fleet.Ship x : line) {
             double len = VehicleSizes.get(x.cls.model).length();
             if (x != first) back += len / 2;
-            double wx = f.x - Math.cos(h) * back, wz = f.z - Math.sin(h) * back;
-            float yaw = (float) facing - 90;
+            // her place: at a quay straight along the shore, else along the wake of the leading ship
+            double astern = back, starb = 0;
+            double[] at = port ? new double[] {f.x - Math.cos(h) * back, f.z - Math.sin(h) * back, f.heading} : flow.place(back, 0);
             back += len / 2 + 10;
             if (form != dev.octocraft.war.navy.Formation.COLUMN && rank > 0) {
-                double[] at = form.place(rank);
-                double ax = f.x - (Math.cos(h) * at[0] + Math.sin(h) * at[1]) * cell, az = f.z - (Math.sin(h) * at[0] - Math.cos(h) * at[1]) * cell;
+                double[] slot = form.place(rank), q = flow.place(slot[0] * cell, slot[1] * cell);
                 // a narrow water: she falls in astern until there is room again
-                if (!level.hasChunkAt(BlockPos.containing(ax, 64, az)) || floats(level, ax, az, yaw, VehicleSizes.get(x.cls.model))) { wx = ax; wz = az; }
+                if (!level.hasChunkAt(BlockPos.containing(q[0], 64, q[1])) || floats(level, q[0], q[1], (float) q[2] - 90, VehicleSizes.get(x.cls.model))) {
+                    at = q;
+                    astern = slot[0] * cell;
+                    starb = slot[1] * cell;
+                }
             }
             rank++;
+            double wx = at[0], wz = at[1];
+            float yaw = (float) at[2] - 90;
             NavalBattle.Warship b = fighting(x.id);
             if (b != null) { wx = b.x; wz = b.z; yaw = (float) b.heading - 90; }
             Ship s = SHIPS.get(x.id);
@@ -236,19 +351,26 @@ public final class FleetShips {
             if (s == null) s = new Ship();
             s.fleet = f.id;
             if (helmed(s.v)) { taken.add(new double[] {s.v.getX(), s.v.getZ(), len}); continue; }
-            boolean moved = Double.isNaN(s.fx) || Math.hypot(wx - s.fx, wz - s.fz) > 0.5 || !s.berthed;
+            // under way she keeps her place in the fleet; lying to as well, if she has room there
+            boolean keeps = s.v != null && b == null && !port
+                    && (moving || free(taken, wx, wz, len) && floats(level, wx, wz, yaw, VehicleSizes.get(x.cls.model)));
+            s.station = keeps;
+            s.astern = astern;
+            s.starb = starb;
+            if (keeps) { s.berthed = true; s.fx = Double.NaN; }
+            boolean moved = !keeps && (Double.isNaN(s.fx) || Math.hypot(wx - s.fx, wz - s.fz) > 0.5 || !s.berthed);
             if (moved && now >= s.nextBerth) {
-                double[] at = lies(level, s, x, wx, wz, yaw, taken, b != null);
-                s.berthed = at != null;
-                if (at == null) s.nextBerth = now + 60;
+                double[] lie = lies(level, s, x, wx, wz, yaw, taken, b != null);
+                s.berthed = lie != null;
+                if (lie == null) s.nextBerth = now + 60;
                 else {
                     s.fx = wx; s.fz = wz;
-                    s.tx = at[0]; s.tz = at[1]; s.tyaw = (float) at[2];
-                    s.left = b != null ? 10 : 20;
+                    s.tx = lie[0]; s.tz = lie[1]; s.tyaw = (float) lie[2];
                 }
             }
             if (s.v == null) {
                 if (!s.berthed || !spawn(level, f, x, s)) continue;
+                if (moving) s.way = flow.speed;
                 SHIPS.put(x.id, s);
             }
             taken.add(new double[] {s.tx, s.tz, len});
@@ -293,18 +415,99 @@ public final class FleetShips {
         return true;
     }
 
-    /** under her own crew: to her place in the line, turning as a ship turns */
-    private static void sail(ServerLevel level, Ship s) {
+    /** gathers and loses way, in blocks a tick a tick */
+    private static final double GATHER = 0.010, LOSE = 0.014;
+
+    /**
+     * Under her own crew. She steers for a point ahead of her place in the fleet and trims her speed to come up with it
+     * or drop back; her rudder, her way and her slide through the water all change by degrees. Lying to, the last few
+     * blocks are made by boats and warps.
+     */
+    private static void sail(ServerLevel level, Ship s, Flow flow, double heading) {
         VehicleEntity v = s.v;
-        double dx = s.tx - v.getX(), dz = s.tz - v.getZ(), d = Math.hypot(dx, dz);
-        double turn = Mth.wrapDegrees(s.tyaw - v.getYRot());
-        if (d < 0.02 && Math.abs(turn) < 0.1) return;
-        if (d > 120) { v.moveTo(s.tx, v.getY(), s.tz, s.tyaw, 0); return; }        // the fleet was moved by command
-        double step = Math.min(d, Math.min(d / Math.max(1, s.left), 2.5));
-        if (s.left > 1) s.left--;
-        double x = d < 1e-6 ? v.getX() : v.getX() + dx / d * step, z = d < 1e-6 ? v.getZ() : v.getZ() + dz / d * step;
+        double slot = 0;
+        if (s.station && flow != null) {
+            double[] p = flow.place(s.astern, s.starb);
+            s.tx = p[0]; s.tz = p[1];
+            s.tyaw = (float) p[2] - 90;
+            slot = flow.speed < 0.02 ? 0 : flow.speed;
+        }
+        double len = v.size().length(), dx = s.tx - v.getX(), dz = s.tz - v.getZ(), d = Math.hypot(dx, dz);
+        if (d > 160) {                                                          // the fleet was moved by command
+            v.moveTo(s.tx, v.getY(), s.tz, s.tyaw, 0);
+            s.way = slot; s.rate = s.vx = s.vz = 0;
+            s.warped = false;
+            return;
+        }
+        if (s.warped) {
+            follow(level, s, 30);
+            if (d < 4) { s.warped = false; s.aground = 0; s.way = Math.hypot(s.vx, s.vz); }
+            return;
+        }
+        double[] f = v.forward();
+        double along = dx * f[0] + dz * f[1];
+        if (slot == 0 && (d < Math.max(10, len * 0.6) || d < len * 3 && along < d * 0.35)) {   // near it, or it lies astern: no circling round for it
+            s.way = Math.max(0, s.way - LOSE);
+            follow(level, s, 60);
+            return;
+        }
+        double tr = Math.toRadians(s.tyaw), hx = -Math.sin(tr), hz = Math.cos(tr);          // the way the fleet goes there
+        double ahead = slot == 0 ? 0 : Math.max(16, len * 0.8), slow = 1;
+        double[] aim = slot == 0 ? new double[] {s.tx, s.tz} : flow.aim(s.astern, s.starb, ahead, heading);
+        double ax = aim[0], az = aim[1], px = 0, pz = 0;
+        // clear of the others: bear away from one too near, and don't run up on one ahead
+        for (Ship o : SHIPS.values()) {
+            if (o == s || o.v == null || o.v.isRemoved() || o.sunkAt >= 0) continue;
+            double ox = v.getX() - o.v.getX(), oz = v.getZ() - o.v.getZ(), od = Math.hypot(ox, oz), room = (len + o.v.size().length()) * 0.62;
+            if (od > room || od < 1e-3) continue;
+            // the one further back in the fleet gives way: early, and losing way; the other holds on
+            boolean yields = !s.fleet.equals(o.fleet) || s.astern > o.astern + 1 || s.astern > o.astern - 1 && s.starb > o.starb;
+            double near = (room - od) / room, k = (room - od) * (yields ? 2.6 : 0.7) / od;
+            px += ox * k; pz += oz * k;
+            if (yields && -(ox * f[0] + oz * f[1]) > -od * 0.2) slow = Math.min(slow, Math.max(0.1, 0.9 - near * 1.8));
+        }
+        double want;
+        if (slot > 0) {                                                                      // under way: the fleet's course there, edging over to her place; never back for it
+            double across = -hz * (dx + px) + hx * (dz + pz);                                // + = it lies to starboard
+            want = aim[2] - 90 + Mth.clamp(across * 1.8, -40, 40);
+        } else want = Math.toDegrees(Math.atan2(-(ax + px - v.getX()), az + pz - v.getZ()));
+        double off = Mth.wrapDegrees(want - v.getYRot());
+        double most = Mth.clamp(38 / len, 0.4, 1.4) * Mth.clamp(s.way / 0.15, 0.5, 1);
+        s.rate += Mth.clamp(Mth.clamp(off * 0.05, -most, most) - s.rate, -most * 0.06, most * 0.06);
+        double speed = slot > 0 ? Mth.clamp(slot + along * 0.02, slot * 0.1, Math.max(slot * 1.6, 0.35)) : Math.min(0.6, Math.sqrt(2 * LOSE * 0.6 * d));
+        speed *= slow * Math.max(0.4, Math.cos(Math.toRadians(Math.min(90, Math.abs(off)))));
+        s.way += Mth.clamp(speed - s.way, -LOSE, GATHER);
+        float yaw = v.getYRot() + (float) s.rate;
+        double r = Math.toRadians(yaw), nx = -Math.sin(r), nz = Math.cos(r);
+        s.vx += (nx * s.way - s.vx) * 0.12;                                                  // she slides a little before she goes the new way
+        s.vz += (nz * s.way - s.vz) * 0.12;
+        double x = v.getX() + s.vx, z = v.getZ() + s.vz;
+        BlockPos bow = BlockPos.containing(x + nx * (len / 2 + 3), 64, z + nz * (len / 2 + 3));
         if (!level.hasChunkAt(BlockPos.containing(x, 64, z))) return;
-        v.setYRot(v.getYRot() + (float) Mth.clamp(turn, -2, 2));
+        if (level.hasChunkAt(bow) && dev.octocraft.logistics.Harbour.water(level, bow.getX(), bow.getZ()) == Integer.MIN_VALUE) {
+            s.way *= 0.9;                                                                    // shoal ahead
+            s.vx *= 0.9; s.vz *= 0.9;
+            if (++s.aground > 30) s.warped = true;
+        } else if (s.aground > 0) s.aground--;
+        v.setYRot(yaw);
+        v.setXRot(0);
+        v.setPos(x, Convoys.afloat(level, x, z), z);
+    }
+
+    /** eased straight to where she should lie, in about this many ticks: a battle's ships (the battle sails them), and warping in */
+    private static void follow(ServerLevel level, Ship s, int ticks) {
+        VehicleEntity v = s.v;
+        double dx = s.tx - v.getX(), dz = s.tz - v.getZ(), d = Math.hypot(dx, dz), turn = Mth.wrapDegrees(s.tyaw - v.getYRot());
+        if (d < 0.02 && Math.abs(turn) < 0.1 && Math.hypot(s.vx, s.vz) < 0.01) { s.vx = s.vz = s.rate = 0; return; }
+        if (d > 160) { v.moveTo(s.tx, v.getY(), s.tz, s.tyaw, 0); s.vx = s.vz = s.rate = 0; return; }
+        double top = ticks <= 10 ? 2.5 : 0.6, k = Math.min(1.0 / ticks, d < 1e-6 ? 1 : top / d), ease = Math.min(0.25, 4.0 / ticks);
+        s.vx += (dx * k - s.vx) * ease;
+        s.vz += (dz * k - s.vz) * ease;
+        double most = ticks <= 10 ? 2 : 0.6;
+        s.rate += (Mth.clamp(turn * Math.min(0.2, 2.0 / ticks), -most, most) - s.rate) * ease;
+        double x = v.getX() + s.vx, z = v.getZ() + s.vz;
+        if (!level.hasChunkAt(BlockPos.containing(x, 64, z))) return;
+        v.setYRot(v.getYRot() + (float) s.rate);
         v.setXRot(0);
         v.setPos(x, Convoys.afloat(level, x, z), z);
     }
@@ -325,6 +528,8 @@ public final class FleetShips {
         s.tx = v.getX(); s.tz = v.getZ(); s.tyaw = v.getYRot();
         s.fx = f.x; s.fz = f.z;
         s.berthed = true;
+        Vec3 m = v.motion == null ? Vec3.ZERO : v.motion;                       // what way she has when the helm is let go
+        s.vx = m.x; s.vz = m.z; s.way = Math.min(1, Math.hypot(m.x, m.z)); s.rate = 0;
         if (server.overworld().getGameTime() % 100 == 0) OctoWorldData.get(server).setDirty();
     }
 
@@ -493,7 +698,7 @@ public final class FleetShips {
 
     // ---------------------------------------------------------------------------------------------- a player aboard
 
-    /** right click: take the helm (her nation's people); sneaking: who she is */
+    /** right click: take the helm (her nation's people), or come aboard as a passenger if it is taken; sneaking: a passenger; allies: passengers */
     static InteractionResult interact(ServerLevel level, VehicleEntity v, Player player) {
         WorldSnapshot w = OctoWorldData.get(level.getServer()).state;
         UUID id = BY_FREIGHT.get(v.freight);
@@ -502,21 +707,28 @@ public final class FleetShips {
         if (s == null || x == null || s.sunkAt >= 0) { say(player, "She's going down."); return InteractionResult.CONSUME; }
         Nation mine = w.nationOf(player.getUUID()), owner = w.nations.get(x.f.nation);
         boolean ours = mine != null && mine.id.equals(x.f.nation);
-        if (player.isShiftKeyDown() || !ours) {
-            say(player, x.s.name + ", " + x.s.cls.title() + " of " + x.f.name + (ours || owner == null ? "" : " (" + owner.name + ")")
-                    + ": hull " + Math.round(x.s.share() * 100) + "%" + (ours && x.s.cls.bunker() > 0 ? ", coal " + Math.round(x.s.coalShare() * 100) + "%" : "")
-                    + (ours ? "" : ". Only her own nation can sail her."));
+        Freight fr = Convoys.freight(level.getServer(), s.freight);
+        boolean guest = ours || fr != null && Convoys.mayRide(w, fr, mine, player);
+        boolean free = v.getControllingPassenger() == null;
+        if (!guest || player.getVehicle() == v) {
+            say(player, about(x, owner, false) + (guest ? "" : ". Only her own nation and its allies come aboard."));
             return InteractionResult.CONSUME;
         }
-        if (!v.getPassengers().isEmpty()) {
-            if (player.getVehicle() != v) say(player, v.getPassengers().getFirst().getName().getString() + " has the helm.");
-            return InteractionResult.PASS;
+        if (player.isShiftKeyDown() || !ours || !free) {                        // a passenger: she goes where her fleet goes, or her helmsman
+            if (!v.ride(player)) { say(player, "No room aboard."); return InteractionResult.CONSUME; }
+            player.sendSystemMessage(Component.literal("Aboard " + about(x, ours ? null : owner, ours) + ", as a passenger. Sneak to get off."));
+            return InteractionResult.CONSUME;
         }
-        if (player.startRiding(v)) {
+        if (v.board(player)) {
             LEAD.put(x.f.id, id);
-            player.sendSystemMessage(Component.literal("At the helm of " + x.s.name + ": W/S sail, A/D steer, sneak to leave."));
+            player.sendSystemMessage(Component.literal("At the helm of " + x.s.name + ": W/S sail, A/D steer, sneak to leave. (Sneak + right-click a ship to ride as a passenger.)"));
         }
         return InteractionResult.CONSUME;
+    }
+
+    private static String about(Found x, Nation owner, boolean ours) {
+        return x.s.name + ", " + x.s.cls.title() + " of " + x.f.name + (owner == null ? "" : " (" + owner.name + ")") + ": hull " + Math.round(x.s.share() * 100) + "%"
+                + (ours && x.s.cls.bunker() > 0 ? ", coal " + Math.round(x.s.coalShare() * 100) + "%" : "");
     }
 
     private static void say(Player p, String msg) { p.displayClientMessage(Component.literal(msg), true); }

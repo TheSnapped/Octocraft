@@ -131,6 +131,7 @@ public final class PlacedBuilding {
         static Line load(CompoundTag t) {
             Line l = new Line();
             l.recipe = t.getString("recipe");
+            if (l.recipe.equals("gun_barrel")) l.recipe = "steel";        // gone (2026-12-16): the Krupp line casts steel instead
             l.cycle = t.getDouble("cycle");
             l.efficiency = t.contains("eff") ? t.getDouble("eff") : 1;
             l.staffed = t.getInt("staffed");

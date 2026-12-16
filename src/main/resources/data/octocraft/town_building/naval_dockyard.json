@@ -2,7 +2,7 @@
   "name": "Naval Dockyard",
   "category": "military",
   "structure": "octocraft:infra/naval_dockyard",
-  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope and sailcloth, steam clippers and steam frigates (light, fast, unarmoured wooden warships) with an engine, monitors (light armoured turret ships for harbours and coasts) of steel, and, at great cost, ironclads. Place it on the shore like a port; ships are launched from a port. With the technologies, the steel steamers, torpedo craft, battleships and submarines of the next half century.",
+  "description": "Slipways, rope walks and sail lofts: builds clippers and men-of-war from naval timber, rope and sailcloth, steam clippers and steam frigates (light, fast, unarmoured wooden warships) with an engine, monitors (light armoured turret ships for harbours and coasts) of steel, and, at great cost, ironclads. Place it on the shore like a port; ships are launched from a port.",
   "min_tier": "town",
   "national": true,
   "needs_water": 0.35,
@@ -150,10 +150,9 @@
         "cycle_seconds": 720,
         "power": 0,
         "inputs": {
-          "octocraft:steel_ingot": 180,
+          "octocraft:steel_ingot": 192,
           "octocraft:brass_ingot": 12,
           "octocraft:steam_engine": 3,
-          "octocraft:gun_barrel": 4,
           "octocraft:explosives": 6
         },
         "outputs": {
@@ -166,10 +165,9 @@
         "cycle_seconds": 3000,
         "power": 0,
         "inputs": {
-          "octocraft:steel_ingot": 500,
+          "octocraft:steel_ingot": 548,
           "octocraft:nickel_steel": 260,
-          "octocraft:steam_engine": 6,
-          "octocraft:gun_barrel": 16
+          "octocraft:steam_engine": 6
         },
         "outputs": {
           "octocraft:battleship": 1
@@ -196,10 +194,9 @@
         "cycle_seconds": 4200,
         "power": 0,
         "inputs": {
-          "octocraft:steel_ingot": 800,
+          "octocraft:steel_ingot": 890,
           "octocraft:nickel_steel": 480,
-          "octocraft:steam_engine": 12,
-          "octocraft:gun_barrel": 30
+          "octocraft:steam_engine": 12
         },
         "outputs": {
           "octocraft:dreadnought": 1
@@ -211,10 +208,9 @@
         "cycle_seconds": 720,
         "power": 0,
         "inputs": {
-          "octocraft:steel_ingot": 150,
+          "octocraft:steel_ingot": 159,
           "octocraft:brass_ingot": 10,
           "octocraft:steam_engine": 5,
-          "octocraft:gun_barrel": 3,
           "octocraft:explosives": 8
         },
         "outputs": {

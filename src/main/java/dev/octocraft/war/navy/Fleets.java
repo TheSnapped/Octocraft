@@ -302,7 +302,36 @@ public final class Fleets {
         }
         if (home && channel != null)
             for (int i = channel.length - 1; i >= 0; i--) c.way.add(new double[] {dev.octocraft.world.Route.x(channel[i]) + 0.5, dev.octocraft.world.Route.z(channel[i]) + 0.5});
+        round(level, f, c.way);
         return c;
+    }
+
+    /** ships come round in a curve: each corner of the way is cut off and rounded, where the curve keeps to the water */
+    private static void round(ServerLevel level, Fleet f, List<double[]> way) {
+        List<double[]> out = new ArrayList<>();
+        double[] prev = {f.x, f.z};
+        for (int i = 0; i < way.size(); i++) {
+            double[] p = way.get(i), next = i + 1 < way.size() ? way.get(i + 1) : null;
+            double in = Math.hypot(p[0] - prev[0], p[1] - prev[1]), on = next == null ? 0 : Math.hypot(next[0] - p[0], next[1] - p[1]);
+            double cut = Math.min(48, Math.min(in, on) * 0.45);
+            boolean curve = cut > 4;
+            List<double[]> arc = new ArrayList<>();
+            if (curve) {
+                double ax = p[0] - (p[0] - prev[0]) / in * cut, az = p[1] - (p[1] - prev[1]) / in * cut;
+                double bx = p[0] + (next[0] - p[0]) / on * cut, bz = p[1] + (next[1] - p[1]) / on * cut;
+                for (int k = 0; k <= 6 && curve; k++) {
+                    double u = k / 6.0, v = 1 - u;
+                    double[] q = {v * v * ax + 2 * u * v * p[0] + u * u * bx, v * v * az + 2 * u * v * p[1] + u * u * bz};
+                    curve = water(level, q[0], q[1]);
+                    arc.add(q);
+                }
+            }
+            if (curve) out.addAll(arc);
+            else out.add(p);
+            prev = p;
+        }
+        way.clear();
+        way.addAll(out);
     }
 
     /** the fleet's speed: its slowest ship's, a coastal ship's far out at sea, and its admiral's seamanship */

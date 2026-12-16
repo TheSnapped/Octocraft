@@ -103,7 +103,12 @@ public class OccupationScreen extends Screen implements StrategicUi {
                 b.active = leader && (grave ? m.politicalPower >= cost : o.policy != p);
                 by += 17;
             }
-            addRenderableWidget(Theme.button(Component.literal("Give the town back"), q -> send(Occupation.Op.LEAVE, o.town, "")).bounds(right, by, 242, 15)
+            String no = minecraft.level == null ? "" : Occupation.cannotClaim(s(), m, o.town, ClientTowns.towns(), minecraft.level.getGameTime());
+            addRenderableWidget(Theme.button(Component.literal("Claim it as ours (" + Occupation.CLAIM_PP + " power)"), q -> minecraft.setScreen(new ConfirmScreen(yes -> { if (yes) send(Occupation.Op.CLAIM, o.town, ""); minecraft.setScreen(this); },
+                    Component.literal("Claim " + town(o.town) + "?"), Component.literal("It becomes one of your towns for good, with its land, people, buildings and stores. The war goes on, and its old nation can try to take it back."))))
+                    .bounds(right, by, 150, 15).tooltip(Tooltip.create(Component.literal(no != null ? no
+                            : "It becomes one of your towns for good, with its land, people, buildings and stores. The war goes on"))).build()).active = leader && no == null;
+            addRenderableWidget(Theme.button(Component.literal("Give it back"), q -> send(Occupation.Op.LEAVE, o.town, "")).bounds(right + 154, by, 88, 15)
                     .tooltip(Tooltip.create(Component.literal("Ends the occupation. Your troops can stay or go, the war goes on"))).build()).active = leader;
         }
         int by = y0() + h() - 46;
@@ -141,7 +146,7 @@ public class OccupationScreen extends Screen implements StrategicUi {
     }
 
     @Override
-    public void tick() { if (seen != ClientState.version) rebuildWidgets(); }
+    public void tick() { if (seen != ClientState.version || minecraft.level != null && minecraft.level.getGameTime() % 200 == 0) rebuildWidgets(); }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) { scroll -= (int) Math.signum(dy); rebuildWidgets(); return true; }

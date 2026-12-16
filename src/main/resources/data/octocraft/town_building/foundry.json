@@ -357,9 +357,8 @@
         "inputs": {
           "octocraft:petrol_engine": 2,
           "octocraft:nickel_steel": 16,
-          "octocraft:steel_ingot": 30,
-          "octocraft:machine_gun": 3,
-          "octocraft:gun_barrel": 1
+          "octocraft:steel_ingot": 33,
+          "octocraft:machine_gun": 3
         },
         "outputs": {
           "octocraft:tank": 1

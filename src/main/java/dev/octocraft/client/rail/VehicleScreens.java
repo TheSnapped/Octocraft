@@ -43,7 +43,7 @@ public final class VehicleScreens {
             v.inLeft = in.left;
             v.inRight = in.right;
             // the attack key fires the vehicle's weapon (the server keeps each gun's own rate of fire)
-            if (v.getFirstPassenger() == mc.player && mc.screen == null && mc.options.keyAttack.isDown()
+            if (v.getControllingPassenger() == mc.player && mc.screen == null && mc.options.keyAttack.isDown()
                     && dev.octocraft.vehicle.Gunnery.armed(v.model()) && --fireIn <= 0) {
                 fireIn = 3;
                 send(Convoys.Op.FIRE, v.getId(), "", "", 0);

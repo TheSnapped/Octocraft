@@ -137,7 +137,6 @@ shaped("cannon", "cannon", 1, ["BBB", "BBB", "W W"], {"B": "bronze_ingot", "W": 
 # add steel, cartridges take brass, lead and powder (or iron ball / steel cases, as the armoury's munitions family),
 # the supply wagon is wood, iron and a team of remounts (no steam engine), remounts are hay, grain and tack. Ships are
 # built only at a naval dockyard: their tons of timber, rope and sailcloth don't fit a crafting grid (TOWN_ONLY).
-shaped("gun_barrel", "gun_barrel", 1, ["S", "S", "S"], {"S": "steel_ingot"})
 shapeless("explosives", "explosives", 4, "saltpetre", "saltpetre", "sulphur", S + "charcoal")
 shapeless("shell_casings", "shell_casings", 4, "brass_ingot", "brass_ingot")
 shaped("armour_plate", "armour_plate", 1, ["SS", "SS"], {"S": "steel_ingot"})

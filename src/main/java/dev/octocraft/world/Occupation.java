@@ -35,7 +35,7 @@ import net.minecraft.world.level.block.Blocks;
  * recruited in, its taxes are lost, and the nation's political power and stability fall by the share of its people under
  * occupation. The occupier decides how the town is treated ({@link Policy}); every choice has its price. The people resist:
  * a garrison too small for them is driven out ({@link #rise}). Occupation ends when the town is freed, left or the war
- * ends; what the peace gives away is handed over for good ({@link #ceded}).
+ * ends; what the peace gives away is handed over for good ({@link #ceded}), and so is a town its occupier claims ({@link #claim}).
  * <p>Goods taken are real: the troops carry them ({@link Division#loot}) and they reach the occupier's stores only when
  * the column marches into one of its own towns. Those who flee walk to another town of their own nation.
  */
@@ -56,7 +56,9 @@ public final class Occupation {
     /** goods a man carries; the share of each store taken a minute by requisition, and at once by pillage */
     public static int PER_MAN = 6;
     public static double REQUISITION_SHARE = 0.08, PILLAGE_SHARE = 0.5;
-    public static int PILLAGE_PP = 15, MASSACRE_PP = 60;
+    public static int PILLAGE_PP = 15, MASSACRE_PP = 60, CLAIM_PP = 25;
+    /** a town must be held this long before its occupier can claim it for good (ticks) */
+    public static long CLAIM_AFTER = 12000L;
     /** how long a nation that ordered a massacre is an outcast (ticks) */
     public static long OUTCAST = 20 * 24000L;
     /** how long the nation it was done to is cowed: its towns fall in half the time and resist less, its stability is lower */
@@ -466,7 +468,7 @@ public final class Occupation {
 
     // ------------------------------------------------------------------------------------------- the occupier's orders
 
-    public enum Op { POLICY, LEAVE, VILLAGES, DICTATE }
+    public enum Op { POLICY, LEAVE, VILLAGES, DICTATE, CLAIM }
 
     public static void handle(ServerPlayer p, int op, String target, String arg) {
         if (op < 0 || op >= Op.values().length) return;
@@ -485,12 +487,52 @@ public final class Occupation {
                 if (t != null) free(p.server, s, t, o, s.nations.get(o.owner), "is given back by " + n.name);
                 yield null;
             }
+            case CLAIM -> claim(p.server, s, n, id);
             case VILLAGES -> { n.villagePolicy = policy(arg, Policy.REQUISITION); yield null; }
             case DICTATE -> dictate(p.server, s, n, id == null ? null : s.nations.get(id), arg);
         };
         if (err != null) { OctoNetwork.feedback(p, Component.literal(err).withStyle(ChatFormatting.RED)); return; }
         od.setDirty();
         OctoNetwork.syncAll(p.server);
+    }
+
+    /** why {@code n} can't claim the town it occupies, or null (the server and the screen ask alike; {@code towns}: every town) */
+    @Nullable
+    public static String cannotClaim(WorldSnapshot s, Nation n, @Nullable UUID town, java.util.Collection<TownRecord> towns, long now) {
+        Occupation o = town == null ? null : s.occupations.get(town);
+        if (o == null || !o.by.equals(n.id)) return "You don't hold that town.";
+        Nation owner = s.nations.get(o.owner);
+        if (owner == null) return "That town is gone.";
+        if (owner.id.equals(n.council.brother)) return "This is a civil war: reunite the nation instead (Council).";
+        if (s.safe.contains(owner.id)) return "Nobody of " + owner.name + " is online: it is under truce until they are back.";
+        if (towns.stream().filter(t -> owner.id.equals(t.nation())).count() < 2) return "It is the last town of " + owner.name + ": hold it for a day, then annex the nation.";
+        long left = CLAIM_AFTER - (now - o.since);
+        if (left > 0) return "It must be held for " + CLAIM_AFTER / 1200 + " minutes first: " + Math.max(1, (left + 1199) / 1200) + " more.";
+        if (o.policy != Policy.MASSACRE && (o.garrison < 1 || o.garrison < o.needed)) return "The garrison is too small: " + o.garrison + " of the " + Math.max(1, o.needed) + " men it needs.";
+        if (n.politicalPower < CLAIM_PP) return "It costs " + CLAIM_PP + " political power; you have " + (int) n.politicalPower + ".";
+        return null;
+    }
+
+    /** the occupier takes the town for good, with its land, people, buildings and stores; the war goes on. Null when done, else why not */
+    @Nullable
+    public static String claim(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable UUID town) {
+        String no = cannotClaim(s, n, town, OctoWorld.get(server).towns(), server.overworld().getGameTime());
+        if (no != null) return no;
+        TownRecord t = OctoWorld.get(server).town(town).orElse(null);
+        Nation owner = s.nations.get(s.occupations.get(town).owner);
+        if (t == null) return "That town is gone.";
+        n.politicalPower -= CLAIM_PP;
+        s.occupations.remove(town);
+        STANDING.remove(town);
+        WHO.remove(town);
+        Handover.town(server, s, t, n);
+        TownState st = TownData.get(server).state(town);
+        TownService.recompute(st);
+        TownService.sync(server, OctoWorld.get(server).town(town).orElse(t), st);
+        TownData.get(server).setDirty();
+        TerritoryService.refreshPopulation(server, s);
+        DiplomacyService.broadcast(server, Component.literal("§6" + n.name + " has claimed " + t.name() + " from " + owner.name + ": the town is its own now."));
+        return null;
     }
 
     /** how an occupied town is treated from now on; null when ordered, else why not */

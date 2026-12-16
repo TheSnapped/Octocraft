@@ -43,7 +43,7 @@ public final class PropRenderer extends BlockEntityWithoutLevelRenderer {
             public BlockEntityWithoutLevelRenderer getCustomRenderer() { return INSTANCE; }
         }, ModItems.SMALL_ARMS_AMMO.get(), ModItems.ARTILLERY_SHELLS.get(), ModItems.AP_SHELLS.get(),
                 ModItems.SHELL_CASINGS.get(), ModItems.EXPLOSIVES.get(), ModItems.MEDICAL_SUPPLIES.get(), ModItems.RADIO_SET.get(),
-                ModItems.GUN_BARREL.get(), ModItems.ARMOUR_PLATE.get());
+                ModItems.ARMOUR_PLATE.get());
     }
 
     private static float[] bounds(String name) {

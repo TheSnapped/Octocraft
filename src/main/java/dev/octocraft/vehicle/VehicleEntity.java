@@ -56,6 +56,8 @@ public class VehicleEntity extends Entity {
     private static final EntityDataAccessor<Integer> MODULES = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
     /** the tank, 0-1 full (-1: burns nothing, a horse wagon or a train); whether it is set up as a supply hub */
     private static final EntityDataAccessor<Float> FUEL = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.FLOAT);
+    /** the entity at a ship's helm (0: nobody): those who only ride along don't steer her */
+    private static final EntityDataAccessor<Integer> HELM = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> HUB = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final VehiclePart[] parts = new VehiclePart[PARTS];
@@ -120,6 +122,7 @@ public class VehicleEntity extends Entity {
         b.define(MODULES, 0);
         b.define(FUEL, -1f);
         b.define(HUB, false);
+        b.define(HELM, 0);
     }
 
     /** the tank, 0-1 full, or -1 when this vehicle burns no fuel */
@@ -385,9 +388,58 @@ public class VehicleEntity extends Entity {
 
     @Override
     public net.minecraft.world.entity.LivingEntity getControllingPassenger() {
-        if (driven() && getFirstPassenger() instanceof Player p) return p;
-        return null;
+        if (!driven()) return null;
+        if (helmed()) {
+            int at = entityData.get(HELM);
+            if (at != 0) for (Entity e : getPassengers()) if (e.getId() == at && e instanceof Player p) return p;
+            return null;
+        }
+        return getFirstPassenger() instanceof Player p ? p : null;
     }
+
+    /** a ship steered from a helm (not a boat): people ride along on her deck */
+    private boolean helmed() { return ship() && !beachCraft(); }
+
+    private boolean boarding;
+
+    /** server: aboard as a passenger, whoever has the helm */
+    public boolean ride(Player p) {
+        boarding = true;
+        try { return board(p); } finally { boarding = false; }
+    }
+
+    /** who came aboard with the sneak key down, and when it was last seen down: it gets them off only once let go and pressed again */
+    private static final java.util.Map<UUID, Long> HOLDING = new java.util.HashMap<>();
+
+    public static void init() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityMountEvent e) -> {
+            if (!e.isDismounting() || e.getLevel().isClientSide || !(e.getEntityMounting() instanceof Player p)) return;
+            Long held = HOLDING.get(p.getUUID());
+            if (held == null) return;
+            long now = e.getLevel().getGameTime();
+            if (p.isShiftKeyDown() && p.isAlive() && e.getEntityBeingMounted() instanceof VehicleEntity v && !v.isRemoved() && now - held <= 5 && now >= held) {
+                HOLDING.put(p.getUUID(), now);
+                e.setCanceled(true);
+            } else HOLDING.remove(p.getUUID());
+        });
+    }
+
+    /** server: a player gets in, if there is room. (The game's own way refuses anyone sneaking, or who got out of something a moment ago.) */
+    public boolean board(Player p) {
+        if (p.getVehicle() == this || !canAddPassenger(p) || !p.startRiding(this, true)) return false;
+        if (p.isShiftKeyDown()) HOLDING.put(p.getUUID(), level().getGameTime()); else HOLDING.remove(p.getUUID());
+        return true;
+    }
+
+    @Override
+    protected void addPassenger(Entity passenger) {
+        if (!level().isClientSide && helmed() && driven() && !boarding && passenger instanceof Player && getControllingPassenger() == null)
+            entityData.set(HELM, passenger.getId());
+        super.addPassenger(passenger);
+    }
+
+    /** every place aboard, the crew's and the passengers' */
+    public float[][] places() { return VehicleSizes.places(model()); }
 
     @Override
     public float maxUpStep() { return driven() && !ship() ? 1.05f : 0f; }
@@ -402,6 +454,8 @@ public class VehicleEntity extends Entity {
     }
 
     /** a ship at the helm: slow to gather way and to stop, turns slowly (long ships slower), can't sail onto land */
+    private float rudder;
+
     private void steer() {
         float real = size().length(), len = real / VehicleSizes.scale(model());   // handling by her real length
         boolean craft = beachCraft();
@@ -412,6 +466,12 @@ public class VehicleEntity extends Entity {
         if (Math.abs(speed) < 0.001 && !inUp && !inDown) speed = 0;
         float turn = (float) (45.0 / Math.max(20, len) * Math.min(1, Math.abs(speed) / 0.08) * Math.signum(speed == 0 ? 1 : speed));
         float dyaw = (inRight ? turn : 0) - (inLeft ? turn : 0);
+        if (!craft) {                                          // a ship answers her rudder by degrees, and the turn costs her way
+            rudder += (dyaw - rudder) * (dyaw == 0 ? 0.07f : 0.05f);
+            if (Math.abs(rudder) < 0.002f && dyaw == 0) rudder = 0;
+            dyaw = rudder;
+            speed *= 1 - 0.003 * Math.min(1, Math.abs(rudder));
+        }
         if (dyaw != 0) {
             setYRot(getYRot() + dyaw);
             if (getControllingPassenger() instanceof Player p) {
@@ -424,7 +484,9 @@ public class VehicleEntity extends Entity {
             if (inDown) setBeached(false);
             else { speed = 0; return; }
         }
-        double nx = getX() + f[0] * speed, nz = getZ() + f[1] * speed;
+        Vec3 was = getDeltaMovement();                         // she slides a little before she goes the new way
+        double go = craft ? 1 : 0.12, mx = was.x + (f[0] * speed - was.x) * go, mz = was.z + (f[1] * speed - was.z) * go;
+        double nx = getX() + mx, nz = getZ() + mz;
         // a landing craft runs her bow right up the sand (her forefoot draws almost nothing); a ship keeps off
         double end = craft && speed > 0 ? real / 2 - 0.4 : (real / 2 + 2) * Math.signum(speed);
         if (speed != 0 && Double.isNaN(waterAt(nx + f[0] * end, nz + f[1] * end))) {   // the bow (or stern) would ground
@@ -435,11 +497,12 @@ public class VehicleEntity extends Entity {
                 if (top - getY() <= 3.0) setBeached(true);      // sand or shingle within 3 blocks of the waterline
             }
             speed = 0;
+            setDeltaMovement(0, 0, 0);
             return;
         }
         double y = waterAt(nx, nz);
         setPos(nx, Double.isNaN(y) ? getY() : y, nz);
-        setDeltaMovement(f[0] * speed, 0, f[1] * speed);
+        setDeltaMovement(mx, 0, mz);
     }
 
     /** driving a road vehicle: accelerate, brake and reverse, steer with the speed; climbs one-block steps */
@@ -697,6 +760,7 @@ public class VehicleEntity extends Entity {
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
+        if (!level().isClientSide && entityData.get(HELM) == passenger.getId()) entityData.set(HELM, 0);
         if (passenger instanceof Player && !level().isClientSide) resync = 12;
     }
 
@@ -752,7 +816,8 @@ public class VehicleEntity extends Entity {
             if (lerpSteps > 0) {
                 double t = 1.0 / lerpSteps;
                 double x = getX() + (lerpX - getX()) * t, y = getY() + (lerpY - getY()) * t, z = getZ() + (lerpZ - getZ()) * t;
-                setYRot(getYRot() + (float) (net.minecraft.util.Mth.wrapDegrees(lerpYRot - getYRot()) * t));
+                // (a heading comes in steps of 1.4 degrees: a long hull eases through them)
+                setYRot(getYRot() + (float) (net.minecraft.util.Mth.wrapDegrees(lerpYRot - getYRot()) * (ship() ? Math.min(t, 0.2) : t)));
                 setXRot(getXRot() + (float) ((lerpXRot - getXRot()) * t));
                 lerpSteps--;
                 setPos(x, y, z);
@@ -761,6 +826,12 @@ public class VehicleEntity extends Entity {
                 float turned = Mth.wrapDegrees(getYRot() - yawSeen);
                 bankO = bankC;
                 bankC += (Mth.clamp(-turned * 12f, -55, 55) - bankC) * 0.15f;
+                yawSeen = getYRot();
+            }
+            if (ship()) {                                       // heeling outward in a turn
+                float turned = Mth.wrapDegrees(getYRot() - yawSeen);
+                bankO = bankC;
+                bankC += (Mth.clamp(turned * 3.2f, -3.2f, 3.2f) - bankC) * 0.05f;
                 yawSeen = getYRot();
             }
             travelO = travel;
@@ -968,9 +1039,10 @@ public class VehicleEntity extends Entity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        // a ship's people walk her decks (a player's ship: one at the helm); a boat's men ride in her; a merchant
-        // ship under way takes passengers in her crew's places as well
-        return getPassengers().size() < (ship() && !beachCraft() && driven() ? 1 : size().seats().length);
+        int room = places().length;
+        // a ship: the helm is kept for whoever takes it
+        if (helmed() && driven()) return boarding ? getPassengers().size() - (getControllingPassenger() == null ? 0 : 1) < room - 1 : getControllingPassenger() == null;
+        return getPassengers().size() < room;
     }
 
     /**
@@ -978,10 +1050,18 @@ public class VehicleEntity extends Entity {
      * take the seats from the front and players who rode along the ones from the back
      */
     public int seatOf(Entity passenger) {
-        float[][] seats = size().seats();
+        float[][] seats = places();
         java.util.List<Entity> ps = getPassengers();
         int i = ps.indexOf(passenger);
         if (i < 0 || seats.length == 0) return -1;
+        if (helmed() && driven()) {                            // at the helm, or along the rails
+            int at = entityData.get(HELM);
+            if (passenger.getId() == at) return 0;
+            int k = 1;
+            for (int j = 0; j < i; j++) if (ps.get(j).getId() != at) k++;
+            int crew = size().seats().length, at2 = k - 1 + crew;              // along the rails first, then in the crew's places
+            return Math.min(at2 < seats.length ? at2 : at2 - seats.length + 1, seats.length - 1);
+        }
         if (!driven()) {
             boolean player = passenger instanceof Player;
             int k = 0;
@@ -996,7 +1076,7 @@ public class VehicleEntity extends Entity {
     @Override
     protected void positionRider(Entity passenger, MoveFunction move) {
         if (!hasPassenger(passenger)) return;
-        float[][] seats = size().seats();
+        float[][] seats = places();
         int i = seatOf(passenger);
         if (i < 0) return;
         float[] s = seats[i];
@@ -1032,7 +1112,7 @@ public class VehicleEntity extends Entity {
             return new Vec3(d.getCenter().x, d.maxY + 0.05, d.getCenter().z);
         }
         double[] f = forward();
-        float[][] seats = size().seats();
+        float[][] seats = places();
         int i = Math.min(getPassengers().indexOf(passenger), seats.length - 1);
         float side = i >= 0 && seats[i][2] > 0.05f ? 1 : -1;            // out on the side of the seat
         float along = i >= 0 ? seats[i][0] : 0;

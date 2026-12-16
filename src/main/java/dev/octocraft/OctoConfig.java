@@ -149,8 +149,8 @@ public final class OctoConfig {
                 .defineInRange("maxSeconds", 30, 0, 86400);
         b.pop();
         b.push("server");
-        OWNERS = b.comment("Who owns the server: player names or UUIDs. Only they and the server console may use /octocraft tech",
-                        "(the tech tree on, off or held at an age, for everybody). Other operators may not. Empty = only the console.")
+        OWNERS = b.comment("Who owns the server: player names or UUIDs. Not used while the tech tree is out of the game:",
+                        "then only they and the server console may use /octocraft tech. Empty = only the console.")
                 .defineListAllowEmpty("owners", java.util.List.of(), () -> "", o -> o instanceof String);
         b.pop();
         SPEC = b.build();

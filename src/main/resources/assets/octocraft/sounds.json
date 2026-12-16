@@ -398,18 +398,6 @@
       {
         "name": "octocraft:music/hebrides",
         "stream": true
-      },
-      {
-        "name": "octocraft:music/abide_with_me",
-        "stream": true
-      },
-      {
-        "name": "octocraft:music/home_fires",
-        "stream": true
-      },
-      {
-        "name": "octocraft:music/roses_of_picardy",
-        "stream": true
       }
     ]
   },
@@ -429,26 +417,6 @@
       },
       {
         "name": "octocraft:music/mars",
-        "stream": true
-      },
-      {
-        "name": "octocraft:music/abide_with_me",
-        "stream": true
-      },
-      {
-        "name": "octocraft:music/home_fires",
-        "stream": true
-      },
-      {
-        "name": "octocraft:music/tipperary",
-        "stream": true
-      },
-      {
-        "name": "octocraft:music/pack_up_your_troubles",
-        "stream": true
-      },
-      {
-        "name": "octocraft:music/roses_of_picardy",
         "stream": true
       }
     ]

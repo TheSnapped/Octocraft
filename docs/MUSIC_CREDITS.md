@@ -1,7 +1,6 @@
 # Music credits
 
-Every recording is free to share: in the public domain, or under the licence named. The pieces are out of copyright in the United States;
-Roses of Picardy stays protected in Britain and the European Union until the end of 2029 (Haydn Wood died in 1959). All were evened out in loudness and converted
+Every recording is free to share: in the public domain, or under the licence named. The pieces are out of copyright. All were evened out in loudness and converted
 to Ogg Vorbis for the game; those marked "shortened" were also cut and faded. Made by `tools/music.py`.
 
 | Piece | Composer | Played by | Licence | Source |
@@ -24,8 +23,3 @@ to Ogg Vorbis for the game; those marked "shortened" were also cut and faded. Ma
 | 1812 Overture (shortened) | Pyotr Ilyich Tchaikovsky, 1880 | United States Marine Band | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1812_Overture_-_United_States_Marine_Band.opus) |
 | In the Hall of the Mountain King | Edvard Grieg, 1875 | Czech National Symphony Orchestra for Musopen | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Musopen_-_In_the_Hall_Of_The_Mountain_King.ogg) |
 | Mars, the Bringer of War | Gustav Holst, 1914 | United States Air Force Heritage of America Band | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Holst-_mars.ogg) |
-| Abide with Me | W. H. Monk and H. F. Lyte, 1861 | Alma Gluck and Louise Homer (1913) | Public domain | [Internet Archive](https://archive.org/details/78_abide-with-me_alma-gluck-louise-homer-h.-f.-lyte-wm.-h.-monk_gbia0012688a) |
-| Keep the Home Fires Burning | Ivor Novello, 1914 | John McCormack (1917) | Public domain | [Internet Archive](https://archive.org/details/78_keep-the-home-fires-burning-til-the-boys-come-home_john-mccormack-lena-guilbert_gbia0010539a) |
-| It's a Long Way to Tipperary | Jack Judge, 1912 | John McCormack (1914) | Public domain | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_McCormack_-_It%27s_A_Long_Way_To_Tipperary.opus) |
-| Pack Up Your Troubles | Felix Powell, 1915 | Edward Hamilton and chorus (1916) | Public domain | [Internet Archive](https://archive.org/details/loc-jukebox-21028-pack-up-your-troubles-in-your-old-kit-bag-and-smile-smile-sm) |
-| Roses of Picardy | Haydn Wood, 1916 | John McCormack (1919) | Public domain | [Internet Archive](https://archive.org/details/78_roses-of-picardy_john-mccormack-fred-e.-weatherly-haydn-wood_gbia0010959a) |

@@ -1,3 +1,6 @@
+> **Out of the game since 16 December 2026**, at the server owner's request. `TechService.TREE` is false: every nation plays with what 0.3 had,
+> nothing later is shown or can be made. Code, models and what nations had learned are kept.
+
 # Tech tree, 1836 to 1918
 
 Status: **being built** (started 15 December 2026, on top of 0.3.0). It reaches the live world as one update.

@@ -261,7 +261,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             FlagArt.draw(g, dev.octocraft.world.Flag.of(mine), x, y, 15);
             Theme.line(g, font, mine.name, 120, x + 20, y + 1, GOLD, true);
             y += 14;
-            int count = s.claimCount(mine.id);
+            int count = ClientState.claimCount(mine.id);
             Theme.line(g, font, Component.translatable("ui.octocraft.territory", count, TerritoryService.claimCap(mine)), 140, x, y, TEXT, true);
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y - 1, PANEL_W - 12, 10, "Chunks your nation claims / the most it may claim."
                     + " The cap grows with your towns and their people");
@@ -287,7 +287,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             int tx = rx + 6;
             FlagArt.draw(g, dev.octocraft.world.Flag.of(sel), tx, 40, 15);
             g.drawString(font, sel.name, tx + 20, 41, GOLD);
-            g.drawString(font, Component.translatable("ui.octocraft.territory_short", s.claimCount(sel.id)), tx, 54, TEXT);
+            g.drawString(font, Component.translatable("ui.octocraft.territory_short", ClientState.claimCount(sel.id)), tx, 54, TEXT);
             Component rel = SubjectLook.relationText(s, mine, sel);
             g.drawString(font, rel, tx, 66, 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, sel));
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, tx, 40, PANEL_W - 12, 46, "Right-click their land for war, peace, alliance,"

@@ -1064,7 +1064,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         }
         g.fill(x, y, x + 10, y + 10, 0xFF000000 | mine.colour);
         dev.octocraft.client.Theme.line(g, font, mine.name, LP_W - 24, x + 14, y + 1, GOLD, true);
-        dev.octocraft.client.Theme.line(g, font, Component.translatable("ui.octocraft.territory", s.claimCount(mine.id),
+        dev.octocraft.client.Theme.line(g, font, Component.translatable("ui.octocraft.territory", dev.octocraft.client.ClientState.claimCount(mine.id),
                 dev.octocraft.world.TerritoryService.claimCap(mine)), LP_W - 10, x, y + 14, TEXT, true);
         g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 26, GOLD);
         if (ClientState.may(dev.octocraft.world.Council.Power.TOWNS))
@@ -1319,7 +1319,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         dev.octocraft.client.FlagArt.draw(g, dev.octocraft.world.Flag.of(sel), x + 6, y + 6, 15);
         dev.octocraft.client.Theme.line(g, font, sel.name, w - 32, x + 26, y + 7, GOLD, true);
         long towns = ClientTowns.towns().stream().filter(t -> sel.id.equals(t.nation())).count();
-        g.drawString(font, Component.translatable("ui.octocraft.worldmap.nation_info", s.claimCount(sel.id), towns), x + 6, y + 21, TEXT);
+        g.drawString(font, Component.translatable("ui.octocraft.worldmap.nation_info", dev.octocraft.client.ClientState.claimCount(sel.id), towns), x + 6, y + 21, TEXT);
         TownRecord cap = sel.capital == null ? null : ClientTowns.town(sel.capital).orElse(null);
         g.drawString(font, cap == null ? Component.translatable("ui.octocraft.worldmap.no_capital")
                 : Component.literal("★ " + cap.name()), x + 6, y + 33, cap == null ? DIM : GOLD);

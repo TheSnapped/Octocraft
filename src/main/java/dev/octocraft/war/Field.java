@@ -260,7 +260,7 @@ public final class Field {
             if (!d.embarked.isEmpty()) continue;                       // at sea aboard a fleet
             if (d.stationed()) continue;                               // in barracks (war.Barracks): off the field
             if (d.afloat()) { dev.octocraft.war.navy.Landings.step(server, w, d, now); continue; }   // in the landing craft
-            if (!d.placed) place(d, towns);
+            if (!d.placed) place(server, w, d, towns);
             if (d.org < 0) d.org = d.orgMax();
             field.add(d);
         }
@@ -1213,13 +1213,13 @@ public final class Field {
         return false;
     }
 
-    private static void place(Division d, List<TownRecord> towns) {
+    private static void place(MinecraftServer server, WorldSnapshot w, Division d, List<TownRecord> towns) {
         for (TownRecord t : towns)
             if (t.id().equals(d.home)) {
-                // a ring round the town centre so a new division doesn't sit on another
-                double a = (d.id.getLeastSignificantBits() & 0xffff) / 65536.0 * Math.PI * 2;
-                d.x = t.centre().getX() + 0.5 + Math.cos(a) * 30;
-                d.z = t.centre().getZ() + 0.5 + Math.sin(a) * 30;
+                Grounds.Ground g = Grounds.of(server, w, d, t, false);      // open ground outside the town, no two on the same
+                d.x = g.x();
+                d.z = g.z();
+                d.facing = g.facing();
                 d.placed = true;
                 return;
             }

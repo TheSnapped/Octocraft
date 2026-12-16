@@ -54,11 +54,11 @@ def balloon():
 SHIPS = {
     "steam_corvette": ("Steam Corvette", lambda: ship(BLACK, (7,), canvas=(4, 11)), "Steam corvettes", 420, {"naval_timber": 90, "rope": 24, "#octocraft:cloth": 30, "cannon": 8, "steam_engine": 1}),
     "steel_steamer": ("Steel Steamer", lambda: ship(BLACK, (8,), (5, 11, WHITE), masts=(3, 13)), "Steel steamers", 600, {"steel_ingot": 220, "naval_timber": 30, "steam_engine": 3}),
-    "torpedo_cruiser": ("Torpedo Cruiser", lambda: ship(GREY, (6, 9), guns=((12, 1),), masts=(4, 11)), "Torpedo cruisers", 720, {"steel_ingot": 180, "brass_ingot": 12, "steam_engine": 3, "gun_barrel": 4, "explosives": 6}),
-    "battleship": ("Battleship", lambda: ship(BLACK, (7, 9), (5, 11, WHITE), guns=((12, 1), (3, -1)), masts=(5, 11)), "Battleships", 3000, {"steel_ingot": 500, "nickel_steel": 260, "steam_engine": 6, "gun_barrel": 16}),
+    "torpedo_cruiser": ("Torpedo Cruiser", lambda: ship(GREY, (6, 9), guns=((12, 1),), masts=(4, 11)), "Torpedo cruisers", 720, {"steel_ingot": 192, "brass_ingot": 12, "steam_engine": 3, "explosives": 6}),
+    "battleship": ("Battleship", lambda: ship(BLACK, (7, 9), (5, 11, WHITE), guns=((12, 1), (3, -1)), masts=(5, 11)), "Battleships", 3000, {"steel_ingot": 548, "nickel_steel": 260, "steam_engine": 6}),
     "submarine": ("Submarine", submarine, "Submarines", 900, {"steel_ingot": 90, "brass_ingot": 12, "petrol_engine": 2, "explosives": 8}),
-    "dreadnought": ("Dreadnought", lambda: ship(GREY, (6, 10), (5, 11, GREY), guns=((12, 1), (3, -1), (8, 1)), masts=(7,), fc=GREY), "Dreadnoughts", 4200, {"steel_ingot": 800, "nickel_steel": 480, "steam_engine": 12, "gun_barrel": 30}),
-    "destroyer": ("Destroyer", lambda: ship(GREY, (5, 7, 9, 11), guns=((13, 1),), fc=GREY, y=10, low=12), "Destroyers", 720, {"steel_ingot": 150, "brass_ingot": 10, "steam_engine": 5, "gun_barrel": 3, "explosives": 8}),
+    "dreadnought": ("Dreadnought", lambda: ship(GREY, (6, 10), (5, 11, GREY), guns=((12, 1), (3, -1), (8, 1)), masts=(7,), fc=GREY), "Dreadnoughts", 4200, {"steel_ingot": 890, "nickel_steel": 480, "steam_engine": 12}),
+    "destroyer": ("Destroyer", lambda: ship(GREY, (5, 7, 9, 11), guns=((13, 1),), fc=GREY, y=10, low=12), "Destroyers", 720, {"steel_ingot": 159, "brass_ingot": 10, "steam_engine": 5, "explosives": 8}),
     "troopship": ("Troopship", lambda: ship(BLACK, (4, 6, 8, 10), (2, 12, WHITE), masts=(14,)), "Troopships", 1500, {"steel_ingot": 460, "naval_timber": 60, "steam_engine": 8}),
 }
 

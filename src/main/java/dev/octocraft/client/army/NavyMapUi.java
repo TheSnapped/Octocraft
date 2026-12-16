@@ -38,6 +38,19 @@ public final class NavyMapUi {
 
     private static final int OP = 200;
 
+    private static final java.util.Map<String, double[]> SEEN = new java.util.HashMap<>();
+
+    /** where a fleet's counter stands: the server's word comes in steps, the counter glides after it */
+    private static double[] seen(CompoundTag f) {
+        double x = f.getDouble("x"), z = f.getDouble("z"), now = net.minecraft.Util.getMillis();
+        double[] p = SEEN.computeIfAbsent(f.getString("id"), k -> new double[] {x, z, now});
+        double dt = now - p[2], k = dt > 3000 || Math.hypot(x - p[0], z - p[1]) > 200 ? 1 : 1 - Math.exp(-dt / 600);
+        p[0] += (x - p[0]) * k;
+        p[1] += (z - p[1]) * k;
+        p[2] = now;
+        return p;
+    }
+
     public static void render(GuiGraphics g, ArmyMapUi.View v, int mx, int my, int width, int height, Consumer<Object> add) {
         Font font = Minecraft.getInstance().font;
         WorldSnapshot s = ClientState.snapshot;
@@ -48,7 +61,7 @@ public final class NavyMapUi {
         // mission areas of the selected fleets
         for (CompoundTag f : fleets) {
             if (!SELECTED.contains(f.getString("id"))) continue;
-            float[] at = v.screen(f.getDouble("x"), f.getDouble("z"));
+            float[] at = v.screen(seen(f)[0], seen(f)[1]);
             float[] prev = at;
             for (Tag x : f.getList("points", Tag.TAG_COMPOUND)) {
                 CompoundTag pt = (CompoundTag) x;
@@ -74,7 +87,7 @@ public final class NavyMapUi {
         Set<String> asShips = NavyBattleUi.fleetsAsShips(v);
         for (CompoundTag f : fleets) {
             if (asShips.contains(f.getString("id"))) continue;
-            float[] p = v.screen(f.getDouble("x"), f.getDouble("z"));
+            float[] p = v.screen(seen(f)[0], seen(f)[1]);
             if (p == null || p[0] < -40 || p[1] < -40 || p[0] > width + 40 || p[1] > height + 40) continue;
             Nation n = s.nations.get(f.getUUID("nation"));
             int frame = n == null ? 0xFFD23B2E : 0xFF000000 | MapOverlayRenderer.relationColour(s, mine, n);
@@ -261,7 +274,7 @@ public final class NavyMapUi {
         float sc = v.scale();
         for (CompoundTag f : fleets()) {
             if (!f.getBoolean("own")) continue;
-            float[] p = v.screen(f.getDouble("x"), f.getDouble("z"));
+            float[] p = v.screen(seen(f)[0], seen(f)[1]);
             if (p == null || Math.abs(mx - p[0]) > 14 * sc || Math.abs(my - p[1]) > 10 * sc) continue;
             if (!Screen.hasShiftDown()) SELECTED.clear();
             String id = f.getString("id");
@@ -306,7 +319,7 @@ public final class NavyMapUi {
     private static CompoundTag fleetAt(ArmyMapUi.View v, double mx, double my) {
         float sc = v.scale();
         for (CompoundTag f : fleets()) {
-            float[] p = v.screen(f.getDouble("x"), f.getDouble("z"));
+            float[] p = v.screen(seen(f)[0], seen(f)[1]);
             if (p != null && Math.abs(mx - p[0]) <= 14 * sc && Math.abs(my - p[1]) <= 10 * sc) return f;
         }
         return null;

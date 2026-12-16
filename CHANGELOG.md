@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.1: the tech tree is out
+
+- **The tech tree is gone**, with everything only it brought: research, machine guns, tanks, aircraft, trench lines, steel battleships and submarines, lorries, oil, building levels and the later governments. Every nation can use everything 0.3 had, at once. No nation loses anything it owns.
+- **Kept from 0.4:** the stock ledger, sea routes and formations, the fleet designer, the star fort, fast travel, supply lines that wait for a load, stronger landmarks and every fix.
+- **Raising divisions:** the army screens now say why a division can't be raised (beds, conscription law, people, supplies), and what the server answers is shown on every screen.
+- **Music:** the five songs of the First World War are out; the classical music stays.
+- **Claim captured towns:** hold an enemy town for 10 minutes with a big enough garrison, then claim it for 25 political power (Diplomacy, Occupied towns). Land, people, buildings and stores become yours while the war goes on. A nation's last town still goes by annexation.
+- **Armies stand outside the town:** a new division, or one that musters, takes its own open, level ground clear of the buildings, not the middle of the city.
+- **Artillery always has its guns:** siege and howitzer batteries show their guns in the field, and every battery's guns stand with it while it trains or rests in barracks.
+- **Gun barrels are gone** as an item. A Gatling section takes 18 steel instead of 6 barrels, the same steel as before. Barrels in a town's store turn back into steel, 3 each; use up any in your own inventory or chests first, those vanish.
+- **Ride along:** sneak + right-click a fleet's ship to sail as a passenger while she follows her orders; right-click a train's wagon, or a cargo or settler ship, to ride on it. Your own nation and its allies may ride (settler ships: their own nation). Sneak to get off.
+- **Fleets move like ships:** they gather way and lose it slowly, lean into turns, follow round corners in formation and keep clear of each other.
+- **Fixed: the game froze on Diplomacy, Show: Native peoples.** Every people's land was counted separately, again at each click, scroll and update.
+- A regiment under fire breaks and falls back outside formal battles too.
+
 ## 0.4.0: technology and the Great War
 
 Goes onto a running 0.3.x server as one update. It includes everything in 0.3.5 below, which was never released by itself: same world, and no nation loses anything it has. Numbers are first guesses and will change with the playtests.
@@ -42,7 +57,7 @@ The world moves from 1836 to 1918 in about a month of real time. You begin with 
 - Regiments re-arm and change uniform by themselves when the new kit is made and delivered. Guards can keep their old parade dress.
 
 ### Sound and menu
-- Classical music of the period in place of Minecraft's: Tchaikovsky, Debussy, Liszt, Smetana, Grieg, Satie and others, with a sterner set while your army is fighting. Five songs of 1914 to 1918 come from discs of the time. The piece's name shows for a moment as it begins. Sources: docs/MUSIC_CREDITS.md.
+- Classical music of the period in place of Minecraft's: Tchaikovsky, Debussy, Liszt, Smetana, Grieg, Satie and others, with a sterner set while your army is fighting. The piece's name shows for a moment as it begins. Sources: docs/MUSIC_CREDITS.md.
 - A main menu of the mod's own.
 
 ### Interface

@@ -152,7 +152,7 @@ public final class ModItems {
     }
 
     // ---- war production (docs/PRODUCTION.md): components, then equipment ----
-    public static final DeferredItem<Item> GUN_BARREL = ITEMS.registerSimpleItem("gun_barrel", new Item.Properties().stacksTo(16));
+    // (no gun barrels or gun parts: guns are made straight from steel)
     public static final DeferredItem<Item> EXPLOSIVES = ITEMS.registerSimpleItem("explosives", new Item.Properties());
     public static final DeferredItem<Item> SHELL_CASINGS = ITEMS.registerSimpleItem("shell_casings", new Item.Properties());
     public static final DeferredItem<Item> ARMOUR_PLATE = ITEMS.registerSimpleItem("armour_plate", new Item.Properties().stacksTo(16));
@@ -200,7 +200,7 @@ public final class ModItems {
 
     /** war-production components, in chain order */
     public static java.util.List<DeferredItem<Item>> components() {
-        return java.util.List.of(GUN_BARREL, EXPLOSIVES, SHELL_CASINGS, ARMOUR_PLATE);
+        return java.util.List.of(EXPLOSIVES, SHELL_CASINGS, ARMOUR_PLATE);
     }
 
     /** military equipment, by class */

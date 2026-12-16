@@ -45,7 +45,7 @@ public final class VehicleCamera {
         float yaw = Mth.rotLerp(pt, v.yRotO, v.getYRot()), pitch = Mth.lerp(pt, v.xRotO, v.getXRot());
         CameraType type = mc.options.getCameraType();
         if (type.isFirstPerson()) {
-            Vec3 local = TankControls.inSight() ? sight(v) : eye(v, mc.player.getVehicle() == v && v.getFirstPassenger() == mc.player);
+            Vec3 local = TankControls.inSight() ? sight(v) : eye(v, v.getControllingPassenger() == mc.player || !v.driven() && v.getFirstPassenger() == mc.player && !v.ship());
             if (local != null) cam.setPosition(toWorld(base, yaw, pitch, local));
         } else {                                                    // from behind, or (mirrored) from ahead
             double dist = distance(v);
@@ -97,7 +97,7 @@ public final class VehicleCamera {
     static void helm(net.neoforged.neoforge.client.event.ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         VehicleEntity v = mc.player != null && mc.player.getVehicle() instanceof VehicleEntity x && x.ship() && !x.beachCraft() && x.driven()
-                && x.getFirstPassenger() == mc.player ? x : null;
+                && x.getControllingPassenger() == mc.player ? x : null;
         if (v == helm) return;
         if (v != null) {
             if (helm == null && !dev.octocraft.vehicle.Gunnery.armed(v.model())) {     // (an armed one: TankControls does this)
@@ -140,7 +140,7 @@ public final class VehicleCamera {
      */
     private static Vec3 eye(VehicleEntity v, boolean driver) {
         String m = v.model();
-        float[][] seats = v.size().seats();
+        float[][] seats = v.places();
         if (v.ship() && !v.beachCraft() && driver && seats.length > 0) {     // the helmsman's eyes, at the rail to see past masts and houses
             float[][] deck = VehicleSizes.deck(m);
             double half = deck == null ? 1.5 : deck[Mth.clamp((int) ((seats[0][0] / v.size().length() + 0.5) * deck.length), 0, deck.length - 1)][1];

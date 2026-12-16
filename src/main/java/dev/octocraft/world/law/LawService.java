@@ -87,6 +87,7 @@ public final class LawService {
 
     /** Culture-specific levels are only shown to nations of that culture. */
     public static boolean visibleTo(Nation n, LawLevel l) {
+        if (dev.octocraft.world.tech.TechService.gone("law:" + l.id)) return false;
         return l.culture == null || l.culture.equals(n.culture);
     }
 

@@ -249,6 +249,13 @@ public final class SettlerShips {
     /** right-click: who she is and where she's bound */
     static void describe(ServerLevel level, UUID id, Player player) {
         SettlerConvoy c = convoy(level.getServer(), id);
+        Ship sh = ships.get(id);
+        var mine = OctoWorldData.get(level.getServer()).state.nationOf(player.getUUID());
+        if (c != null && sh != null && sh.v != null && sh.sunkAt < 0 && !player.isShiftKeyDown() && player.getVehicle() != sh.v
+                && mine != null && mine.id.equals(c.nation()) && sh.v.board(player)) {       // her own people may sail with them
+            player.displayClientMessage(Component.literal("Aboard with the settlers: sneak to get off."), true);
+            return;
+        }
         player.displayClientMessage(c == null ? Component.literal("She's going down.")
                 : Component.literal(c.bonded() ? c.name() + ": " + c.settlers() + " people aboard."
                 : "Settlers for " + c.name() + ": " + c.settlers() + " aboard, there in "

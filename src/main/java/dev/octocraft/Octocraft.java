@@ -94,6 +94,7 @@ public class Octocraft {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.vehicle.Convoys.tick(e.getServer()));
         dev.octocraft.vehicle.SettlerShips.init();
         dev.octocraft.vehicle.FleetShips.init();
+        dev.octocraft.vehicle.VehicleEntity.init();
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Pregen.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, dev.octocraft.world.VeinMiner::onBreak);
         dev.octocraft.world.EagleView.register();   // after protection mods
@@ -107,7 +108,7 @@ public class Octocraft {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
                 {
                     dev.octocraft.command.TownCommands.register(e.getDispatcher(), e.getBuildContext());
-                    dev.octocraft.command.TechCommands.register(e.getDispatcher());
+                    if (dev.octocraft.world.tech.TechService.TREE) dev.octocraft.command.TechCommands.register(e.getDispatcher());
                     dev.octocraft.command.TrainCommands.register(e.getDispatcher());
                     dev.octocraft.command.TrainCommands.registerShips(e.getDispatcher());
                     dev.octocraft.command.TrainCommands.registerCombat(e.getDispatcher());

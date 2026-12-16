@@ -47,6 +47,30 @@ public final class VehicleSizes {
         return sizes.getOrDefault(model, DEFAULT);
     }
 
+    private static Map<String, float[][]> places;
+
+    /** every place aboard: the {@link Size#seats} first, then those of passengers (a ship's deck, a train's cars: tools/passenger_places.py) */
+    public static synchronized float[][] places(String model) {
+        if (places == null) {
+            places = new HashMap<>();
+            try {
+                var file = ModList.get().getModFileById(Octocraft.MOD_ID).getFile();
+                JsonObject o = JsonParser.parseString(Files.readString(file.findResource("assets", Octocraft.MOD_ID, "train_models", "places.json"))).getAsJsonObject();
+                for (var e : o.entrySet()) {
+                    var a = e.getValue().getAsJsonArray();
+                    float[][] seats = get(e.getKey()).seats(), all = java.util.Arrays.copyOf(seats, seats.length + a.size());
+                    for (int i = 0; i < a.size(); i++) all[seats.length + i] = vec(a.get(i).getAsJsonArray());
+                    places.put(e.getKey(), all);
+                }
+            } catch (Exception e) {
+                Octocraft.LOGGER.error("Passengers' places unreadable", e);
+            }
+        }
+        float[][] p = places.get(model);
+        if (p == null && model.endsWith("_loaded")) p = places.get(model.substring(0, model.length() - 7));
+        return p == null ? get(model).seats() : p;
+    }
+
     public static synchronized boolean has(String model) {
         if (sizes == null) load();
         return sizes.containsKey(model);

@@ -700,8 +700,10 @@ public final class Convoys {
                         new dev.octocraft.network.OctoNetwork.OpenVehicle(v.getId(), t == null ? "" : t.id().toString()));
                 return InteractionResult.CONSUME;
             }
-            if (v.rail() && v.unit != 0) {
-                player.displayClientMessage(Component.literal("Drive the train from the engine."), true);
+            if (v.rail() && v.unit != 0) {                       // the cars: passengers
+                if (!mayRide(w, f, mine, player)) player.displayClientMessage(Component.literal("They won't let you aboard."), true);
+                else if (player.getVehicle() != v && v.board(player)) player.displayClientMessage(Component.literal("Aboard the train: sneak to get off. (It is driven from the engine.)"), true);
+                else player.displayClientMessage(Component.literal("No room here: try another wagon. The train is driven from the engine."), true);
                 return InteractionResult.CONSUME;
             }
             if (!player.isShiftKeyDown() && v.shipUnder() != null) {   // deck cargo: lashed down until hoisted ashore
@@ -709,21 +711,19 @@ public final class Convoys {
                 return InteractionResult.CONSUME;
             }
             if (!v.getPassengers().isEmpty()) {                  // someone's driving: climb aboard as a passenger
-                if (v.ship() || v.getPassengers().size() >= v.size().seats().length) {
-                    if (!v.ship()) player.displayClientMessage(Component.literal("No room aboard."), true);
-                    return InteractionResult.PASS;
-                }
-                if (!mayRide(w, f, mine, player)) {
-                    player.displayClientMessage(Component.literal("They won't let you aboard."), true);
+                boolean helm = v.ship() && !v.beachCraft();
+                if (!helm || v.getControllingPassenger() != null) {
+                    if (player.getVehicle() == v) return InteractionResult.PASS;
+                    if (!mayRide(w, f, mine, player)) player.displayClientMessage(Component.literal("They won't let you aboard."), true);
+                    else if (!(helm ? v.ride(player) : v.board(player))) player.displayClientMessage(Component.literal("No room aboard."), true);
+                    else if (helm) player.displayClientMessage(Component.literal("Aboard as a passenger: sneak to get off."), true);
                     return InteractionResult.CONSUME;
-                }
-                player.startRiding(v);
-                return InteractionResult.CONSUME;
+                }                                                // (passengers but nobody at the helm: he takes it)
             }
             Component no = refuseCapture(w, f, mine, player);
             if (no != null) { player.displayClientMessage(no, true); return InteractionResult.CONSUME; }
             if (mine != null && !mine.id.equals(f.nation)) capture(level, f, mine, player);
-            player.startRiding(v);
+            v.board(player);
             return InteractionResult.CONSUME;
         }
         boolean stopped = v.wrecked() || (f.stopped() && !f.halt.equals("boarding"));
@@ -731,14 +731,14 @@ public final class Convoys {
             // ride along: the owner's people (and allies) may take a free seat on a convoy's wagon, train or ship
             if (!player.isShiftKeyDown() && player.getVehicle() != v && f.line != Freight.TEST && mayRide(w, f, mine, player)) {
                 long riding = v.getPassengers().stream().filter(p -> p instanceof Player).count();
-                boolean room = riding < v.size().seats().length - crewKeys(f, v.unit, v.model()).size();   // the crew's places stay theirs
-                if (room && player.startRiding(v)) {
-                    player.displayClientMessage(Component.literal("Riding along" + (isRail(f) ? " in the guard's van" : "")
+                boolean room = riding < v.places().length - crewKeys(f, v.unit, v.model()).size();   // the crew's places stay theirs
+                if (room && v.board(player)) {
+                    player.displayClientMessage(Component.literal("Riding along" + (isRail(f) ? " on the train" : "")
                             + ": sneak to get off. You'll be set down when the trip ends."), true);
                     return InteractionResult.CONSUME;
                 }
                 player.displayClientMessage(Component.literal(v.ship() ? "No room aboard: stand on her deck instead."
-                        : isRail(f) ? "No room here: ride in the guard's van at the back." : "No room aboard."), true);
+                        : isRail(f) ? "No room here: try a wagon, or the guard's van at the back." : "No room aboard."), true);
                 return InteractionResult.CONSUME;
             }
             player.displayClientMessage(Component.literal(f.dwellUntil > 0 ? "Unloading."
@@ -750,7 +750,7 @@ public final class Convoys {
             Component no = refuseCapture(w, f, mine, player);
             if (no != null) { player.displayClientMessage(no, true); return InteractionResult.CONSUME; }
             capture(level, f, mine, player);
-            player.startRiding(v);
+            v.board(player);
             return InteractionResult.CONSUME;
         }
         if (f.cargo.isEmpty()) {
@@ -952,7 +952,7 @@ public final class Convoys {
         Freight f = freight(server, v.freight);
         if (f == null || !f.driven() || !f.nation.equals(mine.id)) return;
         if (op == Op.THROTTLE) {
-            if (player.getVehicle() == v) f.throttle = Math.max(-1, Math.min(1, amount));
+            if (v.unit == 0 && v.getFirstPassenger() == player) f.throttle = Math.max(-1, Math.min(1, amount));
             return;
         }
         if (player.distanceTo(v) > 12) return;

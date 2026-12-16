@@ -163,10 +163,11 @@ public final class Barracks {
         if (d.railTo != null) return d.name + " is on a troop train.";
         TownRecord t = town(server, d.station);
         d.station = null;
-        if (t != null) {                                                  // on the parade ground, a ring round the town
-            double a = (d.id.getLeastSignificantBits() & 0xffff) / 65536.0 * Math.PI * 2;
-            d.x = t.centre().getX() + 0.5 + Math.cos(a) * 30;
-            d.z = t.centre().getZ() + 0.5 + Math.sin(a) * 30;
+        if (t != null) {                                                  // on its own open ground outside the town
+            Grounds.Ground g = Grounds.of(server, w, d, t, false);
+            d.x = g.x();
+            d.z = g.z();
+            d.facing = g.facing();
         }
         d.placed = true;
         d.order = Order.hold();

@@ -229,7 +229,7 @@ public final class TownState {
     public static String key(Item item) { return BuiltInRegistries.ITEM.getKey(item).toString(); }
 
     /** goods taken out of the mod since they were first made */
-    private static final java.util.Set<String> GONE = java.util.Set.of("octocraft:bomber_plane", "octocraft:aerial_bombs", "octocraft:gun_parts", "octocraft:sea_mines");
+    private static final java.util.Set<String> GONE = java.util.Set.of("octocraft:bomber_plane", "octocraft:aerial_bombs", "octocraft:gun_parts", "octocraft:gun_barrel", "octocraft:sea_mines");
 
     /** an item a save may still name though the mod has it no more */
     public static boolean gone(String item) { return GONE.contains(item); }
@@ -483,6 +483,8 @@ public final class TownState {
             s.stockpile.merge("minecraft:iron_ingot", parts, Integer::sum);
             if (parts > 1) s.stockpile.merge("octocraft:steel_ingot", parts / 2, Integer::sum);
         }
+        int barrels = sp.getInt("octocraft:gun_barrel");
+        if (barrels > 0) s.stockpile.merge("octocraft:steel_ingot", barrels * 3, Integer::sum);
         for (Tag b : t.getList("buildings", Tag.TAG_COMPOUND)) s.buildings.add(PlacedBuilding.load((CompoundTag) b));
         for (Tag r : t.getList("roads", Tag.TAG_COMPOUND)) s.roads.add(PlacedRoad.load((CompoundTag) r));
         for (Tag r : t.getList("works", Tag.TAG_COMPOUND)) s.works.add(Earthwork.load((CompoundTag) r));

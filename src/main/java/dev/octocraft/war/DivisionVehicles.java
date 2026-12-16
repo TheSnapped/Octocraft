@@ -39,7 +39,7 @@ public final class DivisionVehicles {
     public static double STATION_SPEED = 5;
 
     /** equipment items a division can show as a vehicle */
-    private static final List<String> SHOWN = List.of("siege_howitzer", "long_range_gun", "field_gun", "qf_gun", "heavy_howitzer", "trench_mortar");
+    private static final List<String> SHOWN = List.of("siege_howitzer", "long_range_gun", "cannon", "field_gun", "qf_gun", "heavy_howitzer", "trench_mortar");
     /** armour and anti-aircraft guns: each has its own places, like the machine guns */
     private static final List<String> ARMOUR = List.of("tank", "light_tank", "armoured_car");
     public static int MAX_ARMOUR = 5, MAX_AA = 2;
@@ -75,33 +75,79 @@ public final class DivisionVehicles {
 
     private DivisionVehicles() {}
 
-    static void unpack(ServerLevel level, WorldSnapshot w, Division d) {
-        if (LIVE.containsKey(d.id)) return;
-        Nation n = w.nations.get(d.nation);
-        String culture = n == null ? "german" : n.culture;
+    /** the guns on the division's establishment, the heaviest first */
+    private static List<String> kinds(Division d) {
         List<String> kinds = new ArrayList<>();
-        int total = 0;
         for (String slot : d.slots) {
             UnitType u = UnitType.get(slot.startsWith("+") ? slot.substring(1) : slot);
             if (u == null) continue;
             for (var e : u.equipment().entrySet()) {
-                total += e.getValue();
                 String item = e.getKey().replaceFirst("^octocraft:", "");
-                if (!SHOWN.contains(item)) continue;
-                for (int i = 0; i < e.getValue(); i++) kinds.add(item);
+                if (SHOWN.contains(item)) for (int i = 0; i < e.getValue(); i++) kinds.add(item);
             }
         }
         kinds.sort(Comparator.comparingInt(SHOWN::indexOf));
+        return kinds;
+    }
+
+    /** what a gun looks like in this nation's army, or null (the cannon of siege and howitzer batteries: on a field carriage) */
+    private static String model(String item, String culture) {
+        String m = Supply.modelFor(item.equals("cannon") ? "fgun" : Supply.VEHICLE_ITEMS.get(item), culture);
+        return m != null && VehicleSizes.has(m) ? m : null;
+    }
+
+    /** its guns parked in a row in front of the men while it is in barracks; the caller clears them away ({@link #clearPark}) */
+    static List<VehicleEntity> park(ServerLevel level, WorldSnapshot w, Division d, Grounds.Ground g) {
+        List<VehicleEntity> out = new ArrayList<>();
+        Nation n = w.nations.get(d.nation);
+        List<String> kinds = kinds(d);
+        int show = guns(d);
+        double yaw = Math.toRadians(g.facing()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        for (int i = 0; i < show; i++) {
+            String model = model(kinds.get(i), n == null ? "german" : n.culture);
+            if (model == null) continue;
+            double across = (i - (show - 1) / 2.0) * GUN_GAP;
+            VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, model, g.x() - fz * across + fx * 10, g.z() + fx * across + fz * 10, g.facing(),
+                    new LinkedHashMap<>(), -1);
+            if (v == null) continue;
+            Freight f = Convoys.freight(level.getServer(), v.freightId());
+            if (f != null) f.shown = true;
+            out.add(v);
+        }
+        return out;
+    }
+
+    static void clearPark(MinecraftServer server, List<VehicleEntity> guns) {
+        for (VehicleEntity v : guns) {
+            if (v.isRemoved() && v.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.KILLED || v.wrecked()) continue;
+            UUID f = v.freightId();
+            v.discard();
+            OctoWorldData.get(server).state.freight.removeIf(x -> x.id.equals(f));
+        }
+        guns.clear();
+    }
+
+    static void unpack(ServerLevel level, WorldSnapshot w, Division d) {
+        if (LIVE.containsKey(d.id)) return;
+        Nation n = w.nations.get(d.nation);
+        String culture = n == null ? "german" : n.culture;
+        List<String> kinds = kinds(d);
+        int total = 0;
+        for (String slot : d.slots) {
+            UnitType u = UnitType.get(slot.startsWith("+") ? slot.substring(1) : slot);
+            if (u == null) continue;
+            for (var e : u.equipment().entrySet()) total += e.getValue();
+        }
         List<Live> out = new ArrayList<>();
         LIVE.put(d.id, out);
-        int show = Math.min(MAX_VEHICLES, (int) Math.round(kinds.size() * Math.max(0, d.equipment)));
+        int show = guns(d);
         // each shown vehicle stands for this share of the division's whole equipment (rifles, horses and all)
         double share = show <= 0 ? 1.0 / Math.max(1, total) : (double) kinds.size() / show / Math.max(1, total);
         if (d.afloat()) { unpackAfloat(level, d, culture, kinds, show, share, out); return; }
         for (int i = 0; i < show; i++) {
             String item = kinds.get(i);
-            String model = Supply.modelFor(Supply.VEHICLE_ITEMS.get(item), culture);
-            if (model == null || !VehicleSizes.has(model)) continue;
+            String model = model(item, culture);
+            if (model == null) continue;
             double[] at = station(d, i, show);
             Supply.Tank tank = Supply.tank(model);
             VehicleEntity v = Convoys.spawnUnit(level, d.nation, d.home, model, at[0], at[1], d.facing,
@@ -946,7 +992,8 @@ public final class DivisionVehicles {
     static int guns(Division d) {
         int k = 0;
         for (String item : SHOWN) k += equipment(d, item);
-        return Math.min(MAX_VEHICLES, (int) Math.round(k * Math.max(0, d.equipment)));
+        if (k == 0 || d.equipment <= 0) return 0;
+        return Math.min(MAX_VEHICLES, Math.max(1, (int) Math.round(k * d.equipment)));         // a battery always has a gun to show
     }
 
     /**

@@ -54,7 +54,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             .sort("Name", java.util.Comparator.comparing((Nation n) -> n.name, String.CASE_INSENSITIVE_ORDER))
             .sort("At war first", java.util.Comparator.comparing((Nation n) -> relationTo(n) != Relation.WAR)
                     .thenComparing(n -> n.name, String.CASE_INSENSITIVE_ORDER))
-            .sort("Largest territory", java.util.Comparator.comparingInt((Nation n) -> -ClientState.snapshot.claimCount(n.id)))
+            .sort("Largest territory", java.util.Comparator.comparingInt((Nation n) -> -ClientState.claimCount(n.id)))
             .search(n -> n.name);
     /** the nation buttons of the list, for the right-click menu */
     private final java.util.Map<net.minecraft.client.gui.components.AbstractWidget, Nation> nationRows = new java.util.HashMap<>();
@@ -175,7 +175,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             nationRows.put(addRenderableWidget(dev.octocraft.client.Theme.button(label, b -> { target = n.id; rebuild(); }).bounds(x + 8, ly, LIST_W - 12, 16)
                     .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(n.name + ": "
                             + Component.translatable("ui.octocraft.rel." + s.relation(mine.id, n.id).name().toLowerCase()).getString()
-                            + ", " + s.claimCount(n.id) + " chunks. Right-click: war, peace, alliance"))).build()), n);
+                            + ", " + ClientState.claimCount(n.id) + " chunks. Right-click: war, peace, alliance"))).build()), n);
             ly += 18;
         }
         listMax = Math.max(0, ly + listScroll - viewBottom());

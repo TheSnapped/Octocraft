@@ -1193,7 +1193,7 @@ public class TownBuildMode implements CameraMode {
         String culture = town == null || state == null ? null : Placement.culture(town, state, dev.octocraft.client.ClientState.snapshot);
         for (var e : types().values()) {
             if (!e.type().placeable()) continue;
-            if (!e.type().allowedFor(culture)) continue;
+            if (!e.type().allowedFor(culture) || dev.octocraft.world.tech.TechService.gone("building:" + e.id().getPath())) continue;
             if (!cats.contains(e.type().category())) cats.add(e.type().category());
             byCat.computeIfAbsent(e.type().category(), k -> new ArrayList<>()).add(e);
         }
@@ -2062,7 +2062,7 @@ public class TownBuildMode implements CameraMode {
             jobButton(g, f, pb, placed.paused ? "PAUSED - click to resume" : "Running - click to pause", hov, placed.paused);
             opButtons.add(new OpButton(pb, TownOpPayload.PAUSE, placed.id, 0, placed.paused ? 0 : 1, ""));
             y += 17;
-            if (dev.octocraft.town.Levels.has(placed.type.getPath())) y = levelRows(g, f, x, y, w, t, st, placed);
+            if (dev.octocraft.world.tech.TechService.TREE && dev.octocraft.town.Levels.has(placed.type.getPath())) y = levelRows(g, f, x, y, w, t, st, placed);
         }
         if (t.production().isPresent() && t.production().get().selectable()) {
             y = drawLines(g, f, x, y, w, t.production().get(), st, placed);
@@ -2159,6 +2159,7 @@ public class TownBuildMode implements CameraMode {
             g.drawString(f, "PRODUCTS", x, y, PAPER, false);
             y += 11;
             for (BuildingType.Recipe r : p.recipes()) {
+                if (dev.octocraft.world.tech.TechService.gone("recipe:" + r.id())) continue;
                 String tech = dev.octocraft.world.tech.TechService.refusal(dev.octocraft.client.ClientState.snapshot, dev.octocraft.client.ClientState.myNation(), "recipe:" + r.id(), r.label());
                 Theme.line(g, f, tech == null ? r.label() : tech, w, x, y, tech == null ? KHAKI : DIM, false);
                 y += 10;

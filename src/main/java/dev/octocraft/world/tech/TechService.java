@@ -44,8 +44,14 @@ public final class TechService {
     /** days of points kept while nothing is being researched */
     private static final double BANK_DAYS = 10;
 
+    /**
+     * Is the tech tree part of the game? Taken out on 16 December 2026: every nation plays with what 0.3 had, nobody sees,
+     * researches or makes anything later, whatever the saved world says. The code and what nations had learned are kept.
+     */
+    public static final boolean TREE = false;
+
     /** a new world starts with the tree on (the older automatic tests play without it) */
-    public static boolean startOn = true;
+    public static boolean startOn = TREE;
 
     private TechService() {}
 
@@ -79,6 +85,12 @@ public final class TechService {
         return false;
     }
 
+    /** a thing only the tech tree brings, while the tree isn't in the game: not shown at all */
+    public static boolean gone(String key) {
+        List<Tech> by = TREE ? List.of() : TechTree.givers(key);
+        return !by.isEmpty() && by.stream().noneMatch(t -> t.had);
+    }
+
     /** does this nation know what {@code resource} is worth? Until then its fields aren't on its map and can't be worked */
     public static boolean sees(WorldSnapshot s, Nation n, String resource) { return allowed(s, n, "resource:" + resource); }
 
@@ -86,6 +98,7 @@ public final class TechService {
     public static String refusal(WorldSnapshot s, Nation n, String key, String what) {
         if (s == null || allowed(s, n, key)) return null;
         Tech t = TechTree.givers(key).getFirst();
+        if (!TREE) return what + ": not in the game";
         if (!s.techOn || t.year > lastYear(s)) return what + ": not in this world yet";
         return what + " needs the technology " + t.title;
     }

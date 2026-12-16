@@ -224,6 +224,14 @@ public final class WorldSnapshot {
         nativeLand = null;
     }
 
+    /** every nation's {@link #claimCount} in one pass over the land: for lists, where asking for each in turn took seconds */
+    public Map<UUID, Integer> claimCounts() {
+        Map<UUID, Integer> out = new HashMap<>();
+        for (UUID u : claims.values()) out.merge(u, 1, Integer::sum);
+        for (var e : nativeLand().long2ObjectEntrySet()) if (!claims.containsKey(e.getLongKey())) out.merge(e.getValue(), 1, Integer::sum);
+        return out;
+    }
+
     public int claimCount(UUID nation) {
         int c = 0;
         for (UUID u : claims.values()) if (u.equals(nation)) c++;
@@ -255,7 +263,7 @@ public final class WorldSnapshot {
 
     public CompoundTag toTag() {
         CompoundTag t = new CompoundTag();
-        if (!techOn) t.putBoolean("techOff", true);
+        if (!techOn && dev.octocraft.world.tech.TechService.TREE) t.putBoolean("techOff", true);
         if (yearDays > 0) t.putInt("yearDays", yearDays);
         if (yearShift != 0) t.putDouble("yearShift", yearShift);
         if (!techAge.isEmpty()) t.putString("techAge", techAge);
@@ -349,7 +357,7 @@ public final class WorldSnapshot {
 
     public static WorldSnapshot fromTag(CompoundTag t) {
         WorldSnapshot s = new WorldSnapshot();
-        s.techOn = !t.getBoolean("techOff");
+        s.techOn = dev.octocraft.world.tech.TechService.TREE && !t.getBoolean("techOff");
         s.techAge = t.getString("techAge");
         s.yearDays = t.getInt("yearDays");
         s.yearShift = t.getDouble("yearShift");

@@ -146,7 +146,7 @@ public final class Gunnery {
 
     /** fire from the client: the main weapon (mode 0; other modes are no longer used) */
     public static void trigger(ServerLevel level, VehicleEntity v, Player p, int mode) {
-        if (p.getVehicle() != v || v.getFirstPassenger() != p || mode != 0) return;
+        if (p.getVehicle() != v || v.getControllingPassenger() != p || mode != 0) return;
         String m = v.model();
         Vec3 aim = VehicleSizes.turreted(m) ? null : p.getEyePosition().add(p.getLookAngle().scale(100));
         fire(level, v, p, aim);

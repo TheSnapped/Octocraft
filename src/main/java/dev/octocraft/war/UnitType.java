@@ -141,7 +141,7 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
                 eq("explosives", 6, "shell_casings", 4, "cavalry_horse", 2, "rifle", 4, "uniform", 6), 70,
                 Stats.of(16, 1, 2, 3, 0, 15, 4, 40, 6, 0, 0), "War rockets on light frames: wildly inaccurate, but their shriek and fire break the nerve of men and horses.");
         add("gatling_section", "Gatling section", false, Set.of(Tag.INFANTRY, Tag.FOOT, Tag.MG), 6,
-                eq("gun_barrel", 6, "cavalry_horse", 2, "rifle", 4, "uniform", 6), 100,
+                eq("steel_ingot", 18, "cavalry_horse", 2, "rifle", 4, "uniform", 6), 100,
                 Stats.of(18, 1, 8, 1, 0, 5, 5, 55, 4, 0, 0), "Hand-cranked many-barrelled guns of the 1860s: a hail of bullets in defence, but costly and prone to jam.");
 
         // ---- 1889-1909 (world.tech)
