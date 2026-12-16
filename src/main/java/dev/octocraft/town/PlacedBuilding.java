@@ -149,6 +149,9 @@ public final class PlacedBuilding {
     /** Short status line for the UI ("Building", "Waiting for Bricks", "Missing inputs"...). */
     public String status = "";
 
+    /** what lay on the site when its builders last ran out of supplies (-1: they have what they need): not saved */
+    public int waitedWith = -1;
+
     public PlacedBuilding(int id, ResourceLocation type, BlockPos origin, Rotation rotation, String style, int variant) {
         this.id = id;
         this.type = type;

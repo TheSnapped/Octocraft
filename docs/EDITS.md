@@ -60,3 +60,6 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "enable flying on the server and remove gun barrels": `allow-flight=true` in the live server.properties; the item, its recipe and Krupp line removed, steel in its place.
 - **16 Dec**: "artillery units spawning without guns and armies spawning from barracks in the middle of cities": `war/Grounds`, guns on parade (`DivisionVehicles.park`), "cannon" drawn as a field gun.
 - **16 Dec**: "allow players to claim captured cities for themselves": `Occupation.claim`, button on the Occupied towns screen. Defaults chosen here: 10 minutes held, garrison as needed, 25 political power, not the last town.
+- **16 Dec**: "one more fix, lets make armies move faster": `Field.PACE` 0.25 to 0.75 (three times, chosen here); battle pace as it was; guns and wagons keep up (`DivisionVehicles.pace`).
+- **16 Dec**: "soldiers are not auto resupplying even with the supply wagon, give me a resupply order": `Order.Type.RESUPPLY`, `Logistics` (stores in reach one after another, shares by kind of ammunition, wagons, hubs); test `resupply`.
+- **16 Dec**: "construction in settlements doesnt happen unless the player is present": `TownService.siteReady` loads every site for its crew; test `farbuild`.

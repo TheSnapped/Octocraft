@@ -413,6 +413,7 @@ public class ArmyScreen extends Screen implements StrategicUi {
                 .separator()
                 .item("Hold and dig in", ready, ready ? orderHelp(dev.octocraft.war.Order.Type.HOLD) : notReady, () -> order(d, Command.Op.ORDER, "HOLD"))
                 .item("Reserve", ready, ready ? orderHelp(dev.octocraft.war.Order.Type.RESERVE) : notReady, () -> order(d, Command.Op.ORDER, "RESERVE"))
+                .item("Resupply", ready, ready ? orderHelp(dev.octocraft.war.Order.Type.RESUPPLY) : notReady, () -> order(d, Command.Op.ORDER, "RESUPPLY"))
                 .item("Stop all orders", ready, ready ? "Cancel its orders: it stands where it is" : notReady, () -> order(d, Command.Op.STOP, ""))
                 .separator()
                 .item(d.stationed() ? "Transfer to…" : "Station at…", leader && ready && d.parent == null,

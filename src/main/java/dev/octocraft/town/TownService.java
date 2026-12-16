@@ -558,6 +558,10 @@ public final class TownService {
                 w.status = "No labourers assigned";
                 continue;
             }
+            if (steps > 0 && w.step < w.columns()) {                    // the ground they dig is loaded for them, player or no player
+                BlockPos c = w.column(w.step);
+                if (!crewThere(level, c.getX() - 8, c.getZ() - 8, c.getX() + 8, c.getZ() + 8)) continue;
+            }
             for (int i = 0; i < steps && !w.complete; i++) w.step(level, st, built);
             done |= w.complete;
         }
@@ -1078,6 +1082,7 @@ public final class TownService {
                         Math.min(b.repaired + 1, b.damage), b.damage);
                 if (missing != null) {
                     repairNote(b, "Repair waiting for " + missing + waitingWhy(st, b.id));
+                    b.waitedWith = onHand(b.onSite);
                     return;
                 }
             }
@@ -1183,6 +1188,20 @@ public final class TownService {
         return there;
     }
 
+    private static int onHand(java.util.Map<String, Integer> onSite) { return onSite.values().stream().mapToInt(Integer::intValue).sum(); }
+
+    /**
+     * The builders work whether a player is near or not: their site is loaded for them. One waiting for supplies is left
+     * alone until something new is delivered to it, so stalled sites don't keep land loaded for nothing.
+     */
+    private static boolean siteReady(ServerLevel level, PlacedBuilding b, BuildingTypes.Entry entry) {
+        BuildingTemplate tpl = b.template(entry);
+        if (b.waitedWith >= 0 && onHand(b.onSite) == b.waitedWith && !areaLoaded(level, b, tpl)) return false;
+        b.waitedWith = -1;
+        var box = tpl.box(b.origin, b.rotation);
+        return crewThere(level, box.minX(), box.minZ(), box.maxX(), box.maxZ());
+    }
+
     private static void construct(ServerLevel level, TownState st) {
         for (PlacedBuilding b : st.buildings) {
             if (b.damaged()) {
@@ -1192,11 +1211,7 @@ public final class TownService {
                     continue;
                 }
                 var entry = BuildingTypes.get(b.type);
-                if (steps > 0 && entry.isPresent() && entry.get().type().national()) {   // a site out in the country: load it for the crew
-                    var box = b.template(entry.get()).box(b.origin, b.rotation);
-                    if (!crewThere(level, box.minX(), box.minZ(), box.maxX(), box.maxZ())) continue;
-                }
-                if (steps == 0 || entry.isEmpty() || !areaLoaded(level, b, b.template(entry.get()))) continue;
+                if (steps == 0 || entry.isEmpty() || !siteReady(level, b, entry.get())) continue;
                 for (int i = 0; i < steps && b.damaged(); i++) repairStep(level, st, b, entry.get());
                 continue;
             }
@@ -1216,15 +1231,8 @@ public final class TownService {
             if (steps == 0) continue;
             var entry = BuildingTypes.get(b.type);
             if (entry.isEmpty()) continue;
-            if (entry.get().type().national()) {                              // the crew is out there: load the site
-                var box = b.template(entry.get()).box(b.origin, b.rotation);
-                if (!crewThere(level, box.minX(), box.minZ(), box.maxX(), box.maxZ())) {
-                    b.status = "The crew is on its way";
-                    continue;
-                }
-            }
-            if (!level.isLoaded(b.origin)) {
-                b.status = "Paused (area not loaded)";
+            if (!siteReady(level, b, entry.get())) {
+                if (b.waitedWith < 0) b.status = "The crew is on its way";
                 continue;
             }
             for (int i = 0; i < steps && !b.complete; i++) buildStep(level, st, b, entry.get());
@@ -1263,6 +1271,7 @@ public final class TownService {
                 String missing = pay(b.onSite, b.paid, entry.type().cost(), b.placed + 1, tpl.solidCount);
                 if (missing != null) {
                     b.status = "Waiting for " + missing + waitingWhy(st, b.id);
+                    b.waitedWith = onHand(b.onSite);
                     return;
                 }
             }
@@ -1328,12 +1337,10 @@ public final class TownService {
             return;
         }
         PlacedRoad.Column c = cols.get(r.step);
-        if ((road.national() || r.route != 0) && !crewThere(level, c.x() - 8, c.z() - 8, c.x() + 8, c.z() + 8)) {   // lines run far from town: load the work face
+        if (r.waitedWith >= 0 && onHand(r.onSite) == r.waitedWith && !level.isLoaded(new BlockPos(c.x(), 0, c.z()))) return;   // nothing new came
+        r.waitedWith = -1;
+        if (!crewThere(level, c.x() - 8, c.z() - 8, c.x() + 8, c.z() + 8)) {   // load the work face, player or no player
             r.status = "The crew is on its way";
-            return;
-        }
-        if (!level.isLoaded(new BlockPos(c.x(), 0, c.z()))) {
-            r.status = "Paused (area not loaded)";
             return;
         }
         // the height line and the bridges and tunnels on it first, so the builders fetch their supplies with the rest
@@ -1343,6 +1350,7 @@ public final class TownService {
             String missing = pay(r.onSite, r.paid, road.cost(r), r.step + 1, cols.size());
             if (missing != null) {
                 r.status = "Waiting for " + missing + waitingWhy(st, r.id);
+                r.waitedWith = onHand(r.onSite);
                 return;
             }
         }

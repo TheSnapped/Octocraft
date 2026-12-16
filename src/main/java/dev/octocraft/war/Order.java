@@ -27,6 +27,7 @@ public final class Order {
         RESERVE("Reserve", "Rest behind the line: recovers organisation faster, joins nearby defensive battles"),
         FIRE_MISSION("Fire mission", "Its guns and mortars bombard the target from where they stand"),
         SUPPORT("Support attack", "Joins the nearest friendly battle within reach without taking ground"),
+        RESUPPLY("Resupply", "March to the nearest town, depot or parked supply wagon that has what it is short of, fill up, and come back"),
         CHARGE("Charge", "Close at the run and strike with bayonet or sabre: the longer the run-up, the harder the blow"),
         DRILL("Change formation", "Take up a formation (queued: when the order before is done)"),
         REJOIN("Rejoin", "March to the division it was detached from and rejoin it"),

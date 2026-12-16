@@ -50,6 +50,9 @@ public final class PlacedRoad {
     /** One road column. {@code edge}: in the outer lane (kerb / pavement on wide roads). */
     public record Column(int x, int z, boolean edge) {}
 
+    /** what lay on the site when its builders last ran out of supplies (-1: they have what they need): not saved */
+    public int waitedWith = -1;
+
     public PlacedRoad(int id, String type, int ax, int az, int bx, int bz, int width) {
         this.id = id;
         this.type = type;

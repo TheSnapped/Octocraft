@@ -48,8 +48,10 @@ public final class Field {
     public static final double CONTACT = 48;
     /** blocks: a mounted division gets down from its lorries when an enemy division is this close */
     public static final double DISMOUNT = CONTACT * 1.6;
-    /** blocks a second per km/h of the division's road speed (foot 4 km/h: 1 block a second) */
-    public static final double PACE = 0.25;
+    /** blocks a second per km/h of the division's road speed (foot 4 km/h: 3 blocks a second) */
+    public static final double PACE = 0.75;
+    /** near the enemy a division drops back to this share of its marching pace (or the drill book's, {@link #battlePace}) */
+    private static final double DEPLOYED = 1 / 3.0;
     /** blocks: a town this close supplies and reinforces a division */
     public static final double SUPPLY_RANGE = 480;
     /** blocks: frontage one division holds when spread along a line */
@@ -513,7 +515,9 @@ public final class Field {
                     if (d.men <= 0) { destroyed.add(d); continue; }
                 }
             }
-            if (!inCombat && now % 200 == 0) Logistics.resupply(server, w, d, towns);
+            if (!inCombat && now % 200 == 0 && !Logistics.resupply(server, w, d, towns) && d.order.type != Order.Type.RESUPPLY && Math.min(d.supply, d.food) < 0.2)
+                report(server, w, d, "§6" + d.name + " is running out of " + (d.supply < 0.2 ? d.food < 0.2 ? "ammunition and food" : "ammunition" : "food")
+                        + ", and no store within its reach has any. Give it the Resupply order, or park a supply wagon beside it.");
             if (inCombat) d.status = attacking(d) ? Status.ATTACKING : Status.DEFENDING;      // (was DEFENDING for an attacker nobody attacked back)
             else if (d.status != Status.FIRING || d.order.type != Order.Type.FIRE_MISSION)
                 d.status = d.order.type == Order.Type.FALL_BACK ? (d.org <= 0.001 ? Status.ROUTED : Status.RETREATING)
@@ -630,6 +634,9 @@ public final class Field {
                     o.points.clear();
                     o.points.add(new double[] {p.x, p.z});
                     o.at = 0;
+                }
+                case RESUPPLY -> {
+                    if (now % 100 == 0 && !engaged(d) && Logistics.step(server, w, d, towns)) next(d);
                 }
                 case DRILL -> {
                     Drill.Form f = Drill.Form.parse(o.arg, null);
@@ -1056,7 +1063,7 @@ public final class Field {
                 Terrain t = dist < 1e-6 ? terrain(level, d.x, d.z, towns) : terrain(level, d.x + dx / dist * look, d.z + dz / dist * look, towns);
                 if (t == Terrain.WATER) t = Terrain.PLAINS;
                 left = speed(d, t);
-                if (nearEnemy(w, d)) left = Math.max(left, battlePace(d, t));   // on the battlefield: the drill book's pace, not the map's
+                if (nearEnemy(w, d)) left = Math.max(left * DEPLOYED, battlePace(d, t));   // on the battlefield: the drill book's pace, not the map's
                 left *= mul * (d.routing ? 1.2 : 1);                       // men running for their lives
                 if (charge) {
                     double togo = Math.hypot(tgt[0] - d.x, tgt[1] - d.z);

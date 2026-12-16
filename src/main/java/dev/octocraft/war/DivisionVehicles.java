@@ -781,12 +781,15 @@ public final class DivisionVehicles {
         return true;
     }
 
+    /** blocks a second its guns and wagons make to keep their places: more than the division marches, to close up */
+    private static double pace(Division d) { return Math.max(STATION_SPEED, Field.speed(d, Field.Terrain.PLAINS) * 1.4); }
+
     private static void drive(VehicleEntity v, double x, double z, Division d) {
         double dist = Math.hypot(x - v.getX(), z - v.getZ());
         boolean moving = v.getPersistentData().getBoolean("oc_moving");
         boolean there = dist < (moving ? 3 : 5);
         v.getPersistentData().putBoolean("oc_moving", !there);
-        double speed = d.mounted ? Math.max(STATION_SPEED, Field.speed(d, Field.Terrain.PLAINS) * 1.4) : STATION_SPEED;
+        double speed = pace(d);
         if (there) v.ai().halt();
         else v.ai().goal(x, z, speed / 20);
     }
@@ -1317,7 +1320,7 @@ public final class DivisionVehicles {
         double dx = at[0] - v.getX(), dz = at[1] - v.getZ(), dist = Math.hypot(dx, dz);
         Freight hf = x.hub() ? Convoys.freight(level.getServer(), x.freight) : null;
         // on the march they keep up with the division (its road speed, with some in hand to close up)
-        double speed = d.mounted ? Math.max(STATION_SPEED, Field.speed(d, Field.Terrain.PLAINS) * 1.4) : STATION_SPEED;
+        double speed = pace(d);
         boolean lorry = false;                                        // a towed gun's lorry is alive: it goes with it
         for (Live o : all) if (o.tows == v && !o.v.isRemoved() && !o.v.wrecked()) lorry = true;
         if (dist > 60 && !lorry) {                                    // fallen far behind: it catches up out of sight
@@ -1349,7 +1352,7 @@ public final class DivisionVehicles {
             boolean march = d.status == Division.Status.MOVING || d.status == Division.Status.RETREATING;
             if (lorry && (dist > MANHANDLE || march)) return;          // too far to push, or marching: it waits for its team to limber up
             v.getPersistentData().putBoolean("oc_moving", true);
-            double step = Math.min(dist, HAND_SPEED / 20);
+            double step = Math.min(dist, (march ? pace(d) : HAND_SPEED) / 20);
             double nx = v.getX() + dx / dist * step, nz = v.getZ() + dz / dist * step;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
             if (y - standing(level, v) > MAX_STEP) return;               // a wall or a cliff: the crew can't haul it up

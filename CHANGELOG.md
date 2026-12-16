@@ -7,6 +7,10 @@
 - **Raising divisions:** the army screens now say why a division can't be raised (beds, conscription law, people, supplies), and what the server answers is shown on every screen.
 - **Music:** the five songs of the First World War are out; the classical music stays.
 - **Claim captured towns:** hold an enemy town for 10 minutes with a big enough garrison, then claim it for 25 political power (Diplomacy, Occupied towns). Land, people, buildings and stores become yours while the war goes on. A nation's last town still goes by annexation.
+- **Armies march three times as fast:** a regiment of foot makes about 2.4 blocks a second on open ground instead of 0.8, hussars 6 instead of 2, horse and guns in step with that. Within 320 blocks of an enemy they go at the battle pace they had before.
+- **Resupply order** (army panel, "Supply", and the division menus): the division marches to the nearest town, depot or parked supply wagon that has what it lacks, fills up, comes back and takes up its earlier orders.
+- **Divisions refill by themselves as they should:** an empty town nearby no longer hides the full one behind it; with no shells in store the cartridges still come up (they used to be taken and lost); a commissariat train fetches from twice as far (960 blocks from a town, 1,920 with a supply depot); a wagon parked as a supply hub feeds divisions within 64 blocks from its load. They say so when they run low.
+- **Towns build without a player near:** buildings, repairs, roads and earthworks go on wherever the players are. The site is loaded for its builders and let go afterwards.
 - **Armies stand outside the town:** a new division, or one that musters, takes its own open, level ground clear of the buildings, not the middle of the city.
 - **Artillery always has its guns:** siege and howitzer batteries show their guns in the field, and every battery's guns stand with it while it trains or rests in barracks.
 - **Gun barrels are gone** as an item. A Gatling section takes 18 steel instead of 6 barrels, the same steel as before. Barrels in a town's store turn back into steel, 3 each; use up any in your own inventory or chests first, those vanish.

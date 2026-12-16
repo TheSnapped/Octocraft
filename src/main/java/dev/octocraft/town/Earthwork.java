@@ -83,7 +83,7 @@ public final class Earthwork {
         while (step < columns()) {
             BlockPos c = column(step);
             if (!level.isLoaded(c)) {
-                status = "Paused (area not loaded)";
+                status = "Working (" + (step * 100 / columns()) + " %)";       // the next stretch is being loaded for them (TownService.works)
                 return true;
             }
             if (inside(built, c) || work(level, st, c.getX(), c.getZ())) {

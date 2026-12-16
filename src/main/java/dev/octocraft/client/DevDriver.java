@@ -623,6 +623,9 @@ final class DevDriver {
         if (dev.octocraft.world.tech.TechService.TREE) all.add(new Scenario("dress", dressSteps()));
         all.add(new Scenario("occupation", occupationSteps()));
         all.add(new Scenario("claimtown", claimTownSteps()));
+        all.add(new Scenario("fastmarch", fastMarchSteps()));
+        all.add(new Scenario("resupply", resupplySteps()));
+        all.add(new Scenario("farbuild", farBuildSteps()));
         all.add(new Scenario("truce", truceSteps()));
         all.add(new Scenario("council", councilSteps()));
         all.add(new Scenario("market", marketSteps()));
@@ -9784,6 +9787,215 @@ final class DevDriver {
     }
 
     /** occupation: a town taken by troops, out of its nation's hands; each policy and its cost; plunder marched home, refugees, a rising, liberation, terms dictated */
+    /** divisions refill by themselves from the next store that has goods, from their own and parked wagons, and on the Resupply order */
+    private static List<Step> resupplySteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 2_010_000;
+        boolean[] ok = {true};
+        var check = checker("resupply", ok);
+        java.util.UUID[] ids = new java.util.UUID[2];
+        Object[] wagon = new Object[1];
+        String[] all = {"Sup Near", "Sup Guns", "Sup Wagons", "Sup Parked", "Sup Order"};
+        java.util.function.BiConsumer<dev.octocraft.war.Division, Double> empty = (d, v) -> { d.supply = v; d.food = v; if (dev.octocraft.war.Logistics.horses(d) > 0) d.fodder = v; };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Supplyland", 0x2266CC, "british");
+            var n = w.nationOf(p.getUUID());
+            String[] t = {"Barestead", "Fullstead"};
+            for (int i = 0; i < 2; i++) {                             // the empty town at X, the full one 500 blocks on
+                TownRecord r = testCity(s, new BlockPos(X + i * 500, 0, 0), t[i], false);
+                giveTown(s, t[i], n.id);
+                ids[i] = r.id();
+                TownData.get(s).state(r.id()).stockpile.clear();
+            }
+            n.capital = ids[1];
+            fieldDiv(s, n.id, all[0], X + 100, 60, LI, LI, LI);                            // nearest the empty town, the full one in reach
+            fieldDiv(s, n.id, all[1], X + 560, 90, LI, LI, LI, "howitzer_battery");        // by the full town
+            fieldDiv(s, n.id, all[2], X + 1300, 0, LI, LI, LI, "supply_company");          // 800 out, with wagons of its own
+            fieldDiv(s, n.id, all[3], X + 1800, 300, LI, LI, LI);                          // far out, a parked wagon beside it
+            fieldDiv(s, n.id, all[4], X + 1030, 40, LI, LI, LI);                           // just out of reach: the order
+            for (String a : all) empty.accept(div(s, a), 0.1);
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(s.overworld(), X + 1800, -40, 340, 180f, 30f);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(260, (mc, s) -> s.execute(() -> {
+            for (String a : all) check.accept(div(s, a).supply < 0.11, a + " has nowhere to draw from yet");
+            var d = div(s, all[4]);
+            dev.octocraft.war.Command.handle(player(s), dev.octocraft.war.Command.Op.ORDER, List.of(d.id.toString()), List.of(), "RESUPPLY", false);
+            check.accept(d.order.type == dev.octocraft.war.Order.Type.HOLD, "with every store empty the order is refused");
+            TownState full = TownData.get(s).state(ids[1]);           // cartridges, bread and hay, but no shells
+            full.stockpile.put("octocraft:small_arms_ammo", 500);
+            full.stockpile.put("minecraft:bread", 500);
+            full.stockpile.put("minecraft:wheat", 500);
+            var f = new dev.octocraft.world.Freight(java.util.UUID.randomUUID(), d.nation, ids[1], ids[1], "unit:horse_wagon", 1, dev.octocraft.world.Freight.PLAYER,
+                    new java.util.LinkedHashMap<>(java.util.Map.of("octocraft:small_arms_ammo", 60, "minecraft:bread", 60)),
+                    new long[] {dev.octocraft.world.Route.pack(X + 1820, 310), dev.octocraft.world.Route.pack(X + 1820, 310)}, 0, 1, false);
+            f.frozen = 0;
+            f.hub = true;
+            dev.octocraft.world.OctoWorldData.get(s).state.freight.add(f);
+            wagon[0] = f;
+        })));
+        st.add(step(700, (mc, s) -> s.execute(() -> {
+            TownState full = TownData.get(s).state(ids[1]);
+            for (String a : all) { var d = div(s, a); log("resupply: " + a + ": " + dev.octocraft.war.Logistics.readout(d.supply, d.food, d.fodder, dev.octocraft.war.Logistics.horses(d))); }
+            var near = div(s, all[0]);
+            check.accept(near.supply > 0.9 && near.food > 0.9, "an empty town nearby doesn't stop the full one behind it");
+            var guns = div(s, all[1]);
+            check.accept(guns.supply > 0.5 && guns.supply < 0.95 && guns.food > 0.9, "cartridges come up though there are no shells: " + f2(guns.supply));
+            int left = full.stockpile.getOrDefault("octocraft:small_arms_ammo", 0);
+            check.accept(left > 440, "and none are wasted: " + left + " of 500 left");
+            check.accept(div(s, all[2]).supply > 0.9 && div(s, all[2]).food > 0.9, "a commissariat train fetches from 800 blocks off");
+            var f = (dev.octocraft.world.Freight) wagon[0];
+            check.accept(div(s, all[3]).supply > 0.9 && div(s, all[3]).food > 0.9 && f.cargo.getOrDefault("octocraft:small_arms_ammo", 0) < 60, "a parked supply wagon feeds the division beside it from its load: " + f.cargo);
+            var d = div(s, all[4]);
+            check.accept(d.supply < 0.1, "out of reach nothing comes by itself");
+            full.stockpile.put("octocraft:artillery_shells", 100);
+            dev.octocraft.war.Command.handle(player(s), dev.octocraft.war.Command.Op.ORDER, List.of(d.id.toString()), List.of(), "RESUPPLY", false);
+            check.accept(d.order.type == dev.octocraft.war.Order.Type.RESUPPLY, "ordered to resupply");
+            check.accept(dev.octocraft.war.Division.fromTag(d.toTag()).order.type == dev.octocraft.war.Order.Type.RESUPPLY, "and the order is saved");
+            dev.octocraft.client.army.ClientArmy.SELECTED.clear();
+            dev.octocraft.client.army.ClientArmy.SELECTED.add(d.id);
+            mc.execute(() -> mc.setScreen(new StrategicMapScreen()));
+        })));
+        st.add(step(780, (mc, s) -> shot(mc, "oc_resupply_map")));
+        st.add(step(800, (mc, s) -> mc.setScreen(null)));
+        st.add(step(2300, (mc, s) -> s.execute(() -> {
+            var d = div(s, all[4]);
+            check.accept(d.supply > 0.9 && d.food > 0.9, "it has filled up: " + dev.octocraft.war.Logistics.readout(d.supply, d.food, d.fodder, 0));
+            check.accept(Math.hypot(d.x - X - 1030, d.z - 40) < 6 && d.order.type == dev.octocraft.war.Order.Type.HOLD, String.format("and is back where it stood (%.0f blocks off, %s)", Math.hypot(d.x - X - 1030, d.z - 40), d.order.type));
+            check.accept(div(s, all[1]).supply > 0.9, "the guns have their shells now");
+            pass("resupply", ok[0], "divisions refill by themselves and on the order");
+        })));
+        return st;
+    }
+
+    /** a town builds its houses, roads and earthworks with no player within thousands of blocks */
+    private static List<Step> farBuildSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 2_050_000;
+        boolean[] ok = {true};
+        var check = checker("farbuild", ok);
+        java.util.UUID[] town = new java.util.UUID[1];
+        int[] ids = new int[3];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(s.overworld(), X, -30, 0, 0f, 30f);
+            TownRecord t = testCity(s, new BlockPos(X, 0, 0), "Farstead", false, "workers_housing");
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Farland", 0x2266CC, "british");
+            giveTown(s, "Farstead", w.nationOf(p.getUUID()).id);
+            town[0] = t.id();
+            TownState ts = TownData.get(s).state(t.id());
+            ts.population = 60;
+            for (String k : new String[] {"minecraft:oak_planks", "minecraft:oak_log", "minecraft:stone", "minecraft:cobblestone", "minecraft:bricks", "minecraft:stone_bricks", "minecraft:glass", "minecraft:iron_ingot", "minecraft:bread", "minecraft:gravel"}) ts.stockpile.put(k, 3000);
+            ids[0] = placeAnywhere(s, t, "timber_cottages");
+            ids[1] = ts.nextBuildingId;
+            int y = dev.octocraft.town.Ground.groundY(s.overworld(), t.centre().getX() - 40, t.centre().getZ() + 70);
+            log("farbuild: earthwork " + str(TownService.placeEarthwork(p, t.id(), 1, t.centre().getX() - 40, t.centre().getZ() + 70, t.centre().getX() - 33, t.centre().getZ() + 77, y + 1)));
+            p.teleportTo(s.overworld(), X + 9000, -30, 0, 0f, 30f);
+        })));
+        st.add(step(700, (mc, s) -> s.execute(() -> {
+            TownState ts = TownData.get(s).state(town[0]);
+            var b = ts.building(ids[0]).orElseThrow();
+            check.accept(!s.overworld().isLoaded(b.origin) || b.placed > 0, "the player is " + 9000 + " blocks away, the site " + (s.overworld().isLoaded(b.origin) ? "kept for the crew" : "not loaded"));
+            log("farbuild: " + b.status + " placed " + b.placed);
+            for (int i = 0; i < 2; i++) ts.assigned.put(dev.octocraft.town.Labour.build(ids[i]), 8);
+            TownService.recompute(ts);
+        })));
+        st.add(step(720, (mc, s) -> s.execute(() -> command(s, "tick rate 100"))));
+        for (int t = 1000; t <= 4000; t += 500)
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                TownState ts = TownData.get(s).state(town[0]);
+                var b = ts.building(ids[0]).orElseThrow();
+                var w = ts.work(ids[1]).orElse(null);
+                log("farbuild: house " + b.placed + " blocks, '" + b.status + "', loaded " + s.overworld().isLoaded(b.origin) + "; ground " + (w == null ? "-" : w.step + "/" + w.columns() + " '" + w.status + "'"));
+            })));
+        st.add(step(4100, (mc, s) -> s.execute(() -> {
+            command(s, "tick rate 20");
+            TownState ts = TownData.get(s).state(town[0]);
+            var b = ts.building(ids[0]).orElseThrow();
+            var w = ts.work(ids[1]).orElse(null);
+            check.accept(b.complete, "the house is finished: " + b.status + " (" + b.placed + " blocks)");
+            check.accept(w == null || w.complete, "the ground is levelled: " + (w == null ? "done" : w.status));
+            var e = BuildingTypes.get(b.type).orElseThrow();
+            s.overworld().getChunkAt(b.origin);
+            check.accept(b.complete && TownService.missing(s.overworld(), b, e) == 0, "and stands there block for block");
+        })));
+        st.add(step(5200, (mc, s) -> s.execute(() -> {
+            var b = TownData.get(s).state(town[0]).building(ids[0]).orElseThrow();
+            check.accept(!s.overworld().isLoaded(b.origin), "once they are done the land is let go again");
+            pass("farbuild", ok[0], "towns build with nobody there");
+        })));
+        return st;
+    }
+
+    /** the marching pace of foot, guns and horse on open ground, and whether their men and guns keep up in the world */
+    private static List<Step> fastMarchSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_970_000;
+        boolean[] ok = {true};
+        var check = checker("fastmarch", ok);
+        String[] names = {"March Foot", "March Guns", "March Horse"};
+        double[] x0 = new double[3];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Marchland", 0x2266CC, "british");
+            var n = w.nationOf(p.getUUID());
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(s.overworld(), X + 40, -35, 60, 180f, 35f);
+            fieldDiv(s, n.id, names[0], X, 0, LI, LI, LI);
+            fieldDiv(s, n.id, names[1], X, 50, "howitzer_battery", "howitzer_battery");
+            fieldDiv(s, n.id, names[2], X, -60, "cavalry", "cavalry");
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(120, (mc, s) -> s.execute(() -> {
+            for (int i = 0; i < 3; i++) {
+                var d = div(s, names[i]);
+                x0[i] = d.x;
+                d.order = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.MOVE);
+                d.order.points.add(new double[] {X + 600, d.z});
+            }
+        })));
+        for (int t = 220; t <= 520; t += 100) {
+            final int at = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                for (int i = 0; i < 3; i++) {
+                    var d = div(s, names[i]);
+                    var men = dev.octocraft.war.Soldiers.of(d.id);
+                    double far = 0, sum = 0;
+                    for (var m : men) { double r = Math.hypot(m.getX() - d.x, m.getZ() - d.z); far = Math.max(far, r); sum += r; }
+                    double gun = 0;
+                    int guns = 0;
+                    for (var v : s.overworld().getEntitiesOfClass(dev.octocraft.vehicle.VehicleEntity.class, new net.minecraft.world.phys.AABB(d.x - 100, -64, d.z - 24, d.x + 100, 0, d.z + 24))) {
+                        guns++;
+                        gun = Math.max(gun, Math.hypot(v.getX() - d.x, v.getZ() - d.z));
+                    }
+                    double pace = (d.x - x0[i]) / ((at - 120) / 20.0);
+                    log(String.format("fastmarch: %s after %d s: %.0f blocks, %.2f a second (supply %.1f fodder %.1f); %d men, mean %.0f, farthest %.0f from its middle; %d vehicles, farthest %.0f", names[i], (at - 120) / 20, d.x - x0[i], pace, d.supply, d.fodder, men.size(), men.isEmpty() ? 0 : sum / men.size(), far, guns, gun));
+                    if (at != 520) continue;
+                    check.accept(pace > 2, names[i] + " marches well over twice the old foot pace");
+                    check.accept(!men.isEmpty() && sum / men.size() < 30 && far < 70, names[i] + "'s men keep up");
+                    if (i == 1) check.accept(guns > 0 && gun < 70, "and so do the guns");
+                }
+                var lead = div(s, names[0]);
+                player(s).teleportTo(s.overworld(), lead.x, -35, 60, 180f, 35f);
+            })));
+            st.add(step(t + 12, (mc, s) -> shot(mc, "oc_fastmarch_" + at)));
+        }
+        st.add(step(560, (mc, s) -> pass("fastmarch", ok[0], "armies march three times as fast, men and guns with them")));
+        return st;
+    }
+
     /** a captured town claimed for good while the war goes on: what it takes, and what comes with it */
     private static List<Step> claimTownSteps() {
         List<Step> st = new ArrayList<>();

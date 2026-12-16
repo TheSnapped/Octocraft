@@ -525,8 +525,8 @@ public final class ArmyMapUi {
         // orders
         int bx = x0 + 6, by = y0 + 28, bw = (pw - 12 - 38) / buttons - 2;
         Order.Type cur = sel.size() == 1 ? Order.fromTag(first.own.getCompound("order")).type : null;
-        if (bw < 40) {                                      // a narrow screen: the four common orders and the rest in a list
-            Order.Type[] common = {Order.Type.MOVE, Order.Type.ATTACK, Order.Type.HOLD, Order.Type.FALL_BACK};
+        if (bw < 40) {                                      // a narrow screen: the five common orders and the rest in a list
+            Order.Type[] common = {Order.Type.MOVE, Order.Type.ATTACK, Order.Type.HOLD, Order.Type.FALL_BACK, Order.Type.RESUPPLY};
             int cw = (pw - 12 - 38 - 70) / common.length - 2;
             for (Order.Type ty : common) {
                 BUTTONS.add(new Btn(bx, by, cw, 14, ty == Order.Type.FALL_BACK ? "Back" : ty.title, ty.title + orderKey(ty) + ": " + ty.help,
@@ -543,7 +543,7 @@ public final class ArmyMapUi {
             if (!ty.button()) continue;
             String label = switch (ty) {
                 case DEFEND_LINE -> "Line"; case FALL_BACK -> "Back"; case FIRE_MISSION -> "Fire"; case SUPPORT -> "Support";
-                case REDEPLOY -> "Redepl."; default -> ty.title;
+                case REDEPLOY -> "Redepl."; case RESUPPLY -> "Supply"; default -> ty.title;
             };
             final Order.Type type = ty;
             BUTTONS.add(new Btn(bx, by, bw, 14, label, ty.title + orderKey(ty) + ": " + ty.help, () -> choose(type, sel), cur == ty || pending == ty));
@@ -853,7 +853,7 @@ public final class ArmyMapUi {
     }
 
     private static void choose(Order.Type type, List<Unit> sel) {
-        if (!type.moves() && type != Order.Type.FIRE_MISSION) {
+        if (!type.moves() && type != Order.Type.FIRE_MISSION || type == Order.Type.RESUPPLY) {
             ClientArmy.send(Command.Op.ORDER.ordinal(), sel, List.of(), type.name(), Screen.hasShiftDown());
             return;
         }
@@ -873,7 +873,7 @@ public final class ArmyMapUi {
                 select.run();
                 choose(t, units);
             });
-        for (Order.Type t : new Order.Type[] {Order.Type.HOLD, Order.Type.RESERVE})
+        for (Order.Type t : new Order.Type[] {Order.Type.HOLD, Order.Type.RESERVE, Order.Type.RESUPPLY})
             m.item(t.title, t.title + ": " + t.help, () -> ClientArmy.send(Command.Op.ORDER.ordinal(), units, List.of(), t.name(), false));
         m.item("Stop", "Cancel all orders and hold where they stand", () -> ClientArmy.send(Command.Op.STOP.ordinal(), units, List.of(), "", false));
     }

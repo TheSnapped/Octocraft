@@ -131,7 +131,7 @@ final class TacticsUi {
         return switch (o.type) {
             case MOVE -> "M"; case ATTACK -> "A"; case CHARGE -> "C"; case HOLD -> "H"; case DEFEND_LINE -> "D"; case FALL_BACK -> "F";
             case REDEPLOY -> "R"; case PATROL -> "P"; case SCREEN -> "S"; case RESERVE -> "Rs"; case FIRE_MISSION -> "G"; case SUPPORT -> "Sp";
-            case REJOIN -> "J"; case STATION -> "B";
+            case REJOIN -> "J"; case STATION -> "B"; case RESUPPLY -> "+";
             case DRILL -> { Drill.Form f = Drill.Form.parse(o.arg, null); yield f == null ? "?" : f.code; }
         };
     }

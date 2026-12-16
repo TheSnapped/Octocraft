@@ -227,7 +227,7 @@ public record UnitType(String id, String name, boolean support, Set<Tag> tags, i
                 Stats.of(1, 0, 2, 1, 0, 0, 2, 0, 10, 0, 0), "A general and his aides-de-camp: +10% organisation, +5% defence and breakthrough.");
         add("supply_company", "Commissariat train", true, Set.of(), 8,
                 eq("truck", 3, "cavalry_horse", 6, "rifle", 4, "uniform", 8), 60,
-                Stats.of(0, 0, 1, 0, 0, 0, 2, 0, 5, 0, 0), "Supply wagons with bread, forage and cartridges: the force fights 50% longer away from its magazines.");
+                Stats.of(0, 0, 1, 0, 0, 0, 2, 0, 5, 0, 0), "Supply wagons with bread, forage and cartridges: they fetch supplies from towns and depots twice as far off, and the force fights 50% longer on what it carries.");
         add("radio_company", "Field telegraph company", true, Set.of(), 6,
                 eq("radio_set", 2, "truck", 1, "uniform", 6), 60,
                 Stats.of(0, 0, 1, 0, 0, 0, 1, 0, 5, 0, 0), "Wire wagons and telegraph keys linking headquarters: +10% attack, organisation recovers 25% faster.");

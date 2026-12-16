@@ -71,6 +71,15 @@ public final class Command {
             case ORDER -> {
                 Order.Type type = Doctrine.parse(Order.Type.class, arg.split("\\|")[0], null);
                 if (type == null) return;
+                if (type == Order.Type.RESUPPLY) {
+                    List<dev.octocraft.world.TownRecord> towns = List.copyOf(dev.octocraft.world.OctoWorld.get(p.server).towns());
+                    for (Division d : sel) {
+                        String no = Logistics.order(p.server, w, d, towns, queue);
+                        reply(p, no != null ? no : queue ? d.name + " will resupply after its other orders." : d.name + " " + Logistics.heading(p.server, w, d, towns) + ".");
+                    }
+                    data.setDirty();
+                    return;
+                }
                 String err = order(sel, type, points, arg, queue);
                 if (err != null) { reply(p, err); return; }
             }

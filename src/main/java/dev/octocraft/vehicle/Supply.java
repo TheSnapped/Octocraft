@@ -277,14 +277,15 @@ public final class Supply {
         if (!v.model().startsWith("horse_wagon") && !v.model().startsWith("lorry_")) return Component.literal("Only wagons and lorries can be set up as supply hubs.");
         if (v.wrecked()) return Component.literal("It's wrecked.");
         if (!f.hub && v.motion.horizontalDistance() > 0.05) return Component.literal("Stop first.");
-        if (!f.hub && java.util.Arrays.stream(Gunnery.Ammo.values()).noneMatch(a -> f.cargo.containsKey(a.item)))
-            return Component.literal("Load ammunition first: a hub hands out what the wagon carries.");
+        if (!f.hub && java.util.Arrays.stream(Gunnery.Ammo.values()).noneMatch(a -> f.cargo.containsKey(a.item))
+                && f.cargo.keySet().stream().noneMatch(k -> dev.octocraft.war.Logistics.foodValue(k) > 0 || dev.octocraft.war.Logistics.fodderValue(k) > 0))
+            return Component.literal("Load ammunition, food or fodder first: a hub hands out what the wagon carries.");
         f.hub = !f.hub;
         v.setHub(f.hub);
         hubName(v, f.hub);
         LogisticsService.changed();
         return Component.literal(f.hub ? "Supply hub set up: anything of yours stopped within " + (int) HUB_RANGE
-                + " blocks fills up from the load. Drive off to pack it up." : "Supply hub packed up.");
+                + " blocks fills up from the load, and so do your divisions within " + (int) dev.octocraft.war.Logistics.HUB_REACH + ". Drive off to pack it up." : "Supply hub packed up.");
     }
 
     /** a division's supply wagon set up or packed up by its crew (no checks: they know their load) */
