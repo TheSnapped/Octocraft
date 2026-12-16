@@ -7,16 +7,16 @@
   "max_length": 256,
   "order": 4,
   "cost_per_10_blocks": {
-    "stone": 6,
-    "wood": 3,
-    "metal": 3
+    "stone": 2,
+    "wood": 1,
+    "metal": 1
   },
   "bridge_deck": "minecraft:stone_bricks",
   "bridge_pier": "minecraft:stone_bricks",
   "bridge_railing": "minecraft:iron_bars",
   "bridge_cost_per_10_blocks": {
-    "stone": 24,
-    "metal": 4
+    "stone": 12,
+    "metal": 2
   },
   "speed": 1.0
 }

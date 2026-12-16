@@ -51,12 +51,12 @@ public final class Lines {
     }
 
     /** spreads the building's workers over its running lines, in line order */
-    public static void staff(PlacedBuilding b, List<Active> act, int perLine) {
+    public static void staff(TownState st, PlacedBuilding b, List<Active> act, int perLine) {
         for (PlacedBuilding.Line l : b.lines) l.staffed = 0;
         int left = b.staffed;
-        for (boolean held : new boolean[] {false, true})           // lines with enough of their product in stock come last
+        for (int turn = 0; turn < 3; turn++)                       // what the automation wants first; lines with enough of their product in stock last
             for (Active a : act) {
-                if (a.line().held != held) continue;
+                if ((a.line().held || st.automate && waits(st, a) ? 2 : a.line().wanted ? 0 : 1) != turn) continue;
                 int n = Math.min(perLine, left);
                 a.line().staffed = n;
                 left -= n;
@@ -127,6 +127,13 @@ public final class Lines {
         if (l.efficiency >= 1) return;
         double seconds = OctoConfig.RETOOL_MINUTES.get() * 60 / Math.max(0.2, 1 + conversion);
         l.efficiency = seconds <= 0 ? 1 : Math.min(1, l.efficiency + (1 - START) / seconds * staffShare);
+    }
+
+    /** nothing to work on: an input isn't in stock and the work it had is done */
+    static boolean waits(TownState st, Active a) {
+        if (a.line().cycle < 1) return false;
+        for (var in : a.recipe().inputs().entrySet()) if (st.spare(in.getKey()) < in.getValue()) return true;
+        return false;
     }
 
     private Lines() {}

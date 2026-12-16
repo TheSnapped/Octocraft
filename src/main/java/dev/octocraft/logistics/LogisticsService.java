@@ -359,6 +359,27 @@ public final class LogisticsService {
         return best != null ? best : reason;
     }
 
+    /** the fastest carrier that burns nothing (wagons, clippers), or null when none can go now */
+    private static Plan fuelless(MinecraftServer server, WorldSnapshot w, UUID nation, TownRecord a, TownState sa, TownRecord b, TownState sb, int terminal) {
+        Plan best = null;
+        for (var e : Defs.CARRIERS.server().entrySet())
+            if (e.getValue().fuel().isEmpty() && plan(server, w, nation, a, sa, b, sb, e.getKey(), terminal) instanceof Plan q && (best == null || q.seconds < best.seconds)) best = q;
+        return best;
+    }
+
+    /** the smallest load worth a vehicle's trip there and back: never less than the fuel it burns, twice that when the load is itself that fuel */
+    private static int worth(Plan p, java.util.Collection<String> goods) {
+        int burns = p.c.fuelFor(p.length, 1);
+        if (burns <= 0) return 1;
+        return goods.stream().allMatch(k -> p.c.fuel().get().matches(TownState.item(k))) ? burns * 2 : burns;
+    }
+
+    /** the least a supply line sends at a time: a quarter load or a quarter of what it keeps in stock, and always worth the trip */
+    private static int least(SupplyLine l, Plan p, java.util.Collection<String> goods, int wanted, int room) {
+        int quarter = Math.max(1, p.c.capacity() / 4), usual = Math.min(Math.min(quarter, room), l.keep ? (l.total() + 3) / 4 : wanted);
+        return Math.max(usual, Math.max(Math.min(16, l.total()), worth(p, goods)));
+    }
+
     /** loads up to {@code amount} of the item and sends it; returns the number sent */
     private static int send(MinecraftServer server, WorldSnapshot w, Plan p, UUID nation, TownRecord a, TownState sa,
                             TownRecord b, Item item, int amount, int line) {
@@ -381,9 +402,18 @@ public final class LogisticsService {
         if (c.fuel().isPresent() && perVehicleFuel > 0) vehicles = Math.min(vehicles, sa.count(c.fuel().get()) / perVehicleFuel);
         if (vehicles <= 0) return cargo;
         int space = Math.min(amount, vehicles * c.capacity());
+        int last = space - (vehicles - 1) * c.capacity();
+        if (line > 0 && vehicles > 1 && last < perVehicleFuel) {           // the last one would carry less than it burns: it stays
+            vehicles--;
+            space -= last;
+        }
+        int burns = c.fuelFor(p.length, vehicles), coal = c.fuel().isEmpty() ? 0 : sa.count(c.fuel().get()) - burns;   // what is left to carry of its own fuel
+        if (burns > 0 && want.keySet().stream().allMatch(k -> c.fuel().get().matches(TownState.item(k))) && Math.min(space, coal) <= burns) return cargo;
         for (var e : want.entrySet()) {
             if (space <= 0) break;
-            int took = sa.take(TownState.item(e.getKey()), Math.min(space, e.getValue()));
+            boolean fuel = burns > 0 && c.fuel().get().matches(TownState.item(e.getKey()));
+            int took = sa.take(TownState.item(e.getKey()), Math.max(0, Math.min(Math.min(space, e.getValue()), fuel ? coal : Integer.MAX_VALUE)));
+            if (fuel) coal -= took;
             if (took > 0) {
                 cargo.merge(e.getKey(), took, Integer::sum);
                 space -= took;
@@ -548,6 +578,7 @@ public final class LogisticsService {
             }
             int free = fleet(sa, c) - busy(w, a.id(), e.getKey());
             if (free <= 0) { reason = " (" + a.name() + "'s " + c.name().toLowerCase() + "s are all out)"; continue; }
+            if (room < Math.max(1, c.capacity() / 4)) return " (nearly full)";
             if (total < Math.max(1, c.capacity() / 4)) return " (gathering a load)";
             Object rp = roadPath(server, a.nation(), c, ta, r.door(), a.name(), "the site");
             if (rp instanceof String why) { reason = " (" + why.toLowerCase() + ")"; continue; }
@@ -650,9 +681,24 @@ public final class LogisticsService {
         Object pr = plan(server, w, l.nation, a, sa, b, sb, l.carrier, l.terminal);
         if (pr instanceof String reason) { l.status = reason; return; }
         Plan p = (Plan) pr;
-        int threshold = Math.min(Math.min(wanted, room), Math.max(1, p.c.capacity() / 4));   // don't send near-empty vehicles
         boolean set = l.wait.keySet().stream().anyMatch(want::containsKey);            // the player said how full, not the quarter load
-        if (!set && have < threshold) { l.status = "Gathering a load (" + have + "/" + threshold + ")"; return; }
+        if (!set && !l.locked()) {                                         // (a tribute goes whatever it costs)
+            int least = least(l, p, can.keySet(), wanted, room);           // no near-empty vehicles, none that burn more than they bring
+            if (have < least && l.carrier.equals("auto") && p.c.fuel().isPresent()) {
+                Plan q = fuelless(server, w, l.nation, a, sa, b, sb, l.terminal);
+                if (q != null) { p = q; least = least(l, p, can.keySet(), wanted, room); }
+            }
+            int most = l.keep ? l.total() : Math.max(wanted, l.total());
+            if (least > most) {                                            // the line asks for less than a trip burns
+                int burns = p.c.fuelFor(p.length, 1);
+                if (worth(p, can.keySet()) > burns) {
+                    l.status = "Not worth the trip: it burns " + burns + " " + p.c.fuel().get().label().toLowerCase(java.util.Locale.ROOT).replace("any ", "") + ". Raise the amount to " + least;
+                    return;
+                }
+                least = most;
+            }
+            if (have < least) { l.status = room < least && wanted >= least ? b.name() + "'s storage is nearly full" : "Gathering a load (" + have + "/" + least + ")"; return; }
+        }
         if (set) {
             if (l.carrier.equals("auto")) {                              // the fastest whose vehicles can hold that much
                 Object big = roomier(server, w, l, a, sa, b, sb, want, p);
@@ -839,6 +885,18 @@ public final class LogisticsService {
                     if (st.autoFrom != null && note.isEmpty()) note = String.valueOf(pr);
                     continue;
                 }
+                // worth the trip: a wagon for a little, else more of it than the sites need just now
+                int worth = worth(p, List.of(bestKey));
+                if (items < worth) {
+                    Plan q = fuelless(server, w, o.nation(), o, so, t, st, st.autoFrom == null ? SupplyLine.ANY : st.autoTerminal);
+                    if (q != null) p = q;
+                    else items = Math.min(Math.min(surplus / v, so.spare(bestKey)), worth);
+                    if (q == null && items < worth) {
+                        if (st.autoFrom != null && note.isEmpty()) note = o.name() + " has too little " + s.name().toLowerCase() + " to be worth the trip";
+                        continue;
+                    }
+                }
+                if (items * v < shortage && items < Math.min(64, p.c.capacity() / 4)) continue;       // it gathers a little more first
                 if (send(server, w, p, o.nation(), o, so, t, item, items, 0) > 0) break;
             }
         }

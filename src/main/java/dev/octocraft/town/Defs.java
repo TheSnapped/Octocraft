@@ -105,7 +105,7 @@ public final class Defs {
             if (bridge > 0)
                 bridgeCostPer10.forEach((k, v) -> total.merge(k, (int) Math.ceil(v * bridge / 10.0), Integer::sum));
             if (tunnel > 0)
-                TUNNEL_COST.forEach((k, v) -> total.merge(k, (int) Math.ceil(v * tunnel / 10.0), Integer::sum));
+                TUNNEL_COST.forEach((k, v) -> total.merge(k, (int) Math.ceil(v * tunnel / (track.isPresent() ? 20.0 : 10.0)), Integer::sum));   // a railway's at half price
             return total;
         }
 

@@ -31,6 +31,15 @@ import net.minecraft.world.item.Items;
 public final class Labour {
     /** builders a site can use; a full crew lays one block per build tick */
     public static final int BUILDERS_PER_SITE = 4, BUILDERS_PER_ROAD = 3;
+    /** a railway gang lays this many blocks for a road crew's one, and its trolley brings as many loads at a time */
+    public static final int TRACK_PACE = 4;
+
+    /** is it a railway (a road with a track on it)? */
+    public static boolean railway(PlacedRoad r) {
+        Defs.Road d = Defs.ROADS.server().get(r.type);
+        return d != null && d.track().isPresent();
+    }
+
     /** gatherers the town's surroundings support, per resource */
     public static final int GATHERERS = 6;
     /** land richness bounds: every town can gather everything (poor land = half speed), rich land = double */
@@ -177,6 +186,19 @@ public final class Labour {
             w.put(j.key, have + n);
             free -= n;
             it.remove();
+        }
+        // an automated town: building, services and the goods it is short of before everything else
+        if (st.automate && !st.autoWanted.isEmpty()) {
+            List<Job> first = new ArrayList<>(auto.stream().filter(j -> st.autoWanted.contains(j.key)
+                    || j.kind == Kind.SERVICES || j.kind == Kind.BUILD && priority(st, j) == NORMAL).toList());
+            while (free > 0 && !first.isEmpty())
+                for (var it = first.iterator(); it.hasNext() && free > 0; ) {
+                    Job j = it.next();
+                    int n = w.getOrDefault(j.key, 0);
+                    if (n >= j.capacity) { it.remove(); continue; }
+                    w.put(j.key, n + 1);
+                    free--;
+                }
         }
         // the rest one at a time, round and round; a low-priority site skips its turn while another site is short
         // of builders (it still gets people before they'd stand idle)

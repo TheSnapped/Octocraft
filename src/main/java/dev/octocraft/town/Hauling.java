@@ -67,7 +67,7 @@ public final class Hauling {
             Defs.Road road = Defs.ROADS.server().get(r.type);
             if (road == null) continue;
             live.add(r.id);
-            fetch(st, r.id, crew, road.cost(r), r.paid, r.onSite, roadSpot(r), centre, pace);
+            fetch(st, r.id, road.track().isPresent() ? crew * Labour.TRACK_PACE : crew, road.cost(r), r.paid, r.onSite, roadSpot(r), centre, pace);
         }
     }
 

@@ -465,6 +465,12 @@ public final class TownService {
         }
         String err = Lines.set(b, p, line, recipe, m.state.tier, nation == null ? null : nation.culture);
         if (err != null) return Component.literal(err);
+        PlacedBuilding.Line set = b.line(line);                     // the owner's own choice from here on
+        if (set.auto) {
+            set.auto = false;
+            set.cap = set.ownCap;
+            set.own = set.why = "";
+        }
         recompute(m.state);
         sync(player.server, m.town, m.state);
         return null;
@@ -834,6 +840,30 @@ public final class TownService {
         return null;
     }
 
+    /** The town's automation on or off ({@code buildingId} 0), or one building left out of it ({@link Automation}). */
+    public static Component setAutomate(ServerPlayer player, UUID townId, int buildingId, boolean on) {
+        Managed m = managed(player, townId);
+        if (m == null) return refused(player, townId);
+        if (buildingId != 0) {
+            PlacedBuilding b = m.state.building(buildingId).orElse(null);
+            if (b == null) return Component.literal("No such building.");
+            b.noAuto = !on;
+            m.state.tier = m.town.tier();
+            if (!on) Automation.release(m.state, b);
+        } else {
+            m.state.automate = on;
+            m.state.tier = m.town.tier();
+            if (on) {
+                var w = dev.octocraft.world.OctoWorldData.get(player.server).state;
+                var n = m.town.nation() == null ? null : w.nations.get(m.town.nation());
+                Automation.run(m.state, r -> dev.octocraft.world.tech.TechService.allowed(w, n, "recipe:" + r));
+            } else Automation.stop(m.state);
+        }
+        recompute(m.state);
+        sync(player.server, m.town, m.state);
+        return null;
+    }
+
     /** Turns the town's automatic pathways on or off (C35). */
     public static Component setAutoPaths(ServerPlayer player, UUID townId, boolean on) {
         Managed m = managed(player, townId);
@@ -913,6 +943,11 @@ public final class TownService {
                 st.day = server.overworld().getDayTime() / 24000L;
                 int reach = (town.tier().claimRadius + 1) * 16;
                 TownPaths.tick(level, town, st);                    // C35: pathways to newly finished buildings
+                if (st.automate && (st.clock + (town.id().hashCode() & 0xFF)) % Automation.EVERY == 0) {
+                    var w = dev.octocraft.world.OctoWorldData.get(server).state;
+                    var n = town.nation() == null ? null : w.nations.get(town.nation());
+                    Automation.run(st, r -> dev.octocraft.world.tech.TechService.allowed(w, n, "recipe:" + r));
+                }
                 recompute(st);
                 produce(st, town.centre());
                 Labour.gather(st, town.centre(), reach);
@@ -1254,6 +1289,7 @@ public final class TownService {
                 r.status = "No builders assigned";
                 continue;
             }
+            if (Labour.railway(r)) steps *= Labour.TRACK_PACE;
             for (int i = 0; i < steps && !r.complete; i++) roadStep(level, st, r);
         }
     }
@@ -1634,7 +1670,7 @@ public final class TownService {
             List<Lines.Active> act = Lines.active(b, p, st.tier);
             int hands = Levels.hands(b, p);
             for (Lines.Active a : act) a.line().held = enough(st, a) != null;
-            Lines.staff(b, act, hands);
+            Lines.staff(st, b, act, hands);
             if (b.paused) {
                 b.status = "Paused by the owner";
                 b.running = false;

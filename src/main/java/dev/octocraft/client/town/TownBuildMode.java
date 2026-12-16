@@ -1035,7 +1035,7 @@ public class TownBuildMode implements CameraMode {
             else showTownPanel();
             return true;
         }
-        if ((inspected >= 0 || inspected == TOWN_PANEL) && mx > w - RIGHT_W) {
+        if ((inspected >= 0 || inspected == TOWN_PANEL || inspected == JOBS_PANEL) && mx > w - RIGHT_W) {
             for (OpButton ob : opButtons)
                 if (inside(ob.rect(), mx, my)) {
                     if (ob.op() == TownOpPayload.RENAME) {                              // C8: ask for the name
@@ -1874,6 +1874,7 @@ public class TownBuildMode implements CameraMode {
         boolean room = st.jobs.stream().anyMatch(j -> !st.assigned.containsKey(j.key()) && !Labour.EXPLORE.equals(j.key()) && st.workers(j.key()) < j.capacity());
         Theme.line(g, f, idle > 0 ? room ? idle + " kept home by your laws" : idle + " idle - add places or free a job" : "Set a number to fix it; others fill", RIGHT_W - 12, x, y, JOB_SUB, false);
         y += 13;
+        y = drawAutomate(g, f, x, y, mx, my, st);
         String[] heads = {"CONSTRUCTION", "PRODUCTION", "GATHERING", "SERVICES"};
         Labour.Kind last = null;
         int row = 0;
@@ -1911,6 +1912,45 @@ public class TownBuildMode implements CameraMode {
             y += 16;
         }
         return y;
+    }
+
+    /** the switch of the town's automation, and what it is about */
+    private int drawAutomate(GuiGraphics g, Font f, int x, int y, int mx, int my, TownState st) {
+        int w = RIGHT_W - 14;
+        int[] ab = {x, y, w, 13};
+        jobButton(g, f, ab, st.automate ? "Automate production: ON" : "Automate production: OFF", inside(ab, mx, my), st.automate);
+        opButtons.add(new OpButton(ab, TownOpPayload.AUTOMATE, 0, 0, st.automate ? 0 : 1, ""));
+        y += 16;
+        if (!st.automate) {
+            for (var line : f.split(Component.literal("On: mines, farms and workshops make what the town is short of."), w)) {
+                g.drawString(f, line, x, y, JOB_SUB, false);
+                y += 10;
+            }
+            return y + 4;
+        }
+        if (st.automateNote.isEmpty()) {
+            g.drawString(f, "Nothing is short.", x, y, JOB_GOOD, false);
+            y += 10;
+        }
+        for (String n : st.automateNote) {
+            if (n.startsWith("!")) {
+                Theme.line(g, f, "No one here makes " + n.substring(1), w, x, y, JOB_BAD, false);
+                y += 10;
+                continue;
+            }
+            String[] p = n.substring(1).split("\\|");
+            if (p.length < 3) continue;
+            boolean on = n.startsWith("+");
+            ItemStack icon = new ItemStack(TownState.item(p[0]));
+            g.pose().pushPose();
+            g.pose().translate(x, y - 1, 0);
+            g.pose().scale(0.6f, 0.6f, 1f);
+            g.renderItem(icon, 0, 0);
+            g.pose().popPose();
+            Theme.line(g, f, shortCount(Integer.parseInt(p[1])) + " " + icon.getHoverName().getString() + (on ? ": " + p[2] : ": waiting for a line"), w - 12, x + 12, y, on ? JOB_TEXT : JOB_WARN, false);
+            y += 11;
+        }
+        return y + 4;
     }
 
     private static String jobStatus(TownState st, Labour.Job j) {
@@ -2202,6 +2242,12 @@ public class TownBuildMode implements CameraMode {
             jobButton(g, f, pb, placed.paused ? "PAUSED - click to resume" : "Running - click to pause", hov, placed.paused);
             opButtons.add(new OpButton(pb, TownOpPayload.PAUSE, placed.id, 0, placed.paused ? 0 : 1, ""));
             y += 17;
+            if (st.automate && t.production().get().selectable()) {
+                int[] ab = {x, y, w, 13};
+                jobButton(g, f, ab, placed.noAuto ? "Automation: leaves it alone" : "Automation: sets its lines", inside(ab, lastMx, lastMy), !placed.noAuto);
+                opButtons.add(new OpButton(ab, TownOpPayload.AUTOMATE, placed.id, 0, placed.noAuto ? 1 : 0, ""));
+                y += 17;
+            }
             if (dev.octocraft.world.tech.TechService.TREE && dev.octocraft.town.Levels.has(placed.type.getPath())) y = levelRows(g, f, x, y, w, t, st, placed);
         }
         if (t.production().isPresent() && t.production().get().selectable()) {
@@ -2352,7 +2398,13 @@ public class TownBuildMode implements CameraMode {
                     g.drawString(f, line, x + 6, y, status.startsWith("Producing") ? KHAKI : AMBER, false);
                     y += 10;
                 }
-                y = capRow(g, f, x + 6, y, w - 6, placed, i);
+                if (l.auto) {
+                    BuildingType.Recipe own = p.recipe(l.own);
+                    for (String s : new String[] {"Automatic, for " + l.why, "Your setting: " + (own == null ? "idle" : own.label())}) {
+                        Theme.line(g, f, s, w - 6, x + 6, y, JOB_GOOD, false);
+                        y += 10;
+                    }
+                } else y = capRow(g, f, x + 6, y, w - 6, placed, i);
             }
             y += 4;
         }

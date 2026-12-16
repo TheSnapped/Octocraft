@@ -78,3 +78,6 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "a way to jump between regions in the build menu": `TownBuildMode.regions/openTowns/nextRegion`, `TopDownCamera.jumpTo`; test `livejump`.
 - **16 Dec**: "add renaming nations": `TerritoryService.renameNation`, `StrategicMapScreen.rename`; test `rename`.
 - **16 Dec**: "in the establish a state menu i cant use states outside of england": `StateScreen.candidates`, its scrolling town list; test `livestate`.
+- **16 Dec**: "add a automate feature for towns", "include mines and every production facility": `town/Automation.java`, `TownState.automate`, the switch in the Jobs panel; test `automate`.
+- **16 Dec**: "logistics should not be auto sending 1 coal": `LogisticsService.least`, `worth`, `fuelless`; test `worthload`.
+- **16 Dec**: "make railways build faster and be cheaper": `railway.json`, `Labour.TRACK_PACE`; test `railspeed`.

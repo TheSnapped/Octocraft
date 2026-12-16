@@ -73,6 +73,7 @@ public final class Network {
                 case TownOpPayload.KEEP -> TownService.setKept(pl, p.town(), p.item(), p.value() != 0);
                 case TownOpPayload.RESERVE -> TownService.setStock(pl, p.town(), p.item(), false, p.value());
                 case TownOpPayload.LIMIT -> TownService.setStock(pl, p.town(), p.item(), true, p.value());
+                case TownOpPayload.AUTOMATE -> TownService.setAutomate(pl, p.town(), p.building(), p.value() != 0);
                 case TownOpPayload.AUTO_PATHS -> TownService.setAutoPaths(pl, p.town(), p.value() != 0);
                 default -> null;
             });

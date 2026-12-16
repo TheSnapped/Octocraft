@@ -72,6 +72,8 @@ public final class PlacedBuilding {
     final Map<String, Integer> oldBins = new LinkedHashMap<>();
     /** the owner stopped the building: its workers go to other jobs, its lines stand (saved) */
     public boolean paused;
+    /** left out of the town's automation: its lines stay as the owner set them (saved) */
+    public boolean noAuto;
     /** the owner's own name for it (C8), shown instead of the type's name; "" = none (saved) */
     public String name = "";
     /** construction or repair priority (C19): {@link Labour#HIGH}, {@link Labour#NORMAL} or {@link Labour#LOW} (saved) */
@@ -116,6 +118,15 @@ public final class PlacedBuilding {
         public int cap;
         /** not saved: it stands because there is enough of its product in stock (its cap or the town's ledger) */
         public boolean held;
+        /** set by the town's automation ({@link Automation}): what the owner had it make and its cap then, and what it is for */
+        public boolean auto;
+        public String own = "", why = "";
+        public int ownCap;
+        /** not saved: the automation wants its product, and when it last did */
+        public boolean wanted;
+        public long autoAt, setAt;
+        /** not saved: how pressing that is (0: most) */
+        public int rank;
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
@@ -125,6 +136,12 @@ public final class PlacedBuilding {
             t.putInt("staffed", staffed);
             t.putString("status", status);
             if (cap > 0) t.putInt("cap", cap);
+            if (auto) {
+                t.putBoolean("auto", true);
+                t.putString("own", own);
+                t.putString("why", why);
+                t.putInt("ownCap", ownCap);
+            }
             return t;
         }
 
@@ -137,6 +154,11 @@ public final class PlacedBuilding {
             l.staffed = t.getInt("staffed");
             l.status = t.getString("status");
             l.cap = t.getInt("cap");
+            if (l.auto = t.getBoolean("auto")) {
+                l.own = t.getString("own");
+                l.why = t.getString("why");
+                l.ownCap = t.getInt("ownCap");
+            }
             return l;
         }
     }
@@ -193,6 +215,7 @@ public final class PlacedBuilding {
         t.put("paid", p);
         t.put("onSite", tagOf(onSite));
         if (paused) t.putBoolean("paused", true);
+        if (noAuto) t.putBoolean("noAuto", true);
         if (!name.isEmpty()) t.putString("name", name);
         if (priority != 0) t.putInt("prio", priority);
         t.putBoolean("pathed", pathed);
@@ -230,6 +253,7 @@ public final class PlacedBuilding {
         for (String k : p.getAllKeys()) b.paid.put(k, p.getInt(k));
         readInto(b.onSite, t.getCompound("onSite"));
         b.paused = t.getBoolean("paused");
+        b.noAuto = t.getBoolean("noAuto");
         b.name = t.getString("name");
         b.priority = Math.max(-1, Math.min(1, t.getInt("prio")));
         // saves before 0.3: buildings already standing count as pathed, so loading never queues paths all over town

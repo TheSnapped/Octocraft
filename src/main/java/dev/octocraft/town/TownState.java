@@ -158,6 +158,12 @@ public final class TownState {
     private final java.util.Set<String> atLimit = new java.util.HashSet<>();
     /** lay pathways from finished buildings' doors to the nearest road (C35, TownPaths); costs builders and supplies. Saved. */
     public boolean autoPaths = true;
+    /** the production facilities make what the town is short of by themselves ({@link Automation}). Saved, synced. */
+    public boolean automate;
+    /** what the automation is about: "+item|count|for what", "-item|..." (nobody on it yet), "!good" (nobody here can make it). Synced only */
+    public final List<String> automateNote = new ArrayList<>();
+    /** not saved: jobs the automation wants filled first */
+    public final java.util.Set<String> autoWanted = new java.util.HashSet<>();
     private it.unimi.dsi.fastutil.longs.LongOpenHashSet roadCols;
     private int roadColsFor = -1;
 
@@ -440,6 +446,7 @@ public final class TownState {
             t.putString("autoNote", autoNote);
         }
         if (!autoPaths) t.putBoolean("noAutoPaths", true);
+        if (automate) t.putBoolean("automate", true);
         if (!neverSpend.isEmpty()) {
             ListTag ns = new ListTag();
             for (String k : neverSpend) ns.add(net.minecraft.nbt.StringTag.valueOf(k));
@@ -510,6 +517,7 @@ public final class TownState {
         s.autoSupply = t.contains("autoSupply") ? Math.max(AUTO_OFF, Math.min(AUTO_ALLIES, t.getInt("autoSupply")))
                 : t.getBoolean("noAutoSupply") ? AUTO_OFF : AUTO_DOMESTIC;     // the on / off switch from before
         s.autoPaths = !t.getBoolean("noAutoPaths");
+        s.automate = t.getBoolean("automate");
         for (Tag x : t.getList("neverSpend", Tag.TAG_STRING)) s.neverSpend.add(x.getAsString());
         for (Tag x : t.getList("keptFromPeople", Tag.TAG_STRING)) s.keptFromPeople.add(x.getAsString());
         CompoundTag rt = t.getCompound("reserve"), lt = t.getCompound("limit");
@@ -565,6 +573,9 @@ public final class TownState {
         }
         t.put("jobs", jl);
         t.putString("gatherStatus", gatherStatus);
+        ListTag an = new ListTag();
+        for (String k : automateNote) an.add(net.minecraft.nbt.StringTag.valueOf(k));
+        t.put("automateNote", an);
         CompoundTag fe = new CompoundTag();
         fetching.forEach((k, v) -> fe.putDouble(Integer.toString(k), v));
         t.put("fetching", fe);
@@ -585,6 +596,7 @@ public final class TownState {
             s.workers.put(jt.getString("key"), jt.getInt("on"));
         }
         s.gatherStatus = t.getString("gatherStatus");
+        for (Tag x : t.getList("automateNote", Tag.TAG_STRING)) s.automateNote.add(x.getAsString());
         CompoundTag fe = t.getCompound("fetching");
         for (String k : fe.getAllKeys()) {
             try {

@@ -505,6 +505,10 @@ final class DevDriver {
         all.add(new Scenario("clearland", clearLandSteps()));
         all.add(new Scenario("drinks", drinkSteps()));
         all.add(new Scenario("rename", renameSteps()));
+        all.add(new Scenario("railspeed", railSpeedSteps()));
+        all.add(new Scenario("autoledger", autoLedgerSteps()));
+        all.add(new Scenario("worthload", worthLoadSteps()));
+        all.add(new Scenario("automate", automateSteps()));
         all.add(new Scenario("rivermarch", riverMarchSteps()));
         if (tests.contains("livestate")) all.add(new Scenario("livestate", liveStateSteps()));
         if (tests.contains("livejump")) all.add(new Scenario("livejump", liveJumpSteps()));
@@ -10176,6 +10180,239 @@ final class DevDriver {
     }
 
     /** a town builds its houses, roads and earthworks with no player within thousands of blocks */
+    /** a town with an empty store, two sites and lines set to other things: the automation makes what the sites need, from the
+     *  ground up, feeds the people, and gives the lines back when it is switched off */
+    private static List<Step> automateSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_940_000;
+        boolean[] ok = {true};
+        var check = checker("automate", ok);
+        java.util.UUID[] id = new java.util.UUID[1];
+        int[] sites = new int[2];
+        java.util.function.Function<MinecraftServer, TownState> town = s -> TownData.get(s).state(id[0]);
+        java.util.function.Consumer<MinecraftServer> tell = s -> {
+            TownState ts = town.apply(s);
+            StringBuilder b = new StringBuilder();
+            for (PlacedBuilding x : ts.buildings) for (int i = 0; i < x.lines.size(); i++) {
+                var l = x.lines.get(i);
+                if (!l.recipe.isEmpty()) b.append(x.type.getPath()).append(i).append('=').append(l.recipe).append(l.auto ? "*" : "").append('(').append(l.staffed).append(") ");
+            }
+            log("automate: lines " + b);
+            log("automate: clock " + ts.clock + " people " + ts.population + " stock " + ts.stockpile + " note " + ts.automateNote + " food " + ts.stats.food + " hunger " + f2(ts.hunger));
+            for (int k : sites) ts.building(k).ifPresent(x -> log("automate: site " + x.type.getPath() + " complete " + x.complete + " paid " + x.paid + " there " + x.onSite + " " + x.status));
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            ServerPlayer p = player(s);
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Automatia", 0x2266CC, "british");
+            TownRecord t = testCity(s, new BlockPos(X, 0, 0), "Autotown", false, "works", "mine", "foundry", "camp", "farm", "kitchen", "armoury", "timber_cottages", "timber_cottages", "timber_cottages", "timber_cottages", "timber_cottages", "timber_cottages", "timber_cottages", "timber_cottages");
+            giveTown(s, "Autotown", w.nationOf(p.getUUID()).id);
+            id[0] = t.id();
+            TownState ts = town.apply(s);
+            ts.population = 120;
+            for (PlacedBuilding b : ts.buildings) {
+                var pr = BuildingTypes.get(b.type).flatMap(e -> e.type().production()).orElse(null);
+                if (pr == null || !pr.selectable()) continue;
+                String own = switch (b.type.getPath()) { case "works" -> "porcelain"; case "foundry" -> "rails"; case "farm" -> "flax"; case "armoury" -> "rifle"; case "mine" -> "stone"; default -> null; };
+                if (own != null) dev.octocraft.town.Lines.set(b, pr, 0, own, ts.tier);
+                if (b.type.getPath().equals("armoury")) b.noAuto = true;
+            }
+            log("automate: school " + placeAnywhere(s, townNamed(s, "Autotown"), "school"));
+            sites[0] = ts.buildings.getLast().id;
+            log("automate: mill " + placeAnywhere(s, townNamed(s, "Autotown"), "textile_mill"));
+            sites[1] = ts.buildings.getLast().id;
+            ts.stockpile.clear();
+            ts.stockpile.put("minecraft:bread", 60);
+            TownService.setAutomate(p, id[0], 0, true);
+            check.accept(ts.automate && ts.automateNote.stream().anyMatch(n -> n.contains("minecraft:brick|")), "bricks are asked for: " + ts.automateNote);
+            boolean clay = false, bricks = false;
+            for (PlacedBuilding b : ts.buildings) for (var l : b.lines) { clay |= l.recipe.equals("clay"); bricks |= l.recipe.equals("bricks"); }
+            check.accept(bricks, "a line of the works turns to bricks");
+            check.accept(clay || ts.autoWanted.contains("gather:clay"), "and clay is dug for it");
+            tell.accept(s);
+        })));
+        st.add(step(30, (mc, s) -> { OctocraftClient.openTownView(mc, id[0]); }));
+        st.add(step(45, (mc, s) -> mode().showJobsPanel()));
+        st.add(step(60, (mc, s) -> { shot(mc, "oc_automate_jobs"); var ts = dev.octocraft.client.ClientTowns.state(id[0]);
+            ts.buildings.stream().filter(b -> b.type.getPath().equals("works")).findFirst().ifPresent(b -> mode().inspect(b.id)); }));
+        st.add(step(75, (mc, s) -> { shot(mc, "oc_automate_works"); TopDownCamera.INSTANCE.exit(); }));
+        for (int i = 0; i < 9; i++) {
+            st.add(step(90 + i * 500, (mc, s) -> s.execute(() -> { town.apply(s).population = 120; s.tickRateManager().requestGameToSprint(9000); })));
+            st.add(step(580 + i * 500, (mc, s) -> s.execute(() -> tell.accept(s))));
+        }
+        st.add(step(4600, (mc, s) -> s.execute(() -> {
+            TownState ts = town.apply(s);
+            for (int k : sites) check.accept(ts.building(k).map(b -> b.complete).orElse(false), "a site was built from nothing but what the town made: " + ts.building(k).map(b -> b.type.getPath() + " " + b.status).orElse("?"));
+            check.accept(ts.hunger < 0.2 && ts.stats.food > 0, "and the people were fed: " + ts.stats.food);
+            check.accept(ts.buildings.stream().filter(b -> b.type.getPath().equals("armoury")).allMatch(b -> b.lines.stream().noneMatch(l -> l.auto) && b.line(0).recipe.equals("rifle")), "the armoury was left alone");
+            var back = TownState.fromClient(ts.toClient(true));
+            check.accept(back.automate && back.buildings.stream().filter(b -> b.noAuto).count() == 1, "saved and sent");
+            ts.reserve.put("minecraft:glass", ts.stockpile.getOrDefault("minecraft:glass", 0) + 200);
+            for (int k = 0; k < 3; k++) { dev.octocraft.town.Automation.run(ts, r -> true); ts.clock += 60; }
+            check.accept(ts.buildings.stream().anyMatch(b -> b.lines.stream().anyMatch(l -> l.recipe.equals("glass") && l.wanted)), "the ledger's 'always keep' is made too");
+            TownService.setAutomate(player(s), id[0], 0, false);
+            boolean own = true;
+            for (PlacedBuilding b : ts.buildings) {
+                String want = switch (b.type.getPath()) { case "works" -> "porcelain"; case "foundry" -> "rails"; case "farm" -> "flax"; case "mine" -> "stone"; default -> null; };
+                if (want != null && !b.line(0).recipe.equals(want)) own = false;
+                for (var l : b.lines) if (l.auto) own = false;
+            }
+            check.accept(own, "switched off: the lines are as the owner set them");
+            tell.accept(s);
+            pass("automate", ok[0], "the town's facilities make what it is short of");
+        })));
+        return st;
+    }
+
+    /** no train leaves with less than it burns: coal topped up by the piece, small orders, a site short of a few bricks */
+    private static List<Step> worthLoadSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 960000, Z = 64000;
+        final String COAL = "minecraft:coal", IRON = "minecraft:iron_ingot";
+        boolean[] ok = {true};
+        var check = checker("worthload", ok);
+        var ADD = dev.octocraft.logistics.LogisticsService.Op.ADD_LINE;
+        java.util.function.Function<MinecraftServer, dev.octocraft.world.WorldSnapshot> world = s -> dev.octocraft.world.OctoWorldData.get(s).state;
+        java.util.function.Function<MinecraftServer, String> told = s -> world.apply(s).supplyLines.isEmpty() ? "no line" : world.apply(s).supplyLines.getLast().status;
+        java.util.function.BiFunction<MinecraftServer, String, TownState> town = (s, n) -> TownData.get(s).state(townNamed(s, n).id());
+        // what is in the sender's store, what the other town has, the order
+        interface Set3 { void go(MinecraftServer s, java.util.Map<String, Integer> here, java.util.Map<String, Integer> there, String what); }
+        Set3 set = (s, here, there, what) -> {
+            var w = world.apply(s);
+            w.supplyLines.clear();
+            w.freight.clear();
+            for (String n : new String[] {"Coalford", "Burnley"}) town.apply(s, n).stockpile.clear();
+            town.apply(s, "Coalford").stockpile.putAll(here);
+            town.apply(s, "Burnley").stockpile.putAll(there);
+            if (!what.isEmpty()) dev.octocraft.logistics.LogisticsService.handle(player(s), ADD, townNamed(s, "Coalford").id().toString(), townNamed(s, "Burnley").id().toString(), what, 500, 1);
+        };
+        java.util.function.Function<MinecraftServer, Integer> sent = s -> world.apply(s).freight.stream().mapToInt(f -> f.items()).sum();
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            dev.octocraft.world.TerritoryService.createNation(player(s), "Worth Test", 0x3B6FD9, "british");
+            testCity(s, new BlockPos(X, 0, Z), "Coalford", false, "railway_station");
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> testCity(s, new BlockPos(X + 640, 0, Z), "Burnley", false, "railway_station"))));
+        st.add(step(140, (mc, s) -> s.execute(() -> {
+            var w = world.apply(s);
+            var n = w.nationOf(player(s).getUUID());
+            for (String t : new String[] {"Coalford", "Burnley"}) {
+                giveTown(s, t, n.id);
+                town.apply(s, t).population = 0;
+                town.apply(s, t).autoSupply = TownState.AUTO_OFF;
+            }
+            BlockPos a = ftTerminal(s, "Coalford", "railway_station"), b = ftTerminal(s, "Burnley", "railway_station");
+            var stretches = new ArrayList<dev.octocraft.world.Route.Stretch>();
+            stretches.add(new dev.octocraft.world.Route.Stretch(townNamed(s, "Coalford").id(), 0, a.getX(), a.getZ() + 6, b.getX(), b.getZ() + 6, true));
+            w.routes.add(new dev.octocraft.world.Route(1 + w.routes.stream().mapToInt(r -> r.id()).max().orElse(0), n.id, "railway", 5,
+                    new long[] {dev.octocraft.world.Route.pack(a.getX(), a.getZ() + 6), dev.octocraft.world.Route.pack(b.getX(), b.getZ() + 6)}, stretches));
+            dev.octocraft.logistics.LogisticsService.invalidate();
+            set.go(s, java.util.Map.of(COAL, 5000), java.util.Map.of(COAL, 499), COAL + "=500|auto");
+        })));
+        st.add(step(350, (mc, s) -> s.execute(() -> {
+            check.accept(sent.apply(s) == 0 && told.apply(s).startsWith("Gathering"), "one coal short: no train: " + told.apply(s));
+            set.go(s, java.util.Map.of(COAL, 5000), java.util.Map.of(COAL, 300), COAL + "=500|auto");
+        })));
+        st.add(step(560, (mc, s) -> s.execute(() -> {
+            int left = town.apply(s, "Coalford").stockpile.getOrDefault(COAL, 0);
+            check.accept(sent.apply(s) == 200 && left < 4800 && left > 4650, "200 short: they go, and the engine's coal is paid: " + sent.apply(s) + ", " + left + " left; " + told.apply(s));
+            set.go(s, java.util.Map.of(COAL, 5000), java.util.Map.of(), COAL + "=40|auto");
+        })));
+        st.add(step(770, (mc, s) -> s.execute(() -> {
+            check.accept(sent.apply(s) == 0 && told.apply(s).startsWith("Not worth"), "an order smaller than it burns: says so: " + told.apply(s));
+            set.go(s, java.util.Map.of(COAL, 5000, IRON, 5000), java.util.Map.of(IRON, 70), IRON + "=100|auto");
+        })));
+        st.add(step(980, (mc, s) -> s.execute(() -> {
+            check.accept(sent.apply(s) == 0, "30 iron for 50 coal: waits: " + told.apply(s));
+            set.go(s, java.util.Map.of(COAL, 5000, IRON, 5000), java.util.Map.of(IRON, 20), IRON + "=100|auto");
+        })));
+        st.add(step(1190, (mc, s) -> s.execute(() -> {
+            check.accept(sent.apply(s) == 80, "80 iron: goes: " + sent.apply(s) + " " + told.apply(s));
+            log("worthload: site " + placeAnywhere(s, townNamed(s, "Burnley"), "kitchen"));
+            set.go(s, java.util.Map.of(COAL, 5000, "minecraft:bricks", 500), java.util.Map.of("minecraft:oak_planks", 400, "minecraft:cobblestone", 400), "");
+            town.apply(s, "Burnley").autoSupply = TownState.AUTO_DOMESTIC;
+        })));
+        st.add(step(1400, (mc, s) -> s.execute(() -> {
+            var f = world.apply(s).freight;
+            check.accept(f.size() == 1 && f.getFirst().items() >= 45 && f.getFirst().cargo.containsKey("minecraft:bricks"), "a site short of 8 bricks: a load worth the trip: " + f.stream().map(x -> x.carrier + " " + x.cargo).toList());
+            pass("worthload", ok[0], "nothing is sent that costs more to move than it is");
+        })));
+        return st;
+    }
+
+    /** every line busy for the next town level: what the stock ledger keeps comes first */
+    private static List<Step> autoLedgerSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("autoledger", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            TownRecord t = testCity(s, new BlockPos(1_950_000, 0, 0), "Ledgerton", false, "works", "mine", "camp");
+            TownState ts = TownData.get(s).state(t.id());
+            ts.population = 60;
+            ts.stockpile.clear();
+            ts.stockpile.putAll(java.util.Map.of("minecraft:bread", 2000, "minecraft:oak_log", 390, "minecraft:clay_ball", 24, "minecraft:sand", 48, "minecraft:charcoal", 1, "minecraft:cobblestone", 387));
+            java.util.function.Consumer<String> run = what -> {
+                for (int k = 0; k < 3; k++) {
+                    dev.octocraft.town.Automation.run(ts, r -> true);
+                    ts.clock += 60;
+                    StringBuilder b = new StringBuilder();
+                    for (PlacedBuilding x : ts.buildings) for (var l : x.lines) if (!l.recipe.isEmpty()) b.append(l.recipe).append(l.auto ? "*" : "").append(l.wanted ? "!" : "").append(l.rank).append(' ');
+                    log("autoledger: " + what + " " + k + ": " + b + " | " + ts.automateNote);
+                }
+            };
+            run.accept("level");
+            ts.stockpile.remove("minecraft:charcoal");                       // burnt as fast as it is made, two lines on bricks
+            for (PlacedBuilding b : ts.buildings) for (int i = 0; i < b.lines.size(); i++) if (b.lines.get(i).recipe.equals("glass"))
+                dev.octocraft.town.Lines.set(b, BuildingTypes.get(b.type).orElseThrow().type().production().orElseThrow(), i, "bricks", ts.tier);
+            ts.reserve.put("minecraft:glass", 200);
+            run.accept("ledger");
+            check.accept(ts.buildings.stream().anyMatch(b -> b.lines.stream().anyMatch(l -> l.recipe.equals("glass") && l.wanted)), "glass is made for the ledger");
+            pass("autoledger", ok[0], "the ledger before the next level");
+        })));
+        st.add(step(10, (mc, s) -> {}));
+        return st;
+    }
+
+    /** a railway and a gravel road of the same size, a crew each: how long they take and what they cost */
+    private static List<Step> railSpeedSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 1_960_000;
+        boolean[] ok = {true};
+        var check = checker("railspeed", ok);
+        int[] id = new int[2];
+        long[] done = new long[2], from = {0};
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            TownRecord t = testCity(s, new BlockPos(X, 0, 0), "Trackton", false, "timber_cottages", "timber_cottages");
+            TownState ts = TownData.get(s).state(t.id());
+            ts.autoPaths = false;
+            ts.stockpile.clear();
+            ts.stockpile.putAll(java.util.Map.of("minecraft:bread", 2000, "minecraft:oak_planks", 3000, "minecraft:cobblestone", 3000, "minecraft:iron_ingot", 3000));
+            for (int i = 0; i < 2; i++) {
+                var r = new dev.octocraft.town.PlacedRoad(ts.nextBuildingId++, i == 0 ? "railway" : "gravel_road", X + 60, 80 + i * 30, X + 160, 80 + i * 30, 5);
+                ts.roads.add(r);
+                id[i] = r.id;
+                ts.assigned.put(dev.octocraft.town.Labour.build(r.id), 3);
+                log("railspeed: " + r.type + " " + r.columns().size() + " columns, " + dev.octocraft.town.Defs.ROADS.server().get(r.type).cost(r));
+            }
+            for (int cx = X >> 4; cx <= (X + 176) >> 4; cx++) for (int cz = 4; cz <= 8; cz++) s.overworld().setChunkForced(cx, cz, true);
+            from[0] = ts.clock;
+            s.tickRateManager().requestGameToSprint(40000);
+        })));
+        for (int k = 1; k <= 120; k++) st.add(step(k * 10, (mc, s) -> s.execute(() -> {
+            TownState ts = TownData.get(s).state(townNamed(s, "Trackton").id());
+            ts.population = Math.max(ts.population, 14);
+            for (int i = 0; i < 2; i++) if (done[i] == 0 && ts.road(id[i]).map(r -> r.complete).orElse(false)) { done[i] = ts.clock - from[0]; log("railspeed: " + (i == 0 ? "railway" : "road") + " done after " + done[i] + " s"); }
+        })));
+        st.add(step(1210, (mc, s) -> s.execute(() -> {
+            TownState ts = TownData.get(s).state(townNamed(s, "Trackton").id());
+            for (int i = 0; i < 2; i++) ts.road(id[i]).ifPresent(r -> log("railspeed: " + r.type + " complete " + r.complete + " paid " + r.paid + " " + r.status));
+            check.accept(done[0] > 0 && (done[1] == 0 || done[0] * 2 < done[1]), "track goes down at least twice as fast as a road: " + done[0] + " s against " + done[1]);
+            int iron = 3000 - ts.stockpile.getOrDefault("minecraft:iron_ingot", 0);
+            check.accept(iron > 0 && iron <= 60, "100 blocks of it take " + iron + " iron");
+            pass("railspeed", ok[0], "railways are quick and cheap to build");
+        })));
+        return st;
+    }
+
     private static List<Step> renameSteps() {                 // a nation's new name
         List<Step> st = new ArrayList<>();
         boolean[] ok = {true};
