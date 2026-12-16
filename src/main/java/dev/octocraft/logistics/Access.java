@@ -65,11 +65,11 @@ public final class Access {
                     if (nx < minX || nx > maxX || nz < minZ || nz > maxZ) continue;
                     long nk = key(nx, nz);
                     int nh = height(level, heights, nx, nz);
-                    if (nh == WET || ch != WET && Math.abs(nh - ch) > 1) continue;
+                    if (nh == WET || ch != WET && step(nh, ch) > 1) continue;
                     if (nk != end && !roomy(level, heights, nx, nz, nh)) continue;
                     if (ox != 0 && oz != 0                         // no cutting a corner past a wall
-                            && (Math.abs(height(level, heights, c.x + ox, c.z) - nh) > 1 || Math.abs(height(level, heights, c.x, c.z + oz) - nh) > 1)) continue;
-                    double g = c.g + (ox != 0 && oz != 0 ? 1.414 : 1) + (ch == WET ? 0 : Math.abs(nh - ch) * 2);
+                            && (step(height(level, heights, c.x + ox, c.z), nh) > 1 || step(height(level, heights, c.x, c.z + oz), nh) > 1)) continue;
+                    double g = c.g + (ox != 0 && oz != 0 ? 1.414 : 1) + (ch == WET ? 0 : step(nh, ch) * 2);
                     if (g >= best.getOrDefault(nk, Double.MAX_VALUE)) continue;
                     best.put(nk, g);
                     from.put(nk, ck);
@@ -96,11 +96,18 @@ public final class Access {
         return out.stream().mapToLong(Long::longValue).toArray();
     }
 
-    private static final int WET = Integer.MIN_VALUE;
+    private static final int WET = Integer.MIN_VALUE, UNSEEN = Integer.MIN_VALUE + 1;
+
+    /** the rise between two blocks; ground that isn't loaded counts as level (the edge of the loaded land is no cliff) */
+    private static int step(int a, int b) {
+        if (a == WET || b == WET) return Integer.MAX_VALUE / 4;
+        return a == UNSEEN || b == UNSEEN ? 0 : Math.abs(a - b);
+    }
 
     /** the ground height a wheel stands on at (x, z), or {@link #WET} where it's water, lava or a trunk */
     private static int height(ServerLevel level, Map<Long, Integer> cache, int x, int z) {
         return cache.computeIfAbsent(key(x, z), k -> {
+            if (!level.hasChunk(x >> 4, z >> 4)) return UNSEEN;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
             for (int i = 0; i < 3; i++) {                          // grass, flowers and the like aren't in the way
@@ -120,7 +127,7 @@ public final class Access {
         int[][] side = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         for (int[] s : side) {
             int o = height(level, cache, x + s[0], z + s[1]);
-            if (o == WET || Math.abs(o - h) > 1) return false;
+            if (o == WET || step(o, h) > 1) return false;
         }
         return true;
     }

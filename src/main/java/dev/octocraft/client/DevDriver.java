@@ -14497,7 +14497,7 @@ final class DevDriver {
             var w = dev.octocraft.world.OctoWorldData.get(s).state;
             var blue = testNation(s, "Saddleland", "british", 0x2266AA);
             var red = testNation(s, "Footland", "french", 0xAA2222);
-            long now = s.overworld().getGameTime();
+            long now = s.overworld().getGameTime() + 2000;
             var c = fieldDiv(s, blue.id, "Charge Horse", X, 0, CAV, CAV, CAV, CAV);
             var f = fieldDiv(s, red.id, "Charge Foot", X, 8, LI, LI, LI, LI);
             faceTo(c, f); faceTo(f, c);

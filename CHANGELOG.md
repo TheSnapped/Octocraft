@@ -18,6 +18,7 @@
 - **Stragglers catch up:** soldiers, guns and wagons that fall behind their division are put back with it, also when a river, a wall or a cliff lies between. Not guns in the middle of a fight, unless they are far off.
 - **World map (N):** a click on bare map puts the army or fleet panel away, and every panel has an × to close it. Dragging the map keeps it, and clicking the open Army or Navy tab again takes that layer off the map.
 - **Clear plants & water** (town build mode, Land): mark up to 32 by 32 blocks and the labourers clear crops, grass, flowers, bushes, trees, snow and water off it. What is worth keeping goes to the stockpile. Where a river or the sea goes on past the edge, they bank the edge up with earth so it stays dry. Nothing built is touched.
+- **Wagon trains leave again:** supply lines and tribute could stop with "No clear way from the yard to the road" when only part of a town's land was loaded.
 - **Armies stand outside the town:** a new division, or one that musters, takes its own open, level ground clear of the buildings, not the middle of the city.
 - **Artillery always has its guns:** siege and howitzer batteries show their guns in the field, and every battery's guns stand with it while it trains or rests in barracks.
 - **Gun barrels are gone** as an item. A Gatling section takes 18 steel instead of 6 barrels, the same steel as before. Barrels in a town's store turn back into steel, 3 each; use up any in your own inventory or chests first, those vanish.
