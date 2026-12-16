@@ -28,6 +28,7 @@
 - **Rename your nation:** the leader can give it another name, with the Rename button on the strategic map or a right-click on your land. Everybody is told.
 - **Automate production:** a switch in a town's Jobs panel. Switched on, its mines, farms, plantations, camps, workshops and gatherers make what the town is short of, from the raw material up: for building sites, food, its own workshops, trains, the stock ledger's "always keep", luxuries and the next town level. Your own settings come back when nothing is short or when you switch it off, and any building can be left out.
 - **Railways are cheaper and quicker to build:** a third of the stone, wood and metal, half price for their bridges and tunnels, and the gang lays track four times as fast. Lines already under way get it too.
+- **Armies only use ammunition when they fight.** It used to run down on the march and even standing still.
 - **No more trains for one lump of coal:** automatic shipments wait for a load worth the trip. A supply line tops a town up once a quarter of the set stock is gone, never with less than the trip burns. Small loads go by wagon where there is a road, and a line whose whole order is too small says so.
 - **Establish a state anywhere:** the menu only ever listed your first four towns. It now lists all of them, colonies first, with a scroll bar. No town is picked for you any more.
 - **Fixed:** a hold order without a place on the map could fail on the server.

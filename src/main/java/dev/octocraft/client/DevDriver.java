@@ -9868,7 +9868,7 @@ final class DevDriver {
             var f = (dev.octocraft.world.Freight) wagon[0];
             check.accept(div(s, all[3]).supply > 0.9 && div(s, all[3]).food > 0.9 && f.cargo.getOrDefault("octocraft:small_arms_ammo", 0) < 60, "a parked supply wagon feeds the division beside it from its load: " + f.cargo);
             var d = div(s, all[4]);
-            check.accept(d.supply < 0.1, "out of reach nothing comes by itself");
+            check.accept(d.supply <= 0.1001, "out of reach nothing comes by itself");
             full.stockpile.put("octocraft:artillery_shells", 100);
             dev.octocraft.war.Command.handle(player(s), dev.octocraft.war.Command.Op.ORDER, List.of(d.id.toString()), List.of(), "RESUPPLY", false);
             check.accept(d.order.type == dev.octocraft.war.Order.Type.RESUPPLY, "ordered to resupply");
@@ -11006,6 +11006,7 @@ final class DevDriver {
                     double pace = (d.x - x0[i]) / ((at - 120) / 20.0);
                     log(String.format("fastmarch: %s after %d s: %.0f blocks, %.2f a second (supply %.1f fodder %.1f); %d men, mean %.0f, farthest %.0f from its middle; %d vehicles, farthest %.0f", names[i], (at - 120) / 20, d.x - x0[i], pace, d.supply, d.fodder, men.size(), men.isEmpty() ? 0 : sum / men.size(), far, guns, gun));
                     if (at != 520) continue;
+                    check.accept(d.supply >= 1, names[i] + " uses no ammunition on the march: " + f2(d.supply));
                     check.accept(pace > 2, names[i] + " marches well over twice the old foot pace");
                     check.accept(!men.isEmpty() && sum / men.size() < 30 && far < 70, names[i] + "'s men keep up");
                     if (i == 1) check.accept(guns > 0 && gun < 70, "and so do the guns");

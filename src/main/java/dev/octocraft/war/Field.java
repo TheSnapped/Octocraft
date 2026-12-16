@@ -501,7 +501,7 @@ public final class Field {
             // supplies: ammunition, food and fodder each run down on their own (war.Logistics)
             double genUse = gen == null ? 1 : gen.useMul();
             boolean marching = d.order.next() != null && d.order.type.moves();
-            double use = 0.0006 + (inCombat ? 0.003 : 0) + (motorised(d) && d.order.next() != null ? 0.0008 : 0);
+            double use = inCombat ? 0.0036 : 0;                          // only fighting uses ammunition: not marching, not waiting
             if (has(d, "supply_company")) use *= 0.67;
             use *= Math.max(0.3, 1 - d.lawSupply) * genUse;           // logistics laws: less spilt and wasted on the way
             d.supply = Math.max(0, d.supply - use);

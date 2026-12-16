@@ -81,3 +81,4 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "add a automate feature for towns", "include mines and every production facility": `town/Automation.java`, `TownState.automate`, the switch in the Jobs panel; test `automate`.
 - **16 Dec**: "logistics should not be auto sending 1 coal": `LogisticsService.least`, `worth`, `fuelless`; test `worthload`.
 - **16 Dec**: "make railways build faster and be cheaper": `railway.json`, `Labour.TRACK_PACE`; test `railspeed`.
+- **16 Dec**: "the army shouldnt use ammo when walking": `Field` ammunition use only in combat; test `fastmarch`.
