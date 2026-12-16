@@ -22,6 +22,8 @@ public final class SupplyLine {
     public final UUID nation, from, to;
     /** item id -> amount, in the order they're loaded */
     public final Map<String, Integer> items;
+    /** item id -> the least of it a load must hold: the vehicles wait in the yard until they can take that much */
+    public final Map<String, Integer> wait = new LinkedHashMap<>();
     public final String carrier;
     public final boolean keep;
     public final int terminal;
@@ -69,6 +71,7 @@ public final class SupplyLine {
             e.putString("item", k);
             e.putInt("amount", v);
             e.putInt("sent", sentToday.getOrDefault(k, 0));
+            if (wait.getOrDefault(k, 0) > 0) e.putInt("wait", wait.get(k));
             list.add(e);
         });
         t.put("items", list);
@@ -85,11 +88,12 @@ public final class SupplyLine {
     }
 
     public static SupplyLine fromTag(CompoundTag t) {
-        Map<String, Integer> items = new LinkedHashMap<>(), sent = new LinkedHashMap<>();
+        Map<String, Integer> items = new LinkedHashMap<>(), sent = new LinkedHashMap<>(), wait = new LinkedHashMap<>();
         if (t.contains("items", Tag.TAG_LIST)) {
             for (Tag x : t.getList("items", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) x;
                 items.merge(e.getString("item"), e.getInt("amount"), Integer::sum);
+                if (e.getInt("wait") > 0) wait.put(e.getString("item"), e.getInt("wait"));
                 if (e.getInt("sent") > 0) sent.put(e.getString("item"), e.getInt("sent"));
             }
         } else {                                                       // a single-item line from before
@@ -101,6 +105,7 @@ public final class SupplyLine {
         l.status = t.getString("status");
         l.day = t.getLong("day");
         l.sentToday.putAll(sent);
+        l.wait.putAll(wait);
         if (t.hasUUID("tribute")) l.tribute = t.getUUID("tribute");     // lines saved before 0.3 have none
         return l;
     }

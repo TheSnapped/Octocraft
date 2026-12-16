@@ -34,7 +34,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class LogisticsScreen extends Screen implements StrategicUi {
     private static final int MAX_W = 480, GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM, GREEN = Theme.GREEN;
     private int W = MAX_W;
-    private static final int ROW = 14, TROW = 20, FORM_H = 12 + 22 * 3 + 14, MAX_H = 460;
+    private static final int ROW = 14, TROW = 20, FORM_H = 12 + 22 * 4 + 14, MAX_H = 460;
 
     // the new-line form survives reopening
     @Nullable private static UUID from, to;
@@ -45,8 +45,13 @@ public class LogisticsScreen extends Screen implements StrategicUi {
     /** goods added to the new line so far (item -> amount); empty: the line carries just the chosen item */
     private static final Map<String, Integer> cargo = new LinkedHashMap<>();
 
+    /** what a load must hold before the vehicles set off: the form's choice, and that of the goods added so far */
+    private static final Map<String, Integer> waits = new LinkedHashMap<>();
+    private static boolean waiting;
+    private static String waitText = "500";
+
     private final Screen parent;
-    private EditBox amount;
+    private EditBox amount, least;
     private int seenVersion;
     private int linesH = ROW, townsH = TROW, panelH;
     private final Scroller linesScroll = new Scroller(this::rebuild), townsScroll = new Scroller(this::rebuild);
@@ -89,6 +94,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
 
     private void rebuild() {
         if (amount != null) amountText = amount.getValue();
+        if (least != null) waitText = least.getValue();
         rebuildWidgets();
     }
 
@@ -303,7 +309,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         int[] r1 = cols(x, 0.30, 0.32, 0.25, 0.13), r2 = cols(x, 0.48, 0.28, 0.24), r3 = cols(x, 0.30, 0.50, 0.20);
         addRenderableWidget(Dropdown.button(Component.literal("From: " + townName(from)),
                 () -> mine.stream().map(t -> new Dropdown.Choice<>(t.id(), t.name())).toList(), from, id -> {
-                    if (!id.equals(from)) { item = null; cargo.clear(); terminal = SupplyLine.ANY; }
+                    if (!id.equals(from)) { item = null; cargo.clear(); waits.clear(); terminal = SupplyLine.ANY; }
                     from = id;
                     rebuild();
                 }).bounds(r1[0], fy, r1[1], 18).build());
@@ -333,12 +339,13 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             if (item == null || n <= 0) return;
             if (!cargo.containsKey(item) && cargo.size() >= LogisticsService.MAX_ITEMS) return;
             cargo.put(item, n);
+            if (leastOf(n) > 0) waits.put(item, leastOf(n)); else waits.remove(item);
             rebuild();
         }).bounds(r2[2], fy2, r2[3], 18).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "Add the item and amount to this line's cargo: one line can carry up to " + LogisticsService.MAX_ITEMS + " kinds of goods"))).build();
         addItem.active = item != null && (cargo.containsKey(item) || cargo.size() < LogisticsService.MAX_ITEMS);
         addRenderableWidget(addItem);
-        addRenderableWidget(Theme.button(Component.literal("Clear cargo"), b -> { cargo.clear(); rebuild(); })
+        addRenderableWidget(Theme.button(Component.literal("Clear cargo"), b -> { cargo.clear(); waits.clear(); rebuild(); })
                 .bounds(r2[4], fy2, r2[5], 18).build()).active = !cargo.isEmpty();
 
         int fy3 = fy2 + 22;
@@ -361,14 +368,15 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             String what;
             if (cargo.isEmpty()) {
                 if (item == null || n <= 0) return;
-                what = item;
+                what = item + "=" + n + ":" + leastOf(n);
             } else {
                 StringBuilder sb = new StringBuilder();
-                cargo.forEach((k, v) -> sb.append(sb.length() == 0 ? "" : ",").append(k).append('=').append(v));
+                cargo.forEach((k, v) -> sb.append(sb.length() == 0 ? "" : ",").append(k).append('=').append(v).append(':').append(waits.getOrDefault(k, 0)));
                 what = sb.toString();
             }
             send(LogisticsService.Op.ADD_LINE, from.toString(), to.toString(), what + "|" + carrier + "|" + terminal, Math.max(1, n), keep ? 1 : 0);
             cargo.clear();
+            waits.clear();
         }).bounds(r3[4], fy3, r3[5], 18).build();
         add.active = from != null && to != null && !from.equals(to) && (!cargo.isEmpty() || item != null);
         add.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(add.active ? "Start the supply line"
@@ -376,8 +384,25 @@ public class LogisticsScreen extends Screen implements StrategicUi {
                 : "Pick an item in stock to send")));
         addRenderableWidget(add);
 
+        // when the vehicles leave: with any fair load, or only once so much of the item is aboard
+        int fy4 = fy3 + 22;
+        int[] r4 = cols(x, 0.40, 0.14, 0.46);
+        addRenderableWidget(Dropdown.button(Component.literal(waiting ? "Don't send until filled with" : "Send with any fair load"),
+                () -> List.of(new Dropdown.Choice<>(false, "Send with any fair load"), new Dropdown.Choice<>(true, "Don't send until filled with")),
+                waiting, v -> { waiting = v; rebuild(); }).bounds(r4[0], fy4, r4[1], 18)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                        "Any fair load: the wagon, train or ship leaves with at least a quarter of one's room filled, or all that is wanted.\n"
+                                + "Filled with: it waits in the yard until it can take that much of the item. With several goods, each has its own"))).build());
+        least = new EditBox(font, r4[2] + 1, fy4 + 1, r4[3] - 2, 16, Component.literal("least"));
+        least.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("The least of the item to have aboard before leaving: up to the amount above")));
+        least.setValue(waitText);
+        least.setFilter(s -> s.matches("\\d{0,7}"));
+        least.setResponder(s -> waitText = s);
+        least.visible = waiting;
+        addRenderableWidget(least);
+
         // towns (scrolled): driving and auto-supply
-        int ty0 = fy3 + 22 + 14 + 14;
+        int ty0 = fy4 + 22 + 14 + 14;
         townsScroll.place(x + 4, ty0, x + W - 4, ty0 + townsH);
         townsScroll.content(Math.max(1, towns.size()) * TROW);
         for (int i = 0; i < towns.size(); i++) {
@@ -420,6 +445,11 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         carrier = l.carrier == null || l.carrier.isEmpty() ? "auto" : l.carrier;
         terminal = l.terminal;
         cargo.clear();
+        waits.clear();
+        waits.putAll(l.wait);
+        waiting = !l.wait.isEmpty();
+        if (waiting) waitText = String.valueOf(l.wait.getOrDefault(l.item(), l.wait.values().iterator().next()));
+        if (least != null) least.setValue(waitText);
         if (l.items.size() == 1) {
             item = l.item();
             amountText = String.valueOf(l.total());
@@ -438,7 +468,7 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         var m = dev.octocraft.client.ui.ContextMenu.titled(t.name())
                 .item("Open in the town view", () -> OctocraftClient.openTownView(minecraft, t.id()))
                 .item("Drive a vehicle…", () -> minecraft.setScreen(new dev.octocraft.client.rail.VehicleScreens.DriveScreen(this, t.id())))
-                .item("Send from here", "Put it in the form's From", () -> { from = t.id(); item = null; cargo.clear(); terminal = SupplyLine.ANY; rebuild(); })
+                .item("Send from here", "Put it in the form's From", () -> { from = t.id(); item = null; cargo.clear(); waits.clear(); terminal = SupplyLine.ANY; rebuild(); })
                 .item("Send to here", "Put it in the form's To", () -> { to = t.id(); rebuild(); })
                 .separator();
         boolean one = st != null && st.autoFrom != null;
@@ -449,6 +479,9 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             });
         m.openAt(mx, my);
     }
+
+    /** what the form says a load of the item must hold, never more than the amount {@code n}; 0: any load will do */
+    private static int leastOf(int n) { return waiting ? Math.min(n, parse(waitText)) : 0; }
 
     private static int parse(String s) {
         try { return Integer.parseInt(s); } catch (NumberFormatException e) { return 0; }
@@ -489,7 +522,9 @@ public class LogisticsScreen extends Screen implements StrategicUi {
             what.append(what.length() == 0 ? "" : ", ").append(e.getValue()).append(' ').append(itemName(e.getKey()));
         }
         Defs.Carrier c = Defs.CARRIERS.client().get(l.carrier);
-        return (l.locked() ? "Tribute: " : "") + townName(l.from) + " → " + townName(l.to) + ": " + (l.keep ? "keep " : "") + what + (l.keep ? "" : " /day")
+        StringBuilder full = new StringBuilder();
+        l.wait.forEach((k, v) -> full.append(full.length() == 0 ? ", in loads of " : ", ").append(v).append('+').append(l.items.size() > 1 ? " " + itemName(k) : ""));
+        return (l.locked() ? "Tribute: " : "") + townName(l.from) + " → " + townName(l.to) + ": " + (l.keep ? "keep " : "") + what + (l.keep ? "" : " /day") + full
                 + (c == null ? "" : " by " + c.name().toLowerCase())
                 + (l.terminal == SupplyLine.ANY ? "" : " from " + terminalName(l.from, l.terminal).replaceAll(" at .*", "").toLowerCase());
     }
@@ -531,12 +566,17 @@ public class LogisticsScreen extends Screen implements StrategicUi {
         int fy = linesTop() + linesH + 4;
         g.drawString(font, Component.translatable("ui.octocraft.logistics.new"), x + 8, fy, GOLD);
         // the cargo put together so far
-        int cy = fy + 12 + 22 * 3;
+        if (waiting) {
+            int[] r4 = cols(x, 0.40, 0.14, 0.46);
+            Theme.line(g, font, "of " + (item == null ? "the item" : itemName(item)) + " or more", r4[5], r4[4], fy + 12 + 22 * 3 + 5, TEXT, true);
+        }
+        int cy = fy + 12 + 22 * 4;
         String c;
         if (cargo.isEmpty()) c = "Cargo: just the item above (or add several with + Add to cargo)";
         else {
             StringBuilder sb = new StringBuilder("Cargo: ");
-            cargo.forEach((k, v) -> sb.append(sb.length() > 7 ? ", " : "").append(v).append(' ').append(itemName(k)));
+            cargo.forEach((k, v) -> sb.append(sb.length() > 7 ? ", " : "").append(v).append(' ').append(itemName(k))
+                    .append(waits.containsKey(k) ? " (loads of " + waits.get(k) + "+)" : ""));
             c = sb.toString();
         }
         Theme.line(g, font, c, W - 16, x + 8, cy + 2, cargo.isEmpty() ? DIM : TEXT, true);

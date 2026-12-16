@@ -31,7 +31,7 @@ public final class TrainModels {
      * animated group {kind, pivot x, pivot y, value, pivot z}: 1 wheel (value = radius, negative turns backwards),
      * 2 leg (phase), 3 ship's screw (rad per metre), 4 track (texture tiles per metre), 5 turret, 6 gun
      */
-    public record Part(RenderType type, float[] verts, float[] normals, float[] anim, float[] ao) {}
+    public record Part(RenderType type, float[] verts, float[] normals, float[] anim, float[] ao, boolean flag) {}
 
     /**
      * seat: where the driver model sits (x, y, z), or null. turret: the turret's pivot (x, z) or null. engine:
@@ -44,8 +44,8 @@ public final class TrainModels {
      * wreck: 0 for a sound vehicle, else a seed for the burn pattern of a burnt-out one; only: 0 every part, 1 all
      * but the turret and gun, 2 only the turret and gun (a turret blown off and lying apart)
      */
-    public record Pose(double travel, int shade, float turret, float gun, float recoil, long wreck, int only) {
-        public static Pose of(double travel, int shade) { return new Pose(travel, shade, 0, 0, 0, 0, 0); }
+    public record Pose(double travel, int shade, float turret, float gun, float recoil, long wreck, int only, @javax.annotation.Nullable ResourceLocation flag) {
+        public static Pose of(double travel, int shade) { return new Pose(travel, shade, 0, 0, 0, 0, 0, null); }
     }
 
     private static final Map<String, Model> cache = new HashMap<>();
@@ -119,6 +119,7 @@ public final class TrainModels {
                 }
                 byMat.computeIfAbsent(key, k -> new ArrayList<>()).add(quad);
             }
+            hoist(byMat);
             Map<String, float[]> smooth = smoothNormals(byMat);
             List<Part> parts = new ArrayList<>();
             byMat.forEach((key, quads) -> {
@@ -137,7 +138,7 @@ public final class TrainModels {
                 ResourceLocation tex = Octocraft.id("textures/train/" + mat + ".png");
                 // see-through glass (canopies, windows: "vehg_" atlases) is drawn translucent, after the rest
                 boolean glass = mat.startsWith("vehg_") || mat.equals("glass");
-                parts.add(new Part(glass ? RenderType.entityTranslucent(tex) : RenderType.entityCutoutNoCull(tex), verts, normals, anim, anyAo ? ao : null));
+                parts.add(new Part(glass ? RenderType.entityTranslucent(tex) : RenderType.entityCutoutNoCull(tex), verts, normals, anim, anyAo ? ao : null, mat.startsWith("nav_flag")));
             });
             String tender = o.has("tender") && !o.get("tender").isJsonNull() ? o.get("tender").getAsString() : null;
             float[] seat = null;
@@ -155,6 +156,24 @@ public final class TrainModels {
         } catch (Exception e) {
             Octocraft.LOGGER.warn("Train model {} unreadable: {}", rl, e.toString());
             return MISSING;
+        }
+    }
+
+    /** a ship's flag was modelled on a 4 m grid, a little off its staff: brought up against it */
+    private static void hoist(Map<String, List<float[]>> byMat) {
+        for (var e : byMat.entrySet()) {
+            if (!e.getKey().startsWith("nav_flag") || !byMat.containsKey("nav_spar")) continue;
+            float edge = -Float.MAX_VALUE, top = -Float.MAX_VALUE, staff = Float.MAX_VALUE, head = 0;
+            for (float[] q : e.getValue()) for (int i = 0; i < 4; i++) { edge = Math.max(edge, q[i * 5]); top = Math.max(top, q[i * 5 + 1]); }
+            for (float[] q : byMat.get("nav_spar")) {                   // an upright on the middle line, just before the flag
+                float x0 = Math.min(Math.min(q[0], q[5]), Math.min(q[10], q[15])), x1 = Math.max(Math.max(q[0], q[5]), Math.max(q[10], q[15]));
+                float y0 = Math.min(Math.min(q[1], q[6]), Math.min(q[11], q[16])), y1 = Math.max(Math.max(q[1], q[6]), Math.max(q[11], q[16]));
+                if (x1 - x0 > 0.2f || y1 - y0 < 1.5f || Math.abs(q[2]) > 0.15f || y0 > top || y1 < top - 2 || x0 < edge - 0.2f || x0 > edge + 2.5f) continue;
+                if (x0 < staff) { staff = x0; head = y1; }
+            }
+            if (staff == Float.MAX_VALUE) continue;
+            float dx = staff + 0.03f - edge, dy = Math.min(0, head - 0.1f - top);
+            for (float[] q : e.getValue()) for (int i = 0; i < 4; i++) { q[i * 5] += dx; q[i * 5 + 1] += dy; }
         }
     }
 
@@ -256,6 +275,7 @@ public final class TrainModels {
         double travel = st.travel();
         int shade = st.shade();
         for (Part part : m.parts()) {
+            if (part.flag() && st.flag() != null && st.wreck() == 0) { cloth(part, pose, buffers, light, st.flag()); continue; }
             float[] a = part.anim();
             int kind = a == null ? 0 : (int) a[0];
             boolean top = kind == 5 || kind == 6;
@@ -309,6 +329,30 @@ public final class TrainModels {
             else drawPart(part, pose, buffers, light, shade, du);
             if (moved) pose.popPose();
         }
+    }
+
+    /** the nation's own flag in place of the model's: hung from the same corner of the staff, half as long again as high, in still folds */
+    private static void cloth(Part part, PoseStack pose, MultiBufferSource buffers, int light, ResourceLocation flag) {
+        float fly = Float.MAX_VALUE, hoist = -Float.MAX_VALUE, top = -Float.MAX_VALUE, z = 0;
+        float[] v = part.verts();
+        for (int i = 0; i < v.length; i += 5) {
+            fly = Math.min(fly, v[i]);
+            hoist = Math.max(hoist, v[i]);
+            top = Math.max(top, v[i + 1]);
+            z += v[i + 2] * 5 / v.length;
+        }
+        float w = hoist - fly, h = w * dev.octocraft.world.Flag.H / dev.octocraft.world.Flag.W;
+        PoseStack.Pose p = pose.last();
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(flag));
+        int folds = 12;
+        for (int i = 0; i < folds; i++)
+            for (int c = 0; c < 4; c++) {                             // out along the top, back along the bottom
+                float u = (i + (c == 1 || c == 2 ? 1 : 0)) / (float) folds, d = c >= 2 ? 1 : 0;
+                float slope = (float) (Math.cos(u * 9) * 9 * u + Math.sin(u * 9)) * 0.045f;
+                int s = 255 - (int) (Math.min(1, Math.abs(slope)) * 60);
+                vc.addVertex(p, hoist - u * w, top - u * w * 0.05f - d * h, z + (float) Math.sin(u * 9) * 0.045f * u * w).setColor(s, s, s, 255).setUv(u, d)
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+            }
     }
 
     /**

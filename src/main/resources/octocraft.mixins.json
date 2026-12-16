@@ -16,6 +16,7 @@
   ],
   "client": [
     "ClientLevelTintMixin",
+    "CursorMixin",
     "LevelRendererMixin",
     "LevelRendererWeatherMixin",
     "WindowMixin"

@@ -37,6 +37,10 @@ public class TopDownScreen extends Screen {
 
     @Override
     public void tick() {
+        if (!cam.active()) {                              // the view was left while another window lay over it
+            minecraft.setScreen(null);
+            return;
+        }
         // Edge panning, unless the cursor rests on the mode's UI.
         if (cam.mode() == null || cam.mode().isOverUi(lastX, lastY) || dev.octocraft.client.ui.UiOverlay.isOpen()) return;
         double speed = 0.8 + cam.zoom() * 0.03;

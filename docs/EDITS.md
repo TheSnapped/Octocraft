@@ -41,3 +41,6 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "octocraft tech off button should only be accessible to me as the server owner and turn it off for everybody": owner-only command and button (`server.owners`).
 - **16 Dec**: "add a political part to the tech tree, IE discovery of communism and fascism and other government ideas so players can take them as laws with their own unique bonuses, also buff the national landmarks": POLITICS branch, 8 governments, 7 laws of theirs; landmarks x1.5-2. Goes live with the test run's hot fixes.
 - **16 Dec**: "include democratic republic and other western government types as well and make sure it all fits with the UI": 5 more governments and Free Enterprise; the Laws screen puts long lists in two columns.
+- **16 Dec**: "Cargo Transportation between towns should have a Dont send out until carriage/Train/Boat is filled with X amount of Y Item option": SupplyLine.wait, Logistics form row.
+- **16 Dec**: "the flags on the ships arent dynamic, make them use the flag the player designed or selected": VehicleRenderer.flag, TrainModels.cloth.
+- **16 Dec**: "the ledger button in the build menu doesnt work": TownBuildMode.keepsUnder, TopDownScreen.tick.

@@ -56,6 +56,11 @@ The full design is in docs/TECH_TREE.md.
 - Eight laws only one government may pass: Free Enterprise (Democratic Republic), the Planned Economy and the Workers' and Peasants' Army (Communism), War Corporations and the Party Militia (Fascism), the Welfare State (Social Democracy), Workers' Management (Syndicalist Union) and Scientific Management (Technocracy).
 - With the tech tree off, or under another government, these laws rest and the usual one stands in. Nothing is lost.
 
+### Trade and shipping
+- A supply line can wait for a set load: "Don't send until filled with" 500 iron, for example. The wagon, train or ship stays in the yard until it can take that much. With several goods on a line, each can have its own least load.
+- Fixed: the Ledger button in the town build view did nothing, and naming a building from there left you on a dead screen.
+- Ships fly the flag their nation designed or picked, in its real shape. A new flag goes up on every ship at once, and a captured ship flies her captor's.
+
 ### National landmarks
 - Their bonuses are about one and a half to two times as large, and a few have a second one.
 

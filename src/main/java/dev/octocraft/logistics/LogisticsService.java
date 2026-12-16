@@ -651,12 +651,88 @@ public final class LogisticsService {
         if (pr instanceof String reason) { l.status = reason; return; }
         Plan p = (Plan) pr;
         int threshold = Math.min(Math.min(wanted, room), Math.max(1, p.c.capacity() / 4));   // don't send near-empty vehicles
-        if (have < threshold) { l.status = "Gathering a load (" + have + "/" + threshold + ")"; return; }
+        boolean set = l.wait.keySet().stream().anyMatch(want::containsKey);            // the player said how full, not the quarter load
+        if (!set && have < threshold) { l.status = "Gathering a load (" + have + "/" + threshold + ")"; return; }
+        if (set) {
+            if (l.carrier.equals("auto")) {                              // the fastest whose vehicles can hold that much
+                Object big = roomier(server, w, l, a, sa, b, sb, want, p);
+                if (big instanceof String reason) { l.status = reason; return; }
+                p = (Plan) big;
+            }
+            String why = fill(l, p, a, sa, b, want, can, room);
+            if (why != null) { l.status = why; return; }
+        }
         Map<String, Integer> sent = send(server, w, p, l.nation, a, sa, b, can, l.id);
         int n = sent.values().stream().mapToInt(Integer::intValue).sum();
         if (n <= 0) { l.status = "Couldn't load"; return; }
         if (!l.keep) sent.forEach((k, v) -> l.sentToday.merge(k, v, Integer::sum));
         l.status = "Sent " + n + (sent.size() > 1 ? " (" + sent.size() + " kinds)" : "") + " by " + p.c.name().toLowerCase();
+    }
+
+    /** the goods a line waits for now, and how much of each its next load must hold */
+    private static Map<String, Integer> due(SupplyLine l, Map<String, Integer> want) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        l.wait.forEach((k, v) -> { int d = want.getOrDefault(k, 0); if (d > 0) out.put(k, l.keep ? v : Math.min(v, d)); });   // the last load of a day may be smaller
+        return out;
+    }
+
+    /** all the vehicles of this kind that leave from one yard of the town, full */
+    private static long yard(TownState sa, Defs.Carrier c) {
+        return (long) (c.vehicle().isEmpty() ? c.fleet() : Math.min(c.fleet(), fleet(sa, c))) * c.capacity();
+    }
+
+    /** {@code p}, or when its vehicles are too few for the set load the fastest kind that can hold it; else why that kind can't go now */
+    private static Object roomier(MinecraftServer server, WorldSnapshot w, SupplyLine l, TownRecord a, TownState sa, TownRecord b, TownState sb, Map<String, Integer> want, Plan p) {
+        int load = due(l, want).values().stream().mapToInt(Integer::intValue).sum();
+        if (load <= yard(sa, p.c)) return p;
+        Plan best = null;
+        String reason = null;
+        for (var e : Defs.CARRIERS.server().entrySet()) {
+            Defs.Carrier c = e.getValue();
+            if (load > yard(sa, c) || !known(w, l.nation, e.getKey(), c) || terminals(a, sa, c.terminal()).isEmpty() || terminal(sb, c.terminal()) == null) continue;
+            Object o = plan(server, w, l.nation, a, sa, b, sb, e.getKey(), l.terminal);
+            if (o instanceof Plan q) { if (best == null || q.seconds < best.seconds) best = q; }
+            else if (reason == null) reason = (String) o;
+        }
+        return best != null ? best : reason != null ? reason : p;
+    }
+
+    /**
+     * a line whose vehicles wait for a set load ({@link SupplyLine#wait}): why they wait still, or null when it is there. Then
+     * {@code can} is shared out so that each of those goods has its full measure aboard before anything else is loaded.
+     */
+    private static String fill(SupplyLine l, Plan p, TownRecord a, TownState sa, TownRecord b, Map<String, Integer> want, Map<String, Integer> can, int room) {
+        Map<String, Integer> must = new LinkedHashMap<>();
+        int load = 0;
+        for (var e : due(l, want).entrySet()) {
+            int due = want.get(e.getKey()), n = e.getValue();
+            String name = TownState.item(e.getKey()).getDescription().getString();
+            if (due < n) return "Loads of " + n + " " + name + ": " + b.name() + " needs only " + due + " now";
+            int spare = sa.spare(e.getKey());
+            if (spare < n) return "Filling: " + spare + " of " + n + " " + name;
+            must.put(e.getKey(), n);
+            load += n;
+        }
+        if (must.isEmpty()) return null;
+        if (load > room) return b.name() + " has room for only " + room + " of a load of " + load;
+        String kind = p.c.name().toLowerCase();
+        int cap = p.c.capacity(), per = p.c.fuelFor(p.length, 1);
+        if (load > yard(sa, p.c)) return "A load of " + load + " won't fit: the " + kind + "s hold " + yard(sa, p.c);
+        int ready = p.free;
+        if (p.c.fuel().isPresent() && per > 0) ready = Math.min(ready, sa.count(p.c.fuel().get()) / per);
+        if (load > (long) ready * cap) return ready < p.free ? "Waiting for fuel to carry " + load : "Waiting for more " + kind + "s to come home";
+        int space = (int) Math.min((long) ready * cap, room);
+        Map<String, Integer> out = new LinkedHashMap<>(must);
+        space -= load;
+        for (var e : can.entrySet()) {
+            int more = Math.min(space, Math.min(want.get(e.getKey()), Math.max(e.getValue(), must.containsKey(e.getKey()) ? sa.spare(e.getKey()) : 0)) - must.getOrDefault(e.getKey(), 0));
+            if (more <= 0) continue;
+            out.merge(e.getKey(), more, Integer::sum);
+            space -= more;
+        }
+        can.clear();
+        can.putAll(out);
+        return null;
     }
 
     /** supplies (id -> units) the town's construction sites still need: cost minus paid minus delivered */
@@ -803,16 +879,22 @@ public final class LogisticsService {
         }
         if (a.isEmpty() || b.isEmpty()) return Component.literal("Pick one of your towns, and one of yours or a trade partner's.");
         if (a.get().id().equals(b.get().id())) return Component.literal("Pick two different towns.");
-        // "item|carrier[|terminal]" (the amount given apart) or "item=n,item=n|carrier[|terminal]"
+        // "item|carrier[|terminal]" (the amount given apart) or "item=n[:least],item=n[:least]|carrier[|terminal]"
         String[] parts = itemAndCarrier.split("\\|", 3);
-        Map<String, Integer> items = new LinkedHashMap<>();
+        Map<String, Integer> items = new LinkedHashMap<>(), wait = new LinkedHashMap<>();
         for (String part : parts[0].split(",")) {
             String[] kv = part.split("=", 2);
             ResourceLocation item = ResourceLocation.tryParse(kv[0].trim());
             if (item == null || !BuiltInRegistries.ITEM.containsKey(item)) return Component.literal("Unknown item.");
-            int n1;
-            try { n1 = kv.length > 1 ? Integer.parseInt(kv[1].trim()) : amount; } catch (NumberFormatException e) { return Component.literal("Bad amount."); }
+            int n1, least = 0;
+            try {
+                String[] q = kv.length > 1 ? kv[1].trim().split(":", 2) : null;
+                n1 = q != null ? Integer.parseInt(q[0]) : amount;
+                if (q != null && q.length > 1) least = Integer.parseInt(q[1]);
+            } catch (NumberFormatException e) { return Component.literal("Bad amount."); }
             if (n1 < 1 || n1 > 1_000_000) return Component.literal("Amount must be 1 to 1,000,000.");
+            if (least < 0 || least > n1) return Component.literal("The load to wait for can't be more than the amount.");
+            if (least > 0) wait.put(item.toString(), least);
             items.merge(item.toString(), n1, (x, y) -> Math.min(1_000_000, x + y));
         }
         if (items.size() > MAX_ITEMS) return Component.literal("A supply line carries at most " + MAX_ITEMS + " kinds of goods.");
@@ -832,6 +914,7 @@ public final class LogisticsService {
         int id = 1;
         for (SupplyLine l : w.supplyLines) id = Math.max(id, l.id + 1);
         SupplyLine l = new SupplyLine(id, n.id, a.get().id(), b.get().id(), items, keep, carrier, terminal);
+        l.wait.putAll(wait);
         l.status = "Starting";
         w.supplyLines.add(l);
         dirty = true;

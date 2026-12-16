@@ -382,6 +382,12 @@ public class TownBuildMode implements CameraMode {
         cam.setZoom(55);
     }
 
+    /** the stock ledger and the name prompt lie over the view and come back to it */
+    @Override
+    public boolean keepsUnder(net.minecraft.client.gui.screens.Screen s) {
+        return s instanceof dev.octocraft.client.StockLedgerScreen || s instanceof dev.octocraft.client.NamePromptScreen;
+    }
+
     private TownRecord town() { return ClientTowns.town(townId).orElse(null); }
 
     private TownState state() { return ClientTowns.state(townId); }
@@ -706,7 +712,7 @@ public class TownBuildMode implements CameraMode {
      * The HUD is laid out in virtual units, scaled so the screen is always at least ~640 units wide
      * (at 1080p with GUI scale 4 the plain GUI would only be 480 wide and the panels would cover the map).
      */
-    static float ui() {
+    public static float ui() {
         var win = Minecraft.getInstance().getWindow();
         int gs = Math.max(1, (int) win.getGuiScale());
         int px = Math.max(1, Math.min(gs, win.getWidth() / 640));
@@ -960,7 +966,7 @@ public class TownBuildMode implements CameraMode {
                 if (inside(r, mx, my)) setRoadWidth(r[4]);
             return true;
         }
-        if (mx < LEFT_W && my >= TOP + 16) {
+        if (mx < LEFT_W && my >= TOP + 16 && my <= h - BOTTOM) {          // not the strip below it
             for (Row r : rows()) {
                 if (my < r.y || my >= r.y + ROW) continue;
                 if (r.header != null) {

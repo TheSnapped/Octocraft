@@ -18,6 +18,25 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         shadowRadius = 1.2f;
     }
 
+    /** whose each shipment, warship and settler ship is, as of the last sync */
+    private static final java.util.Map<java.util.UUID, java.util.UUID> OWNERS = new java.util.HashMap<>();
+    private static int owners = -1;
+
+    /** the flag her nation flies now (a captured ship her captor's), or null: the one painted for her culture */
+    public static ResourceLocation flag(VehicleEntity v) {
+        var w = dev.octocraft.client.ClientState.snapshot;
+        if (owners != dev.octocraft.client.ClientState.version) {
+            owners = dev.octocraft.client.ClientState.version;
+            OWNERS.clear();
+            for (var f : w.freight) if (f.nation != null) OWNERS.put(f.id, f.nation);
+            for (var c : w.convoys) if (c.nation() != null) OWNERS.put(c.id(), c.nation());
+        }
+        java.util.UUID id = v.freightId(), own = id == null ? null : OWNERS.get(id);
+        var n = own == null ? null : w.nations.get(own);
+        if (n == null && own != null) n = w.nationOf(own);               // kept under its player's name
+        return n == null ? null : dev.octocraft.client.FlagArt.texture(dev.octocraft.world.Flag.of(n));
+    }
+
     @Override
     public void render(VehicleEntity v, float entityYaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         TrainModels.Model m = TrainModels.of(v);
@@ -54,7 +73,7 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         }
         TrainModels.render(m, pose, buffers, light,
                 new TrainModels.Pose(travel, wreck ? 90 : 255, turret, gun,
-                        Mth.lerp(partial, v.recoilO, v.recoil), seed, 0));
+                        Mth.lerp(partial, v.recoilO, v.recoil), seed, 0, v.ship() && !wreck ? flag(v) : null));
         pose.popPose();
         if (v.model().startsWith("balloon_") && !wreck) {                // the cable down to the winch
             int down = v.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, v.getBlockX(), v.getBlockZ());

@@ -84,6 +84,10 @@ final class DevDriver {
 
     static void tick(Minecraft mc) {
         if (!enabled || handOver) return;
+        if (System.getenv("OCTOCRAFT_HIDDEN") != null) {                      // unseen and unheard, but played as if it had the focus
+            mc.setWindowActive(true);
+            if (org.lwjgl.openal.ALC10.alcGetCurrentContext() != 0) org.lwjgl.openal.AL10.alListenerf(org.lwjgl.openal.AL10.AL_GAIN, 0);
+        }
         if (!started) {
             if (mc.screen instanceof AccessibilityOnboardingScreen) {
                 mc.options.onboardAccessibility = false;
@@ -574,6 +578,9 @@ final class DevDriver {
         all.add(new Scenario("fuzz", fuzzSteps()));                   // nonsense through every request a client can send
         all.add(new Scenario("crowd", crowdSteps()));                 // far more of everything than a server will see
         if (tests.contains("livesweep")) all.add(new Scenario("livesweep", liveSweepSteps()));
+        all.add(new Scenario("ledgerbutton", ledgerButtonSteps()));
+        all.add(new Scenario("fillload", fillLoadSteps()));
+        all.add(new Scenario("shipflags", shipFlagSteps()));
         all.add(new Scenario("politics", politicsSteps()));
         all.add(new Scenario("techowner", techOwnerSteps()));
         all.add(new Scenario("uisweep", uiSweepSteps()));             // every screen, every button, at several GUI scales
@@ -7261,6 +7268,237 @@ final class DevDriver {
             for (String x : DevLimits.nonsense(s)) log("livesweep: WRONG " + x);
             pass("livesweep", ui[0].done && ui[0].found.isEmpty(), "every screen on the live world's copy");
         })));
+        return st;
+    }
+
+    /** a supply line whose vehicles wait for a set load; and the form for it */
+    private static List<Step> fillLoadSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 991000;
+        final String IRON = "minecraft:iron_ingot", BREAD = "minecraft:bread";
+        boolean[] ok = {true};
+        var check = checker("fillload", ok);
+        var ADD = dev.octocraft.logistics.LogisticsService.Op.ADD_LINE;
+        java.util.function.Function<MinecraftServer, dev.octocraft.world.SupplyLine> line = s -> dev.octocraft.world.OctoWorldData.get(s).state.supplyLines.getLast();
+        java.util.function.Function<MinecraftServer, List<dev.octocraft.world.Freight>> out = s -> dev.octocraft.world.OctoWorldData.get(s).state.freight.stream().filter(f -> f.line > 0).toList();
+        java.util.function.BiConsumer<MinecraftServer, java.util.Map<String, Integer>> stock = (s, m) -> { var sa = TownData.get(s).state(townNamed(s, "Fillham").id()); sa.stockpile.clear(); sa.stockpile.putAll(m); };
+        java.util.function.BiConsumer<MinecraftServer, String> order = (s, what) -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            w.supplyLines.clear();
+            w.freight.clear();
+            TownData.get(s).state(townNamed(s, "Emptyton").id()).stockpile.clear();
+            dev.octocraft.logistics.LogisticsService.handle(player(s), ADD, townNamed(s, "Fillham").id().toString(), townNamed(s, "Emptyton").id().toString(), what, 1000, what.endsWith("!") ? 0 : 1);
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            dev.octocraft.world.TerritoryService.createNation(p, "Fill Test", 0x2266CC, "british");
+            var n = w.nationOf(p.getUUID());
+            TownRecord a = testCity(s, new BlockPos(X, 0, 0), "Fillham", false, "supply_depot"), c = testCity(s, new BlockPos(X + 260, 0, 0), "Emptyton", false, "supply_depot");
+            giveTown(s, "Fillham", n.id);
+            giveTown(s, "Emptyton", n.id);
+            TownState sa = TownData.get(s).state(a.id()), sc = TownData.get(s).state(c.id());
+            sa.autoSupply = sc.autoSupply = TownState.AUTO_OFF;
+            BlockPos da = dev.octocraft.logistics.LogisticsService.terminal(sa, Octocraft.id("supply_depot")), dc = dev.octocraft.logistics.LogisticsService.terminal(sc, Octocraft.id("supply_depot"));
+            testRoad(s, "Fillham", "gravel_road", da.getX(), da.getZ() + 14, dc.getX(), dc.getZ() + 14, 4);
+            dev.octocraft.logistics.LogisticsService.invalidate();
+            w.supplyLines.clear();
+            dev.octocraft.logistics.LogisticsService.handle(p, ADD, a.id().toString(), c.id().toString(), IRON + "=1000:1001|auto", 1000, 1);
+            check.accept(w.supplyLines.isEmpty(), "a load bigger than the amount is refused");
+            dev.octocraft.logistics.LogisticsService.handle(p, ADD, a.id().toString(), c.id().toString(), IRON + "=1000:-5|auto", 1000, 1);
+            dev.octocraft.logistics.LogisticsService.handle(p, ADD, a.id().toString(), c.id().toString(), IRON + "=1000:x|auto", 1000, 1);
+            check.accept(w.supplyLines.isEmpty(), "and nonsense");
+            stock.accept(s, java.util.Map.of(IRON, 499));
+            order.accept(s, IRON + "=1000:500|auto");
+            var back = dev.octocraft.world.SupplyLine.fromTag(line.apply(s).toTag());
+            check.accept(back.wait.equals(java.util.Map.of(IRON, 500)), "saved: " + back.wait);
+        })));
+        st.add(step(130, (mc, s) -> s.execute(() -> {
+            check.accept(out.apply(s).isEmpty() && line.apply(s).status.startsWith("Filling: 499 of 500"), "one short: waits: " + line.apply(s).status);
+            stock.accept(s, java.util.Map.of(IRON, 500));
+        })));
+        st.add(step(260, (mc, s) -> s.execute(() -> {
+            var fs = out.apply(s);
+            check.accept(fs.size() == 1 && fs.getFirst().cargo.equals(java.util.Map.of(IRON, 500)), "filled: gone with " + fs.stream().map(f -> f.cargo).toList() + ": " + line.apply(s).status);
+            check.accept(fs.size() == 1 && fs.getFirst().vehicles == 2, "in two horse wagons");
+            stock.accept(s, java.util.Map.of(IRON, 9000));                         // 500 of the 1,000 under way: another load of 500 is due and no more
+        })));
+        st.add(step(390, (mc, s) -> s.execute(() -> {
+            check.accept(out.apply(s).stream().mapToInt(f -> f.items()).sum() == 1000, "the rest of the 1,000 follows, and no more: " + out.apply(s).stream().map(f -> f.cargo).toList());
+            stock.accept(s, java.util.Map.of(IRON, 9000));
+            order.accept(s, IRON + "=8000:5000|auto");
+        })));
+        st.add(step(520, (mc, s) -> s.execute(() -> {
+            check.accept(out.apply(s).isEmpty() && line.apply(s).status.contains("won't fit"), "more than all the wagons hold: says so: " + line.apply(s).status);
+            stock.accept(s, java.util.Map.of(BREAD, 5000, IRON, 90));
+            order.accept(s, BREAD + "=5000," + IRON + "=1000:100|auto");
+        })));
+        st.add(step(650, (mc, s) -> s.execute(() -> {
+            check.accept(out.apply(s).isEmpty() && line.apply(s).status.startsWith("Filling: 90 of 100"), "bread is ready, the iron isn't: waits: " + line.apply(s).status);
+            stock.accept(s, java.util.Map.of(BREAD, 5000, IRON, 100));
+        })));
+        st.add(step(780, (mc, s) -> s.execute(() -> {
+            var fs = out.apply(s);
+            check.accept(fs.size() == 1 && fs.getFirst().cargo.getOrDefault(IRON, 0) == 100 && fs.getFirst().cargo.getOrDefault(BREAD, 0) == 924, "both aboard, the iron not crowded out: " + fs.stream().map(f -> f.cargo).toList());
+            stock.accept(s, java.util.Map.of(IRON, 1500));
+            order.accept(s, IRON + "=3000:1500|auto");
+        })));
+        st.add(step(910, (mc, s) -> s.execute(() -> {
+            check.accept(out.apply(s).size() == 1 && out.apply(s).getFirst().items() == 1500 && !out.apply(s).getFirst().carrier.equals("wagon"), "too much for the horse wagons: the bigger ones take it: " + out.apply(s).stream().map(f -> f.vehicles + " " + f.carrier + " " + f.cargo).toList() + " " + line.apply(s).status);
+            stock.accept(s, java.util.Map.of(IRON, 20));
+            order.accept(s, IRON + "=1000:20|auto");
+        })));
+        st.add(step(1040, (mc, s) -> s.execute(() -> {
+            check.accept(out.apply(s).size() == 1, "a small set load goes, under a quarter wagon: " + line.apply(s).status);
+            stock.accept(s, java.util.Map.of(IRON, 900, BREAD, 300));
+            order.accept(s, IRON + "=1000:400|auto");
+            line.apply(s).items.put(BREAD, 200);
+            line.apply(s).wait.put(BREAD, 150);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(1055, (mc, s) -> mc.setScreen(new LogisticsScreen(null))));
+        st.add(step(1065, (mc, s) -> {
+            shot(mc, "oc_fill_any");
+            ((LogisticsScreen) mc.screen).copy(ClientState.snapshot.supplyLines.getLast());
+        }));
+        st.add(step(1075, (mc, s) -> {
+            shot(mc, "oc_fill_set");
+            for (var c : mc.screen.children()) if (c instanceof net.minecraft.client.gui.components.AbstractWidget b && b.visible) {
+                if (b.getX() < 0 || b.getY() < 0 || b.getX() + b.getWidth() > mc.screen.width || b.getY() + b.getHeight() > mc.screen.height) check.accept(false, "off the screen: " + b.getMessage().getString());
+                for (var o : mc.screen.children()) if (o != c && o instanceof net.minecraft.client.gui.components.AbstractWidget q && q.visible && q.getX() < b.getX() + b.getWidth() && b.getX() < q.getX() + q.getWidth()
+                        && q.getY() < b.getY() + b.getHeight() && b.getY() < q.getY() + q.getHeight()) check.accept(false, b.getMessage().getString() + " lies on " + q.getMessage().getString());
+            }
+            s.execute(() -> dev.octocraft.world.OctoWorldData.get(s).state.supplyLines.clear());
+            for (var c : List.copyOf(mc.screen.children()))
+                if (c instanceof net.minecraft.client.gui.components.Button b && b.active && b.getMessage().getString().equals(net.minecraft.network.chat.Component.translatable("ui.octocraft.logistics.add").getString())) { b.onPress(); return; }
+            check.accept(false, "the form's button");
+        }));
+        st.add(step(1110, (mc, s) -> s.execute(() -> {
+            var l = dev.octocraft.world.OctoWorldData.get(s).state.supplyLines;
+            check.accept(l.size() == 1 && l.getFirst().wait.equals(java.util.Map.of(IRON, 400, BREAD, 150)), "the form sends it: " + l.stream().map(q -> q.items + " " + q.wait).toList());
+            pass("fillload", ok[0], "vehicles wait for the load they are told to");
+        })));
+        return st;
+    }
+
+    /** the town view's Ledger button and its name prompt: clicked as a player would, and back to a view that still works */
+    private static List<Step> ledgerButtonSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("ledgerbutton", ok);
+        var cam = dev.octocraft.client.camera.TopDownCamera.INSTANCE;
+        java.util.function.BooleanSupplier working = () -> Minecraft.getInstance().screen instanceof dev.octocraft.client.camera.TopDownScreen && cam.active() && cam.mode() instanceof dev.octocraft.client.town.TownBuildMode;
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            command(s, "gamemode creative");
+            dev.octocraft.world.TerritoryService.createNation(p, "Ledger Test", 0x2266CC, "british");
+            var t = testCity(s, new BlockPos(995000, 0, 0), "Ledgerham", false, "supply_depot");
+            giveTown(s, "Ledgerham", dev.octocraft.world.OctoWorldData.get(s).state.nationOf(p.getUUID()).id);
+            command(s, "tp @a 995000 -40 30");
+        })));
+        st.add(step(80, (mc, s) -> {
+            var t = ClientTowns.towns().stream().filter(q -> q.name().equals("Ledgerham")).findFirst().orElseThrow();
+            cam.enter(new dev.octocraft.client.town.TownBuildMode(t.id()), 995000, 0);
+        }));
+        st.add(step(110, (mc, s) -> {
+            shot(mc, "oc_ledgerbtn_view");
+            check.accept(working.getAsBoolean(), "the town view is open");
+            float u = dev.octocraft.client.town.TownBuildMode.ui();
+            mc.screen.mouseClicked(20 * u, mc.screen.height - 13 * u, 0);
+            check.accept(mc.screen instanceof StockLedgerScreen, "a click on Ledger opens it: " + mc.screen);
+        }));
+        st.add(step(150, (mc, s) -> {
+            shot(mc, "oc_ledgerbtn_open");
+            check.accept(mc.screen instanceof StockLedgerScreen && cam.active(), "it stays open, the view behind it: " + mc.screen + ", view " + cam.active());
+            if (mc.screen != null) mc.screen.onClose();
+        }));
+        st.add(step(170, (mc, s) -> {
+            shot(mc, "oc_ledgerbtn_back");
+            check.accept(working.getAsBoolean(), "Back goes to the town view: " + mc.screen + ", view " + cam.active());
+            if (mc.screen != null) mc.setScreen(new NamePromptScreen(mc.screen, net.minecraft.network.chat.Component.literal("Name this building"), net.minecraft.network.chat.Component.literal("x"), "", 0, 20, v -> {}));
+        }));
+        st.add(step(200, (mc, s) -> {
+            check.accept(mc.screen instanceof NamePromptScreen && cam.active(), "naming a building keeps the view too: view " + cam.active());
+            if (mc.screen != null) mc.screen.onClose();
+        }));
+        st.add(step(220, (mc, s) -> {
+            check.accept(working.getAsBoolean(), "and back again");
+            cam.exit();
+            mc.setScreen(new dev.octocraft.client.camera.TopDownScreen(cam));          // a view with nothing behind it must not trap the player
+        }));
+        st.add(step(230, (mc, s) -> {
+            check.accept(mc.screen == null, "no dead view is left on the screen: " + mc.screen);
+            pass("ledgerbutton", ok[0], "the town view's windows open and close");
+        }));
+        return st;
+    }
+
+    /** ships fly the flag their nation chose, and change it with her or with her captor */
+    private static List<Step> shipFlagSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 993000;
+        boolean[] ok = {true};
+        var check = checker("shipflags", ok);
+        String[] ships = {"ship_clipper", "ship_man_of_war", "ship_ironclad", "ship_dreadnought", "ship_submarine"};
+        String mine = "H3|AE1C28,FFFFFF,21468B|STAR|FFD040|MIDDLE|", new_ = "STRIPES|1E6B3A,F4F0E0,401060|EAGLE|FFD040|CANTON|";
+        java.util.function.Function<Minecraft, List<dev.octocraft.vehicle.VehicleEntity>> seen = mc -> {
+            List<dev.octocraft.vehicle.VehicleEntity> l = new ArrayList<>();
+            for (var e : mc.level.entitiesForRendering()) if (e instanceof dev.octocraft.vehicle.VehicleEntity v && v.ship()) l.add(v);
+            return l;
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            command(s, "gamemode creative"); command(s, "time set noon"); command(s, "weather clear");
+            var p = player(s);
+            p.teleportTo(s.overworld(), X - 34, -50, 30, 180, 8);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            dev.octocraft.world.TerritoryService.createNation(p, "Flagland", 0x3060A0, "british");
+            dev.octocraft.world.OctoWorldData.get(s).state.nationOf(p.getUUID()).flag = mine;
+        })));
+        st.add(step(60, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            check.accept(dev.octocraft.world.Flag.parse(mine) != null && dev.octocraft.world.Flag.parse(new_) != null, "both test flags read");
+            for (int i = 0; i < ships.length; i++) dev.octocraft.vehicle.Convoys.spawnUnit(s.overworld(), n.id, n.id, ships[i], X, -i * 26, 90, new java.util.LinkedHashMap<>(), 100);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(110, (mc, s) -> {
+            var l = seen.apply(mc);
+            var want = FlagArt.texture(dev.octocraft.world.Flag.parse(mine));
+            check.accept(l.size() == ships.length && l.stream().allMatch(v -> want.equals(dev.octocraft.client.rail.VehicleRenderer.flag(v))), l.size() + " ships under the nation's flag");
+            for (var v : l) check.accept(dev.octocraft.client.rail.TrainModels.of(v).parts().stream().anyMatch(dev.octocraft.client.rail.TrainModels.Part::flag), v.look() + " has a flag to change");
+        }));
+        for (int i = 0; i < ships.length; i++) {
+            final int k = i;
+            st.add(step(115 + i * 24, (mc, s) -> {
+                var v = seen.apply(mc).stream().filter(q -> q.model().equals(ships[k])).findFirst().orElse(null);
+                if (v == null) return;
+                var m = dev.octocraft.client.rail.TrainModels.of(v);
+                float x = 0, y = 0;
+                for (var part : m.parts()) if (part.flag()) { x = part.verts()[0]; y = part.verts()[1]; }
+                double r = Math.toRadians(v.getYRot()), fx = v.getX() - Math.sin(r) * x, fy = v.getY() + y, fz = v.getZ() + Math.cos(r) * x;
+                s.execute(() -> command(s, String.format(java.util.Locale.ROOT, "tp @a %.2f %.2f %.2f facing %.2f %.2f %.2f", fx + 1.5, fy - 0.6, fz + 6.5, fx, fy + 0.6, fz)));
+            }));
+            st.add(step(135 + i * 24, (mc, s) -> shot(mc, "oc_flag_" + ships[k])));
+        }
+        st.add(step(260, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            w.nationOf(player(s).getUUID()).flag = new_;
+            var foe = testNation(s, "Captor", "french", 0xA04040);
+            foe.flag = "V3|21468B,FFFFFF,AE1C28|LILY|FFD040|MIDDLE|";
+            for (var f : w.freight) if (f.carrier.endsWith("ship_clipper")) f.nation = foe.id;
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(290, (mc, s) -> {
+            shot(mc, "oc_flag_changed");
+            var l = seen.apply(mc);
+            var want = FlagArt.texture(dev.octocraft.world.Flag.parse(new_));
+            var foe = ClientState.snapshot.nations.values().stream().filter(q -> q.name.equals("Captor")).findFirst().orElse(null);
+            check.accept(l.stream().filter(v -> !v.model().equals("ship_clipper")).allMatch(v -> want.equals(dev.octocraft.client.rail.VehicleRenderer.flag(v))), "a new flag: every ship hoists it at once");
+            check.accept(foe != null && l.stream().filter(v -> v.model().equals("ship_clipper")).allMatch(v -> FlagArt.texture(dev.octocraft.world.Flag.of(foe)).equals(dev.octocraft.client.rail.VehicleRenderer.flag(v))), "a captured ship flies her captor's");
+            pass("shipflags", ok[0] && !l.isEmpty(), "the nation's own flag at the stern");
+        }));
         return st;
     }
 

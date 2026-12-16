@@ -37,6 +37,7 @@ neoForge {
             gameDirectory = project.file('run-devtest')
             environment 'OCTOCRAFT_DEV', '1'
             environment 'OCTOCRAFT_TESTS', (project.findProperty('tests') ?: 'town').toString()
+            if (!project.hasProperty('seen')) environment 'OCTOCRAFT_HIDDEN', '1'      // no window, cursor or sound; -Pseen shows it
             programArguments.addAll '--width', '1600', '--height', '900'
         }
         // A playtest by hand on part of the real 1:500 map (client/DevDriver "showcase"): its own world and config
