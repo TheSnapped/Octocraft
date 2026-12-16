@@ -1094,7 +1094,7 @@ public class TownBuildMode implements CameraMode {
             for (Earthwork w : st.works) {
                 if (w.complete) continue;
                 boolean hl = w.id == hoveredBuilding || w.id == inspected;
-                workOutline(pose, level, w.x0, w.z0, w.x1, w.z1, w.kind == Earthwork.Kind.TRENCH || w.kind == Earthwork.Kind.CLEAR ? null : w.target,
+                workOutline(pose, level, w.x0, w.z0, w.x1, w.z1, w.kind == Earthwork.Kind.TRENCH || !w.kind.usesHeight() ? null : w.target,
                         hl ? 1f : 0.9f, hl ? 1f : 0.7f, hl ? 0.9f : 0.3f);
             }
         if (selectedWork != null) {

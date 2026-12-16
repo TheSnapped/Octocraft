@@ -71,6 +71,49 @@ public final class ArmyMapUi {
     }
 
     public static Layer layer = Layer.ARMY;
+    /** the open tab was clicked again: the layer's counters, list and panels are off the map until a tab is clicked (or something is selected) */
+    public static boolean hidden;
+    /** closed with its x: the division list, the navy's and the air service's panel (the tab, or picking something, opens them again) */
+    public static boolean listClosed, panelClosed;
+
+    /** the x on the right edge of a panel at the bottom */
+    static void closeButton(Consumer<Object> add, int x, int y, String tip, Runnable act) { button(add, x + 1, y, 15, 14, "×", tip, act, false); }
+
+    /** put away by its x: what was selected is let go, and the panel goes with it */
+    static void closePanel() {
+        NavyMapUi.cancel();
+        AirMapUi.cancel();
+        pending = null;
+        pendingOp = null;
+        pendingGunMark = false;
+        pendingPts.clear();
+        tool = Tool.NONE;
+        clickOff();
+        panelClosed = true;
+    }
+
+    /** a click on bare map: the selection and its panels go. True if there was anything to put away */
+    public static boolean clickOff() {
+        if (busy()) return false;
+        boolean any = BarracksUi.detail != null;
+        BarracksUi.detail = null;
+        if (layer != Layer.ARMY && !panelClosed) any = panelClosed = true;         // (the navy's panel stands there with nothing selected too)
+        switch (layer) {
+            case ARMY -> {
+                any |= !ClientArmy.SELECTED.isEmpty() || ClientArmy.selectedGeneral() != null;
+                ClientArmy.SELECTED.clear();
+                ClientArmy.general = null;
+                SquadView.PICKED.clear();
+            }
+            case NAVY -> {
+                any |= !NavyMapUi.SELECTED.isEmpty() || !NavyBattleUi.SHIPS.isEmpty();
+                NavyMapUi.SELECTED.clear();
+                NavyBattleUi.SHIPS.clear();
+            }
+            case AIR -> { any |= !AirMapUi.SELECTED.isEmpty(); AirMapUi.SELECTED.clear(); }
+        }
+        return any;
+    }
 
     /** an order waiting for its place on the map */
     private static Order.Type pending;
@@ -158,7 +201,13 @@ public final class ArmyMapUi {
         listX0 = Integer.MAX_VALUE;
         MOUSE[0] = mouseX;
         MOUSE[1] = mouseY;
+        if (v.inTheField() || !ClientArmy.SELECTED.isEmpty() || !NavyMapUi.SELECTED.isEmpty() || !AirMapUi.SELECTED.isEmpty()) hidden = false;
         layerTabs(g, font, width);
+        if (hidden) {
+            BarracksUi.render(g, font, v, mouseX, mouseY, width, height);
+            hits(g, font, mouseX, mouseY);
+            return;
+        }
         switch (layer) {
             case NAVY -> { RegionTools.render(g, font, v, mouseX, mouseY, List.of(dev.octocraft.war.Region.Kind.SEA)); NavyMapUi.render(g, v, mouseX, mouseY, width, height, o -> BUTTONS.add((Btn) o)); hits(g, font, mouseX, mouseY); return; }
             case AIR -> {
@@ -343,11 +392,17 @@ public final class ArmyMapUi {
         for (Layer l : Layer.values()) {
             if (l == Layer.AIR && !air) continue;
             String label = switch (l) { case ARMY -> "Army"; case NAVY -> "Navy"; case AIR -> "Air"; };
-            BUTTONS.add(new Btn(x, y, l == Layer.AIR ? 30 : 40, 14, label, l == Layer.AIR ? "Show and command your squadrons on the map" : "Show and command your " + label.toLowerCase() + " on the map", () -> {
-                layer = l;
+            BUTTONS.add(new Btn(x, y, l == Layer.AIR ? 30 : 40, 14, label, l == Layer.AIR ? "Show and command your squadrons on the map" : "Show and command your " + label.toLowerCase() + " on the map; click again to put it away", () -> {
                 pending = null;
                 pendingPts.clear();
-            }, layer == l));
+                boolean closed = l == Layer.ARMY ? listClosed : panelClosed;
+                listClosed = panelClosed = false;
+                if (layer == l && !hidden && !closed) {                              // the open tab again: off the map
+                    clickOff();
+                    hidden = true;
+                } else hidden = false;
+                layer = l;
+            }, layer == l && !hidden));
             x += l == Layer.AIR ? 32 : 42;
         }
         x += 4;
@@ -476,7 +531,8 @@ public final class ArmyMapUi {
             }
             return;
         }
-        int pw = Math.min(560, width - 12), x0 = (width - pw) / 2, y0 = height - 136;
+        int pw = Math.min(560, width - 44), x0 = (width - pw) / 2, y0 = height - 136;
+        closeButton(b -> BUTTONS.add((Btn) b), x0 + pw, y0, "Close: let go of the selection (or click the bare map)", ArmyMapUi::closePanel);
         panelTop = y0;
         panelX0 = x0;
         panelX1 = x0 + pw;
@@ -749,7 +805,7 @@ public final class ArmyMapUi {
     private static void list(GuiGraphics g, Font font, int width, int height) {
         List<Unit> own = new ArrayList<>();
         for (Unit u : ClientArmy.UNITS.values()) if (u.own != null) own.add(u);
-        if (own.isEmpty()) return;
+        if (own.isEmpty() || listClosed) return;
         own.sort((a, b) -> a.get("group").equals(b.get("group")) ? a.name.compareTo(b.name) : a.get("group").compareTo(b.get("group")));
         // the rows: an army group's heading before its divisions
         List<Object> rowsAll = new ArrayList<>();
@@ -762,7 +818,7 @@ public final class ArmyMapUi {
         }
         int x = width - COLUMN_W, y = listTop + 22;
         // room down to the order panel (or its place when nothing is selected)
-        int pw = Math.min(560, width - 12), panelRight = (width + pw) / 2;
+        int pw = Math.min(560, width - 44), panelRight = (width + pw) / 2 + 16;
         int bottom = ClientArmy.selectedUnits().isEmpty() ? height - 76                  // above the line and gun buttons
                 : panelRight <= x - 6 ? height - 24                                  // the order panel is clear of the column
                 : height - 230;     // above the panel, its general and cards
@@ -776,6 +832,7 @@ public final class ArmyMapUi {
         g.renderOutline(x - 4, y - 4, width - x, listY1 - y + 4, EDGE);
         String title = "Divisions (" + own.size() + ")" + (rowsAll.size() > rows ? "  " + (listScroll + 1) + "-" + (listScroll + rows) + " ▴▾" : "");
         g.drawString(font, title, x, y - 1, GOLD);
+        BUTTONS.add(new Btn(width - 18, y - 3, 13, 11, "×", "Close the list (the Army tab brings it back)", () -> listClosed = true, false));
         if (rowsAll.size() > rows) dev.octocraft.client.ui.Tips.region(MOUSE[0], MOUSE[1], x, y - 2, COLUMN_W - 8, 10,
                 "Scroll with the mouse wheel over the list for the rest");
         y += 11;
@@ -976,6 +1033,7 @@ public final class ArmyMapUi {
                 else if (button == 1 && r.menu() != null) r.menu().accept(new double[] {mx, my});
                 return true;
             }
+        if (hidden) return false;
         if (RegionTools.click(v, mx, my, button)) return true;
         if (layer == Layer.NAVY) return NavyMapUi.mouseClicked(v, mx, my, button);
         if (layer == Layer.AIR) return AirMapUi.mouseClicked(v, mx, my, button);
@@ -1097,6 +1155,7 @@ public final class ArmyMapUi {
 
     public static boolean mouseDragged(double mx, double my, int button) {
         if (BarracksUi.dragging()) return true;                            // a division dragged in the barracks list
+        if (hidden) return false;
         if (layer == Layer.NAVY && NavyMapUi.mouseDragged(mx, my, button)) return true;      // a ship's course and heading
         if (button == 0 && !Double.isNaN(boxX)) {
             boxX1 = mx;
@@ -1120,6 +1179,7 @@ public final class ArmyMapUi {
 
     public static boolean mouseReleased(View v, double mx, double my, int button) {
         if (button == 0 && BarracksUi.dragging()) { BarracksUi.released(mx, my); return true; }
+        if (hidden) return false;
         if (layer == Layer.NAVY) return NavyMapUi.mouseReleased(v, mx, my, button);          // ships in a sea battle
         if (layer != Layer.ARMY) return false;
         if (button == 0 && dragMarker != null) {                   // a waypoint dropped in its new place
@@ -1155,7 +1215,7 @@ public final class ArmyMapUi {
                     float[] p = v.unit(u.x(t), u.z(t));
                     if (p != null && p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1) ClientArmy.SELECTED.add(u.id);
                 }
-            } else if (!Screen.hasShiftDown() && unitAt(v, mx, my) == null && pending == null) { ClientArmy.SELECTED.clear(); ClientArmy.general = null; }
+            } else if (!Screen.hasShiftDown() && unitAt(v, mx, my) == null && pending == null) clickOff();
             boxX = Double.NaN;
             return box;
         }
@@ -1256,6 +1316,7 @@ public final class ArmyMapUi {
             MapKeys.helpOpen = true;
             return true;
         }
+        if (hidden) return false;
         if (layer == Layer.NAVY && NavyMapUi.keyPressed(key, mods)) return true;             // the sea battle's keys
         if (layer == Layer.ARMY && SquadView.key(key)) return true;
         boolean nothingSelected = layer == Layer.ARMY ? ClientArmy.selectedUnits().isEmpty() : layer == Layer.AIR ? AirMapUi.SELECTED.isEmpty() : NavyBattleUi.SHIPS.isEmpty() && NavyMapUi.SELECTED.isEmpty();

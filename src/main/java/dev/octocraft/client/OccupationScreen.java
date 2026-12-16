@@ -133,8 +133,8 @@ public class OccupationScreen extends Screen implements StrategicUi {
         }
         if (m != null) {
             List<dev.octocraft.client.ui.Choice<Occupation.Policy>> l = new ArrayList<>();
-            String[] what = {"The people live on there under your rule, and the village becomes your town", "The stores go with the troops; the people scatter (or are carried off under the slavery law)",
-                    "As requisition: the stores are taken and the people scatter", "The people are killed. An atrocity: the same lasting price as in a nation's town"};
+            String[] what = {"The people live on there under your rule, and the village becomes your town", "The village becomes your town and its people live on there; its stores go with the troops (and half its people, under the slavery law)",
+                    "As requisition: the stores are taken", "The people are killed and you hold an empty village. An atrocity: the same lasting price as in a nation's town"};
             for (Occupation.Policy p : Occupation.Policy.values())
                 if (p != Occupation.Policy.PILLAGE) l.add(new dev.octocraft.client.ui.Choice<>(p, p.title, true, what[p.ordinal()]));
             var d = addRenderableWidget(new dev.octocraft.client.ui.Dropdown<>(x + 58, y0() + h() - 22, 260, 16, "Native villages taken", l,

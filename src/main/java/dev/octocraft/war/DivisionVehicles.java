@@ -684,19 +684,11 @@ public final class DivisionVehicles {
         boolean limbered = d.guns == Drill.Form.LIMBERED && Drill.mix(d).has(Drill.Arm.GUNS);
         // the team drives on past the mark by its own length, so that the gun behind it lands on it
         double lead = v.size().length() / 2 + gun.size().length() / 2 + 0.3, lx = gs[0] + fx * lead, lz = gs[1] + fz * lead;
-        if (hitched && limbered && gd <= 60) { if (gd > 3) drive(v, lx, lz, d); else v.ai().halt(); return; }
-        if (limbered && !march) {
-            double hd = Math.hypot(gun.getX() - v.getX(), gun.getZ() - v.getZ());
-            if (hd < v.size().length() / 2 + gun.size().length() + 3) { gun.towedBy = v.getUUID(); v.ai().halt(); }
-            else drive(v, gun.getX(), gun.getZ(), d);
-            return;
-        }
-        if (hitched && d.guns == Drill.Form.UNLIMBERED && !march) { gun.towedBy = null; v.ai().halt(); return; }
-        if (gd > 60 && (hitched || Math.hypot(gun.getX() - v.getX(), gun.getZ() - v.getZ()) > 60)) {
+        if (late(gun, gd, d)) {
             // fallen far behind: gun and team catch up together, out of sight, limbered up; only onto ground a team
             // could have reached from where the gun stands (never up a cliff), else they come on the slow way
             double ahead = v.size().length() / 2 + gun.size().length() / 2 + 0.3;
-            double[] spot = catchUpSpot(level, gun, gs[0], gs[1]);
+            double[] spot = catchUpSpot(level, gun, gs[0], gs[1], d);
             if (spot != null) {
                 int ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(spot[0] + fx * ahead), (int) Math.floor(spot[1] + fz * ahead));
                 if (Math.abs(ty - spot[2]) > 1) ty = (int) spot[2];
@@ -707,6 +699,14 @@ public final class DivisionVehicles {
                 return;
             }
         }
+        if (hitched && limbered && gd <= 24) { if (gd > 3) drive(v, lx, lz, d); else v.ai().halt(); return; }
+        if (limbered && !march) {
+            double hd = Math.hypot(gun.getX() - v.getX(), gun.getZ() - v.getZ());
+            if (hd < v.size().length() / 2 + gun.size().length() + 3) { gun.towedBy = v.getUUID(); v.ai().halt(); }
+            else drive(v, gun.getX(), gun.getZ(), d);
+            return;
+        }
+        if (hitched && d.guns == Drill.Form.UNLIMBERED && !march) { gun.towedBy = null; v.ai().halt(); return; }
         if (hitched) {
             if (gd < MANHANDLE * 0.6 && !march) {                         // halted near its place: unhitch, the crew does the rest
                 gun.towedBy = null;
@@ -747,7 +747,31 @@ public final class DivisionVehicles {
      * ground from where it is, a step at a time (never up a cliff, never off a ship's deck); null if there is none
      * (it then comes on the slow way). Looked for at most once a second for each vehicle.
      */
-    static double[] catchUpSpot(ServerLevel level, VehicleEntity v, double x, double z) {
+    static double[] catchUpSpot(ServerLevel level, VehicleEntity v, double x, double z) { return catchUpSpot(level, v, x, z, null); }
+
+    /** ... with {@code d}: ground its men can walk to will do, where none can be got to from where it stands (a river or a cliff between) */
+    static double[] catchUpSpot(ServerLevel level, VehicleEntity v, double x, double z, @javax.annotation.Nullable Division d) {
+        double[] spot = catchUpSpot(level, v, x, z, v.getX(), standing(level, v), v.getZ());
+        if (spot != null || d == null) return spot;
+        int bx = (int) Math.floor(d.x), bz = (int) Math.floor(d.z);
+        if (!level.hasChunk(bx >> 4, bz >> 4)) return null;
+        return catchUpSpot(level, v, x, z, d.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz), d.z);
+    }
+
+    /**
+     * has it fallen behind its place: 40 blocks, or 24 for twenty seconds (stuck, or left at a river)? In a fight only a
+     * long way counts: guns are not to jump about under fire
+     */
+    private static boolean late(VehicleEntity v, double dist, Division d) {
+        long now = v.level().getGameTime();
+        var tag = v.getPersistentData();
+        boolean fight = d.status == Division.Status.ATTACKING || d.status == Division.Status.DEFENDING || d.status == Division.Status.FIRING;
+        if (dist <= 24 || fight) tag.putLong("oc_late", now);
+        else if (!tag.contains("oc_late")) tag.putLong("oc_late", now);
+        return dist > (fight ? 60 : 40) || now - tag.getLong("oc_late") > 400;
+    }
+
+    private static double[] catchUpSpot(ServerLevel level, VehicleEntity v, double x, double z, double fromX, double fromY, double fromZ) {
         if (v.shipUnder() != null) return null;                         // aboard a craft: it goes where she goes
         if ((level.getGameTime() + v.getId()) % 20 != 0) return null;
         for (int r = 0; r <= 20; r += 4) {
@@ -759,7 +783,7 @@ public final class DivisionVehicles {
                 if (!level.hasChunkAt(col)) continue;
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, col.getX(), col.getZ());
                 if (!level.getFluidState(col.atY(y - 1)).isEmpty()) continue;   // not into the water
-                if (walkable(level, v.getX(), standing(level, v), v.getZ(), cx, cz)) return new double[] {cx, cz, y};
+                if (walkable(level, fromX, fromY, fromZ, cx, cz)) return new double[] {cx, cz, y};
             }
         }
         return null;
@@ -1270,8 +1294,8 @@ public final class DivisionVehicles {
                     for (Live o : e.getValue()) if (VehicleSizes.armoured(o.v.model())) n++;
                     double[] at = armourStation(d, x.slot, Math.max(n, x.slot + 1));
                     double off = Math.hypot(at[0] - v.getX(), at[1] - v.getZ());
-                    if (off > 90) {
-                        double[] spot = catchUpSpot(level, v, at[0], at[1]);
+                    if (late(v, off, d)) {
+                        double[] spot = catchUpSpot(level, v, at[0], at[1], d);
                         if (spot != null) { v.puppet = false; v.moveTo(spot[0], spot[2], spot[1], d.facing, 0); }
                     }
                     boolean go = off > (v.getPersistentData().getBoolean("oc_moving") ? 1.5 : 5);
@@ -1282,6 +1306,10 @@ public final class DivisionVehicles {
                 }
                 if (VehicleSizes.antiAircraft(v.model())) {
                     double[] at = aaStation(d, x.slot);
+                    if (late(v, Math.hypot(at[0] - v.getX(), at[1] - v.getZ()), d)) {
+                        double[] spot = catchUpSpot(level, v, at[0], at[1], d);
+                        if (spot != null) v.moveTo(spot[0], spot[2], spot[1], d.facing, 0);
+                    }
                     if (Math.hypot(at[0] - v.getX(), at[1] - v.getZ()) > (marching(d) ? 3 : 12)) haul(level, v, at[0], at[1], Math.max(3, Field.speed(d, Field.Terrain.PLAINS)));
                     else antiAircraft(level, w, d, x, now);
                     continue;
@@ -1323,8 +1351,8 @@ public final class DivisionVehicles {
         double speed = pace(d);
         boolean lorry = false;                                        // a towed gun's lorry is alive: it goes with it
         for (Live o : all) if (o.tows == v && !o.v.isRemoved() && !o.v.wrecked()) lorry = true;
-        if (dist > 60 && !lorry) {                                    // fallen far behind: it catches up out of sight
-            double[] spot = catchUpSpot(level, v, at[0], at[1]);       // on ground it could have got to: not a cliff top
+        if (!lorry && late(v, dist, d)) {                             // fallen far behind: it catches up out of sight
+            double[] spot = catchUpSpot(level, v, at[0], at[1], d);    // on ground it could have got to: not a cliff top
             if (spot != null) {
                 v.moveTo(spot[0], spot[2], spot[1], v.getYRot(), 0);
                 v.ai().release();

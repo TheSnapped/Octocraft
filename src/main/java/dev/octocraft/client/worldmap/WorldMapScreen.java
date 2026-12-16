@@ -779,6 +779,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
             }, () -> { centreX = wx; centreZ = wz; });
             return true;
         }
+        if (!handled && !dragged && button == 0 && !overPanels(mx, my) && !hasShiftDown() && !hasControlDown()
+                && dev.octocraft.client.army.ArmyMapUi.clickOff()) return true;                  // a click off the army or fleet puts its panel away
         if (!handled && !dragged && button == 0 && !overPanels(mx, my) && hoverTown != null) {   // C18: pin its stock
             pinnedTown = hoverTown.id().equals(pinnedTown) ? null : hoverTown.id();
             return true;
@@ -904,6 +906,7 @@ public class WorldMapScreen extends Screen implements StrategicUi {
 
     /** C18: an own town's stock and today's production, under the cursor or pinned by a click on its dot */
     private void drawTownStock(GuiGraphics g, int mouseX, int mouseY) {
+        if (dev.octocraft.client.ui.UiOverlay.isOpen()) return;          // (its icons would show through the open menu)
         TownRecord t = dev.octocraft.client.army.ArmyMapUi.pointed ? null : hoverTown;
         int px, py;
         if (t != null) {

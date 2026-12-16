@@ -272,7 +272,7 @@
   "ui.octocraft.diplomacy": "Diplomacy",
   "ui.octocraft.tool.mark": "Mark",
   "ui.octocraft.tool_hint.mark": "Loop land to trade or demand",
-  "msg.octocraft.marked": "Marked %s chunks for a land exchange or ultimatum (Diplomacy screen).",
+  "msg.octocraft.marked": "Marked %s chunks for a land exchange, peace or ultimatum (Diplomacy screen).",
   "toast.octocraft.offer": "Offer from %s",
   "toast.octocraft.offer_body": "%s — see Diplomacy (M) or chat",
   "agreement.octocraft.embassy": "Embassy",

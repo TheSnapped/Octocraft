@@ -47,6 +47,14 @@ public final class TribesData extends SavedData {
     /** captives bought from the people (BondedTrade): purchases made, which raise their price. Absent in older saves */
     public final Map<String, Integer> purchases = new HashMap<>();
 
+    /** homeland chunks a people handed over in a peace or to a demand (no grievance for holding them) */
+    public final it.unimi.dsi.fastutil.longs.LongOpenHashSet ceded = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+
+    /** villages taken before they were ever built, and the nation they belong to: built there as its towns (Tribes#owed) */
+    public final Map<String, UUID> owed = new HashMap<>();
+    /** the villages taken before conquest handed them over were given to their takers, once */
+    public boolean handedOver;
+
     /** every war between natives and other nations ended once, when their wars of their own were taken out (0.3.3) */
     public boolean whitePeace;
 
@@ -95,6 +103,11 @@ public final class TribesData extends SavedData {
         CompoundTag pu = new CompoundTag();
         purchases.forEach(pu::putInt);
         tag.put("purchases", pu);
+        tag.putLongArray("ceded", ceded.toLongArray());
+        CompoundTag ow = new CompoundTag();
+        owed.forEach(ow::putUUID);
+        tag.put("owed", ow);
+        tag.putBoolean("handedOver", handedOver);
         tag.putBoolean("whitePeace", whitePeace);
         return tag;
     }
@@ -128,6 +141,10 @@ public final class TribesData extends SavedData {
         for (String k : rp.getAllKeys()) d.replies.put(k, rp.getString(k));
         CompoundTag pu = tag.getCompound("purchases");
         for (String k : pu.getAllKeys()) d.purchases.put(k, pu.getInt(k));
+        for (long c : tag.getLongArray("ceded")) d.ceded.add(c);
+        CompoundTag ow = tag.getCompound("owed");
+        for (String k : ow.getAllKeys()) if (ow.hasUUID(k)) d.owed.put(k, ow.getUUID(k));
+        d.handedOver = tag.getBoolean("handedOver");
         d.whitePeace = tag.getBoolean("whitePeace");
         return d;
     }

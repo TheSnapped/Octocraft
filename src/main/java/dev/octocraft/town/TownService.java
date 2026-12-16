@@ -532,6 +532,11 @@ public final class TownService {
             if (Math.abs(target - g) > Earthwork.MAX_DEPTH)
                 return Component.literal("At most " + Earthwork.MAX_DEPTH + " blocks above or below the ground there.");
         }
+        if (k == Earthwork.Kind.STRIP)
+            for (int x = Math.min(ax, bx); x <= Math.max(ax, bx); x++)
+                for (int z = Math.min(az, bz); z <= Math.max(az, bz); z++)
+                    if (Earthwork.depth(m.level, x, z) > Earthwork.MAX_DEPTH)
+                        return Component.literal("The water is too deep there to drain: at most " + Earthwork.MAX_DEPTH + " blocks.");
         Earthwork w = new Earthwork(m.state.nextBuildingId++, k, ax, az, bx, bz, target);
         w.status = "Queued";
         m.state.works.add(w);

@@ -486,9 +486,14 @@ public final class SettlementService {
         if (any) changed(server);
     }
 
-    /** a nation's towns are built, dressed and garrisoned in its culture: taken over, ceded or founded alike */
+    /**
+     * a nation's towns are built and dressed in its culture: taken over, ceded or founded alike. A native people's village
+     * keeps its own ways under any ruler
+     */
     static void alignCulture(MinecraftServer server, Nation n, TownRecord t) {
         TownState st = TownData.get(server).state(t.id());
+        var ways = Defs.STYLES.server().get(st.style);
+        if (st.ownWays || ways != null && ways.isNative()) return;
         String want = styleFor(n, st.style);
         if (want.equals(st.style)) return;
         st.style = want;

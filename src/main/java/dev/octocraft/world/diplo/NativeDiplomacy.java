@@ -27,7 +27,9 @@ import net.minecraft.server.level.ServerPlayer;
  * <ul>
  *   <li><b>embassy:</b> accepted unless at war;</li>
  *   <li><b>peace:</b> accepted once the war has lasted {@link #PEACE_AFTER_SECONDS}, or they have lost a village to you,
- *       or your gifts during the war come to {@link #PEACE_GIFTS} points. Never for their land or as subjects. Peace halves
+ *       or your gifts during the war come to {@link #PEACE_GIFTS} points. Never as subjects. For land (the chunks marked)
+ *       only when beaten: a village lost to you, or half their warriors fallen; then up to half of what they hold, never the
+ *       land round a standing village ({@link #cedable}). A demand (ultimatum) goes by the same rule; refused, it is war. Peace halves
  *       their grievance and starts a truce ({@link #TRUCE_SECONDS}, or the offer's longer one);</li>
  *   <li><b>trade agreement:</b> accepted if not at war, their goodwill is not below 0 and you haven't encroached on their
  *       land in the last {@link #ENCROACH_MEMORY_SECONDS};</li>
@@ -40,6 +42,8 @@ import net.minecraft.server.level.ServerPlayer;
  * War costs {@link #WAR_GOODWILL} goodwill; goodwill drifts back to 0 by a point a review. State in {@link TribesData}.
  */
 public final class NativeDiplomacy {
+    /** chunks round a standing village that it never hands over: it has to be taken */
+    public static final int VILLAGE_KEEPS = 3;
     public static int PEACE_AFTER_SECONDS = 900, PEACE_GIFTS = 10, TRUCE_SECONDS = 2400, ENCROACH_MEMORY_SECONDS = 600;
     public static final int WAR_GOODWILL = 10, GIFT_PER_GRIEVANCE = 5, MONEY_PER_POINT = 10, GOODS_PER_POINT = 16, MAX_GIFT_MONEY = 100_000;
 
@@ -68,6 +72,12 @@ public final class NativeDiplomacy {
                 yes = r[0] != null;
                 why = yes ? r[0] : r[1];
             }
+            case ULTIMATUM -> {                                       // a demand for land: yielded only by a beaten people
+                why = landRefusal(s, data, tribe, from, o.take().length);
+                yes = why == null;
+                if (yes) why = "they can't stand another war";
+            }
+            case LAND_EXCHANGE -> { yes = false; why = "they will not trade their land away. Only a lost war makes them give it up (a demand, or the terms of a peace)"; }
             case TRADE_AGREEMENT -> {
                 String r = tradeRefusal(s, data, tribe, from, now);
                 yes = r == null;
@@ -84,7 +94,10 @@ public final class NativeDiplomacy {
         if (yes) {
             Component err = DiplomacyService.accept(server, s, tribe, o);
             if (err != null) { yes = false; why = err.getString(); }
-            else if (o.kind() == Kind.PEACE) madePeace(data, tribe, from, o, now);
+            else if (o.kind() == Kind.PEACE || o.kind() == Kind.ULTIMATUM) {
+                for (long c : o.take()) data.ceded.add(c);
+                madePeace(data, tribe, from, o, now);                   // (a demand met brings the same truce)
+            }
         } else {
             DiplomacyService.decline(server, s, tribe, o);
         }
@@ -97,8 +110,11 @@ public final class NativeDiplomacy {
     /** {accept reason, null} or {null, refuse reason} */
     private static String[] peace(MinecraftServer server, WorldSnapshot s, TribesData data, Nation tribe, Nation from, Offer o, long now) {
         if (s.relation(tribe.id, from.id) != Relation.WAR) return new String[] {null, "there is no war"};
-        if (o.take().length > 0) return new String[] {null, "they will not give up their land for peace"};
         if (o.subject() != null) return new String[] {null, "they will not become anyone's subjects"};
+        if (o.take().length > 0) {
+            String r = landRefusal(s, data, tribe, from, o.take().length);
+            return r == null ? new String[] {"they are beaten, and give up " + o.take().length + " chunks of their land", null} : new String[] {null, r};
+        }
         String k = key(tribe.id, from.id);
         long began = data.warBegan.computeIfAbsent(k, x -> data.warSince.getOrDefault(x, now));
         long age = (now - began) / 20;
@@ -109,6 +125,53 @@ public final class NativeDiplomacy {
         if (gifts >= PEACE_GIFTS) return new String[] {"your gifts (" + gifts + " points) speak for you", null};
         return new String[] {null, "the war is only " + age / 60 + " of " + PEACE_AFTER_SECONDS / 60 + " minutes old, they have lost no village to you, and your gifts come to "
                 + gifts + " of " + PEACE_GIFTS + " points"};
+    }
+
+    /** a people gives up land only to a nation that has beaten it: a village taken, or half its warriors fallen */
+    private static boolean beaten(TribesData data, UUID tribe, UUID nation) {
+        return villagesLost(data, tribe, nation) > 0 || Tribes.broken(data, tribe);
+    }
+
+    /** a beaten people annexed whole: its villages are our towns and its land ours, and the people are a nation no more */
+    @Nullable
+    static Component annex(MinecraftServer server, WorldSnapshot s, Nation n, @Nullable Nation tribe) {
+        if (tribe == null || !Tribes.isTribe(tribe)) return Component.literal("Only native peoples can be annexed this way.");
+        if (s.relation(tribe.id, n.id) != Relation.WAR) return Component.literal("You have to be at war with the " + tribe.name + " to annex them.");
+        if (!beaten(TribesData.get(server), tribe.id, n.id))
+            return Component.literal("The " + tribe.name + " are not beaten: take a village of theirs, or fell half their warriors, and they can be annexed.");
+        DiplomacyService.broadcast(server, Component.literal("§6" + n.name + " has annexed the " + tribe.name + "."));
+        Tribes.annex(server, s, tribe.id, n.id);
+        refresh(server, s);
+        return null;
+    }
+
+    /** why they won't hand over this much land (null: they would) */
+    @Nullable
+    private static String landRefusal(WorldSnapshot s, TribesData data, Nation tribe, Nation from, int chunks) {
+        if (!beaten(data, tribe.id, from.id)) return "they are not beaten: they give up land only once you have taken a village of theirs, or half their warriors have fallen";
+        int most = s.claimCount(tribe.id) / 2;
+        return chunks > most ? "you ask for " + chunks + " chunks, and they will give up " + most + " at most at one time (half of what they hold)" : null;
+    }
+
+    /** of the land asked of a people, what it could hand over: not the ground round its standing villages, which have to be taken */
+    static long[] cedable(MinecraftServer server, Nation tribe, long[] take) {
+        java.util.Set<net.minecraft.world.level.ChunkPos> kept = new java.util.HashSet<>();
+        for (TownRecord t : OctoWorld.get(server).towns()) if (tribe.id.equals(t.nation())) kept.addAll(t.claims());
+        int[] h = tribe.homeland;
+        return java.util.Arrays.stream(take).filter(c -> {
+            var p = new net.minecraft.world.level.ChunkPos(c);
+            if (kept.contains(p)) return false;
+            for (int i = 0; i + 2 < h.length; i += 3)
+                if (Math.abs(h[i] - p.x) <= VILLAGE_KEEPS && Math.abs(h[i + 1] - p.z) <= VILLAGE_KEEPS) return false;
+            return true;
+        }).toArray();
+    }
+
+    /** minutes left of a truce with a people, 0 without one (no demands while it lasts) */
+    static long truceMinutes(MinecraftServer server, UUID tribe, UUID nation) {
+        Long until = TribesData.get(server).truce.get(key(tribe, nation));
+        long now = server.overworld().getGameTime();
+        return until == null || until <= now ? 0 : (until - now + 1199) / 1200;
     }
 
     /** after a peace with a people: half the grievance forgiven, a truce, the war's record cleared */
@@ -249,7 +312,8 @@ public final class NativeDiplomacy {
             int lost = villagesLost(data, tribe.id, n.id), gifts = data.gifted.getOrDefault(k, 0);
             boolean yes = lost > 0 || age >= PEACE_AFTER_SECONDS || gifts >= PEACE_GIFTS;
             return "Peace now: " + (yes ? "they would accept" : "they would refuse") + " (war " + age / 60 + "/" + PEACE_AFTER_SECONDS / 60
-                    + " min, villages lost " + lost + ", gifts " + gifts + "/" + PEACE_GIFTS + "; " + gw + ")";
+                    + " min, villages lost " + lost + ", gifts " + gifts + "/" + PEACE_GIFTS + "; " + gw + "). "
+                    + (beaten(data, tribe.id, n.id) ? "Beaten: you can annex them whole, or take land you mark, up to half of theirs" : "Not beaten: they would give up no land");
         }
         String truce = truce(data, k, now) ? ", truce " + (data.truce.get(k) - now) / 1200 + " min left" : "";
         String r = tradeRefusal(s, data, tribe, n, now);

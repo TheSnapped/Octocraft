@@ -401,7 +401,10 @@ public class SoldierEntity extends PathfinderMob {
             boolean pinned = suppression > 0.45 + 0.35 * xp && (post == null || post.act() != Tactics.Act.ASSAULT || xp < 0.3);
             double speed = post != null ? post.speed() : target != null ? 0.9 : 1.0;
             if (dist > 12 && (post == null || post.act() == Tactics.Act.MOVE || post.act() == Tactics.Act.REST)) speed = Math.max(speed, 1.3);
-            if (dist > 48) {                                              // fell far behind: catch up out of sight
+            // behind the others with nobody to shoot at: ten seconds to close up, then he is put back among them
+            if (dist <= 12 || target != null || d.status == Division.Status.ATTACKING || d.status == Division.Status.DEFENDING || d.status == Division.Status.FIRING || lateSince > now) lateSince = now;
+            if (dist > CATCH_UP || now - lateSince > 200) {
+                lateSince = now;
                 int y = Soldiers.standY(level, (int) Math.floor(at[0]), (int) Math.floor(at[1]));
                 if (at.length > 2) { cover = null; window = null; }  // not into a house out of sight: back to the line
                 teleportTo(at[0], y, at[1]);
@@ -506,7 +509,7 @@ public class SoldierEntity extends PathfinderMob {
             double f = Math.min(1.5, (now - d.steppedAt) / 20.0) - 1;
             double px = p[0] + d.vx * f, pz = p[1] + d.vz * f, ux = d.vx / pace, uz = d.vz / pace;
             double ex = px - getX(), ez = pz - getZ(), behind = ex * ux + ez * uz, err = Math.hypot(ex, ez);
-            if (err > 48) { steer(false); return false; }                   // fell far behind: the ordinary way catches him up
+            if (err > CATCH_UP) { steer(false); return false; }                   // fell far behind: the ordinary way catches him up
             want = Math.max(0.5, Math.min(pace * 1.6 + 2, pace + behind * 0.9));
             x = px + ux * Math.max(3, pace);                              // aims a second ahead of his place
             z = pz + uz * Math.max(3, pace);
@@ -772,12 +775,17 @@ public class SoldierEntity extends PathfinderMob {
             if (!startRiding(ride)) return false;                 // no room left: he marches with the rest
             return true;
         }
-        if (dist > 48 || d.afloat()) {                            // left far behind (or put aboard his landing craft)
+        if (dist > CATCH_UP || d.afloat()) {                            // left far behind (or put aboard his landing craft)
             teleportTo(ride.getX(), ride.getY(), ride.getZ());
             startRiding(ride);
         } else if (now % 10 == slot % 10) getNavigation().moveTo(ride, 1.3);
         return true;
     }
+
+    /** blocks behind his place at which a man is put back among the others at once (a shorter way behind, after ten seconds) */
+    private static final double CATCH_UP = 32;
+    /** the last time he was up with the others, or had an enemy before him */
+    private long lateSince = Long.MAX_VALUE / 2;
 
     /** blocks a soldier will go from his place in the line to get behind something */
     public static int COVER_SEARCH = 8;

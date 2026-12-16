@@ -29,7 +29,9 @@ public final class Earthwork {
         LEVEL("Level ground", "Cut and fill the ground to the height shown"),
         RAISE("Raise ground", "Fill hollows up to the height shown; nothing is cut"),
         LOWER("Lower ground", "Cut the ground down to the height shown; nothing is filled"),
-        TRENCH("Dig trench", "Dig the area out the depth shown below the ground");
+        TRENCH("Dig trench", "Dig the area out the depth shown below the ground"),
+        STRIP("Clear plants & water", "Clear everything off the ground: crops, grass, flowers, bushes, trees, snow and water. Where water goes on past the"
+                + " edge of the area, the edge is banked up with earth to keep it out");
 
         public final String label, help;
 
@@ -38,7 +40,7 @@ public final class Earthwork {
             this.help = help;
         }
 
-        public boolean usesHeight() { return this != CLEAR; }
+        public boolean usesHeight() { return this != CLEAR && this != STRIP; }
     }
 
     public final int id;
@@ -86,7 +88,7 @@ public final class Earthwork {
                 status = "Working (" + (step * 100 / columns()) + " %)";       // the next stretch is being loaded for them (TownService.works)
                 return true;
             }
-            if (inside(built, c) || work(level, st, c.getX(), c.getZ())) {
+            if (inside(built, c) || (kind == Kind.STRIP ? strip(level, st, built, c.getX(), c.getZ()) : work(level, st, c.getX(), c.getZ()))) {
                 if (inside(built, c)) step++;
                 else {
                     moved++;
@@ -97,8 +99,89 @@ public final class Earthwork {
             }
             step++;
         }
+        if (kind == Kind.STRIP && sweeps < 3 && wet(level, built)) {       // water that ran back meanwhile: once more over it
+            sweeps++;
+            step = 0;
+            return true;
+        }
         complete = true;
         status = "Done";
+        return false;
+    }
+
+    // ------------------------------------------------------------------ clearing plants and water
+
+    /** quiet changes: the water round about isn't set running while the work is half done */
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    private int sweeps;
+
+    /** water, what grows in it, and the ice on it (never a built block that happens to be waterlogged) */
+    static boolean water(BlockState s) {
+        if (s.is(Blocks.ICE) || s.is(Blocks.FROSTED_ICE)) return true;
+        return s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && !s.hasBlockEntity()
+                && (s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock || plant(s) || s.is(Blocks.BUBBLE_COLUMN));
+    }
+
+    /** anything that grows, and snow lying */
+    static boolean plant(BlockState s) {
+        if (s.hasBlockEntity()) return false;
+        Block b = s.getBlock();
+        return s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.is(BlockTags.CROPS) || s.is(BlockTags.SAPLINGS) || s.is(BlockTags.FLOWERS)
+                || b instanceof net.minecraft.world.level.block.BushBlock || b instanceof net.minecraft.world.level.block.GrowingPlantBlock
+                || b instanceof net.minecraft.world.level.block.VineBlock || b instanceof net.minecraft.world.level.block.SugarCaneBlock
+                || b instanceof net.minecraft.world.level.block.CactusBlock || b instanceof net.minecraft.world.level.block.BambooStalkBlock
+                || b instanceof net.minecraft.world.level.block.HugeMushroomBlock || b instanceof net.minecraft.world.level.block.CocoaBlock
+                || s.is(Blocks.BAMBOO_SAPLING) || s.is(Blocks.PUMPKIN) || s.is(Blocks.MELON) || s.is(Blocks.MOSS_CARPET) || s.is(Blocks.SNOW);
+    }
+
+    private static int surface(ServerLevel level, int x, int z) {
+        return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+    }
+
+    /** how deep the water stands at a column */
+    static int depth(ServerLevel level, int x, int z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, surface(level, x, z), z);
+        while (p.getY() > level.getMinBuildHeight() && !water(level.getBlockState(p)) && (level.getBlockState(p).isAir() || plant(level.getBlockState(p)))) p.move(0, -1, 0);
+        int n = 0;
+        while (p.getY() > level.getMinBuildHeight() && water(level.getBlockState(p))) { n++; p.move(0, -1, 0); }
+        return n;
+    }
+
+    /** the topmost plant of a column, or all its water at once; false when the ground (or anything built) is bare */
+    private boolean strip(ServerLevel level, TownState st, List<BoundingBox> built, int x, int z) {
+        int min = level.getMinBuildHeight();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, surface(level, x, z), z);
+        for (; p.getY() > min; p.move(0, -1, 0)) {
+            BlockState s = level.getBlockState(p);
+            if (s.isAir()) continue;
+            if (water(s)) {
+                int top = p.getY(), bottom = top;
+                while (bottom - 1 > min && water(level.getBlockState(p.set(x, bottom - 1, z)))) bottom--;
+                boolean bank = false;
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    int nx = x + d.getStepX(), nz = z + d.getStepZ();
+                    if (nx >= x0 && nx <= x1 && nz >= z0 && nz <= z1 && !inside(built, new BlockPos(nx, 0, nz))) continue;
+                    for (int y = bottom; y <= top && !bank; y++)
+                        bank = level.isLoaded(p.set(nx, y, nz)) && !level.getFluidState(p).isEmpty() || level.isLoaded(p) && water(level.getBlockState(p));
+                }
+                for (int y = top; y >= bottom; y--)
+                    level.setBlock(new BlockPos(x, y, z), !bank ? Blocks.AIR.defaultBlockState()
+                            : (y == top ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), QUIET);
+                return true;
+            }
+            if (!plant(s)) return false;
+            take(level, st, p.immutable(), s);
+            return true;
+        }
+        return false;
+    }
+
+    private boolean wet(ServerLevel level, List<BoundingBox> built) {
+        for (int x = x0; x <= x1; x++)
+            for (int z = z0; z <= z1; z++) {
+                BlockPos c = new BlockPos(x, 0, z);
+                if (level.isLoaded(c) && !inside(built, c) && depth(level, x, z) > 0) return true;
+            }
         return false;
     }
 

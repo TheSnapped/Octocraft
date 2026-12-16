@@ -210,7 +210,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             ry += 12;
         }
         Faction tf = s.factionOf(t.id);
-        ry = wrapped(Component.translatable("ui.octocraft.diplo.info", Culture.byId(t.culture).title(),
+        ry = wrapped(Component.translatable("ui.octocraft.diplo.info", native_(t) ? Component.literal("Native") : Culture.byId(t.culture).title(),
                 tf == null ? Component.translatable("ui.octocraft.no_faction") : Component.literal(tf.name)), rx, ry, DIM, 11);
         if (!t.landmarks.isEmpty())                                     // its national landmark (world/Landmarks)
             ry = wrapped(Component.literal("Landmark: " + dev.octocraft.world.Landmarks.describe(t, dev.octocraft.town.BuildingTypes.client())),
@@ -316,7 +316,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         }
         int give = 0, take = 0;
         for (long c : StrategicMapScreen.marked) {
-            UUID o = s.claims.get(c);
+            UUID o = s.ownerId(c);
             if (mine.id.equals(o)) give++;
             else if (t.id.equals(o)) take++;
         }
@@ -325,7 +325,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
         if (give + take == 0) ex.active = false;
         buttons.add(ex);
         if (mine.id.equals(s.overlordOf(t.id))) {               // my subject: my marked land handed over outright
-            List<Long> mineMarked = StrategicMapScreen.marked.stream().filter(c -> !s.claims.containsKey(c.longValue()) || mine.id.equals(s.claims.get(c.longValue()))).toList();
+            List<Long> mineMarked = StrategicMapScreen.marked.stream().filter(c -> s.ownerId(c) == null || mine.id.equals(s.claims.get(c.longValue()))).toList();
             Button grant = dev.octocraft.client.Theme.button(Component.translatable("ui.octocraft.diplo.grant_land", mineMarked.size()), btn -> {
                 PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.GRANT_LAND.ordinal(), t.id.toString(), "", "", mineMarked, List.of(), "", 0, replyHours));
                 StrategicMapScreen.marked.clear();
@@ -333,6 +333,14 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             grant.setTooltip(Tooltip.create(Component.translatable("ui.octocraft.diplo.grant_land.desc")));
             if (mineMarked.isEmpty()) grant.active = false;
             buttons.add(grant);
+        }
+        if (rel == Relation.WAR && native_(t)) {
+            Button an = dev.octocraft.client.Theme.button(Component.literal("Annex them whole…"), btn -> minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes -> {
+                if (yes) PacketDistributor.sendToServer(new OctoNetwork.DiploRequest(Op.ANNEX_NATIVES, t.id.toString()));
+                minecraft.setScreen(this);
+            }, Component.literal("Annex the " + t.name + "?"), Component.literal("All their villages become your towns and all their land yours. Their people live on there in their own ways.")))).build();
+            an.setTooltip(Tooltip.create(Component.literal("All their villages and land at once. They have to be beaten first: a village of theirs taken, or half their warriors fallen")));
+            buttons.add(an);
         }
         if (rel == Relation.WAR) {                  // terms: the marked land either way, a truce of the chosen length
             // the "become our subject" term (C31): only where they could be our subject
@@ -621,7 +629,7 @@ public class DiplomacyScreen extends Screen implements StrategicUi {
             List<Long> give = new ArrayList<>(), take = new ArrayList<>();
             if (kind == Kind.LAND_EXCHANGE || kind == Kind.ULTIMATUM || kind == Kind.PEACE) {
                 for (long c : StrategicMapScreen.marked) {
-                    UUID o = s.claims.get(c);
+                    UUID o = s.ownerId(c);
                     if (mine.id.equals(o) && kind != Kind.ULTIMATUM) give.add(c);
                     else if (t.id.equals(o)) take.add(c);
                 }

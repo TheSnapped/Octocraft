@@ -502,6 +502,7 @@ final class DevDriver {
         all.add(new Scenario("allycoal", allyCoalSteps()));
         all.add(new Scenario("repair", repairSteps()));
         all.add(new Scenario("landwork", landworkSteps()));
+        all.add(new Scenario("clearland", clearLandSteps()));
         all.add(new Scenario("nationview", nationViewSteps()));
         all.add(new Scenario("jobsui", jobsUiSteps()));
         all.add(new Scenario("seaclaim", seaClaimSteps()));
@@ -624,8 +625,12 @@ final class DevDriver {
         all.add(new Scenario("occupation", occupationSteps()));
         all.add(new Scenario("claimtown", claimTownSteps()));
         all.add(new Scenario("fastmarch", fastMarchSteps()));
+        all.add(new Scenario("stragglers", stragglerSteps()));
         all.add(new Scenario("resupply", resupplySteps()));
         all.add(new Scenario("farbuild", farBuildSteps()));
+        all.add(new Scenario("clickoff", clickOffSteps()));
+        all.add(new Scenario("nativeland", nativeLandSteps()));
+        all.add(new Scenario("villages", conqueredVillageSteps()));
         all.add(new Scenario("truce", truceSteps()));
         all.add(new Scenario("council", councilSteps()));
         all.add(new Scenario("market", marketSteps()));
@@ -3587,7 +3592,7 @@ final class DevDriver {
             var d = new dev.octocraft.war.Division(java.util.UUID.randomUUID(), ids[0], townNamed(s, "Bondholm").id(), "", "1st Column",
                     List.of("light_infantry", "light_infantry", "light_infantry", "cavalry"), 200, 0);
             d.placed = true; d.returnIdle = false;
-            d.x = v.centre().getX() + 0.5;
+            d.x = v.centre().getX() + 80.5;                          // held from its outskirts
             d.z = v.centre().getZ() + 0.5;
             w.divisions.add(d);
             ids[1] = d.id;
@@ -3604,7 +3609,11 @@ final class DevDriver {
             var d = w.divisions.stream().filter(x -> x.id.equals(ids[1])).findFirst().orElse(null);
             check.accept(ids[0].equals(data.taken.get(vk)), "the village is taken (" + data.taken.get(vk) + ")");
             TownRecord v = townNamed(s, "Republican Fork");
-            check.accept(v != null && v.nation() == null, "its council house stands empty to be taken over");
+            check.accept(v != null && ids[0].equals(v.nation()), "the village is our town now");
+            if (v != null) {
+                var vs = TownData.get(s).state(v.id());
+                check.accept(vs.style.startsWith("native_") && vs.population > 0, "in its people's own ways: " + vs.style + ", " + vs.population + " people left");
+            }
             if (v != null) {
                 var c = new net.minecraft.world.level.ChunkPos(v.centre());
                 check.accept(ids[0].equals(w.claims.get(c.toLong())) && ids[0].equals(w.claims.get(net.minecraft.world.level.ChunkPos.asLong(c.x + 5, c.z))),
@@ -3637,7 +3646,7 @@ final class DevDriver {
             var d = w.divisions.stream().filter(x -> x.id.equals(ids[2])).findFirst().orElse(null);
             check.accept(!w.nations.containsKey(zuni), "the Zuni are gone with their last village");
             log("conquest: cavalry column against spears: " + (d == null ? "-" : d.men + " of 120 men left, " + d.captives + " captives"));
-            dev.octocraft.world.Tribes.OCCUPY_SECONDS = 120;
+            dev.octocraft.world.Tribes.OCCUPY_SECONDS = 45;
             dev.octocraft.world.Tribes.SKIRMISH_SECONDS = 20;
             log("conquest: " + (ok[0] ? "PASS" : "FAIL"));
             dev.octocraft.world.OctoWorldData.get(s).setDirty();
@@ -3732,12 +3741,8 @@ final class DevDriver {
             check.accept(dev.octocraft.world.Tribes.conquerNow(s, "doab", "Agra", n.id), "Agra is conquered");
             agra = townNamed(s, "Agra");
             TownState ts = TownData.get(s).state(agra.id());
-            check.accept(agra.nation() == null, "its council house stands empty");
+            check.accept(n.id.equals(agra.nation()) && ts.style.equals("native_indian") | ts.style.equals("indian") && ts.population > 0, "it is our town, its people and ways kept: " + ts.style + ", " + ts.population + " people");
             check.accept(ts.buildings.size() == before, "every building stands after the conquest (" + before + " -> " + ts.buildings.size() + ")");
-            OctoWorld.get(s).setNation(s, agra, n.id);
-            dev.octocraft.world.SettlementService.tookOver(p, agra);
-            agra = townNamed(s, "Agra");
-            ts = TownData.get(s).state(agra.id());
             check.accept(n.id.equals(agra.nation()), "Agra is ours");
             check.accept(ts.buildings.size() == before && ts.buildings.stream().anyMatch(b -> b.type.getPath().equals("taj_mahal") && "indian".equals(b.style)),
                     "the Taj Mahal and the bazaar are ours as they stand (style " + ts.style + " for new building)");
@@ -9873,7 +9878,371 @@ final class DevDriver {
         return st;
     }
 
+    private static void annexNatives(MinecraftServer s, java.util.UUID tribe) {
+        dev.octocraft.world.diplo.DiplomacyService.handle(player(s), dev.octocraft.world.diplo.DiplomacyService.Op.ANNEX_NATIVES, tribe.toString(), "", "", List.of(), List.of(), "", 0, 24);
+    }
+
+    /** conquered villages belong to their taker: built or never built, taken now or before the change; in their own ways, till disbanded */
+    private static List<Step> conqueredVillageSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("villages", ok);
+        java.util.UUID[] me = new java.util.UUID[1], old = new java.util.UUID[1];
+        String[] names = new String[2];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Takers", 0x3B6FD9, "british");
+            var n = w.nationOf(p.getUUID());
+            me[0] = n.id;
+            p.setGameMode(GameType.CREATIVE);
+            p.teleportTo(s.overworld(), 3_000_000, -40, 0, 0f, 20f);
+            var t = tribeNation(s, "cheyenne");
+            w.setRelation(t.id, n.id, dev.octocraft.world.Relation.WAR);
+            var v = dev.octocraft.world.Tribes.DEFS.server().get("cheyenne").villages();
+            names[0] = v.get(0).name();
+            names[1] = v.get(1).name();
+            check.accept(dev.octocraft.world.Tribes.conquerNow(s, "cheyenne", names[0], n.id), names[0] + " (never built) is taken");
+            check.accept(dev.octocraft.world.TribesData.get(s).owed.size() == 1, "it is owed to us");
+        })));
+        st.add(step(700, (mc, s) -> s.execute(() -> {
+            var t = townNamed(s, names[0]);
+            check.accept(t != null && me[0].equals(t.nation()), "it went up as our town");
+            if (t == null) return;
+            var ts = TownData.get(s).state(t.id());
+            check.accept(ts.style.startsWith("native_") && ts.ownWays && ts.population > 0 && ts.buildings.size() > 2, "in its own ways: " + ts.style + ", " + ts.population + " people, " + ts.buildings.size() + " buildings");
+            var again = dev.octocraft.town.TownState.load(ts.save());
+            check.accept(again.ownWays && again.style.equals(ts.style), "and saved so");
+            check.accept(me[0].equals(dev.octocraft.world.OctoWorldData.get(s).state.claims.get(new ChunkPos(t.centre()).toLong())), "on our land");
+            // as a village taken before this: its people gone, belonging to nobody
+            ts.population = 0;
+            ts.ownWays = false;
+            OctoWorld.get(s).setNation(s, t, null);
+            old[0] = t.id();
+            dev.octocraft.world.TribesData.get(s).handedOver = false;
+            player(s).teleportTo(s.overworld(), t.centre().getX(), t.centre().getY() + 25, t.centre().getZ() + 40, 180f, 35f);
+        })));
+        st.add(step(800, (mc, s) -> s.execute(() -> {
+            var t = OctoWorld.get(s).town(old[0]).orElse(null);
+            var ts = TownData.get(s).state(old[0]);
+            check.accept(t != null && me[0].equals(t.nation()) && ts.ownWays && ts.population > 0, "one taken earlier is handed to us, its people back: " + ts.population);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(860, (mc, s) -> shot(mc, "oc_villages_town")));
+        st.add(step(880, (mc, s) -> {
+            var t = dev.octocraft.client.ClientTowns.towns().stream().filter(x -> x.id().equals(old[0])).findFirst().orElseThrow();
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(t.centre().getX(), t.centre().getZ(), 2);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(890, (mc, s) -> {
+            mc.screen.mouseClicked(mc.screen.width / 2.0, mc.screen.height / 2.0, 1);
+            mc.screen.mouseReleased(mc.screen.width / 2.0, mc.screen.height / 2.0, 1);
+        }));
+        st.add(step(905, (mc, s) -> {
+            shot(mc, "oc_villages_menu");
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.TownOp(dev.octocraft.world.SettlementService.Op.DISBAND_TOWN.ordinal(), old[0].toString()));
+        }));
+        st.add(step(1000, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            check.accept(OctoWorld.get(s).town(old[0]).isEmpty() && townNamed(s, names[0]) == null && dev.octocraft.world.TribesData.get(s).owed.isEmpty(), "disbanded, it stays gone");
+            // the rest of the people, whole
+            var chey = dev.octocraft.world.Tribes.nationId("cheyenne");
+            int before = w.claimCount(me[0]), theirs = w.claimCount(chey);
+            var data = dev.octocraft.world.TribesData.get(s);
+            var taken = data.taken.remove("cheyenne/" + names[0]);           // unbeaten: refused
+            annexNatives(s, chey);
+            check.accept(w.nations.containsKey(chey), "unbeaten, they can't be annexed");
+            data.taken.put("cheyenne/" + names[0], taken);
+            annexNatives(s, chey);
+            check.accept(!w.nations.containsKey(chey), "beaten, the people are annexed whole");
+            check.accept(w.claimCount(me[0]) >= before + theirs * 0.9, "with their land: " + before + " + " + theirs + " -> " + w.claimCount(me[0]));
+        })));
+        st.add(step(1700, (mc, s) -> s.execute(() -> {
+            var t = townNamed(s, names[1]);
+            check.accept(t != null && me[0].equals(t.nation()) && TownData.get(s).state(t.id()).ownWays, "its other villages go up as our towns");
+            pass("villages", ok[0], "conquered villages are ours in their own ways, can be disbanded, and a beaten people annexed whole");
+        })));
+        return st;
+    }
+
+    /** native land marked on the map and asked for: refused before they are beaten, given after; and an empty village disbanded */
+    private static List<Step> nativeLandSteps() {
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("nativeland", ok);
+        java.util.UUID[] ids = new java.util.UUID[3];
+        int[] at = new int[3], had = new int[1];
+        java.util.function.BiFunction<MinecraftServer, java.util.UUID, String> said = (s, tribe) ->
+                dev.octocraft.world.TribesData.get(s).replies.getOrDefault(dev.octocraft.world.diplo.NativeDiplomacy.key(tribe, ids[0]), "");
+        // draws the lasso round the east of the first village's homeland, opens the diplomacy screen and presses the proposal
+        BiConsumer<Minecraft, String> ask = (mc, button) -> {
+            mc.setScreen(new dev.octocraft.client.DiplomacyScreen(null, ids[1]));
+            var b = mc.screen.children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.Button x && x.getMessage().getString().startsWith(button))
+                    .map(w -> (net.minecraft.client.gui.components.Button) w).findFirst().orElse(null);
+            check.accept(b != null && b.active, "the button " + (b == null ? button + " is missing" : b.getMessage().getString()));
+            shot(mc, "oc_nativeland_" + button.toLowerCase().replace(' ', '_'));
+            if (b != null && b.active) b.onPress();
+        };
+        java.util.function.Consumer<Minecraft> mark = mc -> {
+            dev.octocraft.client.StrategicMapScreen.tool = dev.octocraft.client.StrategicMapScreen.Tool.MARK;
+            double x0 = (at[0] + 5) * 16, x1 = (at[0] + 8) * 16 + 15, z0 = (at[1] - 1) * 16, z1 = (at[1] + 1) * 16 + 15;
+            dev.octocraft.client.Lasso.begin(x0, z0);
+            for (double[] q : new double[][] {{x1, z0}, {x1, z1}, {x0, z1}, {x0, z0}}) dev.octocraft.client.Lasso.extend(q[0], q[1], 1);
+            dev.octocraft.client.Lasso.finish();
+            dev.octocraft.client.StrategicMapScreen.tool = dev.octocraft.client.StrategicMapScreen.Tool.SELECT;
+            check.accept(!dev.octocraft.client.StrategicMapScreen.marked.isEmpty(), "the lasso marks native land: " + dev.octocraft.client.StrategicMapScreen.marked.size() + " chunks");
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Landmark", 0x3B6FD9, "british");
+            var n = w.nationOf(p.getUUID());
+            var t = tribeNation(s, "cheyenne");
+            ids[0] = n.id; ids[1] = t.id;
+            at[0] = t.homeland[0]; at[1] = t.homeland[1]; at[2] = t.homeland[2];
+            log("nativeland: homeland of " + t.homeland.length / 3 + " villages, radius " + at[2]);
+            String k = dev.octocraft.world.diplo.NativeDiplomacy.key(t.id, n.id);
+            var data = dev.octocraft.world.TribesData.get(s);
+            for (var m : List.of(data.truce, data.warBegan, data.warSince, data.replies)) m.remove(k);
+            w.setRelation(t.id, n.id, dev.octocraft.world.Relation.NEUTRAL);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(30, (mc, s) -> { mark.accept(mc); ask.accept(mc, "Ultimatum"); }));
+        st.add(step(50, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            check.accept(w.relation(ids[0], ids[1]) == dev.octocraft.world.Relation.WAR && w.claimCount(ids[0]) == 0, "unbeaten, they refuse the demand and it is war: " + said.apply(s, ids[1]));
+        })));
+        st.add(step(70, (mc, s) -> { mark.accept(mc); ask.accept(mc, "Offer peace"); }));
+        st.add(step(90, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            check.accept(w.relation(ids[0], ids[1]) == dev.octocraft.world.Relation.WAR && w.claimCount(ids[0]) == 0, "unbeaten, no peace for their land: " + said.apply(s, ids[1]));
+            var data = dev.octocraft.world.TribesData.get(s);                     // then their warriors fall
+            for (var v : dev.octocraft.world.Tribes.DEFS.server().get("cheyenne").villages()) data.warriors.put("cheyenne/" + v.name(), 0);
+            had[0] = w.claimCount(ids[1]);
+        })));
+        st.add(step(110, (mc, s) -> { mark.accept(mc); ask.accept(mc, "Offer peace"); }));
+        st.add(step(130, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            int got = w.claimCount(ids[0]);
+            check.accept(w.relation(ids[0], ids[1]) == dev.octocraft.world.Relation.NEUTRAL && got > 0 && w.claimCount(ids[1]) == had[0] - got,
+                    "beaten, they give it up: " + got + " chunks are ours, theirs " + had[0] + " -> " + w.claimCount(ids[1]) + ": " + said.apply(s, ids[1]));
+            check.accept(dev.octocraft.world.TribesData.roundTrip(dev.octocraft.world.TribesData.get(s), s.registryAccess()).ceded.size() == got, "the cession is saved");
+        })));
+        st.add(step(150, (mc, s) -> {                                  // the ground round the village itself, and the truce
+            dev.octocraft.client.StrategicMapScreen.marked.clear();
+            var snap = dev.octocraft.client.ClientState.snapshot;         // (homelands overlap: one that is theirs)
+            for (var e : snap.nativeLand().long2ObjectEntrySet())
+                if (ids[1].equals(snap.ownerId(e.getLongKey()))) { dev.octocraft.client.StrategicMapScreen.marked.add(e.getLongKey()); break; }
+            ask.accept(mc, "Ultimatum");
+        }));
+        st.add(step(170, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            check.accept(w.relation(ids[0], ids[1]) == dev.octocraft.world.Relation.NEUTRAL && w.offers.isEmpty(), "no demands during the truce");
+            // a village standing empty on our land
+            BlockPos c = new BlockPos(at[0] * 16 + 8 + 6 * 16, 64, at[1] * 16 + 8);
+            var t = OctoWorld.get(s).createTown(s, "Emptyhouse", null, c, net.minecraft.world.level.Level.OVERWORLD);
+            ids[2] = t.id();
+            check.accept(ids[0].equals(w.claims.get(new ChunkPos(c).toLong())), "it stands on our land");
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(190, (mc, s) -> {
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(at[0] * 16 + 8 + 6 * 16, at[1] * 16 + 8, 2);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+        }));
+        st.add(step(200, (mc, s) -> {
+            double x = mc.screen.width / 2.0, y = mc.screen.height / 2.0;
+            mc.screen.mouseClicked(x, y, 1);
+            mc.screen.mouseReleased(x, y, 1);
+        }));
+        st.add(step(215, (mc, s) -> {
+            shot(mc, "oc_nativeland_menu");
+            check.accept(dev.octocraft.client.ui.UiOverlay.isOpen(), "the village's menu opens");
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.TownOp(dev.octocraft.world.SettlementService.Op.DISBAND_TOWN.ordinal(), ids[2].toString()));
+        }));
+        st.add(step(235, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            check.accept(OctoWorld.get(s).town(ids[2]).isEmpty(), "the empty village is gone");
+            check.accept(ids[0].equals(w.claims.get(ChunkPos.asLong(at[0] + 6, at[1]))), "and its land is still ours");
+            pass("nativeland", ok[0], "native land marked and asked for, an empty village disbanded");
+        })));
+        return st;
+    }
+
+    /** the world map: a click on bare map puts the army's or fleet's panel away, a drag doesn't, and the tabs switch off */
+    private static List<Step> clickOffSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 2_090_000;
+        boolean[] ok = {true};
+        var check = checker("clickoff", ok);
+        java.util.UUID[] id = new java.util.UUID[1];
+        BiConsumer<Minecraft, Boolean> click = (mc, drag) -> {        // on bare map, left of the middle; a drag goes 30 px
+            double x = mc.screen.width * 0.4, y = mc.screen.height * 0.3;
+            mc.screen.mouseClicked(x, y, 0);
+            if (drag) for (int i = 1; i <= 3; i++) mc.screen.mouseDragged(x + i * 10, y, 0, 10, 0);
+            mc.screen.mouseReleased(x + (drag ? 30 : 0), y, 0);
+        };
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Clickland", 0x2266CC, "british");
+            p.teleportTo(s.overworld(), X, -40, 0, 0f, 30f);
+            id[0] = fieldDiv(s, w.nationOf(p.getUUID()).id, "Click Foot", X, 0, LI, LI, LI).id;
+            navyFleet(s, w.nationOf(p.getUUID()).id, "Click Fleet", X + 60, 60, dev.octocraft.war.navy.ShipClass.FRIGATE);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(80, (mc, s) -> {
+            dev.octocraft.client.army.ArmyMapUi.layer = dev.octocraft.client.army.ArmyMapUi.Layer.ARMY;
+            dev.octocraft.client.worldmap.WorldMapScreen.focus(X, 0, 1);
+            mc.setScreen(new dev.octocraft.client.worldmap.WorldMapScreen(null));
+            dev.octocraft.client.army.ClientArmy.SELECTED.add(id[0]);
+        }));
+        st.add(step(110, (mc, s) -> shot(mc, "oc_clickoff_army")));
+        st.add(step(115, (mc, s) -> {
+            click.accept(mc, true);
+            check.accept(!dev.octocraft.client.army.ClientArmy.SELECTED.isEmpty(), "dragging the map keeps the division selected");
+            click.accept(mc, false);
+            check.accept(dev.octocraft.client.army.ClientArmy.SELECTED.isEmpty(), "a click on bare map puts its panel away");
+            dev.octocraft.client.army.ArmyMapUi.layer = dev.octocraft.client.army.ArmyMapUi.Layer.NAVY;
+        }));
+        st.add(step(125, (mc, s) -> {
+            for (var f : dev.octocraft.client.army.NavyMapUi.fleets()) if (f.getBoolean("own")) dev.octocraft.client.army.NavyMapUi.SELECTED.add(f.getString("id"));
+            check.accept(!dev.octocraft.client.army.NavyMapUi.SELECTED.isEmpty(), "a fleet selected");
+        }));
+        st.add(step(135, (mc, s) -> shot(mc, "oc_clickoff_navy")));
+        st.add(step(140, (mc, s) -> {
+            click.accept(mc, true);
+            check.accept(!dev.octocraft.client.army.NavyMapUi.SELECTED.isEmpty(), "dragging the map keeps the fleet selected");
+            click.accept(mc, false);
+            check.accept(dev.octocraft.client.army.NavyMapUi.SELECTED.isEmpty() && dev.octocraft.client.army.ArmyMapUi.panelClosed, "a click on bare map puts its panel away");
+        }));
+        st.add(step(142, (mc, s) -> {                                  // the navy's own x, with a fleet selected again
+            for (var f : dev.octocraft.client.army.NavyMapUi.fleets()) if (f.getBoolean("own")) dev.octocraft.client.army.NavyMapUi.SELECTED.add(f.getString("id"));
+        }));
+        st.add(step(145, (mc, s) -> {
+            check.accept(!dev.octocraft.client.army.ArmyMapUi.panelClosed, "a fleet selected opens it again");
+            int pw = Math.min(560, mc.screen.width - 44), x = (mc.screen.width + pw) / 2 + 6, y = mc.screen.height - 60 + 6;
+            mc.screen.mouseClicked(x, y, 0);
+            mc.screen.mouseReleased(x, y, 0);
+            check.accept(dev.octocraft.client.army.ArmyMapUi.panelClosed && dev.octocraft.client.army.NavyMapUi.SELECTED.isEmpty(), "its x closes it");
+        }));
+        st.add(step(147, (mc, s) -> shot(mc, "oc_clickoff_navy_closed")));
+        st.add(step(148, (mc, s) -> {                                  // the tab brings it back
+            int x = mc.screen.width - dev.octocraft.client.army.ArmyMapUi.COLUMN_W - 4 + 42 + 10, y = dev.octocraft.client.army.ArmyMapUi.listTop + 6;
+            mc.screen.mouseClicked(x, y, 0);
+            mc.screen.mouseReleased(x, y, 0);
+            check.accept(!dev.octocraft.client.army.ArmyMapUi.panelClosed && !dev.octocraft.client.army.ArmyMapUi.hidden, "the tab brings it back");
+        }));
+        st.add(step(150, (mc, s) -> {                                  // the Navy tab, open, clicked again
+            int x = mc.screen.width - dev.octocraft.client.army.ArmyMapUi.COLUMN_W - 4 + 42 + 10, y = dev.octocraft.client.army.ArmyMapUi.listTop + 6;
+            mc.screen.mouseClicked(x, y, 0);
+            mc.screen.mouseReleased(x, y, 0);
+            check.accept(dev.octocraft.client.army.ArmyMapUi.hidden, "the open tab clicked again switches the layer off");
+        }));
+        st.add(step(160, (mc, s) -> shot(mc, "oc_clickoff_hidden")));
+        st.add(step(165, (mc, s) -> {
+            int x = mc.screen.width - dev.octocraft.client.army.ArmyMapUi.COLUMN_W - 4 + 10, y = dev.octocraft.client.army.ArmyMapUi.listTop + 6;
+            mc.screen.mouseClicked(x, y, 0);
+            mc.screen.mouseReleased(x, y, 0);
+            check.accept(!dev.octocraft.client.army.ArmyMapUi.hidden && dev.octocraft.client.army.ArmyMapUi.layer == dev.octocraft.client.army.ArmyMapUi.Layer.ARMY, "and a tab brings it back");
+            dev.octocraft.client.army.ClientArmy.SELECTED.add(id[0]);
+        }));
+        st.add(step(170, (mc, s) -> {                                  // the army's two: the orders and the list
+            int pw = Math.min(560, mc.screen.width - 44), x = (mc.screen.width + pw) / 2 + 6, y = mc.screen.height - 136 + 6;
+            mc.screen.mouseClicked(x, y, 0);
+            mc.screen.mouseReleased(x, y, 0);
+            check.accept(dev.octocraft.client.army.ClientArmy.SELECTED.isEmpty(), "the order panel's x closes it");
+        }));
+        st.add(step(175, (mc, s) -> {
+            int x = mc.screen.width - 12, y = dev.octocraft.client.army.ArmyMapUi.listTop + 24;
+            mc.screen.mouseClicked(x, y, 0);
+            mc.screen.mouseReleased(x, y, 0);
+            check.accept(dev.octocraft.client.army.ArmyMapUi.listClosed, "the division list's x closes it");
+        }));
+        st.add(step(180, (mc, s) -> shot(mc, "oc_clickoff_army_closed")));
+        st.add(step(185, (mc, s) -> {
+            mc.setScreen(null);
+            pass("clickoff", ok[0], "the army and navy panels can be clicked off");
+        }));
+        return st;
+    }
+
     /** a town builds its houses, roads and earthworks with no player within thousands of blocks */
+    private static List<Step> clearLandSteps() {              // crops, plants, a pond and a strip of open water cleared by the labourers
+        List<Step> st = new ArrayList<>();
+        final int X = 2_170_000;
+        boolean[] ok = {true};
+        var check = checker("clearland", ok);
+        java.util.UUID[] town = new java.util.UUID[1];
+        int[] at = new int[4];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(s.overworld(), X, -30, 0, 0f, 30f);
+            TownRecord t = testCity(s, new BlockPos(X, 0, 0), "Clearstead", false, "workers_housing");
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Clearing", 0x2266CC, "british");
+            giveTown(s, "Clearstead", w.nationOf(p.getUUID()).id);
+            town[0] = t.id();
+            TownState ts = TownData.get(s).state(t.id());
+            ts.population = 60;
+            var l = s.overworld();
+            int ax = at[0] = t.centre().getX() - 40, az = at[1] = t.centre().getZ() + 70;
+            for (int x = -16; x <= 32; x += 16) for (int z = -16; z <= 32; z += 16) l.getChunkAt(new BlockPos(ax + x, 0, az + z));
+            int y = at[2] = dev.octocraft.town.Ground.groundY(l, ax, az);
+            var B = net.minecraft.world.level.block.Blocks.AIR;
+            for (int x = -6; x < 22; x++) for (int z = -6; z < 22; z++) for (int h = -4; h < 8; h++)
+                l.setBlock(new BlockPos(ax + x, y + h, az + z), (h > 0 ? B : h == 0 ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK : net.minecraft.world.level.block.Blocks.DIRT).defaultBlockState(), 2);
+            for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) {
+                l.setBlock(new BlockPos(ax + x, y, az + z), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState(), 2);
+                l.setBlock(new BlockPos(ax + x, y + 1, az + z), ((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT).getStateForAge(7), 2);
+                l.setBlock(new BlockPos(ax + 6 + x, y + 1, az + z), (x % 2 == 0 ? net.minecraft.world.level.block.Blocks.SHORT_GRASS : net.minecraft.world.level.block.Blocks.POPPY).defaultBlockState(), 2);
+                for (int h = 0; h < 3; h++) l.setBlock(new BlockPos(ax + x + 1, y - h, az + 6 + z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            }
+            l.setBlock(new BlockPos(ax + 8, y + 1, az + 6), net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState(), 2);
+            for (int x = 12; x < 20; x++) for (int z = -4; z < 18; z++) for (int h = 0; h < 2; h++)        // open water over the area's edge
+                l.setBlock(new BlockPos(ax + x, y - h, az + z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            at[3] = ts.nextBuildingId;
+            check.accept(TownService.placeEarthwork(p, t.id(), dev.octocraft.town.Earthwork.Kind.STRIP.ordinal(), ax, az, ax + 15, az + 12, 0) == null, "the work is ordered");
+            p.teleportTo(l, ax + 8, y + 16, az - 10, 0f, 45f);
+        })));
+        st.add(step(60, (mc, s) -> shot(mc, "oc_clearland_before")));
+        st.add(step(80, (mc, s) -> s.execute(() -> {
+            TownState ts = TownData.get(s).state(town[0]);
+            ts.assigned.put(dev.octocraft.town.Labour.build(at[3]), 8);
+            TownService.recompute(ts);
+            command(s, "tick rate 100");
+        })));
+        st.add(step(2400, (mc, s) -> s.execute(() -> {
+            command(s, "tick rate 20");
+            var l = s.overworld();
+            var w = TownData.get(s).state(town[0]).work(at[3]).orElse(null);
+            check.accept(w == null || w.complete, "the work is done: " + (w == null ? "done" : w.status + " " + w.step + "/" + w.columns()));
+            for (int[] q : new int[][] {{3, 8}, {13, 6}, {15, 6}})             // stir the ground: anything held back would run in now
+                l.updateNeighborsAt(new BlockPos(at[0] + q[0], at[2], at[1] + q[1]), net.minecraft.world.level.block.Blocks.DIRT);
+            for (int z = 0; z <= 12; z++) l.scheduleTick(new BlockPos(at[0] + 16, at[2], at[1] + z), net.minecraft.world.level.material.Fluids.WATER, 1);
+        })));
+        st.add(step(2500, (mc, s) -> s.execute(() -> {
+            var l = s.overworld();
+            int wet = 0, green = 0;
+            for (int x = 0; x <= 15; x++) for (int z = 0; z <= 12; z++) for (int h = -3; h < 8; h++) {
+                var b = l.getBlockState(new BlockPos(at[0] + x, at[2] + h, at[1] + z));
+                if (!b.getFluidState().isEmpty()) wet++;
+                if (b.is(net.minecraft.tags.BlockTags.CROPS) || b.is(net.minecraft.world.level.block.Blocks.SHORT_GRASS) || b.is(net.minecraft.world.level.block.Blocks.POPPY)) green++;
+            }
+            log("clearland: ground at y " + at[2]);
+            check.accept(wet == 0, "no water left in the area: " + wet);
+            check.accept(green == 0, "no crops or plants left: " + green);
+            check.accept(l.getBlockState(new BlockPos(at[0] + 8, at[2] + 1, at[1] + 6)).is(net.minecraft.world.level.block.Blocks.OAK_FENCE), "the fence still stands");
+            check.accept(!l.getFluidState(new BlockPos(at[0] + 18, at[2], at[1] + 6)).isEmpty(), "the water outside is still there");
+            pass("clearland", ok[0], "plants and water are cleared off the land");
+        })));
+        st.add(step(2510, (mc, s) -> shot(mc, "oc_clearland_after")));
+        st.add(step(2540, (mc, s) -> {}));
+        return st;
+    }
+
     private static List<Step> farBuildSteps() {
         List<Step> st = new ArrayList<>();
         final int X = 2_050_000;
@@ -9937,6 +10306,68 @@ final class DevDriver {
     }
 
     /** the marching pace of foot, guns and horse on open ground, and whether their men and guns keep up in the world */
+    private static List<Step> stragglerSteps() {               // men shut in a pit and a gun left on a rock are put back with their unit
+        List<Step> st = new ArrayList<>();
+        final int X = 2_130_000;
+        boolean[] ok = {true};
+        var check = checker("stragglers", ok);
+        List<dev.octocraft.war.SoldierEntity> lost = new ArrayList<>();
+        dev.octocraft.vehicle.VehicleEntity[] gun = new dev.octocraft.vehicle.VehicleEntity[1];
+        double[] left = new double[1];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Straggleland", 0x2266CC, "british");
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(s.overworld(), X, -40, 40, 180f, 35f);
+            fieldDiv(s, w.nationOf(p.getUUID()).id, "Lost Men", X, 0, LI, LI, LI);
+            fieldDiv(s, w.nationOf(p.getUUID()).id, "Lost Guns", X, -80, "howitzer_battery", "howitzer_battery");
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(200, (mc, s) -> s.execute(() -> {
+            var level = s.overworld();
+            var foot = div(s, "Lost Men");
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, X + 60, 0);
+            for (var m : dev.octocraft.war.Soldiers.of(foot.id)) {            // a stone cell some 24 blocks off, and one far behind
+                if (lost.size() == 3) break;
+                int bx = (int) Math.floor(m.getX()) + (lost.size() == 2 ? 45 : 24), bz = (int) Math.floor(m.getZ());
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 0; dy < 4; dy++)
+                    if (dx != 0 || dz != 0) level.setBlockAndUpdate(new BlockPos(bx + dx, y + dy, bz + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                m.teleportTo(bx + 0.5, y, bz + 0.5);
+                lost.add(m);
+            }
+            var guns = div(s, "Lost Guns");
+            for (var v : level.getEntitiesOfClass(dev.octocraft.vehicle.VehicleEntity.class, new net.minecraft.world.phys.AABB(guns.x - 60, -64, guns.z - 35, guns.x + 60, 0, guns.z + 35)))
+                if (dev.octocraft.vehicle.VehicleSizes.emplaced(v.model()) && gun[0] == null) gun[0] = v;
+            check.accept(gun[0] != null && lost.size() == 3, "three men and a gun to lose");
+            if (gun[0] == null) return;
+            int gx = (int) guns.x + 70, gz = (int) guns.z;
+            for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) for (int dy = 0; dy < 8; dy++)
+                level.setBlockAndUpdate(new BlockPos(gx + dx, y + dy, gz + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            gun[0].towedBy = null;
+            gun[0].moveTo(gx, y + 8, gz, 0, 0);
+            left[0] = Math.hypot(gun[0].getX() - guns.x, gun[0].getZ() - guns.z);
+        })));
+        st.add(step(240, (mc, s) -> s.execute(() -> {
+            if (lost.size() < 3) return;
+            var d = div(s, "Lost Men");
+            check.accept(Math.hypot(lost.get(2).getX() - d.x, lost.get(2).getZ() - d.z) < 30, "the man far behind is back at once");
+        })));
+        st.add(step(520, (mc, s) -> s.execute(() -> {
+            var d = div(s, "Lost Men");
+            for (var m : lost) check.accept(m.isAlive() && Math.hypot(m.getX() - d.x, m.getZ() - d.z) < 24, String.format("a lost man is back with his unit: %.0f blocks", Math.hypot(m.getX() - d.x, m.getZ() - d.z)));
+            var g = div(s, "Lost Guns");
+            if (gun[0] != null) {
+                double far = Math.hypot(gun[0].getX() - g.x, gun[0].getZ() - g.z);
+                check.accept(far < 40, String.format("the gun left on a rock is back with its battery: %.0f -> %.0f blocks", left[0], far));
+            }
+            pass("stragglers", ok[0], "men and guns left behind are put back with their unit");
+        })));
+        return st;
+    }
+
     private static List<Step> fastMarchSteps() {
         List<Step> st = new ArrayList<>();
         final int X = 1_970_000;

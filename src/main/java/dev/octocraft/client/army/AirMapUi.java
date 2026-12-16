@@ -85,9 +85,12 @@ public final class AirMapUi {
             for (String l : lines) { g.drawString(font, l, mx + 12, y, 0xFFFFFFFF, true); y += 10; }
         }
         // the panel
-        int pw = Math.min(600, width - 12), x0 = (width - pw) / 2, y0 = height - 60;
+        int pw = Math.min(600, width - 44), x0 = (width - pw) / 2, y0 = height - 60;
         g.flush();                                                     // the names on the map stay under the panel
         g.pose().translate(0, 0, 20);
+        if (!SELECTED.isEmpty() || busy()) ArmyMapUi.panelClosed = false;
+        if (ArmyMapUi.panelClosed) return;
+        ArmyMapUi.closeButton(add, x0 + pw, y0, "Close (the Air tab, or a click on a squadron, brings it back)", ArmyMapUi::closePanel);
         dev.octocraft.client.Theme.panel(g, x0, y0, x0 + pw, height - 4, 0xFF262B1A);
         List<String> sel = new ArrayList<>(SELECTED);
         String head = sel.isEmpty() ? "Air: click a squadron (shift adds), or form some from the machines at your airfields"
@@ -159,6 +162,8 @@ public final class AirMapUi {
         if (!Screen.hasShiftDown() && !SELECTED.isEmpty()) { SELECTED.clear(); return true; }
         return false;
     }
+
+    static void cancel() { pending = null; }
 
     public static boolean busy() { return pending != null; }
 

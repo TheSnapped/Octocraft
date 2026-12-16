@@ -75,7 +75,7 @@ public final class MapMenus {
         boolean ours = town != null && mine.id.equals(town.nation());
         if (ours && town.id().equals(mine.capital)) return;                   // the capital is never given away
         java.util.List<Long> land = ours ? town.claims().stream().map(ChunkPos::toLong).toList()
-                : StrategicMapScreen.marked.stream().filter(c -> !s.claims.containsKey(c.longValue()) || mine.id.equals(s.claims.get(c.longValue()))).toList();
+                : StrategicMapScreen.marked.stream().filter(c -> s.ownerId(c) == null || mine.id.equals(s.claims.get(c.longValue()))).toList();
         if (land.isEmpty()) land = java.util.List.of(chunk);
         java.util.List<Long> give = land;
         for (Nation sub : s.nations.values()) {
@@ -122,12 +122,30 @@ public final class MapMenus {
         if (town != null) {
             boolean own = mine != null && mine.id.equals(town.nation());
             Nation tn = town.nation() == null ? null : s.nations.get(town.nation());
-            m.header(town.name() + (tn == null || own ? "" : " (" + tn.name + ")"));
+            boolean empty = mine != null && dev.octocraft.world.Disband.emptyOn(s, town, mine);
+            m.header(town.name() + (empty ? " (taken, stands empty)" : tn == null || own ? "" : " (" + tn.name + ")"));
             if (own) {
                 m.item("Open in the town view", "Plan its buildings, jobs and stock", () -> OctocraftClient.openTownView(mc, town.id()));
                 m.item("Send settlers from here…", leader, leader ? "Found a new settlement with people from " + town.name() : notLeader,
                         () -> mc.setScreen(new SendSettlersScreen(screen, town.id())));
                 m.item("All towns…", () -> mc.setScreen(new TownsScreen(screen)));
+                if (!town.id().equals(mine.capital)) {
+                    boolean head = mine.isLeader(mc.player.getUUID());
+                    m.item("Disband…", head, head ? "Asks first: the town and its people are gone for good" : notLeader,
+                            () -> mc.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes -> {
+                                if (yes) PacketDistributor.sendToServer(new OctoNetwork.TownOp(dev.octocraft.world.SettlementService.Op.DISBAND_TOWN.ordinal(), town.id().toString()));
+                                mc.setScreen(screen);
+                            }, Component.translatable("ui.octocraft.towns.disband_confirm", town.name()), Component.translatable("ui.octocraft.towns.disband_detail"))));
+                }
+            } else if (empty) {
+                boolean head = mine.isLeader(mc.player.getUUID());
+                m.item("Disband this village…", head, !head ? notLeader : "Asks first. The village is gone from the map and the land stays yours, free to settle. Its buildings stay as plain blocks",
+                        () -> mc.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes -> {
+                            if (yes) PacketDistributor.sendToServer(new OctoNetwork.TownOp(dev.octocraft.world.SettlementService.Op.DISBAND_TOWN.ordinal(), town.id().toString()));
+                            mc.setScreen(screen);
+                        }, Component.translatable("ui.octocraft.towns.disband_confirm", town.name()),
+                                Component.literal("The village is gone for good; the land stays yours and can be settled. Its buildings stay standing as plain blocks."))));
+                m.item("Keep it as your town", false, "Use a Town Charter on the registry desk in its council house", () -> {});
             } else if (tn != null && mine != null) {
                 m.item("Diplomacy with " + tn.name + "…", () -> mc.setScreen(new DiplomacyScreen(screen, tn.id)));
             }
@@ -147,6 +165,7 @@ public final class MapMenus {
                 boolean marked = StrategicMapScreen.marked.contains(chunk);
                 m.item(marked ? "Unmark this land" : "Mark this land for a deal",
                         mineLand ? "Marked land of yours is offered in a land exchange or peace (Diplomacy)"
+                                : dev.octocraft.world.Tribes.isTribe(owner) ? "Marked land of theirs is asked for in a peace or an ultimatum (Diplomacy). They give it up only once beaten: a village taken, or half their warriors fallen"
                                 : "Marked land of theirs is asked for in a land exchange, peace or ultimatum (Diplomacy)",
                         () -> { if (!StrategicMapScreen.marked.remove(chunk)) StrategicMapScreen.marked.add(chunk); });
                 if (!StrategicMapScreen.marked.isEmpty())

@@ -55,6 +55,8 @@ public final class TownState {
     public final List<Earthwork> works = new ArrayList<>();
     /** Architectural style (a town_style id): buildings and citizens follow it. */
     public String style = Defs.DEFAULT_STYLE;
+    /** a conquered native people's village: built and dressed in its own ways, whoever rules it */
+    public boolean ownWays;
     /** The town's level, copied from its TownRecord every second (unlocks production lines). Synced, not saved. */
     public dev.octocraft.world.SettlementTier tier = dev.octocraft.world.SettlementTier.SETTLEMENT;
     public int population;
@@ -423,6 +425,7 @@ public final class TownState {
         for (Earthwork w : works) wl.add(w.save());
         t.put("works", wl);
         t.putString("style", style);
+        if (ownWays) t.putBoolean("ownWays", true);
         t.putInt("population", population);
         if (overtime > 0) t.putLong("overtime", overtime);
         if (festival > 0) t.putLong("festival", festival);
@@ -492,6 +495,7 @@ public final class TownState {
             for (Tag k : t.getList("kept", Tag.TAG_COMPOUND))
                 net.minecraft.world.item.ItemStack.parse(registries, k).ifPresent(s.kept::add);
         if (t.contains("style")) s.style = t.getString("style");
+        s.ownWays = t.getBoolean("ownWays");
         s.population = t.getInt("population");
         s.overtime = t.getLong("overtime");
         s.festival = t.getLong("festival");

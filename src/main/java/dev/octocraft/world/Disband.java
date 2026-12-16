@@ -27,11 +27,23 @@ public final class Disband {
         TownRecord t = parseTown(server, townId);
         if (t == null) return;
         Nation n = s.nationOf(p.getUUID());
+        if (t.nation() == null && n != null && emptyOn(s, t, n)) {           // a conquered village standing empty on our land
+            if (!n.isLeader(p.getUUID())) { OctoNetwork.feedback(p, Component.translatable("msg.octocraft.leader_only")); return; }
+            removeTown(server, s, t);
+            changed(server);
+            tell(server, n, p, Component.literal(t.name() + " is no more. The land stays yours."));
+            return;
+        }
         boolean mine = n != null ? n.id.equals(t.nation()) && n.isLeader(p.getUUID()) : p.getUUID().equals(t.nation());
         if (!mine) { OctoNetwork.feedback(p, Component.translatable("msg.octocraft.leader_only")); return; }
         removeTown(server, s, t);
         changed(server);
         tell(server, n, p, Component.translatable("msg.octocraft.town.disbanded", t.name()));
+    }
+
+    /** a town that belongs to nobody (a village taken from its people) on this nation's land */
+    public static boolean emptyOn(WorldSnapshot s, TownRecord t, Nation n) {
+        return t.nation() == null && n.id.equals(s.claims.get(new ChunkPos(t.centre()).toLong()));
     }
 
     /** the leader dissolves their nation */

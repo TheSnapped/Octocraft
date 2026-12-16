@@ -63,3 +63,11 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "one more fix, lets make armies move faster": `Field.PACE` 0.25 to 0.75 (three times, chosen here); battle pace as it was; guns and wagons keep up (`DivisionVehicles.pace`).
 - **16 Dec**: "soldiers are not auto resupplying even with the supply wagon, give me a resupply order": `Order.Type.RESUPPLY`, `Logistics` (stores in reach one after another, shares by kind of ammunition, wagons, hubs); test `resupply`.
 - **16 Dec**: "construction in settlements doesnt happen unless the player is present": `TownService.siteReady` loads every site for its crew; test `farbuild`.
+- **16 Dec**: "make it so you can click off the army or navy screens in the N map": `ArmyMapUi.clickOff`, `hidden`; test `clickoff`.
+- **16 Dec**: "add a way to disband conquered native towns", "allow the player to mark native territory for peace deals or demands": `Disband.emptyOn`, `MapMenus`, `NativeDiplomacy.cedable/landRefusal`, `TribesData.ceded`; test `nativeland`.
+- **16 Dec**: "hold ownership over conquered villages with the choice of disbanding them or letting them exist with the conquered peoples culture": `Tribes.conquer/handOver/owed`, `SettlementService.alignCulture`; tests `conquest`, `nativestates`, `nativeland`.
+- **16 Dec**: "if units fall behind have them teleport to the rest of the army": men at 32 blocks or after 10 s, guns and wagons at 40 or after 20 s (`SoldierEntity.CATCH_UP`, `DivisionVehicles.late`, `catchUpSpot`); test `stragglers`.
+- **16 Dec**: "make it so i can fully annex natives in a war": `Op.ANNEX_NATIVES`, `NativeDiplomacy.annex`, `Tribes.annex`; test `villages`.
+- **16 Dec**: "reduce the time to take it and increase the range of how close you can be" (native villages): `Tribes.OCCUPY_SECONDS` 45, `OCCUPY_RANGE` and `ALARM` 96.
+- **16 Dec**: "for the army and navy screen on the N map give them a close button": x on the order panel, the division list and the navy bar (`ArmyMapUi.closePanel`, `panelClosed`, `listClosed`); test `clickoff`.
+- **16 Dec**: "add a function similar to leveling terrain that breaks crops, water, or other vegetation": `Earthwork.Kind.STRIP`; test `clearland`.

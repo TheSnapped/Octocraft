@@ -120,11 +120,14 @@ public final class NavyMapUi {
             dev.octocraft.client.ui.Tips.show(String.join("\n", lines));   // the shared tooltip box, kept on the screen
         }
         // the panel
-        int pw = Math.min(560, width - 12), x0 = (width - pw) / 2, y0 = height - 60;
+        int pw = Math.min(560, width - 44), x0 = (width - pw) / 2, y0 = height - 60;
         g.flush();                                                     // the names on the map stay under the panel
         g.pose().translate(0, 0, 20);
         NavyBattleUi.render(g, v, mx, my, width, height, y0, add);
         stripTop = Integer.MAX_VALUE;
+        if (!SELECTED.isEmpty() || !NavyBattleUi.SHIPS.isEmpty() || busy()) ArmyMapUi.panelClosed = false;
+        if (ArmyMapUi.panelClosed) return;
+        ArmyMapUi.closeButton(add, x0 + pw, y0, "Close (the Navy tab, or a click on a fleet, brings it back)", ArmyMapUi::closePanel);
         dev.octocraft.client.Theme.panel(g, x0, y0, x0 + pw, height - 4, 0xFF2A1F16);
         List<String> sel = new ArrayList<>(SELECTED);
         String head = sel.isEmpty() ? "Navy: click a fleet to select it (shift adds), or form fleets from the warships in your ports"
@@ -281,8 +284,17 @@ public final class NavyMapUi {
             if (!SELECTED.remove(id) || !Screen.hasShiftDown()) SELECTED.add(id);
             return true;
         }
-        if (!Screen.hasShiftDown() && !SELECTED.isEmpty()) { SELECTED.clear(); return true; }
+        if (!Screen.hasShiftDown() && !SELECTED.isEmpty() && v.plainDragSelects()) { SELECTED.clear(); return true; }   // (where a drag moves the map: on release, if it was a click)
         return false;
+    }
+
+    /** an order waiting for its place on the map is dropped */
+    static void cancel() {
+        pending = null;
+        pendingLand = false;
+        pendingOp = null;
+        pendingBattle = false;
+        PTS.clear();
     }
 
     public static boolean busy() { return pending != null || pendingLand || pendingOp != null || pendingBattle || NavyBattleUi.busy(); }
@@ -444,7 +456,7 @@ public final class NavyMapUi {
         ClientArmy.sendIds(OP + op.ordinal(), ids, pts, arg, false);
     }
 
-    private static List<CompoundTag> fleets() {
+    public static List<CompoundTag> fleets() {
         List<CompoundTag> l = new ArrayList<>();
         for (Tag t : ClientArmy.navy) l.add((CompoundTag) t);
         return l;

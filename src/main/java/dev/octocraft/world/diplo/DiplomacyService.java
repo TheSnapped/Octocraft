@@ -44,6 +44,7 @@ public final class DiplomacyService {
         GIFT,                    // to a native people: duration = money, message = "item=n,..." from the giver's town nearest them
         GRANT_LAND,              // an overlord hands land to its subject, nothing asked: give = chunks (a town's centre among them: the whole town)
         BUY_CAPTIVES,            // from a native people that sells them (world/BondedTrade): duration = people, message = "item=n,..." toward the price
+        ANNEX_NATIVES            // a beaten native people at war with us, whole: every village and all its land
     }
     // a BONDED_SALE proposal (world/BondedTrade): subject = the seller's town, give = [people, money], message = "item=n,..." asked of the buyer
 
@@ -87,6 +88,7 @@ public final class DiplomacyService {
             case DECLARE_INDEPENDENCE -> independence(p.server, s, n);
             case SET_TRIBUTE -> TributeService.set(p.server, s, n, tid, duration, message);
             case GIFT -> NativeDiplomacy.gift(p.server, s, n, s.nations.get(tid), duration, message);
+            case ANNEX_NATIVES -> NativeDiplomacy.annex(p.server, s, n, s.nations.get(tid));
             case GRANT_LAND -> grantLand(p.server, s, n, s.nations.get(tid), give);
             case BUY_CAPTIVES -> dev.octocraft.world.BondedTrade.buyFromNatives(p.server, s, n, s.nations.get(tid), duration, message);
         };
@@ -179,6 +181,12 @@ public final class DiplomacyService {
             case LAND_EXCHANGE, ULTIMATUM -> {
                 giveArr = kind == Kind.ULTIMATUM ? new long[0] : owned(s, n.id, give);
                 takeArr = owned(s, t.id, take);
+                if (kind == Kind.ULTIMATUM && dev.octocraft.world.Tribes.isTribe(t)) {
+                    long truce = NativeDiplomacy.truceMinutes(p.server, t.id, n.id);
+                    if (truce > 0) yield Component.literal("There is a truce with the " + t.name + ": no demands for another " + truce + " minutes.");
+                }
+                if (takeArr.length > 0 && dev.octocraft.world.Tribes.isTribe(t) && (takeArr = NativeDiplomacy.cedable(p.server, t, takeArr)).length == 0)
+                    yield Component.literal(VILLAGE_LAND);
                 if (giveArr.length + takeArr.length == 0) yield msg("no_land_marked");
                 if (kind == Kind.ULTIMATUM && takeArr.length == 0) yield msg("no_land_marked");
                 if (kind == Kind.ULTIMATUM && r == Relation.WAR) yield msg("at_war");
@@ -191,6 +199,8 @@ public final class DiplomacyService {
                 giveArr = owned(s, n.id, give);
                 takeArr = owned(s, t.id, take);
                 if (r != Relation.WAR) yield msg("not_at_war");
+                if (takeArr.length > 0 && dev.octocraft.world.Tribes.isTribe(t) && (takeArr = NativeDiplomacy.cedable(p.server, t, takeArr)).length == 0)
+                    yield Component.literal(VILLAGE_LAND);
                 // the "become our subject" term: subject = the proposer, who would be overlord (C31)
                 if (subject != null && !subject.equals(n.id)) yield msg("subject_invalid");
                 yield subject != null ? canBeSubject(s, t.id, n.id) : null;
@@ -227,9 +237,11 @@ public final class DiplomacyService {
         return null;
     }
 
-    /** the chunks of `list` that `nation` owns */
+    private static final String VILLAGE_LAND = "That is the ground round their village: a village has to be taken by force. Mark land further out.";
+
+    /** the chunks of `list` that `nation` owns (a native people: its homeland too) */
     private static long[] owned(WorldSnapshot s, UUID nation, List<Long> list) {
-        return list.stream().limit(TerritoryService.MAX_BATCH).filter(c -> nation.equals(s.claims.get(c.longValue())))
+        return list.stream().limit(TerritoryService.MAX_BATCH).filter(c -> nation.equals(s.ownerId(c)))
                 .distinct().mapToLong(Long::longValue).toArray();
     }
 
@@ -294,7 +306,7 @@ public final class DiplomacyService {
             }
             case LAND_EXCHANGE, ULTIMATUM -> {
                 for (long c : o.give()) if (!from.id.equals(s.claims.get(c))) return msg("land_changed");
-                for (long c : o.take()) if (!n.id.equals(s.claims.get(c))) return msg("land_changed");
+                for (long c : o.take()) if (!n.id.equals(s.ownerId(c))) return msg("land_changed");
                 for (long c : o.give()) s.claims.put(c, n.id);
                 for (long c : o.take()) s.claims.put(c, from.id);
             }
@@ -313,7 +325,7 @@ public final class DiplomacyService {
                     if (bad != null) return bad;
                 }
                 for (long c : o.give()) if (!from.id.equals(s.claims.get(c))) return msg("land_changed");
-                for (long c : o.take()) if (!n.id.equals(s.claims.get(c))) return msg("land_changed");
+                for (long c : o.take()) if (!n.id.equals(s.ownerId(c))) return msg("land_changed");
                 for (long c : o.give()) s.claims.put(c, n.id);
                 for (long c : o.take()) s.claims.put(c, from.id);
                 dev.octocraft.world.Occupation.ceded(server, s, from, n, o.give());
