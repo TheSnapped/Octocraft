@@ -91,7 +91,7 @@ public final class FastTravel {
     public static final double RAIL_KM_PER_COIN = 100, SEA_KM_PER_COIN = 200;
     /** after arriving: protected this long; the destination's chunk ticket released this long after */
     public static final int GRACE_TICKS = 100;
-    /** the longest wait for the destination's chunks before they are loaded at once */
+    /** how long before the arrival the destination's chunks are sent for: on a longer ride nobody waits for them at the end */
     public static final int LOAD_WAIT_TICKS = 200;
     public static final String SAVE_KEY = "octocraft_trip";
 
@@ -135,8 +135,11 @@ public final class FastTravel {
         String targetKey, targetName;                 // the destination, or the stop the traveller gets off at
         double ox, oy, oz;
         float yaw, pitch;
+        String earlyKey = "";
         // arrival
         ChunkPos ticket;
+        /** the chunks sent for while still under way */
+        ChunkPos early;
         int waiting;
 
         Trip(UUID player, String fromName, String destKey, String destName, Mode mode, List<Stop> stops, List<String> legs,
@@ -226,8 +229,15 @@ public final class FastTravel {
         try { return OctoConfig.TRAVEL_TIME_SCALE.get(); } catch (IllegalStateException e) { return 1; }
     }
 
-    /** real seconds of a journey (scaled), at least one */
-    public static double realSeconds(Journey j) { return Math.max(1, j.seconds * scale()); }
+    /** the longest a journey takes, in real seconds */
+    public static double maxSeconds() {
+        int s = 30;
+        try { s = OctoConfig.TRAVEL_MAX_SECONDS.get(); } catch (IllegalStateException e) { /* no config yet */ }
+        return s <= 0 ? Double.MAX_VALUE : s;
+    }
+
+    /** real seconds of a journey: scaled, at least one, never over {@link #maxSeconds} however far it is */
+    public static double realSeconds(Journey j) { return Math.min(maxSeconds(), Math.max(1, j.seconds * scale())); }
 
     // ============================================================================ events
 
@@ -786,6 +796,7 @@ public final class FastTravel {
                 status(p, t);
             }
             if (t.elapsed >= t.total) arrive(p, t);
+            else if (t.total - t.elapsed <= LOAD_WAIT_TICKS && t.elapsed >= t.boardTicks) sendFor(p, t);
         }
         if (server.getTickCount() % 20 == 0) near(server);
     }
@@ -802,6 +813,25 @@ public final class FastTravel {
         return null;
     }
 
+    /** has the chunks at the next stop of this traveller loaded on the way */
+    private static void sendFor(ServerPlayer p, Trip t) {
+        t.waiting++;
+        if (t.early != null && t.earlyKey.equals(t.targetKey)) return;
+        letGo(p, t);
+        t.waiting = 0;
+        Terminal dest = find(p.server, t.targetKey);
+        if (dest == null) return;
+        t.early = new ChunkPos(dest.stop);
+        t.earlyKey = t.targetKey;
+        p.server.overworld().getChunkSource().addRegionTicket(TICKET, t.early, 2, t.early);
+    }
+
+    /** gives up the chunks sent for on the way */
+    private static void letGo(ServerPlayer p, Trip t) {
+        if (t.early != null) p.server.overworld().getChunkSource().removeRegionTicket(TICKET, t.early, 2, t.early);
+        t.early = null;
+    }
+
     private static void arrive(ServerPlayer p, Trip t) {
         ServerLevel level = p.server.overworld();
         Terminal dest = find(p.server, t.targetKey);
@@ -814,6 +844,8 @@ public final class FastTravel {
         ChunkPos c = new ChunkPos(dest.stop);
         if (t.ticket == null) {                       // first the chunks there, then the traveller
             t.ticket = c;
+            if (!t.earlyKey.equals(t.targetKey)) t.waiting = 0;
+            letGo(p, t);                                 // first: the arrival's own ticket is the same one
             level.getChunkSource().addRegionTicket(TICKET, c, 2, c);
             status(p, t);
         }
@@ -860,6 +892,7 @@ public final class FastTravel {
     private static void drop(ServerPlayer p, String msg) {
         Trip t = TRIPS.remove(p.getUUID());
         p.getPersistentData().remove(SAVE_KEY);
+        if (t != null) letGo(p, t);
         if (t != null && t.ticket != null) p.server.overworld().getChunkSource().removeRegionTicket(TICKET, t.ticket, 2, t.ticket);
         if (t == null) return;
         GRACE.put(p.getUUID(), p.serverLevel().getGameTime() + 40);
@@ -872,6 +905,7 @@ public final class FastTravel {
         Trip t = TRIPS.remove(p.getUUID());
         NEAR_SENT.remove(p.getUUID());
         if (t == null) return;
+        letGo(p, t);
         if (t.ticket != null) {
             p.server.overworld().getChunkSource().removeRegionTicket(TICKET, t.ticket, 2, t.ticket);
             t.ticket = null;

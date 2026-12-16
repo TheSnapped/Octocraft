@@ -101,7 +101,7 @@ public final class AirMapUi {
                 () -> send(AirWar.Op.CREATE, List.of(), List.of(), ""), false);
         bx += 64;
         ArmyMapUi.button(add, x0 + pw - 70, y0 + 3, 64, 12, "Draw zone", "Draw an air zone: squadrons you send into it pick their own targets inside it"
-                + " (the worst-going fight to attack, the enemy town for bombers, enemy machines for fighters)",
+                + " (enemy machines for fighters)",
                 () -> RegionTools.start(dev.octocraft.war.Region.Kind.AIR), RegionTools.drawing == dev.octocraft.war.Region.Kind.AIR);
         if (!sel.isEmpty()) {
             int pr = wings.stream().filter(f -> f.getString("id").equals(sel.getFirst())).mapToInt(f -> f.getInt("priority")).findFirst().orElse(2);
@@ -186,8 +186,6 @@ public final class AirMapUi {
     private static int colour(String mission) {
         return switch (mission) {
             case "PATROL", "INTERCEPT" -> 0xFF60C0FF;
-            case "GROUND_ATTACK" -> 0xFFFFB040;
-            case "BOMBING" -> 0xFFFF5050;
             case "RECON" -> 0xFF80FF80;
             default -> 0xFFFFFFFF;
         };
@@ -197,8 +195,8 @@ public final class AirMapUi {
 
     private static String shortTitle(Wing.Mission m) {
         return switch (m) {
-            case STANDBY -> "Stand by"; case PATROL -> "Patrol"; case INTERCEPT -> "Intercept"; case GROUND_ATTACK -> "Attack";
-            case BOMBING -> "Bomb"; case RECON -> "Scout"; case TRANSFER -> "Move";
+            case STANDBY -> "Stand by"; case PATROL -> "Patrol"; case INTERCEPT -> "Intercept";
+            case RECON -> "Scout"; case TRANSFER -> "Move";
         };
     }
 
@@ -206,9 +204,7 @@ public final class AirMapUi {
         return switch (m) {
             case STANDBY -> "Land and stay on the ground at the airfield";
             case PATROL -> "Fighters: fight the enemy's machines over the area, so that your own do better there";
-            case INTERCEPT -> "Fighters: go for the enemy's bombers and scouts over the area first";
-            case GROUND_ATTACK -> "Shoot up and bomb enemy regiments in battle in the area (they shoot back)";
-            case BOMBING -> "Bombers: raid the enemy town nearest the area; it sets its works back and burns its stores";
+            case INTERCEPT -> "Fighters: go for the enemy's scouts over the area first";
             case RECON -> "See enemy regiments and ships in and around the area";
             case TRANSFER -> "Move to your airfield nearest the point you click";
         };

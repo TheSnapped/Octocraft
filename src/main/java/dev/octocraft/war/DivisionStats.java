@@ -120,7 +120,6 @@ public final class DivisionStats {
     private static void kit(DivisionStats d, UnitType u, ArmyQuality q) {
         double f = q.strength().men;
         boolean guns = u.has(Tag.ARTILLERY) || u.support();
-        int rifles = 0;
         for (var e : u.equipment().entrySet()) {
             String k = e.getKey();
             int n = e.getValue();
@@ -129,13 +128,10 @@ public final class DivisionStats {
             if (perMan && f != 1) n = Math.max(1, (int) Math.round(n * f));
             if (q.arms() == ArmyQuality.Arms.OLD && k.equals("octocraft:rifle")) k = "octocraft:musket";
             if (q.arms() == ArmyQuality.Arms.OLD && k.equals("octocraft:field_gun")) k = "octocraft:cannon";
-            if (k.equals("octocraft:rifle")) rifles += n;
             if (k.equals("octocraft:cavalry_horse")) d.horses += n;
             if (k.equals("octocraft:field_gun") || k.equals("octocraft:cannon")) d.guns += n;
             d.equipment.merge(k, n, Integer::sum);
         }
-        if (q.arms() == ArmyQuality.Arms.FINE && rifles > 0)
-            d.equipment.merge("octocraft:gun_parts", (rifles + ArmyQuality.FINE_RIFLES_PER_PART - 1) / ArmyQuality.FINE_RIFLES_PER_PART, Integer::sum);
     }
 
     /** cost, upkeep, the tactical figures, and the quality dials' multipliers (all 1 at the standard) */

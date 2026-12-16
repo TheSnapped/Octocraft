@@ -7,7 +7,7 @@
   "structures": {
     "chinese": "octocraft:chinese/jiangnan_arsenal"
   },
-  "description": "The Self-Strengthening arsenal at Shanghai: breech-loading rifles, gun parts, artillery shells and field guns, made in greater numbers than an armoury's.",
+  "description": "The Self-Strengthening arsenal at Shanghai: breech-loading rifles, artillery shells and field guns, made in greater numbers than an armoury's.",
   "min_tier": "town",
   "cost": {
     "brick": 160,
@@ -35,19 +35,6 @@
         },
         "outputs": {
           "octocraft:rifle": 3
-        }
-      },
-      {
-        "id": "gun_parts",
-        "name": "Gun parts",
-        "family": "parts",
-        "cycle_seconds": 20,
-        "inputs": {
-          "minecraft:iron_ingot": 2,
-          "octocraft:steel_ingot": 1
-        },
-        "outputs": {
-          "octocraft:gun_parts": 3
         }
       },
       {

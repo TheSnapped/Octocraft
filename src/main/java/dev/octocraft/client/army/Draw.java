@@ -103,11 +103,10 @@ public final class Draw {
                 line(g, cx, cy - h * 0.15f, cx, cy + h * 0.25f, lw, ink);
                 line(g, x + w * 0.8f, cy - h * 0.15f, x + w * 0.8f, cy + h * 0.25f, lw, ink);
             }
-            case "fighter", "bomber", "recon_air" -> {                // an aeroplane from above: wings, body, tail
+            case "fighter", "recon_air" -> {                // an aeroplane from above: wings, body, tail
                 line(g, x + w * 0.15f, cy - h * 0.08f, x + w * 0.85f, cy - h * 0.08f, lw * 1.3f, ink);
                 line(g, cx, y + h * 0.15f, cx, y + h * 0.88f, lw, ink);
                 line(g, cx - w * 0.12f, y + h * 0.82f, cx + w * 0.12f, y + h * 0.82f, lw, ink);
-                if (s.equals("bomber")) { disc(g, x + w * 0.32f, cy - h * 0.08f, h * 0.12f, ink); disc(g, x + w * 0.68f, cy - h * 0.08f, h * 0.12f, ink); }
                 if (s.equals("recon_air")) ring(g, cx, cy - h * 0.08f, h * 0.24f, h * 0.24f, lw * 0.8f, ink);
             }
             // ships: a hull, with a mark for the kind

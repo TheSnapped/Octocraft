@@ -209,7 +209,7 @@ public final class Freight {
     public static Freight fromTag(CompoundTag t) {
         Map<String, Integer> cargo = new LinkedHashMap<>();
         CompoundTag c = t.getCompound("cargo");
-        for (String k : c.getAllKeys()) cargo.put(k, c.getInt(k));
+        for (String k : c.getAllKeys()) if (!dev.octocraft.town.TownState.gone(k)) cargo.put(k, c.getInt(k));
         Freight f = new Freight(t.getUUID("id"), t.getUUID("nation"), t.getUUID("from"), t.getUUID("to"), t.getString("carrier"),
                 t.getInt("vehicles"), t.getInt("line"), cargo, t.getLongArray("path"), t.getLong("departed"),
                 t.getLong("arrives"), t.getBoolean("returning"));

@@ -92,6 +92,7 @@ public final class SupplyLine {
         if (t.contains("items", Tag.TAG_LIST)) {
             for (Tag x : t.getList("items", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) x;
+                if (dev.octocraft.town.TownState.gone(e.getString("item"))) continue;
                 items.merge(e.getString("item"), e.getInt("amount"), Integer::sum);
                 if (e.getInt("wait") > 0) wait.put(e.getString("item"), e.getInt("wait"));
                 if (e.getInt("sent") > 0) sent.put(e.getString("item"), e.getInt("sent"));

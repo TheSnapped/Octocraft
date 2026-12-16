@@ -152,7 +152,6 @@ public final class ModItems {
     }
 
     // ---- war production (docs/PRODUCTION.md): components, then equipment ----
-    public static final DeferredItem<Item> GUN_PARTS = ITEMS.registerSimpleItem("gun_parts", new Item.Properties());
     public static final DeferredItem<Item> GUN_BARREL = ITEMS.registerSimpleItem("gun_barrel", new Item.Properties().stacksTo(16));
     public static final DeferredItem<Item> EXPLOSIVES = ITEMS.registerSimpleItem("explosives", new Item.Properties());
     public static final DeferredItem<Item> SHELL_CASINGS = ITEMS.registerSimpleItem("shell_casings", new Item.Properties());
@@ -176,8 +175,7 @@ public final class ModItems {
             LIGHT_TANK = equipment("light_tank", "vehicle", 16), ANTI_AIRCRAFT_GUN = equipment("anti_aircraft_gun", "artillery", 16),
             SIEGE_HOWITZER = equipment("siege_howitzer", "artillery", 16), LONG_RANGE_GUN = equipment("long_range_gun", "artillery", 16);
     /** the air service, 1909 to 1917 (war.air) */
-    public static final DeferredItem<dev.octocraft.war.EquipmentItem> AEROPLANE = equipment("aeroplane", "vehicle", 16), FIGHTER_PLANE = equipment("fighter_plane", "vehicle", 16),
-            BOMBER_PLANE = equipment("bomber_plane", "vehicle", 16), AERIAL_BOMBS = equipment("aerial_bombs", "vehicle", 64);
+    public static final DeferredItem<dev.octocraft.war.EquipmentItem> AEROPLANE = equipment("aeroplane", "vehicle", 16), FIGHTER_PLANE = equipment("fighter_plane", "vehicle", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> TRUCK = equipment("truck", "vehicle", 16);
     /** the ships of 1850-1880 (war.navy.ShipClass): built at a naval dockyard, launched from a port */
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> CLIPPER = equipment("clipper", "naval", 1),
@@ -203,13 +201,13 @@ public final class ModItems {
 
     /** war-production components, in chain order */
     public static java.util.List<DeferredItem<Item>> components() {
-        return java.util.List.of(GUN_PARTS, GUN_BARREL, EXPLOSIVES, SHELL_CASINGS, ARMOUR_PLATE);
+        return java.util.List.of(GUN_BARREL, EXPLOSIVES, SHELL_CASINGS, ARMOUR_PLATE);
     }
 
     /** military equipment, by class */
     public static java.util.List<DeferredItem<? extends dev.octocraft.war.EquipmentItem>> equipment() {
         return java.util.List.<DeferredItem<? extends dev.octocraft.war.EquipmentItem>>of(RIFLE, MAGAZINE_RIFLE, MUSKET, SMALL_ARMS_AMMO, UNIFORM, RADIO_SET, MEDICAL_SUPPLIES,
-                CAVALRY_HORSE, FIELD_GUN, MACHINE_GUN, TRENCH_MORTAR, QF_GUN, HEAVY_HOWITZER, ANTI_AIRCRAFT_GUN, OBSERVATION_BALLOON, SIEGE_HOWITZER, LONG_RANGE_GUN, ARTILLERY_SHELLS, AP_SHELLS, ARMOURED_CAR, TANK, LIGHT_TANK, AEROPLANE, FIGHTER_PLANE, BOMBER_PLANE, AERIAL_BOMBS, TRUCK, CLIPPER, STEAM_CLIPPER, MAN_OF_WAR, IRONCLAD, FRIGATE, MONITOR,
+                CAVALRY_HORSE, FIELD_GUN, MACHINE_GUN, TRENCH_MORTAR, QF_GUN, HEAVY_HOWITZER, ANTI_AIRCRAFT_GUN, OBSERVATION_BALLOON, SIEGE_HOWITZER, LONG_RANGE_GUN, ARTILLERY_SHELLS, AP_SHELLS, ARMOURED_CAR, TANK, LIGHT_TANK, AEROPLANE, FIGHTER_PLANE, TRUCK, CLIPPER, STEAM_CLIPPER, MAN_OF_WAR, IRONCLAD, FRIGATE, MONITOR,
                 STEAM_CORVETTE, STEEL_STEAMER, TORPEDO_CRUISER, BATTLESHIP, SUBMARINE, DREADNOUGHT, DESTROYER, TROOPSHIP, SEA_MINES);
     }
 

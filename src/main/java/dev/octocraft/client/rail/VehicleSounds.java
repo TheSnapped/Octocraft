@@ -138,7 +138,7 @@ public final class VehicleSounds {
                 mc.getSoundManager().play(s.loop);
             }
             s.loop.wantVolume = stopped || speed < 0.05 ? 0.2f : 5f;
-            s.loop.wantPitch = m.startsWith("bomber_") ? 1.25f : 1.75f;
+            s.loop.wantPitch = 1.75f;
         }
         if (v.ship()) {
             if (s.loop == null || s.loop.done()) {

@@ -43,6 +43,7 @@ Each option is also explained in the file itself. Every option in the code is li
 | seasons | `year_days` | 24 | Minecraft days in a year (two months a day at 24: six days a season). Server and clients must agree. |
 | travel | `enabled` | true | Fast travel: players take the train between their (and allies' / trade partners') railway stations and ships between ports, waiting out the journey on a progress screen. |
 | travel | `timeScale` | 1.0 | Journey times, times this. 1 = trains at 40 blocks a second, ships at 24 (plus 4 s at each boarding); 0.5 halves every journey, 2 doubles it. |
+| travel | `maxSeconds` | 30 | The longest a journey may take, in seconds, however far. 0 = no limit. |
 
 ## Client options: `OctoClientConfig`
 

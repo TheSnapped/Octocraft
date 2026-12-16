@@ -228,6 +228,12 @@ public final class TownState {
 
     public static String key(Item item) { return BuiltInRegistries.ITEM.getKey(item).toString(); }
 
+    /** goods taken out of the mod since they were first made */
+    private static final java.util.Set<String> GONE = java.util.Set.of("octocraft:bomber_plane", "octocraft:aerial_bombs", "octocraft:gun_parts");
+
+    /** an item a save may still name though the mod has it no more */
+    public static boolean gone(String item) { return GONE.contains(item); }
+
     public static Item item(String key) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(key)); }
 
     public int count(Item item) { return stockpile.getOrDefault(key(item), 0); }
@@ -471,7 +477,12 @@ public final class TownState {
     public static TownState load(CompoundTag t) {
         TownState s = new TownState(t.getUUID("town"));
         CompoundTag sp = t.getCompound("stockpile");
-        for (String k : sp.getAllKeys()) s.stockpile.put(k, sp.getInt(k));
+        for (String k : sp.getAllKeys()) if (!gone(k)) s.stockpile.put(k, sp.getInt(k));
+        int parts = sp.getInt("octocraft:gun_parts");                  // what they were made of goes back on the shelves
+        if (parts > 0) {
+            s.stockpile.merge("minecraft:iron_ingot", parts, Integer::sum);
+            if (parts > 1) s.stockpile.merge("octocraft:steel_ingot", parts / 2, Integer::sum);
+        }
         for (Tag b : t.getList("buildings", Tag.TAG_COMPOUND)) s.buildings.add(PlacedBuilding.load((CompoundTag) b));
         for (Tag r : t.getList("roads", Tag.TAG_COMPOUND)) s.roads.add(PlacedRoad.load((CompoundTag) r));
         for (Tag r : t.getList("works", Tag.TAG_COMPOUND)) s.works.add(Earthwork.load((CompoundTag) r));
@@ -496,8 +507,8 @@ public final class TownState {
         for (Tag x : t.getList("neverSpend", Tag.TAG_STRING)) s.neverSpend.add(x.getAsString());
         for (Tag x : t.getList("keptFromPeople", Tag.TAG_STRING)) s.keptFromPeople.add(x.getAsString());
         CompoundTag rt = t.getCompound("reserve"), lt = t.getCompound("limit");
-        for (String k : rt.getAllKeys()) s.reserve.put(k, rt.getInt(k));
-        for (String k : lt.getAllKeys()) s.limit.put(k, lt.getInt(k));
+        for (String k : rt.getAllKeys()) if (!gone(k)) s.reserve.put(k, rt.getInt(k));
+        for (String k : lt.getAllKeys()) if (!gone(k)) s.limit.put(k, lt.getInt(k));
         CompoundTag as = t.getCompound("assigned");
         for (String k : as.getAllKeys()) s.assigned.put(k, as.getInt(k));
         CompoundTag ri = t.getCompound("richness");

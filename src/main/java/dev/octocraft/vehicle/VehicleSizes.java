@@ -210,7 +210,6 @@ public final class VehicleSizes {
         if (model.startsWith("horse_wagon")) return 30;
         if (model.startsWith("lorry_")) return 60;
         if (model.startsWith("fighter_") || model.startsWith("recon_")) return 45;      // wood, wire and linen
-        if (model.startsWith("bomber_")) return 110;
         if (model.startsWith("armcar_")) return 160;
         if (model.startsWith("ltank_")) return 320;
         if (model.startsWith("tank_")) return 640;

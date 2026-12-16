@@ -6,10 +6,13 @@
       "item": "octocraft:cannon"
     },
     {
-      "item": "octocraft:gun_parts"
+      "item": "octocraft:steel_ingot"
     },
     {
-      "item": "octocraft:gun_parts"
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:iron_ingot"
     },
     {
       "tag": "minecraft:logs"

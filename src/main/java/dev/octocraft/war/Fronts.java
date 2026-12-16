@@ -247,37 +247,13 @@ public final class Fronts {
     /** the best place inside the zone for this wing's mission, or null */
     static double[] target(MinecraftServer server, WorldSnapshot w, Region r, Wing wg) {
         switch (wg.mission) {
-            case GROUND_ATTACK -> {
-                // the battle inside the zone where own divisions are worst off
-                double worst = Double.MAX_VALUE;
-                double[] best = null;
-                for (Field.Contact c : Field.CONTACTS) {
-                    Division own = c.attacker().nation.equals(wg.nation) ? c.attacker() : c.defender().nation.equals(wg.nation) ? c.defender() : null;
-                    Division foe = own == c.attacker() ? c.defender() : c.attacker();
-                    if (own == null || !w.fights(foe.nation, wg.nation) || !r.contains(foe.x, foe.z)) continue;
-                    if (own.orgShare() < worst) { worst = own.orgShare(); best = new double[] {foe.x, foe.z, 150}; }
-                }
-                return best;
-            }
-            case BOMBING -> {
-                double[] best = null;
-                double bd = Double.MAX_VALUE;
-                double[] base = r.centre();
-                for (TownRecord t : new ArrayList<>(OctoWorld.get(server).towns())) {
-                    if (t.nation() == null || !w.fights(t.nation(), wg.nation)) continue;
-                    if (!r.contains(t.centre().getX(), t.centre().getZ())) continue;
-                    double d = Math.hypot(t.centre().getX() - base[0], t.centre().getZ() - base[1]);
-                    if (d < bd) { bd = d; best = new double[] {t.centre().getX(), t.centre().getZ(), 100}; }
-                }
-                return best;
-            }
             case INTERCEPT, PATROL -> {
-                // the enemy wings over the zone (intercept: bombers and attack aircraft first)
+                // the enemy wings over the zone (intercept: scouts first)
                 Wing best = null;
                 for (Wing o : w.wings) {
                     if (!o.airborne() || !w.fights(o.nation, wg.nation) || !r.contains(o.x, o.z)) continue;
-                    boolean bomber = o.cls != AirClass.FIGHTER;
-                    if (best == null || wg.mission == Wing.Mission.INTERCEPT && bomber && best.cls == AirClass.FIGHTER || o.planes > best.planes) best = o;
+                    boolean scout = o.cls != AirClass.FIGHTER;
+                    if (best == null || wg.mission == Wing.Mission.INTERCEPT && scout && best.cls == AirClass.FIGHTER || o.planes > best.planes) best = o;
                 }
                 return best == null ? null : new double[] {best.x, best.z, 200};
             }

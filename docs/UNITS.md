@@ -42,7 +42,7 @@ settings in `war/ArmyQuality.java`; the sums in `war/DivisionStats.java`.
 | howitzer_battery | Howitzer battery | 6 | 36 | 1.4 | 22 | 3 | 2 | 38 | 4 | 500 | 8 | 35% | fires over cover, x2 vs works, morale x1.3 | 1 heavy gun, 4 horses, 2 rifles, 6 uniforms |
 | siege_battery | Siege battery | 8 | 45 | 1.6 | 26 | 3 | 1 | 35 | 3 | 900 | 12 | 40% | x3 vs works | 2 heavy guns, 6 horses, 2 rifles, 8 uniforms |
 | rocket_battery | Rocket troop | 6 | 24 | 1.4 | 16 | 2 | 3 | 40 | 6 | 700 | 5 | 15% | fires over cover, morale x2 | 6 explosives, 4 shell casings, 2 horses, 4 rifles, 6 uniforms |
-| gatling_section | Machine-gun section (1860s) | 6 | 60 | 1.8 | 18 | 8 | 1 | 55 | 4 | 180 | 0.25 | 35% | morale x1.3, no square | 6 gun parts, 6 gun barrels, 2 horses, 4 rifles, 6 uniforms |
+| gatling_section | Machine-gun section (1860s) | 6 | 60 | 1.8 | 18 | 8 | 1 | 55 | 4 | 180 | 0.25 | 35% | morale x1.3, no square | 6 gun barrels, 2 horses, 4 rifles, 6 uniforms |
 
 ## Support companies
 
@@ -111,7 +111,7 @@ Bowmen are never raised by a nation.
 | Training | Veteran cadre | x1.8 | x1.3 | x2 | morale x1.25, attack x1.15, defence x1.1, reload x0.85, aim x1.2, starts more experienced |
 | Arms | Old smoothbores | x0.6 | - | - | rifles become muskets; attack x0.75, range x0.6, reload x2.2, speed x0.95 |
 | Arms | Standard issue | x1 | - | - | the standard |
-| Arms | Picked arms | x1.5 | - | - | 1 gun parts per 4 rifles; attack x1.15, range x1.15, reload x0.9, speed x1.05 |
+| Arms | Picked arms | x1.5 | - | - | attack x1.15, range x1.15, reload x0.9, speed x1.05 |
 | Strength | Understrength | x0.75 | (fewer men) | - | 6 men in 8; men, rifles, uniforms, horses, attack, defence, shock and staying power x0.75 |
 | Strength | Full strength | x1 | - | - | 8 men in 8 |
 | Strength | War strength | x1.25 | (more men) | - | 10 men in 8; the same, x1.25 |

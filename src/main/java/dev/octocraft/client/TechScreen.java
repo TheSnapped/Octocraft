@@ -367,7 +367,7 @@ public class TechScreen extends Screen implements StrategicUi {
     private static final Map<String, String> PICTURES = new HashMap<>();
     static {
         String[] p = ("""
-                workshops=minecraft:crafting_table factory_steam=steam_engine sewing_machine=cloth interchangeable_parts=gun_parts
+                workshops=minecraft:crafting_table factory_steam=steam_engine sewing_machine=cloth interchangeable_parts=rifle
                 bessemer=steel_ingot open_hearth=minecraft:blast_furnace power_station=minecraft:lightning_rod
                 electric_smelting=aluminium_ingot electric_motors=minecraft:redstone_block tool_steel=tool_steel
                 assembly_line=minecraft:crafter pick_and_shovel=minecraft:iron_pickaxe mine_pumps=minecraft:bucket
@@ -378,7 +378,7 @@ public class TechScreen extends Screen implements StrategicUi {
                 synthetic_fertiliser=fertiliser cart_roads=minecraft:saddle macadam=minecraft:gravel railways=rails
                 steam_shipping=steam_clipper supply_corps=supply_crate steel_rails=minecraft:rail air_brakes=minecraft:minecart
                 cargo_cranes=minecraft:chain petrol_engine=petrol_engine lorry=lorry tarmac=minecraft:cyan_terracotta
-                motor_pool=gun_parts oil_fired_ships=crude_oil heavy_lorry=heavy_lorry timber_and_brick=minecraft:bricks
+                motor_pool=lorry oil_fired_ships=crude_oil heavy_lorry=heavy_lorry timber_and_brick=minecraft:bricks
                 gas_lighting=minecraft:lantern sewers=minecraft:cauldron iron_frames=minecraft:iron_bars
                 reinforced_concrete=minecraft:light_gray_concrete steel_frames=minecraft:iron_block
                 electric_trams=minecraft:powered_rail building_machinery=minecraft:piston village_schools=minecraft:bell
@@ -395,7 +395,7 @@ public class TechScreen extends Screen implements StrategicUi {
                 ironclad=ironclad monitor=monitor steel_steamer=steam_clipper torpedo_cruiser=explosives battleship=armour_plate
                 sea_mines=minecraft:heart_of_the_sea submarine=minecraft:nautilus_shell dreadnought=ap_shells destroyer=gun_barrel
                 troopship=supply_crate balloon=observation_balloon aeroplane=aeroplane armoured_car=armoured_car
-                fighter=fighter_plane bomber=bomber_plane tank=tank light_tank=light_tank line_uniform=uniform homespun=cotton
+                fighter=fighter_plane tank=tank light_tank=light_tank line_uniform=uniform homespun=cotton
                 field_tunic=minecraft:red_wool ready_made=fine_cloth department_stores=minecraft:leather_boots
                 crown_and_parliament=minecraft:golden_helmet liberalism=minecraft:feather republicanism=minecraft:writable_book federalism=minecraft:map socialism=minecraft:bread nationalism=minecraft:blue_banner
                 communism=minecraft:red_banner anarchism=minecraft:black_banner universal_suffrage=minecraft:paper social_democracy=minecraft:poppy

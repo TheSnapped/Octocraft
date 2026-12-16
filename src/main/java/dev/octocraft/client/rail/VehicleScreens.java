@@ -182,7 +182,7 @@ public final class VehicleScreens {
                     : "At " + ClientTowns.town(town).map(TownRecord::name).orElse("?") + ": load from or unload into its stockpile.";
             dev.octocraft.client.Theme.line(g, font, at, 284, x + 8, y + 50, town == null ? DIM : TEXT, true);
             g.drawString(font, "Stop to load. Sneak to get out.", x + 8, y + 62, DIM);
-            super.render(g, mx, my, pt);
+            for (var r : renderables) r.render(g, mx, my, pt);             // not super.render: it would blur the text above
         }
     }
 
@@ -284,10 +284,10 @@ public final class VehicleScreens {
             int x = width / 2 - 130, y = height / 2 - 50;
             panel(g, x, y, 260, 102);
             g.drawString(font, "Drive from " + ClientTowns.town(town).map(TownRecord::name).orElse("?"), x + 8, y + 7, GOLD);
-            g.drawString(font, carrier != null && carrier.startsWith("eq:") ? "Be at the " + (dev.octocraft.vehicle.Supply.keptAt(carrier.substring(3))
+            dev.octocraft.client.Theme.line(g, font, carrier != null && carrier.startsWith("eq:") ? "Be at the " + (dev.octocraft.vehicle.Supply.keptAt(carrier.substring(3))
                     .equals("port") ? "port" : "supply depot") + ". Coal and ammunition come from the stock."
-                    : "Be at the terminal. It uses one of the town's vehicles.", x + 8, y + 18, DIM);
-            super.render(g, mx, my, pt);
+                    : "Be at the terminal. It uses one of the town's vehicles.", 244, x + 8, y + 18, DIM, true);
+            for (var r : renderables) r.render(g, mx, my, pt);             // not super.render: it would blur the text above
         }
     }
 

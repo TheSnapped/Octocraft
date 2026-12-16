@@ -137,7 +137,6 @@ shaped("cannon", "cannon", 1, ["BBB", "BBB", "W W"], {"B": "bronze_ingot", "W": 
 # add steel, cartridges take brass, lead and powder (or iron ball / steel cases, as the armoury's munitions family),
 # the supply wagon is wood, iron and a team of remounts (no steam engine), remounts are hay, grain and tack. Ships are
 # built only at a naval dockyard: their tons of timber, rope and sailcloth don't fit a crafting grid (TOWN_ONLY).
-shapeless("gun_parts", "gun_parts", 2, "steel_ingot", S + "iron_ingot", S + "iron_ingot")
 shaped("gun_barrel", "gun_barrel", 1, ["S", "S", "S"], {"S": "steel_ingot"})
 shapeless("explosives", "explosives", 4, "saltpetre", "saltpetre", "sulphur", S + "charcoal")
 shapeless("shell_casings", "shell_casings", 4, "brass_ingot", "brass_ingot")
@@ -148,7 +147,7 @@ shapeless("small_arms_ammo", "small_arms_ammo", 6, "brass_ingot", "lead_ingot", 
 shapeless("small_arms_ammo_iron_ball", "small_arms_ammo", 4, "brass_ingot", S + "iron_ingot", S + "gunpowder")
 shapeless("small_arms_ammo_steel_cased", "small_arms_ammo", 6, "steel_ingot", "lead_ingot", S + "gunpowder")
 shapeless("uniform", "uniform", 1, "cloth", "cloth", "cloth", S + "leather")
-shapeless("field_gun", "field_gun", 1, "cannon", "gun_parts", "gun_parts", "#minecraft:logs", "#minecraft:logs")
+shapeless("field_gun", "field_gun", 1, "cannon", "steel_ingot", S + "iron_ingot", S + "iron_ingot", "#minecraft:logs", "#minecraft:logs")
 shapeless("artillery_shells", "artillery_shells", 4, "shell_casings", "explosives", S + "iron_ingot")
 shapeless("ap_shells", "ap_shells", 4, "shell_casings", "explosives", "steel_ingot")
 shapeless("truck", "truck", 1, "cavalry_horse", "cavalry_horse", S + "chest", S + "iron_ingot", S + "iron_ingot",

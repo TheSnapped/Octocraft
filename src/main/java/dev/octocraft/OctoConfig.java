@@ -35,6 +35,7 @@ public final class OctoConfig {
     public static final ModConfigSpec.IntValue SEASONS_YEAR_DAYS;
     public static final ModConfigSpec.BooleanValue TRAVEL_ENABLED;
     public static final ModConfigSpec.DoubleValue TRAVEL_TIME_SCALE;
+    public static final ModConfigSpec.IntValue TRAVEL_MAX_SECONDS;
 
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> OWNERS;
 
@@ -144,6 +145,8 @@ public final class OctoConfig {
         TRAVEL_TIME_SCALE = b.comment("Journey times, times this. 1 = trains at 40 blocks a second, ships at 24 (plus 4 s at each boarding);",
                         "0.5 halves every journey, 2 doubles it.")
                 .defineInRange("timeScale", 1.0, 0.01, 20.0);
+        TRAVEL_MAX_SECONDS = b.comment("The longest a journey may take, in seconds, however far it is. 0 = no limit.")
+                .defineInRange("maxSeconds", 30, 0, 86400);
         b.pop();
         b.push("server");
         OWNERS = b.comment("Who owns the server: player names or UUIDs. Only they and the server console may use /octocraft tech",

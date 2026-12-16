@@ -27,7 +27,7 @@ public final class OctocraftClient {
             org.lwjgl.glfw.GLFW.GLFW_KEY_G, "key.categories.octocraft");
     public static final KeyMapping EAGLE_VIEW = new KeyMapping("key.octocraft.eagle_view", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_B, "key.categories.octocraft");
-    /** in a fighting vehicle: the next view (tanks: orbit / driver; aircraft: pilot / gunner / bomb aimer) and the binoculars */
+    /** in a fighting vehicle: the next view (tanks: orbit / driver; aircraft: pilot / gunner) and the binoculars */
     public static final KeyMapping CREW_VIEW = new KeyMapping("key.octocraft.crew_view", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_V, "key.categories.octocraft");
     public static final KeyMapping BINOCULARS = new KeyMapping("key.octocraft.binoculars", InputConstants.Type.KEYSYM,

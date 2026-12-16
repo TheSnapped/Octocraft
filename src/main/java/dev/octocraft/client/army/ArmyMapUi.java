@@ -251,6 +251,7 @@ public final class ArmyMapUi {
             g.renderOutline((int) Math.min(boxX, boxX1), (int) Math.min(boxY, boxY1), (int) Math.abs(boxX1 - boxX), (int) Math.abs(boxY1 - boxY), 0xFFFFE060);
         }
         g.flush();
+        g.pose().translate(0, 0, 1);                    // shadowed text stands a little proud: the panels go over the counters' names
         panel(g, font, width, height);
         String rp = RegionTools.prompt();
         if (rp != null) {

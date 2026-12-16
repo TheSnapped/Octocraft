@@ -44,3 +44,8 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "Cargo Transportation between towns should have a Dont send out until carriage/Train/Boat is filled with X amount of Y Item option": SupplyLine.wait, Logistics form row.
 - **16 Dec**: "the flags on the ships arent dynamic, make them use the flag the player designed or selected": VehicleRenderer.flag, TrainModels.cloth.
 - **16 Dec**: "the ledger button in the build menu doesnt work": TownBuildMode.keepsUnder, TopDownScreen.tick.
+- **16 Dec**: "for fast travel it should be a max of 30 seconds to do it anywhere in the world": travel.maxSeconds, FastTravel.realSeconds, chunks sent for on the way.
+- **16 Dec**: "i explicitly said no bombers, remove them and everything related": bomber, aerial bombs, technology, recipes, raids, ground attack, models, textures, generators. Scouts and fighters only.
+- **16 Dec**: "just add gun parts to the armoury", then "just remove gun parts from the game as a item": removed.
+- **16 Dec**: "players can freely take land without going to war with them" (natives): native land can only be taken in a war, by taking the village. 97 chunks already claimed stay.
+- **16 Dec**: "my fleet was in the isles but our italy player saw them in sardinia": ships of a fleet that had sailed on stayed in the world as long as a player was near them.

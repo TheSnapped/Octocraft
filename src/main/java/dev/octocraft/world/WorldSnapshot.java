@@ -178,6 +178,14 @@ public final class WorldSnapshot {
         return nativeLand().get(chunk);
     }
 
+    /** the native people whose unclaimed homeland this is, if not {@code nation}'s own: its land until a war takes it (Tribes), or null */
+    @Nullable
+    public UUID nativeHeld(long chunk, UUID nation) {
+        if (claims.containsKey(chunk)) return null;
+        UUID people = nativeLand().get(chunk);
+        return people == null || people.equals(nation) || !nations.containsKey(people) ? null : people;
+    }
+
     // the native homelands as chunks, built from the peoples' circles (Nation#homeland) when first asked for. Shared
     // between snapshots with the same circles: the client gets a new snapshot on every sync, the circles rarely change.
     private Long2ObjectOpenHashMap<UUID> nativeLand;
@@ -376,7 +384,7 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("routes", Tag.TAG_COMPOUND)) s.routes.add(Route.fromTag((CompoundTag) x));
         for (Tag x : t.getList("trenches", Tag.TAG_COMPOUND)) s.trenches.add(dev.octocraft.war.Trench.fromTag((CompoundTag) x));
         for (Tag x : t.getList("freight", Tag.TAG_COMPOUND)) s.freight.add(Freight.fromTag((CompoundTag) x));
-        for (Tag x : t.getList("supplyLines", Tag.TAG_COMPOUND)) s.supplyLines.add(SupplyLine.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("supplyLines", Tag.TAG_COMPOUND)) { SupplyLine l = SupplyLine.fromTag((CompoundTag) x); if (!l.items.isEmpty()) s.supplyLines.add(l); }
         for (Tag x : t.getList("marketOrders", Tag.TAG_COMPOUND)) s.orders.add(Market.Order.fromTag((CompoundTag) x));
         for (Tag x : t.getList("marketSales", Tag.TAG_COMPOUND)) s.sales.add(Market.Sale.fromTag((CompoundTag) x));
         CompoundTag mp = t.getCompound("marketPrices");
@@ -387,7 +395,7 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("generals", Tag.TAG_COMPOUND)) s.generals.add(dev.octocraft.war.General.fromTag((CompoundTag) x));   // none in older saves
         for (Tag x : t.getList("fleets", Tag.TAG_COMPOUND)) s.fleets.add(dev.octocraft.war.navy.Fleet.fromTag((CompoundTag) x));
         for (Tag x : t.getList("mines", Tag.TAG_COMPOUND)) s.mines.add(dev.octocraft.war.navy.Mines.Field.fromTag((CompoundTag) x));        // none in older saves
-        for (Tag x : t.getList("wings", Tag.TAG_COMPOUND)) s.wings.add(dev.octocraft.war.air.Wing.fromTag((CompoundTag) x));          // none in older saves
+        for (Tag x : t.getList("wings", Tag.TAG_COMPOUND)) { var wg = dev.octocraft.war.air.Wing.fromTag((CompoundTag) x); if (wg != null) s.wings.add(wg); }          // none in older saves
         dev.octocraft.war.navy.ShipNames.nameUnnamed(s);              // ships saved without names get their navy's
         for (Tag x : t.getList("admirals", Tag.TAG_COMPOUND)) s.admirals.add(dev.octocraft.war.navy.Admiral.fromTag((CompoundTag) x));   // none in older saves
         CompoundTag ns = t.getCompound("nativeStance");               // 0.3: absent in older saves

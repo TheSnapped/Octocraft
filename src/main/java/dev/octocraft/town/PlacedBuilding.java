@@ -236,7 +236,7 @@ public final class PlacedBuilding {
         }
         readInto(b.store, t.getCompound("store"));
         readInto(b.levels, t.getCompound("levels"));
-        for (String k : t.getString("only").split(",")) if (!k.isBlank()) b.only.add(k);
+        for (String k : t.getString("only").split(",")) if (!k.isBlank() && !TownState.gone(k)) b.only.add(k);
         b.residents = t.getInt("residents");
         for (Tag x : t.getList("lines", Tag.TAG_COMPOUND)) b.lines.add(Line.load((CompoundTag) x));
         if (b.lines.isEmpty() && t.contains("cycle")) b.line(0).cycle = t.getDouble("cycle");   // saves before lines
@@ -252,6 +252,6 @@ public final class PlacedBuilding {
     }
 
     private static void readInto(Map<String, Integer> m, CompoundTag c) {
-        for (String k : c.getAllKeys()) m.put(k, c.getInt(k));
+        for (String k : c.getAllKeys()) if (!TownState.gone(k)) m.put(k, c.getInt(k));
     }
 }

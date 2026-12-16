@@ -848,14 +848,6 @@ public final class Field {
         return new Blow(raw * 0.05 * orgMul, raw * 0.00012 * casualties * (sb.hp > 0 ? 100 / Math.max(20, sb.hp) : 1), bw.melee(), bw.side());
     }
 
-    /** aeroplanes on division b in battle (war.air.AirWar, once a second): a trench keeps most of it off */
-    public static void airAttack(Division b, double attack) {
-        double s = attack * 0.5 * (1 - 0.3 * b.entrench) * (b.trenchKind == null ? 1 : 1 - b.trenchKind.cover * b.works);
-        if (b.org < 0) b.org = b.orgMax();
-        b.org = Math.max(0, b.org - s * 0.012);
-        b.equipment = Math.max(0.05, b.equipment - s * 0.00005);
-    }
-
     /** a fleet's guns on division b in battle near the coast (war.navy.Fleets, once a second) */
     public static void navalBombard(Division b, double guns) {
         double s = guns * 0.4 * b.formation.bombardment * (1 - 0.5 * b.entrench);

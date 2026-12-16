@@ -154,10 +154,9 @@ public final class TechTree {
         t(NAVY, "troopship", 1912, "Troopship", "A brigade at eighteen knots.").needs("steel_steamer", "oil_fired_ships").gives("recipe:troopship");
         // ---- motor war and air
         t(MOTOR, "balloon", 1870, "Observation balloon", "Eyes for the guns.").needs("telegraph").gives("recipe:observation_balloon", "unit:balloon_company");
-        t(MOTOR, "aeroplane", 1909, "Aeroplane", "It sees behind the hill. Opens the Air tab on the map.").needs("petrol_engine").gives("order:air_service", "building:airfield", "recipe:aeroplane", "recipe:aerial_bombs");
+        t(MOTOR, "aeroplane", 1909, "Aeroplane", "It sees behind the hill. Opens the Air tab on the map.").needs("petrol_engine").gives("order:air_service", "building:airfield", "recipe:aeroplane");
         t(MOTOR, "armoured_car", 1914, "Armoured car", "A machine gun at a gallop.").needs("lorry", "machine_gun").gives("recipe:armoured_car", "unit:armoured_car_troop");
         t(MOTOR, "fighter", 1915, "Fighter", "It shoots through its own propeller.").needs("aeroplane", "machine_gun").gives("recipe:fighter_plane");
-        t(MOTOR, "bomber", 1917, "Bomber", "Two engines, and the war comes to the towns.").needs("fighter", "electric_smelting").gives("recipe:bomber_plane");
         t(MOTOR, "tank", 1916, "Tank", "Over the wire.").needs("armoured_car", "open_hearth").gives("recipe:tank", "unit:tank_company");
         t(MOTOR, "light_tank", 1917, "Light tank", "A turret, two men, and many of them.").needs("tank").gives("recipe:light_tank", "unit:light_tank_company");
         // ---- uniforms and dress

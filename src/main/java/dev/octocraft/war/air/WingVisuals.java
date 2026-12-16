@@ -100,7 +100,7 @@ public final class WingVisuals {
         for (Shown s : out) taken.add(s.slot);
         for (int i = 0; i < k; i++) {
             if (taken.contains(i)) continue;
-            // her guns and bombs loaded (the wing armed at its airfield before take-off)
+            // her guns loaded (the wing armed at its airfield before take-off)
             VehicleEntity v = Convoys.spawnUnit(level, g.nation, g.base == null ? g.nation : g.base, model, g.x, g.z, g.heading,
                     new LinkedHashMap<>(), -1);
             if (v == null) continue;
@@ -152,7 +152,7 @@ public final class WingVisuals {
         int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
         double y = Math.max(ground + ALTITUDE, level.getSeaLevel() + ALTITUDE) + s.slot * 3;
         float cur = s.v.getYRot();
-        double ny = s.v.getY() + Mth.clamp(y - s.v.getY(), -1.5, 1.5);      // back up to height gently after a dive
+        double ny = s.v.getY() + Mth.clamp(y - s.v.getY(), -1.5, 1.5);      // back up to height gently after a fight
         s.v.moveTo(nx, ny, nz, cur + Mth.clamp(Mth.wrapDegrees(yaw - cur), -6f, 6f), (float) -Mth.clamp((ny - s.v.getY()) * 8, -12, 12));
         s.v.setDeltaMovement(0, 0, 0);
     }

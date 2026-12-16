@@ -25,7 +25,7 @@ import java.util.Set;
 /**
  * Air wings beyond the range where their aircraft are real entities, drawn in Distant Horizons' far view: each wing
  * in the air that you can see (your own, your allies', enemies spotted over your land or near your forces) shows as a
- * formation of small aircraft silhouettes at its height, gliding between the server's updates, so a bomber stream
+ * formation of small aircraft silhouettes at its height, gliding between the server's updates, so a squadron
  * can be watched coming from kilometres off. Boxes only (DH draws axis-aligned boxes): a fuselage, a wing and a
  * tailplane, laid along whichever axis the wing's heading is closer to.
  */
@@ -87,8 +87,6 @@ public final class FarAircraft {
                 if (d < NEAR || d > FAR) continue;
                 String id = t.getString("id");
                 seen.add(id);
-                String cls = t.getString("cls").toLowerCase();
-                boolean big = cls.contains("bomb");
                 int planes = Math.max(1, Math.min(MAX_SHOWN, t.getInt("planes")));
                 float h = t.getFloat("h");
                 double fx = -Math.sin(Math.toRadians(h)), fz = Math.cos(Math.toRadians(h));
@@ -99,11 +97,11 @@ public final class FarAircraft {
                     s = new Shown();
                     s.px = s.tx = x;
                     s.pz = s.tz = z;
-                    s.y = big ? 150 : 130;
+                    s.y = 130;
                     s.planes = planes;
                     s.alongX = alongX;
                     s.group = DhApi.Delayed.customRenderObjectFactory.createRelativePositionedGroup(
-                            "octocraft:far_wing_" + id, new DhApiVec3d(x, s.y, z), formation(planes, big, alongX, (alongX ? fx : fz) < 0 ? -1 : 1));
+                            "octocraft:far_wing_" + id, new DhApiVec3d(x, s.y, z), formation(planes, alongX, (alongX ? fx : fz) < 0 ? -1 : 1));
                     s.group.setSsaoEnabled(false);
                     reg.add(s.group);
                     SHOWN.put(id, s);
@@ -136,9 +134,9 @@ public final class FarAircraft {
         }
 
         /** a V of aircraft about the origin: fuselage, wing and tailplane boxes, nose toward +axis (dir) */
-        static List<DhApiRenderableBox> formation(int n, boolean big, boolean alongX, int dir) {
+        static List<DhApiRenderableBox> formation(int n, boolean alongX, int dir) {
             List<DhApiRenderableBox> out = new ArrayList<>();
-            double len = big ? 15 : 7, span = big ? 26 : 10, gap = big ? 40 : 22;
+            double len = 7, span = 10, gap = 22;
             Color body = new Color(120, 112, 84);
             for (int i = 0; i < n; i++) {
                 int rank = (i + 1) / 2, side = i % 2 == 0 ? 1 : -1;
@@ -146,8 +144,8 @@ public final class FarAircraft {
                 // two wings, one over the other: fuselage, wing (a third back from the nose), tailplane
                 out.add(box(alongX, along - len / 2, along + len / 2, across - 0.9, across + 0.9, up - 0.9, up + 0.9, body));
                 double wx = along + dir * len * 0.15;
-                out.add(box(alongX, wx - (big ? 2.5 : 1.2), wx + (big ? 2.5 : 1.2), across - span / 2, across + span / 2, up - 0.9, up - 0.6, body));
-                out.add(box(alongX, wx - (big ? 2.5 : 1.2), wx + (big ? 2.5 : 1.2), across - span / 2, across + span / 2, up + 1.2, up + 1.5, body));
+                out.add(box(alongX, wx - 1.2, wx + 1.2, across - span / 2, across + span / 2, up - 0.9, up - 0.6, body));
+                out.add(box(alongX, wx - 1.2, wx + 1.2, across - span / 2, across + span / 2, up + 1.2, up + 1.5, body));
                 double tx = along - dir * len * 0.45;
                 out.add(box(alongX, tx - 1, tx + 1, across - span * 0.18, across + span * 0.18, up, up + 0.4, body));
             }

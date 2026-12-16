@@ -34,12 +34,12 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The air service (technology "Aeroplane", 1909, then "Fighter" and "Bomber"): machines built at a foundry are formed into
+ * The air service (technology "Aeroplane", 1909, then "Fighter"): machines built at a foundry are formed into
  * squadrons at a town with an airfield, or at an airfield out in the country, and given a mission over an area on the map.
- * A squadron flies real sorties: petrol and bombs come out of its airfield's stock, it flies to the area at its own speed,
+ * A squadron flies real sorties: petrol comes out of its airfield's stock, it flies to the area at its own speed,
  * works there a while, flies home and is got ready again. Over the area, each second: scouts show the nation the enemy
- * regiments and ships below, fighters fight the enemy's machines that are up near it, and all can shoot up regiments in
- * battle; bombers raid the nearest enemy town's works and stores. Machines lost are gone.
+ * regiments and ships below and fighters fight the enemy's machines that are up near it. Nothing is dropped on anybody.
+ * Machines lost are gone.
  */
 public final class AirWar {
     private AirWar() {}
@@ -55,7 +55,7 @@ public final class AirWar {
 
     public enum Op { CREATE, MISSION, RENAME, DISBAND, MERGE, SPLIT }
 
-    public static final String PETROL = "octocraft:petrol", BOMBS = "octocraft:aerial_bombs", AIRFIELD = "airfield";
+    public static final String PETROL = "octocraft:petrol", AIRFIELD = "airfield";
     /** what a nation must be allowed before it has an air service (world.tech) */
     public static final String TECH = "order:air_service";
 
@@ -81,7 +81,7 @@ public final class AirWar {
             fly(server, w, wg, now);
         }
         dogfights(server, w);
-        for (Wing wg : w.wings) if (wg.status == Wing.Status.ON_STATION && wg.planes > 0) work(server, level, w, wg, now);
+        for (Wing wg : w.wings) if (wg.status == Wing.Status.ON_STATION && wg.planes > 0) work(w, wg, now);
         for (Wing wg : new ArrayList<>(w.wings)) losses(server, w, wg);
         OctoWorldData.get(server).setDirty();
     }
@@ -208,35 +208,22 @@ public final class AirWar {
         return false;
     }
 
-    /** fuel (and bombs) for a sortie of every plane, from the airfield town's stock */
+    /** fuel for a sortie of every plane, from the airfield town's stock */
     private static boolean load(MinecraftServer server, Wing wg) {
         var fuel = TownState.item(PETROL);
-        var bombs = TownState.item(BOMBS);
         int needFuel = wg.cls.fuel * wg.planes;
-        int needBombs = bombsFor(wg) * wg.planes;
         var far = dev.octocraft.logistics.Sites.find(server, wg.base);
         if (far != null) {                                        // a remote airfield: from what the lorries have brought out
-            if (dev.octocraft.logistics.Sites.count(far.b(), fuel) < needFuel
-                    || needBombs > 0 && dev.octocraft.logistics.Sites.count(far.b(), bombs) < needBombs) return false;
+            if (dev.octocraft.logistics.Sites.count(far.b(), fuel) < needFuel) return false;
             dev.octocraft.logistics.Sites.take(far.b(), fuel, needFuel);
-            if (needBombs > 0) dev.octocraft.logistics.Sites.take(far.b(), bombs, needBombs);
             dev.octocraft.vehicle.Supply.syncTown(server, far.town().id(), TownData.get(server).state(far.town().id()));
             return true;
         }
         TownState st = TownData.get(server).state(wg.base);
-        if (st.count(fuel) < needFuel || needBombs > 0 && st.count(bombs) < needBombs) return false;
+        if (st.count(fuel) < needFuel) return false;
         st.take(fuel, needFuel);
-        if (needBombs > 0) st.take(bombs, needBombs);
         dev.octocraft.vehicle.Supply.syncTown(server, wg.base, st);
         return true;
-    }
-
-    /** bombs a plane carries on this mission (fighters and recon none; dogfights need none) */
-    static int bombsFor(Wing wg) {
-        return switch (wg.mission) {
-            case GROUND_ATTACK, BOMBING -> wg.cls.bombs;
-            default -> 0;
-        };
     }
 
     private static void transfer(MinecraftServer server, WorldSnapshot w, Wing wg) {
@@ -292,7 +279,7 @@ public final class AirWar {
                 if (!b.airborne() || !w.fights(a.nation, b.nation)) continue;
                 double d = Math.hypot(a.x - b.x, a.z - b.z);
                 if (d > DOGFIGHT) continue;
-                // interceptors go for bombers and attack aircraft first; fighters on superiority take what's there
+                // interceptors go for scouts first; fighters on superiority take what's there
                 if (a.mission == Wing.Mission.INTERCEPT && b.cls != AirClass.FIGHTER) d -= 1000;
                 if (b.cls == AirClass.FIGHTER && a.mission == Wing.Mission.PATROL) d -= 500;
                 if (d < best) { best = d; target = b; }
@@ -315,92 +302,17 @@ public final class AirWar {
     }
 
     /** the mission's work over its area (one second) */
-    private static void work(MinecraftServer server, ServerLevel level, WorldSnapshot w, Wing wg, long now) {
-        // the air superiority each side has over the area spoils the other's bombing
-        double enemyFighters = 0;
-        for (Wing o : w.wings)
-            if (o.airborne() && w.fights(o.nation, wg.nation) && Math.hypot(o.x - wg.ax, o.z - wg.az) < wg.radius + DOGFIGHT)
-                enemyFighters += o.planes * o.cls.airAttack;
-        double ownCover = 0;
-        for (Wing o : w.wings)
-            if (o.airborne() && o.nation.equals(wg.nation) && Math.hypot(o.x - wg.ax, o.z - wg.az) < wg.radius + DOGFIGHT)
-                ownCover += o.planes * o.cls.airAttack;
-        double superiority = enemyFighters <= 0 ? 1 : Math.max(0.2, Math.min(1, 0.5 + (ownCover - enemyFighters) / (2 * (ownCover + enemyFighters))));
-        switch (wg.mission) {
-            case GROUND_ATTACK -> {
-                if (Pilots.engaged(wg.id, now)) return;                  // its planes are attacking for real near a player
-                double attack = wg.planes * wg.cls.ground * superiority;
-                for (Field.Contact c : Field.CONTACTS)
-                    for (Division d : new Division[] {c.attacker(), c.defender()}) {
-                        if (!w.fights(d.nation, wg.nation)) continue;
-                        if (Math.hypot(d.x - wg.ax, d.z - wg.az) > wg.radius) continue;
-                        Field.airAttack(d, attack);
-                        wg.damage += (d.men * 0.002 + d.stats().aa * 0.02) * (0.5 + RND.nextDouble());          // their AA
-                    }
-            }
-            case BOMBING -> {
-                if (now % 600 != 0) return;                              // a raid every 30 s on station
-                TownRecord t = nearestEnemyTown(server, w, wg);
-                if (t == null) return;
-                bomb(server, level, w, wg, t, wg.planes * wg.cls.strategic * superiority);
-            }
-            default -> {}
-        }
+    private static void work(WorldSnapshot w, Wing wg, long now) {
+        // the anti-aircraft guns under it (those shown near a player fire for real: war.DivisionVehicles)
+        if (!Pilots.engaged(wg.id, now))
+            for (Division d : w.divisions)
+                if (d.stats().aa > 0 && w.fights(d.nation, wg.nation) && Math.hypot(d.x - wg.x, d.z - wg.z) < 200)
+                    wg.damage += d.stats().aa * 0.001 * (0.5 + RND.nextDouble());
         // every wing over an area sees what's there; recon sees far more
         double r = wg.mission == Wing.Mission.RECON ? wg.radius + wg.cls.detection * 15 : 120;
         Set<UUID> seen = SEEN.computeIfAbsent(wg.nation, k -> new HashSet<>());
         for (Division d : w.divisions) if (Math.hypot(d.x - wg.x, d.z - wg.z) < r || wg.mission == Wing.Mission.RECON && Math.hypot(d.x - wg.ax, d.z - wg.az) < r) seen.add(d.id);
         for (Fleet f : w.fleets) if (Math.hypot(f.x - wg.ax, f.z - wg.az) < r) seen.add(f.id);
-    }
-
-    static TownRecord nearestEnemyTown(MinecraftServer server, WorldSnapshot w, Wing wg) {
-        TownRecord best = null;
-        double bd = wg.radius + 200;
-        for (TownRecord t : new ArrayList<>(OctoWorld.get(server).towns())) {
-            if (t.nation() == null || !w.fights(t.nation(), wg.nation)) continue;
-            double d = Math.hypot(t.centre().getX() - wg.ax, t.centre().getZ() - wg.az);
-            if (d < bd) { bd = d; best = t; }
-        }
-        return best;
-    }
-
-    /** a stick of small bombs across a building: what each does is a field gun's shell's work, unless the server turns shell damage off */
-    public static void stick(ServerLevel level, BlockPos origin) {
-        for (int k = 0; k < 3; k++) {
-            BlockPos p = origin.offset(RND.nextInt(12) - 2, 2, RND.nextInt(12) - 2);
-            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ());
-            dev.octocraft.vehicle.Ballistics.airBomb(level, null, new net.minecraft.world.phys.Vec3(p.getX() + 0.5, y + 70 + k * 9, p.getZ() + 0.5), net.minecraft.world.phys.Vec3.ZERO);
-        }
-    }
-
-    /**
-     * a raid on a town: its production lines are knocked back (they ramp up again like a retooled line), a share of
-     * its stock burns, and where the town is loaded the bombs really fall
-     */
-    static void bomb(MinecraftServer server, ServerLevel level, WorldSnapshot w, Wing wg, TownRecord t, double power) {
-        TownState st = TownData.get(server).state(t.id());
-        List<PlacedBuilding> works = new ArrayList<>();
-        for (PlacedBuilding b : st.buildings) if (b.complete && !b.lines.isEmpty()) works.add(b);
-        int hits = Math.max(1, (int) Math.round(power / 20));
-        StringBuilder what = new StringBuilder();
-        for (int i = 0; i < hits && !works.isEmpty(); i++) {
-            PlacedBuilding b = works.get(RND.nextInt(works.size()));
-            for (PlacedBuilding.Line l : b.lines) l.efficiency = Math.max(0.1, l.efficiency - 0.25);
-            if (what.indexOf(b.type.getPath()) < 0) what.append(what.isEmpty() ? "" : ", ").append(b.type.getPath().replace('_', ' '));
-            if (level.isLoaded(b.origin) && !dev.octocraft.world.Truce.guarded(level, b.origin)) stick(level, b.origin);
-        }
-        // stock burns: a share of every pile, by the power of the raid
-        double burn = Math.min(0.08, power * 0.001);
-        int lost = 0;
-        for (var e : new ArrayList<>(st.stockpile.entrySet())) {
-            int n = (int) Math.floor(e.getValue() * burn);
-            if (n <= 0) continue;
-            st.stockpile.put(e.getKey(), e.getValue() - n);
-            lost += n;
-        }
-        dev.octocraft.vehicle.Supply.syncTown(server, t.id(), st);
-        tell(server, w, wg.nation, wg.name + " bombed " + t.name() + (what.isEmpty() ? "" : ": hit the " + what) + "; " + lost + " goods burnt.");
-        tell(server, w, t.nation(), t.name() + " was bombed by enemy aircraft" + (what.isEmpty() ? "" : ": the " + what + " hit") + "; " + lost + " goods burnt.");
     }
 
     private static void losses(MinecraftServer server, WorldSnapshot w, Wing wg) {
@@ -491,7 +403,7 @@ public final class AirWar {
                     out.append(wg.name).append(" can't reach that far (").append((int) wg.cls.range).append(" blocks). ");
                     continue;
                 }
-                if (m == Wing.Mission.BOMBING && wg.cls.strategic <= 0 || (m == Wing.Mission.PATROL || m == Wing.Mission.INTERCEPT) && wg.cls != AirClass.FIGHTER) {
+                if ((m == Wing.Mission.PATROL || m == Wing.Mission.INTERCEPT) && wg.cls != AirClass.FIGHTER) {
                     out.append(wg.name).append(" (").append(wg.cls.title()).append("s) can't fly that mission. ");
                     continue;
                 }
@@ -574,7 +486,7 @@ public final class AirWar {
     private static String nextName(WorldSnapshot w, Nation n, AirClass c) {
         int k = 1;
         for (Wing x : w.wings) if (x.nation.equals(n.id) && x.cls == c) k++;
-        return ArmyService.ordinal(k) + " " + switch (c) { case FIGHTER -> "Fighter"; case BOMBER -> "Bomber"; case RECON -> "Scout"; } + " Squadron";
+        return ArmyService.ordinal(k) + " " + switch (c) { case FIGHTER -> "Fighter"; case RECON -> "Scout"; } + " Squadron";
     }
 
     // ---------------------------------------------------------------------------------------------- the map

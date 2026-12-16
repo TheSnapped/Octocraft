@@ -334,23 +334,6 @@
         "design": 5
       },
       {
-        "id": "bomber_plane",
-        "name": "Bombers",
-        "family": "engineering",
-        "cycle_seconds": 360,
-        "inputs": {
-          "octocraft:petrol_engine": 2,
-          "octocraft:aluminium_ingot": 6,
-          "octocraft:machine_gun": 2,
-          "minecraft:oak_planks": 40,
-          "#octocraft:cloth": 20
-        },
-        "outputs": {
-          "octocraft:bomber_plane": 1
-        },
-        "design": 5
-      },
-      {
         "id": "armoured_car",
         "name": "Armoured cars",
         "family": "engineering",

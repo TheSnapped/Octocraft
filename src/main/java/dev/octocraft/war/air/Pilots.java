@@ -21,14 +21,13 @@ import java.util.UUID;
 
 /**
  * The pilots of a wing's aircraft shown near a player: fighters go after enemy aircraft in the sky (the AI's or a
- * player's), get on their tail and fire when the guns bear; attack aircraft on close support dive on enemy men and
- * vehicles in the area, strafe, two-seaters drop hand bombs, pull out and come round again; bombers' gunners fire back.
- * They fly the aircraft's own guns and load (the hits are real), by a simple flight model: a speed, a turn rate by
+ * player's), get on their tail and fire when the guns bear; a two-seater's observer fires back.
+ * They fly the aircraft's own guns (the hits are real), by a simple flight model: a speed, a turn rate by
  * class, a climb and dive limit, and the ground as a floor.
  */
 public final class Pilots {
-    /** blocks: how far a pilot sees another aircraft / a target on the ground */
-    public static double SEE_AIR = 320, SEE_GROUND = 260;
+    /** blocks: how far a pilot sees another aircraft */
+    public static double SEE_AIR = 320;
     /** blocks: guns' effective range */
     public static double GUNS = 110;
     /** blocks from the wing's area a pilot won't chase beyond (the fight stays near the players watching it) */
@@ -36,7 +35,7 @@ public final class Pilots {
     /** blocks above the ground a pilot won't go below (except pulling out) */
     public static int FLOOR = 14;
 
-    private enum Phase { FORMATION, PURSUE, EXTEND, APPROACH, DIVE, PULL_UP }
+    private enum Phase { FORMATION, PURSUE, EXTEND }
 
     /** one pilot's state */
     static final class Pilot {
@@ -45,7 +44,6 @@ public final class Pilots {
         long lookAt, until;
         float pitch;
         double speed = 1.2;
-        long bombAt;
     }
 
     private static final Map<Integer, Pilot> PILOTS = new HashMap<>();
@@ -78,29 +76,18 @@ public final class Pilots {
                 if (air != null) {
                     p.target = air;
                     p.phase = Phase.PURSUE;
-                } else if (strikes(g)) {
-                    Entity gr = groundTarget(level, w, g, v);
-                    if (gr != null) {
-                        p.target = gr;
-                        p.phase = Phase.APPROACH;
-                    }
                 }
             }
-            if (p.target == null && p.phase != Phase.PULL_UP) p.phase = Phase.FORMATION;
+            if (p.target == null) p.phase = Phase.FORMATION;
         }
-        // a bomber's (or anyone's) gunners: at whatever enemy comes close
+        // the observer's gun: at whatever enemy comes close
         defend(level, w, g, v, now);
-        if (p.target == null && p.phase != Phase.PULL_UP) return false;
+        if (p.target == null) return false;
         switch (p.phase) {
             case PURSUE -> pursue(level, g, v, p, now);
             case EXTEND -> {
                 steer(level, v, p, far(g, v, LEASH) ? home(g, v) : v.getYRot(), 6, cls(g).speed + 0.15);
                 if (now >= p.until) p.phase = p.target != null ? Phase.PURSUE : Phase.FORMATION;
-            }
-            case APPROACH, DIVE -> attack(level, g, v, p, now);
-            case PULL_UP -> {
-                steer(level, v, p, far(g, v, LEASH) ? home(g, v) : v.getYRot(), 22, cls(g).speed + 0.2);
-                if (now >= p.until) p.phase = p.target != null ? Phase.APPROACH : Phase.FORMATION;
             }
             default -> { return false; }
         }
@@ -128,10 +115,6 @@ public final class Pilots {
 
     private static boolean hunts(Wing g) {
         return g.cls == AirClass.FIGHTER || g.mission == Wing.Mission.PATROL || g.mission == Wing.Mission.INTERCEPT;
-    }
-
-    private static boolean strikes(Wing g) {
-        return g.status == Wing.Status.ON_STATION && g.mission == Wing.Mission.GROUND_ATTACK && g.cls.ground > 0;
     }
 
     private static boolean alive(Entity e) {
@@ -164,7 +147,7 @@ public final class Pilots {
         return o.getY() > ground + 6;
     }
 
-    /** the nearest enemy aircraft in the air: bombers and attack aircraft first for interceptors */
+    /** the nearest enemy aircraft in the air: scouts first for interceptors */
     private static Entity airTarget(ServerLevel level, WorldSnapshot w, Wing g, VehicleEntity v) {
         Entity best = null;
         double bd = Double.MAX_VALUE;
@@ -178,22 +161,6 @@ public final class Pilots {
         return best;
     }
 
-    /** an enemy on the ground in the mission area: vehicles first, then men */
-    private static Entity groundTarget(ServerLevel level, WorldSnapshot w, Wing g, VehicleEntity v) {
-        double r = Math.min(g.radius, SEE_GROUND);
-        AABB box = new AABB(g.ax - r, level.getMinBuildHeight(), g.az - r, g.ax + r, level.getMaxBuildHeight(), g.az + r);
-        Entity best = null;
-        double bd = Double.MAX_VALUE;
-        for (Entity e : level.getEntities(v, box, x -> x.isAlive() && (x instanceof SoldierEntity || x instanceof ServerPlayer
-                || x instanceof VehicleEntity o && !VehicleSizes.plane(o.model()) && !o.ship()))) {
-            if (e.getVehicle() instanceof VehicleEntity) continue;               // men in a lorry: the lorry is the target
-            if (!alive(e) || !enemy(level, w, g, e)) continue;
-            double d = e.distanceTo(v) - (e instanceof VehicleEntity ? 150 : 0);
-            if (d < bd) { bd = d; best = e; }
-        }
-        return best;
-    }
-
     // ---------------------------------------------------------------- flying
 
     private record Handling(double speed, float turn, float climb) {}
@@ -202,7 +169,6 @@ public final class Pilots {
         return switch (g.cls) {
             case FIGHTER -> new Handling(1.5, 5f, 32);
             case RECON -> new Handling(1.1, 3f, 18);
-            case BOMBER -> new Handling(1.0, 1.5f, 10);
         };
     }
 
@@ -227,47 +193,6 @@ public final class Pilots {
         if (dist < GUNS && bears(v, p, aim, 6)) guns(level, g, v, p.pitch, now);
     }
 
-    /** ground attack: run in at height, dive on it firing (and bombing), pull out low, come round again */
-    private static void attack(ServerLevel level, Wing g, VehicleEntity v, Pilot p, long now) {
-        Handling h = cls(g);
-        Vec3 at = p.target.position().add(0, 0.8, 0);
-        double dx = at.x - v.getX(), dz = at.z - v.getZ(), flat = Math.hypot(dx, dz);
-        float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
-        int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, v.getBlockX(), v.getBlockZ());
-        if (p.phase == Phase.APPROACH) {
-            float off = Math.abs(Mth.wrapDegrees(yaw - v.getYRot()));
-            // too close to dive at a sane angle: fly out and come back round
-            if (flat < 90 && off > 30) {
-                steer(level, v, p, v.getYRot(), climbTo(v, ground + WingVisuals.ALTITUDE), h.speed, h.turn);
-                return;
-            }
-            steer(level, v, p, yaw, climbTo(v, ground + WingVisuals.ALTITUDE), h.speed, h.turn);
-            if (flat < 260 && off < 15) p.phase = Phase.DIVE;
-            return;
-        }
-        float pitch = (float) Math.toDegrees(Math.atan2(at.y - v.getY(), flat));
-        steer(level, v, p, yaw, Mth.clamp(pitch, -h.climb, 10), h.speed + 0.3, h.turn);
-        double range = at.distanceTo(v.position());
-        if (range < GUNS + 20 && bears(v, p, at, 7)) {
-            if (g.cls == AirClass.FIGHTER) guns(level, g, v, p.pitch, now);
-            else if (flat < 30 && now >= p.bombAt) {                          // the observer drops one over the side
-                p.bombAt = now + 60;
-                dev.octocraft.vehicle.Ballistics.airBomb(level, v, v.position().add(0, -1.2, 0), motion(v));
-            }
-        }
-        if (v.getY() < ground + FLOOR + 6 || flat < 25) {                    // low, or over it: pull out
-            p.phase = Phase.PULL_UP;
-            p.until = now + 70 + level.random.nextInt(40);
-            p.target = null;                                                  // a fresh look on the way round
-            p.lookAt = now + 50;
-        }
-    }
-
-    /** the pitch to climb or descend to a height */
-    private static float climbTo(VehicleEntity v, double y) {
-        return (float) Mth.clamp((y - v.getY()) * 0.6, -15, 15);
-    }
-
     private static void steer(ServerLevel level, VehicleEntity v, Pilot p, float yaw, float pitch, double speed) {
         steer(level, v, p, yaw, pitch, speed, 3f);
     }
@@ -281,7 +206,7 @@ public final class Pilots {
         double[] f = v.forward();
         int ahead = level.getHeight(Heightmap.Types.MOTION_BLOCKING,
                 (int) Math.floor(v.getX() + f[0] * 30), (int) Math.floor(v.getZ() + f[1] * 30));
-        double floor = Math.max(ground, ahead) + FLOOR * (p.phase == Phase.DIVE ? 0.5 : 1);
+        double floor = Math.max(ground, ahead) + FLOOR;
         if (v.getY() < floor) pitch = Math.max(pitch, 25);                    // the ground: climb
         p.pitch += Mth.clamp(pitch - p.pitch, -turn * 1.2f, turn * 1.2f);
         // diving gathers speed, climbing loses it
@@ -307,7 +232,7 @@ public final class Pilots {
         return e instanceof VehicleEntity o && o.motion != null ? o.motion : e.getDeltaMovement();
     }
 
-    /** the observer's gun in a two-seater, the gunners' in a bomber: at the nearest enemy machine that comes close */
+    /** the observer's gun in a two-seater: at the nearest enemy machine that comes close */
     private static void defend(ServerLevel level, WorldSnapshot w, Wing g, VehicleEntity v, long now) {
         if (g.cls == AirClass.FIGHTER || now % 4 != 0 || (now + v.getId() * 7L) % 50 >= 24) return;
         Entity best = null;

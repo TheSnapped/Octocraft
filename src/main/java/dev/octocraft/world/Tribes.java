@@ -47,7 +47,8 @@ import java.util.UUID;
  * <p>Their whole policy, deliberately simple:
  * <ul>
  *   <li><b>land:</b> every village holds a homeland round it ({@link Nation#homeland}: a circle of the people's
- *       {@code radius_km}, synced as circles, never as chunk claims). A foreign town inside it, or claims inside it,
+ *       {@code radius_km}, synced as circles, never as chunk claims). Nobody can claim or settle it but by taking the village in a
+ *       war. A foreign town inside it, or claims inside it (from before that rule),
  *       is a grievance of 2, a foreign town within {@link #ENCROACH_KM} of a village a grievance of 1, counted every
  *       {@link #REVIEW_SECONDS} up to {@link #GRIEVANCE_MAX}. They resent it and won't trade, but a people never makes war
  *       on a nation that isn't native: only that nation can declare it (the user's rule, 2026-12-15);</li>
@@ -836,7 +837,7 @@ public final class Tribes {
             people = towns.state(s.town().id()).population;
             List<SoldierEntity> out = OUT.remove(s.town().id());
             if (out != null) out.forEach(SoldierEntity::discard);
-            for (ChunkPos c : s.town().claims()) if (tribe.equals(w.claims.get(c.toLong()))) w.claims.put(c.toLong(), holder);
+            for (ChunkPos c : s.town().claims()) if (tribe.equals(w.claims.getOrDefault(c.toLong(), tribe))) w.claims.put(c.toLong(), holder);
             if (tribeN != null && s.town().id().equals(tribeN.capital)) tribeN.capital = null;
             OctoWorld.get(server).setNation(server, s.town(), ruler.id);
             SettlementService.alignCulture(server, ruler, s.town());
@@ -849,7 +850,7 @@ public final class Tribes {
             if (out != null) out.forEach(SoldierEntity::discard);
             for (ChunkPos c : s.town().claims()) {
                 long k = c.toLong();
-                if (tribe.equals(w.claims.get(k))) w.claims.put(k, holder);
+                if (tribe.equals(w.claims.getOrDefault(k, tribe))) w.claims.put(k, holder);
             }
             if (tribeN != null && s.town().id().equals(tribeN.capital)) tribeN.capital = null;
             OctoWorld.get(server).setNation(server, s.town(), null);   // the council house stands empty: take it over

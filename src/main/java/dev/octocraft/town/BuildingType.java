@@ -53,7 +53,7 @@ import java.util.Optional;
  *     "lines": ["town", "city", "metropolis"],   one entry per line: the town level that unlocks it
  *     "recipes": [                       the products to choose from, in menu order
  *       { "id": "rifle", "name": "Rifles", "family": "small_arms", "cycle_seconds": 20, "power": 0,
- *         "inputs": { "octocraft:gun_parts": 2 }, "outputs": { "octocraft:rifle": 4 } }
+ *         "inputs": { "octocraft:steel_ingot": 2 }, "outputs": { "octocraft:rifle": 4 } }
  *     ]
  *   }
  *   Switching a line to another product retools it: output starts at 25 % and ramps up to 100 % over

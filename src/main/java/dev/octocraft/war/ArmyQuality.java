@@ -9,7 +9,7 @@ package dev.octocraft.war;
  *   <li><b>Training</b>: raw recruits are quick and cheap but brittle and slow to load; veterans take twice as long
  *   and cost much more, but hold and shoot far better.</li>
  *   <li><b>Arms</b>: old smoothbore muskets (rifles swapped for muskets in the bill) are cheap and easy to find, but
- *   short-ranged and slow; picked arms and good remounts cost more coins and spare gun parts.</li>
+ *   short-ranged and slow; picked arms and good remounts cost more coins.</li>
  *   <li><b>Strength</b>: understrength companies (6 of 8 men) are cheap and small; war-strength companies (10 of 8) are
  *   big. Men, kit, firepower and staying power scale with it; morale doesn't.</li>
  * </ul>
@@ -41,7 +41,7 @@ public record ArmyQuality(Training training, Arms arms, Strength strength) {
                 "Muskets instead of rifles, old guns and nags: 60% of the cost, easy to find; -25% attack, 60% of the range, slow loading, -5% speed"),
         STANDARD("Standard issue", 1, 1, 1, 1, 1, "The nation's issue rifles, guns and remounts"),
         FINE("Picked arms", 1.5, 1.15, 1.15, 0.9, 1.05,
-                "Picked rifles, rifled guns and good remounts: 150% of the cost and spare gun parts; +15% attack and range, +5% speed");
+                "Picked rifles, rifled guns and good remounts: 150% of the cost; +15% attack and range, +5% speed");
 
         public final String title, tip;
         public final double cost, attack, range, reload, speed;
@@ -61,9 +61,6 @@ public record ArmyQuality(Training training, Arms arms, Strength strength) {
 
         Strength(String title, double men, String tip) { this.title = title; this.men = men; this.tip = tip; }
     }
-
-    /** spare gun parts the picked arms need, per this many rifles */
-    public static final int FINE_RIFLES_PER_PART = 4;
 
     public boolean standard() { return equals(STANDARD); }
 

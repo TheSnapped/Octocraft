@@ -259,7 +259,7 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             g.drawString(font, Component.translatable("ui.octocraft.no_nation_hint"), x, y + 12, DIM);
         } else {
             FlagArt.draw(g, dev.octocraft.world.Flag.of(mine), x, y, 15);
-            g.drawString(font, mine.name, x + 20, y + 1, GOLD);
+            Theme.line(g, font, mine.name, 120, x + 20, y + 1, GOLD, true);
             y += 14;
             int count = s.claimCount(mine.id);
             Theme.line(g, font, Component.translatable("ui.octocraft.territory", count, TerritoryService.claimCap(mine)), 140, x, y, TEXT, true);
@@ -274,9 +274,9 @@ public class StrategicMapScreen extends Screen implements StrategicUi {
             dev.octocraft.client.ui.Tips.region(mouseX, mouseY, x, y + 10, PANEL_W - 12, 10, "Political power: earned each day by the capital,"
                     + " spent on laws, moving the capital and diplomacy. See Laws for the daily gain");
             Faction myF = s.factionOf(mine.id);
-            g.drawString(font, myF == null ? Component.translatable("ui.octocraft.no_faction")
-                    : Component.translatable("ui.octocraft.faction", myF.name), x, ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? 246 : 166, DIM);
-            if (ClientState.may(dev.octocraft.world.Council.Power.TOWNS)) g.drawString(font, Component.translatable("ui.octocraft.tool_hint." + tool.name().toLowerCase()), x, 145, DIM);
+            Theme.line(g, font, myF == null ? Component.translatable("ui.octocraft.no_faction")
+                    : Component.translatable("ui.octocraft.faction", myF.name), 140, x, ClientState.may(dev.octocraft.world.Council.Power.TOWNS) ? 246 : 166, DIM, true);
+            if (ClientState.may(dev.octocraft.world.Council.Power.TOWNS)) Theme.line(g, font, Component.translatable("ui.octocraft.tool_hint." + tool.name().toLowerCase()), 140, x, 145, DIM, true);
         }
 
         // right: selected nation

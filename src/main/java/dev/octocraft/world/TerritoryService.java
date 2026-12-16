@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
  *
  * Current rules (placeholders until laws/towns exist, see docs/NATIONS.md):
  *  - one nation per player; only the leader claims, unclaims and does diplomacy;
+ *  - native peoples' homelands are theirs: a nation gets them by war, taking the village (see {@link Tribes});
  *  - claims are overworld chunks that nobody owns and that are not open sea (see {@link Seas}); territory need not
  *    be connected, so overseas colonies are allowed; the client sends whole lassoed regions;
  *  - claim cap = BASE_CLAIMS + CLAIMS_PER_RESIDENT for every resident of the nation's towns.
@@ -99,7 +100,7 @@ public final class TerritoryService {
         LongArrayList out = new LongArrayList();
         var sea = new it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap();
         for (long c : list.size() > MAX_BATCH ? list.subList(0, MAX_BATCH) : list) {
-            if (s.claims.containsKey(c)) continue;
+            if (s.claims.containsKey(c) || s.nativeHeld(c, to) != null) continue;
             ChunkPos p = new ChunkPos(c);
             boolean open = Seas.isOpenSea(level, p.x, p.z);
             sea.put(c, open);
@@ -211,9 +212,12 @@ public final class TerritoryService {
         LongOpenHashSet seen = new LongOpenHashSet(), land = new LongOpenHashSet();
         var seaCache = new it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap();
         int taken = 0, sea = 0;
+        java.util.Map<UUID, Integer> theirs = new java.util.LinkedHashMap<>();       // native land in the loop
         for (long c : req) {
             if (!seen.add(c)) continue;
             if (s.claims.containsKey(c)) { taken++; continue; }
+            UUID people = s.nativeHeld(c, n.id);
+            if (people != null) { theirs.merge(people, 1, Integer::sum); continue; }
             ChunkPos cp = new ChunkPos(c);
             boolean open = Seas.isOpenSea(level, cp.x, cp.z);
             seaCache.put(c, open);
@@ -240,7 +244,12 @@ public final class TerritoryService {
         }
         for (long c : accepted) s.claims.put(c, n.id);
         if (!accepted.isEmpty()) changed(data, p);
-        reply(p, Component.translatable("msg.octocraft.claimed", accepted.size(), taken, sea));
+        var told = Component.translatable("msg.octocraft.claimed", accepted.size(), taken, sea);
+        if (!theirs.isEmpty()) {
+            String who = theirs.keySet().stream().limit(3).map(u -> s.nations.get(u).name).collect(java.util.stream.Collectors.joining(", ")) + (theirs.size() > 3 ? "…" : "");
+            told.append(" ").append(Component.translatable("msg.octocraft.claimed_native", theirs.values().stream().mapToInt(Integer::intValue).sum(), who));
+        }
+        reply(p, told);
     }
 
     public static void diplomacy(ServerPlayer p, UUID targetId, DiploAction action) {

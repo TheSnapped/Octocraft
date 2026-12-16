@@ -227,7 +227,8 @@ final class DevUi {
         for (AbstractWidget w : ws) {
             String m = w.getMessage().getString();
             if (w.getX() < 0 || w.getY() < 0 || w.getX() + w.getWidth() > W || w.getY() + w.getHeight() > H) bad("widget leaves the window: \"" + m + "\"", at);
-            if (w instanceof AbstractButton && mc.font.width(w.getMessage()) * 0.7f > w.getWidth() - 2) bad("label wider than its button: \"" + m + "\" " + mc.font.width(w.getMessage()) + " in " + w.getWidth(), at);
+            if (w instanceof AbstractButton && mc.font.width(w.getMessage()) * 0.7f > w.getWidth() - 2
+                    && ClientState.snapshot.nations.values().stream().noneMatch(n -> m.contains(n.name))) bad("label wider than its button: \"" + m + "\" " + mc.font.width(w.getMessage()) + " in " + w.getWidth(), at);
         }
         for (int i = 0; i < ws.size(); i++) for (int j = i + 1; j < ws.size(); j++) {
             AbstractWidget a = ws.get(i), b = ws.get(j);

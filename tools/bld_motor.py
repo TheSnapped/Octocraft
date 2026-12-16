@@ -198,7 +198,7 @@ def canvas_hangar(b, x0, z0, w=13, d=13):
 
 def airfield():
     """A flying ground of 1909 to 1918: a mown field with a rolled strip marked in lime, three canvas hangars in a row, the
-    squadron's timber office with its lookout, a hut for the pilots, petrol and bombs in the open behind a bank."""
+    squadron's timber office with its lookout, a hut for the pilots, petrol in the open behind a bank."""
     b = plot(80, 50, h=16)
     b.fill(3, 0, 31, 76, 0, 43, "moss_block")                     # the rolled strip
     for x in range(4, 76, 6):

@@ -59,8 +59,6 @@ PLANES = {
     "fighter_german": ("Fokker D.VII", "plane", [(-0.15, 1.35, 0)], "fokker_d7", {"paint": "field", "wing": "lozenge", "tail": "lozenge", "rudder": "white"}),
     "fighter_austrian": ("Albatros D.III", "plane", [(-0.3, 1.4, 0)], "albatros_d3", {"paint": "ply", "wing": "camo", "tail": "pgreen", "rudder": "ply"}),
     "fighter_russian": ("Nieuport 17", "plane", [(-0.1, 1.25, 0)], "nieuport17", {"paint": "silver", "wing": "silver", "tail": "silver", "cover": "silver", "cowl": "silver"}),
-    "bomber_german": ("Gotha G.IV", "plane", [(1.7, 1.85, 0), (3.1, 1.75, 0), (-1.6, 1.8, 0)], "gotha_g4", {"paint": "lozenge", "wing": "lozenge", "tail": "lozenge", "rudder": "white"}),
-    "bomber_british": ("Handley Page O/400", "plane", [(4.0, 2.6, 0), (5.3, 2.4, 0), (-2.4, 2.6, 0)], "handley_page", {"paint": "olive", "wing": "olive", "tail": "olive"}),
     "balloon_british": ("Caquot balloon", "balloon", [(2.0, 0.35, 0.25), (2.0, 0.35, -0.25)], "balloon", {"paint": "linen", "tail": "linen"}),
 }
 # sRGB colour, how worn

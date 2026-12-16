@@ -2,7 +2,7 @@
   "name": "Airfield",
   "category": "military",
   "structure": "octocraft:motor/airfield",
-  "description": "A mown field with canvas hangars. Squadrons of aeroplanes fly from it on petrol and bombs out of the town's stockpile. Built out in your territory (over 192 blocks from the town) it keeps its own store, which the town's wagons keep stocked.",
+  "description": "A mown field with canvas hangars. Squadrons of aeroplanes fly from it on petrol out of the town's stockpile. Built out in your territory (over 192 blocks from the town) it keeps its own store, which the town's wagons keep stocked.",
   "national": true,
   "min_tier": "town",
   "cost": {

@@ -119,10 +119,11 @@ public class WorldMapScreen extends Screen implements StrategicUi {
     /** the line from the town to the cursor, and whether a settlement may stand there as far as the map knows */
     private void drawPick(GuiGraphics g, int mouseX, int mouseY) {
         if (pick == null) return;
-        String hint = "Click where the settlement should stand · drag to move the map · Esc: back";
-        int w = font.width(hint);
-        g.fill(width / 2 - w / 2 - 5, 30, width / 2 + w / 2 + 5, 44, 0xE0201810);
-        g.drawString(font, hint, width / 2 - w / 2, 33, GOLD);
+        String hint = "Click where the settlement should stand · Esc: back";
+        int x0 = LP_X + LP_W + 8, x1 = width - dev.octocraft.client.army.ArmyMapUi.COLUMN_W - 10;       // between the side panels
+        int w = Math.min(font.width(hint), x1 - x0 - 10), cx = Math.max(x0 + w / 2 + 5, Math.min(width / 2, x1 - w / 2 - 5));
+        g.fill(cx - w / 2 - 5, 30, cx + w / 2 + 5, 44, 0xE0201810);
+        dev.octocraft.client.Theme.line(g, font, hint, w, cx - w / 2, 33, GOLD, true);
         if (overPanels(mouseX, mouseY)) return;
         double wx = toX(mouseX), wz = toZ(mouseY);
         Nation mine = ClientState.myNation(), owner = ClientState.snapshot.owner(ChunkPos.asLong(Mth.floor(wx) >> 4, Mth.floor(wz) >> 4));
@@ -628,7 +629,13 @@ public class WorldMapScreen extends Screen implements StrategicUi {
         int y = barY() - 12;
         g.fill(140, y - 2, width, y + 9, 0xC0140E0A);                        // over the map's own names, beside the left-hand panels
         dev.octocraft.client.Theme.line(g, font, Component.translatable("ui.octocraft.worldmap.roads.hint").getString(), width - 150, 144, y, DIM, true);
-        if (widthLabelX >= 0) g.drawCenteredString(font, "Width " + roadWidth, widthLabelX + 18, barY() + 5, TEXT);
+        if (widthLabelX >= 0) {                                              // on its own plate: the map's names run under it
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 1);
+            g.fill(widthLabelX - 2, barY(), widthLabelX + 38, barY() + 18, 0xF02A1F16);
+            dev.octocraft.client.Theme.line(g, font, "Width " + roadWidth, 38, widthLabelX + 18 - Math.min(38, font.width("Width " + roadWidth)) / 2, barY() + 5, TEXT, true);
+            g.pose().popPose();
+        }
         if (total >= 1 && trench != null) {
             double have = 0, limit = dev.octocraft.war.Trenches.limit(mine);
             for (Trench x : ClientState.snapshot.trenches) if (x.nation.equals(mine.id)) have += x.length();
@@ -1061,8 +1068,8 @@ public class WorldMapScreen extends Screen implements StrategicUi {
                 dev.octocraft.world.TerritoryService.claimCap(mine)), LP_W - 10, x, y + 14, TEXT, true);
         g.drawString(font, Component.translatable("ui.octocraft.pp", (int) mine.politicalPower), x, y + 26, GOLD);
         if (ClientState.may(dev.octocraft.world.Council.Power.TOWNS))
-            g.drawString(font, Component.translatable("ui.octocraft.tool_hint." + StrategicMapScreen.tool.name().toLowerCase()),
-                    x, LP_Y + 90, DIM);
+            dev.octocraft.client.Theme.line(g, font, Component.translatable("ui.octocraft.tool_hint." + StrategicMapScreen.tool.name().toLowerCase()),
+                    LP_W - 10, x, LP_Y + 90, DIM, true);
     }
 
     private int mouseXNow, mouseYNow;

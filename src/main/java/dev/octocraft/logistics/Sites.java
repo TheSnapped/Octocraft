@@ -127,7 +127,6 @@ public final class Sites {
         Map<String, Integer> m = new LinkedHashMap<>();
         if (b.type.equals(AIRFIELD)) {                    // what a squadron or two use (war.air)
             m.put(dev.octocraft.war.air.AirWar.PETROL, 192);
-            m.put(dev.octocraft.war.air.AirWar.BOMBS, 64);
             return m;
         }
         m.put("octocraft:small_arms_ammo", 96);

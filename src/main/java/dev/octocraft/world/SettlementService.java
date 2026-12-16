@@ -361,6 +361,8 @@ public final class SettlementService {
             for (int dz = -r; dz <= r; dz++) {
                 UUID owner = s.claims.get(ChunkPos.asLong(c.x + dx, c.z + dz));
                 if (owner == null && StateAi.led(n)) return Component.literal(n.name + " settles only land its overlord has given it.");
+                UUID people = s.nativeHeld(ChunkPos.asLong(c.x + dx, c.z + dz), n.id);
+                if (people != null) return Component.translatable("msg.octocraft.town.native_land", s.nations.get(people).name);
                 if (owner != null && !owner.equals(n.id)) {
                     Nation o = s.nations.get(owner);
                     return Component.translatable("msg.octocraft.town.foreign_land", o == null ? "?" : o.name);
@@ -469,6 +471,7 @@ public final class SettlementService {
             UUID owner = s.claims.get(k);
             if (owner == null || !s.nations.containsKey(owner)) {      // free, or left by a nation that is gone
                 if (held) { it.remove(); short_++; continue; }
+                if (s.nativeHeld(k, t.nation()) != null) { it.remove(); continue; }     // a native people's land: only war takes it
                 s.claims.put(k, t.nation());
                 any = true;
             } else if (!owner.equals(t.nation())) {

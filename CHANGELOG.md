@@ -32,7 +32,7 @@ The world moves from 1836 to 1918 in about a month of real time. You begin with 
 - **Ring forts** of concrete behind an earth bank, with two steel gun cupolas that turn, barracks inside and sixteen men. Built on town land or out in your territory; while manned and stocked with shells it fires on every enemy within 800 blocks. Field guns can't hurt it: heavy howitzers and siege howitzers break it up.
 - **Heavy artillery** that reaches far but scatters. It breaks nerve, wire and supply more than it kills men under cover, so someone still has to take the trench.
 - **Armoured cars and tanks:** Mark IV, A7V, Renault FT and others by culture, with ready camouflage or your own paint scheme.
-- **Aircraft:** scouts that find the enemy and direct the guns, fighters, late twin-engined bombers and anti-aircraft guns. The Air tab on the map opens with the aeroplane. From 1870 a **balloon company** sends a tethered balloon up over a resting regiment: it sees every enemy within 700 blocks, until a fighter finds it.
+- **Aircraft:** scouts that find the enemy and direct the guns, fighters and anti-aircraft guns. There are no bombers. The Air tab on the map opens with the aeroplane. From 1870 a **balloon company** sends a tethered balloon up over a resting regiment: it sees every enemy within 700 blocks, until a fighter finds it.
 - **The later navy:** steel steamers, battleships, dreadnoughts, destroyers, submarines and sea mines: steam corvettes, steel steamers, torpedo cruisers and troopships too, each in its own navy's look. Torpedoes sink great ships, destroyers hunt submarines, and a minefield shuts a port until it is swept. **Refit** in port rebuilds an old ship as the next of her kind for less than a new one.
 - **Permanent divisions:** a divisional staff makes any mix of arms work together, one general can lead twenty formations, and ready division designs of 1890 and 1916 appear in the army builder.
 - No poison gas.
@@ -59,6 +59,12 @@ The full design is in docs/TECH_TREE.md.
 ### Trade and shipping
 - A supply line can wait for a set load: "Don't send until filled with" 500 iron, for example. The wagon, train or ship stays in the yard until it can take that much. With several goods on a line, each can have its own least load.
 - Fixed: the Ledger button in the town build view did nothing, and naming a building from there left you on a dead screen.
+- The "Drive" and "Your vehicle" windows are sharp again, the settler map's hint stays clear of the side panels, and unit names no longer show through the division list.
+- Fast travel takes 30 seconds at the most, however far you go (server setting `travel.maxSeconds`; 0 = no limit).
+- **No bombers:** the bomber, aerial bombs, town raids and attacks on men from the air are gone. The air service is scouts and fighters; anti-aircraft guns still shoot at what flies over them.
+- **Gun parts are gone** as an item. Machine-gun sections need only their barrels, picked arms only cost more coins, and a field gun takes steel and iron instead. Parts in a town's store turn back into iron and steel.
+- **Native land is theirs:** you can no longer claim, settle or grow over a native people's land while at peace. Declare war and take the village: the land round it becomes yours. Land already claimed stays with its owner.
+- A fleet that sails away no longer leaves its ships behind in the world next to a player who stays there.
 - Ships fly the flag their nation designed or picked, in its real shape. A new flag goes up on every ship at once, and a captured ship flies her captor's.
 
 ### National landmarks

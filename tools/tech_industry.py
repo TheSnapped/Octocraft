@@ -62,8 +62,6 @@ ITEMS = {
     "heavy_lorry": ("Heavy Lorry", lambda: lorry((120, 106, 68), (172, 158, 122))),
     "aeroplane": ("Scout Aeroplane", lambda: aeroplane((206, 190, 146), "scout")),
     "fighter_plane": ("Fighter", lambda: aeroplane((112, 120, 74), "fighter")),
-    "bomber_plane": ("Bomber", lambda: aeroplane((96, 98, 84), "bomber")),
-    "aerial_bombs": ("Aerial Bombs", lambda: bomb()),
     "armoured_car": ("Armoured Car", lambda: tank("car")), "tank": ("Tank", lambda: tank("heavy")), "light_tank": ("Light Tank", lambda: tank("light")),
     "anti_aircraft_gun": ("Anti-Aircraft Gun", lambda: big_gun("sky")), "siege_howitzer": ("Siege Howitzer", lambda: big_gun("siege")),
     "long_range_gun": ("Long-Range Gun", lambda: big_gun("long")),
@@ -71,12 +69,12 @@ ITEMS = {
 
 
 def aeroplane(body, kind):
-    """a biplane from the side, nose to the right (the bomber has its engines between longer wings)"""
+    """a biplane from the side, nose to the right"""
     px = blank()
     def rect(x0, y0, x1, y1, c, n=0.1):
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1): px[y][x] = lit(c, x, y, n)
-    big = kind == "bomber"
+    big = False
     wood, dark = (120, 84, 48), (50, 48, 48)
     rect(1, 8, 13, 9, body); rect(9, 7, 13, 10, body)
     rect(0, 5, 2, 8, body)                                        # the tail
@@ -128,16 +126,6 @@ def big_gun(kind):
             for x in range(16):
                 r = ((x - 7) ** 2 + (y - 11) ** 2) ** 0.5
                 if 2.2 < r < 4 or r < 0.9: px[y][x] = lit((70, 66, 60) if kind == "siege" else (120, 80, 44), x, y, 0.3)
-    return outline(px)
-
-
-def bomb():
-    px = blank()
-    for i in range(16):
-        for j in range(16):
-            u, v = (i + j) - 15, i - j                            # nose down to the right
-            if -8 <= u <= 9 and abs(v) <= (4 if abs(u) < 5 else 2): px[j][i] = lit((84, 88, 72), i, j, 0.35)
-            elif -13 <= u < -8 and abs(v) <= 5 and (abs(v) > 3 or abs(v) < 2): px[j][i] = lit((120, 116, 100), i, j, 0.2)
     return outline(px)
 
 
@@ -202,25 +190,23 @@ def main():
     building("foundry", [], [
         rec("aeroplane", {"petrol_engine": 1, "steel_ingot": 2, **W}, {"aeroplane": 1}, 5, "Scout aeroplanes", seconds=150, family="engineering"),
         rec("fighter_plane", {"petrol_engine": 1, "steel_ingot": 4, "machine_gun": 1, **W}, {"fighter_plane": 1}, 5, "Fighters", seconds=180, family="engineering"),
-        rec("bomber_plane", {"petrol_engine": 2, "aluminium_ingot": 6, "machine_gun": 2, "minecraft:oak_planks": 40, "#octocraft:cloth": 20}, {"bomber_plane": 1}, 5, "Bombers", seconds=360, family="engineering"),
         rec("armoured_car", {"petrol_engine": 1, "steel_ingot": 14, "latex": 2, "machine_gun": 1}, {"armoured_car": 1}, 5, "Armoured cars", seconds=180, family="engineering"),
         rec("tank", {"petrol_engine": 2, "nickel_steel": 16, "steel_ingot": 30, "machine_gun": 3, "gun_barrel": 1}, {"tank": 1}, 5, "Tanks", seconds=420, family="engineering"),
         rec("light_tank", {"petrol_engine": 1, "nickel_steel": 8, "steel_ingot": 12, "machine_gun": 1}, {"light_tank": 1}, 5, "Light tanks", seconds=240, family="engineering"),
     ], "With the technology, aeroplanes and tanks.")
     building("armoury", [], [
-        rec("aerial_bombs", {"minecraft:iron_ingot": 2, "minecraft:gunpowder": 2}, {"aerial_bombs": 4}, 2, "Aerial bombs", seconds=30, family="munitions"),
         rec("anti_aircraft_gun", {"steel_ingot": 7, "nickel_steel": 2, "brass_ingot": 1}, {"anti_aircraft_gun": 1}, 0, "Anti-aircraft guns", seconds=100, family="ordnance"),
         rec("siege_howitzer", {"steel_ingot": 40, "nickel_steel": 16}, {"siege_howitzer": 1}, 0, "Siege howitzers", seconds=420, family="ordnance"),
         rec("long_range_gun", {"steel_ingot": 26, "nickel_steel": 12}, {"long_range_gun": 1}, 0, "Long-range guns", seconds=330, family="ordnance"),
     ])
     write(os.path.join(DATA, "town_building", "airfield.json"), {
         "name": "Airfield", "category": "military", "structure": "octocraft:motor/airfield",
-        "description": "A mown field with canvas hangars. Squadrons of aeroplanes fly from it on petrol and bombs out of the town's stockpile. Built out in your territory (over 192 blocks from the town) it keeps its own store, which the town's wagons keep stocked.",
+        "description": "A mown field with canvas hangars. Squadrons of aeroplanes fly from it on petrol out of the town's stockpile. Built out in your territory (over 192 blocks from the town) it keeps its own store, which the town's wagons keep stocked.",
         "national": True, "min_tier": "town", "cost": {"wood": 320, "stone": 60, "metal": 40},
         "effects": {"jobs": 6}})
     p = os.path.join(DATA, "tags", "item", "equipment", "vehicle.json")
     j = json.load(open(p, encoding="utf8"))
-    for k in ("aeroplane", "fighter_plane", "bomber_plane", "aerial_bombs", "armoured_car", "tank", "light_tank"):
+    for k in ("aeroplane", "fighter_plane", "armoured_car", "tank", "light_tank"):
         if "octocraft:" + k not in j["values"]: j["values"].append("octocraft:" + k)
     write(p, j)
     p = os.path.join(DATA, "tags", "item", "equipment", "artillery.json")

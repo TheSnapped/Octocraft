@@ -223,6 +223,12 @@ public final class FleetShips {
             double d = Double.MAX_VALUE;
             double px = s == null || s.v == null ? wx : s.v.getX(), pz = s == null || s.v == null ? wz : s.v.getZ();
             for (double[] p : eyes) d = Math.min(d, Math.hypot(p[0] - px, p[1] - pz));
+            // the fleet has sailed on out of everyone's sight, and she has no loaded water to follow it over: she went with it
+            if (s != null && Math.hypot(px - wx, pz - wz) > 60) {
+                double there = Double.MAX_VALUE;
+                for (double[] p : eyes) there = Math.min(there, Math.hypot(p[0] - wx, p[1] - wz));
+                if (there > FAR && !helmed(s.v)) d = Double.MAX_VALUE;
+            }
             if (d > (s == null ? NEAR : FAR)) {
                 if (s != null) { gone(w, s); SHIPS.remove(x.id); }
                 continue;

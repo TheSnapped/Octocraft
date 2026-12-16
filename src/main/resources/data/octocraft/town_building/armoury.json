@@ -308,20 +308,6 @@
         "design": 3
       },
       {
-        "id": "aerial_bombs",
-        "name": "Aerial bombs",
-        "family": "munitions",
-        "cycle_seconds": 30,
-        "inputs": {
-          "minecraft:iron_ingot": 2,
-          "minecraft:gunpowder": 2
-        },
-        "outputs": {
-          "octocraft:aerial_bombs": 4
-        },
-        "design": 2
-      },
-      {
         "id": "anti_aircraft_gun",
         "name": "Anti-aircraft guns",
         "family": "ordnance",

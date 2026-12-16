@@ -11,12 +11,8 @@ public final class Wing {
         STANDBY,
         /** fight enemy aircraft over the area */
         PATROL,
-        /** go after enemy bombers and attack aircraft over the area first */
+        /** go after enemy scouts over the area first */
         INTERCEPT,
-        /** attack enemy divisions in battle in the area */
-        GROUND_ATTACK,
-        /** bomb the enemy town nearest the area's centre: its factories and stockpile */
-        BOMBING,
         /** find enemy divisions and fleets in the area */
         RECON,
         /** move to another of the nation's airfields (the one nearest the point) */
@@ -39,7 +35,7 @@ public final class Wing {
     public Status status = Status.GROUNDED;
     public long until;                                        // end of the loiter / rearm
     public UUID transferTo;
-    /** the air zone it works over (null: the point and radius it was sent to) and its call on fuel and bombs (1 high - 3 low) */
+    /** the air zone it works over (null: the point and radius it was sent to) and its call on fuel (1 high - 3 low) */
     public UUID region;
     public int priority = 2;
 
@@ -77,9 +73,10 @@ public final class Wing {
         return t;
     }
 
+    /** null: a kind of machine there is no more (the bombers of 0.4.0) */
     public static Wing fromTag(CompoundTag t) {
         AirClass c;
-        try { c = AirClass.valueOf(t.getString("cls")); } catch (IllegalArgumentException e) { c = AirClass.RECON; }
+        try { c = AirClass.valueOf(t.getString("cls")); } catch (IllegalArgumentException e) { return null; }
         Wing w = new Wing(t.getUUID("id"), t.getUUID("nation"), t.getString("name"), c, t.getInt("planes"));
         w.damage = t.getDouble("damage");
         if (t.hasUUID("base")) w.base = t.getUUID("base");
