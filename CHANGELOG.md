@@ -62,6 +62,8 @@ The full design is in docs/TECH_TREE.md.
 - The "Drive" and "Your vehicle" windows are sharp again, the settler map's hint stays clear of the side panels, and unit names no longer show through the division list.
 - Fast travel takes 30 seconds at the most, however far you go (server setting `travel.maxSeconds`; 0 = no limit).
 - **No bombers:** the bomber, aerial bombs, town raids and attacks on men from the air are gone. The air service is scouts and fighters; anti-aircraft guns still shoot at what flies over them.
+- **Fleet designer:** Navy screen, Fleets tab, "Design a fleet…" (or "Design fleets…" on the map's navy layer). Put together up to 20 ships, name the design and save it; then pick a port and form it again and again. A fleet costs what it always has: its ships from the port's stock and coal for their bunkers. If a ship is missing, nothing is taken.
+- **Army designer:** a design saved from the screen keeps its training, arms and strength. They used to go back to the standard.
 - **No naval mines:** sea mines, minefields and the lay mines order are gone.
 - **Gun parts are gone** as an item. Machine-gun sections need only their barrels, picked arms only cost more coins, and a field gun takes steel and iron instead. Parts in a town's store turn back into iron and steel.
 - **Native land is theirs:** you can no longer claim, settle or grow over a native people's land while at peace. Declare war and take the village: the land round it becomes yours. Land already claimed stays with its owner.

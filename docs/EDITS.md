@@ -50,3 +50,4 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "players can freely take land without going to war with them" (natives): native land can only be taken in a war, by taking the village. 97 chunks already claimed stay.
 - **16 Dec**: "my fleet was in the isles but our italy player saw them in sardinia": ships of a fleet that had sailed on stayed in the world as long as a player was near them.
 - **16 Dec**: "remove naval mines": item, recipe, technology, minefields, the lay mines order, sweeping.
+- **16 Dec**: "make a fleet designer similar to the division designer": `FleetDesignerScreen`, `war/navy/FleetDesigns`; same cost as Form fleet. Found on the way: army designs lost their quality dials on the way to the server (21 entries in a 20-entry packet).

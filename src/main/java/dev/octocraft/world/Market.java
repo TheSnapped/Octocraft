@@ -365,7 +365,7 @@ public final class Market {
                 boolean fete = op == Op.FESTIVAL;
                 int cost = (int) Math.ceil(Math.max(1, st.population) * (fete ? FESTIVAL_COST : OVERTIME_COST));
                 if (n.treasury < cost) return "It costs " + cost + " money; the treasury holds " + money(n.treasury) + ".";
-                if (fete && now < st.festival + FESTIVAL_AGAIN - DAY) return t.name() + " has had its festival: not again so soon.";
+                if (fete && st.festival > 0 && now < st.festival + FESTIVAL_AGAIN - DAY) return t.name() + " has had its festival: not again so soon.";
                 if (!fete && st.overtime > now) return t.name() + "'s builders are on overtime already.";
                 n.treasury -= cost;
                 if (fete) st.festival = now + DAY; else st.overtime = now + DAY;

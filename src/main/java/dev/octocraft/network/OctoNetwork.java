@@ -213,13 +213,13 @@ public final class OctoNetwork {
             buf.writeVarInt(r.op);
             buf.writeUtf(r.a, 40);
             buf.writeUtf(r.b, 160);
-            int n = Math.min(r.slots.size(), 20);
+            int n = Math.min(r.slots.size(), 24);                  // (an army design: 20 units and its quality)
             buf.writeVarInt(n);
             for (int i = 0; i < n; i++) buf.writeUtf(r.slots.get(i), 40);
         }, buf -> {
             int op = buf.readVarInt();
             String a = buf.readUtf(40), b = buf.readUtf(160);
-            int n = Math.min(buf.readVarInt(), 20);
+            int n = Math.min(buf.readVarInt(), 24);
             List<String> s = new java.util.ArrayList<>();
             for (int i = 0; i < n; i++) s.add(buf.readUtf(40));
             return new ArmyRequest(op, a, b, s);

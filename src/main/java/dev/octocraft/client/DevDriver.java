@@ -613,6 +613,7 @@ final class DevDriver {
         all.add(new Scenario("airwar", airWarSteps()));
         all.add(new Scenario("armour", armourSteps()));
         all.add(new Scenario("steelnavy", steelNavySteps()));
+        all.add(new Scenario("fleetdesign", fleetDesignSteps()));
         all.add(new Scenario("ringfort", ringFortSteps()));
         all.add(new Scenario("music", musicSteps()));
         all.add(new Scenario("dress", dressSteps()));
@@ -7212,7 +7213,7 @@ final class DevDriver {
                     new DevUi.Page("towns", () -> new TownsScreen(null), null), new DevUi.Page("ledger_all", () -> new StockLedgerScreen(null, null), null),
                     new DevUi.Page("ledger", () -> new StockLedgerScreen(null, town.get()), null), new DevUi.Page("bottlenecks", () -> new BottleneckScreen(null), null),
                     new DevUi.Page("logistics", () -> new LogisticsScreen(null), null), new DevUi.Page("army", () -> new ArmyScreen(null), null),
-                    new DevUi.Page("armybuilder", () -> new dev.octocraft.client.army.ArmyBuilderScreen(null), null), new DevUi.Page("navy", () -> new NavyScreen(null), null),
+                    new DevUi.Page("armybuilder", () -> new dev.octocraft.client.army.ArmyBuilderScreen(null), null), new DevUi.Page("navy", () -> new NavyScreen(null), null), new DevUi.Page("fleetdesigner", () -> new dev.octocraft.client.army.FleetDesignerScreen(null), null),
                     new DevUi.Page("diplomacy", () -> new DiplomacyScreen(null, null), null), new DevUi.Page("diplomacy_other", () -> new DiplomacyScreen(null, other.get()), null),
                     new DevUi.Page("law", () -> new LawScreen(null), null), new DevUi.Page("market", () -> new MarketScreen(null), null),
                     new DevUi.Page("market_counter", () -> new MarketScreen(null, MarketScreen.Tab.COUNTER), null), new DevUi.Page("market_purse", () -> new MarketScreen(null, MarketScreen.Tab.PURSE), null),
@@ -10245,6 +10246,124 @@ final class DevDriver {
             pass("music", ok[0], "a piece of every set plays");
         }));
         return st;
+    }
+
+    /** The fleet designer: designs saved, copied, renamed, deleted; fleets formed from them at the old cost; its screen */
+    private static List<Step> fleetDesignSteps() {
+        List<Step> st = new ArrayList<>();
+        final int X = 744000, Z = 0;
+        boolean[] ok = {true};
+        var check = checker("fleetdesign", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Admiralty", 0x3B6FD9, "british");
+            TownRecord t = testCity(s, new BlockPos(X, 0, Z), "Spithead", true, "port");
+            OctoWorld.get(s).setNation(s, t, w.nationOf(p.getUUID()).id);
+        })));
+        st.add(step(200, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(p.getUUID());
+            TownRecord t = townNamed(s, "Spithead");
+            TownState ts = TownData.get(s).state(t.id());
+            java.util.function.BiFunction<String, List<String>, String> save = (name, l) -> dev.octocraft.war.navy.FleetDesigns.save(w, n, "", name, l);
+            check.accept(save.apply("Empty", List.of()) != null && save.apply("Odd", List.of("rowing_boat")) != null && save.apply(" ", List.of("frigate")) != null
+                    && save.apply("Armada", java.util.Collections.nCopies(21, "frigate")) != null && w.fleetTemplates.isEmpty(), "empty, unknown, nameless and oversized designs refused");
+            check.accept(save.apply("Channel Squadron", List.of("ironclad", "frigate", "frigate", "steam_clipper")) == null, "saved");
+            var d = dev.octocraft.war.navy.FleetDesigns.byName(w, n.id, "Channel Squadron");
+            String id = d.id.toString();
+            check.accept(save.apply("Channel Squadron", List.of("frigate")) != null, "one name, one design");
+            var back = dev.octocraft.world.WorldSnapshot.fromTag(w.toTag()).fleetTemplates;
+            check.accept(back.size() == 1 && back.getFirst().ships.equals(d.ships) && back.getFirst().name.equals(d.name), "survives a save");
+            check.accept(dev.octocraft.war.navy.FleetDesigns.duplicate(w, n, id) == null && dev.octocraft.war.navy.FleetDesigns.duplicate(w, n, id) == null
+                    && w.fleetTemplates.size() == 3 && w.fleetTemplates.get(2).name.equals("Copy of Channel Squadron 2"), "copied twice: " + w.fleetTemplates.stream().map(x -> x.name).toList());
+            String c2 = w.fleetTemplates.get(2).id.toString();
+            check.accept(dev.octocraft.war.navy.FleetDesigns.rename(w, n, c2, "Channel Squadron") != null && dev.octocraft.war.navy.FleetDesigns.rename(w, n, c2, "Reserve") == null
+                    && dev.octocraft.war.navy.FleetDesigns.delete(w, n, c2) == null && w.fleetTemplates.size() == 2, "renamed and deleted");
+            // forming: all its ships or none
+            for (var c : dev.octocraft.war.navy.ShipClass.values()) ts.stockpile.remove("octocraft:" + c.item);
+            ts.stockpile.put("octocraft:ironclad", 2);
+            ts.stockpile.put("octocraft:frigate", 1);
+            ts.stockpile.put("octocraft:steam_clipper", 1);
+            ts.stockpile.put("minecraft:coal", 9000);
+            double money = n.treasury;
+            int fleets = w.fleets.size();
+            String err = dev.octocraft.war.navy.FleetDesigns.form(s, w, n, id, t.id().toString(), p);
+            check.accept(err != null && err.contains("1 frigate") && w.fleets.size() == fleets && ts.stockpile.get("octocraft:ironclad") == 2, "short of a frigate, nothing taken: " + err);
+            ts.stockpile.put("octocraft:frigate", 5);
+            err = dev.octocraft.war.navy.FleetDesigns.form(s, w, n, id, t.id().toString(), p);
+            check.accept(err == null && w.fleets.size() == fleets + 1, "formed: " + err);
+            if (err != null) return;
+            var f = w.fleets.getLast();
+            int coal = 9000 - ts.stockpile.getOrDefault("minecraft:coal", 0);
+            check.accept(f.name.equals("1st Channel Squadron") && f.ships.stream().map(x -> x.cls.item).toList().equals(List.of("ironclad", "frigate", "frigate", "steam_clipper")),
+                    f.name + ": " + f.ships.stream().map(x -> x.cls.item).toList());
+            check.accept(ts.stockpile.getOrDefault("octocraft:ironclad", 0) == 1 && ts.stockpile.getOrDefault("octocraft:frigate", 0) == 3 && ts.stockpile.getOrDefault("octocraft:steam_clipper", 0) == 0
+                    && n.treasury == money, "its ships taken from the stock, the rest left, no coins");
+            // the same ships by the old way cost the same coal
+            ts.stockpile.put("octocraft:ironclad", 1);
+            ts.stockpile.put("octocraft:frigate", 2);
+            ts.stockpile.put("octocraft:steam_clipper", 1);
+            ts.stockpile.put("minecraft:coal", 9000);
+            dev.octocraft.war.navy.Fleets.command(p, dev.octocraft.war.navy.Fleets.Op.CREATE.ordinal(), List.of(), List.of(), t.id().toString(), false);
+            int old = 9000 - ts.stockpile.getOrDefault("minecraft:coal", 0);
+            check.accept(w.fleets.size() == fleets + 2 && old == coal && coal > 0, "the same coal as the map's Form fleet: " + coal + " and " + old);
+            ts.stockpile.put("octocraft:ironclad", 1);
+            ts.stockpile.put("octocraft:frigate", 6);
+            ts.stockpile.put("octocraft:steam_clipper", 1);
+            ts.stockpile.put("minecraft:coal", 9000);
+            TownService.sync(s, t, ts);
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        // through the network: a full fleet, and an army design with its quality
+        st.add(step(260, (mc, s) -> {
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.ArmyRequest(dev.octocraft.war.ArmyService.Op.SAVE_FLEET.ordinal(), "", "Grand Fleet",
+                    List.of("dreadnought", "dreadnought", "battleship", "man_of_war", "ironclad", "ironclad", "monitor", "steam_corvette", "torpedo_cruiser", "torpedo_cruiser", "destroyer", "destroyer",
+                            "destroyer", "submarine", "frigate", "clipper", "steam_clipper", "steel_steamer", "troopship", "troopship")));
+            List<String> slots = new ArrayList<>(java.util.Collections.nCopies(20, ""));
+            slots.set(0, "light_infantry");
+            slots.add("VETERAN|FINE|FULL");
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.octocraft.network.OctoNetwork.ArmyRequest(dev.octocraft.war.ArmyService.Op.SAVE_TEMPLATE.ordinal(), "", "Old Guard", slots));
+        }));
+        st.add(step(320, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nationOf(player(s).getUUID());
+            var g = dev.octocraft.war.navy.FleetDesigns.byName(w, n.id, "Grand Fleet");
+            check.accept(g != null && g.ships.size() == 20, "twenty ships sent and saved");
+            var a = dev.octocraft.war.ArmyBuilder.byName(w, n.id, "Old Guard");
+            check.accept(a != null && a.quality.training() == dev.octocraft.war.ArmyQuality.Training.VETERAN, "an army design sent by the designer keeps its training: " + (a == null ? null : a.quality.encode()));
+        })));
+        st.add(step(340, (mc, s) -> {
+            mc.setScreen(new NavyScreen(null));
+            press(mc, "Fleets");
+        }));
+        st.add(step(360, (mc, s) -> shot(mc, "oc_fleetdesign_navy")));
+        st.add(step(370, (mc, s) -> {
+            dev.octocraft.client.army.FleetDesignerScreen.load(dev.octocraft.war.navy.FleetDesigns.byName(ClientState.snapshot, ClientState.myNation().id, "Channel Squadron"));
+            mc.setScreen(new dev.octocraft.client.army.FleetDesignerScreen(null));
+        }));
+        st.add(step(400, (mc, s) -> shot(mc, "oc_fleetdesign")));
+        st.add(step(410, (mc, s) -> check.accept(press(mc, "Form fleet"), "the screen's Form fleet button can be pressed")));
+        st.add(step(470, (mc, s) -> {
+            check.accept(ClientState.snapshot.fleets.stream().anyMatch(f -> f.name.equals("2nd Channel Squadron")), "a second one formed from the screen: " + ClientState.snapshot.fleets.stream().map(f -> f.name).toList());
+            check.accept(!press(mc, "Form fleet"), "no third one: the port is out of ships");
+            dev.octocraft.client.army.FleetDesignerScreen.load(dev.octocraft.war.navy.FleetDesigns.byName(ClientState.snapshot, ClientState.myNation().id, "Grand Fleet"));
+            mc.setScreen(new dev.octocraft.client.army.FleetDesignerScreen(null));
+        }));
+        st.add(step(500, (mc, s) -> shot(mc, "oc_fleetdesign_full")));
+        st.add(step(510, (mc, s) -> {
+            mc.setScreen(null);
+            pass("fleetdesign", ok[0], "fleet designs saved, copied, renamed, deleted and formed at the old cost");
+        }));
+        return st;
+    }
+
+    /** presses the screen's button of this name; false: there is none, or it is greyed out */
+    private static boolean press(Minecraft mc, String label) {
+        for (var c : new ArrayList<>(mc.screen.children()))
+            if (c instanceof net.minecraft.client.gui.components.Button b && b.active && b.getMessage().getString().equals(label)) { b.onPress(); return true; }
+        return false;
     }
 
     /** The later navy: how each new ship fares, torpedoes and submarines, and the ships themselves */

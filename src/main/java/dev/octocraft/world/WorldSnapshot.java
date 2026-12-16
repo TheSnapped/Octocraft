@@ -48,6 +48,8 @@ public final class WorldSnapshot {
     public final Map<UUID, Occupation> occupations = new LinkedHashMap<>();
     /** the nations' division designs and the divisions raised from them */
     public final List<dev.octocraft.war.DivisionTemplate> templates = new ArrayList<>();
+    /** the nations' fleet designs (war.navy.FleetDesigns) */
+    public final List<dev.octocraft.war.navy.FleetTemplate> fleetTemplates = new ArrayList<>();
     public final List<dev.octocraft.war.Division> divisions = new ArrayList<>();
     /** the nations' generals and their armies' operations (war.General, war.Operations) */
     public final List<dev.octocraft.war.General> generals = new ArrayList<>();
@@ -311,6 +313,9 @@ public final class WorldSnapshot {
         ListTag tp = new ListTag();
         templates.forEach(x -> tp.add(x.toTag()));
         t.put("templates", tp);
+        ListTag ft = new ListTag();
+        fleetTemplates.forEach(x -> ft.add(x.toTag()));
+        if (!ft.isEmpty()) t.put("fleetTemplates", ft);
         ListTag dv = new ListTag();
         divisions.forEach(x -> dv.add(x.toTag()));
         t.put("divisions", dv);
@@ -384,6 +389,7 @@ public final class WorldSnapshot {
         for (String k : mp.getAllKeys()) s.prices.put(k, mp.getDouble(k));
         for (Tag x : t.getList("occupations", Tag.TAG_COMPOUND)) { Occupation o = Occupation.fromTag((CompoundTag) x); s.occupations.put(o.town, o); }
         for (Tag x : t.getList("templates", Tag.TAG_COMPOUND)) s.templates.add(dev.octocraft.war.DivisionTemplate.fromTag((CompoundTag) x));
+        for (Tag x : t.getList("fleetTemplates", Tag.TAG_COMPOUND)) s.fleetTemplates.add(dev.octocraft.war.navy.FleetTemplate.fromTag((CompoundTag) x));
         for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) s.divisions.add(dev.octocraft.war.Division.fromTag((CompoundTag) x));
         for (Tag x : t.getList("generals", Tag.TAG_COMPOUND)) s.generals.add(dev.octocraft.war.General.fromTag((CompoundTag) x));   // none in older saves
         for (Tag x : t.getList("fleets", Tag.TAG_COMPOUND)) s.fleets.add(dev.octocraft.war.navy.Fleet.fromTag((CompoundTag) x));

@@ -942,8 +942,13 @@ public final class Fleets {
         } else {
             for (ShipClass c : ShipClass.values()) want.put(c, Integer.MAX_VALUE);
         }
-        Fleet f = new Fleet(UUID.randomUUID(), n.id, nextName(w, n));
-        f.home = town;
+        return launch(server, w, n, t.get(), st, port, want, nextName(w, n));
+    }
+
+    /** a fleet called {@code name} from up to these many ships of each class in the port town's stock, coaled at the quay */
+    static String launch(MinecraftServer server, WorldSnapshot w, Nation n, TownRecord t, TownState st, BlockPos port, Map<ShipClass, Integer> want, String name) {
+        Fleet f = new Fleet(UUID.randomUUID(), n.id, name);
+        f.home = t.id();
         f.x = port.getX() + 0.5;
         f.z = port.getZ() + 0.5;
         for (var e : want.entrySet()) {
@@ -952,14 +957,14 @@ public final class Fleets {
             int got = st.take(item, have);
             for (int i = 0; i < got; i++) f.ships.add(new Fleet.Ship(e.getKey(), ShipNames.pick(n.culture, e.getKey(), taken(w, n.id, f), RND)));
         }
-        if (f.ships.isEmpty()) return "No warships in " + t.get().name() + "'s stock.";
+        if (f.ships.isEmpty()) return "No warships in " + t.name() + "'s stock.";
         for (Fleet.Ship s : f.ships) s.coal = 0;                       // laid-up ships' bunkers are empty: they coal at the quay
         coalShips(st, f, Integer.MAX_VALUE);
         coalHolds(st, f, Integer.MAX_VALUE);
         w.fleets.add(f);
-        dev.octocraft.vehicle.Supply.syncTown(server, town, st);
+        dev.octocraft.vehicle.Supply.syncTown(server, t.id(), st);
         String coaled = f.coalShare() < 0.99 ? " Short of coal: " + Math.round(f.coalShare() * 100) + " % (it coals in port as coal comes in)." : "";
-        return f.name + " formed at " + t.get().name() + " with " + f.ships.size() + (f.ships.size() == 1 ? " ship." : " ships.") + coaled;
+        return f.name + " formed at " + t.name() + " with " + f.ships.size() + (f.ships.size() == 1 ? " ship." : " ships.") + coaled;
     }
 
     /** fleets in their home port: the ships go back into the town's stock */

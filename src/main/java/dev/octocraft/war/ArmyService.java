@@ -53,7 +53,10 @@ public final class ArmyService {
         /** a general in the field (war.Commanders): a: the general, b: "x|z" to ride there, "ARMY" to ride with the army */
         RIDE,
         /** war.Brigades: FORM_BRIGADE (a: the general or "", b: its name or "", slots: the divisions), DISBAND_BRIGADE (a: the general) */
-        FORM_BRIGADE, DISBAND_BRIGADE }
+        FORM_BRIGADE, DISBAND_BRIGADE,
+        /** the fleet designer (war.navy.FleetDesigns): SAVE_FLEET (a: design or "" for a new one, b: name, slots: the ships),
+         *  DELETE_FLEET, DUPLICATE_FLEET (a), RENAME_FLEET (a, b: name), FORM_FLEET (a, b: the port town) */
+        SAVE_FLEET, DELETE_FLEET, DUPLICATE_FLEET, RENAME_FLEET, FORM_FLEET }
 
     /** a town keeps at least this many civilians: it can't be stripped bare for the army */
     public static final int MIN_CIVILIANS = 10;
@@ -151,6 +154,11 @@ public final class ArmyService {
             case FORM_BRIGADE -> Brigades.form(p.server, w, n, String.join(",", slots), b);
             case DISBAND_BRIGADE -> Brigades.disband(p.server, w, n, a);
             case RIDE -> Commanders.order(p.server, w, n, a, b);
+            case SAVE_FLEET -> dev.octocraft.war.navy.FleetDesigns.save(w, n, a, b, slots);
+            case DELETE_FLEET -> dev.octocraft.war.navy.FleetDesigns.delete(w, n, a);
+            case DUPLICATE_FLEET -> dev.octocraft.war.navy.FleetDesigns.duplicate(w, n, a);
+            case RENAME_FLEET -> dev.octocraft.war.navy.FleetDesigns.rename(w, n, a, b);
+            case FORM_FLEET -> dev.octocraft.war.navy.FleetDesigns.form(p.server, w, n, a, b, p);
             case STATION, MUSTER, RETURN_IDLE -> Barracks.request(p.server, w, n, op, a, b);
         };
         if (err != null) { reply(p, err); return; }

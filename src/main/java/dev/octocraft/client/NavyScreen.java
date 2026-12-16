@@ -226,6 +226,9 @@ public class NavyScreen extends Screen implements StrategicUi {
 
     private void initFleets(int x, int y, boolean leader) {
         List<Fleet> all = fleets();
+        addRenderableWidget(Theme.button(Component.literal("Design a fleet…"), b -> minecraft.setScreen(new dev.octocraft.client.army.FleetDesignerScreen(this)))
+                .bounds(x + Theme.PAD + 64, y + H - 24, 100, 18).tooltip(Tooltip.create(Component.literal(
+                        "The fleet designer: put together your own fleets, save them, and form them from the ships in a port's stock"))).build());
         scroll.place(x + 4, top() + 40, x + W - 4, listBottom());
         int rows = 0;
         for (Fleet f : all) rows += 1 + f.ships.size();

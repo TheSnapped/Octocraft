@@ -161,6 +161,11 @@ public final class NavyMapUi {
         }
         ArmyMapUi.button(add, bx, by, 60, 14, "Form fleet", "Form fleets from the warships in stock at each of your ports", () -> send(Fleets.Op.CREATE, List.of(), List.of(), ""), false);
         bx += 62;
+        if (sel.isEmpty())
+            ArmyMapUi.button(add, bx, by, 88, 14, "Design fleets…", "The fleet designer: save your own fleets and form them from the ships in port", () -> {
+                var mc = net.minecraft.client.Minecraft.getInstance();
+                mc.setScreen(new FleetDesignerScreen(mc.screen));
+            }, false);
         if (!sel.isEmpty()) {
             Fleet.Mission[] ms = Fleet.Mission.values();
             int bw = (pw - 12 - 62) / ms.length - 2;

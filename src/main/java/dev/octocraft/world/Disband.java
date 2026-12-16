@@ -65,6 +65,7 @@ public final class Disband {
         s.supplyLines.removeIf(l -> id.equals(l.nation));
         Market.leave(s, id, null);
         s.templates.removeIf(t -> id.equals(t.nation));
+        s.fleetTemplates.removeIf(t -> id.equals(t.nation));
         s.divisions.removeIf(d -> id.equals(d.nation));      // their soldiers leave the field when their division is gone
         s.fleets.removeIf(f -> id.equals(f.nation));
         s.generals.removeIf(g -> id.equals(g.nation));
