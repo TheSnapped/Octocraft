@@ -184,8 +184,7 @@ public final class ModItems {
             STEAM_CORVETTE = equipment("steam_corvette", "naval", 1), STEEL_STEAMER = equipment("steel_steamer", "naval", 1),
             TORPEDO_CRUISER = equipment("torpedo_cruiser", "naval", 1), BATTLESHIP = equipment("battleship", "naval", 1),
             SUBMARINE = equipment("submarine", "naval", 1), DREADNOUGHT = equipment("dreadnought", "naval", 1),
-            DESTROYER = equipment("destroyer", "naval", 1), TROOPSHIP = equipment("troopship", "naval", 1),
-            SEA_MINES = equipment("sea_mines", "naval", 16);
+            DESTROYER = equipment("destroyer", "naval", 1), TROOPSHIP = equipment("troopship", "naval", 1);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> RADIO_SET = equipment("radio_set", "infantry", 16);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> MEDICAL_SUPPLIES = equipment("medical_supplies", "infantry", 64);
     public static final DeferredItem<dev.octocraft.war.EquipmentItem> CAVALRY_HORSE = equipment("cavalry_horse", "infantry", 16);
@@ -208,7 +207,7 @@ public final class ModItems {
     public static java.util.List<DeferredItem<? extends dev.octocraft.war.EquipmentItem>> equipment() {
         return java.util.List.<DeferredItem<? extends dev.octocraft.war.EquipmentItem>>of(RIFLE, MAGAZINE_RIFLE, MUSKET, SMALL_ARMS_AMMO, UNIFORM, RADIO_SET, MEDICAL_SUPPLIES,
                 CAVALRY_HORSE, FIELD_GUN, MACHINE_GUN, TRENCH_MORTAR, QF_GUN, HEAVY_HOWITZER, ANTI_AIRCRAFT_GUN, OBSERVATION_BALLOON, SIEGE_HOWITZER, LONG_RANGE_GUN, ARTILLERY_SHELLS, AP_SHELLS, ARMOURED_CAR, TANK, LIGHT_TANK, AEROPLANE, FIGHTER_PLANE, TRUCK, CLIPPER, STEAM_CLIPPER, MAN_OF_WAR, IRONCLAD, FRIGATE, MONITOR,
-                STEAM_CORVETTE, STEEL_STEAMER, TORPEDO_CRUISER, BATTLESHIP, SUBMARINE, DREADNOUGHT, DESTROYER, TROOPSHIP, SEA_MINES);
+                STEAM_CORVETTE, STEEL_STEAMER, TORPEDO_CRUISER, BATTLESHIP, SUBMARINE, DREADNOUGHT, DESTROYER, TROOPSHIP);
     }
 
     /** the native warriors' spear (world.Tribes, war.GunItem.Spec.SPEAR); their bows are the vanilla bow */

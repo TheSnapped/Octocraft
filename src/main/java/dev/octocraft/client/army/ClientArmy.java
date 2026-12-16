@@ -79,7 +79,7 @@ public final class ClientArmy {
         return r != null && r.own ? r : null;
     }
 
-    public static ListTag air = new ListTag(), mines = new ListTag(), forts = new ListTag(), navy = new ListTag(), regions = new ListTag();
+    public static ListTag air = new ListTag(), forts = new ListTag(), navy = new ListTag(), regions = new ListTag();
     public static final Set<UUID> SELECTED = new LinkedHashSet<>();
     public static final Map<Integer, Set<UUID>> GROUPS = new HashMap<>();
     private static long lastUpdate;
@@ -140,7 +140,6 @@ public final class ClientArmy {
             BATTLES.add(new Object[] {b.getUUID("a"), b.getUUID("d"), b.getBoolean("s")});
         }
         air = t.getList("air", Tag.TAG_COMPOUND);
-        mines = t.getList("mines", Tag.TAG_COMPOUND);
         forts = t.getList("forts", Tag.TAG_COMPOUND);
         navy = t.getList("navy", Tag.TAG_COMPOUND);
         regions = t.getList("regions", Tag.TAG_COMPOUND);

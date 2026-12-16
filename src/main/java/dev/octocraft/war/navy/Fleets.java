@@ -81,7 +81,6 @@ public final class Fleets {
         OPEN.clear();
         for (Fleet f : w.fleets) if (f.ships.stream().anyMatch(x -> x.cls.coastal())) OPEN.put(f.id, !nearLand(level, f.x, f.z));
         battles(server, w);
-        Mines.tick(server, w);
         landShells(server.overworld(), server.overworld().getGameTime());
         List<Fleet> order = new ArrayList<>(w.fleets);
         order.sort(java.util.Comparator.comparingInt(x -> x.priority));   // high priority is stored and repaired first
@@ -369,7 +368,6 @@ public final class Fleets {
                 f.mission = Fleet.Mission.HOLD;
                 f.points.clear();
             }
-            case LAY_MINES -> { if (f.status == Fleet.Status.ON_STATION && !f.points.isEmpty()) Mines.lay(server, w, f); }
             case RAID -> {
                 if (f.status != Fleet.Status.ON_STATION || now - f.lastRaid < 20 * 30) return;
                 f.lastRaid = now;
@@ -743,11 +741,6 @@ public final class Fleets {
                 if (worst == null || f.strength() > worst.strength()) worst = f;
             }
         }
-        Mines.Field field = Mines.over(w, nation, quay);
-        if (field != null) {
-            field.known.add(nation);                                       // the pilots find it out soon enough
-            return port + "'s approaches are mined";
-        }
         if (worst == null || ours >= enemy) return null;
         var n = w.nations.get(worst.nation);
         return port + " is blockaded by " + (n == null ? "an enemy" : n.name) + "'s fleet";
@@ -824,14 +817,6 @@ public final class Fleets {
             case MISSION -> {
                 Fleet.Mission m;
                 try { m = Fleet.Mission.valueOf(arg); } catch (IllegalArgumentException e) { yield "Unknown mission."; }
-                if (m == Fleet.Mission.LAY_MINES) {
-                    String why = null;
-                    for (var it = mine.iterator(); it.hasNext(); ) {
-                        String no = Mines.load(server, it.next());
-                        if (no != null) { why = no; it.remove(); }
-                    }
-                    if (mine.isEmpty() && why != null) yield why;
-                }
                 for (Fleet f : mine) {
                     if (!queue) f.points.clear();
                     for (int i = 0; i + 1 < pts.size(); i += 2) f.points.add(new double[] {pts.get(i), pts.get(i + 1)});
@@ -1051,8 +1036,6 @@ public final class Fleets {
             t.putInt("capacity", f.capacity());
             t.putInt("priority", f.priority);
             t.putString("formation", f.formation.name());
-            if (w.techOn && nation != null && f.nation.equals(nation) && dev.octocraft.world.tech.TechService.allowed(w, w.nations.get(nation), "recipe:sea_mines"))
-                t.putBoolean("mines", true);
             if (t.getBoolean("own")) {
                 t.putFloat("coal", (float) f.coalShare());
                 t.putInt("range", (int) f.range());

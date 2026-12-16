@@ -55,8 +55,6 @@ public final class WorldSnapshot {
     public final List<dev.octocraft.war.navy.Fleet> fleets = new ArrayList<>();
     /** the nations' squadrons of aeroplanes (war.air) */
     public final List<dev.octocraft.war.air.Wing> wings = new ArrayList<>();
-    /** minefields at sea (war.navy.Mines) */
-    public final List<dev.octocraft.war.navy.Mines.Field> mines = new ArrayList<>();
     /** the nations' admirals and their fleets' operations (war.navy.Admiral, war.navy.NavalOps) */
     public final List<dev.octocraft.war.navy.Admiral> admirals = new ArrayList<>();
     /** sea areas the nations' commanders have drawn (war.Region) */
@@ -322,11 +320,6 @@ public final class WorldSnapshot {
         ListTag fl = new ListTag();
         fleets.forEach(x -> fl.add(x.toTag()));
         t.put("fleets", fl);
-        if (!mines.isEmpty()) {
-            ListTag ml = new ListTag();
-            mines.forEach(x -> ml.add(x.toTag()));
-            t.put("mines", ml);
-        }
         if (!wings.isEmpty()) {
             ListTag wl = new ListTag();
             wings.forEach(x -> wl.add(x.toTag()));
@@ -394,7 +387,6 @@ public final class WorldSnapshot {
         for (Tag x : t.getList("divisions", Tag.TAG_COMPOUND)) s.divisions.add(dev.octocraft.war.Division.fromTag((CompoundTag) x));
         for (Tag x : t.getList("generals", Tag.TAG_COMPOUND)) s.generals.add(dev.octocraft.war.General.fromTag((CompoundTag) x));   // none in older saves
         for (Tag x : t.getList("fleets", Tag.TAG_COMPOUND)) s.fleets.add(dev.octocraft.war.navy.Fleet.fromTag((CompoundTag) x));
-        for (Tag x : t.getList("mines", Tag.TAG_COMPOUND)) s.mines.add(dev.octocraft.war.navy.Mines.Field.fromTag((CompoundTag) x));        // none in older saves
         for (Tag x : t.getList("wings", Tag.TAG_COMPOUND)) { var wg = dev.octocraft.war.air.Wing.fromTag((CompoundTag) x); if (wg != null) s.wings.add(wg); }          // none in older saves
         dev.octocraft.war.navy.ShipNames.nameUnnamed(s);              // ships saved without names get their navy's
         for (Tag x : t.getList("admirals", Tag.TAG_COMPOUND)) s.admirals.add(dev.octocraft.war.navy.Admiral.fromTag((CompoundTag) x));   // none in older saves

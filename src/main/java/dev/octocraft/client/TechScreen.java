@@ -393,7 +393,7 @@ public class TechScreen extends Screen implements StrategicUi {
                 trench_systems=minecraft:spruce_trapdoor siege_howitzer=siege_howitzer anti_aircraft=anti_aircraft_gun
                 deep_defence=minecraft:cracked_stone_bricks long_range_gun=long_range_gun sail_navy=man_of_war steam_corvette=steam_engine
                 ironclad=ironclad monitor=monitor steel_steamer=steam_clipper torpedo_cruiser=explosives battleship=armour_plate
-                sea_mines=minecraft:heart_of_the_sea submarine=minecraft:nautilus_shell dreadnought=ap_shells destroyer=gun_barrel
+                submarine=minecraft:nautilus_shell dreadnought=ap_shells destroyer=gun_barrel
                 troopship=supply_crate balloon=observation_balloon aeroplane=aeroplane armoured_car=armoured_car
                 fighter=fighter_plane tank=tank light_tank=light_tank line_uniform=uniform homespun=cotton
                 field_tunic=minecraft:red_wool ready_made=fine_cloth department_stores=minecraft:leather_boots

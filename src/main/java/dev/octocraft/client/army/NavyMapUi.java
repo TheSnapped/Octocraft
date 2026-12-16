@@ -59,20 +59,6 @@ public final class NavyMapUi {
                 prev = q;
             }
         }
-        // the minefields on our charts: ours, our allies', and the enemy's we have found
-        for (Tag t : ClientArmy.mines) {
-            CompoundTag m = (CompoundTag) t;
-            float[] c = v.screen(m.getDouble("x"), m.getDouble("z")), e = v.screen(m.getDouble("x") + dev.octocraft.war.navy.Mines.RADIUS, m.getDouble("z"));
-            if (c == null || e == null) continue;
-            float r = Math.max(5, Math.abs(e[0] - c[0]));
-            int col = m.getBoolean("own") ? 0xFF60C0FF : 0xFFFF5040;
-            Draw.ring(g, c[0], c[1], r, r, 1, col);
-            for (int i = 0; i < 7; i++)
-                Draw.disc(g, c[0] + (float) Math.cos(i * 2.4) * r * (0.15f + 0.1f * i), c[1] + (float) Math.sin(i * 2.4) * r * (0.15f + 0.1f * i), Math.max(1, r * 0.05f), col);
-            dev.octocraft.client.ui.Tips.region(mx, my, (int) (c[0] - r), (int) (c[1] - r), (int) (2 * r), (int) (2 * r),
-                    (m.getBoolean("own") ? "Our minefield: " : "Enemy minefield: ") + m.getInt("n") + " mines"
-                            + (m.getBoolean("own") ? "" : ". Destroyers, torpedo cruisers and corvettes sweep it: move them there."));
-        }
         // points being placed
         float[] prev = null;
         for (int i = 0; i + 1 < PTS.size(); i += 2) {
@@ -176,9 +162,7 @@ public final class NavyMapUi {
         ArmyMapUi.button(add, bx, by, 60, 14, "Form fleet", "Form fleets from the warships in stock at each of your ports", () -> send(Fleets.Op.CREATE, List.of(), List.of(), ""), false);
         bx += 62;
         if (!sel.isEmpty()) {
-            boolean mines = fleets.stream().anyMatch(f -> sel.contains(f.getString("id")) && f.getBoolean("mines"));
-            Fleet.Mission[] ms = mines ? Fleet.Mission.values() : new Fleet.Mission[] {Fleet.Mission.HOLD, Fleet.Mission.MOVE, Fleet.Mission.PATROL, Fleet.Mission.STRIKE, Fleet.Mission.RAID,
-                    Fleet.Mission.ESCORT, Fleet.Mission.BOMBARD, Fleet.Mission.INVASION, Fleet.Mission.RETURN};
+            Fleet.Mission[] ms = Fleet.Mission.values();
             int bw = (pw - 12 - 62) / ms.length - 2;
             for (Fleet.Mission m : ms) {
                 final Fleet.Mission mm = m;
@@ -464,7 +448,6 @@ public final class NavyMapUi {
             case BOMBARD -> "Shell enemy divisions in battle within 220 blocks of the point";
             case INVASION -> "Carry the divisions aboard to the beach and land them there";
             case RETURN -> "Back to the home port to repair";
-            case LAY_MINES -> "Take mines aboard in the home port, lay them at the point you click, and come home";
         };
     }
 }

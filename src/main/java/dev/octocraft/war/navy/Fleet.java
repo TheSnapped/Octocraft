@@ -29,9 +29,7 @@ public final class Fleet {
         /** carry the embarked divisions to the point and land them */
         INVASION,
         /** back to the home port */
-        RETURN,
-        /** lay the mines aboard at the point, then home ({@link Mines}) */
-        LAY_MINES
+        RETURN
     }
 
     public enum Status { IN_PORT, SAILING, ON_STATION, IN_BATTLE, RETREATING, LANDING }
@@ -231,14 +229,14 @@ public final class Fleet {
         f.z = t.getDouble("z");
         f.heading = t.getFloat("heading");
         if (t.hasUUID("home")) f.home = t.getUUID("home");
-        try { f.mission = Mission.valueOf(t.getString("mission")); } catch (IllegalArgumentException ignored) {}
+        try { f.mission = Mission.valueOf(t.getString("mission")); } catch (IllegalArgumentException gone) { f.mission = Mission.RETURN; }    // an order there is no more
         for (Tag x : t.getList("points", Tag.TAG_COMPOUND)) f.points.add(new double[] {((CompoundTag) x).getDouble("x"), ((CompoundTag) x).getDouble("z")});
         f.leg = t.getInt("leg");
         f.formation = Formation.of(t.getString("formation"));
         try { f.status = Status.valueOf(t.getString("status")); } catch (IllegalArgumentException ignored) {}
         for (Tag x : t.getList("embarked", Tag.TAG_STRING)) f.embarked.add(UUID.fromString(x.getAsString()));
         CompoundTag sc = t.getCompound("stores");
-        for (String k : sc.getAllKeys()) f.stores.put(k, sc.getInt(k));
+        for (String k : sc.getAllKeys()) if (!dev.octocraft.town.TownState.gone(k)) f.stores.put(k, sc.getInt(k));
         if (t.hasUUID("region")) f.region = t.getUUID("region");
         f.priority = t.contains("priority") ? t.getInt("priority") : 2;
         try { if (t.contains("resume")) f.resume = Mission.valueOf(t.getString("resume")); } catch (IllegalArgumentException ignored) {}

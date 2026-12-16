@@ -229,7 +229,7 @@ public final class TownState {
     public static String key(Item item) { return BuiltInRegistries.ITEM.getKey(item).toString(); }
 
     /** goods taken out of the mod since they were first made */
-    private static final java.util.Set<String> GONE = java.util.Set.of("octocraft:bomber_plane", "octocraft:aerial_bombs", "octocraft:gun_parts");
+    private static final java.util.Set<String> GONE = java.util.Set.of("octocraft:bomber_plane", "octocraft:aerial_bombs", "octocraft:gun_parts", "octocraft:sea_mines");
 
     /** an item a save may still name though the mod has it no more */
     public static boolean gone(String item) { return GONE.contains(item); }

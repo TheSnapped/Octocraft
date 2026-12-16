@@ -154,8 +154,6 @@ them as bound. See [SETTINGS_AND_KEYS.md](SETTINGS_AND_KEYS.md).
 - **Torpedoes** (torpedo cruiser 3, destroyer 4, submarine 6 a battle): range 46, they ignore armour; a hit costs about 150 of
   the hull and floods her. Battleships' and dreadnoughts' quick-firing guns tear up the small craft that come in (`QUICK_FIRERS`).
 - **Submarines** are unseen until they fire; destroyers and torpedo cruisers hunt them.
-- **Sea mines** (`Mines`): a fleet with a destroyer, torpedo cruiser or corvette takes mines aboard in port and lays a field.
-  It shuts an enemy port, stays secret until a ship strikes it, and is swept by the same classes.
 - **Refit** (`Fleets.refit`): in a home port with a naval dockyard each ship becomes the next type of her kind for the new ship's
   cost less 50%, 35% or 25%. She keeps her name and starts with a quarter of her hull, mended in port.
 - Devtests: `steelnavy`, `ringfort` (refit).

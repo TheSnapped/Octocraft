@@ -634,7 +634,7 @@ Decided: every tier has a transport, a light and a heavy ship.
 - **Light:** fast and cheap; scouts, hunts transports, escorts. From tier 3 it has torpedoes, a danger to heavy ships near by;
   in tier 4 it hunts submarines.
 - **Heavy:** armour and big guns, slow to build and very dear; rules the battle and shells the coast.
-- **Besides the tiers:** the Monitor (1862, *have*), a coast defence ship; sea mines (1898); the submarine (1906).
+- **Besides the tiers:** the Monitor (1862, *have*), a coast defence ship; the submarine (1906).
 - A technology for each ship. The light and heavy ship of a tier need its transport's engines first.
 
 ### Motor war
@@ -660,7 +660,7 @@ Decided: every tier has a transport, a light and a heavy ship.
    regiments only.
 
 6. **The later navy:** tiers 3 and 4 (steel steamer, torpedo cruiser, battleship, troopship, destroyer, dreadnought), the steam
-   corvette, refits, sea mines and submarines. Submarines need new rules: diving, being unseen, torpedoes, being hunted.
+   corvette, refits and submarines. Submarines need new rules: diving, being unseen, torpedoes, being hunted.
 
 Single trench lines come in stage 3 so that digging, path finding and holding a line are proved before three-deep systems.
 

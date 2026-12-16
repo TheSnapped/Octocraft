@@ -9425,6 +9425,7 @@ final class DevDriver {
             check.accept(dev.octocraft.world.Occupation.dictate(s, w, n, e, "TOWNS") != null, "no terms while a town is free");
             dev.octocraft.world.Occupation.take(s, w, OctoWorld.get(s).town(ids[3]).orElseThrow(), e, n, TownData.get(s).state(ids[3]), now);
             check.accept(e.heldWhole > 0 && dev.octocraft.world.Occupation.dictate(s, w, n, e, "TOWNS") != null, "nor in the first day");
+            dev.octocraft.world.Occupation.DICTATE_AFTER = Math.min(24000, now / 2);       // a new test world is younger than a day
             e.heldWhole = now - dev.octocraft.world.Occupation.DICTATE_AFTER - 1;
             err = dev.octocraft.world.Occupation.dictate(s, w, n, e, "TOWNS");
             check.accept(err == null && n.id.equals(OctoWorld.get(s).town(ids[2]).orElseThrow().nation()) && e.id.equals(OctoWorld.get(s).town(ids[3]).orElseThrow().nation())
@@ -10246,7 +10247,7 @@ final class DevDriver {
         return st;
     }
 
-    /** The later navy: how each new ship fares, torpedoes and submarines, minefields laid, struck and swept, and the ships themselves */
+    /** The later navy: how each new ship fares, torpedoes and submarines, and the ships themselves */
     private static List<Step> steelNavySteps() {
         List<Step> st = new ArrayList<>();
         boolean[] ok = {true};
@@ -10285,41 +10286,15 @@ final class DevDriver {
                 check.accept(dev.octocraft.vehicle.VehicleSizes.has(c.model) && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(Octocraft.id(c.item)), c.item + String.format(": %.0f long", sz == null ? 0 : sz.length()));
             }
             var dock = BuildingTypes.get(Octocraft.id("naval_dockyard")).orElseThrow();
-            for (String k : List.of("steam_corvette", "steel_steamer", "torpedo_cruiser", "battleship", "submarine", "dreadnought", "destroyer", "troopship", "sea_mines"))
+            for (String k : List.of("steam_corvette", "steel_steamer", "torpedo_cruiser", "battleship", "submarine", "dreadnought", "destroyer", "troopship"))
                 check.accept(dock.type().production().orElseThrow().recipes().stream().anyMatch(r -> r.id().equals(k)), "the dockyard builds " + k);
-            // minefields
-            dev.octocraft.war.navy.Fleets.TEST_COAST = 990000;
-            var blue = testNation(s, "Minelayers", "german", 0x4466AA);
-            var red = testNation(s, "Sweepers", "british", 0xBB3333);
-            w.setRelation(blue.id, red.id, dev.octocraft.world.Relation.WAR);
-            var lay = navyFleet(s, blue.id, "Layers", 980000, 5000, cls.apply("DESTROYER TORPEDO_CRUISER"));
-            lay.stores.put(dev.octocraft.war.navy.Mines.ITEM, 60);
-            lay.mission = dev.octocraft.war.navy.Fleet.Mission.LAY_MINES;
-            lay.points.add(new double[] {980010, 5000});
-        })));
-        st.add(step(620, (mc, s) -> s.execute(() -> {
-            var w = dev.octocraft.world.OctoWorldData.get(s).state;
-            check.accept(w.mines.size() == 1 && w.mines.getFirst().count == 60, "laid: " + w.mines.stream().map(m -> "" + m.count).toList());
-            var lay = w.fleets.stream().filter(f -> f.name.equals("Layers")).findFirst().orElseThrow();
-            check.accept(lay.mission == dev.octocraft.war.navy.Fleet.Mission.RETURN, "and home again");
-            w.fleets.remove(lay);
-            var red = w.nations.values().stream().filter(q -> q.name.equals("Sweepers")).findFirst().orElseThrow();
-            check.accept(dev.octocraft.war.navy.Fleets.blockade(w, red.id, new BlockPos(980060, 63, 5000), "Redport") != null, "it shuts an enemy port: " + dev.octocraft.war.navy.Fleets.blockade(w, red.id, new BlockPos(980060, 63, 5000), "Redport"));
-            w.mines.getFirst().known.clear();
-            check.accept(dev.octocraft.war.navy.Mines.live(w, red.id).isEmpty(), "the enemy doesn't know of it");
-            var vic = navyFleet(s, red.id, "Victims", 980010, 5000, cls.apply("IRONCLAD IRONCLAD"));
-            dev.octocraft.war.navy.Mines.strike(s, w, w.mines.getFirst(), vic, vic.ships.getFirst());
-            check.accept(vic.ships.size() == 2 && vic.ships.getFirst().hp < 300, "an ironclad strikes one: hull " + (int) vic.ships.getFirst().hp);
-            check.accept(dev.octocraft.war.navy.Mines.live(w, red.id).size() == 1, "now it is on the enemy's charts");
-            w.fleets.remove(vic);
-            navyFleet(s, red.id, "Sweeps", 980010, 5000, cls.apply("DESTROYER DESTROYER DESTROYER DESTROYER"));
-            check.accept(dev.octocraft.war.navy.Mines.Field.fromTag(w.mines.getFirst().toTag()).count == w.mines.getFirst().count, "saved and read back");
-        })));
-        st.add(step(1900, (mc, s) -> s.execute(() -> {
-            var w = dev.octocraft.world.OctoWorldData.get(s).state;
-            check.accept(w.mines.isEmpty(), "swept: " + w.mines.stream().map(m -> "" + (int) m.count).toList());
-            w.fleets.removeIf(f -> f.name.equals("Sweeps"));
-            dev.octocraft.war.navy.Fleets.TEST_COAST = Double.NaN;
+            check.accept(dock.type().production().orElseThrow().recipes().stream().noneMatch(r -> r.id().equals("sea_mines"))
+                    && !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(Octocraft.id("sea_mines")) && dev.octocraft.world.tech.TechTree.get("sea_mines") == null, "no sea mines");
+            var old = new dev.octocraft.war.navy.Fleet(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), "Layers").toTag();     // a fleet saved with mines aboard, laying them
+            old.putString("mission", "LAY_MINES");
+            old.getCompound("stores").putInt("octocraft:sea_mines", 60);
+            var back = dev.octocraft.war.navy.Fleet.fromTag(old);
+            check.accept(back.mission == dev.octocraft.war.navy.Fleet.Mission.RETURN && back.stores.isEmpty(), "a minelayer from an older save goes home: " + back.mission + " " + back.stores);
         })));
         // the ships afloat, for the pictures
         String[] show = {"steam_corvette", "steel_steamer", "torpedo_cruiser", "battleship", "submarine", "dreadnought", "destroyer", "troopship"};
@@ -10905,12 +10880,14 @@ final class DevDriver {
                 dev.octocraft.world.Occupation.take(s, w, r, e, n, TownData.get(s).state(t[i]), now);
                 if (i == 0) check.accept(t[1].equals(e.capital) && w.occupations.get(t[0]).seat, "the capital falls: the government moves to the largest town left");
             }
+            dev.octocraft.world.Occupation.DICTATE_AFTER = Math.min(24000, now / 2);       // a new test world is younger than a day
             e.heldWhole = now - dev.octocraft.world.Occupation.DICTATE_AFTER - 1;
             String err = dev.octocraft.world.Occupation.dictate(s, w, n, e, "CAPITAL");
             check.accept(err == null && n.id.equals(OctoWorld.get(s).town(t[0]).orElseThrow().nation()) && e.id.equals(OctoWorld.get(s).town(t[1]).orElseThrow().nation())
                     && e.capital != null && !t[0].equals(e.capital) && e.id.equals(OctoWorld.get(s).town(e.capital).orElseThrow().nation()), "the capital is taken in the peace, and another town is the capital" + (err == null ? "" : ": " + err));
             w.setRelation(n.id, e.id, dev.octocraft.world.Relation.WAR);
             for (int i = 1; i < 3; i++) dev.octocraft.world.Occupation.take(s, w, OctoWorld.get(s).town(t[i]).orElseThrow(), e, n, TownData.get(s).state(t[i]), now);
+            dev.octocraft.world.Occupation.DICTATE_AFTER = Math.min(24000, now / 2);       // a new test world is younger than a day
             e.heldWhole = now - dev.octocraft.world.Occupation.DICTATE_AFTER - 1;
             err = dev.octocraft.world.Occupation.dictate(s, w, n, e, "ANNEX");
             check.accept(err == null && !w.nations.containsKey(e.id) && n.id.equals(OctoWorld.get(s).town(t[2]).orElseThrow().nation()) && w.claims.values().stream().noneMatch(e.id::equals)

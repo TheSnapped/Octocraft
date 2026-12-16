@@ -164,13 +164,13 @@ public enum ShipClass {
             case MAN_OF_WAR -> "Heavy wooden warship";
             case MONITOR -> "Light armoured warship, coastal";
             case IRONCLAD -> "Heavy armoured warship";
-            case STEAM_CORVETTE -> "Light wooden warship, steam and sail; sweeps mines";
+            case STEAM_CORVETTE -> "Light wooden warship, steam and sail";
             case STEEL_STEAMER -> "Steel transport: four regiments";
-            case TORPEDO_CRUISER -> "Light steel warship with torpedoes; sweeps mines";
+            case TORPEDO_CRUISER -> "Light steel warship with torpedoes";
             case BATTLESHIP -> "Heavy armoured warship, guns that outrange an ironclad's";
             case SUBMARINE -> "Dives: unseen until close. Six torpedoes, deadly to merchant ships";
             case DREADNOUGHT -> "All big guns: outranges and outruns every older ship";
-            case DESTROYER -> "Very fast light warship: torpedoes, hunts submarines, sweeps mines";
+            case DESTROYER -> "Very fast light warship: torpedoes, hunts submarines";
             case TROOPSHIP -> "Great steel liner: six regiments";
         };
     }

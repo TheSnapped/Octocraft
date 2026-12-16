@@ -47,7 +47,6 @@ public final class Live {
             t.put("generals", Commanders.live(w, n == null ? null : n.id, field, p.isCreative() && n == null));
             t.put("navy", dev.octocraft.war.navy.Fleets.live(server, w, n == null ? null : n.id));
             t.put("forts", Forts.live(server, w, n == null ? null : n.id));
-            t.put("mines", dev.octocraft.war.navy.Mines.live(w, n == null ? null : n.id));
             t.put("air", dev.octocraft.war.air.AirWar.live(server, w, n == null ? null : n.id));
             t.put("regions", Fronts.live(w, n == null ? null : n.id));
             PacketDistributor.sendToPlayer(p, new OctoNetwork.ArmyLive(t));

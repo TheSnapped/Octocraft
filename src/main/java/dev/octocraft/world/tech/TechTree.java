@@ -147,7 +147,6 @@ public final class TechTree {
         t(NAVY, "steel_steamer", 1881, "Steel steamer", "A regiment in one ship.").needs("steam_shipping", "open_hearth").gives("recipe:steel_steamer");
         t(NAVY, "torpedo_cruiser", 1886, "Torpedo cruiser", "A small ship that can sink a great one.").needs("steel_steamer", "steam_corvette").gives("recipe:torpedo_cruiser");
         t(NAVY, "battleship", 1892, "Battleship", "Steel armour and turrets fore and aft.").needs("steel_steamer", "ironclad", "nickel_steel").gives("recipe:battleship");
-        t(NAVY, "sea_mines", 1898, "Sea mines", "A door that can be shut.").needs("torpedo_cruiser").gives("recipe:sea_mines");
         t(NAVY, "submarine", 1906, "Submarine", "Unseen until it is too late.").needs("torpedo_cruiser", "petrol_engine").gives("recipe:submarine");
         t(NAVY, "dreadnought", 1906, "Dreadnought", "All big guns, and turbines.").needs("battleship").gives("recipe:dreadnought");
         t(NAVY, "destroyer", 1907, "Destroyer", "It hunts torpedo boats, and submarines.").needs("torpedo_cruiser").gives("recipe:destroyer");

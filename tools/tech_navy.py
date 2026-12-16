@@ -1,4 +1,4 @@
-"""The tech tree's later ships and sea mines: names, icons, item models, tags and the Naval Dockyard's recipes.
+"""The tech tree's later ships: names, icons, item models, tags and the Naval Dockyard's recipes.
 
     python tools/tech_navy.py
 """
@@ -40,16 +40,6 @@ def submarine():
     return outline(px)
 
 
-def mine():
-    px = blank()
-    for y in range(16):
-        for x in range(16):
-            if (x - 7.5) ** 2 + (y - 7.5) ** 2 <= 21: put(px, x, y, lit((60, 64, 72), x, y, 0.5))
-    for x, y in ((7, 2), (8, 2), (3, 4), (12, 4), (2, 8), (13, 8), (4, 12), (11, 12)): put(px, x, y, (196, 168, 90))
-    for y in (13, 14): put(px, 7 + y % 2, y, (110, 110, 116))
-    return outline(px)
-
-
 def balloon():
     px = blank()
     for y in range(16):
@@ -76,13 +66,12 @@ SHIPS = {
 def main():
     p = os.path.join(DATA, "town_building", "naval_dockyard.json"); j = json.load(open(p, encoding="utf8"))
     recs = [{"id": k, "name": v[2], "cycle_seconds": v[3], "power": 0, "inputs": ns(v[4]), "outputs": ns({k: 1})} for k, v in SHIPS.items()]
-    recs.append({"id": "sea_mines", "name": "Sea mines", "cycle_seconds": 60, "power": 0, "inputs": ns({"steel_ingot": 6, "explosives": 4}), "outputs": ns({"sea_mines": 6})})
     old = j["production"]["recipes"]; have = {r["id"] for r in recs}
     j["production"]["recipes"] = [r for r in old if r["id"] not in have] + recs
-    extra = "With the technologies, the steel steamers, torpedo craft, battleships and submarines of the next half century, and sea mines."
+    extra = "With the technologies, the steel steamers, torpedo craft, battleships and submarines of the next half century."
     if extra not in j["description"]: j["description"] += " " + extra
     write(p, j)
-    names = {k: (v[0], v[1]) for k, v in SHIPS.items()}; names["sea_mines"] = ("Sea Mines", mine); names["observation_balloon"] = ("Observation Balloon", balloon)
+    names = {k: (v[0], v[1]) for k, v in SHIPS.items()}; names["observation_balloon"] = ("Observation Balloon", balloon)
     p = os.path.join(DATA, "tags", "item", "equipment", "naval.json"); j = json.load(open(p, encoding="utf8"))
     for k in names:
         if k != "observation_balloon" and "octocraft:" + k not in j["values"]: j["values"].append("octocraft:" + k)

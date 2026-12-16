@@ -49,3 +49,4 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "just add gun parts to the armoury", then "just remove gun parts from the game as a item": removed.
 - **16 Dec**: "players can freely take land without going to war with them" (natives): native land can only be taken in a war, by taking the village. 97 chunks already claimed stay.
 - **16 Dec**: "my fleet was in the isles but our italy player saw them in sardinia": ships of a fleet that had sailed on stayed in the world as long as a player was near them.
+- **16 Dec**: "remove naval mines": item, recipe, technology, minefields, the lay mines order, sweeping.
