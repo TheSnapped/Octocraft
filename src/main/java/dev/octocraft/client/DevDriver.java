@@ -506,6 +506,7 @@ final class DevDriver {
         all.add(new Scenario("drinks", drinkSteps()));
         all.add(new Scenario("rename", renameSteps()));
         all.add(new Scenario("rivermarch", riverMarchSteps()));
+        if (tests.contains("livestate")) all.add(new Scenario("livestate", liveStateSteps()));
         if (tests.contains("livejump")) all.add(new Scenario("livejump", liveJumpSteps()));
         if (tests.contains("livechart")) all.add(new Scenario("livechart", landChartSteps()));
         all.add(new Scenario("nationview", nationViewSteps()));
@@ -1146,7 +1147,7 @@ final class DevDriver {
     }
 
     private static void createWorld(Minecraft mc, ResourceKey<WorldPreset> preset) {
-        dev.octocraft.OctoConfig.MAP_SCALE.set(tests.startsWith("showcase") || tests.contains("worldmap") || tests.contains("searoute") || tests.contains("livesweep") || tests.contains("livechart") || tests.contains("livemarch") || tests.contains("livejump") ? 500 : 1000);   // the flat test world was laid out for 1:1000, without a sea mask
+        dev.octocraft.OctoConfig.MAP_SCALE.set(tests.startsWith("showcase") || tests.contains("worldmap") || tests.contains("searoute") || tests.contains("livesweep") || tests.contains("livechart") || tests.contains("livemarch") || tests.contains("livejump") || tests.contains("livestate") ? 500 : 1000);   // the flat test world was laid out for 1:1000, without a sea mask
         Path dir = mc.gameDirectory.toPath().resolve("saves").resolve(WORLD);
         if (Files.exists(dir.resolve("KEEP"))) {                         // a world of an earlier version, played on as it is
             mc.createWorldOpenFlows().openWorld(WORLD, () -> mc.setScreen(new TitleScreen()));
@@ -10250,6 +10251,53 @@ final class DevDriver {
             for (int i = 0; i < 9; i++) dev.octocraft.item.Drink.add(p, -2);
             check.accept(dev.octocraft.item.Drink.level(p) == 0, "and in the end he is sober");
             pass("drinks", ok[0], "luxuries can be had, and drink tells");
+        })));
+        return st;
+    }
+
+    private static List<Step> liveStateSteps() {              // a state from a town far from home, on a copy of the live world
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("livestate", ok);
+        java.util.UUID[] id = new java.util.UUID[2];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nations.values().stream().filter(x -> x.name.equals("British Empire")).findFirst().orElseThrow();
+            for (var o : w.nations.values()) o.members.remove(player(s).getUUID());
+            n.leader = player(s).getUUID();
+            n.members.add(player(s).getUUID());
+            n.treasury += 500;
+            int x = (int) dev.octocraft.world.MapScale.x(31.2), z = (int) dev.octocraft.world.MapScale.z(29.9);
+            for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) s.overworld().getChunk((x >> 4) + i, (z >> 4) + j);
+            foundTestTown(s, new BlockPos(x, 0, z), "british", "Cairo Test");
+            giveTown(s, "Cairo Test", n.id);
+            id[0] = n.id;
+            id[1] = townNamed(s, "Cairo Test").id();
+            dev.octocraft.network.OctoNetwork.syncAll(s);
+        })));
+        st.add(step(400, (mc, s) -> mc.setScreen(new StateScreen(null, null))));
+        st.add(step(410, (mc, s) -> {
+            var l = StateScreen.candidates();
+            log("livestate: " + l.stream().map(TownRecord::name).toList());
+            check.accept(l.size() >= 6 && l.stream().anyMatch(t -> t.id().equals(id[1])), l.size() + " towns to pick from, Cairo among them");
+            var b = mc.screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button x && x.visible && x.getMessage().getString().startsWith("Cairo Test"))
+                    .map(c -> (net.minecraft.client.gui.components.Button) c).findFirst();
+            check.accept(b.isPresent(), "its button is on the screen");
+            b.ifPresent(x -> { mc.screen.mouseClicked(x.getX() + 5, x.getY() + 5, 0); mc.screen.mouseReleased(x.getX() + 5, x.getY() + 5, 0); });
+        }));
+        st.add(step(420, (mc, s) -> {
+            shot(mc, "oc_livestate_pick");
+            check.accept(mc.screen.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.components.Button x && x.getMessage().getString().startsWith("★ Cairo Test")), "picked as the capital");
+            mc.screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.EditBox).map(c -> (net.minecraft.client.gui.components.EditBox) c).findFirst().orElseThrow().setValue("Khedivate Test");
+            mc.screen.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button x && x.getMessage().getString().equals("Establish")).findFirst()
+                    .ifPresent(c -> ((net.minecraft.client.gui.components.Button) c).onPress());
+        }));
+        st.add(step(480, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var k = w.nations.values().stream().filter(x -> x.name.equals("Khedivate Test")).findFirst().orElse(null);
+            check.accept(k != null && id[1].equals(k.capital) && id[0].equals(w.overlordOf(k.id)), "the state stands, governed from Cairo, a subject of the empire");
+            check.accept(townNamed(s, "Liverpool") == null || id[0].equals(townNamed(s, "Liverpool").nation()), "and Liverpool stays home");
+            pass("livestate", ok[0], "a state far from home");
         })));
         return st;
     }

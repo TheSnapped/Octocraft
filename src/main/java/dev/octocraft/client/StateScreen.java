@@ -54,7 +54,6 @@ public class StateScreen extends Screen implements StrategicUi {
         Nation mine = ClientState.myNation();
         culture = Culture.byId(mine == null ? Culture.DEFAULT.id() : mine.culture);
         if (state != null && state.charter != null) charter = copy(state.charter);
-        else for (TownRecord t : candidates()) { towns.add(t.id()); break; }
     }
 
     private static Charter copy(Charter c) { Charter n = new Charter(); n.setTerms(c.terms()); return n; }
@@ -63,7 +62,34 @@ public class StateScreen extends Screen implements StrategicUi {
     public static List<TownRecord> candidates() {
         Nation mine = ClientState.myNation();
         if (mine == null) return List.of();
-        return ClientTowns.towns().stream().filter(t -> mine.id.equals(t.nation()) && !t.id().equals(mine.capital)).toList();
+        String home = ClientTowns.town(mine.capital).map(StateScreen::region).orElse("");
+        return ClientTowns.towns().stream().filter(t -> mine.id.equals(t.nation()) && !t.id().equals(mine.capital))
+                .sorted(java.util.Comparator.comparing((TownRecord t) -> region(t).equals(home)).thenComparing(StateScreen::region).thenComparing(TownRecord::name)).toList();   // the colonies first
+    }
+
+    /** the part of the world a town is in, "" off the known regions */
+    private static String region(TownRecord t) {
+        var r = dev.octocraft.world.Regions.at(t.centre().getX(), t.centre().getZ());
+        return r == null ? "" : r.name().startsWith("the ") ? r.name().substring(4) : r.name();
+    }
+
+    /** the towns to pick from: every one of the nation's but its capital */
+    private final Scroller list = new Scroller(this::rebuildWidgets);
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        return state == null && list.scrolled(mx, my, sy) || super.mouseScrolled(mx, my, sx, sy);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        return state == null && list.dragged(my) || super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        list.released();
+        return super.mouseReleased(mx, my, button);
     }
 
     @Nullable private Nation nation() { return state == null ? null : ClientState.snapshot.nations.get(state); }
@@ -75,7 +101,7 @@ public class StateScreen extends Screen implements StrategicUi {
 
     @Override public boolean isPauseScreen() { return false; }
 
-    private int h() { return Math.min(height - 6, 268); }
+    private int h() { return Math.min(height - 6, state == null ? 310 : 268); }
     private int x0() { return (width - W) / 2; }
     private int y0() { return (height - h()) / 2; }
 
@@ -121,16 +147,18 @@ public class StateScreen extends Screen implements StrategicUi {
             gov.setResponder(v -> governor = v);
             addRenderableWidget(gov);
             // its towns: the first picked is the capital
-            int ty = y + 140;
-            for (TownRecord t : candidates()) {
-                if (ty > y0() + h() - 62) break;
+            List<TownRecord> all = candidates();
+            list.place(x, y + 140, x + 188, y0() + h() - 46);
+            list.content(all.size() * 16);
+            for (int i = 0; i < all.size(); i++) {
+                TownRecord t = all.get(i);
                 int at = towns.indexOf(t.id());
-                addRenderableWidget(Theme.button(Component.literal((at == 0 ? "★ " : at > 0 ? "» " : "") + t.name()), b -> {
+                String where = region(t);
+                addRenderableWidget(list.clip(Theme.button(Component.literal((at == 0 ? "★ " : at > 0 ? "» " : "") + t.name() + (where.isEmpty() ? "" : " · " + where)), b -> {
                     if (!towns.remove(t.id())) towns.add(t.id());
                     rebuildWidgets();
-                }).bounds(x, ty, 184, 14).tooltip(Tooltip.create(Component.literal(at == 0 ? "Its capital. Click to keep the town yourself" : at > 0 ? "Goes to the new state. Click to keep it"
-                        : "Click to give this town to the new state (the first one is its capital)"))).build());
-                ty += 16;
+                }).bounds(x, list.y(i * 16), list.scrolls() ? 178 : 184, 14).tooltip(Tooltip.create(Component.literal(at == 0 ? "Its capital. Click to keep the town yourself" : at > 0 ? "Goes to the new state. Click to keep it"
+                        : "Click to give this town to the new state (the first one is its capital)"))).build()));
             }
             Nation m = ClientState.myNation();
             int most = m == null ? 0 : (int) Math.min(5000, m.treasury);
@@ -252,7 +280,7 @@ public class StateScreen extends Screen implements StrategicUi {
                 if (c == colour) g.fill(sx - 1, sy - 1, sx + 12, sy + 12, 0xFFFFFFFF);
                 g.fill(sx, sy, sx + 11, sy + 11, 0xFF000000 | c);
             }
-            g.drawString(font, "Its towns (★ capital)", lx, ly + 130, Theme.KHAKI, false);
+            g.drawString(font, candidates().size() > 1 ? "Pick its towns (★ capital)" : "Its town", lx, ly + 130, Theme.KHAKI, false);
             if (candidates().isEmpty()) g.drawWordWrap(font, Component.literal("You have no town but your capital. Send settlers to found another, and give it to the new state."), lx, ly + 144, 184, 0xFFC8553D);
         } else page(g, lx, ly);
         g.drawString(font, "What it puts its people into", right, y + 39, Theme.KHAKI, false);
@@ -268,6 +296,7 @@ public class StateScreen extends Screen implements StrategicUi {
             cy += 15;
         }
         for (var w : renderables) w.render(g, mx, my, pt);
+        if (state == null) list.renderBar(g, mx, my);
         if (over != null) g.renderTooltip(font, Component.literal(over.what), mx, my);
     }
 
@@ -308,6 +337,7 @@ public class StateScreen extends Screen implements StrategicUi {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 0 && state == null && list.clicked(mx, my)) return true;
         if (super.mouseClicked(mx, my, button)) return true;
         if (state != null) return false;
         int i = (int) Math.floor((mx - x0() - 8) / 13), sy = y0() + 18 + 93;

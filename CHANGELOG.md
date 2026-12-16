@@ -26,6 +26,7 @@
 - **Army screens tidied:** the order panel on the map is a third lower, with the formations by their full names and the rarer settings behind one button; the tip on a selected division no longer covers its orders; the army screen uses more of a big window and its columns no longer run into each other.
 - **Build in any colony:** in the build view, click your town's name at the top for a list of all your towns by region (Africa, Asia and so on), and of the regions where you have land but no town yet, and click one to go there and build. Page Up and Page Down hop from region to region.
 - **Rename your nation:** the leader can give it another name, with the Rename button on the strategic map or a right-click on your land. Everybody is told.
+- **Establish a state anywhere:** the menu only ever listed your first four towns. It now lists all of them, colonies first, with a scroll bar. No town is picked for you any more.
 - **Fixed:** a hold order without a place on the map could fail on the server.
 - **Armies stand outside the town:** a new division, or one that musters, takes its own open, level ground clear of the buildings, not the middle of the city.
 - **Artillery always has its guns:** siege and howitzer batteries show their guns in the field, and every battery's guns stand with it while it trains or rests in barracks.

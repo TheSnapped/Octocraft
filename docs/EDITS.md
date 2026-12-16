@@ -77,3 +77,4 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "fix the army UI": `ArmyMapUi.settings/moreRows`, full formation names in `TacticsUi.bar`, `ArmyScreen` size and columns.
 - **16 Dec**: "a way to jump between regions in the build menu": `TownBuildMode.regions/openTowns/nextRegion`, `TopDownCamera.jumpTo`; test `livejump`.
 - **16 Dec**: "add renaming nations": `TerritoryService.renameNation`, `StrategicMapScreen.rename`; test `rename`.
+- **16 Dec**: "in the establish a state menu i cant use states outside of england": `StateScreen.candidates`, its scrolling town list; test `livestate`.
