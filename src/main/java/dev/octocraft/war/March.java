@@ -23,8 +23,11 @@ import java.util.List;
  * slope rather than up a cliff, keeps to a town's streets and stops at the shore of an island it cannot reach.
  *
  * <p>Where a chunk is loaded the real blocks are read (water and its depth, the height of the ground, a canopy of
- * leaves over it, walls); where it is not, the sea mask and the biome stand in (the world map's sea is deep water,
- * a river biome is a slow crossing, mountains and woods are slow going). Cells are cached for a minute.
+ * leaves over it, walls); where it is not, the map's own chart ({@link dev.octocraft.world.LandChart}) stands in, or on
+ * another map the sea mask and the biome. Cells are cached for a minute. Deep water up to {@link #FERRY} cells across is
+ * crossed slowly, by boats and pontoons: a bridge or a ford near by is better.
+ *
+ * <p>A long march is planned over the chart first ({@link Far}), from one end to the other, and then walked in legs.
  *
  * <p>Each division keeps its route ({@link Route}, not saved: it is planned again after a load) and follows it from
  * {@link Field#move}; the route is planned again when its goal moves, when the ground it was planned over comes into
@@ -37,9 +40,11 @@ public final class March {
     /** blocks a side of a cell */
     public static final int CELL = 4;
     /** cell kinds */
-    public static final byte OPEN = 1, FOREST = 2, ROUGH = 3, MOUNTAIN = 4, FORD = 5, DEEP = 6;
+    public static final byte OPEN = 1, FOREST = 2, ROUGH = 3, MOUNTAIN = 4, FORD = 5, DEEP = 6, CROSS = 7;
+    /** deep water this many cells wide from bank to bank can be crossed */
+    public static final int FERRY = 4;
     /** cost of a cell's ground per block, against open ground (the inverse of its march speed, a little more for fords) */
-    private static final double[] COST = {1, 1, 1.4, 1.4, 2.5, 6, Double.POSITIVE_INFINITY};
+    private static final double[] COST = {1, 1, 1.4, 1.4, 2.5, 6, Double.POSITIVE_INFINITY, 25};
     /** blocks of climb between neighbouring cells above which the step is a cliff (straight, diagonal) */
     public static final int CLIFF = 4, CLIFF_DIAG = 5;
     /** cells round the start and the goal where walls and cliffs are ignored (a town square, a barracks yard) */
@@ -89,13 +94,42 @@ public final class March {
         long k = key(cx, cz);
         int v = CACHE.getOrDefault(k, 0);
         if (v != 0 && ((v & 16) != 0 || level.getChunkSource().getChunkNow((cx * CELL) >> 4, (cz * CELL) >> 4) == null)) return v;
-        v = sample(level, cx, cz);
+        v = raw(level, cx, cz);
+        if (kind(v) == DEEP && loaded(v) && (v & LAVA) == 0 && narrow(level, cx, cz)) v = v & ~15 | CROSS;
         CACHE.put(k, v);
         return v;
     }
 
+    private static final int LAVA = 32;
+    private static final Long2IntOpenHashMap RAW = new Long2IntOpenHashMap();
+
+    /** a cell as the blocks have it, before rivers are told from lakes */
+    private static int raw(ServerLevel level, int cx, int cz) {
+        if (CACHE.isEmpty()) RAW.clear();
+        long k = key(cx, cz);
+        int v = RAW.getOrDefault(k, 0);
+        if (v != 0 && (loaded(v) || level.getChunkSource().getChunkNow((cx * CELL) >> 4, (cz * CELL) >> 4) == null)) return v;
+        v = sample(level, cx, cz);
+        RAW.put(k, v);
+        return v;
+    }
+
+    /** is there a bank on both sides, no more than {@link #FERRY} cells of water between? */
+    private static boolean narrow(ServerLevel level, int cx, int cz) {
+        for (int[] d : new int[][] {{1, 0}, {0, 1}, {1, 1}, {1, -1}}) {
+            int a = bank(level, cx, cz, d[0], d[1]), b = bank(level, cx, cz, -d[0], -d[1]);
+            if (a + b - 1 <= FERRY) return true;
+        }
+        return false;
+    }
+
+    private static int bank(ServerLevel level, int cx, int cz, int dx, int dz) {
+        for (int r = 1; r <= FERRY; r++) if (kind(raw(level, cx + dx * r, cz + dz * r)) != DEEP) return r;
+        return 99;
+    }
+
     /** forget what is known of the ground (blocks changed under a test) */
-    public static void forget() { CACHE.clear(); }
+    public static void forget() { CACHE.clear(); RAW.clear(); }
 
     public static byte kind(int v) { return (byte) (v & 15); }
 
@@ -110,6 +144,7 @@ public final class March {
         LevelChunk ch = level.getChunkSource().getChunkNow(x0 >> 4, z0 >> 4);
         if (ch == null) return unloaded(level, x0 + CELL / 2, z0 + CELL / 2);
         int dry = 0, ford = 0, deep = 0, canopy = 0;
+        boolean lava = false;
         int[] hs = new int[CELL * CELL];
         int n = 0;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -120,7 +155,7 @@ public final class March {
                 int top = ch.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15);
                 BlockState s = ch.getBlockState(p.set(x, top, z));
                 if (s.isAir() && top > min) s = ch.getBlockState(p.set(x, --top, z));
-                if (s.getFluidState().is(FluidTags.LAVA)) { deep++; continue; }
+                if (s.getFluidState().is(FluidTags.LAVA)) { deep++; lava = true; continue; }
                 if (s.getFluidState().is(FluidTags.WATER)) {
                     BlockState below = ch.getBlockState(p.set(x, top - 1, z));
                     if (below.getFluidState().is(FluidTags.WATER)) deep++;
@@ -143,10 +178,12 @@ public final class March {
             h = hs[n / 2];
             if (kind != FORD && kind != DEEP && hs[n - 1] - hs[0] > CLIFF + 2 && kind == OPEN) kind = ROUGH;   // a wall or cliff edge inside it
         }
-        return pack(kind, true, n > 0 ? h : Integer.MIN_VALUE);
+        return pack(kind, true, n > 0 ? h : Integer.MIN_VALUE) | (lava ? LAVA : 0);
     }
 
     private static int unloaded(ServerLevel level, int x, int z) {
+        int c = dev.octocraft.world.LandChart.at(x >> 4, z >> 4);
+        if (c >= 0) return pack((c & 7) == 0 ? DEEP : (c & dev.octocraft.world.LandChart.RIVER) != 0 ? FORD : (byte) (c & 7), false, Integer.MIN_VALUE);
         Boolean sea = SeaMask.isSea(x >> 4, z >> 4);
         if (sea != null && sea) return pack(DEEP, false, Integer.MIN_VALUE);
         Holder<Biome> b = level.getBiome(new BlockPos(x, 64, z));
@@ -175,18 +212,23 @@ public final class March {
         if (!loaded(v)) return null;
         return switch (kind(v)) {
             case FOREST -> Field.Terrain.FOREST;
-            case FORD -> Field.Terrain.RIVER;
+            case FORD, CROSS -> Field.Terrain.RIVER;
             default -> null;
         };
     }
 
     /** can a division stand at x, z (not deep water)? */
-    public static boolean land(ServerLevel level, double x, double z) { return kind(cell(level, cx(x), cx(z))) != DEEP; }
+    public static boolean land(ServerLevel level, double x, double z) { return stand(cell(level, cx(x), cx(z))); }
+
+    private static boolean stand(int v) { return kind(v) != DEEP && kind(v) != CROSS; }
+
+    /** is it in water it can neither stand in nor cross? (devtests) */
+    public static boolean drowned(ServerLevel level, double x, double z) { return kind(cell(level, cx(x), cx(z))) == DEEP; }
 
     /** the nearest place a division can stand within r blocks of x, z (itself if it can), or null */
     public static double[] landNear(ServerLevel level, double x, double z, int r) {
         int cx = cx(x), cz = cx(z);
-        if (kind(cell(level, cx, cz)) != DEEP) return new double[] {x, z};
+        if (stand(cell(level, cx, cz))) return new double[] {x, z};
         int rc = Math.max(1, r / CELL);
         for (int ring = 1; ring <= rc; ring++) {
             double best = Double.MAX_VALUE;
@@ -194,7 +236,7 @@ public final class March {
             for (int i = -ring; i <= ring; i++)
                 for (int j = -ring; j <= ring; j++) {
                     if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
-                    if (kind(cell(level, cx + i, cz + j)) == DEEP) continue;
+                    if (!stand(cell(level, cx + i, cz + j))) continue;
                     double d = i * i + j * j;
                     if (d < best) { best = d; at = centre(cx + i, cz + j); }
                 }
@@ -346,6 +388,17 @@ public final class March {
         return true;
     }
 
+    /** what the straight line between two points costs to walk, block by block over the kinds of ground */
+    private static double walk(ServerLevel level, double ax, double az, double bx, double bz) {
+        double d = Math.hypot(bx - ax, bz - az), sum = 0;
+        int n = Math.max(1, (int) Math.ceil(d / 2));
+        for (int i = 0; i < n; i++) {
+            double t = (i + 0.5) / n;
+            sum += Math.min(100, COST[kind(cell(level, cx(ax + (bx - ax) * t), cx(az + (bz - az) * t)))]);
+        }
+        return sum * d / n;
+    }
+
     /** string-pulling: drops waypoints the division can walk past in a straight line over no worse ground */
     static List<double[]> smooth(ServerLevel level, double fx, double fz, List<double[]> pts) {
         if (pts.size() <= 2) return new ArrayList<>(pts);
@@ -354,11 +407,13 @@ public final class March {
         int i = 0;
         while (i < pts.size()) {
             int j = i, limit = Math.min(pts.size() - 1, i + 64);
-            double worst = 0;
+            double worst = 0, way = 0;                                         // the way's own cost so far: a short cut along a river bed is none
             for (int k = i; k <= limit; k++) {
                 double[] p = pts.get(k);
                 worst = Math.max(worst, COST[kind(cell(level, cx(p[0]), cx(p[1])))]);
-                if (clear(level, ax, az, p[0], p[1], Math.max(worst, COST[kind(cell(level, cx(ax), cx(az)))]))) j = k;
+                double[] q = k == i ? new double[] {ax, az} : pts.get(k - 1);
+                way += walk(level, q[0], q[1], p[0], p[1]);
+                if (clear(level, ax, az, p[0], p[1], Math.max(worst, COST[kind(cell(level, cx(ax), cx(az)))])) && walk(level, ax, az, p[0], p[1]) <= way * 1.02 + 1) j = k;
                 else if (k > i + 2) break;
             }
             double[] p = pts.get(j);
@@ -378,6 +433,67 @@ public final class March {
      * (the division should halt: the reason is in {@code why[0]}).
      */
     static double[] aim(ServerLevel level, Division d, double tx, double tz, long now, String[] why) {
+        double[] leg = far(level, d, tx, tz, why);
+        if (leg == WAIT) return WAIT;
+        if (why[0] != null) { d.route = null; d.far = null; return null; }
+        if (leg == null) return near(level, d, tx, tz, now, why);
+        double[] a = near(level, d, leg[0], leg[1], now, why);
+        if (a == null && ++d.far.skipped <= 3) {                               // that leg's end can't be reached: make for the next
+            why[0] = null;
+            d.far.at++;
+            return WAIT;
+        }
+        return a;
+    }
+
+    /** the legs of a long march, found over the whole map's chart */
+    public static final class Far {
+        double gx, gz;
+        final List<double[]> legs = new ArrayList<>();
+        int at, skipped;
+
+        public List<double[]> legs() { return legs; }
+    }
+
+    /** blocks: a march longer than this is planned over the chart first; the length of a leg in chunks */
+    public static int FAR = 480, LEG = 15;
+
+    /** the end of the leg d is on, null for the last (or a short march): the goal itself */
+    private static double[] far(ServerLevel level, Division d, double tx, double tz, String[] why) {
+        double dist = Math.hypot(tx - d.x, tz - d.z);
+        Far f = d.far;
+        if (f != null && Math.hypot(f.gx - tx, f.gz - tz) > 32) f = d.far = null;
+        if (f == null) {
+            if (dist < FAR) return null;
+            if (!spend()) return WAIT;
+            var way = dev.octocraft.world.LandChart.route(((int) Math.floor(d.x)) >> 4, ((int) Math.floor(d.z)) >> 4, ((int) Math.floor(tx)) >> 4, ((int) Math.floor(tz)) >> 4);
+            if (way == null) return null;                                      // no chart here
+            budgetLeft -= way.expanded() / 8;
+            if (!way.reached()) {
+                if (dist < 900) return null;                                   // a bridge the chart doesn't know, perhaps: look at the blocks
+                REFUSED++;
+                LAST_TROUBLE = d.name;
+                why[0] = d.name + " can find no way there by land and has halted (an island or across the sea: it needs ships).";
+                return null;
+            }
+            f = d.far = new Far();
+            f.gx = tx;
+            f.gz = tz;
+            for (int i = LEG; i < way.chunks().size() - LEG / 2; i += LEG) {
+                int k = i;                                                     // a leg ends on dry ground, not in a river
+                while (k < way.chunks().size() - 1 && k < i + 5 && (dev.octocraft.world.LandChart.at(way.chunks().get(k)[0], way.chunks().get(k)[1]) & dev.octocraft.world.LandChart.RIVER) != 0) k++;
+                f.legs.add(new double[] {way.chunks().get(k)[0] * 16 + 8, way.chunks().get(k)[1] * 16 + 8});
+            }
+        }
+        while (f.at < f.legs.size()) {
+            double[] p = f.legs.get(f.at);
+            if (Math.hypot(p[0] - d.x, p[1] - d.z) > 32) return p;
+            f.at++;
+        }
+        return null;
+    }
+
+    private static double[] near(ServerLevel level, Division d, double tx, double tz, long now, String[] why) {
         Route r = d.route;
         boolean goalMoved = r == null || Math.hypot(r.gx - tx, r.gz - tz) > (r.direct ? 0.5 : 12);
         if (r != null && goalMoved && r.direct && Math.hypot(r.gx - tx, r.gz - tz) <= 24 && Math.hypot(d.x - tx, d.z - tz) < 600
@@ -408,7 +524,7 @@ public final class March {
             nr.progressAt = goalMoved || r == null ? now : r.progressAt;      // a re-plan doesn't reset the stuck clock
             double straight = Math.hypot(tx - d.x, tz - d.z);
             int here = cell(level, cx(d.x), cx(d.z));
-            if (straight < 800 && kind(here) != DEEP && clear(level, d.x, d.z, tx, tz, Math.max(COST[kind(here)], COST[FOREST]))
+            if (straight < 800 && kind(here) != DEEP && clear(level, d.x, d.z, tx, tz, Math.clamp(COST[kind(here)], COST[FOREST], COST[MOUNTAIN]))
                     && land(level, tx, tz)) {
                 nr.direct = true;
             } else {
@@ -456,6 +572,7 @@ public final class March {
     /** is the point it walks toward now the end of its march (the goal, or where the route brings it nearest)? */
     static boolean finalLeg(Division d) {
         Route r = d.route;
+        if (d.far != null && d.far.at < d.far.legs.size()) return false;
         return r == null || r.direct || !r.partial && r.at >= r.pts.size() - 1;
     }
 

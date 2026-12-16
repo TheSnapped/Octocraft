@@ -49,6 +49,8 @@ public final class StrategicClient {
             if (e.getLevel().isClientSide() && e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk c)
                 dev.octocraft.client.worldmap.LiveTiles.chunkLoaded(c);
         });
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, DrunkClient::camera);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.MovementInputUpdateEvent.class, DrunkClient::feet);
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> StrategicCamera.frame());
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, e -> {
             if (StrategicCamera.isActive()) {

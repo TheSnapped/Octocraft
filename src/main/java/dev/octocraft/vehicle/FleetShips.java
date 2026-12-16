@@ -416,7 +416,7 @@ public final class FleetShips {
     }
 
     /** gathers and loses way, in blocks a tick a tick */
-    private static final double GATHER = 0.010, LOSE = 0.014;
+    private static final double GATHER = 0.018, LOSE = 0.025;
 
     /**
      * Under her own crew. She steers for a point ahead of her place in the fleet and trims her speed to come up with it
@@ -474,7 +474,7 @@ public final class FleetShips {
         double off = Mth.wrapDegrees(want - v.getYRot());
         double most = Mth.clamp(38 / len, 0.4, 1.4) * Mth.clamp(s.way / 0.15, 0.5, 1);
         s.rate += Mth.clamp(Mth.clamp(off * 0.05, -most, most) - s.rate, -most * 0.06, most * 0.06);
-        double speed = slot > 0 ? Mth.clamp(slot + along * 0.02, slot * 0.1, Math.max(slot * 1.6, 0.35)) : Math.min(0.6, Math.sqrt(2 * LOSE * 0.6 * d));
+        double speed = slot > 0 ? Mth.clamp(slot + along * 0.02, slot * 0.1, Math.max(slot * 1.6, 0.35)) : Math.min(0.8, Math.sqrt(2 * LOSE * 0.6 * d));
         speed *= slow * Math.max(0.4, Math.cos(Math.toRadians(Math.min(90, Math.abs(off)))));
         s.way += Mth.clamp(speed - s.way, -LOSE, GATHER);
         float yaw = v.getYRot() + (float) s.rate;

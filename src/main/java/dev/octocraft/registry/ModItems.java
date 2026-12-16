@@ -44,18 +44,18 @@ public final class ModItems {
 
     // ---- 1830s agriculture and colonial goods (tools/period_economy.py) ----
     public static final DeferredItem<Item> COTTON = ITEMS.registerSimpleItem("cotton", new Item.Properties());
-    public static final DeferredItem<Item> TOBACCO = ITEMS.registerSimpleItem("tobacco", new Item.Properties());
-    public static final DeferredItem<Item> OPIUM = ITEMS.registerSimpleItem("opium", new Item.Properties());
-    public static final DeferredItem<Item> COFFEE = ITEMS.registerSimpleItem("coffee", new Item.Properties());
-    public static final DeferredItem<Item> TEA = ITEMS.registerSimpleItem("tea", new Item.Properties());
+    public static final DeferredItem<Item> TOBACCO = luxury("tobacco", dev.octocraft.item.LuxuryItem.Kind.TOBACCO, new Item.Properties());
+    public static final DeferredItem<Item> OPIUM = luxury("opium", dev.octocraft.item.LuxuryItem.Kind.OPIUM, new Item.Properties());
+    public static final DeferredItem<Item> COFFEE = luxury("coffee", dev.octocraft.item.LuxuryItem.Kind.COFFEE, new Item.Properties());
+    public static final DeferredItem<Item> TEA = luxury("tea", dev.octocraft.item.LuxuryItem.Kind.TEA, new Item.Properties());
     public static final DeferredItem<Item> SPICES = ITEMS.registerSimpleItem("spices", new Item.Properties());
     public static final DeferredItem<Item> INDIGO = ITEMS.registerSimpleItem("indigo", new Item.Properties());
     public static final DeferredItem<Item> RAW_SILK = ITEMS.registerSimpleItem("raw_silk", new Item.Properties());
     public static final DeferredItem<Item> RICE = ITEMS.registerSimpleItem("rice", new Item.Properties());
     public static final DeferredItem<Item> MAIZE = ITEMS.registerSimpleItem("maize", food(2, 0.30f));
     public static final DeferredItem<Item> FLAX = ITEMS.registerSimpleItem("flax", new Item.Properties());
-    public static final DeferredItem<Item> WINE = ITEMS.registerSimpleItem("wine", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> RUM = ITEMS.registerSimpleItem("rum", new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> WINE = luxury("wine", dev.octocraft.item.LuxuryItem.Kind.WINE, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> RUM = luxury("rum", dev.octocraft.item.LuxuryItem.Kind.RUM, new Item.Properties().stacksTo(16));
     public static final DeferredItem<Item> CLOTH = ITEMS.registerSimpleItem("cloth", new Item.Properties());
 
     // ---- 1830s raw materials and manufactured goods (tools/period_resources.py) ----
@@ -100,10 +100,10 @@ public final class ModItems {
     public static final DeferredItem<Item> RAILS = ITEMS.registerSimpleItem("rails", new Item.Properties());
     public static final DeferredItem<Item> GLASSWARE = ITEMS.registerSimpleItem("glassware", new Item.Properties());
     public static final DeferredItem<Item> SOAP = ITEMS.registerSimpleItem("soap", new Item.Properties());
-    public static final DeferredItem<Item> BEER = ITEMS.registerSimpleItem("beer", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> SPIRITS = ITEMS.registerSimpleItem("spirits", new Item.Properties().stacksTo(16));
-    public static final DeferredItem<Item> CIGARS = ITEMS.registerSimpleItem("cigars", new Item.Properties());
-    public static final DeferredItem<Item> CHOCOLATE = ITEMS.registerSimpleItem("chocolate", new Item.Properties());
+    public static final DeferredItem<Item> BEER = luxury("beer", dev.octocraft.item.LuxuryItem.Kind.BEER, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> SPIRITS = luxury("spirits", dev.octocraft.item.LuxuryItem.Kind.SPIRITS, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<Item> CIGARS = luxury("cigars", dev.octocraft.item.LuxuryItem.Kind.CIGARS, new Item.Properties());
+    public static final DeferredItem<Item> CHOCOLATE = luxury("chocolate", dev.octocraft.item.LuxuryItem.Kind.CHOCOLATE, new Item.Properties());
     public static final DeferredItem<Item> FINE_CLOTH = ITEMS.registerSimpleItem("fine_cloth", new Item.Properties());
     /** the muzzle-loading rifle-musket: a gun (war.GunItem.Spec.MUSKET) */
     public static final DeferredItem<dev.octocraft.war.GunItem> MUSKET = gun("musket", dev.octocraft.war.GunItem.Spec.MUSKET);
@@ -138,6 +138,11 @@ public final class ModItems {
     public static final DeferredItem<Item> SALT_PORK = ITEMS.registerSimpleItem("salt_pork", food(5, 0.60f));
     public static final DeferredItem<Item> ROAST_MAIZE = ITEMS.registerSimpleItem("roast_maize", food(4, 0.40f));
     public static final DeferredItem<Item> DRIED_FISH = ITEMS.registerSimpleItem("dried_fish", food(4, 0.50f));
+
+    /** a luxury a player can drink, smoke or eat (item.LuxuryItem) */
+    private static DeferredItem<Item> luxury(String name, dev.octocraft.item.LuxuryItem.Kind kind, Item.Properties p) {
+        return ITEMS.register(name, () -> new dev.octocraft.item.LuxuryItem(kind, p));
+    }
 
     private static Item.Properties food(int nutrition, float saturation) {
         return new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).build());

@@ -95,7 +95,7 @@ public final class GunFire {
             flame(level, p, eye, look, s);
             return;
         }
-        float spread = aimed ? s.aimSpread : s.hipSpread;
+        float spread = (aimed ? s.aimSpread : s.hipSpread) * dev.octocraft.item.Drink.spread(p);
         if (p.getDeltaMovement().horizontalDistanceSqr() > 0.004) spread += aimed ? 0.6f : 1.5f;      // moving
         if (p.isCrouching()) spread *= 0.7f;
         shot(level, p, eye, spread(look, spread), s.damage, s.range, rounds);

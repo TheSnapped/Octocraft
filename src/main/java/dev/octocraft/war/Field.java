@@ -97,6 +97,14 @@ public final class Field {
         // an unloaded chunk's biome is the world generator's, not the map's: the map's sea mask knows the sea
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
         if (level.getChunkSource().getChunkNow(bx >> 4, bz >> 4) == null) {
+            switch (dev.octocraft.world.LandChart.at(bx >> 4, bz >> 4) & ~48) {       // (-1, no chart, falls through)
+                case 0 -> { return Terrain.WATER; }
+                case 1, 9 -> { return Terrain.PLAINS; }
+                case 2, 10 -> { return Terrain.FOREST; }
+                case 3, 11 -> { return Terrain.HILLS; }
+                case 4, 12 -> { return Terrain.MOUNTAINS; }
+                default -> { }
+            }
             Boolean sea = dev.octocraft.world.SeaMask.isSea(bx >> 4, bz >> 4);
             if (sea != null && sea) return Terrain.WATER;
         }
@@ -1022,7 +1030,7 @@ public final class Field {
 
     private static void move(Division d, ServerLevel level, List<TownRecord> towns, boolean inCombat, MinecraftServer server, WorldSnapshot w, long now) {
         double[] tgt = d.order.next();
-        if (tgt == null || !d.order.type.moves()) { d.route = null; return; }
+        if (tgt == null || !d.order.type.moves()) { d.route = null; d.far = null; return; }
         // attackers stop to fight what they've met; everyone else keeps going (and is shot at on the way)
         // (soldiers on the ground who see nobody to shoot at, for trees or houses between, close in until they do)
         if (inCombat && d.order.type == Order.Type.ATTACK && engaged(d) && !blind(d)) { March.excuse(d, now); return; }

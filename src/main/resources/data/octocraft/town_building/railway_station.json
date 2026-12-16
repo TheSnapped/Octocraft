@@ -4,7 +4,7 @@
   "structure": "octocraft:infra/railway_station",
   "national": true,
   "min_tier": "town",
-  "description": "Goods station for 2 freight trains. Place it beside a railway (within 40 blocks of the line); anywhere in your nation's territory. Burns coal.",
+  "description": "Goods station for 5 freight trains. Place it beside a railway (within 40 blocks of the line); anywhere in your nation's territory. Burns coal.",
   "cost": {
     "wood": 80,
     "stone": 200,

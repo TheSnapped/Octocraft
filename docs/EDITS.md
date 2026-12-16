@@ -71,3 +71,7 @@ Changes asked for while the tech tree is being built (from 15 December 2026).
 - **16 Dec**: "reduce the time to take it and increase the range of how close you can be" (native villages): `Tribes.OCCUPY_SECONDS` 45, `OCCUPY_RANGE` and `ALARM` 96.
 - **16 Dec**: "for the army and navy screen on the N map give them a close button": x on the order panel, the division list and the navy bar (`ArmyMapUi.closePanel`, `panelClosed`, `listClosed`); test `clickoff`.
 - **16 Dec**: "add a function similar to leveling terrain that breaks crops, water, or other vegetation": `Earthwork.Kind.STRIP`; test `clearland`.
+- **16 Dec**: "increase naval ship speed, decrease coal use for trains, more trains per railway station": `Fleets.PACE` 1.8 (was 1), helm speed in `VehicleEntity.steer`, `logistics_carrier/train.json` 40 coal and 5 trains.
+- **16 Dec**: "make luxuries consumable IE alcohol and add drunk effects": `item/LuxuryItem`, `item/Drink` (one effect, strength from the time left), `client/DrunkClient`; test `drinks`.
+- **16 Dec**: "majorly fix the pathfinding": `world/LandChart` (worldmap/landchart.png, read from the map by `tools/map/terrain.py` and `landchart.py`), `March.Far` legs, `March.CROSS` rivers; tests `rivermarch`, `livechart`, `livemarch`.
+- **16 Dec**: "fix the army UI": `ArmyMapUi.settings/moreRows`, full formation names in `TacticsUi.bar`, `ArmyScreen` size and columns.

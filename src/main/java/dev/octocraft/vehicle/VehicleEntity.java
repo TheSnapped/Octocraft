@@ -459,7 +459,7 @@ public class VehicleEntity extends Entity {
     private void steer() {
         float real = size().length(), len = real / VehicleSizes.scale(model());   // handling by her real length
         boolean craft = beachCraft();
-        double max = len < 70 ? 0.3 : 0.36, accel = len < 70 ? 0.002 : 0.0012;
+        double max = craft ? 0.3 : len < 70 ? 0.65 : 0.72, accel = craft ? 0.002 : len < 70 ? 0.005 : 0.0035;
         if (inUp && !dry()) speed = Math.min(max, speed + accel);
         else if (inDown && !dry()) speed = Math.max(-max * 0.3, speed - accel * (speed > 0 ? 1.6 : 0.8));
         else speed *= 0.996;

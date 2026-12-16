@@ -57,6 +57,7 @@ public class Octocraft {
         container.registerConfig(ModConfig.Type.CLIENT, OctoClientConfig.SPEC);
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
+        dev.octocraft.item.Drink.EFFECTS.register(modBus);
         dev.octocraft.registry.ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModWorldgen.register(modBus);
@@ -70,6 +71,7 @@ public class Octocraft {
             for (var d : dev.octocraft.town.Defs.ALL) e.addListener(d);
             e.addListener(new BuildingTypes.Loader());
         });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartingEvent e) -> dev.octocraft.world.LandChart.warm());
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> TownService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.Tribes.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> dev.octocraft.world.StateAi.tick(e.getServer()));

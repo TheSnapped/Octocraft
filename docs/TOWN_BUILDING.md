@@ -63,7 +63,7 @@ data (JSON + structure files), not Java.
    town's consent to share). Their own wagons bring it. Carriers
    (`logistics_carrier/*.json`) need a terminal in both towns, and each terminal is the base for a fleet:
    Supply Depot - 4 horse wagons (roads, no fuel), Motor Pool - 6 trucks (roads, fuel),
-   Railway Station - 2 freight trains (railways only, coal, up to 60,000 items: about 40 wagons), Port - 2
+   Railway Station - 5 freight trains (railways only, coal, up to 60,000 items: about 40 wagons), Port - 2
    **steamers** (the steam clipper; sea lanes found over the sea mask, 15 coal per 1000 blocks) and 2 sailing
    **clippers** (no coal, slower; wind isn't simulated). A remote supply depot's panel has a tick box per item:
    untick to keep it out (a depot for one resource); unticked items are kept at 0 and not delivered.

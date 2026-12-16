@@ -485,7 +485,10 @@ public final class ArmyMapUi {
             dev.octocraft.war.General cmd = commander(u.id);
             if (cmd != null && !cmd.id.equals(generalOf(u.id))) lines.add("In the army of " + cmd.title());
         }
-        TacticsUi.tooltip(lines, u);
+        if (ClientArmy.SELECTED.contains(u.id) && panelTop > 0 && ClientArmy.selectedUnits().size() == 1) {       // the panel below says the rest
+            lines.subList(1, lines.size()).clear();
+            lines.add(u.men + " men   " + pretty(u.status));
+        } else TacticsUi.tooltip(lines, u);
         dev.octocraft.client.ui.Tips.show(String.join("\n", lines));       // the shared tooltip box, kept on the screen
     }
 
@@ -531,7 +534,7 @@ public final class ArmyMapUi {
             }
             return;
         }
-        int pw = Math.min(560, width - 44), x0 = (width - pw) / 2, y0 = height - 136;
+        int pw = Math.min(560, width - 44), x0 = (width - pw) / 2, y0 = height - (moreRows ? 136 : 100);
         closeButton(b -> BUTTONS.add((Btn) b), x0 + pw, y0, "Close: let go of the selection (or click the bare map)", ArmyMapUi::closePanel);
         panelTop = y0;
         panelX0 = x0;
@@ -617,8 +620,21 @@ public final class ArmyMapUi {
         by += 18;
         TacticsUi.bar(x0 + 6, by, pw - 12, sel);
 
+        if (moreRows) settings(sel, first, x0, by + 18, pw);
+        String help = "Right-click: move (drag: facing and frontage; twice: at the double)  ctrl: attack  alt: fall back  shift: queue  " + MapKeys.name(MapKeys.HELP) + ": the keys";
+        if (font.width(help) > pw - 96) help = "Right-click: move  ctrl: attack  alt: fall back  shift: queue  " + MapKeys.name(MapKeys.HELP) + ": the keys";
+        help = MapKeys.ellipsis(font, help, pw - 96);
+        g.drawString(font, help, x0 + 6, height - 31, DIM);
+        BUTTONS.add(new Btn(x0 + pw - 84, height - 35, 78, 14, moreRows ? "Less ▾" : "Settings ▴", "How they fight: stance, attack and defence tactics, when to fire, fire missions, army group, name, brigade",
+                () -> moreRows = !moreRows, moreRows));
+    }
+
+    /** the order panel's lower rows (stance, tactics, fire missions, group) are open */
+    public static boolean moreRows;
+
+    private static void settings(List<Unit> sel, Unit first, int x0, int by, int pw) {
+        int bx;
         // doctrine (the old march-order "formation" is left at its default: the drill formations above replace it)
-        by += 18;
         bx = x0 + 6;
         int dw = (pw - 12) / 4 - 2;
         bx = cycle(bx, by, dw, "Stance", Doctrine.Stance.values(), first.get("stance"), sel, Command.Op.STANCE, f -> f.title, f -> f.effect);
@@ -658,10 +674,6 @@ public final class ArmyMapUi {
                     + " guns first, foot in line, cavalry on the flank, a reserve behind. Takes a general without a command, or raises one ("
                     + Math.round(dev.octocraft.war.General.COST) + " from the treasury)", () -> formBrigade(sel), false));
         }
-        String help = "Right-click: move (drag: facing and frontage; twice: at the double)  ctrl: attack  alt: fall back  shift: queue  " + MapKeys.name(MapKeys.HELP) + " or ?: the keys";
-        if (font.width(help) > pw - 12) help = "Right-click: move  ctrl: attack  alt: fall back  shift: queue  " + MapKeys.name(MapKeys.HELP) + ": the keys";
-        help = MapKeys.ellipsis(font, help, pw - 12);
-        g.drawString(font, help, x0 + 6, height - 30, DIM);
     }
 
     // ------------------------------------------------------------------------------------------------ generals

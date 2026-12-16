@@ -105,6 +105,7 @@ public final class Division {
     public long holdUntil;
     /** its march route to the current goal (war.March; not saved: planned again after a load) */
     public March.Route route;
+    public March.Far far;
 
     public boolean detachment() { return parent != null; }
 

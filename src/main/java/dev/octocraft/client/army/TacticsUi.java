@@ -214,7 +214,7 @@ final class TacticsUi {
             for (Unit u : sel)
                 for (dev.octocraft.war.Division d : dev.octocraft.client.ClientState.snapshot.divisions)
                     if (d.id.equals(u.id)) { if (no == null) no = Drill.refusal(d, f); how = dev.octocraft.war.Manual.of(d).title; }
-            b.add(new Object[] {f.code, f.title + " (" + key + ", " + f.secs + " s to form): " + f.help + extra + "\nShift: after the queued orders"
+            b.add(new Object[] {f == Drill.Form.SKIRMISH ? "Skirm." : f.title, f.title + " (" + key + ", " + f.secs + " s to form): " + f.help + extra + "\nShift: after the queued orders"
                     + (how == null ? "" : "\nManual: " + how) + (no == null ? "" : "\n§c" + no),
                     (Runnable) () -> drill(sel, f.name()), all(sel, u -> u.form(f.arm) == f || f == Drill.Form.LINE && u.form(Drill.Arm.HORSE) == Drill.Form.CHARGE && !u.has(Drill.Arm.FOOT))});
         }
@@ -265,7 +265,7 @@ final class TacticsUi {
                     (Runnable) ArmyMapUi::pendingFront, ArmyMapUi.fronting()});
         }
         // all in one row when each gets 28 px; otherwise the last ones go in a "More" menu so the row stays in the panel
-        int fit = Math.max(2, (w + 2) / 30);
+        int fit = Math.max(2, (w + 2) / 46);
         List<Object[]> rest = new ArrayList<>();
         if (b.size() > fit) {
             rest.addAll(b.subList(fit - 1, b.size()));

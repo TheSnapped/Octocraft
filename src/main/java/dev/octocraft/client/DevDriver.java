@@ -503,6 +503,9 @@ final class DevDriver {
         all.add(new Scenario("repair", repairSteps()));
         all.add(new Scenario("landwork", landworkSteps()));
         all.add(new Scenario("clearland", clearLandSteps()));
+        all.add(new Scenario("drinks", drinkSteps()));
+        all.add(new Scenario("rivermarch", riverMarchSteps()));
+        if (tests.contains("livechart")) all.add(new Scenario("livechart", landChartSteps()));
         all.add(new Scenario("nationview", nationViewSteps()));
         all.add(new Scenario("jobsui", jobsUiSteps()));
         all.add(new Scenario("seaclaim", seaClaimSteps()));
@@ -580,6 +583,7 @@ final class DevDriver {
         all.add(new Scenario("crowd", crowdSteps()));                 // far more of everything than a server will see
         if (tests.contains("liveraise")) all.add(new Scenario("liveraise", liveRaiseSteps()));
         if (tests.contains("livemuster")) all.add(new Scenario("livemuster", liveMusterSteps()));
+        if (tests.contains("livemarch")) all.add(new Scenario("livemarch", liveMarchSteps()));
         if (tests.contains("livediplo")) all.add(new Scenario("livediplo", liveDiploSteps()));
         if (tests.contains("livesweep")) all.add(new Scenario("livesweep", liveSweepSteps()));
         all.add(new Scenario("ledgerbutton", ledgerButtonSteps()));
@@ -1140,7 +1144,7 @@ final class DevDriver {
     }
 
     private static void createWorld(Minecraft mc, ResourceKey<WorldPreset> preset) {
-        dev.octocraft.OctoConfig.MAP_SCALE.set(tests.startsWith("showcase") || tests.contains("worldmap") || tests.contains("searoute") || tests.contains("livesweep") ? 500 : 1000);   // the flat test world was laid out for 1:1000, without a sea mask
+        dev.octocraft.OctoConfig.MAP_SCALE.set(tests.startsWith("showcase") || tests.contains("worldmap") || tests.contains("searoute") || tests.contains("livesweep") || tests.contains("livechart") || tests.contains("livemarch") ? 500 : 1000);   // the flat test world was laid out for 1:1000, without a sea mask
         Path dir = mc.gameDirectory.toPath().resolve("saves").resolve(WORLD);
         if (Files.exists(dir.resolve("KEEP"))) {                         // a world of an earlier version, played on as it is
             mc.createWorldOpenFlows().openWorld(WORLD, () -> mc.setScreen(new TitleScreen()));
@@ -8606,8 +8610,8 @@ final class DevDriver {
         for (var o : dev.octocraft.war.navy.Formation.values()) {
             st.add(step(t, (mc, s) -> s.execute(() -> dev.octocraft.war.navy.Fleets.command(player(s), dev.octocraft.war.navy.Fleets.Op.FORMATION.ordinal(),
                     List.of(fl[0].id.toString()), List.of(), o.name(), false))));
-            st.add(step(t + 460, (mc, s) -> { mc.options.hideGui = true; shot(mc, "oc_form_" + o.ordinal() + "_" + o.name().toLowerCase(java.util.Locale.ROOT)); }));
-            st.add(step(t + 462, (mc, s) -> s.execute(() -> {
+            st.add(step(t + 560, (mc, s) -> { mc.options.hideGui = true; shot(mc, "oc_form_" + o.ordinal() + "_" + o.name().toLowerCase(java.util.Locale.ROOT)); }));
+            st.add(step(t + 562, (mc, s) -> s.execute(() -> {
                 check.accept(fl[0].formation == o && dev.octocraft.war.navy.Fleet.fromTag(fl[0].toTag()).formation == o, o.title + " ordered and saved");
                 double cell = dev.octocraft.vehicle.VehicleSizes.get(fl[0].ships.getFirst().cls.model).length() + 10, worst = 0;
                 int there = 0;
@@ -8620,7 +8624,7 @@ final class DevDriver {
                 }
                 check.accept(there == 5 && worst < 8, String.format("%s: %d ships, the worst %.1f blocks off her place (cell %.0f)", o.title, there, worst, cell));
             })));
-            t += 470;
+            t += 570;
         }
         st.add(step(t, (mc, s) -> s.execute(() -> {
             dev.octocraft.world.OctoWorldData.get(s).state.fleets.clear();
@@ -10146,8 +10150,10 @@ final class DevDriver {
             check.accept(!dev.octocraft.client.army.ArmyMapUi.hidden && dev.octocraft.client.army.ArmyMapUi.layer == dev.octocraft.client.army.ArmyMapUi.Layer.ARMY, "and a tab brings it back");
             dev.octocraft.client.army.ClientArmy.SELECTED.add(id[0]);
         }));
+        st.add(step(166, (mc, s) -> dev.octocraft.client.army.ArmyMapUi.moreRows = true));
+        st.add(step(168, (mc, s) -> { shot(mc, "oc_clickoff_settings"); dev.octocraft.client.army.ArmyMapUi.moreRows = false; }));
         st.add(step(170, (mc, s) -> {                                  // the army's two: the orders and the list
-            int pw = Math.min(560, mc.screen.width - 44), x = (mc.screen.width + pw) / 2 + 6, y = mc.screen.height - 136 + 6;
+            int pw = Math.min(560, mc.screen.width - 44), x = (mc.screen.width + pw) / 2 + 6, y = mc.screen.height - 100 + 6;
             mc.screen.mouseClicked(x, y, 0);
             mc.screen.mouseReleased(x, y, 0);
             check.accept(dev.octocraft.client.army.ClientArmy.SELECTED.isEmpty(), "the order panel's x closes it");
@@ -10167,6 +10173,198 @@ final class DevDriver {
     }
 
     /** a town builds its houses, roads and earthworks with no player within thousands of blocks */
+    private static List<Step> drinkSteps() {                  // luxuries a player can have for himself, and what drink does
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("drinks", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            p.setGameMode(GameType.SURVIVAL);
+            for (var k : dev.octocraft.item.LuxuryItem.Kind.values()) {
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Octocraft.id(k.name().toLowerCase(java.util.Locale.ROOT)));
+                check.accept(item instanceof dev.octocraft.item.LuxuryItem l && l.kind == k, k + " can be had");
+                var stack = new net.minecraft.world.item.ItemStack(item, 2);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+                p.removeAllEffects();
+                var r = stack.use(p.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                check.accept(r.getResult().consumesAction() && p.isUsingItem(), k + " starts");
+                p.stopUsingItem();
+                stack.finishUsingItem(p.level(), p);
+                check.accept(stack.getCount() == 1, k + " one is used up");
+                log("drinks: " + k + " -> level " + dev.octocraft.item.Drink.level(p) + " " + p.getActiveEffects().stream().map(e -> e.getEffect().getRegisteredName() + " " + e.getDuration() / 20 + " s").toList());
+                check.accept(k == dev.octocraft.item.LuxuryItem.Kind.COFFEE || k == dev.octocraft.item.LuxuryItem.Kind.TEA || k.measures == 0 ? dev.octocraft.item.Drink.level(p) == 0 : dev.octocraft.item.Drink.level(p) > 0, k + " makes " + (k.measures > 0 ? "" : "nobody ") + "drunk");
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            }
+            p.removeAllEffects();
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < 4; i++) { dev.octocraft.item.Drink.add(p, 3); b.append(dev.octocraft.item.Drink.level(p)).append(' '); }
+            check.accept(b.toString().equals("2 3 4 5 "), "four rums: " + b);
+            check.accept(p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS), "the fourth lays him out");
+            p.removeEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
+        })));
+        st.add(step(60, (mc, s) -> {
+            check.accept(dev.octocraft.item.Drink.level(mc.player) >= 4, "the client knows it: " + dev.octocraft.item.Drink.level(mc.player));
+        }));
+        st.add(step(200, (mc, s) -> shot(mc, "oc_drinks_drunk")));
+        st.add(step(205, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            int was = dev.octocraft.item.Drink.level(p);
+            for (int i = 0; i < 3; i++) dev.octocraft.item.Drink.add(p, -2);
+            check.accept(dev.octocraft.item.Drink.level(p) < was && !p.hasEffect(net.minecraft.world.effect.MobEffects.CONFUSION), "coffee sobers him: " + was + " to " + dev.octocraft.item.Drink.level(p));
+            for (int i = 0; i < 9; i++) dev.octocraft.item.Drink.add(p, -2);
+            check.accept(dev.octocraft.item.Drink.level(p) == 0, "and in the end he is sober");
+            pass("drinks", ok[0], "luxuries can be had, and drink tells");
+        })));
+        return st;
+    }
+
+    private static List<Step> liveMarchSteps() {              // long marches over the real map, on a copy of the live world
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("livemarch", ok);
+        Object[][] ways = {{"Paris-Berlin", 2.0, 48.7, 13.0, 52.2, true}, {"Milan-Munich", 9.0, 45.3, 11.4, 48.4, true}, {"Berlin-Madrid", 13.0, 52.2, -3.7, 40.1, true},
+                {"Vienna-Rome", 16.2, 48.0, 12.8, 41.9, true}, {"Moscow-Kiev", 37.0, 55.5, 30.0, 50.3, true}, {"London-Paris", -0.5, 51.3, 2.0, 48.7, false}};
+        java.util.UUID[] id = new java.util.UUID[ways.length];
+        double[][] to = new double[ways.length][];
+        double[] start = new double[ways.length];
+        long[] t0 = {0};
+        String[] halted = new String[ways.length];
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            var n = w.nations.values().stream().filter(x -> !x.members.isEmpty()).findFirst().orElseThrow();
+            for (int i = 0; i < ways.length; i++) {
+                double x = dev.octocraft.world.MapScale.x((Double) ways[i][1]), z = dev.octocraft.world.MapScale.z((Double) ways[i][2]);
+                double[] a = dev.octocraft.war.March.landNear(s.overworld(), x, z, 60);
+                var d = fieldDiv(s, n.id, "March " + ways[i][0], a == null ? x : a[0], a == null ? z : a[1], LI, LI, LI);
+                id[i] = d.id;
+                d.supply = d.food = 1;
+                to[i] = new double[] {dev.octocraft.world.MapScale.x((Double) ways[i][3]), dev.octocraft.world.MapScale.z((Double) ways[i][4])};
+                start[i] = Math.hypot(to[i][0] - d.x, to[i][1] - d.z);
+                var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.MOVE);
+                o.points.add(to[i].clone());
+                d.order = o;
+            }
+            t0[0] = s.overworld().getGameTime();
+            command(s, "tick sprint 60000");
+        })));
+        for (int t = 100; t <= 6000; t += 100) {
+            final boolean last = t == 6000;
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                StringBuilder b = new StringBuilder();
+                for (int i = 0; i < ways.length; i++) {
+                    var d = byId(s, id[i]);
+                    if (d == null) { b.append(" gone"); continue; }
+                    d.supply = d.food = 1;
+                    b.append(String.format(" %s %.0f/%.0f%s", ways[i][0], Math.hypot(to[i][0] - d.x, to[i][1] - d.z), start[i], d.order.type.moves() ? "" : " " + d.order.type));
+                }
+                if (tt % 600 == 0) log("livemarch: " + (s.overworld().getGameTime() - t0[0]) / 20 + " s:" + b);
+                if (!last) return;
+                command(s, "tick sprint stop");
+                log("livemarch: refused " + dev.octocraft.war.March.REFUSED + ", stuck " + dev.octocraft.war.March.STUCK + " " + dev.octocraft.war.March.LAST_TROUBLE);
+                for (int i = 0; i < ways.length; i++) {
+                    var d = byId(s, id[i]);
+                    double left = d == null ? -1 : Math.hypot(to[i][0] - d.x, to[i][1] - d.z);
+                    check.accept(d != null && ((Boolean) ways[i][5] ? left < 40 || d.order.type.moves() && left < start[i] * 0.6 : !d.order.type.moves() && left > 300), ways[i][0] + ": " + Math.round(left) + " of " + Math.round(start[i]) + " left");
+                }
+                dev.octocraft.world.OctoWorldData.get(s).state.divisions.removeIf(d -> java.util.Arrays.asList(id).contains(d.id));
+                pass("livemarch", ok[0], "armies cross the real map");
+            })));
+        }
+        return st;
+    }
+
+    private static List<Step> landChartSteps() {              // the ways of long marches over the Earth map's chart
+        List<Step> st = new ArrayList<>();
+        boolean[] ok = {true};
+        var check = checker("livechart", ok);
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            Object[][] ways = {
+                    {"Paris-Berlin", 2.35, 48.85, 13.4, 52.52, true}, {"Berlin-Madrid", 13.4, 52.52, -3.7, 40.42, true}, {"Paris-Moscow", 2.35, 48.85, 37.6, 55.75, true},
+                    {"Vienna-Rome", 16.37, 48.2, 12.5, 41.9, true}, {"London-Edinburgh", -0.12, 51.5, -3.3, 55.9, true}, {"Cologne-Frankfurt", 6.6, 50.94, 8.68, 50.11, true},
+                    {"Moscow-Beijing", 37.6, 55.75, 116.4, 39.9, true}, {"New York-Chicago", -74.4, 40.9, -87.9, 41.9, true}, {"Cairo-Khartoum", 31.0, 30.0, 32.5, 15.3, true},
+                    {"Milan-Munich", 9.19, 45.46, 11.58, 48.14, true}, {"Istanbul-Baghdad", 30.5, 40.8, 44.4, 33.3, true}, {"Buenos Aires-Lima", -59.5, -35.0, -76.8, -12.0, true},
+                    {"London-Paris", -0.12, 51.5, 2.35, 48.85, false}, {"Rome-Palermo", 12.5, 41.9, 13.5, 37.9, true}, {"Rome-Sardinia", 12.5, 41.9, 9.1, 40.0, false}, {"Tokyo-Beijing", 139.5, 35.8, 116.4, 39.9, false}, {"Lisbon-New York", -9.1, 38.9, -74.4, 40.9, false}};
+            for (Object[] w : ways) {
+                int ax = (int) Math.floor(dev.octocraft.world.MapScale.x((Double) w[1]) / 16), az = (int) Math.floor(dev.octocraft.world.MapScale.z((Double) w[2]) / 16),
+                        bx = (int) Math.floor(dev.octocraft.world.MapScale.x((Double) w[3]) / 16), bz = (int) Math.floor(dev.octocraft.world.MapScale.z((Double) w[4]) / 16);
+                long t = System.nanoTime();
+                var r = dev.octocraft.world.LandChart.route(ax, az, bx, bz);
+                double ms = (System.nanoTime() - t) / 1e6, straight = Math.hypot(bx - ax, bz - az);
+                int rivers = 0;
+                if (r != null) for (int[] c : r.chunks()) if ((dev.octocraft.world.LandChart.at(c[0], c[1]) & dev.octocraft.world.LandChart.RIVER) != 0) rivers++;
+                log(String.format("livechart: %s %s: %d chunks (straight %.0f), %d rivers, %d tried, %.0f ms", w[0], r == null ? "no chart" : r.reached() ? "found" : "no way", r == null ? 0 : r.chunks().size(), straight, rivers, r == null ? 0 : r.expanded(), ms));
+                check.accept(r != null && r.reached() == (Boolean) w[5] && (!r.reached() || r.chunks().size() < straight * 3), (String) w[0]);
+            }
+            pass("livechart", ok[0], "long marches find their way over the map");
+        })));
+        return st;
+    }
+
+    private static List<Step> riverMarchSteps() {             // a river without a bridge is crossed, a lake gone round; hold orders from the panel
+        List<Step> st = new ArrayList<>();
+        final int X = 2_210_000;
+        boolean[] ok = {true};
+        var check = checker("rivermarch", ok);
+        java.util.UUID[] id = new java.util.UUID[2];
+        double[] far = {0};
+        st.add(step(0, (mc, s) -> s.execute(() -> {
+            ServerPlayer p = player(s);
+            var w = dev.octocraft.world.OctoWorldData.get(s).state;
+            if (w.nationOf(p.getUUID()) == null) dev.octocraft.world.TerritoryService.createNation(p, "Riverland", 0x2266CC, "british");
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            var l = s.overworld();
+            p.teleportTo(l, X, -40, 0, 0f, 60f);
+            for (int x = -128; x <= 128; x += 16) for (int z = -96; z <= 96; z += 16) l.getChunkAt(new BlockPos(X + x, 0, z));
+            int y = dev.octocraft.town.Ground.groundY(l, X, 0);
+            var water = net.minecraft.world.level.block.Blocks.WATER.defaultBlockState();
+            for (int z = -110; z <= 110; z++) for (int x = 0; x < 8; x++) for (int h = 0; h < 3; h++)                  // the river, right across
+                l.setBlock(new BlockPos(X + x + (int) Math.round(4 * Math.sin(z / 14.0)), y - h, z), water, 2);
+            for (int z = -30; z <= 30; z++) for (int x = 40; x < 76; x++) for (int h = 0; h < 3; h++)                  // a lake beyond it
+                l.setBlock(new BlockPos(X + x, y - h, z), water, 2);
+            dev.octocraft.war.March.forget();
+            var mine = w.nationOf(p.getUUID()).id;
+            id[0] = fieldDiv(s, mine, "River Foot", X - 40, 0, LI, LI, LI, LI).id;
+            id[1] = fieldDiv(s, mine, "River Guns", X - 40, 24, LI, LI, "artillery", "artillery").id;
+            for (var i : id) {
+                var d = byId(s, i);
+                var o = new dev.octocraft.war.Order(dev.octocraft.war.Order.Type.MOVE);
+                o.points.add(new double[] {X + 96, d.z});
+                d.order = o;
+            }
+        })));
+        for (int t = 20; t <= 2400; t += 20) {
+            final int tt = t;
+            st.add(step(t, (mc, s) -> s.execute(() -> {
+                for (var i : id) {
+                    var d = byId(s, i);
+                    if (dev.octocraft.war.March.drowned(s.overworld(), d.x, d.z)) far[0]++;
+                    if (tt % 200 == 0) log(String.format("rivermarch: %d s %s %.0f,%.0f %s", tt / 20, d.name, d.x - X, d.z, d.order.type));
+                }
+            })));
+            if (t % 400 == 200) st.add(step(t + 1, (mc, s) -> shot(mc, "oc_rivermarch_" + tt)));
+        }
+        st.add(step(2420, (mc, s) -> s.execute(() -> {
+            var l = s.overworld();
+            for (var i : id) {
+                var d = byId(s, i);
+                check.accept(Math.abs(d.x - (X + 96)) < 6, d.name + " is over the river and round the lake: " + Math.round(d.x - X) + "," + Math.round(d.z));
+                int near = 0, all = 0;
+                for (var e : l.getEntitiesOfClass(dev.octocraft.war.SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 200, -80, -200, X + 200, 100, 200)))
+                    if (d.id.equals(e.division())) { all++; if (Math.hypot(e.getX() - d.x, e.getZ() - d.z) < 40) near++; }
+                check.accept(near >= all * 0.9, "its men came with it: " + near + " of " + all);
+            }
+            check.accept(far[0] == 0, "nobody in the lake: " + far[0]);
+            String err = null;
+            try { err = dev.octocraft.war.Command.hold(byId(s, id[0])); } catch (Exception e) { err = e.toString(); }
+            check.accept(err == null && byId(s, id[0]).order.type == dev.octocraft.war.Order.Type.HOLD, "the hold order without a place is taken: " + err);
+            pass("rivermarch", ok[0], "rivers are crossed, lakes gone round");
+        })));
+        return st;
+    }
+
     private static List<Step> clearLandSteps() {              // crops, plants, a pond and a strip of open water cleared by the labourers
         List<Step> st = new ArrayList<>();
         final int X = 2_170_000;
@@ -14864,7 +15062,7 @@ final class DevDriver {
         for (MilTrack t : MIL.values()) {
             var d = byId(s, t.id);
             if (d == null || !d.placed || d.stationed()) continue;
-            if (!dev.octocraft.war.March.land(level, d.x, d.z)) {
+            if (dev.octocraft.war.March.drowned(level, d.x, d.z)) {
                 t.deep++;
                 StringBuilder r = new StringBuilder();
                 if (d.route != null) for (double[] q : d.route.points()) r.append(String.format(" %.1f,%.1f", q[0] - 1_300_000, q[1]));

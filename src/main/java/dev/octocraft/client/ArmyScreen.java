@@ -44,7 +44,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * filters are remembered while the game runs.
  */
 public class ArmyScreen extends Screen implements StrategicUi {
-    private static final int MAX_W = 570, MAX_H = 318, ROW = 22;
+    private static final int MAX_W = 660, MAX_H = 380, ROW = 22;
     private int W = MAX_W, H = MAX_H;
     private static final int GOLD = Theme.BRASS, TEXT = Theme.PAPER, DIM = Theme.DIM, GREEN = Theme.GREEN, RED = Theme.RED;
     private static final Map<String, String> SHORT = Map.ofEntries(
@@ -290,15 +290,15 @@ public class ArmyScreen extends Screen implements StrategicUi {
     /** right-hand columns of the division list, from the right edge: menu, status, general, supplies, men, home */
     private int colMenu() { return left() + W - 22; }
 
-    private int colStatus() { return colMenu() - 60; }
+    private int colStatus() { return colMenu() - 64; }
 
-    private int colGeneral() { return colStatus() - 102; }
+    private int colGeneral() { return colStatus() - 104; }
 
-    private int colSupply() { return colGeneral() - 66; }
+    private int colSupply() { return colGeneral() - 78; }
 
-    private int colMen() { return colSupply() - 38; }
+    private int colMen() { return colSupply() - 34; }
 
-    private int colHome() { return colMen() - 72; }
+    private int colHome() { return colMen() - 76; }
 
     private boolean showHome() { return colHome() - (left() + 8) >= 100; }
 
@@ -755,7 +755,8 @@ public class ArmyScreen extends Screen implements StrategicUi {
             if (tier != dev.octocraft.war.Formations.Tier.CAVALRY)               // the infantry's three grades; the horse apart
                 g.drawString(font, "★".repeat(i + 1), cx + cw - font.width("★★★") + 2, cy, GOLD);
             cy += 12;
-            for (var line : font.split(Component.literal(tier == null ? "" : tier.description), cw)) { g.drawString(font, line, cx + 4, cy, DIM); cy += 9; }
+            if (tier != null) Tips.region(mouseX, mouseY, cx, cy - 13, cw + 4, 11, t.name + "\n" + tier.description);
+            if (H >= 350) for (var line : font.split(Component.literal(tier == null ? "" : tier.description), cw)) { g.drawString(font, line, cx + 4, cy, DIM); cy += 9; }
             cy += 3;
             // what's in it
             java.util.Map<String, Integer> parts = new java.util.LinkedHashMap<>();

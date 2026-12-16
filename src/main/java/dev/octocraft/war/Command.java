@@ -276,6 +276,9 @@ public final class Command {
         }
     }
 
+    /** devtest: the panel's Hold button */
+    public static String hold(Division d) { return order(List.of(d), Order.Type.HOLD, List.of(), "HOLD", false); }
+
     static String order(List<Division> sel, Order.Type type, List<double[]> points, String arg, boolean queue) {
         int n = sel.size();
         if (type == Order.Type.REJOIN) {
@@ -298,6 +301,7 @@ public final class Command {
         if (type.moves() || type == Order.Type.FIRE_MISSION) {
             if (points.isEmpty()) return "The order needs a place on the map.";
         }
+        if ((type == Order.Type.CHARGE || type == Order.Type.FIRE_MISSION) && points.isEmpty()) return "Click a target on the map.";
         if (type == Order.Type.CHARGE) {                                       // each charges the enemy clicked, or the point
             String tgt = opt(arg, "target");
             for (Division d : sel) {
@@ -342,6 +346,11 @@ public final class Command {
                 o.points.add(at);
                 give(order.get(k), o, queue);
             }
+            return null;
+        }
+        if (points.isEmpty()) {
+            if (type.moves()) return "Click where to on the map.";
+            for (Division d : sel) { Order o = new Order(type); options(o, arg); give(d, o, queue); }     // hold, where they stand
             return null;
         }
         // one route; several divisions fan out across the end of it

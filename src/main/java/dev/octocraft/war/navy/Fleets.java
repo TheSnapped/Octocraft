@@ -51,8 +51,8 @@ public final class Fleets {
     public static final double BOMBARD_RANGE = 220;
     /** blocks: a fleet this near its home town's port is in port */
     public static final double PORT_RANGE = 96;
-    /** ships' speeds are multiplied by this (blocks a tick, so ~0.7 = 14 blocks a second) */
-    public static double PACE = 1.0;
+    /** ships' speeds are multiplied by this (blocks a tick: an ironclad's 0.7 is 25 blocks a second) */
+    public static double PACE = 1.8;
 
     private static final Random RND = new Random();
 
@@ -577,7 +577,7 @@ public final class Fleets {
     // ---------------------------------------------------------------------------------------------- coal
 
     /** keeping steam up costs coal even lying still: as if steaming this share of her best speed */
-    public static double IDLE_BURN = 0.15;
+    public static double IDLE_BURN = 0.085;
     /** at sea: a ship coals from the fleet's holds (or a friendly fleet alongside) this much a second */
     public static int COAL_RATE = 20;
     /** blocks: friendly fleets this near pass coal across */
@@ -600,7 +600,7 @@ public final class Fleets {
         for (Fleet.Ship s : f.ships) {
             // in a tactical battle the battle burns her coal by the block (NavalBattle): here only steam kept up
             double d = NavalBattles.of(f.id) != null ? s.cls.speed * PACE * 20 * IDLE_BURN
-                    : f.fighting != null ? s.cls.speed * PACE * 20 : Math.max(moved, s.cls.speed * PACE * 20 * IDLE_BURN);
+                    : f.fighting != null ? s.cls.speed * 20 : Math.max(moved, s.cls.speed * PACE * 20 * IDLE_BURN);
             double m = mul * (open && s.cls.coastal() ? ShipClass.OPEN_SEA_BURN : 1);
             s.coal = Math.max(0, s.coal - s.cls.burn() * d / 1000 * m);
         }
